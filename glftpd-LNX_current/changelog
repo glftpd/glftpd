@@ -1,4 +1,5 @@
 glFTPd v2.0 RC4 ():
+New:	Added support for the XCWD/XMKD/XRMD/XPWD/XCUP ftp commands.
 Fix:	Fixed the external nuker to use multiple lines (all returned text
 	was on one line).
 Fix: 	Few small doc fixes.
