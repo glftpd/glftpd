@@ -1,0 +1,4545 @@
+#include <config.h>
+#include <pwd.h>
+#include <grp.h>
+#include <userfile.h>
+#include <groupfile.h>
+#include <online.h>
+#include <flagdefs.h>
+
+#include <stdarg.h>
+#include <sys/param.h>
+#include <netinet/in.h>
+#include <netinet/in_systm.h>
+#include <netinet/ip.h>
+#include <sys/stat.h>
+#include <sys/ioctl.h>
+#include <sys/socket.h>
+#include <sys/wait.h>
+#include <sys/file.h>
+#include <sys/types.h>
+#include <sys/mman.h>
+
+#include <extensions.h>
+
+#ifndef AIX
+#include <sys/mount.h>
+#endif
+
+#ifdef HAVE_VFS
+#ifdef OSX
+#include <vfs/vfs_support.h>
+#else
+#include <sys/vfs.h>
+#endif
+#endif
+
+#define	FTP_NAMES
+#include <ftp.h>
+#include <arpa/inet.h>
+#include <arpa/telnet.h>
+#include <stdio.h>
+#include <signal.h>
+#include <fcntl.h>
+#include <sys/time.h>
+#include <time.h>
+#include <dirent.h>
+#include <setjmp.h>
+#include <netdb.h>
+#include <errno.h>
+#include <syslog.h>
+#include <ctype.h>
+#include <string.h>
+
+#ifdef TLS
+#include "tlsutil.h"
+#define READ	tls_read
+#define WRITE	tls_write
+#define GETC	tls_fgetc
+#define PUTC	tls_fputc
+#define CLOSE	tls_close
+#define FFLUSH	tls_fflush
+#define FCLOSE	tls_fclose
+#define PRINTF	tls_printf
+#define FPRINTF	tls_fprintf
+#define VPRINTF	tls_vprintf
+#else
+#define READ	read
+#define WRITE	write
+#define GETC	getc
+#define CLOSE	close
+#define FFLUSH	fflush
+#define PUTC	putc
+#define FCLOSE	fclose
+#define PRINTF	printf
+#define FPRINTF	fprintf
+#define VPRINTF	vprintf
+#endif /* !TLS */
+
+/* external */
+extern struct tab cmdtab[];
+extern struct tab sitetab[];
+
+extern sigset_t block_sigmask;  /* defined in sigfix.c */ 
+extern int connection_lost;        /* Lastonline identifier */
+extern int yyerrorcalled, non_exempt, errno;
+extern off_t restart_point;
+extern char *home, version[], cbuf[], defhomedir[];
+extern char icandositestat;
+
+extern int add_dupe( char *addfilename);
+extern void add_lastonline( void );
+extern int check_dupe( char *file_to_check );
+extern int check_gpath(const char *checkpath);
+extern int check_home(const char *dirpath);
+extern int check_noretrieve(char *name);
+extern void inline check_rate(char *path, unsigned long user_rate, int direction);
+extern int check_simul(char *name, int num);
+extern int check_tagline(void);
+extern int check_user_ip_list( char *host_name, char *host_ip, char *auth_user );
+extern int check_file( const char *name, unsigned long filecrc);
+extern void clear_pid();
+extern void colorformat( char *outbuf );
+extern size_t commafmt( char *buf, int	bufsize, unsigned long N );
+extern int compare(char* wildcard, char* filename, int csens);
+extern int comparedir(char *wildcard, char *filename, int csens);
+extern void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st);
+extern char *crypt();
+extern int cwdx( char *reqdir, char *numtimes );
+extern time_t daystart( void );
+extern int delay_signaling();
+extern void delete_dupe( char *file_to_delete, int report );
+extern int display_file(int msgcode, char *showname);
+extern void dirlog_edit(char *dirpath, char *newpath, int update);
+extern void dirlog_update(char *dirpath, long bytes, int mode);
+extern int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_t filesize);
+extern int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize);
+extern void dupelog (char *name);
+extern int enable_signaling();
+extern void errorlog( char *fmt, ... );
+extern int fn_check( char *name );
+/*extern FILE *fopen(), *freopen();
+extern int fclose();*/
+extern int ftpd_pclose(FILE * iop);
+extern FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4);
+extern FILE *ftpd_popen(char *program, char *type, int closestderr);
+extern int get_credit_section(char *cwd);
+extern int get_section(char *cwd);
+extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
+extern struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
+extern char *getline();
+extern char *getuser (uid_t uid);
+extern int has_access(char *command, int quiet, int argstart, struct aclmember *altentry);
+extern int has_type(char *flags, int type);
+extern int howmanytimes( char *which );
+extern int in_timeframe(short int, short int);
+extern void init_cookie();
+extern int init_shpid(void);
+extern void killghost (int msgcode, char *usertokill);
+extern void load_environ();
+extern void load_groups( void );
+extern void load_sysconfig( void );
+extern int load_userfile( char *username );
+extern void load_users(void);
+extern int lockload_userfile( char *username );
+extern void log_wtmp( char *line, ... );
+extern int logdir( char *name, int script );
+extern void loginlog( char *fmt, ... );
+extern void sysoplog( char *fmt, ... );
+extern int match( char *s, char *p );
+extern int maxingroup(int whichgrp);
+extern time_t monthstart( void );
+extern int msg_waiting(int inbox);
+extern struct passwd * pw_locate (char *name);
+extern int readacl(char *aclpath);
+extern void cleanup_acl(void);
+/*extern char *real_path(const char *pathname, char *result); */
+extern char *rfc931(struct sockaddr_in *rmt_sin, struct sockaddr_in *our_sin);
+extern int read_stringfile(char *filename);
+extern int rights_check(char *right, char *name, int strip);
+extern void show_bytes(int msgcode, int maxlines);
+extern int show_file( int msgcode, char *showname );
+extern int show_message( int msgcode, char *msgname );
+extern int show_text( int msgcode, char *fmt, ... );
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
+extern char *strip_homedir(const char *);
+extern void unlock_userfile (char *username );
+extern int update_user(struct UF user);
+extern int upper(register char *s);
+extern int users_online(int hide);
+extern int validip( char *host_name, char *host_ip, char *auth_user );
+extern time_t weekstart( void );
+/*extern char *wu_real_path(const char *pathname, char *result); */
+extern char *gl_real_path(char *pathname, char *result, int sresolv);
+extern int glrename(char *source, char *dest);
+extern void yyparse();
+extern int is_numeric(char *str);
+extern void show_xdupe (char *fullname, int replymode);
+extern int get_sect_name(char *cwd,char *name);
+
+/* internal */
+struct custscript *cscript_head;
+
+struct sockaddr_in ctrl_addr, data_source, data_dest;
+struct sockaddr_in his_addr, sock_addr;
+
+struct data_addr {
+        char name[20];
+        unsigned int allow_non_local;
+        struct data_addr *next;
+};
+
+struct data_addr *pasv_addr = NULL;
+struct data_addr *active_addr = NULL;
+
+struct aclmember *entry = NULL; 
+
+char datapath[MAXPATHLEN], storepath[MAXPATHLEN], dirpath[MAXPATHLEN];
+char receivepath[MAXPATHLEN], pwd_path[MAXPATHLEN];
+char grp_path[MAXPATHLEN], botscript_path[MAXPATHLEN];
+char tmpline[7], remoteip[17], bnchost[MAXHOSTNAMELEN];
+int bncused=0;
+char hostname[ MAXHOSTNAMELEN ], remotehost[ MAXHOSTNAMELEN ];
+char matchdir[MAXPATHLEN], currentdir[MAXPATHLEN];
+char authuser[255];
+char **Argv = NULL;	    	/* pointer to argument vector */
+char *LastArgv = NULL;   	/* end of argv */
+char proctitle[BUFSIZ];	/* initial part of title */
+char added_dupe = 0;
+char switches[30]; /* switches for lslong*/
+char maxstars = 2; /* maximum asterisks in ls arguments */
+char file_dl_count = 1; /* by default, change files' GID by +1 each time
+			   a file is downloaded */
+char envsection[60];
+
+/* static char ttyline[ 20 ]; */
+
+char use_dir_size = 0;
+
+long dlbytes_this_call = 0L, ulbytes_this_call = 0L;
+unsigned long filecrc = 0l; /* for on-the-fly-sfv stuff */
+
+int zonecorr = 0, max_users = 1, mmap_amount;
+int dolreplies = 1, resolve_dns = 1;
+int seen_welcome = 0, numchk = 0, euro = 0;
+int port_bouncer = 0, data, logged_in = 0, debug = 0, color_mode = 0;
+int log_incoming_xfers = 0, log_outbound_xfers = 0;
+int logging = 0, type, form, mode, transflag = 0;
+int loglogins=0; /* 0 log all,1 log errors,2 log nothing */
+int min_freespace, calc_crc = 0, authenticated = 0;
+int dl_this_call = 0, ul_this_call = 0, deltay = 0;
+int usecolor = 0, ghostuser = 0, nocolorformat = 0;
+unsigned int pasv_port_index = -1;
+unsigned int active_port_index = -1;
+int total_sim_downloads = -1, total_sim_uploads = -1;
+int send_xdupe = 0;	/* Send extended dupe information? */
+static int diffsecs = 0, dlratio, freedl;
+char testing_file = 0; /* to make sure we don't run zipscript twice */
+
+#define pasv_array_size 50
+#define max_pasv_binds 300
+unsigned int pasv_ports[pasv_array_size][2];
+unsigned int active_ports[pasv_array_size][2];
+
+struct UF uf;
+struct UF ug;
+struct GF gf;
+struct ONLINE *online;
+
+int SECTION, CSECTION;
+
+int timeout = 900;      /* timeout after 15 minutes of inactivity */
+int defaulttimeout = 900;
+int maxtimeout = 7200;   /* 2 hours max */
+
+int login_attempts;  /* number of failed login attempts */
+int askpasswd;	     /* had user command, ask for passwd */
+
+int stru;			/* avoid C keyword */
+int usemmap = 1;		/* memory transfers 1=on, 2=in progress */
+int usedefault = 1;		/* for data transfers */
+int pdata = -1;			/* for passive mode */
+#ifdef TLS
+int pdata_tls = 0, init_ssl = 0;;
+#endif
+int PID = -1;  	   		/* Unique process id */
+
+time_t 	logintime;
+jmp_buf	errcatch, urgcatch;
+struct	passwd *pw;
+off_t	file_size, byte_count;
+float   free_space;
+double	deltax;
+
+uid_t userid;
+gid_t groupid;
+
+/*
+ * Timeout intervals for retrying connections
+ * to hosts that don't accept PORT cmds.  This
+ * is a kludge, but given the problems with TCP...
+ */
+#define	SWAITMAX	10 /* wait for connection at most this many seconds */
+#define	SWAITINT	1  /* interval between retries */
+int swaitmax = SWAITMAX, swaitint = SWAITINT;
+
+/* Function declarations: */
+void lostconn();
+void myoob(int sig);
+void randomsig(); 
+unsigned long update_crc (unsigned long, const char *, int);
+char *sgetsave( char *s );
+struct passwd *sgetpwnam( char *name );
+void user( char *name );
+void get_free_space(char *dirname);
+void pass( char *passwd );
+int retrieve(char *name );
+int store( char *name, char *mode, int unique );
+FILE *getdatasock( char *mode );
+FILE *dataconn( char *name, off_t size, char *mode, char direction);
+int check_fxp(int msgcode, struct sockaddr_in remote, signed char direction);
+int send_data( FILE *instr, FILE *outstr, off_t blksize, off_t filesize, int isreg );
+int receive_data( FILE *instr, FILE *outstr );
+void statcmd( void );
+void fatal( char *s );
+void reply( int n, char *fmt, ... );
+void lreply( int n, char *fmt, ... );
+void ack( char *s ), nack( char *s);
+int cwd( char *path );
+int makedir( char *name );
+int removedir( char *name ) ;
+void change_file_name(char *filetype, char *name);
+void pwd( void );
+void extract_ident( char *ident );
+char *renamefrom( char *name );
+int renamecmd( char *from, char *to );
+void dolog( struct sockaddr_in *sin );
+void dologout( int status );
+int passive( int );
+char *gunique( char *local );
+void perror_reply( int code, char *string );
+void glsetproctitle( char *fmt, ... );
+void show_stats( int use_lreply);
+void xferlog_write (int xfertime, unsigned long long byte_count, char namebuf[], char direction);
+void testfile(int interactive);
+void substract_creds();
+
+/* end of declarations */
+
+double calc_time(int pid) {
+	struct timeval tstop;
+	double delta, rate;
+
+	if (online[pid].bytes_xfer < 500)
+		return 0;
+	if (deltay)
+	  delta = deltax;
+	else {
+          gettimeofday(&tstop, (struct timezone *)0 );
+          delta = ((tstop.tv_sec*10.)+(tstop.tv_usec/100000.)) -
+	        ((online[pid].tstart.tv_sec*10.)+(online[pid].tstart.tv_usec/100000.));
+          delta = delta/10.;
+	}
+        rate = ((online[pid].bytes_xfer / 1024.0) / (delta));
+	if (!rate) rate++;
+	return (double)(rate);
+}
+
+void xferlog_write(int xfertime, unsigned long long byte_count, char namebuf[], char direction) {
+	char msg[MAXPATHLEN];
+	time_t curtime = time(NULL);
+ 	char path[MAXPATHLEN];
+	int xferlog;
+	uid_t	oldid = geteuid();
+
+	curtime += zonecorr;
+	delay_signaling();
+	seteuid(0);
+	snprintf(path, sizeof(path),"%s/logs/xferlog", datapath);
+	xferlog = open(path, O_WRONLY | O_APPEND | O_CREAT, 0666);
+	if (xferlog < 0) 
+		goto end;
+
+	if (loglogins==0) {
+	   snprintf(msg,sizeof(msg),"%.24s %d %s %llu %s %c _ %c r %s %s %d %s\n",
+	    ctime(&curtime), xfertime, remotehost, byte_count, namebuf,
+	    (type == TYPE_A) ? 'a' : 'b', direction, pw->pw_name,
+	    (uf.group_user[0][0] != '\0') ? uf.group_user[0] : "ftp",
+	    authenticated, authenticated ? authuser : "*");
+	} else {
+	   snprintf(msg,sizeof(msg),"%.24s %d disabled %llu %s %c _ %c r %s %s %d disabled\n",
+	    ctime(&curtime), xfertime, byte_count, namebuf,
+	    (type == TYPE_A) ? 'a' : 'b', direction, pw->pw_name,
+	    (uf.group_user[0][0] != '\0') ? uf.group_user[0] : "ftp",
+	    authenticated);
+	}
+	write(xferlog, msg, strlen(msg));
+	close(xferlog);
+end:
+	seteuid(oldid);
+	enable_signaling();
+	return;
+}
+
+void yyerror(char *s) {
+	char *cp;
+
+	if (s == NULL || yyerrorcalled != 0) return;
+	if ((cp = strchr(cbuf,'\n')) != NULL)
+		*cp = '\0';
+/*	reply(500,"'%s': command not understood.",cbuf); */
+        stringreply(500, 5, 0, cbuf);
+	yyerrorcalled = 1;
+	return;
+}
+
+
+void extract_ident( char *ident ) {	
+	char *tmptr;
+        int hostok=0;
+
+	//backup what bnc was used
+	bncused=1;
+	strncpy(bnchost,remoteip,sizeof(bnchost));
+
+        strncpy(authuser, ident, sizeof(authuser));
+        *(strrchr(authuser, '@')) = '\0';
+        strncpy(remoteip, strrchr(ident, '@') + 1, sizeof(remoteip));
+        if (strrchr(remoteip, ':'))
+          *(strrchr(remoteip, ':')) = '\0';
+        if ((tmptr = strrchr(ident, ':'))) {
+                strncpy(remotehost, tmptr+1, sizeof(remotehost));
+                if (inet_addr(remotehost)==-1) /* dike support */
+			hostok=1;
+        }
+        if (!hostok) {
+          int addr;
+          struct hostent *h = NULL;
+          int tries = 0;
+          if (resolve_dns) {
+            addr = inet_addr(remoteip);
+            dns_again:
+              if( (h = gethostbyaddr((char *)&addr, sizeof(addr), AF_INET)) == NULL)
+                 if (!h && h_errno==TRY_AGAIN && ++tries <= resolve_dns ) {
+                        sleep ( 3 );
+                        goto dns_again;
+                  }
+          }
+          if (h)
+                strncpy( remotehost, h->h_name, sizeof( remotehost ) );
+          else
+                strncpy(remotehost, remoteip, sizeof(remotehost));
+        }
+
+	authenticated = 1;
+	port_bouncer = 0;   /* Ignore further IDNT commands. */
+}
+
+int match_dir( char *path ) {
+   DIR *dp;
+   struct dirent *dir;
+   struct stat st;
+   char *dirptr;
+   char dirname[MAXPATHLEN] = "";
+   char dirmatch[MAXPATHLEN] = "";
+   char matchstr[MAXPATHLEN] = "";
+
+   strncpy(dirmatch, path, sizeof(dirmatch));
+restart:
+   if ((dirptr = strrchr(dirmatch, '/')) == NULL) { /* if there are no slashes */
+   	strncpy(matchstr, dirmatch, sizeof(matchstr));
+   	strcpy(dirname, ".");
+   } else {
+	if (dirptr == dirmatch) {  /* directory is absolute path */
+   	  strncpy(matchstr, dirptr+1, sizeof(matchstr));
+	  gl_real_path("/", dirname, 1);
+/*          wu_real_path("/", dirname); */
+	  if ( chdir(dirname) < 0) 
+		return 0;
+	  goto skipme;
+	}
+	if (*++dirptr == '\0') {
+		*--dirptr = '\0'; /* Strip out any trailing '/' in path  */
+		goto restart;
+	}
+	if ((dirptr = strrchr(dirmatch, '/')) == NULL) { /* if no more slashes */
+		strncpy(matchstr, dirmatch, sizeof(matchstr));
+		strcpy(dirname, ".");
+	} else { /* separate into path and destination directory */
+	   	strncpy(matchstr, dirptr + 1, sizeof(matchstr)); 
+		*dirptr = '\0'; 
+        	/*wu_real_path(dirmatch, dirname); */
+        	gl_real_path(dirmatch, dirname, 1);
+		if ( chdir(dirname) < 0) {
+			change_file_name("dir_names", dirname);
+			if (chdir(dirname) < 0)
+				return 0;
+		}
+	} 
+   }
+skipme:
+   /* dirname = path before final directory */
+   /* matchstr = final dir */ 
+
+   if ( ( dp = opendir(dirname) ) == NULL )
+        return 0;
+
+   if ((dirptr = strchr(matchstr, '*')) != NULL)
+      *dirptr = '\0';
+   change_file_name("dir_names", matchstr);
+
+   dirptr = dirname;
+   if (dirptr[0] == '/') /* dirname includes homedir, and we don't want it */
+     dirptr = dirptr + strlen(home);
+
+   while ( 1 ) { /* try to find a dir with same name, different case */
+	if ( ( dir = readdir( dp ) ) == NULL )
+		break;
+
+	if (stat( dir->d_name, &st ) != 0) /* skip if can't stat this file */
+		continue;
+	if (!S_ISDIR( st.st_mode )) /* skip if it's not a dir */
+		continue;
+	if (strcasecmp(dir->d_name, matchstr) == 0) {
+		closedir( dp );
+		/*wu_real_path(dir->d_name, matchdir); */
+		snprintf(matchstr, sizeof(matchstr), "%s/%s", dirptr, dir->d_name);
+		gl_real_path(matchstr, matchdir, 1);
+		return 1;
+	}
+   }
+
+   rewinddir( dp );
+   
+   while ( 1 ) { /* try to find a dir that starts with the same name */
+	if ( ( dir = readdir( dp ) ) == NULL ) {
+		closedir( dp );
+		return 0;
+	}
+	if (stat( dir->d_name, &st ) != 0) /* skip if can't stat this file */
+		continue;
+	if (!S_ISDIR( st.st_mode )) /* skip if it's not a dir */
+		continue;
+	if (strlen( matchstr ) > strlen( dir->d_name ))
+		continue;
+	if (strncasecmp( dir->d_name, matchstr, strlen( matchstr ) ) == 0) {
+        	closedir( dp );
+		snprintf(matchstr, sizeof(matchstr), "%s/%s", dirptr, dir->d_name);
+        	/*wu_real_path(dir->d_name, matchdir); */
+		gl_real_path(matchstr, matchdir, 1);
+        	return 1;
+	}
+   } /* while */
+}
+
+void randomsig(int sig) {
+	chdir("/");
+#ifdef SIGIOT
+	signal(SIGIOT, SIG_DFL);
+#endif
+	signal(SIGILL, SIG_DFL);
+	connection_lost = 1;
+	dologout( -1 );
+}
+
+void sigreloadconfig(int sig) {
+	char *config_file = NULL;
+
+
+	entry = NULL;
+	if (!getaclentry("reload_config", &entry) || ARG0 == NULL)
+	  return;
+
+	config_file = ARG0;
+
+	cleanup_acl();
+        if (!config_file)
+                config_file = "/etc/glftpd.conf";
+        if (!readacl(config_file)) {
+                reply(530, "Error reading config file");
+                syslog(LOG_ERR, "Error reading config file");
+                dologout(0);
+        }
+}
+
+
+void lostconn() {
+	connection_lost = 1;
+  	dologout( -1 );   
+}
+			  
+char *sgetsave( char *s ) {
+	char *news;
+ 
+	news = (char *)malloc((unsigned)strlen(s) + 1);
+
+	if ( news == NULL ) {
+		perror_reply( 421, "Local resource failure: malloc" );
+		dologout( 1 );
+		/* NOTREACHED */
+	}
+	(void)strcpy( news, s );
+	return( news );
+}
+			  
+struct passwd *sgetpwnam( char *name ) {
+	static struct passwd save;
+	register struct passwd *p;
+/*	char *sgetsave(); */
+
+	if ( ( p = (struct passwd *)pw_locate( name ) ) == NULL )
+	{
+		return( p );
+	}	       
+
+	if ( save.pw_name ) 
+	{
+		free( save.pw_name );
+		free( save.pw_passwd );
+		free( save.pw_gecos );
+		free( save.pw_dir );
+		free( save.pw_shell );
+	}
+	
+	save = *p;
+	save.pw_name   = sgetsave( p->pw_name );
+	save.pw_passwd = sgetsave( p->pw_passwd );
+	save.pw_gecos  = sgetsave( p->pw_gecos );
+	save.pw_dir    = sgetsave( p->pw_dir );
+	save.pw_shell  = sgetsave( p->pw_shell );
+	return( &save );
+}
+					  
+#ifdef TLS
+int has_access_user(char *command,char *name) {
+  struct aclmember *entry;
+  char argname[25], thisarg[30], *thisargptr;
+  int argct, access=1;
+
+  entry = NULL;
+  if (!getaclentry(command, &entry)) {
+    return 0;
+  }
+  for(argct=0; entry->arg[argct] != NULL; argct++) {
+    thisargptr = thisarg;
+    strncpy(thisarg, entry->arg[argct], sizeof(thisarg));
+    access = 1;
+    if (thisargptr[0] == '!') { /* negate the result */
+      access = 0;
+      thisargptr++;  /* skip the '!' */
+    }
+
+    if (thisargptr[0] == '-') {  /* if it's a user name */
+      memset(argname, '\0', sizeof(argname));
+      strncpy(argname, thisargptr+1, sizeof(argname));
+      if (!strcmp(name, argname)) { 
+          return access;
+      }
+    } else {
+      if (thisargptr[0] == '*') {
+        return access;
+      }
+    } /* else */
+  } /* for */
+  return 0;
+}
+#endif /* TLS */
+
+void user(char *name) {
+	if (*name == '!') {
+		name++;
+		ghostuser = 1;
+	}
+		
+	if (logged_in) {
+		/*reply(530, "Already logged in."); */
+		stringreply(530, 1, 0);
+		return;
+	}
+	
+	if (!(pw = sgetpwnam(name))) {
+/*		reply(530, "User %.23s access denied.", name); */
+		stringreply(530, 2, 0, name);
+ 		pw = (struct passwd *) NULL;
+		/* Setting askpasswd = 0 fixes a bug where glftpd would crash with a
+		 * segfault if the following combinations of commands would be sent:
+		 * USER existinguser
+		 * USER nonexistinguser
+		 * PASS something
+		*/
+		askpasswd = 0;
+		return;
+	}
+
+#ifdef TLS
+/* we check the rejectsecure and rejectinsecure settings in .conf file */
+/* if the user issued AUTH command before (tls_on_ctrl=1) then we check
+   if this user is allowed to log-in in secure mode (rejectsecure) and if
+   tls_on_ctrl=0 then we check the rejectinsecure setting ... this should
+   give as enuf policy to about control channel settings */
+  
+ if (tls_on_ctrl==1) {
+/* example : "userrejectsecure lamer !*"  will let everyone except "lamer" to log in */
+  if (has_access_user("userrejectsecure",name)) {
+		stringreply(530, 500, 0, name);
+		/*reply(530, "User %.23s access denied. Use insecure access", name); */
+ 		pw = (struct passwd *) NULL;
+		return;
+  }
+ } else {
+/* example : "userrejectinsecure !hoe *"  will let only hoe to log in */
+  if (has_access_user("userrejectinsecure",name)) {
+		stringreply(530, 501, 0, name);
+		/*reply(530, "User %.23s access denied. Use secure access", name); */
+ 		pw = (struct passwd *) NULL;
+		return;
+  }
+ }
+ 
+#endif /* TLS */
+
+
+#ifdef TLS
+{
+/* Try TLS/X509 client authentication according to this:
+ *
+ * tls_userid_from_client_cert() is called and returns a user id or NULL.
+ * tls_userid_from_client_cert() calls the site specific function
+ * x509_to_user() (from x509_to_user.c).
+ *
+ * If the user name, set by the USER command, equals the user id mapped from the
+ * client cert, the user is logged right in.
+ *
+ * If "USER" differ from the user id mapped from the client cert the function
+ * tls_is_user_valid() is called to check "USER"'s ~/.tlslogin file.
+ * That file, if it exist, contains one or more X509 certificates in PEM for-
+ * mat. If the client cert is present in the file, the user is logged right in.
+ *
+ * If tls_userid_from_client_cert() can't map a user id from the client cert,
+ * tls_is_user_valid() is called to check "USER"'s  ~/.tlslogin file. If the
+ * client cert is present in the file, the user is logged right in.
+ */
+	char *tls_user = tls_userid_from_client_cert();
+	if (tls_user && !strcmp(tls_user, name))
+	    tls_pass_passthrough = 1;
+	else if (tls_is_user_valid(name))
+	    tls_pass_passthrough = 1;
+	else
+	    tls_pass_passthrough = 0;
+	if (tls_pass_passthrough) {
+	    /* setting tls_pass_passthrough makes pass() skip pw check */
+	    syslog(LOG_NOTICE, "User %s logged in by TLS/X509 authentication", name);
+	    pass(NULL);
+	    return;
+	}
+}
+#endif /* TLS */
+	/*reply(331, "Password required for %.23s.", name); */
+	stringreply(331, 3, 0, name);
+	askpasswd = 1;
+
+	/*
+	 * Delay before reading passwd after first failed
+	 * attempt to slow down passwd-guessing programs.
+	 */
+	if (login_attempts)
+  		sleep((unsigned) login_attempts);
+
+}
+
+
+int check_email(char *pass) {
+	int at=0, i;
+
+	for (i=0; i<strlen(pass)-1; i++)
+	  if (pass[i] == '@')
+	    at++;
+	if (pass[0] != '@' && pass[strlen(pass)-1] != '@' && at == 1)
+	  return 0;
+	stringreply(530, 502, 0);
+	/*reply(530, "That is not a valid email address."); */
+	return 1;
+}
+
+void pass(char *passwd) {
+	char *xpasswd, *salt;
+	int nu;
+	short int emailpassok=0;
+	char tempname[MAXPATHLEN];
+
+#ifdef TLS
+	if (tls_pass_passthrough) {
+	    tls_pass_passthrough = 0;
+	    goto skip;
+	}
+#endif /* TLS */
+
+	if (logged_in || askpasswd == 0) {
+		/*reply(503, "Login with USER first."); */
+		stringreply(503, 4, 0);
+		return;
+	}
+	askpasswd = 0;
+	if (*passwd == '-') { /* Added for lreply disabling. */
+		dolreplies = 0;
+		passwd++;
+	}
+	if (pw == NULL)
+		salt = "xx";
+	else
+		salt = pw->pw_passwd;
+
+	if ((pw->pw_passwd[0] == '@' || pw->pw_passwd[0] == '*')
+	   && pw->pw_passwd[1] == '\0') { /* email or any password */
+	  if (pw->pw_passwd[0] == '*' || check_email(passwd) == 0) {
+	    emailpassok++;
+	    goto skip;
+	  } else
+	  goto incor; /* password doesn't look like an email address */
+	}
+
+	xpasswd = (char *) crypt(passwd, salt);
+	/* The strcmp does not catch null passwords! */
+	if (pw == NULL || pw->pw_passwd[0] == '\0' || strcmp(xpasswd, pw->pw_passwd)) {
+	  if (loglogins!=2) {
+	  	loginlog("%.23s: %s@%s (%s): Login failure.",
+	  	 pw->pw_name, authuser, remotehost, remoteip);
+	  } else {
+		loginlog("%.23s: disabled@disabled (disabled): Login failure.",
+		 pw->pw_name);
+	  }
+	  /*reply(530, "Login incorrect."); */
+	  stringreply(530, 6, 0);
+	  pw = NULL;
+incor:
+	  if (login_attempts++ >= 3) {
+		if (loglogins!=2) {
+			loginlog("%.23s: %s@%s (%s): Repeated login failures.",
+			 pw->pw_name, authuser, remotehost, remoteip);
+		} else {
+			loginlog("%.23s: disabled@disabled  (disabled): Repeated login failures.",
+			 pw->pw_name);
+		}
+	    	goto bad;	
+	  }
+	  return;
+	}
+
+skip:
+	login_attempts = 0;	/* this time successful */
+
+	load_groups();
+	init_cookie();
+
+	if (setegid((gid_t) pw->pw_gid) < 0) {
+		stringreply(550, 503, 0);
+		/*reply(550, "Can't set gid."); */
+		goto bad;
+	}
+
+	groupid = online[PID].groupid = (gid_t) pw->pw_gid;
+	(void) initgroups(pw->pw_name, groupid);
+
+	userid = (uid_t) pw->pw_uid;
+
+	if (seteuid(userid) < 0) {
+		stringreply(550, 507, 0);
+		/*reply(550, "Can't set uid."); */
+		goto bad;
+	}
+   
+	if ( lockload_userfile(pw->pw_name) )  {
+		stringreply(550, 370, 0, pw->pw_name);
+		/*reply(550, "Can't load userfile."); */
+		unlock_userfile(pw->pw_name);
+                goto bad;
+	}
+
+ 	uf = ug; /* Initial UF struct */
+
+#ifdef TLS_AND_USE_THIS  
+/* this .conf parameter can be enabled, but i believe its unusable
+   the one at user() should be enuf... it just doesnt support groups&flags
+
+   we check the rejectsecure and rejectinsecure settings in .conf file   
+   if the user issued AUTH command before (tls_on_ctrl=1) then we check
+   if this user is allowed to log-in in secure mode (rejectsecure) and if
+   tls_on_ctrl=0 then we check the rejectinsecure setting ... this should
+   give as enuf policy to about control channel settings   
+   note that user already passed the check on USER command (userrejectsecure...) */
+  
+ if (tls_on_ctrl==1) {
+/* example : "loginrejectsecure lamer !*"  will let everyone except "lamer" to log in */
+  if (has_access("loginrejectsecure",1,0,NULL)) {
+		stringreply(530, 504, 0);
+		/*reply(530, "Login incorrect. Use insecure access"); */
+ 		goto bad;
+  }
+ } else {
+/* example : "loginrejectinsecure !hoe *"  will let only hoe to log in */
+  if (has_access("loginrejectinsecure",1,0,NULL)) {
+		stringreply(530, 505, 0);
+		/*reply(530, "Login incorrect. Use secure access"); */
+ 		goto bad;
+  }
+ }
+ 
+#endif /* TLS */
+
+ 	/* Check if the user hasn't expired */
+ 	if(uf.expires_on!=0 && time(NULL) > uf.expires_on)
+	{
+		stringreply(550,584,0);
+		loginlog("%.23s: user expired.", uf.name);
+		goto bad;
+	}
+
+        /* Check to make sure user's IP is in the list of valid IP's */
+        if ((nu = check_user_ip_list(remotehost, remoteip, authuser)) <1) {
+		stringreply(530, 506, 0, authuser, remoteip);
+                /*reply(530, "\"%s@%s\" is not valid for the account specified.",
+                                authuser, remoteip); */
+		if (loglogins!=2) {
+		  if (nu < 0)
+                	loginlog("%.23s: %s@%s (%s): Banned user@host.", uf.name, authuser,
+                	 remotehost, remoteip);
+		  else
+                	loginlog("%.23s: %s@%s (%s): Bad user@host.", uf.name, authuser,
+                	 remotehost, remoteip);
+		} else {
+		  if (nu < 0)
+			loginlog("%.23s: disabled@disabled (disabled): Banned user@host.", uf.name);
+		  else
+			loginlog("%.23s: disabled@disabled (disabled): Bad user@host.", uf.name);
+		}
+                goto bad;
+        }
+
+	if (has_type(uf.flags, _COLOR_))
+		usecolor = 1;
+
+	/* !user - Will kill other connections and continue.  */
+	if (ghostuser && !has_type(uf.flags, _ANONYMOUS_)) {
+	   killghost( 230, pw->pw_name);
+	   nu = 230;
+	} else
+	  nu = 530;
+   
+ 	/* Check for max number of allowed users online  */
+	if (!has_type(uf.flags, _EXEMPT_)) {
+		if (users_online(0) > non_exempt) {
+			show_text(nu, "sitefull");
+			reply(nu, "");
+			goto bad;
+		}
+	}
+
+	color_mode = 1;
+	entry = NULL;
+	if (getaclentry("color_mode", &entry) && ARG0 && atoi(ARG0) == 0)
+		color_mode = 0;
+
+	/* check for max number of allowed logins from this IP for this user */
+	if (uf.num_logins_ip > 0 && check_simul(uf.name, uf.num_logins_ip)) {
+	  stringreply(530, 508, 0, uf.num_logins_ip);
+	  /*reply(530, "Sorry, your maximum number of connections from this IP (%d) has been reached.", uf.num_logins_ip); */
+	  goto bad;
+	}
+
+	/* Check simultaneous logins for this user */	
+  	nu = howmanytimes(pw->pw_name);
+	if ((uf.num_logins) && (nu >= uf.num_logins)) {
+		stringreply(530, 509, 0, uf.num_logins);
+		/*reply(530, "!GSorry, your account is restricted to %d simultaneous logins.!0", uf.num_logins); */
+		unlock_userfile(uf.name);
+        	return;
+        }
+  
+	/* Check group restrictions for this user */
+ 	nu = 0;	
+	if (!has_type(uf.flags, _EXEMPT_)) {
+	    	nu = maxingroup(pw->pw_gid);
+		if (nu) {
+			stringreply(530, 510, 0, nu);
+			/*reply(530, "!GSorry, your group is restricted to %d simultaneous logins.!0", nu); */
+			goto bad;
+		}
+	}
+	entry = NULL;
+	if (getaclentry("shutdown", &entry) && ARG0 && *ARG0 != '0') {
+	  if (!has_access("shutdown", 1, 0, entry)) {
+	    show_text(530, "shutdown");
+	    reply(530, ""); 
+	    goto bad;
+	  }
+	}
+
+	if (!in_timeframe(uf.inhour, uf.outhour)) {
+	    stringreply(530, 511, 0, uf.inhour, uf.outhour);
+	    /*reply(530, "You can only log in between %02d:00 and %02d:00", uf.inhour, uf.outhour); */
+	    goto bad;
+        }
+  
+	if (has_type(uf.flags, _DELETED_) ) {
+		snprintf(tempname, sizeof(tempname), "%s/byefiles/%s.bye", datapath, uf.name);
+		show_message(530, tempname);
+		stringreply(530, 160, 0);
+/*		reply(530, "!BGoodbye.!0"); */
+		errorlog("'%.23s' tried to login but has been deleted.", uf.name);
+		if (loglogins!=2) {
+			loginlog("%.23s: %s@%s (%s): Deleted.", uf.name, authuser,
+			 remotehost, remoteip);
+		} else {
+			loginlog("%.23s: disabled@disabled (disabled): Deleted.", uf.name);
+		}
+		unlock_userfile(uf.name);
+		dologout(0);
+	}
+
+          if (chdir(pw->pw_dir) < 0) {
+		stringreply(530, 161, 0, pw->pw_name, pw->pw_dir);
+/*
+                reply(530, "User %.23s: can't change directory to %s.",
+                                        pw->pw_name, pw->pw_dir);
+*/
+                goto bad;
+          }
+
+	   /* Fill missing ONLINE struct */
+	strncpy(online[PID].username, uf.name, sizeof(online[PID].username));
+	strncpy(online[PID].tagline, uf.tagline, sizeof(online[PID].tagline));
+	home = pw->pw_dir;
+
+	if (uf.startup_dir) {
+	  /*wu_real_path(uf.startup_dir, tempname); */
+	  gl_real_path(uf.startup_dir, tempname, 1);
+	  if (chdir(tempname) != 0) {
+	    errorlog("Error: can't start user %s in directory %s: %s", uf.name,
+		uf.startup_dir, strerror(errno));
+	  } /*  else
+	    strncpy(online[PID].currentdir, tempname,
+	      sizeof(online[PID].currentdir));
+	    strncpy(currentdir, tempname, sizeof(currentdir)); */
+	}
+
+	if (getcwd(currentdir, MAXPATHLEN) == NULL)
+		strncpy(currentdir, home, MAXPATHLEN);
+	strncpy(online[PID].currentdir, currentdir, sizeof(online[PID].currentdir));
+        SECTION = get_sect_name(currentdir, tempname);
+	CSECTION = get_credit_section(currentdir);
+
+	snprintf(envsection, sizeof(envsection), "SECTION=%s", tempname);
+        load_environ();
+
+	get_free_space(NULL);
+	entry = NULL;
+	while (getaclentry("welcome_msg", &entry) && ARG1) {
+	  if (has_access("welcome_msg", 1, 1, entry)) { /* if this welcome rule is for this user */
+	    show_message(230, ARG0);
+	    break;
+          }
+	} /* while */
+
+	snprintf(proctitle, sizeof(proctitle), "%s: %s", remotehost, pw->pw_name);	     
+     	glsetproctitle("%s", proctitle);   
+
+	if (logging) {
+		if (bncused == 1) {
+			if (loglogins==0) {
+				loginlog("LOGIN: %s@%s (%s) %s \"%.23s\" \"%.15s\" \"%.64s\"",
+				  (authenticated) ? authuser : "<UNKNOWN>", remotehost,
+				  remoteip,bnchost,pw->pw_name,uf.group_user[0],uf.tagline);
+			} else {
+				loginlog("LOGIN: disabled@disabled (disabled) disabled \"%.23s\" \"%.15s\" \"%.64s\"",
+				  pw->pw_name,uf.group_user[0],uf.tagline);
+			}
+		} else {
+			if (loglogins==0) {
+				loginlog("LOGIN: %s@%s (%s) NONE \"%.23s\" \"%.15s\" \"%.64s\"",
+				  (authenticated) ? authuser : "<UNKNOWN>", remotehost,
+				  remoteip,pw->pw_name,uf.group_user[0],uf.tagline);
+			} else {
+				loginlog("LOGIN: disabled@disabled (disabled) NONE \"%.23s\" \"%.15s\" \"%.64s\"",
+				  pw->pw_name,uf.group_user[0],uf.tagline);
+			}
+		}
+	}
+	logged_in++;
+	if (emailpassok)
+	  loginlog("User '%s' logged in with password '%s'", 
+		pw->pw_name, passwd);
+
+        umask(0000);
+	uf.last_on = logintime;
+	uf.login_times++;
+	if (update_user(uf) != 0) {
+		stringreply(550, 59, 0, uf.name);
+		goto bad;
+	}
+	/*reply(230, "User %.23s logged in.", pw->pw_name);	 */
+	stringreply(230, 11, 0, pw->pw_name);
+	if (uf.idle_time > -1) {
+		timeout = uf.idle_time;
+		if (timeout > 0)
+			maxtimeout = timeout; /* lock these users, except idlers */
+	} else
+		timeout = defaulttimeout;
+	if (has_type(uf.flags, _IDLER_))
+          timeout = 0;
+        alarm(timeout);
+	return;
+
+bad:
+	/* Forget all about it... */
+	unlock_userfile(uf.name);
+	dologout(0);
+}
+
+/* this adds support to ABOR and STAT command during transfer
+   for more lame clients that dont use OOB (check signal SIGURG)*/
+void inline check_for_cmd(void) {
+	/* some clients don't use OOB data, and certanly not when TLS is active,
+	 * so we must check for any ABOR or STAT command 'manually'. */
+	fd_set rfds;
+	struct timeval tv = { 0, 0 };
+	int retval;
+
+	/* Watch the cmd connection on stdin (fd 0) to see when it has input. */
+	FD_ZERO(&rfds);
+	FD_SET(0, &rfds);
+	retval = select(1, &rfds, NULL, NULL, &tv);
+	if (retval)
+	  myoob(0);   /* 'sigval' isn't used in myoob(); */
+}
+
+int retrieve(char *name) {
+	FILE *fin, *dout;
+	int csection = 0, section = 0, exitcode = 0;
+	int loop, send_status = -1;
+	struct stat st;
+	struct timeval tstop;
+	char xferbuf[MAXPATHLEN], *fname, envbuf[20];
+	gid_t grpowner;
+	uid_t oldid = geteuid();
+
+	/*wu_real_path(name, receivepath); */
+	gl_real_path(name, receivepath, 1);
+	if (check_tagline()) {
+		stringreply(550, 162, 0);
+/*         	reply( 550, "!BTaglines Enforced!  Use !CSITE TAGLINE !Bto change your tagline! !0"); */
+		return 1;
+	} 
+	if (!check_gpath(receivepath) || !check_home(receivepath)) {
+		stringreply(553, 512, 0, name);
+		/*reply (553, "%s: Private Path - Permission Denied.", name); */
+		return 1;
+	}
+	if (!rights_check("download", receivepath, 1)) {
+		stringreply(553, 163, 0, name);
+/*		reply(553, "Permission Denied: not allowed to download from this directory!", name); */
+		return 1;
+	}
+        fname = strrchr(receivepath, '/') + 1;
+        if (fname == NULL)
+          fname = receivepath;
+        if (check_noretrieve(fname) == 0) {
+/*                reply (553, "%s is marked unretrievable", name); */
+		stringreply(553, 164, 0, uf.name, name);
+                errorlog("WARNING: %.23s tried to retrieve (%s)", uf.name, name);
+                return 1;
+        }
+	fin = fopen(receivepath, "r");
+	if (fin == NULL) {
+		if (errno != 0)
+			perror_reply(550, name);
+		return 1;
+	}
+	if (fstat(fileno(fin), &st) < 0 || (st.st_mode & S_IFMT) != S_IFREG) {
+		stringreply(550, 165, 0, name);
+/*		reply( 550, "%s: not a plain file.", name ); */
+		exitcode = 1;
+		goto done;
+	}
+	entry = NULL;
+	if ((type == TYPE_A) && getaclentry("ascii_downloads", &entry) && ARG0) {
+		if (is_numeric(ARG0) && atoi(ARG0) && st.st_size > atoi(ARG0)) {
+		  for(loop=1; entry->arg[loop]; loop++) {
+		    if (match(fname, entry->arg[loop])) {
+			stringreply(550, 104, 0);
+			/*reply(550, "This file can't be downloaded in ASCII mode, please use BINARY"); */
+			exitcode = 1;
+			goto done;
+		    }
+		  }
+		}
+	}
+
+	freedl = 0;
+	/* check if in a freedownload area */
+/*	if (rights_check("freedl", receivepath, 1)) 
+		freedl = 1;     THIS IS NOW DONE VIA CREDITLOSS */
+
+	/* check if file matches a free file mask */
+	entry = NULL;
+	while (getaclentry("freefile", &entry) && ARG1) {
+		if (match(fname, ARG0)) {
+			if (has_access("freefile", 1, 1, entry))
+	    			freedl = 1;
+			break;
+		}
+	}
+
+	if (load_userfile(uf.name) != 0) /* so we get newest amount of credits info */
+		stringreply(550, 373, 0);
+		/* !HUnable to load your own user file!.!0 */
+
+	/* Check ratio */
+	section = get_section(receivepath);
+	if (uf.statsection[section].ratio == -1)
+		section = 0;
+	dlratio = uf.statsection[section].ratio;
+
+	/* Check if allowed to download (creditloss) */
+	entry = NULL;
+	while (getaclentry("creditloss", &entry) && ARG3) {
+		if (compare(ARG2, receivepath, 1)) {
+			if (has_access("creditloss", 1, 3, entry)) { 
+				if (dlratio == 0 && (strcasecmp(ARG1, "no") == 0)) {
+					stringreply(553, 163, 0, name);
+					return 1;
+				}
+				if (atoi(ARG0) == 0)
+					freedl = 1;
+			}
+			break;
+		}
+	}
+
+/*	if (freedl || st.st_size < (size_t)50 || dlratio == 0)
+		goto contin;
+*/
+	if (!freedl && st.st_size >= (size_t)50 && dlratio) {
+	  csection = get_credit_section(receivepath);
+	  if ((st.st_size - restart_point)/1024 > uf.statsection[csection].credits) {
+		stringreply(550, 166, 0);
+/*		reply(550, "!GInsufficient credits.!0"); */
+		exitcode = 1;
+		goto done;
+	  }
+	}
+
+	if (restart_point) {
+		if (type == TYPE_A) {
+			register int i, n, c;
+
+			n = restart_point;
+			i = 0;
+			while (i++ < n) {
+				if ((c = getc(fin)) == EOF) {
+					perror_reply(550, name);
+					exitcode = 1;
+					goto done;
+				}
+
+				if (c == '\n')
+					i++;
+			}
+		} else if (lseek(fileno(fin), restart_point, SEEK_SET) < 0) {
+			perror_reply(550, name);
+			exitcode = 1;
+			goto done;
+		}
+	}
+	dout = dataconn(name, st.st_size, "w", 1);
+	if (dout == NULL) {
+		exitcode = 1;
+		goto done;
+	}
+  	gettimeofday(&online[PID].tstart, (struct timezone *)0);
+
+	if (st.st_size > 0)
+	  send_status = send_data(fin, dout, st.st_blksize*2, st.st_size,
+		(!restart_point && S_ISREG(st.st_mode) &&
+			(st.st_mode & 0777) == 0644) );
+	else
+	  show_stats(0);
+	(void) FCLOSE(dout);	
+
+	gettimeofday(&tstop, (struct timezone *)0 );
+	diffsecs = tstop.tv_sec - online[PID].tstart.tv_sec;
+        deltax = ((tstop.tv_sec*10.0)+(tstop.tv_usec/100000.0)) -
+                ((online[PID].tstart.tv_sec*10.0)+(online[PID].tstart.tv_usec/100000.0));
+        deltax = deltax/10.0;
+	deltay++;
+        snprintf(envbuf,20,"SPEED=%.0f",calc_time(PID));
+        putenv(envbuf);
+
+	/* Add to the download count of the file. */
+/*	if (send_status != -1) { */
+	if (!restart_point && file_dl_count) { /* counting how many times a file has been */
+	    grpowner = st.st_gid; /* downloaded using it's GID number */
+	    if (((grpowner + 1) % 100) != 0) {
+	    	grpowner++;
+	    	seteuid(0);
+	    	chown(receivepath, st.st_uid, grpowner);
+	    	seteuid(oldid);
+	    }
+	}
+	if (byte_count > 0) { /* byte_count == 0 on send error */
+		if (log_outbound_xfers) {
+		  strcpy(xferbuf, receivepath);
+		  for (loop = 0; xferbuf[loop]; loop++)
+			if (isspace(xferbuf[loop]) || iscntrl(xferbuf[loop]))
+				xferbuf[loop] = '?';
+	   	  xferlog_write(diffsecs, byte_count, xferbuf, 'o');
+		}
+		if (byte_count > 1023)
+			substract_creds();
+	}
+	if (st.st_size > 0 && send_status != -1) /* no stat_line if size =< 0 and if the transfer failed */
+		show_stats(0);
+	online[PID].tstart = tstop;  /* Reset update counter */
+	gettimeofday(&online[PID].txfer, (struct timezone *)0);
+	deltay = 0;
+	data = -1;
+	pdata = -1;
+done:
+/*	if (pdata >= 0)
+		(void) CLOSE(pdata); */
+	fclose(fin);
+	transflag = 0;
+	return exitcode;
+}
+
+void substract_creds() {
+	unsigned long long substr_creds;
+	int stats, cnt;
+
+	if (diffsecs < 1)
+		diffsecs = 1;
+	else if (diffsecs > 100000) /* more than 27 hours of download? */
+		diffsecs = 100000;
+
+	if (!restart_point)
+	  dl_this_call++;
+	dlbytes_this_call += (long)byte_count; 
+
+	stats = rights_check("nostats", receivepath, 1);
+	if (!lockload_userfile(uf.name) && !stats) {
+/*			if (restart_point) {
+			  diffsecs = diffsecs * (st.st_size/byte_count);
+			  byte_count = st.st_size;
+			}
+*/
+		cnt = get_section(receivepath);
+		if (!restart_point) uf.statsection[cnt].files_down++;
+		uf.statsection[cnt].bytes_down += (unsigned long long) (byte_count/1024U);
+		uf.statsection[cnt].seconds_down += diffsecs;
+		if (!restart_point) uf.statsection[cnt].files_down_wk++;
+		uf.statsection[cnt].bytes_down_wk += (unsigned long long) (byte_count/1024U);
+		uf.statsection[cnt].seconds_down_wk += diffsecs;
+		if (!restart_point) uf.statsection[cnt].files_down_month++;
+		uf.statsection[cnt].bytes_down_month += (unsigned long long) (byte_count/1024U);
+		uf.statsection[cnt].seconds_down_month += diffsecs;
+		if (!restart_point) uf.statsection[cnt].files_down_day++;
+		uf.statsection[cnt].bytes_down_day += (unsigned long long) (byte_count/1024U);
+		uf.statsection[cnt].seconds_down_day += diffsecs;	 
+	}	
+	substr_creds = (long) (byte_count/1024U);
+	entry = NULL;
+	while (getaclentry("creditloss", &entry) && ARG3) {
+		if (compare(ARG2, receivepath, 1)) {
+			if (has_access("creditloss", 1, 3, entry))
+			{
+				char *p;
+				long long mult = strtoull(ARG0,&p,10);
+				substr_creds = (((long long)byte_count * mult) / 1024U);
+			}
+			break;
+		}
+	}
+	if (!freedl && dlratio) {
+		cnt = get_credit_section(receivepath);
+		uf.statsection[cnt].credits -= substr_creds;
+	}
+	update_user(uf);
+}
+
+int check_crc(char *storepath) {
+	char path[MAXPATHLEN], *filename;
+	int i;
+
+        entry = NULL;
+        if (!getaclentry("calc_crc", &entry) || ARG0 == NULL)
+	  return 0;
+
+	strncpy(path, storepath, sizeof(path));
+	filename = strrchr(path, '/');
+	if (filename)
+	  filename++;
+	else
+	  filename = path;
+	for (i=0; entry->arg[i]; i++)
+	  if ((entry->arg[i][0] == '/' && compare(entry->arg[i], path, 1))
+	    || (entry->arg[i][0] != '/' && match(filename, entry->arg[i])))
+            return 1;
+	return 0;
+}
+
+int store(char *name,char *mode,int unique) {
+  char *gunique(char *local), xferbuf[MAXPATHLEN], envbuf[20];
+  FILE *fout, *din;
+  struct stat st;
+  struct timeval tstop;
+  char *filename, reject = 0;
+  char nodupechk = 0, overwrite = 0;
+  signed char receiveres = -1;
+  int open_flags, resume = 0, fdout;
+#ifndef LINUX
+  uid_t oldid;
+#endif
+  time_t now, dupetime; /* for fast dupe-info on file overwrite attempt */
+  struct stat dupestats;
+  extern void hms_format(time_t testtime);
+  extern char dhmbuf[20];
+  extern char *getuser(uid_t uid);
+
+	change_file_name("file_names", name);
+	
+	if (unique && stat(name, &st) == 0 &&
+	(name = gunique(name)) == NULL)
+	return 1;
+
+	/* wu_real_path(name, storepath); */
+	gl_real_path(name, storepath, 1);
+
+	strncpy(dirpath, storepath, sizeof(dirpath));
+	filename = strrchr(dirpath, '/');
+	if (filename++)
+		*(filename-1) = '\0';
+	else
+		filename = dirpath+1;
+
+	if (stat(dirpath, &st) < 0) {
+		change_file_name("dir_names", dirpath);
+		if (stat(dirpath, &st) < 0) {
+			stringreply(550, 167, 0);
+			/* reply(550, "No such directory."); */
+			return 1;
+		}
+		sprintf(storepath, "%s/%s", dirpath, filename);
+	}
+
+	if (!check_gpath(dirpath) || !check_home(dirpath) || !S_ISDIR(st.st_mode)) {
+		stringreply(550, 167, 0);
+/*		reply(550, "No such directory."); */
+		return 1;
+	}
+	if ( (fn_check(filename)) == 0)
+		return 1;
+	if (rights_check("upload", storepath, 1) == 0) {
+		stringreply(553, 168, 0);
+/*		reply(553, "Error: you have no upload rights for this directory!"); */
+		return 1;
+	}
+
+	if (stat(storepath, &st) < 0) { /* file does not exist */
+	  open_flags=O_RDWR|O_CREAT|O_EXCL;
+	} else { /* file exists */
+	  open_flags = O_RDWR;
+	  if (restart_point || (mode && *mode == 'a')) { /* if we're resuming/appending */
+	    if (!rights_check("resume", storepath, 1)) {
+		stringreply(553, 513, 0);
+		/*reply(553, "Error: not allowed to resume/append in this directory."); */
+		return 1;
+	    }
+	    if ((st.st_mode & 0777) != 0644) {
+		stringreply(553, 514, 0);
+		/*reply(553, "Error: file permissions incorrect for resuming/appending (not 644)."); */
+		return 1;
+	    }
+	    resume = 1;
+	    if (mode && *mode == 'a')     /* APPE */
+	      open_flags |= O_APPEND;  /* appending file */
+	  } else { /* we're overwriting the file */
+	    open_flags |= O_TRUNC; /* overwriting file */
+	    if (!rights_check("overwrite", storepath, 1))
+	      reject = 1; /* we will return later, after dupecheck */
+	    else
+	      overwrite=1;
+	  }
+	}
+
+	entry = (struct aclmember *) NULL;
+	while (getaclentry("nodupecheck", &entry) && ARG0)  
+	   if (compare(ARG0, storepath, 1))  {
+	   	nodupechk++;
+		break;
+	   }
+
+	if (reject) { /* file exists */
+	   show_xdupe(storepath, 553); /* show xdupe info in any case */
+	   /* file is already present, so we can try a faster way to dupecheck
+	    * by simply checking its change time. if the ctime == 0, it means
+	    * the file is still being uploaded (written to, which changes ctime)
+	    * and we try the old way of dupechecking then.*/
+	   time(&now);
+	   if (stat(storepath, &dupestats) == 0) { /*file exists, stats fetched*/
+		/* how long ago was the file uploaded? */
+		dupetime = dupestats.st_ctime - now;
+
+		if (dupetime != 0) { /* it's already finished */
+		   /* we can send the usual dupe info the user expects */
+		   hms_format(dupestats.st_ctime);
+		   stringreply(553, 20, 1, filename); /* "looks like a dupe" */
+		   /* "uploaded by (someone) (xxx mins ago) ago" */
+		   stringreply(553, 21, 0, getuser(dupestats.st_uid), dhmbuf);
+ 		   return 1;
+		} else { /* file is still being uploaded! */
+		   reply(553,"File is being uploaded by %s",getuser(dupestats.st_uid));
+		   return 1;
+		}
+	   } else { /* file doesn't exist anymore since we checked last time, so
+		     * just send old reply. that's actually a harmless race
+		     * condition in the old code. */
+		stringreply(553, 515, 0);
+		/*reply(553, "Error: You have no rights to overwrite in this directory."); */
+		return 1;
+	   }
+	   //unreached
+	   return 1;
+        }
+
+	//now we are sure file doesnt exist here, dupecheck if it wasnt uploaded before
+	if (!nodupechk && !overwrite && !resume) {
+		if (check_dupe(storepath) != 0)
+			return 1;
+	}
+
+	get_free_space(dirpath);
+	if (free_space < (float)min_freespace) {
+	  stringreply(553, 516, 0);
+	  /*reply(553, "Error: out of disk space, contact the siteop!"); */
+	  return 1;
+	}
+
+	entry = NULL;
+	if (getaclentry("dl_incomplete", &entry) && ARG0 && (atoi(ARG0) < 1)) 
+		fdout = open(storepath, open_flags, 0600);
+	else 	
+		fdout = open(storepath, open_flags, 0755);  
+
+	if (fdout < 0) {
+		char errr[80] = "System Error- ";
+		strncat(errr, name, sizeof(errr));
+		perror_reply(550, errr);
+		return 1;
+	}
+#ifndef LINUX
+        oldid = geteuid();
+        delay_signaling();
+        seteuid(0);
+        if ((fchown(fdout, userid, groupid)) < 0) {
+                seteuid(oldid);
+                enable_signaling();
+                close(fdout);
+		unlink(storepath);
+                perror_reply(550, "fchown");
+                return 1;
+        }
+        seteuid(oldid);
+        enable_signaling();
+#endif
+	if (restart_point && (open_flags & O_APPEND) == 0) 
+		mode = "r+";
+
+	fout = fdopen(fdout, mode);
+	if (fout == NULL) { 
+	    char errr[50] = "System Error- ";
+	    strncat(errr, name, sizeof(errr));
+	    unlink(storepath);
+	    perror_reply(550, errr);
+	    return 1;
+	}
+
+	added_dupe = 0;
+	if (!nodupechk && !overwrite && !resume) {
+		add_dupe(storepath); 
+		added_dupe++; /* for dologout() */
+	}
+
+	if (restart_point) {
+		if (type == TYPE_A) {
+			register int i, n, c;
+
+			n = restart_point;
+			i = 0;
+			while (i++ < n) {
+				if ((c = getc(fout)) == EOF) {
+					perror_reply(550, name);
+					goto done;
+				}
+				if (c == '\n')
+					i++;
+			}
+			if (fseek(fout, 0L, L_INCR) < 0) {
+				perror_reply(550, name);
+				goto done;
+			}
+		} else if (lseek(fileno(fout), restart_point, L_SET) < 0) {
+			perror_reply(550, name);
+			goto done;
+		}
+	}
+	/* else if !restart_point, new file upload: */
+	transflag = 2;
+        din = dataconn(name, (off_t) - 1, "r", 0);
+        if (din == NULL) {    /* data connection wasn't established... */
+                fclose(fout);
+		if (added_dupe) 
+		  delete_dupe(storepath,0);
+		if (!restart_point && mode && *mode != 'a') /* if we're not resuming/appending */
+		  unlink(storepath);
+		transflag = 0;
+                  /* reply is already issuged by dataconn()...
+  		  reply(550, "Connection not established - deleting empty file..."); */
+		return 1;
+	}
+
+        calc_crc = 0;
+	filecrc = 0l;
+	calc_crc = check_crc(storepath);
+
+	if (calc_crc)
+          filecrc = 0xffffffff;   /* Initialize SFV */
+
+  	gettimeofday(&online[PID].tstart, (struct timezone *)0);
+	gettimeofday(&online[PID].txfer, (struct timezone *)0);
+
+        receiveres = receive_data(din, fout);
+
+	gettimeofday(&tstop, (struct timezone *) 0);
+
+	if (calc_crc)
+          filecrc = filecrc ^ 0xffffffff;    /* Finalize SFV */
+
+        (void) FCLOSE(din);
+        data = -1;
+        pdata = -1;
+
+done:
+	fclose(fout);
+	diffsecs = tstop.tv_sec - online[PID].tstart.tv_sec;
+        deltax = ((tstop.tv_sec*10.)+(tstop.tv_usec/100000.)) -
+                ((online[PID].tstart.tv_sec*10.)+(online[PID].tstart.tv_usec/100000.));
+        deltax = deltax/10.;
+	deltay++;
+        snprintf(envbuf,20,"SPEED=%.0f",calc_time(PID));
+        putenv(envbuf);
+
+	if (log_incoming_xfers) {
+	  int loop;
+	  strncpy(xferbuf,storepath,sizeof(xferbuf));
+	  for (loop = 0; xferbuf[loop]; loop++)
+		if (isspace(xferbuf[loop]) || iscntrl(xferbuf[loop]))
+			xferbuf[loop] = '_';		
+	  xferlog_write(diffsecs, byte_count, xferbuf, 'i');
+	}
+
+ 	/* Do file check */
+	testfile(1);
+	added_dupe = 0;
+        if (receiveres >= 0) show_stats(0); /* if it's -1, there was an error
+				during receiving, so reply was already sent */
+	deltay = 0;
+	online[PID].tstart = tstop; /* Reset last update counter. */
+	return 0;
+}
+
+void testfile(int interactive) {
+	int succ, stats, cnt = 0, ratio;
+
+	if (testing_file == 1) {
+	  /* probably got a signal while zipscript was running, so we're here
+	    again by way of dologout() */
+	  return; /* is this the best solution? */
+	}
+	testing_file = 1;
+	signal(SIGPIPE, SIG_IGN); /* we don't want sigpipe (generated when connection is lost)
+					to take us to dologout() until all this is done. */
+	succ = check_file(storepath, filecrc);
+        if (succ) {    /* error from zipscript */
+		if (succ == 127) succ = 1; /* 127 = can't execute? */
+		if (interactive && succ == 1) {
+		  stringreply(226, 517, 1);
+		  /*lreply(226, "Error: zipscript could not be executed, file not tested.");	*/
+		  errorlog("Error: zipscript could not be executed, file %s not tested. Return value %d",storepath,succ);	
+		  chmod(storepath, 0644);
+		} else {
+		  unlink(storepath);
+		  if (added_dupe)
+			delete_dupe(storepath, 0);
+		}
+		if (interactive && (succ > 9) && (succ < 1011)) {
+		  stringreply(226, 518, 1, succ-10);
+		  /*lreply(226, "Delaying for %d seconds", succ-10); */
+		  sleep(succ-10);
+		}
+   	} else {
+		chmod(storepath, 0644);
+				
+		stats = rights_check("nostats", storepath, 1);
+/*		if ((actname = strrchr(storepath, '/')) != NULL) 
+			*actname = '\0';
+*/
+		dirlog_update(dirpath, byte_count, 0);
+		if (diffsecs < 1)
+			diffsecs = 1;
+		else if (diffsecs > 100000) /* more than 27 hours of upload? */
+			diffsecs = 100000;
+
+		/* don't load userfile if anonymous */
+		if (lockload_userfile(uf.name) != 0) { /* failed */
+			transflag = 0;
+			signal(SIGPIPE, lostconn);
+			return;
+		}
+		cnt = get_section(dirpath);
+		if (stats == 0) {
+	/* if restart_point, then this is a resume, so we don't increment
+	   the files-uploaded counters, since it was incremented the first
+	   time, when file was uploaded incomplete */
+			uf.statsection[cnt].seconds_up += diffsecs;
+			if (!restart_point) uf.statsection[cnt].files_up++;
+			uf.statsection[cnt].bytes_up += (unsigned long long) (byte_count / 1024U);
+			uf.statsection[cnt].seconds_up_wk += diffsecs;
+			if (!restart_point) uf.statsection[cnt].files_up_wk++;
+			uf.statsection[cnt].bytes_up_wk += (unsigned long long) (byte_count / 1024U);
+			if (!restart_point) uf.statsection[cnt].files_up_day++;
+		        uf.statsection[cnt].bytes_up_day += (unsigned long long) (byte_count / 1024U);
+		        uf.statsection[cnt].seconds_up_day += diffsecs;
+		        if (!restart_point) uf.statsection[cnt].files_up_month++;
+		        uf.statsection[cnt].bytes_up_month += (unsigned long long) (byte_count / 1024U);
+		        uf.statsection[cnt].seconds_up_month += diffsecs;
+		}
+		if (uf.statsection[cnt].ratio == -1)
+		  cnt = 0;
+		ratio = uf.statsection[cnt].ratio;
+/*		if (!overwrite) { */
+                	entry = (struct aclmember *) NULL;
+                	while (getaclentry("creditcheck", &entry) && ARG1) {
+				if (ARG2 && !has_access("creditcheck", 1, 2, entry))
+					continue;
+                   		if (compare(ARG0, storepath, 1)) {
+                        		ratio = atoi(ARG1);
+					break;
+				}
+                	}
+			if (ratio != 0 && uf.statsection[cnt].ratio != 0) {
+				cnt = get_credit_section(dirpath);
+       		        	uf.statsection[cnt].credits += (((long)byte_count * (long)ratio) / 1024U);
+                	}
+/*		} */
+		if (update_user(uf) != 0)
+			stringreply(226, 59, 1, uf.name);
+		if (!restart_point) ul_this_call++;
+		ulbytes_this_call += (long)(byte_count);
+	}
+	transflag = 0;
+	signal(SIGPIPE, lostconn);
+	testing_file = 0;
+}
+
+FILE * getdatasock( char *mode ) {
+        int s;
+        int on = 1;
+	int len = 0;
+	int ct = 0, i;
+
+        if ( data >= 0 )
+                return( fdopen( data, mode ) );
+        delay_signaling(); 
+        (void)seteuid( (uid_t)0 );
+        s = socket( AF_INET, SOCK_STREAM, 0 );
+        if ( s < 0 )
+                goto bad;
+
+        if ( setsockopt(s, SOL_SOCKET, SO_REUSEADDR,
+            (char *)&on, sizeof( on ) ) < 0 )
+                goto bad;
+        /* anchor socket to avoid multi-homing problems */
+        data_source.sin_family = AF_INET;
+        data_source.sin_addr = ctrl_addr.sin_addr;
+	/* if we have active_addr entries bind to those */
+	if (active_addr->name[0] != '\0')
+	    data_source.sin_addr.s_addr = inet_addr(active_addr->name);
+
+	do {
+	   unsigned int portnum, thisrange = 0;
+	   if (active_port_index >= 0) { /* if active_ports enabled, pick ports from a range */
+		if (active_ports[active_port_index][1] == 0) /* not a range */
+		  portnum = active_ports[active_port_index][0];
+		else { /* range */
+		  ct++;
+		  thisrange = active_ports[active_port_index][1] - active_ports[active_port_index][0];
+		  portnum = active_ports[active_port_index][0] + (rand() % thisrange);
+		}
+	   } else portnum = 0; /* let system choose */
+
+	   data_source.sin_port = htons(portnum);
+	   errno = 0;
+	   i = bind(s, (struct sockaddr *)&data_source, sizeof(data_source));
+	   len++;  /* loop counter */
+	   if (active_port_index >= 0) { /* pick a new port range for next time */
+		if (!thisrange || (ct > max_pasv_binds/4) || (ct > thisrange/4)) {
+		   /* this wasn't a range or we already failed on more than a quarter
+		    * of (total retries using this range or ports in this range) */
+		   active_port_index++;
+		   if (active_port_index > (pasv_array_size-1) || active_ports[active_port_index][0] == 0) /* end of array, restart */
+		     active_port_index = 0;
+		   ct = 0;
+		}
+	   }
+	} while (i < 0 && errno == EADDRINUSE && len < max_pasv_binds);
+	/* using len to count attempts at binding, if no success after max_pasv_binds attempts,
+	 * we're giving up so that we don't get stuck in an infinite loop */
+
+	if (len >= max_pasv_binds) {
+	  errorlog("%s: aborting after %d unsuccessful active bind retries.%s",
+		   uf.name, max_pasv_binds, (active_port_index < 0) ? "" :
+		   " You may have too few ports in active_ports.");
+	}
+	if ( i < 0 )
+	  goto bad;
+
+        (void)seteuid( userid );
+        enable_signaling();
+#ifdef IP_TOS
+        on = IPTOS_THROUGHPUT;
+        if ( setsockopt( s, IPPROTO_IP, IP_TOS, (char *)&on, sizeof( int ) ) < 0 )
+               syslog( LOG_WARNING, "setsockopt (IP_TOS): %m" );
+#endif
+        return( fdopen( s, mode ) );
+bad:
+        on = errno;
+        (void)seteuid( userid );
+        enable_signaling();
+        if (s != -1)
+                (void)close( s );
+        errno = on;
+        return( NULL );
+}
+			  
+int check_fxp(int msgcode, struct sockaddr_in remote, signed char direction) {
+	int found = 0;
+	struct aclmember *entry = NULL;
+	/* direction: 1 = retrieve, 0 = store */
+
+	if (direction == -1) /* bypassing the check, like for dir listing */
+		return 0;
+
+	/* nonbnc or databnc case */
+	if(remote.sin_addr.s_addr == his_addr.sin_addr.s_addr)
+		return 0; /* if addresses are the same, don't bother checking */
+
+	/* port bnc case */
+	if (bncused) {
+		if(remote.sin_addr.s_addr == inet_addr(remoteip)) {
+			return 0;
+		}
+	}
+
+	while (getaclentry("allow_fxp", &entry) && ARG3) { /* 3 yes/no and 1+ permission args */
+	  if (has_access("allow_fxp", 1, 3, entry)) {
+	    found = 1;
+	    break;
+	  }
+	} /* while */
+	if (entry == NULL || !found)
+		return 0; /* if no suitable rule was found, allow all */
+
+	if (strcasecmp(ARG2, "yes") == 0) /* if logging is turned on */
+		sysoplog("'%s' attempting %s a foreign address %s",
+			uf.name, direction ? "download to" : "upload from",
+			inet_ntoa(remote.sin_addr));
+
+	if ((direction == 1 && strcasecmp(ARG0, "no") != 0) ||
+	    (direction == 0 && strcasecmp(ARG1, "no") != 0))
+		return 0; /* if setting isn't no (so it's yes), allow */
+
+	stringreply(msgcode, 150, 0, direction ? "to" : "from");
+	/*reply(msgcode, "transfers to 3rd party addresses not supported"); */
+	return 1;
+}
+
+FILE * dataconn( char *name, off_t size, char *mode, char direction) {
+	char sizebuf[ 32 ];
+	FILE *file = NULL;
+	int retry = 0;
+	/* int tos; */
+	int sflags;
+
+	file_size = size;
+	byte_count = 0;
+	
+	if ( size != (off_t)-1 )
+		(void)sprintf( sizebuf, " (%llu bytes)", size );
+	else
+		(void)strcpy( sizebuf, "" );
+		
+	if ( pdata >= 0 ) { /* if we're in passive mode */
+		struct sockaddr_in from;
+		int s = -1;
+		socklen_t fromlen = sizeof(from);
+
+/*		alarm(120); */
+		/* set pdata to non-blocking mode, so it won't 'hang' trying to
+		   open the connection, it will time out in SWAITMAX seconds */
+		sflags = fcntl(pdata, F_GETFL, 0);
+		fcntl(pdata, F_SETFL, O_NONBLOCK);
+		while (s < 0) {
+		  s = accept( pdata, (struct sockaddr *)&from, &fromlen );
+		  if (s >= 0 || retry >= swaitmax)
+		    break;
+		  if (errno == EAGAIN) { /* no connection found, so we wait */
+		    sleep((unsigned)swaitint);
+		    retry += swaitint;
+		  } else break;
+		} /* while */
+
+/*		alarm((unsigned)timeout);   reset timeout */
+	       	if ( s < 0 ) {
+			stringreply(425, 519, 0);
+			/*reply( 425, "Can't open data connection." ); */
+			(void)close( pdata );
+			pdata = -1;
+			return( NULL );
+		}
+		if (check_fxp(425, from, direction)) {
+			(void)close(pdata);
+			pdata = -1;
+			return(NULL);
+		}
+		fcntl(s, F_SETFL, sflags); /* put it back into blocking mode */
+ 		
+		(void)close( pdata );
+		pdata = s;
+/* ???
+#ifdef IP_TOS
+		tos = IPTOS_LOWDELAY;
+		(void)setsockopt( s, IPPROTO_IP, IP_TOS, (char *)&tos,
+		    sizeof(int) );
+#endif
+*/
+		stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+/*		reply( 150, "Opening !B%s!0 mode data connection for !H%s!0%s.",
+		     type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf );
+*/
+#ifdef TLS
+		if (tls_on_data) {
+		  //passive
+		  if (pdata_tls) {
+			/* CPSV was issued
+			 * disconnect if tls_connect_data() fails */
+			if (tls_connect_data(pdata)) {
+			  perror_reply(435, "Failed TLS negotiation on data channel (after CPSV), disconnected");
+			  (void) fclose(file);
+			  data = -1;
+			  return (NULL);
+			}
+		  } else {
+			/* disconnect if tls_accept_data() fails */
+			if (tls_accept_data(pdata,direction)) {
+			  perror_reply(435, "Failed TLS negotiation on data channel, disconnected");
+			  (void) close(pdata);
+			  pdata = -1;
+			  return (NULL);
+			}
+		  }
+		} else {
+		  /* now we check if we dont have policy to only accept encrypted data transfers
+		     if yes we should reply with 522 error according to draft
+		     example : "denyuseruncrypted !-lamer *"  will reject everyone except "lamer" to accept this
+		     data connection */
+		  if (direction==-1) {
+		    /* dirlist */
+		    if (has_access("denydiruncrypted",1,0,NULL)) {
+			stringreply(522, 583, 0);
+			/* reply(522, "You have to turn on secure data connection"); */
+			(void) close(pdata);
+			pdata = -1;
+			return (NULL);
+		    }
+		  } else {
+		    /* normal data */
+		    if (has_access("denydatauncrypted",1,0,NULL)) {
+			stringreply(522, 583, 0);
+			/* reply(522, "You have to turn on secure data connection"); */
+			(void) close(pdata);
+			pdata = -1;
+			return (NULL);
+		    }
+		  }
+		}
+#endif /* TLS */
+		return( fdopen( pdata, mode ) );
+	} /* end passive mode block */
+	
+	if ( data >= 0 ) {
+		stringreply(125, 520, 0, name, sizebuf);
+		/*reply( 125, "Using existing data connection for %s%s.", name, sizebuf ); */
+		usedefault = 1;
+		return( fdopen( data, mode ) );
+	}
+	
+	if ( usedefault )
+		data_dest = his_addr;
+
+	if (check_fxp(500, data_dest, direction))
+		return(NULL);
+
+	if ( data_dest.sin_port == 0) {
+	  stringreply(500, 521, 0);
+	  /*reply(500, "Can't build data connection: no PORT specified"); */
+	  return(NULL);
+	}	
+	usedefault = 1;
+	file = getdatasock( mode );
+	
+	if ( file == NULL ) {
+		stringreply(425, 522, 0, inet_ntoa( data_source.sin_addr ),
+		    ntohs( data_source.sin_port ), strerror( errno ) );
+		/*reply( 425, "Can't create data socket (%s,%d): %s.",
+		    inet_ntoa( data_source.sin_addr ),
+		    ntohs( data_source.sin_port ), strerror( errno ) ); */
+		return( NULL );
+	}
+	
+	data = fileno( file );
+	while (connect(data, (struct sockaddr *)&data_dest, sizeof(data_dest)) < 0) {
+		if (errno == EADDRINUSE || (errno == EINTR && retry < swaitmax)) {
+			sleep( (unsigned)swaitint );
+			retry += swaitint;
+			continue;
+		}
+		perror_reply( 425, "Can't build data connection" );
+		(void)fclose( file );
+		data = -1;
+		return( NULL );
+	}
+	
+	stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+/*	reply( 150, "Opening !B%s!0 mode data connection for !H%s!0%s.",
+	     type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf );
+*/
+
+	/* We move to the next active_addr entry (round robbing)*/
+	if (active_addr != active_addr->next)
+	    active_addr = active_addr->next;
+
+#ifdef TLS
+	if (tls_on_data) {
+	    /* disconnect if tls_accept_data() fails */
+	    if (tls_accept_data(fileno(file),direction)) {
+		perror_reply(435,
+			     "Failed TLS negotiation on data channel, disconnected"); 
+		(void) fclose(file);
+		data = -1;
+		return (NULL);
+	    }
+	} else {
+		/* now we check if we dont have policy to only accept encrypted data transfers
+		 * if yes we should reply with 522 error according to draft
+		 * example : "denyuseruncrypted !-lamer *"  will reject everyone except "lamer" to accept this
+		 * data connection */
+		if (direction==-1) {
+		  /* dirlist */
+		  if (has_access("denydiruncrypted",1,0,NULL)) {
+			stringreply(522, 583, 0);
+			/* reply(522, "You have to turn on secure data connection"); */
+			(void) close(pdata);
+			pdata = -1;
+			return (NULL);
+		  }
+		} else {
+		  /* normal data */
+		  if (has_access("denydatauncrypted",1,0,NULL)) {
+			stringreply(522, 583, 0);
+			/* reply(522, "You have to turn on secure data connection"); */
+			(void) close(pdata);
+			pdata = -1;
+			return (NULL);
+		  }
+		}
+	}
+#endif /* TLS */
+
+	return( file );
+}
+			  
+int send_data(FILE *instr, FILE *outstr, off_t blksize, off_t filesize, int isreg ) {
+	int pchar = 0, c, netfd, filefd;
+	char *buf = NULL;
+	char tempbuf[256];
+ 
+	if ( setjmp( urgcatch ) ) {
+		alarm(timeout);
+/*		transflag = 0; */
+		if (buf && usemmap != 2)
+		  (void) free(buf);
+		online[PID].bytes_xfer = 0L;
+		usemmap = 0;
+		return (-1);
+	}	 
+	transflag = 1;
+/*	gettimeofday(&online[PID].tstart, (struct timezone *)0); */
+	switch ( type ) {
+	case TYPE_A:
+		alarm((unsigned)timeout);
+		while ( ( c = getc( instr ) ) != EOF ) {
+			if (++byte_count % 4096 == 0) {
+			     	alarm((unsigned)timeout);
+				online[PID].bytes_xfer = (unsigned long long)byte_count;
+				check_for_cmd();
+				check_rate(receivepath, uf.traffic_down, 1);
+			}
+			if ( c == '\n' ) {
+				if ( ferror( outstr ) )
+					break;
+				if (pchar != '\r')
+					(void)PUTC( '\r', outstr );
+			} else
+				pchar = c;
+			(void)PUTC( c, outstr );
+		}
+		alarm(timeout);
+ 		FFLUSH( outstr );
+/*		transflag = 0; */
+		if ( ferror( instr ) ) {
+			perror_reply( 551, "Error on input file" );
+			return (-1);
+		}
+		if ( ferror( outstr ) ) {
+			perror_reply( 426, "Data connection" );
+			return (-1);
+		}
+		return 0;
+
+	case TYPE_I:
+	case TYPE_L:
+		memset(tempbuf, '\0', sizeof(tempbuf));
+		strncpy(tempbuf, online[PID].currentdir, 255);
+		strncpy(online[PID].currentdir, receivepath, 255);
+		netfd = fileno(outstr);
+		filefd = fileno(instr);
+		alarm((unsigned)timeout);
+		if (usemmap && isreg && filesize < (off_t)mmap_amount * 1024 * 1024) {
+			buf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t)0);
+			if (buf != MAP_FAILED)
+			  return dl_mmap(tempbuf, buf, netfd, filefd, blksize, filesize);
+			/*syslog(LOG_WARNING, "mmap(%lu): %m", (unsigned long)filesize); */
+			errorlog("mmap(%lu): %m", (unsigned long)filesize);
+			usemmap = 0;  /* Global variable, disable use of mmap */
+		} 
+		return dl_oldway(tempbuf, netfd, filefd, blksize);
+	default:
+/*		transflag = 0; */
+		stringreply(550, 523, 0, type, "send_data");
+		/*reply( 550, "Unimplemented TYPE %d in send_data", type ); */
+		return (-1);
+	}
+
+}
+
+int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize) {
+	char *buf;
+	int cnt;
+	struct stat st;
+
+       	if ((buf = (char *) malloc((u_int)blksize)) == NULL) {
+/*       	    transflag = 0; */
+       	    perror_reply(451, "Local resource failure: malloc");
+       	    return (-1);
+       	}
+/* should there be alarm(timout) here? */
+	while (1) {
+       	  while ((cnt = read(filefd, buf, blksize)) > 0 &&
+	    WRITE(netfd, buf, cnt) == cnt) {
+		alarm((unsigned)timeout);
+		byte_count += cnt;
+		check_for_cmd();
+		online[PID].bytes_xfer = (unsigned long long)byte_count;
+		check_rate(receivepath, uf.traffic_down, 1);
+	  }
+	  if ((fstat(filefd, &st) >= 0) && (st.st_mode & 0777) == 0755 &&
+	    (st.st_mtime > (time(NULL) - 30)))
+		sleep(1);  /* if file is still being uploaded, keep downloading */
+	  else
+	    break;
+	}
+	(void) free(buf);
+	strncpy(online[PID].currentdir, tempbuf, 255);
+/*	transflag = 0; */
+       	if (cnt != 0) {
+       	    if (cnt < 0) {
+		perror_reply( 551, "Error on input file" );
+		return -1;
+	    }
+	    alarm(timeout);
+	    perror_reply( 426, "Data connection" );
+	    return -1;
+       	}
+	alarm(timeout);
+	return 0; /* Transfer Completed Successfully */
+}
+
+int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_t filesize) {
+	char *bp;
+	int cnt;
+/*	struct stat st; */
+	size_t len;
+
+	usemmap = 2; /* MMAP transfer in PROGRESS  */
+	bp = buf;
+	len = (filesize < blksize) ? filesize : blksize;
+	do { 
+		cnt = WRITE(netfd, bp, len);
+		if (cnt > 0) {
+			bp += cnt;
+			alarm((unsigned)timeout);	
+			byte_count += cnt;
+			check_for_cmd();
+			online[PID].bytes_xfer = (unsigned long long)byte_count;
+			check_rate(receivepath, uf.traffic_down, 1);
+			if (byte_count+len > filesize) 
+				len = filesize - byte_count;
+		} 
+	} while(cnt > 0 && len > 0);
+	munmap(buf, (size_t)filesize);
+	usemmap = 1;
+	strncpy(online[PID].currentdir, tempbuf, 255);
+/*	transflag = 0; */
+	alarm(timeout);
+	if (cnt < 0) {
+		perror_reply( 426, "Data connection" );
+		return -1;
+	}
+	return 0;  /* Transfer Completed */
+}
+				  
+int receive_data( FILE *instr, FILE *outstr ) {
+	register int c, cnt, bare_lfs = 0;
+	char buf[BUFSIZ];
+	char temppath[256]; /* Temp buf to store CWD */
+	int netfd, filefd;
+    
+
+	if ( setjmp( urgcatch ) ) {
+		alarm(timeout);
+/*		transflag = 0; */
+		return -1;
+	}
+	transflag = 2;
+	switch ( type ) {
+	case TYPE_I:
+	case TYPE_L:
+		memset(temppath, '\0', sizeof(temppath));
+		strncpy(temppath, online[PID].currentdir, 255);
+		strncpy(online[PID].currentdir, storepath, 255); 
+		netfd = fileno(instr);
+  		filefd = fileno(outstr);
+		alarm((unsigned)timeout);
+		while ( ( cnt = READ(netfd, buf, sizeof(buf))) > 0 &&
+			write(filefd, buf, cnt) == cnt) {
+				byte_count += cnt;
+				check_for_cmd();
+				if (calc_crc)
+                                  filecrc = update_crc(filecrc, buf, cnt);
+				online[PID].bytes_xfer = (unsigned long long)byte_count;
+			    	alarm((unsigned)timeout);
+				check_rate(storepath, uf.traffic_up, 0);
+		}
+		alarm(timeout);
+		strncpy(online[PID].currentdir, temppath, 255);
+		if ( cnt != 0 ) {
+			if ( cnt < 0 )
+				goto data_err;
+			goto file_err;
+		}
+		return (0);
+
+	case TYPE_E:
+		stringreply(553, 175, 0);
+		/*reply( 553, "TYPE E not implemented." ); */
+/*		transflag = 0; */
+		return (-1);
+
+	case TYPE_A:
+		alarm((unsigned)timeout);
+		while ( ( c = GETC( instr ) ) != EOF ) {
+			if (++byte_count % 4096 == 0)
+			  online[PID].bytes_xfer = (unsigned long long)byte_count;
+			alarm((unsigned)timeout);
+			if ( c == '\n' )
+				bare_lfs++;
+			while ( c == '\r' ) {
+				if ( ferror( outstr ) )
+					goto file_err;
+				alarm((unsigned)timeout);
+				if ( ( c = GETC( instr ) ) != '\n' ) {
+					(void)putc( '\r', outstr );
+					if ( c == EOF )
+						goto contin2;
+					if (++byte_count % 4096 == 0)
+						alarm((unsigned)timeout);
+				}
+				check_for_cmd();
+			}
+			(void) putc(c, outstr);
+			contin2:	;
+			check_rate(storepath, uf.traffic_up, 0);
+		}
+		alarm(timeout);
+		fflush( outstr );
+		if ( ferror( instr ) )
+			goto data_err;
+		if ( ferror( outstr ) )
+			goto file_err;
+/*		transflag = 0; */
+		if ( bare_lfs ) {
+			stringreply(230, 524, 1, bare_lfs);
+			stringreply(230, 525, 1);
+			/*lreply(230, "WARNING! %d bare linefeeds received in ASCII mode", bare_lfs );
+			lreply(230, "   File may not have transferred correctly." ); */
+		}
+		return (0);
+	default:
+		stringreply(550, 523, 0, type, "receive_data");
+		/*reply( 550, "Unimplemented TYPE %d in receive_data", type ); */
+/*		transflag = 0; */
+		return -1;
+	}
+
+data_err:
+/*	transflag = 0; */
+	perror_reply( 426, "Data Connection" );
+	return (-1);
+
+file_err:
+	alarm(timeout);
+/*	transflag = 0; */
+	perror_reply( 452, "Error writing file" );
+	return (-1);
+}
+
+void statcmd( void ) {
+	struct sockaddr_in *sin;
+	struct aclmember *entry = NULL;
+	u_char *a, *p;
+	char *ptr, *ptr2, actionstr[50], portnum[30];
+
+	memset(portnum, '\0', sizeof(portnum));
+
+	if (getaclentry("sitename_long", &entry) && ARG0 != NULL) 
+		ptr = ARG0;
+		/*lreply( 211, "%s server status:", ARG0 ); */
+	else
+		ptr = "FTP";
+		/*lreply( 211, "FTP server status:"); */
+
+/*	PRINTF( "     %s\r\n", version );
+	PRINTF( "     Connected to %s", remotehost ); 
+	if ( !isdigit( remotehost[ 0 ] ) )
+		PRINTF( " (%s)", inet_ntoa( his_addr.sin_addr ) ); 
+	PRINTF( "\r\n" ); */
+
+	if ( logged_in ) 
+		snprintf(actionstr, sizeof(actionstr), "Logged in as %.23s", pw->pw_name);
+		/*PRINTF( "     Logged in as %.23s\r\n", pw->pw_name ); */
+	else if ( askpasswd )
+		strcpy(actionstr, "Waiting for password");
+		/*PRINTF( "     Waiting for password\r\n" ); */
+	else
+		strcpy(actionstr, "Waiting for user name");
+		/*PRINTF( "     Waiting for user name\r\n" ); */
+
+/*	PRINTF( "     TYPE: %s", typenames[ type ] ); 
+	
+	if ( type == TYPE_A || type == TYPE_E )
+		PRINTF( ", FORM: %s", formnames[ form ] );
+	PRINTF( "; STRUcture: %s; transfer MODE: %s\r\n",
+	    strunames[ stru ], modenames[ mode ] ); */
+		 
+	if ( data != -1 )
+		ptr2 = "Data connection open";
+		/*PRINTF( "     Data connection open\r\n" ); */
+	else if ( pdata != -1 ) {
+		ptr2 = "in Passive mode";
+		/*PRINTF( "     in Passive mode" ); */
+		sin = &sock_addr;
+		goto printaddr;
+	} else if ( usedefault == 0 ) {
+		ptr2 = "PORT";
+		/*PRINTF( "     PORT" ); */
+		sin = &data_dest;
+printaddr:
+		a = (u_char *)&sin->sin_addr;
+		p = (u_char *)&sin->sin_port;
+#define UC(b) (((int) b) & 0xff)
+		/*PRINTF( " (%d,%d,%d,%d,%d,%d)\r\n", UC(a[0]), */
+		sprintf(portnum, " (%d,%d,%d,%d,%d,%d)", UC(a[0]),
+			UC(a[1]), UC(a[2]), UC(a[3]), UC(p[0]), UC(p[1]));
+#undef UC
+	} else
+		ptr2 = "No data connection";
+		/*PRINTF( "     No data connection\r\n" ); */
+	/*stringreply(211, 550, 1, ptr, version, remotehost, inet_ntoa(his_addr.sin_addr), */
+	stringreply(211, 550, 1, ptr, version, remotehost, remoteip,
+		    actionstr, typenames[type], strunames[stru], modenames[mode],
+		    ptr2, portnum);
+	stringreply(211, 551, 0);
+	/*reply( 211, "End of status" ); */
+}
+		
+void fatal( char *s ) {
+	stringreply(451, 552, 0, s);
+	stringreply(221, 553, 0);
+	/*reply( 451, "Error in server: %s\n", s );
+	reply( 221, "Closing connection due to server error." ); */
+	dologout( 0 );
+	/* NOTREACHED */
+}
+			  
+void reply( int n, char *fmt, ... ) {
+ 	va_list argp;
+	char outbuf[ BUFSIZ ];
+							 
+	PRINTF( "%d ", n );
+	va_start( argp, fmt );
+	vsnprintf( outbuf, sizeof(outbuf), fmt, argp );
+	va_end( argp );
+					 
+	colorformat( outbuf );
+	
+	PRINTF( "\r\n" );
+	(void)FFLUSH( stdout );
+}
+
+void lreply( int n, char *fmt, ... ) {
+	va_list argp;
+	char outbuf[BUFSIZ];
+	
+   if (dolreplies) 
+	{
+	if ( usecolor )
+		PRINTF( "%d- %c[1;37m", n, 27 );
+	else
+		PRINTF( "%d- ", n );
+	
+	va_start( argp, fmt );
+	vsnprintf( outbuf, sizeof(outbuf), fmt, argp );
+	va_end( argp );
+					 
+	colorformat( outbuf );
+					 
+	if ( usecolor )
+		PRINTF( "%c[0m%c[0;37m\r\n", 27, 27 );
+	else
+		PRINTF( "\r\n" );
+	
+	(void)FFLUSH( stdout );
+	}
+}
+
+void get_free_space(char *dirname) {
+	char *dir;
+
+#ifdef HAVE_STATVFS
+	struct statvfs fspace;
+	dir = dirname ? dirname : ".";
+	statvfs(dir, &fspace);
+	free_space = (float)(((fspace.f_bavail * (float)fspace.f_frsize) / 1.024) / 1000000.0);
+#else
+	struct statfs fspace;
+	dir = dirname ? dirname : ".";
+	statfs(dir, &fspace);
+	free_space = (float)(((fspace.f_bavail * (float)fspace.f_bsize) / 1.024) / 1000000.0);
+#endif
+	return;
+}			  
+
+void ack( char *s ) {
+	char sectname[50];
+	char path[MAXPATHLEN];
+	struct aclmember *entry;
+	char *ptr;
+	char done = 0;
+
+	if (!strcmp("CWD", s)) {
+		if (getcwd(path, MAXPATHLEN)) {
+			int i;
+			SECTION = get_sect_name(path, sectname);
+			CSECTION = get_credit_section(path);
+			strncpy(online[PID].currentdir, path, sizeof(online[PID].currentdir));
+			strncpy(currentdir, path, sizeof(currentdir));
+			entry = NULL;
+			snprintf(envsection, sizeof(envsection), "SECTION=%s", sectname);
+			while (!seen_welcome && getaclentry("newsfile", &entry) && ARG1) {
+	  		  if (has_access("newsfile", 1, 1, entry)) {
+	    		    show_message(250, ARG0);
+	                       done = 1;
+          		  }
+			}
+			if (!seen_welcome && done)
+				seen_welcome = 1;
+/*			if (getaclentry("newsfile", &entry) && ARG0 && !seen_welcome)
+                	{
+	                        show_message( 250, ARG0 );
+	                        seen_welcome = 1;
+                	}
+*/
+/*			snprintf(path2, sizeof(path2), "%s/", path); */
+                	entry = NULL;
+			while (getaclentry("msgpath", &entry) && ARG2) {
+			  if (comparedir(ARG0, path, 1) && has_access("msgpath", 1, 2, entry))
+				show_message(250, ARG1);
+		        }
+/*                	while (getaclentry("msgpath", &entry) && ARG0 && ARG1 != NULL) {
+				if (compare(ARG0, path, 0)) 
+	        	                show_message(250, ARG1);
+                	} */
+      			entry = NULL;	
+			while (getaclentry("show_diz", &entry) && ARG0)
+			  if (!ARG0 || has_access("show_diz", 1, 1, entry))
+      			    display_file( 250, ARG0);
+      		
+      			entry = NULL;	
+			while (getaclentry("show_totals", &entry) && ARG0 != NULL) {
+			  for (i=1; entry->arg[i] != NULL; i++)
+			    if (comparedir(entry->arg[i], path, 1)) {
+      			      show_bytes(250, atoi(entry->arg[0]));
+			      break;
+			    }
+			}
+			if (numchk == -1) {
+		                if ((ptr = strrchr(path, '/')) == NULL)
+		                        ptr = path;
+		                else
+		                        ++ptr;
+				stringreply(250, 23, 1, ptr);
+                		/*lreply(250, "!0Matched %s", ptr); */
+			} else if (numchk)
+				stringreply(250, 24, 1, strip_homedir(path));
+             			/*lreply(250, "!0Jumped To %s", strip_homedir(path)); */
+		}
+		numchk = 0;
+	}
+	if (!in_timeframe(uf.inhour, uf.outhour)) {
+	  stringreply(550, 554, 0, uf.inhour, uf.outhour);
+	  /*reply(550, "You are only allowed to be online between %02d:00 and %02d:00.", uf.inhour, uf.outhour); */
+	  dologout(0);
+	}
+	if ( msg_waiting(1) )
+		stringreply(250, 17, 1);
+		/*lreply( 250, "!GYou have messages in INBOX. Type !ESITE MSG READ!G to read them.!0"); */
+	stringreply(250, 9, 0, s);
+	/*reply( 250, "%s command successful.", s ); */
+}
+		 
+void nack( char *s) {
+	stringreply(502, 555, 0, s);
+	/*reply( 502, "%s command not implemented.", s ); */
+}
+			  
+int delcmd(char *name) {
+	struct stat st;
+	struct aclmember *entry = NULL;
+	long avg_sec;
+	char namebuff[MAXPATHLEN], tempbuff[MAXPATHLEN+1];
+	char *actname, numbuff[65], rightsnum=1;
+	uid_t myuid = geteuid();
+	int cnt, ratio, reply_sent = 0, deleteown = 0;
+	char responseline[BUFSIZ];
+	FILE *cmdf;
+	char dirpath[MAXPATHLEN], *scriptname, *dirname;
+	
+	/* wu_real_path(name, namebuff); */
+	gl_real_path(name, namebuff, 0);
+
+	if (lstat(namebuff, &st) < 0) {
+	  perror_reply(550, name);
+	  return 1;
+	}
+
+	if (!S_ISLNK(st.st_mode))  /* if the destination is not a symlink, resolve symlinks */
+	  gl_real_path(name, namebuff, 1);
+
+	if ((st.st_mode & S_IFMT) == S_IFDIR)
+	  rightsnum = 2;
+
+	if (st.st_uid == myuid) {
+	  if (!rights_check("deleteown", namebuff, rightsnum))
+	    deleteown=0;  /* owner but doesn't have deleteown rights */
+	  else
+	    deleteown=1;  /* owner and has deleteown rights */
+	}
+
+	/* if deleteown = 1 (so user is file's owner and has deleteown rights),
+	   we skip this check and allow the delete */
+
+	if (!deleteown && !rights_check("delete", namebuff, rightsnum)) {
+		stringreply(550, 57, 0);
+		/*reply(550, "Not allowed to delete here."); */
+		return 1;
+	}
+
+	strncpy(dirpath, namebuff, sizeof(dirpath));
+	dirname = strrchr(dirpath, '/');
+	if (dirname++)
+		*(dirname-1) = '\0';
+	else
+		dirname = dirpath+1;
+
+	entry = NULL;
+	while (getaclentry("pre_del_check", &entry) && ARG0) {
+	  if (ARG1 != NULL && !compare(ARG1, namebuff, 1)) /* match current dir */
+	    continue;
+	  if (stat(ARG0, &st) != 0)
+	     break; /* no script = we skip it */
+	  scriptname = strrchr(ARG0, '/') + 1;
+	  cmdf = glftpd_popen(ARG0, scriptname, dirname,dirpath, NULL);
+	  if (!cmdf) {
+		stringreply(550, 480, 0, scriptname);
+		/*reply(550, "Unable to execute script '%s'", scriptname); */
+		errorlog("Unable to execute pre_del_check script '%s'", ARG0);
+		return 1;
+	  }
+	  while (fgets(responseline, sizeof(responseline), cmdf)) {
+		int len = strlen(responseline);
+		if (len>0 && responseline[len-1]=='\n')
+		  responseline[len-1] = '\0';
+		if (responseline[0] == '#' && responseline[1] == '0')
+		  lreply(257, "%s", responseline+2);
+		else
+		  lreply(550, "%s", responseline);
+		FFLUSH(stdout);
+	  }
+	  cnt = ftpd_pclose(cmdf);
+	  if (cnt) {
+	    if (cnt == 2)
+		reply(550, "Denied by delscript.");
+	    else
+		reply(550, "Delscript could not be executed!.");
+	    return 1;
+	  }
+	  break;
+	}
+
+	if ((st.st_mode & S_IFMT) == S_IFDIR) {
+		if (rmdir(namebuff) < 0) {
+			perror_reply(550, name);
+			return 1;
+		}
+		if ((logging == 2) || (logging && rights_check("dirlog", namebuff, 2))) {
+		  log_wtmp("DELDIR: \"%s\" \"%.23s\" \"%s\" \"%s\"", namebuff,
+		  uf.name, uf.group_user[0], uf.tagline);
+		  if (rights_check("dirlog", namebuff, 2))
+		    dirlog_edit(namebuff, NULL, 3);
+		}
+		stringreply(250, 9, 0, "DELE");
+		/*reply(250, "DELE command successful."); */
+		return 0;
+	}
+	
+	if (unlink(namebuff) < 0) {
+		perror_reply(550, name);
+		return 1;
+	}
+
+	/*Subtract from dirlog
+   someone tell me why the hell we had this check before?
+   it's a BIG problem since userfile wasn't being loaded
+   for small files, but it was SAVED from memory at the end
+  	if (st.st_size > (off_t)51200) { */
+		strcpy(tempbuff, namebuff);
+		actname = strrchr(tempbuff, '/');
+		*actname = '\0'; 
+		dirlog_update(tempbuff, st.st_size, 1);
+       		if (lockload_userfile((char *)getuser(st.st_uid)))
+			goto contin;
+		if (has_type(ug.flags, _ANONYMOUS_)) {
+			unlock_userfile((char *)getuser(st.st_uid)); 
+			goto contin;
+		}
+/*	} */
+        
+        cnt = get_section(namebuff);
+	/* Bypass stats for nostats */
+	if (rights_check("nostats", namebuff, 1))
+		goto credits;
+
+	if (ug.statsection[cnt].files_up > 0) {
+		avg_sec = (long) (ug.statsection[cnt].seconds_up / ug.statsection[cnt].files_up);
+		ug.statsection[cnt].files_up--;
+		if (ug.statsection[cnt].bytes_up > (unsigned long long) (st.st_size / 1024U))
+			ug.statsection[cnt].bytes_up -= (unsigned long long) (st.st_size / 1024U);
+		else
+			ug.statsection[cnt].bytes_up = 0U;
+
+		if (ug.statsection[cnt].seconds_up > avg_sec)
+			ug.statsection[cnt].seconds_up -= avg_sec;
+		else
+			ug.statsection[cnt].seconds_up = 0U;
+	}
+
+        /*  Remove weekly credits if it was this week 	*/
+	if (st.st_mtime >= weekstart() && ug.statsection[cnt].files_up_wk > 0) {
+		avg_sec = (long) (ug.statsection[cnt].seconds_up_wk / ug.statsection[cnt].files_up_wk);
+		ug.statsection[cnt].files_up_wk--;
+		if (ug.statsection[cnt].bytes_up_wk > (unsigned long long) (st.st_size / 1024U))
+			ug.statsection[cnt].bytes_up_wk -= (unsigned long long) (st.st_size / 1024U);
+		else
+			ug.statsection[cnt].bytes_up_wk = 0U;
+		if (ug.statsection[cnt].seconds_up_wk > avg_sec)
+			ug.statsection[cnt].seconds_up_wk -= avg_sec;
+		else
+			ug.statsection[cnt].seconds_up_wk = 0U;
+	}
+ 	/*  Remove monthly credits if it was this month  */
+	if (st.st_mtime >= monthstart() && ug.statsection[cnt].files_up_month > 0) {
+		avg_sec = (long) (ug.statsection[cnt].seconds_up_month / ug.statsection[cnt].files_up_month);
+		ug.statsection[cnt].files_up_month--;
+		if (ug.statsection[cnt].bytes_up_month > (unsigned long long) (st.st_size / 1024U))
+			ug.statsection[cnt].bytes_up_month -= (unsigned long long) (st.st_size/ 1024U);
+		else
+			ug.statsection[cnt].bytes_up_month = 0U;
+		if (ug.statsection[cnt].seconds_up_month > avg_sec)
+			ug.statsection[cnt].seconds_up_month -= avg_sec;
+		else
+			ug.statsection[cnt].seconds_up_month = 0L;
+	}
+
+	/*  Remove days credits if it was today */
+	if (st.st_mtime >= daystart() && ug.statsection[cnt].files_up_day > 0) {
+		avg_sec = (long) (ug.statsection[cnt].seconds_up_day / ug.statsection[cnt].files_up_day);
+		ug.statsection[cnt].files_up_day--;
+		if (ug.statsection[cnt].bytes_up_day > (unsigned long long) (st.st_size / 1024U))
+			ug.statsection[cnt].bytes_up_day -= (unsigned long long) (st.st_size/ 1024U);
+		else
+			ug.statsection[cnt].bytes_up_day = 0U;
+		if (ug.statsection[cnt].seconds_up_day > avg_sec)
+			ug.statsection[cnt].seconds_up_day -= avg_sec;
+		else
+			ug.statsection[cnt].seconds_up_day = 0L;
+	}
+credits:
+	if (ug.statsection[cnt].ratio == -1)
+	  cnt = 0;
+	ratio = ug.statsection[cnt].ratio;
+	entry = (struct aclmember *)NULL;
+	while (getaclentry("creditcheck", &entry) && ARG1) {
+		if (ARG2 && !has_access("creditcheck", 1, 2, entry))
+			continue;
+		if (compare(ARG0, namebuff, 1)) {
+			ratio = atoi(ARG1);
+			break;
+		}
+	}
+        if (ratio != 0 && ug.statsection[cnt].ratio != 0) {
+		cnt = get_credit_section(namebuff);
+                ug.statsection[cnt].credits -= ((long) st.st_size * (long)ratio) / 1024U;
+		commafmt(numbuff, 64, (long) st.st_size * (long) ratio);
+		stringreply(250, 58, 0, numbuff, ug.name);
+	        /*reply(250, "DELE command successful. (!H%s!0 credits removed from !H%.23s!0)", numbuff, ug.name); */
+		reply_sent++;
+	} 
+	if (update_user(ug) != 0) {
+		stringreply(550, 59, 0, ug.name);
+		reply_sent++;
+	} 
+contin:
+	if (!reply_sent)
+		stringreply(250, 9, 0, "DELE");
+		/*reply(250, "DELE command successful."); */
+	delete_dupe(namebuff, 0);
+	return 0;
+}
+
+int cwd(char *dir) {
+    struct aclmember *entry;
+    char wannabe_path[MAXPATHLEN];
+    char path[MAXPATHLEN];
+
+   /*wu_real_path(dir, path); */
+   gl_real_path(dir, path, 1);
+   if ( chdir( path ) < 0 ) {   /* chdir unsuccessful */
+      if ( errno != ENOENT ) {
+         perror_reply( 550, dir );
+	 chdir(currentdir);
+         return 1;
+      }  
+      entry = NULL; 
+      while(getaclentry("alias", &entry) && ARG0 && ARG1 != NULL)
+        if (strcasecmp(dir, ARG0) == 0) {
+            snprintf(wannabe_path, sizeof(wannabe_path), "%s/%s", home, ARG1);
+	    if (chdir(wannabe_path) >= 0) {
+                /*if (!check_gpath(wannabe_path) || !check_home(wannabe_path)) { */
+                if (!check_gpath(wannabe_path)) {
+			chdir(currentdir);
+                        break;
+		}
+                ack("CWD");
+                return 0;
+	    }
+        }
+      entry = NULL;
+      while(getaclentry("cdpath", &entry) && ARG0 != NULL) {
+        snprintf(wannabe_path, sizeof wannabe_path, "%s/%s/%s", home, ARG0, dir);        
+     	if (chdir(wannabe_path) >= 0) {
+                /*if (!check_gpath(wannabe_path) || !check_home(wannabe_path)) { */
+                if (!check_gpath(wannabe_path)) {
+			chdir(currentdir);
+			break;
+		}	
+		ack("CWD");
+                return 0;
+        }
+      }
+      if (strlen(dir) < 3 && isdigit(dir[0]) && (dir[1] == '\0' || isdigit(dir[1]))) {   /* cd to one of the newest dirs */
+      	numchk = atoi(dir);
+	if ( (numchk > 0) && (numchk < 100) ) {
+		int ret;
+		ret = cwdx( ".", dir );
+		numchk = 0;
+		return ret; 
+	}
+      }
+      if ( match_dir( dir ) == 0 ) {
+            stringreply(550, 556, 0, dir);
+      	    /*reply(550, "%s: No such file or directory.", dir); */
+	    /* perror_reply( 550, dir ); */
+	    chdir(currentdir);
+	    return 1;
+      }
+	if (chdir(matchdir) < 0) { /* matched a dir */
+		perror_reply(550, dir);
+		chdir(currentdir);  
+		return 1;
+	}
+	  /* was able to go into that dir */
+	if (getcwd(wannabe_path, MAXPATHLEN) == NULL) { /* resolve symlinks */
+		perror_reply( 550, dir );
+		chdir(currentdir);
+		return 1;
+	}
+	if ( !check_gpath( wannabe_path ) || !check_home( wannabe_path) ) {
+		stringreply(550, 556, 0, dir);
+		/*reply( 550, "%s: No such file or directory.", dir ); */
+		chdir(currentdir);  
+		return 1;
+	}
+	numchk = -1;
+	ack( "CWD" );
+	return 0;
+   } /* end of the chdir-was-unsuccessful block */
+
+   if (getcwd(wannabe_path, MAXPATHLEN) == NULL) { /* resolve symlinks */
+         perror_reply( 550, dir );
+         chdir(currentdir);
+	 return 1;
+   }
+   if ( !check_gpath( wannabe_path ) || !check_home( wannabe_path) ) {
+        stringreply(550, 556, 0, dir);
+      	/*reply( 550, "%s: No such file or directory.", dir ); */
+        chdir(currentdir);
+      	return 1;
+   }
+     /*  Fake a true root eg.  cd .. returns home */
+   if (strlen(wannabe_path) < strlen(home)) {
+	chdir(home);
+	ack("CWD");
+	return 1;
+   }
+   ack( "CWD" );
+   return 0;
+}		
+
+void change_file_name(char *filetype, char *name) {
+	struct aclmember *entry = NULL;
+	int cnt, pos=0;
+	char *ptr, *ptr2, work[MAXPATHLEN];
+
+	if (!getaclentry(filetype, &entry) || ARG0 == NULL)
+		return;
+
+	if ((ptr = strrchr(name, '/')) == NULL)
+	  ptr = name;
+	else
+	  ptr++;
+	ptr2 = ptr;
+
+	for (ptr = ptr2; *ptr != '\0'; ptr++) {     /* char conversions */
+	  char chng=0;
+	  for (cnt=2; !chng && entry->arg[cnt]; cnt++)
+	    if (*ptr == entry->arg[cnt][0]) {
+	      if (strcasecmp((entry->arg[cnt])+1, "NULL") != 0)
+	        work[pos++] = entry->arg[cnt][1];
+	      chng++;
+	    }
+	  if (!chng) /* nothing was converted */
+	    work[pos++] = *ptr;
+	}
+	if (pos == 0)
+	  strcpy(work, "invalid_filename\0");
+	else
+	  work[pos] = '\0';
+
+	cnt = 0;
+        if (ARG1) { /* convert to upper/lower case */
+	  if (!strcasecmp(ARG1, "upper"))
+	    cnt = 1;
+	  else if (!strcasecmp(ARG1, "lower"))
+	    cnt = 2;
+	if (cnt)
+	  for (ptr=work; *ptr != '\0'; ptr++) {
+	    switch (cnt) {
+	      case 1:  *ptr = toupper(*ptr); break;
+	      case 2:  *ptr = tolower(*ptr); break;
+	    }
+	  }
+	}
+
+	if (atoi(ARG0))  /* capitalize first letter */
+	  work[0] = toupper(work[0]);
+	strcpy(ptr2, work); /* work is always <= ptr2's length */
+}
+
+int makedir(char *name) {
+	char tempbuf[MAXPATHLEN], workbuf[MAXPATHLEN];
+	char dirpath[MAXPATHLEN], *scriptname, *dirname; 
+	char responseline[BUFSIZ];
+	int cnt = 0;
+	struct stat st;
+	struct aclmember *entry;
+	FILE *cmdf;
+#ifndef LINUX
+	uid_t oldid = geteuid();
+#endif
+
+	(void)strncpy(workbuf, name, MAXPATHLEN-1);
+	workbuf[sizeof(workbuf)-1] = '\0';
+/* realpath does this
+        if (workbuf[strlen(workbuf)-1] == '/')
+		workbuf[strlen(workbuf)-1] = '\0';
+*/
+	/* wu_real_path(workbuf, tempbuf); */
+	gl_real_path(workbuf, tempbuf, 1);
+	change_file_name("dir_names", tempbuf);
+	/* from now on, tempbuf is the real path, workbuf is what the user gave */
+	if (!rights_check("makedir", tempbuf, 2)) {
+		stringreply(550, 557, 0);
+		/*reply(550, "Error: Not allowed to make directories here."); */
+		return 1;
+	}
+	strncpy(dirpath, tempbuf, sizeof(dirpath)-1);
+	dirpath[sizeof(dirpath)-1] = '\0';
+
+	dirname = strrchr(dirpath, '/');
+	if (dirname++)
+		*(dirname-1) = '\0';
+	else
+		dirname = dirpath+1;
+	if (stat(dirpath, &st) != 0 || !S_ISDIR(st.st_mode)) {
+		change_file_name("dir_names", dirpath); /* convert parent */
+		if (stat(dirpath, &st) != 0 || !S_ISDIR(st.st_mode)) {
+		  stringreply(550, 558, 0);
+		  /*reply(550, "Error: the parent of that directory does not exist."); */
+		  return 1;
+		} else
+		  memcpy(tempbuf, dirpath, strlen(dirpath)); /* replace original parent */
+	}
+	if ( (fn_check(dirname)) == 0) 	
+	      	return 1;
+	if (!check_gpath(dirpath) || !check_home(dirpath)) {
+		stringreply(550, 559, 0);
+		/*reply(550, "No such file or directory."); */
+		return 1;
+	}
+
+	get_free_space(dirpath);
+	if (free_space < (float)min_freespace) {
+		stringreply(553, 516, 0);
+		/*reply(553, "Error: out of disk space, contact the siteop!"); */
+		return 1;
+	}
+
+	entry = NULL;
+	while (getaclentry("pre_dir_check", &entry) && ARG0) {
+	  if (ARG1 != NULL && !compare(ARG1, tempbuf, 1)) /* match current dir */
+	    continue;
+	  if (stat(ARG0, &st) != 0)
+	    break; /* no script = we skip it */
+	  scriptname = strrchr(ARG0, '/') + 1;
+	  cmdf = glftpd_popen(ARG0, scriptname, dirname, dirpath, NULL);
+	  if (!cmdf) {
+		stringreply(550, 480, 0, scriptname);
+		/*reply(550, "Unable to execute script '%s'", scriptname); */
+		errorlog("Unable to execute pre_dir_check script '%s'", ARG0);
+		return 1;
+	  }
+	  while (fgets(responseline, sizeof(responseline), cmdf)) {
+		int len = strlen(responseline);
+		if (len>0 && responseline[len-1]=='\n')
+		  responseline[len-1] = '\0';
+		if (responseline[0] == '#' && responseline[1] == '0')
+		  lreply(257, "%s", responseline+2);
+		else
+		  lreply(550, "%s", responseline);
+		FFLUSH(stdout);
+	  }
+	  cnt = ftpd_pclose(cmdf);
+	  if (cnt) {
+	      if (cnt == 2)
+		stringreply(550, 560, 0);
+	        /*reply(550, "MKD Denied by dirscript."); */
+	      else
+		stringreply(550, 561, 0);
+	        /*reply(550, "Dirscript could not be executed!."); */
+	      return 1;
+	  }
+	  break;
+	}
+
+	if (mkdir(tempbuf, 0777) < 0) {
+		char errr[50] = "System Error- ";
+		strncat(errr,(char *) strip_homedir(tempbuf), sizeof(errr)-15);
+                /*was showing homedir and also people now can see what they are making*/
+		/*strncat(errr,workbuf, sizeof(errr)-15);*/
+		perror_reply(550, errr);
+		return 1;
+	}
+	if (rights_check("dirlog", tempbuf, 2)) {
+		logdir(tempbuf, 1);
+		dupelog(tempbuf); 			
+		if (logging) 
+			log_wtmp("NEWDIR: \"%s\" \"%.23s\" \"%.15s\" \"%.64s\"",
+			tempbuf, uf.name, uf.group_user[0], uf.tagline);
+	} else if (logging == 2)
+			log_wtmp("NEWDIR: \"%s\" \"%.23s\" \"%.15s\" \"%.64s\"",
+			tempbuf, uf.name, uf.group_user[0], uf.tagline);
+	stringreply(257, 13, 0, strip_homedir(tempbuf));
+/*	reply(257, "\"%s\" created.", strip_homedir(tempbuf)); */
+/*	reply(257, "MKD command successful."); */
+#ifndef LINUX
+        oldid = geteuid();
+        delay_signaling();
+        seteuid(0);
+        if ((chown(tempbuf, userid, groupid)) < 0) {
+                seteuid(oldid);
+                enable_signaling();
+                perror_reply(550, "chown");
+                return 1;
+        }
+        seteuid(oldid);
+        enable_signaling();
+#endif
+	return 0;
+}
+			  
+int removedir(char *name) {
+	struct stat st;
+	/*char *actname;
+	int cnt; */
+	char namebuff[MAXPATHLEN];
+/*	char workbuff[MAXPATHLEN+1]; */
+	uid_t myuid = geteuid();
+	int deleteown = 0;
+	FILE *cmdf;
+	char dirpath[MAXPATHLEN], *scriptname, *dirname;
+	char responseline[BUFSIZ];
+	int cnt = 0;
+
+	/*wu_real_path(name, namebuff); */
+	gl_real_path(name, namebuff, 0);
+
+	if (lstat(namebuff, &st) < 0) {
+		perror_reply(550, name);
+		return 1;
+	}
+
+	if (!S_ISLNK(st.st_mode))  /* if the destination is not a symlink, resolve symlinks */
+	  gl_real_path(name, namebuff, 1);
+
+	if (st.st_uid == myuid) {
+	  if (!rights_check("deleteown", namebuff, 2))
+	    deleteown=0;  /* owner but doesn't have deleteown rights */
+	  else
+	    deleteown=1;  /* owner but has deleteown rights */
+	}
+
+	/* if deleteown = 1 (so user is file's owner and has deleteown rights),
+	   we skip this check and allow the delete */
+
+	if (!deleteown && !rights_check("delete", namebuff,2)) {
+		stringreply(550, 57, 0);
+		/*reply(550, "Not allowed to delete here."); */
+		return 1;
+	} /* owner check */
+
+	strncpy(dirpath, namebuff, sizeof(dirpath));
+	dirname = strrchr(dirpath, '/');
+	if (dirname++)
+		*(dirname-1) = '\0';
+	else
+		dirname = dirpath+1;
+
+	entry = NULL;
+	while (getaclentry("pre_del_check", &entry) && ARG0) {
+	  if (ARG1 != NULL && !compare(ARG1, namebuff, 1)) /* match current dir */
+	    continue;
+	  if (stat(ARG0, &st) != 0)
+	    break; /* no script = we skip it */
+	  scriptname = strrchr(ARG0, '/') + 1;
+	  cmdf = glftpd_popen(ARG0, scriptname, dirname,dirpath, NULL);
+	  if (!cmdf) {
+		stringreply(550, 480, 0, scriptname);
+		/*reply(550, "Unable to execute script '%s'", scriptname); */
+		errorlog("Unable to execute pre_del_check script '%s'", ARG0);
+		return 1;
+	  }
+	  while (fgets(responseline, sizeof(responseline), cmdf)) {
+		int len = strlen(responseline);
+		if (len>0 && responseline[len-1]=='\n')
+		  responseline[len-1] = '\0';
+		if (responseline[0] == '#' && responseline[1] == '0')
+		  lreply(257, "%s", responseline+2);
+		else
+		  lreply(550, "%s", responseline);
+		FFLUSH(stdout);
+	  }
+	  cnt = ftpd_pclose(cmdf);
+	  if (cnt) {
+		if (cnt == 2)
+		  reply(550, "Denied by delscript.");
+		else
+		  reply(550, "Delscript could not be executed!.");
+		return 1;
+	  }
+	   break;
+	}
+
+	if (rmdir(namebuff) < 0) {
+             if (errno == EBUSY)
+	     	perror_reply(450, name);
+	     else
+		perror_reply(550, name);
+	     return 1;
+	}
+	if (logging == 2 || (logging && rights_check("dirlog", namebuff, 2))) {
+		log_wtmp("DELDIR: \"%s\" \"%.23s\" \"%s\" \"%s\"", namebuff,
+			 uf.name, uf.group_user[0], uf.tagline);
+		if (rights_check("dirlog", namebuff, 2))
+			dirlog_edit(namebuff, NULL, 3);
+	}
+	ack("RMD");
+	return 0;
+}
+			  
+void pwd( void ) {  /* Resolving fake pwd without call to realpath() */
+	register int i;
+
+	i = strlen(home);
+	nocolorformat = 1; /* don't format directory names */
+	if (home[i-1] == '/')
+		stringreply(257, 14, 0, &currentdir[i]);
+	else
+		stringreply(257, 14, 0, &currentdir[i+1]);
+	nocolorformat = 0;
+/*
+		reply(257, "\"/%s\" is current directory.", &currentdir[i]);
+	else
+		reply(257, "\"/%s\" is current directory.", &currentdir[i+1]);
+*/
+}
+
+
+char *renamefrom( char *name ) {
+	struct stat st;
+	char namebuff[MAXPATHLEN], renameown = 0;
+/*	uid_t myuid = geteuid(); */
+	
+	/*wu_real_path(name, namebuff); */
+	gl_real_path(name, namebuff, 0);
+	if ( lstat( namebuff, &st ) < 0 ) {
+		perror_reply( 550, name );
+		return (char *)0;
+	}
+	if (!check_gpath(namebuff) || !check_home(namebuff)) {
+		stringreply(550, 512, 0, name);
+		/*reply(550, "%s: Permission Denied.", name); */
+		return (char *)0;
+	}
+	if (st.st_uid == geteuid()) {
+		if (!rights_check("renameown", namebuff,1))
+			renameown = 0; /* owner but doesn't have renameown rights */
+		else
+			renameown = 1; /* owner and has renameown rights */
+	}
+	if (!renameown && !rights_check("rename", namebuff,1)) {
+		stringreply(550, 562, 0, name);
+		/*reply(550, "%s: Not allowed to rename here.", name); */
+		return (char *)0;
+	}
+	stringreply(350, 563, 0);
+	/*reply( 350, "File exists, ready for destination name" ); */
+	return name;
+}
+
+int renamecmd( char *from, char *to ) {
+	struct stat st;
+	char file1[MAXPATHLEN];
+	char file2[MAXPATHLEN];
+	char *ptr1, *ptr2;
+	int num = 0, retval;
+
+	/* wu_real_path(from, file1); */
+	gl_real_path(from, file1, 0);
+
+	if (stat(file1, &st) == 0 && S_ISDIR(st.st_mode)) /* it's a dir */
+		change_file_name("dir_names", to);
+	else  /* it's a file */
+		change_file_name("file_names", to);
+
+	/* wu_real_path(to, file2); */
+	gl_real_path(to, file2, 0);
+
+	if ( (fn_check(file2)) == 0) 
+	      	return 1;
+	
+	ptr1 = strrchr(file1, '/');
+	ptr2 = strrchr(file2, '/');
+
+	if (ptr1 && ptr2) {
+	  num = ptr1 - file1;
+	  if (ptr2 - file2 > num)
+	    num = ptr2 - file2;
+	}
+	if ((!ptr1 && ptr2) || (!ptr2 && ptr1) || strncmp(file1, file2, num) != 0) {
+		if (!rights_check("filemove", file1, 1)) {
+		  reply(550, "Not allowed to move %s", from);
+		  return 1;
+		}
+	}
+
+	if (lstat(file2, &st) == 0) {
+		stringreply(550, 564, 0, to);
+		/*reply(550, "%s: Permission Denied (file exists).", to); */
+		return 1;
+	}
+	if (!check_gpath(file2) || !check_home(file2)) {
+		stringreply(550, 512, 0, to);
+		/*reply(550, "%s: Permission Denied. (rename)", to); */
+		return 1;
+	}
+
+	retval = rename(file1, file2);	
+	if (retval  < 0 && errno != EXDEV) {
+		perror_reply( 550, "rename" );
+		return 1;
+	}
+	if (retval  < 0 && errno == EXDEV) {
+		/* We go across disks */
+		/* Maybe we should make an config option if this is allowed ? */
+		if (glrename(file1, file2) == 0)
+			return 1;
+	}
+
+   	dirlog_edit(file1, file2, 0);
+	ack( "RNTO" );
+	return 0;
+}
+			  
+void dolog( struct sockaddr_in *sin ) {
+#define herrno h_errno
+	struct hostent *hp = NULL; /* =NULL added 052599 */
+	extern int h_errno;
+	time_t t;
+	int tries = 0;
+
+	if (resolve_dns) {
+dns_again:
+                  hp = gethostbyaddr((char *)&sin->sin_addr, sizeof (struct in_addr), AF_INET);
+	          if (!hp && h_errno==TRY_AGAIN && ++tries <= resolve_dns ) {
+		  	sleep ( 3 );
+			goto dns_again;
+	  	  }
+	}
+	
+	if ( hp )
+		(void)strncpy( remotehost, hp->h_name, sizeof( remotehost ) );
+	else
+		(void)strncpy( remotehost, (char *)inet_ntoa( sin->sin_addr ),
+		    sizeof( remotehost ) );
+			 
+	(void)strncpy( remoteip, (char *)inet_ntoa( sin->sin_addr ), sizeof( remoteip ) );
+
+	remotehost[sizeof(remotehost)-1] = '\0';
+	snprintf( proctitle, sizeof(proctitle), "%s: connected", remotehost );
+     	glsetproctitle("%s", proctitle);  
+	if ( debug ) { 
+		t = time( NULL ) + zonecorr;
+		syslog( LOG_INFO, "connection from %s at %s",
+		    remotehost, ctime( &t ));
+      	}
+}
+
+void dologout( int status ) {
+	char fname[MAXPATHLEN];
+	char datenow[30];
+	struct tm *timebuf;	/* "struct tm" time buffer */
+	time_t midnight, timenow = time(NULL);
+
+	FFLUSH(stdout);
+	timenow += zonecorr;
+        if (transflag == 2) /*was uploding when some signal brought us here*/
+	  testfile(0);
+        else if (transflag == 1) /* user was downloading */
+	  substract_creds();
+	transflag = 0;
+    	delay_signaling();
+	seteuid(0);
+	if (logged_in) {
+	  if (logging && status != 10) {
+		if (loglogins==0) {
+			log_wtmp("LOGOUT: %s@%s (%s) \"%.23s\" \"%.15s\" \"%.64s\"", authuser,
+			 	remotehost, remoteip, pw->pw_name, uf.group_user[0], uf.tagline);
+		} else {
+			loginlog("LOGOUT: disabled@disabled (disabled) \"%.23s\" \"%.15s\" \"%.64s\"",
+				pw->pw_name, uf.group_user[0], uf.tagline);
+		}
+	   }
+		
+	  lockload_userfile(uf.name);
+
+	  sprintf(fname, "%-24.24s", ctime(&logintime));
+	  sprintf(datenow, "%-24.24s", ctime(&timenow));
+
+	  if (!memcmp(fname, datenow, 10))
+		uf.time_on_today += (timenow - logintime);
+	  /*else
+		uf.time_on_today = (timenow - logintime); */
+	  else {
+		timebuf = localtime( &timenow ); /* Fill tm struct */
+		timebuf->tm_hour = 0; /*set tm struct to midnight */
+		timebuf->tm_min = 0;
+		timebuf->tm_sec = 0;
+		midnight = mktime( timebuf ); /* Get time_t from tm struct */
+		uf.time_on_today = (timenow - midnight);
+	  }
+
+	  update_user(uf);
+	  if (!has_access("hideuser", 1, 0, NULL)) /* if we're not a hidden user */
+		add_lastonline();	
+	}	
+#ifdef TLS
+	tls_cleanup();
+#endif /* TLS */
+	cleanup_acl();
+	clear_pid();
+	close (data);
+	close (pdata);
+	unlock_userfile(uf.name);
+	if (status == 10) status = 1; /* exception for toolong() */
+	_exit(status);
+}
+
+void myoob(int sig) {
+	char *cp;
+
+	/* Only process if transfer occurring */
+	if ( !transflag )  {
+#ifdef SIGURG
+		(void) signal(SIGURG, myoob);	
+#endif
+		return;
+	}
+	cp = tmpline;
+	if ( getline( cp, sizeof(tmpline)-1, stdin ) == NULL )
+   		dologout( 0 );
+	
+	upper(cp);	
+	if ( strcmp( cp, "ABOR\r\n" ) == 0 ) 
+	{
+		tmpline[ 0 ] = '\0';
+		stringreply(426, 565, 1);
+		/*reply( 426, "Transfer aborted. Data connection closed." ); */
+		stringreply(226, 566, 0);
+		/*lreply( 226, "Abort successful" ); */
+#ifdef SIGURG
+		(void) signal(SIGURG, myoob);
+#endif
+		longjmp( urgcatch, 1 );
+ 	}
+	
+	if ( strcmp( cp, "STAT\r\n" ) == 0 ) 
+	{
+		tmpline[0] = '\0';
+		if ( file_size != (off_t) -1 )
+			stringreply(213, 567, 0, byte_count, file_size);
+			/*reply( 213, "Status: %lu of %lu bytes transferred",
+			    byte_count, file_size ); */
+		else
+			stringreply(213, 568, 0, byte_count);
+			/*reply( 213, "Status: %lu bytes transferred", byte_count ); */
+	}
+#ifdef SIGURG
+	(void) signal(SIGURG, myoob);
+#endif
+}
+			  
+void getpasvname( void ) {
+#define herrno h_errno
+	struct aclmember *entry = NULL;
+	struct hostent *hp;
+	struct data_addr *addr_head;
+	extern int h_errno;
+	int tries = 0, pasv_count=0, active_count=0, rnd_count;
+
+/* pasv_addr part */
+	addr_head = (struct data_addr *)malloc(sizeof(struct data_addr));
+	pasv_addr = addr_head;
+	memset(pasv_addr->name, '\0', sizeof(pasv_addr->name));
+
+	while (getaclentry("pasv_addr", &entry) && ARG0) {
+	    if (pasv_addr->name[0] != '\0') {
+		pasv_addr->next = (struct data_addr *)malloc(sizeof(struct data_addr));
+		pasv_addr = pasv_addr->next;
+	    }
+	    memset(pasv_addr->name, '\0', sizeof(pasv_addr->name));
+	    pasv_addr->allow_non_local = 0;
+	    tries = 0;
+	    if (!isdigit(ARG0[0])) {
+retry:
+		if ((hp = gethostbyname(ARG0)) != NULL) {
+		    struct in_addr in;
+		    memmove(&in, hp->h_addr, sizeof(in));
+		    strncpy(pasv_addr->name, (char *)inet_ntoa(in), sizeof(pasv_addr->name));
+		} else {
+		    if (h_errno==TRY_AGAIN && ++tries <= 1 ) {
+			sleep ( 3 );
+			goto retry;
+		    } else {
+			syslog(LOG_ERR, "Couldn't canonicalize local hostname (%d)", h_errno);
+			dologout(-1);
+		    }
+		}
+	    } else
+		strncpy(pasv_addr->name, ARG0, sizeof(pasv_addr->name));
+	    if (ARG1 && atoi(ARG1) == 1)
+		pasv_addr->allow_non_local = 1;
+	    pasv_count++;
+	}
+	pasv_addr->next = addr_head;
+
+/* we shouldnt always start at the first one, lets jump to random one */
+	srand((unsigned int)time(NULL));  /* seed at least a bit */
+	rnd_count=(int) (((float)pasv_count)*rand()/(RAND_MAX+1.0));
+	while (pasv_addr->next) {
+		if (rnd_count==0) break;
+		pasv_addr=pasv_addr->next;
+		rnd_count--;
+	}
+
+/* active_addr part */
+	addr_head = (struct data_addr *)malloc(sizeof(struct data_addr));
+	active_addr = addr_head;
+	memset(active_addr->name, '\0', sizeof(active_addr->name));
+
+	while (getaclentry("active_addr", &entry) && ARG0) {
+	    if (active_addr->name[0] != '\0') {
+		active_addr->next = (struct data_addr *)malloc(sizeof(struct data_addr));
+		active_addr = active_addr->next;
+	    }
+	    memset(active_addr->name, '\0', sizeof(active_addr->name));
+	    tries = 0;
+	    if (!isdigit(ARG0[0])) {
+retry2:
+		if ((hp = gethostbyname(ARG0)) != NULL) {
+		    struct in_addr in;
+		    memmove(&in, hp->h_addr, sizeof(in));
+		    strncpy(active_addr->name, (char *)inet_ntoa(in), sizeof(active_addr->name));
+		} else {
+		    if (h_errno==TRY_AGAIN && ++tries <= 1 ) {
+			sleep ( 3 );
+			goto retry2;
+		    } else {
+			syslog(LOG_ERR, "Couldn't canonicalize local hostname (%d)", h_errno);
+			dologout(-1);
+		    }
+		}
+	    } else
+		strncpy(active_addr->name, ARG0, sizeof(active_addr->name));
+	    active_count++;
+	}
+	active_addr->next = addr_head;
+
+/* we shouldnt always start at the first one, lets jump to random one */
+	rnd_count=(int) (((float)active_count)*rand()/(RAND_MAX+1.0));
+	while (active_addr->next) {
+		if (rnd_count==0) break;
+		active_addr=active_addr->next;
+		rnd_count--;
+	}
+}
+
+int passive( int tls_mode ) {
+#ifdef OSX
+        int len = 0;
+#else
+	size_t len = 0;
+#endif
+        int ct = 0, i, on = 1;
+	register char *p;
+	register char *a;
+	uid_t oldid = geteuid();
+
+	if (pdata > 0)	     
+		CLOSE (pdata);
+	if (!logged_in) {
+		stringreply(530, 4, 0);
+/*		reply(530, "Login with USER first."); */
+		return 1;
+	}
+	pdata = socket( AF_INET, SOCK_STREAM, 0 );
+	if ( pdata < 0 ) {
+		perror_reply( 425, "Can't open passive connection" );
+		return 1;
+	}	 
+
+#ifdef TLS
+	pdata_tls=tls_mode;
+#endif
+
+	sock_addr = ctrl_addr;
+	if (!pasv_addr->allow_non_local && pasv_addr->name[0])   /* if using pasv_addr, use that ip */
+		sock_addr.sin_addr.s_addr = inet_addr(pasv_addr->name);
+	sock_addr.sin_port = 0;
+    	delay_signaling(); 
+	(void)seteuid( (uid_t)0 );
+	
+	do {
+	  unsigned int portnum, thisrange = 0;
+	  if (pasv_port_index >= 0) { /* if pasv_ports enabled, pick ports from a range */
+	    if (pasv_ports[pasv_port_index][1] == 0) /* not a range */
+	      portnum = pasv_ports[pasv_port_index][0];
+	    else { /* range */
+	      ct++;
+	      thisrange = pasv_ports[pasv_port_index][1] - pasv_ports[pasv_port_index][0];
+	      portnum = pasv_ports[pasv_port_index][0] + (rand() % thisrange);
+	    }
+	  } else portnum = 0; /* let system choose */
+	  sock_addr.sin_port = htons(portnum);
+	  errno = 0;
+	  i = bind(pdata, (struct sockaddr *)&sock_addr, sizeof(sock_addr));
+	  len++;  /* loop counter */
+	  if (pasv_port_index >= 0) { /* pick a new passive port range for next time */
+	    if (!thisrange || (ct > max_pasv_binds/4) || (ct > thisrange/4)) {
+	    /* this wasn't a range or we already failed on more than a quarter
+	       of (total retries using this range or ports in this range) */
+	      pasv_port_index++;
+	      if (pasv_port_index > (pasv_array_size-1) ||
+	          pasv_ports[pasv_port_index][0] == 0) /* end of array, restart */
+	        pasv_port_index = 0;
+	      ct = 0;
+	    }
+	  }
+	} while (i < 0 && errno == EADDRINUSE && len < max_pasv_binds);
+/* using len to count attempts at binding, if no success after max_pasv_binds attempts,
+   we're giving up so that we don't get stuck in an infinite loop */
+
+	if (len >= max_pasv_binds) {
+	  errorlog("%s: aborting after %d unsuccessful passive bind retries.%s",
+	    uf.name, max_pasv_binds, (pasv_port_index < 0) ? "" :
+	    " You may have too few ports in pasv_ports."); 
+	}
+
+	if ( i < 0 ) {
+		(void)seteuid(oldid);
+	     	enable_signaling();
+		goto pasv_error;
+	}				 
+
+/*	if ( bind( pdata, (struct sockaddr *)&pasv_addr, sizeof( pasv_addr ) ) < 0 ) {
+		(void)seteuid( (uid_t)pw->pw_uid );
+     		enable_signaling();
+		goto pasv_error;
+	}				 
+*/
+	
+	seteuid(oldid);
+ 	enable_signaling();
+	len = sizeof( sock_addr );
+	
+	if ((i = getsockname(pdata, (struct sockaddr *)&sock_addr, &len )) < 0 )
+		goto pasv_error;
+#ifdef IP_TOS
+        on = IPTOS_THROUGHPUT;
+        if ( setsockopt( pdata, IPPROTO_IP, IP_TOS, (char *)&on, sizeof( int ) ) < 0 )
+               syslog( LOG_WARNING, "setsockopt (IP_TOS): %m" );
+#endif
+	if ((i = listen(pdata, 1)) < 0 )
+		goto pasv_error;
+	
+	if (pasv_addr->name[0] == '\0')
+	    	a = (char *)&sock_addr.sin_addr;
+	else {
+		long addr;
+		addr = inet_addr(pasv_addr->name);
+	 	a = (char *)&addr;
+	}	    
+	p = (char *)&sock_addr.sin_port;
+
+#define UC(b) (((int) b) & 0xff)
+
+	stringreply(227, 15, 0, UC(a[0]), UC(a[1]), UC(a[2]), UC(a[3]), UC(p[0]), UC(p[1]));
+/*
+	reply( 227, "Entering Passive Mode (%d,%d,%d,%d,%d,%d)", UC(a[0]),
+		UC(a[1]), UC(a[2]), UC(a[3]), UC(p[0]), UC(p[1]) );
+*/
+	/* We move to the next pasv_addr entry (round robbing)*/
+	if (pasv_addr != pasv_addr->next)
+	    pasv_addr = pasv_addr->next;
+
+	return 0;
+
+pasv_error:
+	(void)close( pdata );
+	pdata = -1;
+	perror_reply( 425, "Can't open passive connection" );
+	return 1;
+}
+			  
+
+char * gunique( char *local ) {
+	static char news[ MAXPATHLEN ];
+	struct stat st;
+	char *cp = (char *)rindex( local, '/' );
+	int count = 0;
+
+	if ( cp )
+		*cp = '\0';
+		
+	if ( stat( cp ? local : ".", &st ) < 0 ) {
+		perror_reply( 553, cp ? local : "." );
+		return( (char *)0 );
+	}
+	
+	if ( cp )
+		*cp = '/';
+		
+	(void)strncpy( news, local, MAXPATHLEN );
+	cp = news + strlen( news );
+	*cp++ = '.';
+	
+	for ( count = 1; count < 100; count++ ) {
+		(void)sprintf( cp, "%d", count );
+		if ( stat( news, &st ) < 0 )
+			return( news );
+	}
+
+	stringreply(452, 569, 0);
+	/*reply( 452, "Unique file name cannot be created." ); */
+	return( (char *)0 );
+}
+
+void perror_reply( int code, char *string ) {
+	reply( code, "%s: %s.", string, strerror( errno ) );
+}
+
+void stringperror_reply(int code, int stringnum) {
+	stringreply(code, stringnum, 0, strerror(errno));
+}
+
+void glsetproctitle( char *fmt, ... ) {
+	register char *p;
+	register char *bp;
+	register char ch;
+	register int i;
+	char buf[ BUFSIZ ];
+ 	va_list argp;
+													  
+ 	/*
+	 * Build "buf" out of variable args
+	 */
+	va_start( argp, fmt );
+	vsnprintf( buf, sizeof(buf), fmt, argp );
+	va_end( argp );
+		 
+#ifdef BSD
+	setproctitle(buf);
+#else		/* this works on linux but not fbsd */
+	/*
+	 * Make "ps" print our process name
+	 */
+	p = Argv[ 0 ];
+	*p++ = 'g';
+	*p++ = 'l';
+	*p++ = 'f';
+	*p++ = 't';
+	*p++ = 'p';
+	*p++ = 'd';
+	*p++ = ':';
+
+	i = strlen( buf );
+	if ( i > LastArgv - p - 2 ) {
+		i = LastArgv - p - 2;
+		buf[ i ] = '\0';
+	}			 
+	
+	bp = buf;
+	while ( ( ch = *bp++ ) )
+		if ( ch != '\n' && ch != '\r' )
+			*p++ = ch;
+        *p++ = '\0';
+	while ( p < LastArgv )
+		*p++ = ' ';
+#endif
+
+}
+
+void show_stats (int use_lreply) {
+	char work_buff[BUFSIZ];
+	struct aclcookie *cookie = NULL;
+	int ratio, cnt;
+    
+	if ( msg_waiting(1) )
+/*		lreply( 226, "!EYou have messages to read.!0"); */
+		stringreply(226, 12, 1);
+
+	if (icandositestat == 0) {
+		if (has_access("-stat", 1, 0, NULL))
+			icandositestat = 1;
+		else {
+			stringreply(226, 526, 0);
+			return;
+		}
+	}
+
+	get_free_space(NULL);
+    	if (getacookie("statline.txt", &cookie) && COOKIE)
+		cookiefmt(226, COOKIE, work_buff, NULL);
+ 	else {
+		cnt = get_section(online[PID].currentdir);
+		if (uf.statsection[cnt].ratio == -1)
+		  cnt = 0;
+		ratio = uf.statsection[cnt].ratio;
+		if (ratio == 0 )	
+			cookiefmt(226, "!e[!G>>!g%[%.1f]IGMB!e][!G<<!g%[%.1f]IJMB!e][!GU!gnlimited!e][!GSpeed:!g%[%.2f]AK/s!e][!GFree:!g%[%.0f]FMB!e]!0", work_buff, NULL);
+		else
+			cookiefmt(226, "!e[!G>>!g%[%.1f]IGMB!e][!G<<!g%[%.1f]IJMB!e][!GCredits:!g%[%.1f]IcMB!e][!GSpeed:!g%[%.2f]AK/s!e][!GFree:!g%[%.0f]FMB!e]!0", work_buff, NULL);
+	} 	  
+										  
+    	while (getacookie("statline.txt", &cookie) && COOKIE) {
+		lreply( 226, "%s!0", work_buff );
+		cookiefmt(226, COOKIE, work_buff, NULL);
+	}
+	if ( use_lreply )
+		lreply( 226, "%s!0", work_buff );
+	else
+		reply( 226, "%s!0", work_buff );
+
+	online[PID].bytes_xfer = byte_count = 0; 
+/*  	gettimeofday(&online[PID].tstart, (struct timezone *)0);  */
+	/* Turned off to signify transfer is complete. */
+}
+
+int main( int argc, char **argv, char **envp ) {
+#ifdef OSX
+        int addrlen;
+#else
+	size_t addrlen;
+#endif
+	int on = 1, tos;
+	int ct, c, argct, bfound;
+	int cnt=0;
+	int get_ident = 1;
+	char *ident;
+	char *config_file = NULL;
+	char *strings_file = NULL;
+	char *rootpath = NULL;
+	extern int optopt;
+	extern char *optarg;
+	char *ptr;
+
+	addrlen = sizeof( his_addr );
+	
+	if ( getpeername( 0, (struct sockaddr *)&his_addr, &addrlen ) < 0 ) {
+		syslog( LOG_ERR, "getpeername (%s): %m", argv[ 0 ] );
+		exit( 1 );
+	}						  
+
+	addrlen = sizeof( ctrl_addr );
+	if ( getsockname( 0, (struct sockaddr *)&ctrl_addr, &addrlen ) < 0 ) {
+		syslog( LOG_ERR, "getsockname (%s): %m", argv[ 0 ] );
+		exit( 1 );
+	}
+
+#ifdef IP_TOS
+	tos = IPTOS_LOWDELAY;
+	if ( setsockopt( 0, IPPROTO_IP, IP_TOS, (char *)&tos, sizeof(int) ) < 0 )
+		syslog( LOG_WARNING, "setsockopt (IP_TOS): %m" );
+#endif
+	data_source.sin_port = htons( ntohs( ctrl_addr.sin_port ) - 1 );
+
+#ifdef TLS
+	tls_set_defaults();
+#endif
+
+	/*
+	 *  Save start and extent of argv for glsetproctitle.
+	 */
+	Argv = argv;
+	while ( *envp )
+		envp++;
+	LastArgv = envp[ -1 ] + strlen( envp[ -1 ] );
+
+#ifdef TLS
+	while ((c = getopt(argc, argv, ":vdebBxXlLiIon:t:T:u:r:s:z:")) != -1) {
+#else
+	while ((c = getopt(argc, argv, ":vdebBxXlLiIon:t:T:u:r:s:")) != -1) {
+#endif /* !TLS */
+		switch (c) {
+			case 'v':
+			case 'd':
+				debug = 1;
+				break;
+			case 'e':
+				euro = 1;
+				break;
+			case 'b':
+				port_bouncer = 1;
+				break;
+			case 'B':
+				port_bouncer = 2;
+				break;
+			case 'i':
+				log_incoming_xfers = 1;
+				break;
+			case 'I':
+				get_ident = 0;
+				break;
+			case 'o':
+				log_outbound_xfers = 1;
+				break;
+			case 'x':
+				loglogins = 1;
+				break;
+			case 'X':
+				loglogins = 2;
+				break;
+			case 'l':
+				logging = 1;
+				break;
+			case 'L':
+				logging = 2;
+				break;
+			case 'n':
+				resolve_dns = atoi(optarg);
+				break;
+			case 's':
+				strings_file = strdup(optarg);
+				break;
+			case 't':
+				defaulttimeout = atoi(optarg);
+				if (maxtimeout < defaulttimeout)
+				    maxtimeout = defaulttimeout;
+				timeout = defaulttimeout;
+				break;	
+			case 'T':
+				maxtimeout = atoi(optarg);
+				if (defaulttimeout > maxtimeout)
+				    defaulttimeout = maxtimeout;
+				timeout = defaulttimeout;
+				break;
+			case 'r':
+			 	config_file = malloc(strlen(optarg)+1);
+				strcpy(config_file, optarg); 
+			    	break;
+#ifdef TLS
+               		case 'z':
+	                	tls_optarg(optarg);
+				init_ssl = 1;
+				break;
+#endif /* TLS */
+			case ':':
+				syslog(LOG_ERR, "option -%c requires an argument", optopt);
+				break;
+			default:
+				syslog(LOG_ERR, "unknown option -%c ignored", optopt);
+				break;
+		}
+	} /* while */
+
+	(void)freopen( "/dev/null", "w", stderr );
+
+    /* Checking for random signals ... */
+#ifdef NEED_SIGFIX
+sigemptyset(&block_sigmask);
+#endif
+#ifdef SIGHUP
+//    (void) signal(SIGHUP, randomsig);
+    (void) signal(SIGHUP, sigreloadconfig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGHUP);
+#endif
+#endif
+#ifdef SIGTERM
+    (void) signal(SIGTERM, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGTERM);
+#endif
+#endif
+#ifdef SIGINT
+    (void) signal(SIGINT, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGINT);
+#endif
+#endif
+#ifdef SIGQUIT
+    (void) signal(SIGQUIT, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGQUIT);
+#endif
+#endif
+#ifdef SIGILL
+    (void) signal(SIGILL, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGILL);
+#endif
+#endif
+#ifdef SIGTRAP
+    (void) signal(SIGTRAP, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGTRAP);
+#endif
+#endif
+#ifdef SIGIOT
+    (void) signal(SIGIOT, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGIOT);
+#endif
+#endif
+#ifdef SIGEMT
+    (void) signal(SIGEMT, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGEMT);
+#endif
+#endif
+#ifdef SIGFPE
+    (void) signal(SIGFPE, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGFPE);
+#endif
+#endif
+#ifdef SIGKILL
+    (void) signal(SIGKILL, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGKILL);
+#endif
+#endif
+#ifdef SIGBUS
+    (void) signal(SIGBUS, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGBUS);
+#endif
+#endif
+#ifdef SIGSEGV
+    (void) signal(SIGSEGV, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGSEGV);
+#endif
+#endif
+#ifdef SIGSYS
+    (void) signal(SIGSYS, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGSYS);
+#endif
+#endif
+#ifdef SIGALRM
+    (void) signal(SIGALRM, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGALRM);
+#endif
+#endif
+#ifdef SIGSTOP
+    (void) signal(SIGSTOP, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGSTOP);
+#endif
+#endif
+#ifdef SIGTSTP
+    (void) signal(SIGTSTP, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGTSTP);
+#endif
+#endif
+#ifdef SIGTTIN
+    (void) signal(SIGTTIN, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGTTIN);
+#endif
+#endif
+#ifdef SIGTTOU
+    (void) signal(SIGTTOU, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGTTOU);
+#endif
+#endif
+#ifdef SIGIO
+    (void) signal(SIGIO, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGIO);
+#endif
+#endif
+#ifdef SIGXCPU
+    (void) signal(SIGXCPU, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGXCPU);
+#endif
+#endif
+#ifdef SIGXFSZ
+    (void) signal(SIGXFSZ, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGXFSZ);
+#endif
+#endif
+#ifdef SIGWINCH
+    (void) signal(SIGWINCH, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGWINCH);
+#endif
+#endif
+#ifdef SIGVTALRM
+    (void) signal(SIGVTALRM, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGVTALRM);
+#endif
+#endif
+#ifdef SIGPROF
+    (void) signal(SIGPROF, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGPROF);
+#endif
+#endif
+#ifdef SIGUSR1
+    (void) signal(SIGUSR1, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGUSR1);
+#endif
+#endif
+#ifdef SIGUSR2
+    (void) signal(SIGUSR2, randomsig);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGUSR2);
+#endif
+#endif
+#ifdef SIGPIPE
+    (void) signal(SIGPIPE, lostconn);
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGPIPE);
+#endif
+#endif
+//#ifdef SIGCHLD
+//    (void) signal(SIGCHLD, SIG_IGN);
+//#ifdef NEED_SIGFIX
+//    sigaddset(&block_sigmask, SIGCHLD);
+//#endif
+//#endif
+#ifdef SIGURG
+    if ((int) signal(SIGURG, myoob) < 0)
+        syslog(LOG_ERR, "signal: %m");
+#ifdef NEED_SIGFIX
+    sigaddset(&block_sigmask, SIGURG);
+#endif
+#endif
+
+#ifdef SO_OOBINLINE
+    if (setsockopt(0, SOL_SOCKET, SO_OOBINLINE, (char *)&on, sizeof(int)) < 0)
+        syslog(LOG_ERR, "setsockopt (SO_OOBINLINE): %m");
+#endif
+
+#ifdef  F_SETOWN
+    if (fcntl(fileno(stdin), F_SETOWN, getpid()) == -1)
+        syslog(LOG_ERR, "fcntl F_SETOWN: %m");
+#elif defined(SIOCSPGRP)
+    {
+        int pid = getpid();
+        if (ioctl(fileno(stdin), SIOCSPGRP, &pid) == -1)
+            syslog(LOG_ERR, "ioctl SIOCSPGRP: %m");
+    }
+#endif
+  	dolog( &his_addr );	
+	/*
+	 * Set up default state
+	 */
+	data = -1;
+	type = TYPE_I;
+	form = FORM_N;
+	stru = STRU_F;
+	mode = MODE_S;
+	SECTION = 0;
+	CSECTION = 0;
+	memset(tmpline, '\0', sizeof(tmpline));
+	yyerrorcalled = 0;
+
+	(void)gethostname( hostname, sizeof( hostname ) );
+	
+	if (debug)
+		openlog("[glftpd]", LOG_PID | LOG_NDELAY, LOG_DAEMON);
+
+/* Moved this down a lil so we can use $rootpath/bin/glstrings.bin instead
+   this should cause no problems since no stringreply i found is used before
+   the place i am putting this.
+	if (!strings_file)
+		strings_file = "/glftpd/bin/glstrings.bin";
+	if (read_stringfile(strings_file)) {
+		reply(530, "Couldn't load strings file %s", strings_file);
+		syslog(LOG_ERR, "Couldn't load strings file %s", strings_file);
+		dologout(0);
+	}
+
+*/
+
+#ifdef TLS
+	if (init_ssl) {
+	  if (tls_init()) {
+	    reply(530, "TLS subsystem failed. Check /var/log (syslog) for details...");
+	    dologout(0);
+	  }
+	}
+#endif /* TLS */
+
+	if (!config_file)
+		config_file = "/etc/glftpd.conf";
+	if (!readacl(config_file)) {
+		reply(530, "Error reading config file");
+		syslog(LOG_ERR, "Error reading config file");
+		dologout(0);
+	}
+  
+	while (getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {
+		cnt++;
+	}
+	if (cnt > 9) {
+		reply(530, "too many stat_sections in config file!!!");
+		dologout(0);
+	}
+
+	/* Verify IP */
+	entry = NULL;
+	if (getaclentry("valid_ip", &entry) && ARG0) {
+		for (argct=0; entry->arg[argct] != NULL; argct++) {
+		  if ( ctrl_addr.sin_addr.s_addr != inet_addr(entry->arg[argct]) ) {
+			syslog(LOG_ERR, "Invalid site IP (valid_ip set to another interface)");
+			dologout( 0 );
+		  }
+		}
+	}
+
+	/* Check if connection is from a bouncer */
+        entry = NULL;
+        bfound = 0;
+
+        if (port_bouncer && getaclentry("bouncer_ip", &entry) && ARG0) {
+          struct hostent *hp = NULL;
+	  for (argct=0; entry->arg[argct] != NULL; argct++) { 
+	    if ((hp=gethostbyname(entry->arg[argct])) != NULL) {
+		struct in_addr in;
+		memmove(&in, hp->h_addr, sizeof(in));
+		if(!strcmp(remoteip, inet_ntoa(in))) {
+		  bfound = 1;
+		  break;
+		}
+	    } else /* gethostbyname didn't work */
+              syslog(LOG_ERR, "Can't resolve '%s' from the bouncer_ip line", entry->arg[argct]);
+	  } /* for */
+	}
+
+        if (!bfound && port_bouncer == 1) {  /* If -b and connection not from bouncer */
+          port_bouncer = 0;    /* Allow user to login normally */
+	}
+          
+	if (!port_bouncer || ctrl_addr.sin_addr.s_addr == inet_addr("127.0.0.1")) {
+		if (get_ident) {
+			ident = (char *)rfc931(&his_addr, &ctrl_addr);
+			if (strcasecmp("UNKNOWN", ident)) {
+				authenticated++;
+				strncpy(authuser, ident, sizeof(authuser));
+			} else
+				strcpy(authuser, "*");
+		} else 
+			strcpy(authuser, "*");
+	
+	} else if (port_bouncer) {
+
+	  char *tmptr;
+          if (!bfound && port_bouncer == 2) {     /* If -B and connection not from bouncer */
+            syslog(LOG_ERR, "Connection from non-bouncer (%s): rejecting.", remoteip);
+	    if (loglogins!=2) {
+		loginlog("Connection attempt from non-bouncer with -B used : %s", remoteip);
+	    } else {
+		loginlog("Connection attempt from non-bouncer: disabled");
+	    }
+            dologout(0);      /* Reject connection */
+          }
+          
+ 	  if (getline( cbuf, 511, stdin ) == NULL) {
+            syslog(LOG_ERR, "Bouncer did not specify IDNT user@host, rejecting.");
+            dologout(0);
+	  }
+	  if (cbuf[strlen(cbuf)-2] == '\r')
+	    cbuf[strlen(cbuf)-2] = '\0';
+	  else
+	    cbuf[strlen(cbuf)-1] = '\0';
+          
+	  tmptr = strchr(cbuf+5, '@');
+	  if (tmptr && strchr(tmptr+1, '@')) { /* hack? */
+	    syslog(LOG_ERR, "IDNT contains more than one @ (%s)", cbuf+5);
+	    dologout(0);
+	  }
+	  tmptr = strchr(cbuf+5, ':');
+	  if (tmptr && strchr(tmptr+1, ':')) { /* hack? */
+	    syslog(LOG_ERR, "IDNT contains more than one : (%s)", cbuf+5);
+	    dologout(0);
+	  }
+ 
+	  extract_ident(cbuf + 5);
+	}
+
+	entry = NULL;
+	if (!getaclentry("rootpath", &entry) || ARG0 == NULL) {
+		rootpath = (malloc(7));
+		sprintf(rootpath, "/glftpd");
+	} else
+		rootpath = ARG0;
+
+	if (!strings_file) {
+		strings_file = malloc(strlen(ARG0)+19);
+		sprintf(strings_file, "%s/bin/glstrings.bin", ARG0);
+	}
+	if (read_stringfile(strings_file)) {
+		reply(530, "Couldn't load strings file %s", strings_file);
+		syslog(LOG_ERR, "Couldn't load strings file %s", strings_file);
+		dologout(0);
+	}
+	free(strings_file);
+
+	getpasvname();  /* for IP MASQ */
+	if (chroot(rootpath) < 0) {
+		reply(530, "Chroot failed. Bad rootpath in glftpd.conf?");
+		syslog(LOG_ERR, "Chroot failed. Bad rootpath in glftpd.conf?");
+		dologout(-1);
+	}
+
+	entry = NULL;
+	if (!getaclentry("datapath", &entry) || ARG0 == NULL) {
+		reply(530, "Invalid DATAPATH");
+		syslog(LOG_ERR, "Invalid DATAPATH");
+		dologout(0);
+	}
+	strncpy(datapath, ARG0, sizeof(datapath));
+
+	entry = NULL;
+	if (!getaclentry("pwd_path", &entry) || ARG0 == NULL) 
+		strcpy(pwd_path, "/etc/passwd");
+	else 
+		strncpy(pwd_path, ARG0, sizeof(pwd_path));
+	
+	entry = NULL;
+	if (getaclentry("timezone", &entry) && ARG0 != NULL)
+	  zonecorr = 3600 * atoi(ARG0);
+	
+        entry = NULL;
+	if (!getaclentry("grp_path", &entry) || ARG0 == NULL)
+		strcpy(grp_path, "/etc/group");
+	else
+		strncpy(grp_path, ARG0, sizeof(grp_path));
+
+	if ( !validip(remotehost, remoteip, authuser)) {
+		/* check whether we should write a log entry about someone connecting
+		 * from a non-bnc when -b is set. */
+		if (port_bouncer!=0) {
+			if (bncused == 0) {
+				if (loglogins!=2) {
+					loginlog("Connection attempt from non-bouncer: %s@%s (%s)",
+						authuser, remotehost, remoteip);
+				} else {
+					loginlog("Connection attempt from non-bouncer: disabled");
+				}
+			}
+		}
+
+		if (loglogins!=2) {
+			loginlog("%s@%s (%s): connection refused: ident@ip not added to any users.",
+				authuser, remotehost, remoteip);
+		} else {
+			loginlog("disabled@disabled (disabled): connection refused: ident@ip not added to any users.");
+		}
+		dologout( 0 );      
+	} 
+
+	init_shpid();  /* Initialize shared memory area */
+	entry = NULL;
+        if (!getaclentry("botscript_path", &entry) || ARG0 == NULL)
+           strcpy(botscript_path, "/bin/botscript");
+        else
+           strncpy(botscript_path, ARG0, sizeof(botscript_path));
+	
+	entry = NULL;
+	if (getaclentry("mmap_amount", &entry) && ARG0 != NULL) {
+	  mmap_amount = atoi(ARG0);
+	}
+	if (mmap_amount < 1 || mmap_amount > 50)
+	  mmap_amount = 4;
+        
+	entry = NULL;
+	if (getaclentry("banner", &entry) && ARG0 && *ARG0)           
+	show_message(220, ARG0 );
+
+        entry = NULL;
+        if (getaclentry("free_space", &entry) && ARG0 != NULL)
+          min_freespace = atoi(ARG0);
+
+        entry = NULL;
+        if (getaclentry("use_dir_size", &entry) && ARG0 != NULL) {
+	  if (toupper(ARG0[0]) == 'K')
+            use_dir_size = 2;
+	  else if (toupper(ARG0[0]) == 'B')
+	    use_dir_size = 1;
+	  else if (toupper(ARG0[0]) == 'M')
+	    use_dir_size = 3;
+	  else
+	    use_dir_size = 0;
+	}
+
+        entry = NULL;
+	if (getaclentry("lslong", &entry) && ARG0) {
+	  strncpy(switches, ARG0, sizeof(switches));
+	  if (ARG1) maxstars = atoi(ARG1);
+	}
+        entry = NULL;
+	if (getaclentry("file_dl_count", &entry) && ARG0) {
+	  file_dl_count = atoi(ARG0);
+	}
+        entry = NULL;
+	cscript_head = NULL;
+	if (getaclentry("cscript", &entry) && ARG2) {
+		struct custscript *cscript = NULL;
+		do {
+		  if (cscript_head == NULL) { /* first element */
+		    cscript_head = (struct custscript *)malloc(sizeof(struct custscript));
+		    cscript = cscript_head;
+		  } else {
+		    cscript->next = (struct custscript *)malloc(sizeof(struct custscript));
+		    cscript = cscript->next;
+		  }
+		  cscript->next = NULL;
+		  memcpy(cscript->name, "\0", sizeof(cscript->name));
+		  memcpy(cscript->path, "\0", sizeof(cscript->path));
+		  strncpy(cscript->name, ARG0, sizeof(cscript->name));
+		  if (strcasecmp(ARG1, "pre") == 0)
+			cscript->when = 1;
+		  else if (strcasecmp(ARG1, "post") == 0)
+			cscript->when = 2;
+		  else cscript->when = 0;
+		  strncpy(cscript->path, ARG2, sizeof(cscript->path));
+		} while (getaclentry("cscript", &entry) && ARG2);
+	}
+			
+	entry = NULL;
+	if (getaclentry("pasv_ports", &entry) && ARG0 != NULL) {
+	  for (ct = 0; ct < pasv_array_size; ct++) {
+	    if (!(entry->arg[ct])) {
+	      pasv_ports[ct][0] = pasv_ports[ct][1] = 0;
+	      continue;
+	    }
+	    ptr = strchr(entry->arg[ct], '-');
+	    if (!ptr) { /* not a range */
+	      pasv_ports[ct][0] = atoi(entry->arg[ct]);
+	      pasv_ports[ct][1] = 0;
+	      continue;
+	    }
+	    *ptr++ = '\0';
+	    pasv_ports[ct][0] = atoi(entry->arg[ct]);
+	    if (atoi(ptr) < pasv_ports[ct][0]) {
+	      errorlog("Incorrect pasv_ports range %s-%s: reversing",
+	        entry->arg[ct], ptr);
+	      pasv_ports[ct][1] = pasv_ports[ct][0];
+	      pasv_ports[ct][0] = atoi(ptr);
+	    } else if (atoi(ptr) == pasv_ports[ct][0])
+	      pasv_ports[ct][1] = 0; /* not a range */
+	    else
+	      pasv_ports[ct][1] = atoi(ptr);
+	  }
+	  pasv_port_index = 0;
+	}
+
+	entry = NULL;
+	if (getaclentry("active_ports", &entry) && ARG0 != NULL) {
+	  for (ct = 0; ct < pasv_array_size; ct++) {
+	    if (!(entry->arg[ct])) {
+	      active_ports[ct][0] = active_ports[ct][1] = 0;
+	      continue;
+	    }
+	    ptr = strchr(entry->arg[ct], '-');
+	    if (!ptr) { /* not a range */
+	      active_ports[ct][0] = atoi(entry->arg[ct]);
+	      active_ports[ct][1] = 0;
+	      continue;
+	    }
+	    *ptr++ = '\0';
+	    active_ports[ct][0] = atoi(entry->arg[ct]);
+	    if (atoi(ptr) < active_ports[ct][0]) {
+	      errorlog("Incorrect active_ports range %s-%s: reversing",
+	        entry->arg[ct], ptr);
+	      active_ports[ct][1] = active_ports[ct][0];
+	      active_ports[ct][0] = atoi(ptr);
+	    } else if (atoi(ptr) == active_ports[ct][0])
+	      active_ports[ct][1] = 0; /* not a range */
+	    else
+	      active_ports[ct][1] = atoi(ptr);
+	  }
+	  active_port_index = 0;
+	}
+
+
+	entry = NULL;
+	if (getaclentry("sim_xfers", &entry) && ARG0 != NULL) {
+	  total_sim_downloads = atoi(ARG0);
+	  if (ARG1)
+	    total_sim_uploads = atoi(ARG1);
+	}
+
+#ifdef TLS
+       if (ftps) {
+	    if (tls_accept_ctrl(fileno(stdin))) {
+			    /* exit if we fail */
+			    syslog(LOG_ERR,
+			        "Failed TLS negotiation on control channel, disconnected.");
+			    /* TODO: is this _really_ a clean shutdown? */
+			    dologout(0);
+	    }
+           /* ftps by default wants private mode, that is pretty stupid
+              coz then stunnel wrapper doesnt work :( reason is simple
+              stunnel doesnt support data channel encryption */
+	    tls_on_ctrl = 1;
+  	    tls_on_data = 1;
+	    online[PID].ssl_flag = 2;
+       }
+#endif	
+
+	entry = NULL;
+	if (getaclentry("login_prompt", &entry) && ARG0 != NULL) 
+	   	reply(220, "%s", ARG0);
+	else {
+	   	entry = NULL;
+	   	if (getaclentry("sitename_long", &entry) && ARG0 != NULL) 
+			reply(220, "%s (%s) ready.", ARG0, version);
+		   else
+	   		reply(220, "FTP (%s) ready.", version);   	
+	}
+	time(&logintime);
+	logintime += zonecorr;
+	timeout=60;
+	alarm(timeout);
+	defhomedir[0] = '\0';
+	(void)setjmp(errcatch);
+	for (;;)
+		(void)yyparse();
+	/*NOTREACHED*/
+}
+
+unsigned long update_crc (unsigned long crc, const char *buffer, int count) {
+  unsigned long CRCTABLE[]= {
+    0x00000000, 0x77073096, 0xee0e612c, 0x990951ba
+  , 0x076dc419, 0x706af48f, 0xe963a535, 0x9e6495a3
+  , 0x0edb8832, 0x79dcb8a4, 0xe0d5e91e, 0x97d2d988
+  , 0x09b64c2b, 0x7eb17cbd, 0xe7b82d07, 0x90bf1d91
+  , 0x1db71064, 0x6ab020f2, 0xf3b97148, 0x84be41de
+  , 0x1adad47d, 0x6ddde4eb, 0xf4d4b551, 0x83d385c7
+  , 0x136c9856, 0x646ba8c0, 0xfd62f97a, 0x8a65c9ec
+  , 0x14015c4f, 0x63066cd9, 0xfa0f3d63, 0x8d080df5
+  , 0x3b6e20c8, 0x4c69105e, 0xd56041e4, 0xa2677172
+  , 0x3c03e4d1, 0x4b04d447, 0xd20d85fd, 0xa50ab56b
+  , 0x35b5a8fa, 0x42b2986c, 0xdbbbc9d6, 0xacbcf940
+  , 0x32d86ce3, 0x45df5c75, 0xdcd60dcf, 0xabd13d59
+  , 0x26d930ac, 0x51de003a, 0xc8d75180, 0xbfd06116
+  , 0x21b4f4b5, 0x56b3c423, 0xcfba9599, 0xb8bda50f
+  , 0x2802b89e, 0x5f058808, 0xc60cd9b2, 0xb10be924
+  , 0x2f6f7c87, 0x58684c11, 0xc1611dab, 0xb6662d3d
+  , 0x76dc4190, 0x01db7106, 0x98d220bc, 0xefd5102a
+  , 0x71b18589, 0x06b6b51f, 0x9fbfe4a5, 0xe8b8d433
+  , 0x7807c9a2, 0x0f00f934, 0x9609a88e, 0xe10e9818
+  , 0x7f6a0dbb, 0x086d3d2d, 0x91646c97, 0xe6635c01
+  , 0x6b6b51f4, 0x1c6c6162, 0x856530d8, 0xf262004e
+  , 0x6c0695ed, 0x1b01a57b, 0x8208f4c1, 0xf50fc457
+  , 0x65b0d9c6, 0x12b7e950, 0x8bbeb8ea, 0xfcb9887c
+  , 0x62dd1ddf, 0x15da2d49, 0x8cd37cf3, 0xfbd44c65
+  , 0x4db26158, 0x3ab551ce, 0xa3bc0074, 0xd4bb30e2
+  , 0x4adfa541, 0x3dd895d7, 0xa4d1c46d, 0xd3d6f4fb
+  , 0x4369e96a, 0x346ed9fc, 0xad678846, 0xda60b8d0
+  , 0x44042d73, 0x33031de5, 0xaa0a4c5f, 0xdd0d7cc9
+  , 0x5005713c, 0x270241aa, 0xbe0b1010, 0xc90c2086
+  , 0x5768b525, 0x206f85b3, 0xb966d409, 0xce61e49f
+  , 0x5edef90e, 0x29d9c998, 0xb0d09822, 0xc7d7a8b4
+  , 0x59b33d17, 0x2eb40d81, 0xb7bd5c3b, 0xc0ba6cad
+  , 0xedb88320, 0x9abfb3b6, 0x03b6e20c, 0x74b1d29a
+  , 0xead54739, 0x9dd277af, 0x04db2615, 0x73dc1683
+  , 0xe3630b12, 0x94643b84, 0x0d6d6a3e, 0x7a6a5aa8
+  , 0xe40ecf0b, 0x9309ff9d, 0x0a00ae27, 0x7d079eb1
+  , 0xf00f9344, 0x8708a3d2, 0x1e01f268, 0x6906c2fe
+  , 0xf762575d, 0x806567cb, 0x196c3671, 0x6e6b06e7
+  , 0xfed41b76, 0x89d32be0, 0x10da7a5a, 0x67dd4acc
+  , 0xf9b9df6f, 0x8ebeeff9, 0x17b7be43, 0x60b08ed5
+  , 0xd6d6a3e8, 0xa1d1937e, 0x38d8c2c4, 0x4fdff252
+  , 0xd1bb67f1, 0xa6bc5767, 0x3fb506dd, 0x48b2364b
+  , 0xd80d2bda, 0xaf0a1b4c, 0x36034af6, 0x41047a60
+  , 0xdf60efc3, 0xa867df55, 0x316e8eef, 0x4669be79
+  , 0xcb61b38c, 0xbc66831a, 0x256fd2a0, 0x5268e236
+  , 0xcc0c7795, 0xbb0b4703, 0x220216b9, 0x5505262f
+  , 0xc5ba3bbe, 0xb2bd0b28, 0x2bb45a92, 0x5cb36a04
+  , 0xc2d7ffa7, 0xb5d0cf31, 0x2cd99e8b, 0x5bdeae1d
+  , 0x9b64c2b0, 0xec63f226, 0x756aa39c, 0x026d930a
+  , 0x9c0906a9, 0xeb0e363f, 0x72076785, 0x05005713
+  , 0x95bf4a82, 0xe2b87a14, 0x7bb12bae, 0x0cb61b38
+  , 0x92d28e9b, 0xe5d5be0d, 0x7cdcefb7, 0x0bdbdf21
+  , 0x86d3d2d4, 0xf1d4e242, 0x68ddb3f8, 0x1fda836e
+  , 0x81be16cd, 0xf6b9265b, 0x6fb077e1, 0x18b74777
+  , 0x88085ae6, 0xff0f6a70, 0x66063bca, 0x11010b5c
+  , 0x8f659eff, 0xf862ae69, 0x616bffd3, 0x166ccf45
+  , 0xa00ae278, 0xd70dd2ee, 0x4e048354, 0x3903b3c2
+  , 0xa7672661, 0xd06016f7, 0x4969474d, 0x3e6e77db
+  , 0xaed16a4a, 0xd9d65adc, 0x40df0b66, 0x37d83bf0
+  , 0xa9bcae53, 0xdebb9ec5, 0x47b2cf7f, 0x30b5ffe9
+  , 0xbdbdf21c, 0xcabac28a, 0x53b39330, 0x24b4a3a6
+  , 0xbad03605, 0xcdd70693, 0x54de5729, 0x23d967bf
+  , 0xb3667a2e, 0xc4614ab8, 0x5d681b02, 0x2a6f2b94
+  , 0xb40bbe37, 0xc30c8ea1, 0x5a05df1b, 0x2d02ef8d
+  };
+  
+  if ( buffer && count ) {
+     do {
+       crc = ((crc >> 8) & 0xFFFFFF) ^ CRCTABLE[(unsigned char)( (crc & 0xff) ^ *buffer++ )]; 
+     } while(--count);
+      
+  }
+  return crc;
+}
+
+int is_numeric(char *str) {
+
+  while (str && *str)
+    if (!isdigit(*str++))
+      return 0; /* false */
+
+  return 1; /* true, str is numeric */
+}

@@ -1,0 +1,7 @@
+ .-------------------------------------------------------------.
+| USAGE: SITE TAKE <user> <kbytes> <message>                    |
+|        (NOTE: The message part is optional)                   |
+|                                                               |
+| Example: SITE TAKE 1000 user                                  |
+|          (This would take 1meg of credits from user.          |
+ `-------------------------------------------------------------'

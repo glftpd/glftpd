@@ -1,0 +1,41 @@
+December 2003 - Bloody_A v2.0
+
+Made it compatible with 2.0
+
+July 2002 - Bloody_A - v1.5d
+
+Fixed a small compile warning
+
+August 2001 - Usurper - v1.5c
+
+Small fix to prevent segmentation fault if max_users isn't defined in config file
+
+July 2001 - Usurper - v1.5b
+
+Changed format a tiny bit to prevent total speed from overwriting each other
+
+July 2001 - Hoopy - v1.5
+
+Added total upload/download speed at the bottom
+
+July 2001 - Usurper - v1.4b
+
+Fixed a few small problems with source, so it compiles better on stricter compilers
+Changed display format of num of users from %d to %2d
+
+March 7 2001 - Usurper - v1.4
+
+Fixed problem with long filenames screwing up display (it was doing strncpy(filename, ...) but it didn't add a \0 at the end of filename afterwords, so long files caused displaying of random memory that followed the variable.) I also increased filename's size to 100 and changed the num of chars to copy for downloading/uploading from max_x-1 to max_x-15.
+
+March 25 2000 - Usurper - v1.3
+
+Added help screen (press h or ?), added display of refresh rate on top, increased delay rate (so refresh rate can go down more).
+(plus a few other small changes)
+
+March 4 2000 - Usurper - v1.2a
+
+Fixed a problem with showing a user still uploading at 0k/s after the user finished uploading.
+
+Forgot when - Greyline - v1.2
+
+Gave this source to Usurper
