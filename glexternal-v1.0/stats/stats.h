@@ -64,23 +64,23 @@ struct USER
 struct GROUP
 {
         char  name[ 20 ];
-        int   members;
-        int   files_up;
-        unsigned long bytes_up;
-        int   files_up_wk;
-        unsigned long bytes_up_wk;
-        int   files_up_day;
-        unsigned long bytes_up_day;
-        int   files_up_month;
-        unsigned long bytes_up_month;
-        int   files_down;
-        unsigned long bytes_down;
-        int   files_down_wk;
-        unsigned long bytes_down_wk;
-        int   files_down_day;
-        unsigned long bytes_down_day;
-        int   files_down_month;
-        unsigned long bytes_down_month;
+        unsigned int members;
+        unsigned int files_up;
+        unsigned long long bytes_up;
+        unsigned int files_up_wk;
+        unsigned long long bytes_up_wk;
+        unsigned int files_up_day;
+        unsigned long long bytes_up_day;
+        unsigned int files_up_month;
+        unsigned long long bytes_up_month;
+        unsigned int files_down;
+        unsigned long long bytes_down;
+        unsigned int files_down_wk;
+        unsigned long long bytes_down_wk;
+        unsigned int files_down_day;
+        unsigned long long bytes_down_day;
+        unsigned int files_down_month;
+        unsigned long long bytes_down_month;
 
 } group[ 80 ];
 

@@ -18,6 +18,18 @@ Few bugs reported by Nicon:
 4. <Nicon> stats binary bug
    <Nicon> when using -s <section> it uses correct ammount (MB) but rankings from DEFAULT section (0)
 
+5. forum: since I tried beta 4 I get the following error with my setup: 
+          Jun 4 10:53:09 servername glftpd[1806]: connect from xxx.xxx.xxx.xxx 
+          Jun 4 10:53:09 servername glftpd:xxx.xxx.xxx.xxx: connected: connection from xxx.xxx.xxx.xxx at Fri Jun 4 10:53:09 2004 
+          Jun 4 10:53:09 servername [glftpd][1806]: Couldn't canonicalize local hostname (3) 
+          when I change the pasv_addr from 
+          pasv_addr myname.dyndns.org 1 
+          to the actual ip address 
+          pasv_addr yyy.yyy.yyy.yyy 1 
+          it works just fine. 
+          Needless to say, that that box worked fine without touching anything else with 1.3. Never had that error there. 
+
+
 Add your TODO stuff here :
 --------------------------
 
