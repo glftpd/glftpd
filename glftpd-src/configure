@@ -154,7 +154,11 @@ if [ $STACKP -eq 1 ]; then
    gccflags=`echo $gccflags -fstack-protector`
 fi
 echo "CC      = $usegcc $gccflags" >>src/Makefile
-cat src/Makefile.$os.in >>src/Makefile
+if [ $DEBUG -eq 1 ]; then
+   cat src/Makefile.$os.in | grep -v strip >>src/Makefile
+else
+   cat src/Makefile.$os.in >>src/Makefile
+fi
 
 echo cleaning src dir
 rm -f src/*.o src/glftpd
