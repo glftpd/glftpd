@@ -8,7 +8,6 @@
 //so we dont have to include evp.h  
 int PKCS5_PBKDF2_HMAC_SHA1(const char *pass, int passlen, unsigned char *salt, int saltlen, int iter, int keylen, unsigned char *out);
 
-#include <pbe.h>
 #ifndef BSD			/* bsd apparently doesn't need it */
 #ifndef OSX			/* neither does osx */
 #include <crypt.h>
@@ -32,8 +31,7 @@ struct passwd {
 
 
 int pw_encrypt(const unsigned char *pwd, char *digest, unsigned char *salt);
-int pw_encrypt_oldsha(const unsigned char *pwd, char *digest, char *seed);
-int pw_check(char *uname, char *clear, char *encryp, char *seed);
+int pw_check(char *uname, char *clear, char *encryp);
 
 int seed_PRNG(void);
 #endif

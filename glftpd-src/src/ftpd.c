@@ -894,7 +894,7 @@ void pass(char *passwd)
     }
 
     /* The strcmp does not catch null passwords! */
-    if (pw == NULL || pw->pw_passwd[0] == '\0' || pw_check(pw->pw_name, passwd, pw->pw_passwd, pw->pw_gecos)) {
+    if (pw == NULL || pw->pw_passwd[0] == '\0' || pw_check(pw->pw_name, passwd, pw->pw_passwd)) {
 	if (loglogins != 2) {
 	    loginlog("%.23s: %s@%s (%s): Login failure.", pw->pw_name, authuser, remotehost, remoteip);
 	} else {

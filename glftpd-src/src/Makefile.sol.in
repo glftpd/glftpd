@@ -38,7 +38,6 @@ glftpd:		ftpd.o 		\
 		pwio.o	\
 		pwent.o	\
 		encrypt.o \
-		pbe.o \
 		grent.o	\
 		groupio.o \
 		groupadd.o \

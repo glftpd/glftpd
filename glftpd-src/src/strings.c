@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdarg.h>
 
+extern void errorlog(char *fmt, ...);
 extern void reply(int n, char *fmt, ...);
 extern void lreply(int n, char *fmt, ...);
 extern int show_message(int msgcode, char *msgname);
