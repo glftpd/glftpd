@@ -414,7 +414,7 @@ char *secure_pass(char *pass, struct aclmember *entry) {
 	spec = (char *)malloc(255);
 	snprintf(spec, 255, "%d capital letter%s, %d lowercase letter%s, %d digit%s, %d other%s, %d length.",
 		 cap, cap == 1 ? "" : "s", low, low == 1 ? "" : "s", num,
-		 num == 1 ? "" : "s", other, other == 1 ? "" : "s", strlen(ARG0));
+		 num == 1 ? "" : "s", other, other == 1 ? "" : "s", (int)strlen(ARG0));
 	if (strlen(pass) < strlen(ARG0))
 		return spec;
 	i = 0;

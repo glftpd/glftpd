@@ -567,7 +567,8 @@ dl_sendfile <0/1>
 	We strongly recommend you use this function unless you use a lot of speed limiting.
 
 	NOTE: This system is not available on all operating systems, confirmed to support
-	this are Linux, FreeBSD, Solaris and AIX.
+	this are Linux, FreeBSD, Solaris and AIX. Also, this is only available on plain
+	binary file transfers (no TLS/SSL).
 
 ul_buffered <#>
 	# can be a number from 0 to 50. It represents the size (in MB's) of the upload buffer
