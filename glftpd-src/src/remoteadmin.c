@@ -1681,17 +1681,12 @@ int ufchange(int msgcode, char *args, int quiet)
     } else if (strcmp(field, "expires") == 0) {
 	time_t old = ug.expires_on;
 	struct tm tm;
-	if (strcmp(value, "never") == 0)
+	if (strcmp(value, "never") == 0 || strcmp(value, "0") == 0)
 	    ug.expires_on = 0;
 	else {
 	    char *err = NULL;
 	    memset(&tm, 0, sizeof(tm));
-//                      strptime(value, "%Y-%m-%d", &tm);
-#ifdef OSX
 	    err = strptime(value, "%Y-%m-%d", &tm);
-#else
-	    err = strptime(value, "%Y-%m-%d", &tm);
-#endif
 	    if (err == NULL) {
 		// wrong
 		if (!quiet)
