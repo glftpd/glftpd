@@ -184,14 +184,13 @@ struct data_addr {
 struct data_addr *pasv_addr = NULL;
 struct data_addr *active_addr = NULL;
 
-int log_non_bnc_access = 0;
-
 struct aclmember *entry = NULL; 
 
 char datapath[MAXPATHLEN], storepath[MAXPATHLEN], dirpath[MAXPATHLEN];
 char receivepath[MAXPATHLEN], pwd_path[MAXPATHLEN];
 char grp_path[MAXPATHLEN], botscript_path[MAXPATHLEN];
-char tmpline[7], remoteip[17];
+char tmpline[7], remoteip[17],bnchost[MAXHOSTNAMELEN];
+int bncused=0;
 char hostname[ MAXHOSTNAMELEN ], remotehost[ MAXHOSTNAMELEN ];
 char matchdir[MAXPATHLEN], currentdir[MAXPATHLEN];
 char authuser[255];
@@ -390,6 +389,10 @@ void yyerror(char *s) {
 void extract_ident( char *ident ) {	
 	char *tmptr;
         int hostok=0;
+
+        //backup what bnc was used
+	bncused=1;
+	strncpy(bnchost,remoteip,sizeof(bnchost));
 
         strncpy(authuser, ident, sizeof(authuser));
         *(strrchr(authuser, '@')) = '\0';
@@ -1003,23 +1006,23 @@ skip:
      	glsetproctitle("%s", proctitle);   
 
 	if (logging) {
-		if (loglogins==0) {
-			loginlog("LOGIN: %s@%s (%s) \"%.23s\" \"%.15s\" \"%.64s\"",
-			  (authenticated) ? authuser : "<UNKNOWN>", remotehost,
-			  remoteip,pw->pw_name,uf.group_user[0],uf.tagline);
-		} else {
-			loginlog("LOGIN: disabled@disabled (disabled) \"%.23s\" \"%.15s\" \"%.64s\"",
-			  pw->pw_name,uf.group_user[0],uf.tagline);
-		}
-
-		//log nonbouncer access
-	        if (log_non_bnc_access == 1) {
-			if (loglogins!=2) {
-		            loginlog("Login from non-bouncer: %s %s@%s (%s)",
-			            pw->pw_name, authuser, remotehost, remoteip);
+	        if (bncused == 1) {
+			if (loglogins==0) {
+				loginlog("LOGIN: %s@%s (%s) %s \"%.23s\" \"%.15s\" \"%.64s\"",
+				  (authenticated) ? authuser : "<UNKNOWN>", remotehost,
+				  remoteip,bnchost,pw->pw_name,uf.group_user[0],uf.tagline);
 			} else {
-		            loginlog("Login from non-bouncer: %s disabled@disabled (disabled)",
-			            pw->pw_name);
+				loginlog("LOGIN: disabled@disabled (disabled) disabled \"%.23s\" \"%.15s\" \"%.64s\"",
+				  pw->pw_name,uf.group_user[0],uf.tagline);
+			}
+		} else {
+			if (loglogins!=2) {
+				loginlog("LOGIN: %s@%s (%s) NONE \"%.23s\" \"%.15s\" \"%.64s\"",
+				  (authenticated) ? authuser : "<UNKNOWN>", remotehost,
+				  remoteip,pw->pw_name,uf.group_user[0],uf.tagline);
+			} else {
+				loginlog("LOGIN: disabled@disabled (disabled) disabled \"%.23s\" \"%.15s\" \"%.64s\"",
+				  pw->pw_name,uf.group_user[0],uf.tagline);
 			}
 		}
 
@@ -4049,15 +4052,8 @@ sigemptyset(&block_sigmask);
     
         if (!bfound && port_bouncer == 1) {    /* If -b and connection not from bouncer */
           port_bouncer = 0;    /* Allow user to login normally */
-            
-          /* log non-bnc access */
-          log_non_bnc_access = 1;
         }
           
-        if (!bfound && port_bouncer == 2) {     /* If -B and connection not from bouncer */
-           syslog(LOG_ERR, "Connection from non-bouncer (%s): rejecting.", remoteip);
-           dologout(0);      /* Reject connection */
-        }
 
 	if (!port_bouncer || ctrl_addr.sin_addr.s_addr == inet_addr("127.0.0.1")) {
 		if (get_ident) {
@@ -4072,6 +4068,16 @@ sigemptyset(&block_sigmask);
 	
 	} else if (port_bouncer) {
 	  char *tmptr;
+
+          if (!bfound && port_bouncer == 2) {     /* If -B and connection not from bouncer */
+               if (loglogins!=2) {
+                        loginlog("Connection attempt from non-bouncer with -B used : %s",
+                                remoteip);
+                } else {
+                        loginlog("Connection attempt from non-bouncer: disabled");
+                }                                                                   
+            dologout(0);      /* Reject connection */
+          }
           
  	  if (getline( cbuf, 511, stdin ) == NULL) {
             syslog(LOG_ERR, "Bouncer did not specify IDNT user@host, rejecting.");
@@ -4154,7 +4160,7 @@ sigemptyset(&block_sigmask);
         /* check whether we should write a log entry about someone connecting
         * from a non-bnc when -b is set. 
         */
-	if (log_non_bnc_access == 1) {
+	if (bncused == 1) {
 		if (loglogins!=2) {
 			loginlog("Connection attempt from non-bouncer: %s@%s (%s)",
 				authuser, remotehost, remoteip);
