@@ -513,7 +513,7 @@ int tls_init(void)
 
     ssl_ctx = SSL_CTX_new(SSLv23_method());
     if (!ssl_ctx) {
-	errorlog("SSL_CTX_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+	//errorlog("SSL_CTX_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	return 1;
     }
     /*enable all workarounds */
@@ -613,7 +613,7 @@ int tls_accept_ctrl(int s)
     }
     ctrl_conn.ssl = SSL_new(ssl_ctx);
     if (!ctrl_conn.ssl) {
-	errorlog("SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+	//errorlog("SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	return 2;
     }
 
@@ -631,7 +631,7 @@ int tls_accept_ctrl(int s)
 	int ssl_err = SSL_get_error(ctrl_conn.ssl, err);
 	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
 	    goto retry;
-	errorlog("SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+	//errorlog("SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
 	tls_close_session(&ctrl_conn);
 	return 3;
     }
@@ -655,7 +655,7 @@ int tls_accept_data(int s, int direction)
     }
     data_conn.ssl = SSL_new(ssl_ctx);
     if (!data_conn.ssl) {
-	errorlog("SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+	//errorlog("SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	return 2;
     }
     if (direction == -1) {
@@ -680,7 +680,7 @@ int tls_accept_data(int s, int direction)
 	int ssl_err = SSL_get_error(data_conn.ssl, err);
 	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
 	    goto retry;
-	errorlog("SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+	//errorlog("SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
 	tls_close_session(&data_conn);
 	return 3;
     }
@@ -706,7 +706,7 @@ int tls_connect_data(int s)
     }
     data_conn.ssl = SSL_new(ssl_ctx);
     if (!data_conn.ssl) {
-	errorlog("SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+	//errorlog("SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	return 2;
     }
 
@@ -724,7 +724,7 @@ int tls_connect_data(int s)
 	int ssl_err = SSL_get_error(data_conn.ssl, err);
 	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
 	    goto retry;
-	errorlog("SSL_connect(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+	//errorlog("SSL_connect(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
 	tls_close_session(&data_conn);
 	return 3;
     }
