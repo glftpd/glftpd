@@ -11,7 +11,9 @@ gl_strncpy (char *dest, const char *src, size_t n)
   return dest;
 }
 
+/* It breaks popen.c for sure, external scripts wont work normally anymore
 #undef free
 #include <stdlib.h>
 #define free(x) ({free(x);x=NULL;})
+*/
 #endif

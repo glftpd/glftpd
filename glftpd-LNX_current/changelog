@@ -1,4 +1,9 @@
 v2.00 BETA RELEASE !!!
+Fix:	External script execution was broken in a number of cases.
+Fix:	When one nuked an emptydir the logline would be different than on other
+	nukes, this has been fixed.
+Fix:	killghost.c and nukelogscanner.c where fixed to compile on FreeBSD (Thanks 
+	go out to psxc).
 Change:	The installer has been updated, it should now work fine with FreeBSD and
 	OpenBSD and some bugs are fixed (Thanks go out to psxc).
 

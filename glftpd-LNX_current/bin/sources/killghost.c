@@ -21,7 +21,6 @@ char logging=0;
 #include <stdio.h>
 #include <signal.h>
 #include <sys/ipc.h>
-#include <sys/shm.h>
 #include <sys/time.h>
 #include <time.h>
 #include <sys/types.h>
@@ -30,6 +29,7 @@ char logging=0;
 #include <string.h>
 #include <stdlib.h>
 #include <errno.h>
+#include <sys/shm.h>
 
 
 struct ONLINE {

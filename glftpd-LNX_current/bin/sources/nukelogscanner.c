@@ -63,7 +63,7 @@ void list_unnukes(int howmany);
 void load_nukelogs( void );
 char *find_tag(char *user);
 void find_dir(char *string);
-char *strcasestr(register char *s, register char *find);
+char *strcasenewstr(register char *s, register char *find);
 
 /****************************************************************************
 	HMS_FORMAT
@@ -440,7 +440,7 @@ find_dir(char *string)
 	while (1)
 	{
 		fread(&log, sizeof(struct nukelog), 1, file);
-		if (strcasestr(log.dirname, string) &&
+		if (strcasenewstr(log.dirname, string) &&
 		   log.nuketime > (curtime - (maxdays * 60 * 60 * 24))) {
 		   num++;
 		   hms_format(log.nuketime);	
@@ -465,10 +465,10 @@ find_dir(char *string)
 }
 		
 /**************************************************************************
-	STRCASESTR
+	strcasenewstr
 ***************************************************************************/
 char *
-strcasestr(register char *s, register char *find)
+strcasenewstr(register char *s, register char *find)
 {
         register char c,
           sc;
