@@ -169,61 +169,79 @@ int print_nuke(void) {
 }	
 
 int print_up(void) {
-    char message[BUFSIZ];
-    char numbuf[BUFSIZ];
-    int x = 0;
+	struct aclmember *entry = NULL;
+	char message[BUFSIZ];
+	char numbuf[BUFSIZ];
+	int x = 0;
 
-    uptr = uhead;
-    cc.cookie_count = 0;
+	uptr = uhead;
+	cc.cookie_count = 0;
 
-  while (1) {
-    	if (uptr == NULL || uptr->user.bytes_up == 0 || x >= display_num) 
-        	return 0;
-	cc.cookie_count++;
-	commafmt( numbuf, BUFSIZ, uptr->user.uploads );
-	strcpy(cc.cookie_temp1, numbuf);
-	strcpy(cc.cookie_temp4, uptr->user.username);
-	strcpy(cc.cookie_temp3, uptr->user.tagline);
-	strcpy(cc.cookie_temp5, uptr->user.group_user);
-	commafmt(numbuf, BUFSIZ, (uptr->user.bytes_up / 1024));               
-	strcpy(cc.cookie_temp6, numbuf);
-	sprintf(cc.cookie_temp7, "%.0f", (double)uptr->user.upspeed );
-	sprintf(cc.cookie_temp8, "%2.1f%%", ((uptr->user.bytes_up / total_bytes_up) * 100));
-	cookiefmt(msgcode, statsline, message, NULL);
-      	lreply(msgcode, "%s", message);
-	x++;
-	uptr = uptr->next;
-  }
-  return 0;
+	while (getaclentry("max_ustats", &entry) && ARG1) {
+		if (has_access("max_ustats", 1, 1, entry)) {
+		  if (atoi(ARG0) >= 0 && atoi(ARG0) < display_num)
+			display_num = atoi(ARG0);
+		  break;
+		}
+	}
+		
+	while (1) {
+	    	if (uptr == NULL || uptr->user.bytes_up == 0 || x >= display_num) 
+	          return 0;
+		cc.cookie_count++;
+		commafmt( numbuf, BUFSIZ, uptr->user.uploads );
+		strcpy(cc.cookie_temp1, numbuf);
+		strcpy(cc.cookie_temp4, uptr->user.username);
+		strcpy(cc.cookie_temp3, uptr->user.tagline);
+		strcpy(cc.cookie_temp5, uptr->user.group_user);
+		commafmt(numbuf, BUFSIZ, (uptr->user.bytes_up / 1024));               
+		strcpy(cc.cookie_temp6, numbuf);
+		sprintf(cc.cookie_temp7, "%.0f", (double)uptr->user.upspeed );
+		sprintf(cc.cookie_temp8, "%2.1f%%", ((uptr->user.bytes_up / total_bytes_up) * 100));
+		cookiefmt(msgcode, statsline, message, NULL);
+	      	lreply(msgcode, "%s", message);
+		x++;
+		uptr = uptr->next;
+	  }
+	  return 0;
 }
 
 int print_down(void) {
-    char message[BUFSIZ];
-    char numbuf[BUFSIZ];
-    int x = 0;
+	struct aclmember *entry = NULL;
+	char message[BUFSIZ];
+	char numbuf[BUFSIZ];
+	int x = 0;
 
-    uptr = uhead;
-    cc.cookie_count = 0;
+	uptr = uhead;
+	cc.cookie_count = 0;
 
-  while (1) {
-    if (uptr == NULL || uptr->user.bytes_down == 0 || x >= display_num) 
-        return 0;
-        cc.cookie_count++;
-        commafmt( numbuf, BUFSIZ, uptr->user.downloads );
-        strcpy(cc.cookie_temp1, numbuf);
-        strcpy(cc.cookie_temp4, uptr->user.username);
-        strcpy(cc.cookie_temp3, uptr->user.tagline);
-        strcpy(cc.cookie_temp5, uptr->user.group_user);
-        commafmt(numbuf, BUFSIZ, (uptr->user.bytes_down / 1024));
-        strcpy(cc.cookie_temp6, numbuf);
-        sprintf(cc.cookie_temp7, "%.0f", (double)uptr->user.downspeed );
-	sprintf(cc.cookie_temp8, "%2.1f%%", ((uptr->user.bytes_down / total_bytes_down) * 100));
-        cookiefmt(msgcode, statsline, message, NULL);
-        lreply(msgcode, "%s", message);
-	x++;
-	uptr = uptr->next;
-  }
-  return 0;
+	while (getaclentry("max_ustats", &entry) && ARG1) {
+		if (has_access("max_ustats", 1, 1, entry)) {
+		  if (atoi(ARG0) >= 0 && atoi(ARG0) < display_num)
+			display_num = atoi(ARG0);
+		  break;
+		}
+	}
+
+	while (1) {
+		if (uptr == NULL || uptr->user.bytes_down == 0 || x >= display_num) 
+		  return 0;
+	        cc.cookie_count++;
+	        commafmt( numbuf, BUFSIZ, uptr->user.downloads );
+	        strcpy(cc.cookie_temp1, numbuf);
+	        strcpy(cc.cookie_temp4, uptr->user.username);
+	        strcpy(cc.cookie_temp3, uptr->user.tagline);
+	        strcpy(cc.cookie_temp5, uptr->user.group_user);
+	        commafmt(numbuf, BUFSIZ, (uptr->user.bytes_down / 1024));
+	        strcpy(cc.cookie_temp6, numbuf);
+	        sprintf(cc.cookie_temp7, "%.0f", (double)uptr->user.downspeed );
+		sprintf(cc.cookie_temp8, "%2.1f%%", ((uptr->user.bytes_down / total_bytes_down) * 100));
+	        cookiefmt(msgcode, statsline, message, NULL);
+	        lreply(msgcode, "%s", message);
+		x++;
+		uptr = uptr->next;
+	  }
+	  return 0;
 }
 
 void uf_into_user( void ) {											 
@@ -491,12 +509,21 @@ void qs_list_gup() {
 }
 
 void output_groupdown( void ) {
+	struct aclmember *entry = NULL;
 	char fp[MAXPATHLEN];
         int  ct=0;
 	char numbuff[BUFSIZ];
 	
 	cc.cookie_count = 0;
 	gptr = ghead;
+
+	while (getaclentry("max_gstats", &entry) && ARG1) {
+		if (has_access("max_gstats", 1, 1, entry)) {
+		  if (atoi(ARG0) >= 0 && atoi(ARG0) < display_num)
+			display_num = atoi(ARG0);
+		  break;
+		}
+	}
 
 	while (1) {
 	  if (gptr == NULL || gptr->group.bytes_down == 0 || ct >= display_num)
@@ -518,12 +545,21 @@ void output_groupdown( void ) {
 
 			
 void output_grouptops( void ) {
+	struct aclmember *entry = NULL;
         char fp[MAXPATHLEN];
         int  ct=0;
         char numbuff[BUFSIZ];
 
         cc.cookie_count = 0;
         gptr = ghead;
+
+	while (getaclentry("max_gstats", &entry) && ARG1) {
+		if (has_access("max_gstats", 1, 1, entry)) {
+		  if (atoi(ARG0) >= 0 && atoi(ARG0) < display_num)
+			display_num = atoi(ARG0);
+		  break;
+		}
+	}
 
         while (1) {
           if (gptr == NULL || gptr->group.bytes_up == 0 || ct >= display_num)

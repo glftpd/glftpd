@@ -3,8 +3,7 @@ Add your BUGS to be fixed here :
 
 1. Make the passwd file stuff not so sensitive for when a user doesnt have a gid or when there is 
    an empty line in the file.
-2. tanker:#glftpd> Whenever I add a new user I get this in error.log: Error: groupfile /ftp-data/groups/ is not a regular file
-3. Fix the group problems (see the forum->2.0_bug_reports)
+2. Fix the group problems (see the forum->2.0_bug_reports)
 
 Add your TODO stuff here :
 --------------------------
@@ -15,13 +14,3 @@ Add your TODO stuff here :
    a number of them into gl_strncpy().
 4. Cleanup double includes (like unistd.h which is in all config.h files but also in a lot of the
    source files which all include config.h).
-5. Add limits on the stats output:
-[20:08] <incident> Like you can limit it so it only displays 100 max on commands for example.
-[20:08] <incident> Variable on user and group stats.
-[20:08] <incident> My idea is to make it like:
-[20:09] <incident> max_ustats 100 *
-[20:09] <incident> max_ustats -1 =STAFF
-[20:09] <incident> max_gstats 10 *
-[20:09] <incident> max_gstats -1 =STAFF
-[20:09] <incident> For example...
-

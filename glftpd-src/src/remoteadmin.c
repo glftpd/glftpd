@@ -421,9 +421,11 @@ int adduser( int msgcode, char *grpname, char *args ) {
 	/*reply(msgcode, "!GUser (!H%.23s!G) successfully added!0.", newusername);  */
    	sysoplog( "'%.23s' added user '%.23s'.", uf.name, newusername );
    }
-   if (gf.slots > 0)
-     gf.slots--;
-   update_groupfile(gf); /* update gadmin himself */
+   if (grpname || GADMIN) {
+	   if (gf.slots > 0)
+	     gf.slots--;
+	   update_groupfile(gf); /* update gadmin himself */
+   }
    connection_adduser = 1;
    return 0;
 }

@@ -890,6 +890,30 @@ max_users <#> <#>
 		    get a 220 Server Error: (SHMGET) Failed! error.
 		    Look in the FAQ for a fix to this.
 
+max_ustats <#> [flag|-user|=group]
+	The maximum amount of results shown when the matching users use the user stats commands.
+	These commands include all, month, week and day up and download tops.
+
+	The first number specified the maximum number of results shown for the people that match
+	the flags/users/groups. If -1 is specified as the number the result is unlimited.
+
+	Please note that the first match always wins. Thus if you would like everyone with flag 1
+	to be able to see the complete top but other only the first 10 you would need:
+		max_ustats -1 1
+		max_ustats 10 *
+
+max_gstats <#> [flag|-user|=group]
+	The maximum amount of results shown when the matching users use the group stats commands.
+	These commands include all, month, week and day up and download tops.
+
+	The first number specified the maximum number of results shown for the people that match
+	the flags/users/groups. If -1 is specified as the number the result is unlimited.
+
+	Please note that the first match always wins. Thus if you would like everyone with flag 1
+	to be able to see the complete top but other only the first 10 you would need:
+		max_gstats -1 1
+		max_gstats 10 *
+
 banned_users <user> [<user> ...]
 	To ban users (prevent accounts with their usernames from being created)
 
