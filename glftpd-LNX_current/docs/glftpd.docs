@@ -1810,6 +1810,10 @@ USAGE: site chgrp <user> <group> [<group>]
 	ex2. site chgrp archimede ftp eleet
 	This moves archimede from ftp group to eleet group.
 
+	NOTE: When adding a user to a group the group must have available slots
+	      left, even when you are a siteop.
+
+
 USAGE: site chmod <mask> <pathname>
 	Changes a file's permissions to mask.
 
@@ -1941,6 +1945,8 @@ USAGE: site gadduser <group> <user> <password> [<ident@ip#1 .. ident@ip#5>]
 
         Only public groups can be used as <group>.
 
+	NOTE: When adding a user to a group the group must have available slots
+	      left, even when you are a siteop.
 
 USAGE: site group [<group>]
 	Shows your current groups or leaves/joins a group.
@@ -2283,6 +2289,9 @@ USAGE: site readd [<user>]
 	ex. site readd Archimede
 
 	This will remove the DELETED flag for user 'Archimede'.
+	
+	NOTE: When readding a user from a group the group must have available slots
+	      left, even when you are a siteop.
 
 
 USAGE: site stat

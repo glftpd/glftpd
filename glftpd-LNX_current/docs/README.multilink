@@ -37,6 +37,11 @@ Re-written/enhanced by t0xic
    to/from glftpd properly.  Once this is done, glftpd must be configured to use multiple devices.  Only when
    both conditions are met will multi-link work properly.
 
+4. (LINUX/OPTIONAL) If you have all NIC's on the same subnet/network it might be needed to enable the arp filter 
+   to prevent the server from replying with the same arp response for all ip's. This can be done by setting 
+   /proc/sys/net/ipv4/conf/DEV/arp_filter to 1 (replacing DEV with the right interface) for all interfaces
+   connected to the same subnet/network.
+
 ### >> STATIC IP NETWORK CONFIGURATION:
 
 # STEP 1:
