@@ -1,3 +1,39 @@
-Add your TODO stuff here :
+Add your BUGS to be fixed here :
+--------------------------------
 
-1. change dupefile/dirlog etc to faster file format
+1. It seems that if a user deletes files in 1.32 and up that the user does not loose 
+   the credits/stats. I heared they are removed from the glftpd user, but thats unconfirmed.
+   Below is a snip of the mail i got from mCr.
+
+----SNIP---
+1, Added a new user "deltest"
+2, logged in, created dir, uploaded some files
+3, check "site wkup" and "site user"
+
+   200- 21 deltest      DST          No Tagline Set               84 10858k/s
+   Alltime up:    84.8mb    8f 10858k/s
+
+4, delete file
+
+   ftp> dele ck-hotd-cd1.r51
+   250 DELE command successful. (10,563 credits removed from glftpd)
+
+5, check "site wkup" and "site user" again
+
+   200- 21 deltest      DST          No Tagline Set               84 10858k/s
+   Alltime up:    84.8mb    8f 10858k/s
+
+
+Worth noting is, in step 4, that this is not the correct size of the file, this was a 15Mbyte file.
+---SNIP---
+
+
+Add your TODO stuff here :
+--------------------------
+
+1. Change dupefile/dirlog etc to faster file format.
+2. Make it possible with a switch to use mb's on the site give/take commands.
+3. Make it possible to specify locations where the hidden_files setting should be active.
+4. The oneliners system should be reworked and should have a db file (can be plain text)
+   and it should use cookie files instead of the output being hardcoded.
+5. Make a way to let group leech/allot slots unlimited (maybe -2, -1 is disabled).
