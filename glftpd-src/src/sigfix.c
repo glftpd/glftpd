@@ -21,7 +21,7 @@
 
 static sigset_t saved_sigmask;
 sigset_t block_sigmask;		/* used in ftpd.c */
-static int delaying;
+int delaying;
 #endif
 
 /* enable_signaling - deliver delayed signals and disable signal delay */
