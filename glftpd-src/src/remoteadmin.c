@@ -1328,7 +1328,7 @@ int ufchange(int msgcode, char *args, int quiet) {
 		      unlock_userfile(user_name);
 		      return 1;
 		  }
-		  if (gf.leech_slots == -1) {
+		  if (gf.leech_slots == -2) {
 		    if (!quiet)
 		      stringreply(msgcode, 427, 0);
 		      /*reply(msgcode, "!GError: Your leech slots setting is not enabled.!0"); */
@@ -1344,7 +1344,7 @@ int ufchange(int msgcode, char *args, int quiet) {
 		    unlock_groupfile(gf.name);
                     return 1;
                   }
-                  if (itmp == 0 && ug.statsection[0].ratio != 0 && gf.leech_slots < 1 && gf.leech_slots != -2) {
+                  if (itmp == 0 && ug.statsection[0].ratio != 0 && gf.leech_slots < 1 && gf.leech_slots != -1) {
 		    if (!quiet)
 		      stringreply(msgcode, 429, 0);
                       /*reply(msgcode, "!GError: you can't add any more leech accounts.!0"); */
@@ -1352,7 +1352,7 @@ int ufchange(int msgcode, char *args, int quiet) {
 		    unlock_groupfile(gf.name);
                     return 1;
                   }
-		  if (itmp == 0 && ug.statsection[0].ratio != 0 && gf.leech_slots > 0 && gf.leech_slots != -2) {
+		  if (itmp == 0 && ug.statsection[0].ratio != 0 && gf.leech_slots > 0 && gf.leech_slots != -1) {
 		    gf.leech_slots--;
 		    update_groupfile(gf);
 		  } else if (itmp != 0 && ug.statsection[0].ratio == 0 && gf.leech_slots >= 0) {
@@ -1576,7 +1576,7 @@ int ufchange(int msgcode, char *args, int quiet) {
 		      unlock_userfile(user_name);
 		      return 1;
 		  }
-		  if (gf.allot_slots == -1) {
+		  if (gf.allot_slots == -2) {
 		    if (!quiet)
 		      stringreply(msgcode, 490, 0);
 		      /* reply(msgcode, "!GError: Your allotment slots setting is not enabled.!0"); */
@@ -1608,7 +1608,7 @@ int ufchange(int msgcode, char *args, int quiet) {
 		    unlock_groupfile(gf.name);
 		    return 1;
 		  }
-		  if (ultmp == 0 && ug.weekly_allotment != 0 && gf.allot_slots > 0 && gf.allot_slots != -2) {
+		  if (ultmp == 0 && ug.weekly_allotment != 0 && gf.allot_slots > 0 && gf.allot_slots != -1) {
 		    gf.allot_slots--;
 		    update_groupfile(gf);
 		  } else if (ultmp != 0 && ug.weekly_allotment == 0 && gf.allot_slots >= 0) {

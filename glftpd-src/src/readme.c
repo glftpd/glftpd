@@ -935,16 +935,22 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 					}
 					break;
 			case 'l':  /* number of free leech slots */
-					if (gf.leech_slots == -1)
+					if (gf.leech_slots == -2)
 					  sprintf(outptr, format, "Disabled");
-					else {
+					else
+					if(gf.leech_slots == -1)
+						sprintf(outptr,format,"Unlimited");
+					else
+					{
 					  sprintf(tempbuf, "%d", gf.leech_slots);
 					  sprintf(outptr, format, tempbuf);
 					}
 					break;
 			case 'a':  /* number of free allot slots */
-					if (gf.allot_slots == -1)
+					if (gf.allot_slots == -2)
 					  sprintf(outptr, format, "Disabled");
+					else if(gf.allot_slots == -1)
+						sprintf(outptr,format,"Unlimited");
 					else {
 					  sprintf(tempbuf, "%d", gf.allot_slots);
 					  sprintf(outptr, format, tempbuf);

@@ -1953,9 +1953,9 @@ USAGE: site grpchange <group> <field> <value>
 
         Field                   Description
         -------------------------------------------------------------
-	slots			Change the available number of slots for this group.
-	leech_slots		Change the available number of leech slots for this group.
-	allot_slots		Change the available number of allotment slots for this group.
+	slots			Change the available number of slots for this group. -1 is unlimited.
+	leech_slots		Change the available number of leech slots for this group. -1 is unlimited, -2 is disabled.
+	allot_slots		Change the available number of allotment slots for this group. -1 is unlimited, -2 is disabled.
 	max_allot_size		Change the max allotment size that a gadmin can give
 				for this group.
 	max_logins		Change the maximum number of users from this group that 
