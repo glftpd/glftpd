@@ -1540,7 +1540,8 @@ USAGE: site adduser <user> <password> [<ident@ip#1> ... <ident@ip#5>]
 	(*@192.168.1.1[5-9] will allow only 192.168.1.15-19 to connect but no one else)
 
 	If a user is added by a groupadmin, that user will have the GLOCK
-	flag enabled and will inherit the groupadmin's home directory.
+	flag enabled and will inherit the home directory from the default.user
+	or default.<groupname> file.
 	
 	All default values for the user are read from file default.user in
 	/glftpd/ftp-data/users. Comments inside describe what is what.

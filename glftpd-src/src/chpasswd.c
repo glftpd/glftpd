@@ -97,9 +97,12 @@ int pw_adduser(int msgcode, char *username, char *pass) {
 
 	pw_encrypt(pass, user_auth,NULL);
 
+/*	This did not make much sense to us (8-9-2004)
 	if (has_type(uf.flags, _GADMIN_)) 
 		gl_strncpy(user_home, pw->pw_dir, sizeof(user_home));
-	else if (defhomedir[0]) /* must have just read it from default.user */
+	else */
+
+	if (defhomedir[0]) /* must have just read it from default.user */
 		gl_strncpy(user_home, defhomedir, sizeof(user_home));
 	else
 		strcpy(user_home, "/");

@@ -231,13 +231,13 @@ int adduser( int msgcode, char *grpname, char *args ) {
    }
 
    /* check for gadmin max adduser limits */
-   if (GADMIN) {
+   if (grpname || GADMIN) {
 	if (lockload_groupfile(groupname)) {
 		stringreply(msgcode, 486, 0);
 		/* reply(msgcode, "!HUnable to load your group file!.!0"); */
 		return 1;
 	}
-   	if (gf.slots == 0) {
+   	if (GADMIN && gf.slots == 0) {
 		stringreply(msgcode, 374, 0);
 		/*reply(msgcode, "!HSorry, no more open slots available.!0"); */
                 unlock_groupfile(groupname);
@@ -248,14 +248,14 @@ int adduser( int msgcode, char *grpname, char *args ) {
    if (grpname && !isgroup(groupname, 0, 0, 1)) {
 		stringreply(msgcode, 323, 0, groupname);
 		/*reply(msgcode, "!HGroup %s does not exist.!0", groupname); */
-                if (GADMIN) unlock_groupfile(groupname);
+                if (grpname || GADMIN) unlock_groupfile(groupname);
 		return 1;
 	}
    if (getaclentry("total_users", &entry) && ARG0) {
 	if (total_users() >= atoi(ARG0)) {
 		stringreply(msgcode, 375, 0);
 		/*reply(msgcode, "!HSorry, no more users allowed on site.!0"); */
-                if (GADMIN) unlock_groupfile(groupname);
+                if (grpname || GADMIN) unlock_groupfile(groupname);
 		return 1;
 	}
    }
@@ -276,7 +276,7 @@ int adduser( int msgcode, char *grpname, char *args ) {
          show_help(200, "site.adduser.banned");
          stringreply(msgcode, 376, 0);
          /*reply(msgcode, "!GAdduser attempt denied!0"); */
-         if (GADMIN) unlock_groupfile(groupname);
+         if (grpname || GADMIN) unlock_groupfile(groupname);
          return 1;
        } /* if */
      } /* for */
@@ -284,13 +284,13 @@ int adduser( int msgcode, char *grpname, char *args ) {
    if ( isuser( newusername ) ) {
       stringreply(msgcode, 368, 0, newusername);
       /*reply(msgcode, "!GUser already exists!0"); */
-      if (GADMIN) unlock_groupfile(groupname);
+      if (grpname || GADMIN) unlock_groupfile(groupname);
       return 1;
    }
     if ((strchr(newusername,'/')) || (strchr(newusername,':'))) {
        stringreply(msgcode, 377, 0);
        /*reply(msgcode, "!GIllegal characters in username!0");*/
-       if (GADMIN) unlock_groupfile(groupname);
+       if (grpname || GADMIN) unlock_groupfile(groupname);
        return 1;
     }
    
@@ -301,7 +301,7 @@ int adduser( int msgcode, char *grpname, char *args ) {
    if ( tokptr == NULL ) {
         stringreply(msgcode, 378, 0);
    	/*reply( msgcode, "!GYou forgot a password!0");*/
-        if (GADMIN) unlock_groupfile(groupname);
+        if (grpname || GADMIN) unlock_groupfile(groupname);
 	return 1;
    } else 
 	password = tokptr;
@@ -344,7 +344,7 @@ int adduser( int msgcode, char *grpname, char *args ) {
 	  }
 	stringreply(msgcode, 379, 0);
 	/*reply(msgcode, "User not added."); */
-	if (GADMIN) unlock_groupfile(groupname);
+	if (grpname || GADMIN) unlock_groupfile(groupname);
 	return 1;
    }
    for (cnt = 0; cnt < 5; cnt++) {
@@ -365,14 +365,14 @@ int adduser( int msgcode, char *grpname, char *args ) {
    if ( load_userfile(tempbuf) ) {  
         stringreply(msgcode, 380, 0, tempbuf);
         /*reply( msgcode, "!HThe %s file couldn't be loaded.!0", tempbuf); */
-        if (GADMIN) unlock_groupfile(groupname);
+        if (grpname || GADMIN) unlock_groupfile(groupname);
         return 1;
    }
 
    if (pw_adduser(msgcode, newusername, password)) {
 	stringreply(msgcode, 381, 0);
 	/*reply(msgcode, "!HUnable to add user to passwd file.!0"); */
-        if (GADMIN) unlock_groupfile(groupname);
+        if (grpname || GADMIN) unlock_groupfile(groupname);
 	return 1;
    }
    strncpy( ug.name, newusername, 24 );

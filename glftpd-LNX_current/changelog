@@ -1,4 +1,9 @@
 glFTPd v2.0RC3 ():
+Change:	When a groupadmin adds a user the users homedir will now be set 
+	according to the default.user or default.<groupname> files and no
+	longer inherit the groupadmins homedir.
+Fix:	Fixed various small problems with groupfile unlocking in
+	the adduser procedure.
 Fix:	When using the ascii_downloads setting now only files that
 	match the mask will be allowed, the docs stated this already
 	but any file that didnt match the mask would be allowed.

@@ -56,6 +56,4 @@ Known Bugs :
 5. The global speed limit kinda freaks out sometimes when there are X users accessing it, and then
    1 transfer stops, it catches up to the good time/byte rate i think (unconfirmed but plausible)
 6. glFTPd seems to crash when deleting a dir on OSX 10.3.4
-7. Unconfirmed but: it seems the HOMEDIR setting in the default.user is ignored when a gadmin adds
-   a user. See http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&t=421.
-8. It seems the reset bin does not reset correctly with euroweeks http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&t=453
+7. It seems the reset bin does not reset correctly with euroweeks http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&t=453
