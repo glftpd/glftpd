@@ -24,6 +24,8 @@ REQUIRED:
 * Change the show_diz setting in the config to the new format.
 * Add the new -grpchange, -changeallot, -groupcomment, -grp and -chgadmin rights
   settings to your configuration file.
+* Empty your dirlog, the dirlog format changed a bit and it needs to completely
+  be in the new format.
 
 RECOMMENDED:
 * Copy site.chgadmin, site.grp, site.grpchange, site.laston and site.purge

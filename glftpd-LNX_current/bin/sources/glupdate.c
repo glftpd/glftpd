@@ -60,7 +60,7 @@ struct dirlog
 	unsigned short int uploader;	/* uid */
 	unsigned short int group;	/* gid */
 	unsigned short int files;
-	unsigned long bytes;
+	unsigned long long bytes;
 	char dirname[255];
 	struct dirlog *nxt;
 	struct dirlog *prv;

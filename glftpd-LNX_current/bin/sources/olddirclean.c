@@ -30,7 +30,7 @@ struct dirlog {
         ushort uploader;
         ushort group;
         ushort files;
-        long bytes;
+        unsigned long long bytes;
         char dirname[255];
         struct dirlog *nxt;
         struct dirlog *prv;

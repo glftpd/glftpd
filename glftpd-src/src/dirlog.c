@@ -36,7 +36,7 @@ void logdir (char *logdir) {
 	log.uploader = (uid_t)0;
 	log.group = (gid_t)0;
 	log.files = 0;
-	log.bytes = 0L;
+	log.bytes = 0U;
 	log.nxt = NULL;
 	log.prv = NULL;
 
@@ -63,7 +63,7 @@ end:
 	return;
 }
 
-void dirlog_update(char *dirpath, long bytes, int mode) {
+void dirlog_update(char *dirpath, unsigned long long bytes, int mode) {
 /* mode: 0 = add, 1 = subtract */
 	FILE *file;
 	char dirlogpath[MAXPATHLEN];
@@ -86,7 +86,7 @@ void dirlog_update(char *dirpath, long bytes, int mode) {
 			if (log.files > 0)
 				log.files--;
 			if (bytes >= log.bytes)
-				log.bytes = 0L;
+				log.bytes = 0U;
 			else
 				log.bytes -= bytes;
 		} else {
