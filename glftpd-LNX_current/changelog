@@ -1,4 +1,4 @@
-v2.00 BETA RELEASE !!!
+v2.00 RELEASE CANDIDATE !!!
 Fix:	The -s option of the stats bin it used the rankings from the default
 	section instead of the specified one, this has been fixed.
 Change: You can now change multiple groups at once using the site grpchange
