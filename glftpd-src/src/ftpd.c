@@ -3849,7 +3849,6 @@ void myoob(int sig)
 	    (void) CLOSE(data);
 	    data = -1;
 	}
-	errorlog("debug before longjmp");
 	if (transflag == 3)
 	    siglongjmp(urgcatch_list, 1);
 	else
