@@ -591,7 +591,14 @@ void randomsig(int sig)
     sigfillset(&mask_set);
     sigprocmask(SIG_SETMASK, &mask_set, &old_set);
 
-    errorlog("WARNING : glftpd received signal %d", sig);
+    if (sig == SIGSEGV) {
+	errorlog("ERROR : glftpd crashed while processing %s !!! please report this to the developers ASAP", online[PID].status);
+    } else if (sig == SIGTERM) {
+	errorlog("WARNING : glftpd was terminated from outside by other process");
+    } else {
+	errorlog("WARNING : glftpd received signal %d", sig);
+    }
+
 #ifdef LINUX
 #ifdef DEBUG
     //print stacktrace to errlog
