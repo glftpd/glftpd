@@ -22,7 +22,9 @@
 ***********************************/
 
 
+#include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 #include <time.h>
 
 #define	XFERLOG		"/var/log/xferlog"
@@ -56,7 +58,7 @@ struct userdownloads *headdownloads = NULL;
 
 /******* Check if it is an upload *******/
 
-int UseLineuploads(char *mode, char *day)
+int UseLineuploads(char *mode)
 {
 	if(*mode == 'i')
 		return(1);
@@ -69,7 +71,7 @@ int UseLineuploads(char *mode, char *day)
 
 /******* Check if it is a download *******/
 
-int UseLinedownloads(char *mode, char *day)
+int UseLinedownloads(char *mode)
 {
 	if(*mode == 'o')
 		return(1);
@@ -80,7 +82,7 @@ int UseLinedownloads(char *mode, char *day)
 
 struct useruploads *FindUseruploads(char *useruploads)
 {
-	struct useruploads *tempuploads = headuploads, *temp1uploads;
+	struct useruploads *tempuploads = headuploads, *temp1uploads=0;
 	int found = 0;
 
 	if(!tempuploads) {
@@ -117,7 +119,7 @@ struct useruploads *FindUseruploads(char *useruploads)
 
 struct userdownloads *FindUserdownloads(char *userdownloads)
 {
-	struct userdownloads *tempdownloads = headdownloads, *temp1downloads;
+	struct userdownloads *tempdownloads = headdownloads, *temp1downloads=0;
 	int found = 0;
 
 	if(!tempdownloads) {
@@ -158,7 +160,6 @@ struct userdownloads *FindUserdownloads(char *userdownloads)
 void WriteLine(char *useruploads, unsigned long uploads, char *userdownloads, unsigned long downloads)
 {
 
-	int n;
 	float temp_uploads, temp_downloads;
 	char tempuploads[80], tempdownloads[80], line[160];
 
@@ -241,9 +242,9 @@ void WriteLine(char *useruploads, unsigned long uploads, char *userdownloads, un
 void ProcessXferLog(void)
 {
 	struct useruploads *tempuploads, *temp1uploads, *temp2uploads;
-	struct userdownloads *tempdownloads, *temp1downloads, *temp2downloads;
+	struct userdownloads *tempdownloads=0, *temp1downloads, *temp2downloads;
 	char line[256], day[10], username[32], dummy[256], mode[5];
-	int user_listeduploads = 0, n, dummy_int;
+	int user_listeduploads = 0, dummy_int;
 	int user_listeddownloads = 0;
 	unsigned long size, max;
 
@@ -257,12 +258,12 @@ void ProcessXferLog(void)
 			sscanf(&line[0], "%s %s %d %s %d %s %s %ld %s %s %s %s %s %s %s %s %s", &day[0], &dummy[0], &dummy_int, &dummy[0], &dummy_int, &dummy[0], &dummy[0], &size, &dummy[0], &dummy[0], &dummy[0], &mode[0], &dummy[0], &username[0], &dummy[0], &dummy[0], &dummy
 
 [0]);
-			if(UseLineuploads(&mode[0], &day[0])) {
+			if(UseLineuploads(&mode[0])) {
 				/* this line has a correct date, use it */
 				tempuploads = FindUseruploads(&username[0]);
 				tempuploads->uploads += size / 1024;
 			}
-			if(UseLinedownloads(&mode[0], &day[0])) {
+			if(UseLinedownloads(&mode[0])) {
 				/* this line has a correct date, use it */
 				tempdownloads = FindUserdownloads(&username[0]);
 				tempdownloads->downloads += size / 1024;
@@ -354,10 +355,11 @@ void ProcessXferLog(void)
 
 }
 
-void main(void)
+int main(void)
 {
-	if(file = fopen(XFERLOG, "r")) {
+	if((file = fopen(XFERLOG, "r"))) {
 		ProcessXferLog();
 		fclose(file);
 	}
+	return 0;
 }

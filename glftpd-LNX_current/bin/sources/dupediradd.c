@@ -17,6 +17,7 @@ Version 1.1 modified by iwdisb 2004-26-06
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <stdlib.h>
 #include "glconf.h"
 
 char rootpath[MAXPATHLEN], datapath[MAXPATHLEN];
@@ -68,7 +69,7 @@ int main(int argc, char *argv[]) {
   char frame_buf[64];
   struct tm *ptr;
   time_t timenow = time(NULL);
-  mode_t oldmask;
+  mode_t oldmask=0;
 
   printf("Dupediradd for glftpd, v1.1 by Usurper, June 1999\n");
   printf("This util adds a dirname to the dupe database.\n");

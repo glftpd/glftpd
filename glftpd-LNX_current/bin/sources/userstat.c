@@ -70,8 +70,8 @@ void hms_format(time_t dirtime, char *dhmbuf, int x)
 }
 
 FILE * general ( FILE *fp ) {
-  int ratio, maxlogins, lc = 0;
-  double wkalot, credits;
+  int ratio=0, maxlogins=0, lc = 0;
+  double wkalot=0, credits=0;
   char temp[50];
   
   while (lc < 4) {
@@ -104,10 +104,10 @@ FILE *unfo ( FILE *fp ) {
 }
 
 FILE *transinfo( FILE *fp, char *use) {
-  int numfile, lc = 0;
+  int numfile=0, lc = 0;
   char temp[50];
-  double bytes;
-  double time;
+  double bytes=0;
+  double time=0;
   printf("------------------[%10s]---------------------\n", use);
   while (lc < 3) {
     switch(lc) {
@@ -122,9 +122,9 @@ FILE *transinfo( FILE *fp, char *use) {
 }
 
 FILE *nuked( FILE *fp ) {
-  double time;
+  double time=0;
  
-  int numnuked, mbnuked, lc = 0;
+  int numnuked=0, mbnuked=0, lc = 0;
   char dhm[20], temp[50];
 
   while (lc < 3) {
@@ -142,8 +142,8 @@ FILE *nuked( FILE *fp ) {
 }
 
 FILE *timeinfo( FILE *fp ) {
-  double ontoday, laston;
-  int numlogins, timelimit, lc = 0;
+  double ontoday=0, laston=0;
+  int numlogins=0, timelimit=0, lc = 0;
   char dhm[20], dhm2[20], temp[50];
 
   while (lc < 4) {

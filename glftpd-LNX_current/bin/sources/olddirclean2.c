@@ -80,7 +80,7 @@ void load_sysconfig(void) {
     }
 
     while (fgets(work_buff, sizeof(work_buff), configfile) != NULL) {
-      for (x = 0; x < strlen(work_buff); x++)  /* Clip out comments */
+      for (x = 0; x < (int)strlen(work_buff); x++)  /* Clip out comments */
          if (work_buff[x] == '#')
             work_buff[x] = '\0';
 
@@ -89,12 +89,12 @@ void load_sysconfig(void) {
       memset(rvalue, '\0', sizeof(rvalue));
 
       y = 0;
-      for (x = 0; x < strlen(work_buff) && work_buff[x] != ' '; x++)
+      for (x = 0; x < (int)strlen(work_buff) && work_buff[x] != ' '; x++)
          if (isprint(work_buff[x]))
             lvalue[y++] = work_buff[x];
 
       y = 0; x++;
-      for (; x < strlen(work_buff); x++)
+      for (; x < (int)strlen(work_buff); x++)
          if (isprint(work_buff[x]))
             rvalue[y++] = work_buff[x];
 

@@ -69,7 +69,7 @@ void hms_format(time_t dirtime, char *dhmbuf ) /*added the second param */
 		sprintf(dhmbuf, "%2dm %2ds", minutes, seconds);
 }
 
-int main ( int argc, char *argv[]) {
+int main (void) {
    FILE *fp;
    char config_file[255] = GLCONF;
    char datapath[255], dirlogfile[255];

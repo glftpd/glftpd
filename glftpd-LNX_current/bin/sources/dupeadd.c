@@ -14,6 +14,7 @@ Version 1.1 modified by iwdisb 2004-26-06
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <stdlib.h>
 #include "glconf.h"
 
 char rootpath[MAXPATHLEN], datapath[MAXPATHLEN];

@@ -58,7 +58,7 @@ int main (int argc, char *argv[]) {
   char config_file[255] = GLCONF;
   
   struct dupefile buffer;
-  int x, toDo;
+  int x, toDo=0;
   
   /* User better supply a few options */
   

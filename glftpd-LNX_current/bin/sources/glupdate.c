@@ -248,7 +248,7 @@ update_log (struct dirlog log)
 	if (strcmp (rootpath, "/") != 0) {
 		memset(work_buf, '\0', sizeof(work_buf));
 		y = 0;
-		for (x = 0; x < strlen (log.dirname); x++) {
+		for (x = 0; x < (int)strlen (log.dirname); x++) {
 			if (rootpath[x] == log.dirname[x])
 				continue;
 			work_buf[y++] = log.dirname[x];
@@ -304,7 +304,7 @@ load_sysconfig (char *config_file)
 		}
 
 		/* Clip out comments */
-		for (x = 0; x < strlen (work_buff); x++)
+		for (x = 0; x < (int)strlen (work_buff); x++)
 			if (work_buff[x] == '#')
 				work_buff[x] = '\0';
 
@@ -317,14 +317,14 @@ load_sysconfig (char *config_file)
 
 		/* Parse lvalue */
 		y = 0;
-		for (x = 0; x < strlen (work_buff) && work_buff[x] != ' '; x++)
+		for (x = 0; x < (int)strlen (work_buff) && work_buff[x] != ' '; x++)
 			if (isprint (work_buff[x]))
 				lvalue[y++] = work_buff[x];
 
 		/* Parse rvalue */
 		y = 0;
 		x++;
-		for (; x < strlen (work_buff); x++)
+		for (; x < (int)strlen (work_buff); x++)
 			if (isprint (work_buff[x]))
 				rvalue[y++] = work_buff[x];
 
@@ -377,7 +377,7 @@ add_ignore (char *string)
 
 	new = malloc(sizeof(struct ignore));
 	if (new == NULL) {
-		fprintf(stderr, "unable to allocate %d bytes of memmory in add_ignore()\n", sizeof(struct ignore));
+		fprintf(stderr, "unable to allocate %d bytes of memmory in add_ignore()\n", (int)sizeof(struct ignore));
 		exit(1);
 	}
 

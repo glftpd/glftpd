@@ -44,11 +44,11 @@ int main (int numparams, char *params[])
 	
 	
   strncpy (filename, params[1], 150);
-  for (cnt=0; cnt < strlen(filename); cnt++) filename[cnt] = tolower(filename[cnt]);
+  for (cnt=0; cnt < (int)strlen(filename); cnt++) filename[cnt] = tolower(filename[cnt]);
 
   strncpy (localcrc, params[2], 20);
   strncpy (localcrc2, params[2], 20);
-  for (cnt=0; cnt < strlen(localcrc); cnt++) localcrc[cnt] = tolower(localcrc[cnt]);  
+  for (cnt=0; cnt < (int)strlen(localcrc); cnt++) localcrc[cnt] = tolower(localcrc[cnt]);  
 
   printf ("[ Filename: %-29s Local CRC: 0x%8s ]\n", filename, localcrc2);
 
@@ -71,7 +71,7 @@ int main (int numparams, char *params[])
   	  while (fgets (sfvline, 250, sfvfile) != NULL)
   	  {
   	  
-		for (cnt=0; cnt < strlen(sfvline); cnt++) sfvline[cnt] = tolower(sfvline[cnt]);  
+		for (cnt=0; cnt < (int)strlen(sfvline); cnt++) sfvline[cnt] = tolower(sfvline[cnt]);  
 
                 if (sfvline[0] != ';')    /* ignore comments */
 		if (strstr(sfvline, filename) != NULL)

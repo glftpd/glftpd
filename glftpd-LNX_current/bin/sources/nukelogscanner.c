@@ -146,7 +146,7 @@ load_sysconfig( void )
       }
 
       /* Clip out comments */
-      for ( x = 0; x < strlen( work_buff ); x++ )
+      for ( x = 0; x < (int)strlen( work_buff ); x++ )
          if ( work_buff[ x ] == '#' )
             work_buff[ x ] = '\0';
 
@@ -161,13 +161,13 @@ load_sysconfig( void )
 
       /* Parse lvalue */
       y = 0;
-      for ( x = 0; x < strlen( work_buff ) && work_buff[ x ] != ' '; x++ )
+      for ( x = 0; x < (int)strlen( work_buff ) && work_buff[ x ] != ' '; x++ )
          if ( isprint( work_buff[ x ] ) )
             lvalue[ y++ ] = work_buff[ x ];
 
       /* Parse rvalue */
       y = 0; x++;
-      for ( ; x < strlen( work_buff ); x++ )
+      for ( ; x < (int)strlen( work_buff ); x++ )
          if ( isprint( work_buff[ x ] ) )
             rvalue[ y++ ] = work_buff[ x ];
 
@@ -182,7 +182,7 @@ load_sysconfig( void )
 /*-- end of load_sysconfig() ----------------------------------------------*/
 
 int main(int argc, char *argv[]) {
-	int		ArgCounter,EntryToView;
+	int		ArgCounter,EntryToView=0;
 
 
 	curtime = time(NULL);
@@ -405,7 +405,7 @@ find_dir(char *string)
 	int x;	
 
 
-	for (x=0; x<strlen(string); x++)
+	for (x=0; x<(int)strlen(string); x++)
 		string[x] = toupper(string[x]);
 
 	file = fopen(LogfileName, "rb");

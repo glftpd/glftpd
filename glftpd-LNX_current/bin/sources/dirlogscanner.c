@@ -147,7 +147,7 @@ load_sysconfig( void )
    {
 
       /* Clip out comments */
-      for ( x = 0; x < strlen( work_buff ); x++ )
+      for ( x = 0; x < (int)strlen( work_buff ); x++ )
          if ( work_buff[ x ] == '#' )
             work_buff[ x ] = '\0';
 
@@ -162,13 +162,13 @@ load_sysconfig( void )
 
       /* Parse lvalue */
       y = 0;
-      for ( x = 0; x < strlen( work_buff ) && work_buff[ x ] != ' '; x++ )
+      for ( x = 0; x < (int)strlen( work_buff ) && work_buff[ x ] != ' '; x++ )
          if ( isprint( work_buff[ x ] ) )
             lvalue[ y++ ] = work_buff[ x ];
 
       /* Parse rvalue */
       y = 0; x++;
-      for ( ; x < strlen( work_buff ); x++ )
+      for ( ; x < (int)strlen( work_buff ); x++ )
          if ( isprint( work_buff[ x ] ) )
             rvalue[ y++ ] = work_buff[ x ];
 
@@ -203,7 +203,7 @@ load_sysconfig( void )
 /*-- end of load_sysconfig() ----------------------------------------------*/
 
 int main(int argc, char *argv[]) {
-    int     ArgCounter,EntryToView;
+    int     ArgCounter,EntryToView=0;
 
 
     MaxMatches = 10;
@@ -380,7 +380,7 @@ get_pwuid(uid_t userid)
     FILE *pwd_file;
     char filebuff[BUFSIZ];
     char *tokptr;
-    uid_t pwd_uid;
+    uid_t pwd_uid=0;
     char pwd_passwd[BUFSIZ];
     int x;
 
@@ -401,7 +401,7 @@ get_pwuid(uid_t userid)
         if (feof(pwd_file))
             break;
     
-        for (x=0; x < strlen(filebuff); x++)
+        for (x=0; x < (int)strlen(filebuff); x++)
             if (filebuff[x] == '#') 
                 filebuff[x] = '\0';
        if (strlen(filebuff) < 1)
@@ -436,7 +436,7 @@ get_grpid(gid_t grpid)
         FILE *grp_file;
         char filebuff[BUFSIZ];
         char *tokptr;
-        uid_t grp_gid;
+        uid_t grp_gid=0;
         char grp_desc[BUFSIZ];
     int x;
 
@@ -454,7 +454,7 @@ get_grpid(gid_t grpid)
                 if (feof(grp_file))
                         break;
                 
-        for (x=0; x < strlen(filebuff); x++)
+        for (x=0; x < (int)strlen(filebuff); x++)
             if (filebuff[x] == '#')
                 filebuff[x] = '\0';
     if (strlen(filebuff) < 1)
@@ -506,7 +506,7 @@ find_tag(char *user)
         break;
     
     
-    for (x=0; x < strlen(filebuff); x++)
+    for (x=0; x < (int)strlen(filebuff); x++)
         if (filebuff[x] == '#')
             filebuff[x] = '\0';
 
@@ -516,13 +516,13 @@ find_tag(char *user)
     memset(rvalue, '\0', sizeof(rvalue));
 
         y = 0;
-        for ( x = 0; x < strlen( filebuff ) && filebuff[ x ] != ' '; x++ )
+        for ( x = 0; x < (int)strlen( filebuff ) && filebuff[ x ] != ' '; x++ )
          if ( isprint( filebuff[ x ] ) )
             lvalue[ y++ ] = filebuff[ x ];
 
      
         y = 0; x++;
-        for ( ; x < strlen( filebuff ); x++ )
+        for ( ; x < (int)strlen( filebuff ); x++ )
          if ( isprint( filebuff[ x ] ) )
             rvalue[ y++ ] = filebuff[ x ];
 
@@ -597,7 +597,7 @@ find_dir(char *string)
     int num = 0;
     int x;  
 
-    for (x=0; x<strlen(string); x++)
+    for (x=0; x<(int)strlen(string); x++)
         string[x] = toupper(string[x]);
 
     file = fopen(LogfileName, "rb");

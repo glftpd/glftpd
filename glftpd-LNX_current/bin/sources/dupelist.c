@@ -36,7 +36,7 @@ fclose(fp);
 return 0;
 }
 
-int main (int argc, char *argv[]) {
+int main (void) {
   FILE *fp;
   char dupefile[255], Temp[255];
   struct dupefile buffer;
