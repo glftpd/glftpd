@@ -72,6 +72,13 @@ void gl_readlink(char *source, char *dest, int dest_size) {
       return;
     }
 
+    //fixes symlink ending with /
+    while ((ptr = strstr(sourcebuf,"//")) != NULL)
+    {
+ 	   *ptr = 0;
+           strcat(ptr,ptr+1);
+    }
+
     /* now copy next component to tempbuf */
     nextpathptr = strchr(sourcebuf, '/');
     if (nextpathptr)  /* more than one component */
