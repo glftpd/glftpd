@@ -2408,9 +2408,11 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_
 int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize) {
 	register ssize_t cnt = 0;
 	off_t offset = lseek(infd, 0, SEEK_CUR);
+	struct stat st;
 
 /*	while((cnt = glsendfile(outfd, infd, &offset, SENDFILE_BUFSIZE)) > 0) { */
-	do {
+	while(1) {
+	  do {
 		cnt = glsendfile(outfd, infd, &offset, SENDFILE_BUFSIZE);
 		lseek(infd, cnt, SEEK_CUR);
 		byte_count += cnt;
@@ -2419,7 +2421,12 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize) {
 		online[PID].bytes_xfer = (unsigned long long)byte_count;
                 //dont test speed in here, we dont allow sendfile with speed limit
 		//check_rate(receivepath, uf.traffic_down, 1); 
-	}  while(cnt == SENDFILE_BUFSIZE);
+	  }  while(cnt == SENDFILE_BUFSIZE);
+	  if ((fstat(infd, &st) >= 0) && (st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30)))
+		sleep(1);  /* if file is still being uploaded, keep downloading */
+	  else
+		break;
+	}
 
 	alarm(timeout);
 	strncpy(online[PID].currentdir, temppath, 255);

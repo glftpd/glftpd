@@ -1,4 +1,7 @@
 glFTPd v2.0 RC4 ():
+Fix:	When zero-copy downloading files that where still being uploaded 
+	the download would not continue downloading if the end of the file
+	was reached eventho it was not yet complete, this has been resolved.
 Change:	All group related commands are now non-case-sensitive.
 Fix:	The external utils still had some old userfile schema's which
 	would make the ADDED line and the EXPIRES line go bad.

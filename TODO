@@ -44,5 +44,3 @@ Known Bugs :
    to be quiet somehow, but we really should let it run)
 2. The global speed limit kinda freaks out sometimes when there are X users accessing it, and then
    1 transfer stops, it catches up to the good time/byte rate i think (unconfirmed but plausible)
-3. dl_sendfile() does not allow continue'd downloading when the file is still being uploaded, maybe
-   we should add this.
