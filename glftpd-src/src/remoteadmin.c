@@ -794,11 +794,16 @@ void addip(int msgcode, char *args)
 	    continue;		/* bad ip, skip adding */
 
 	/* Add the ip */
-	ip_ptr = ug.ip;
-	while (ip_ptr->next != NULL)
+	if (ug.ip == NULL) { 	/* First ip */
+	    ug.ip = (struct IPS *) malloc(sizeof(struct IPS));
+	    ip_ptr = ug.ip;
+	} else {		
+	    ip_ptr = ug.ip;
+	    while (ip_ptr->next != NULL)
+		ip_ptr = ip_ptr->next;
+	    ip_ptr->next = (struct IPS *) malloc(sizeof(struct IPS));
 	    ip_ptr = ip_ptr->next;
-	ip_ptr->next = (struct IPS *) malloc(sizeof(struct IPS));
-	ip_ptr = ip_ptr->next;
+	}
 	strncpy(ip_ptr->host, ip_to_add[ct2], sizeof(ip_ptr->host));
 	ip_ptr->next = NULL;
 	trim(ip_ptr->host);
