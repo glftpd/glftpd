@@ -9,7 +9,7 @@ STATS_OBJ=stats/stats.o common/userfile.o common/acl.o common/compare.o common/u
 RESET_OBJ=reset/reset.o common/acl.o common/userfile.o common/compare.o common/util.o common/flags.o
 SPY_OBJ=spy/spy.o spy/menu.o common/acl.o common/compare.o common/util.o common/flags.o common/userfile.o
 
-all: $(BINDIR)/reset $(BINDIR)/spy $(BINDIR)/useredit $(BINDIR)/stats $(BINDIR)/nuker
+all: $(BINDIR)/reset $(BINDIR)/spy $(BINDIR)/useredit $(BINDIR)/stats $(BINDIR)/nuker $(BINDIR)/glcompile $(BINDIR)/glstrings.bin
 
 common/acl.o: common/acl.c include/acl.h
 	$(CC) $(CFLAGS) -c -o $@ common/acl.c
@@ -25,6 +25,10 @@ common/groupfile.o: common/groupfile.c include/groupfile.h include/util.h
 
 common/util.o: common/util.c include/util.h
 	$(CC) $(CFLAGS) -c -o $@ common/util.c
+
+common/flags.o: common/flags.c include/flagdefs.h include/acl.h
+	$(CC) $(CFLAGS) -c -o $@ common/flags.c
+
 
 reset/reset.o: reset/reset.c
 	$(CC) $(CFLAGS) -c -o $@ reset/reset.c
@@ -77,5 +81,11 @@ $(BINDIR)/stats: $(STATS_OBJ)
 $(BINDIR)/nuker: $(NUKER_OBJ) 
 	$(CC) $(LDFLAGS) -o $@ $(NUKER_OBJ) 
 
+$(BINDIR)/glcompile: glstrings/glcompile.c
+	$(CC) $(LDFLAGS) $(CFLAGS) -o $@ glstrings/glcompile.c
+
+$(BINDIR)/glstrings.bin: $(BINDIR)/glcompile glstrings/glstrings.txt
+	$(BINDIR)/glcompile glstrings/glstrings.txt $@
+
 clean:
-	rm common/*.o reset/*.o spy/*.o useredit/*.o stats/*.o nuker/*.o bin/*
+	rm common/*.o reset/*.o spy/*.o useredit/*.o stats/*.o nuker/*.o bin/* glstrings/glstring.bin glstrings/glcompile

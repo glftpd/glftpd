@@ -5,6 +5,10 @@
 #include <stdio.h>
 #include <sys/stat.h>
 #include <sys/param.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
 
 #include <util.h>
 #include <acl.h>
@@ -47,7 +51,7 @@ int main ( int argc, char **argv)
 		}
 	};
 	sysconfig();
-	void fill_user_struct();
+	(void)fill_user_struct();
 	enum_user_struct();
 	mainMenu();
 	free_user_data();

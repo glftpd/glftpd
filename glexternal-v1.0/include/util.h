@@ -22,7 +22,7 @@ void dirlog_edit(char *dirpath, char *newpath, int update);
 
 // nukelog.c
 
-void nukelog_update(char *nuker, char *nukee, ushort mult, float bytes, char *nukedir, char *reason);
+void nukelog_update(char *nuker, char *nukee, unsigned short mult, float bytes, char *nukedir, char *reason);
 void nukelog_edit(char *dirpath, char *unnuker, char *reason);
 
 
