@@ -3949,12 +3949,12 @@ sigemptyset(&block_sigmask);
     sigaddset(&block_sigmask, SIGPIPE);
 #endif
 #endif
-#ifdef SIGCHLD
-    (void) signal(SIGCHLD, SIG_IGN);
-#ifdef NEED_SIGFIX
-    sigaddset(&block_sigmask, SIGCHLD);
-#endif
-#endif
+//#ifdef SIGCHLD
+ //   (void) signal(SIGCHLD, SIG_IGN);
+//#ifdef NEED_SIGFIX
+//    sigaddset(&block_sigmask, SIGCHLD);
+//#endif
+//#endif
 #ifdef SIGURG
     if ((int) signal(SIGURG, myoob) < 0)
         syslog(LOG_ERR, "signal: %m");
