@@ -1,8 +1,0 @@
-!e+=======================================================================+!0
-!e| !gGroupname!G: !C%[%-20s]Cg                        !e|!0
-!e| !gNumber of slots left!G: !C%[%-5d]Cs (-1 = Unlimited)              !e|!0
-!e| !gNumber of leech slots left!G: !C%[%-5d]Cl (-1 = Unlimited)        !e|!0
-!e| !gNumber of allotment slots left!G: !C%[%-5d]Ca (-1 = Unlimited)    !e|!0
-!e| !gMax. allotment size!G: !C%[%5.0f]Cw                               !e|!0
-!e| !gMax simultanious logins!G: !C%[%-5d]Cl (0 = Unlimited)            !e|!0
-!e+-----------------------------------------------------------------------+!0
