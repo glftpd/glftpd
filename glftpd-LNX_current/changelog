@@ -14,6 +14,7 @@ New:	From now on glFTPd supports zerocopy downloading using sendfile()
 	directive, please refer to the docs for more information.
 Change: All ascii downloads and file listings (NLST/STAT/LIST) should be 
 	faster and less cpu intensive due to internal rewrites.
+Change: Major speedup for all SSL traffic
 Fix:	If the connection is lost during an upload and the session times out
 	the CRC code passed to the zipscript will now be 000000. This to
 	prevent errors occuring when people reconnect and restart the file.
