@@ -1,4 +1,6 @@
 v2.00 BETA RELEASE !!!
+Fix:	When using the stats bin the -x option did not work in combination with
+	the -n option.
 Fix:	The unnuke log entry was missing 2 ".
 
 Fix:	The stats bin has a number of problems which have been resolved.

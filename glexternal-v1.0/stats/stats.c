@@ -182,9 +182,10 @@ static void print_user_nukes()
  ##  User        Tagline                              # Nuked   Total MB\n\
 ------------------------------------------------------------------------\n");
 
-	for(p=users,last=users+num_users,i=1;p!=last;p++,i++)
+	for(p=users,last=users+num_users,i=0;p!=last && i < display_num;p++)
 	{
 		userstat *u = (*p);
+		i++;
 		printf("[%02d] %-11.11s %-35.35s %8d %8.0fMB\n",i,u->username,u->tagline,u->nukes,(double)u->bytes_nuked);
 	}
 }
