@@ -149,6 +149,7 @@ FLAGS %s			// The users flags
 TAGLINE %s			// The users tagline
 DIR %s				// The users startup dir
 ADDED %ld %s			// The user was added on time by luser
+EXPIRES	%ld			// The users expire date, 0 means no expire.
 [SECTION]
 CREDITS %lld 			// The amount of credits the user has
 RATIO %d			// The ratio of the user

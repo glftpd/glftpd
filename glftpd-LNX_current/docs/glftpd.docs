@@ -1658,6 +1658,9 @@ USAGE: site change <user> <field> <value> - change a field for a user
 	idle_time	Sets the default and maximum idle time for this user (overrides
 			the -t and -T settings on glftpd command line). If -1, it is disabled;
 			if 0, it is the same as the idler flag.
+	expires		yyyy-mm-dd : The date a user expires, after this date a user will no
+			longer be able to login. To never let a user expire use "never" instead
+			of yyyy-mm-dd.
 	credits		Credits left to download.
 	flags		+1ABC or +H or -3, type "site flags" for a list of flags.
 	num_logins	# # : number of simultaneous logins allowed. The second
