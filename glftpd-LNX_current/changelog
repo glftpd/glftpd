@@ -1,4 +1,9 @@
 v2.00 ALPHA RELEASE !!!
+Change:	The site wipe command will no longer follow symlinks but insead will
+	remove any symlinks found in the wipe path.
+Fix:	The adduser command sometimes showed a groupname in the adduser reply
+	eventho the user wasnt supported to be or added to the group. This
+	has now been fixed.
 New:	A cookie has been added to display the expire date (%I!).
 New:	It is now possible to set an expire date to users. Users wont be able
 	to login after this date, if set to 0 the user can login till the end 

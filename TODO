@@ -36,4 +36,3 @@ Add your TODO stuff here :
 4. The oneliners system should be reworked and should have a db file (can be plain text)
    and it should use cookie files instead of the output being hardcoded.
 5. Make a way to let group leech/allot slots unlimited (maybe -2, -1 is disabled).
-6. Add a cookie that displays the user expire date, and add this to the user.txt.
