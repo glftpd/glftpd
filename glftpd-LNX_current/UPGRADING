@@ -19,6 +19,7 @@ REQUIRED:
 * Replace the glftpd binary and the glstrings.bin file.
 RECOMMENDED:
 * replace your ginfo.foot from the ftp-data/text/ directory with the one from the package
+* replace your site.take and site.give from the ftp-data/help/ directory with the ones from the package
 
 2.00RC5->2.00RC6
 REQUIRED:
