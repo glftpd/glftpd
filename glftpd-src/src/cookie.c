@@ -97,6 +97,7 @@ int readcookies(char *aclpath) {
             return (0);
         }
         if (!fread(aclbuf, (size_t) finfo.st_size, 1, aclfile)) {
+	    free(aclbuf);
             aclbuf = NULL;
             (void) fclose(aclfile);
             return (0);
@@ -104,5 +105,11 @@ int readcookies(char *aclpath) {
         *(aclbuf + finfo.st_size) = '\0';
     }
     (void) fclose(aclfile);
-    return (parseacl(aclbuf));
+    if (parseacl(aclbuf)) {
+	free(aclbuf);
+	return(1);
+    } else {
+	free(aclbuf);
+	return(0);
+    }
 }

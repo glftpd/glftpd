@@ -163,6 +163,7 @@ int readacl(char *aclpath) {
         }
         if (!fread(aclbuf, (size_t) finfo.st_size, 1, aclfile)) {
             syslog(LOG_ERR, "error reading config file: %s", strerror(errno));
+	    free(aclbuf);
             aclbuf = NULL;
             (void) fclose(aclfile);
             return (0);
@@ -170,7 +171,7 @@ int readacl(char *aclpath) {
         *(aclbuf + finfo.st_size) = '\0';
     }
     (void) fclose(aclfile);
-    return (parseacl(aclbuf));
+    return(parseacl(aclbuf));
 }
 
 void cleanup_acl(void) {

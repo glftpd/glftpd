@@ -3657,6 +3657,7 @@ void getpasvname( void ) {
 	addr_head = (struct data_addr *)malloc(sizeof(struct data_addr));
 	pasv_addr = addr_head;
 	memset(pasv_addr->name, '\0', sizeof(pasv_addr->name));
+	pasv_addr->allow_non_local = 0;
 
 	while (getaclentry("pasv_addr", &entry) && ARG0) {
 	    if (pasv_addr->name[0] != '\0') {
