@@ -239,7 +239,7 @@ char ascii_sendbuffer[ASCII_TRANSFER_BUFSIZE];
 off_t ascii_sendoffset = 0;
 
 char cmdline_buffer[BUFSIZ];
-off_t cmdline_offset;
+off_t cmdline_offset = 0;
 
 #define pasv_array_size 50
 #define max_pasv_binds 300
