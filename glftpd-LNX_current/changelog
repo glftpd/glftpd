@@ -1,4 +1,7 @@
 glFTPd v2.0 ():
+Fix:	If a dir was unnuked the dirlog was not updated correcly. This
+	problem was found in the internal nuke command and the external
+	nuker tool.
 Fix:	The NLST command would not write the files to the client direcly
 	when using option behind it. The output was cached and kept until
 	another command which does flush was called. This has been resolved.

@@ -769,9 +769,6 @@ void unnuke (int msgcode, char *args) {
 
 	update_nukees();
 
-	/* change the dirlog */
-	dirlog_edit(namebuf, NULL, 1);
-
 	/* add the info to the nukelog  */
 	add_nukelog(message);
 
