@@ -1,4 +1,6 @@
 glFTPd v2.0 RC6 ():
+Fix:    fixed oY cookie for showing year in oneliners
+Fix:    fixed linefeeds in FEAT reply 
 Fix:	site ginfo was case-sensitive for gadmins
 Fix:	site deluser would not work when being siteop
 Fix:	Removed the false warnings or "Access denied" when issuing site delip
