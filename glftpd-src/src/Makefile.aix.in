@@ -2,7 +2,7 @@ CC 	= cc
 IFLAGS 	= -I../include ${SSLINCLUDE}
 LFLAGS 	= ${SSLLIBS}
 CFLAGS 	= ${LFSFLAGS} -D_REGEX_RE_COMP -Wall -Wno-format-y2k -O2 ${SSLCFLAG} ${IFLAGS} ${LFLAGS}   
-LIBES 	= -lbsd ${SSLLIBES}
+LIBES 	= -lbsd -lcrypto ${SSLLIBES}
 LINTFLAGS	=
 LIBC	= 
 LKERB 	=
@@ -12,7 +12,7 @@ OBJS = 	  ftpd.o realpath.o dirlog.o nukelog.o strings.o dupelog.o \
 	  group.o ip.o ls.o newfive.o nuke.o oneliners.o pids.o \
 	  popen.o readme.o sitecmd.o acl.o cookie.o remoteadmin.o list.o \
 	  userfile.o logs.o zipcheck.o stats.o update.o vers.o\
-	  chpasswd.o pwio.o pwent.o encrypt.o grent.o \
+	  chpasswd.o pwio.o pwent.o encrypt.o pbe.o grent.o \
 	  groupio.o groupadd.o purge.o request.o lastonline.o flags.o \
 	  filemode.o groupfile.o copy.o ${SSLOBJS}
 

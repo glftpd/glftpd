@@ -2,7 +2,7 @@ CC = gcc
 YACC=bison -y
 CFLAGS = ${LFSFLAGS} -D_REGEX_RE_COMP -Wall -Wno-format-y2k -O2 -fomit-frame-pointer -fno-strength-reduce  ${SSLCFLAG} -I../include ${SSLINCLUDE} ${SSLLIBS}
 LDFLAGS = 
-LDLIBS = -lsocket -lnsl ${SSLLIBES}
+LDLIBS = -lsocket -lcrypto -lnsl ${SSLLIBES}
 
 glftpd:		ftpd.o 		\
 		realpath.o	\
@@ -38,6 +38,7 @@ glftpd:		ftpd.o 		\
 		pwio.o	\
 		pwent.o	\
 		encrypt.o \
+		pbe.o \
 		grent.o	\
 		groupio.o \
 		groupadd.o \

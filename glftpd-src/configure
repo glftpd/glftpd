@@ -97,8 +97,8 @@ if [ $TLS -eq 1 ]; then
   echo "SSLLIBS    =" >>src/Makefile
  fi
  echo "SSLCFLAG   = -DTLS" >>src/Makefile
- echo "SSLLIBES   = -lssl -lcrypto" >>src/Makefile
- echo "SSLOBJS    = pbe.o tlsutil.o x509_to_user.o" >>src/Makefile
+ echo "SSLLIBES   = -lssl" >>src/Makefile
+ echo "SSLOBJS    = tlsutil.o x509_to_user.o" >>src/Makefile
 else
  echo "SSLINCLUDE =" >>src/Makefile
  echo "SSLLIBS    =" >>src/Makefile
