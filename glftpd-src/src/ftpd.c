@@ -4283,19 +4283,21 @@ sigemptyset(&block_sigmask);
 	if (use_cache) load_users();
 
 
-        /* check whether we should write a log entry about someone connecting
-        * from a non-bnc when -b is set. 
-        */
-	if (bncused == 0) {
-		if (loglogins!=2) {
-			loginlog("Connection attempt from non-bouncer: %s@%s (%s)",
-				authuser, remotehost, remoteip);
-		} else {
-			loginlog("Connection attempt from non-bouncer: disabled");
-		}
-	}
-        
 	if ( !validip(remotehost, remoteip, authuser)) {
+		/* check whether we should write a log entry about someone connecting
+	       	* from a non-bnc when -b is set. 
+	        */
+		if (port_bouncer!=0) {
+			if (bncused == 0) {
+				if (loglogins!=2) {
+					loginlog("Connection attempt from non-bouncer: %s@%s (%s)",
+						authuser, remotehost, remoteip);
+				} else {
+					loginlog("Connection attempt from non-bouncer: disabled");
+				}
+			}
+		}
+
 		if (loglogins!=2) {
 			loginlog("%s@%s (%s): connection refused: ident@ip not added to any users.",
 				authuser, remotehost, remoteip);
