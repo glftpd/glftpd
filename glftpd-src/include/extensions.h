@@ -1,7 +1,8 @@
 #define LOG_IN  0
 #define C_WD    1
 #define BANNER  2
-#define BUFSIZE 4096*2
+#define ASCII_TRANSFER_BUFSIZE 4096*2
+#define BIN_TRANSFER_BUFSIZE BUFSIZ
 #define SENDFILE_BUFSIZE 65536
 
 #ifndef ALIGN

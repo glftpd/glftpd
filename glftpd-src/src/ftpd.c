@@ -222,9 +222,6 @@ char envsection[60];
 
 /* static char ttyline[ 20 ]; */
 
-static char sendbuffer[BUFSIZE];
-static off_t sendoffset = 0;
-
 char use_dir_size = 0;
 
 long dlbytes_this_call = 0L, ulbytes_this_call = 0L;
@@ -246,6 +243,10 @@ int total_sim_downloads = -1, total_sim_uploads = -1;
 int send_xdupe = 0;	/* Send extended dupe information? */
 static int diffsecs = 0, dlratio, freedl;
 char testing_file = 0; /* to make sure we don't run zipscript twice */
+
+char ascii_sendbuffer[ASCII_TRANSFER_BUFSIZE];
+off_t ascii_sendoffset = 0;
+
 
 #define pasv_array_size 50
 #define max_pasv_binds 300
@@ -335,8 +336,8 @@ void xferlog_write (int xfertime, unsigned long long byte_count, char namebuf[],
 void testfile(int interactive);
 void substract_creds();
 int buffered_printf(FILE *out, const char *fmt, ...);
-int buffered_write(void *input, off_t inputsize, int netfd);
-int flush_write_buffer(int netfd);
+int buffered_write(void *buffer, size_t bufsize, off_t *offset, void *input, off_t inputsize, int netfd);
+int flush_write_buffer(void *buffer, size_t bufsize, off_t *offset, int netfd);
 int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_t filesize);
 int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize);
 int ul_normal(char *temppath, int netfd, int filefd);
@@ -2111,34 +2112,34 @@ int buffered_printf(FILE *out, const char *fmt, ...) {
 	size = vasprintf(&buf, fmt, argp);
 	va_end( argp );
 
-	buffered_write(buf, size, fileno(out));
+	buffered_write(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, buf, size, fileno(out));
 
 	free(buf);
 	return 0;
 }
 
-int buffered_write(void *input, off_t inputsize, int netfd) {
-	long int left_size;
+int buffered_write(void *buffer, size_t bufsize, off_t *offset, void *input, off_t inputsize, int netfd) {
+	long long left_size;
 
 restart:
-	left_size = (sendoffset + inputsize) - BUFSIZE;
+	left_size = (*offset + inputsize) - bufsize;
 	if (left_size <= 0) {
-		memcpy(sendbuffer + sendoffset, input, inputsize);
-		sendoffset += inputsize;
+		memcpy(buffer + *offset, input, inputsize);
+		*offset += inputsize;
 	} else {
-		memcpy(sendbuffer + sendoffset, input, left_size);
-		flush_write_buffer(netfd);
+		memcpy(buffer + *offset, input, left_size);
+		*offset += inputsize;
+		flush_write_buffer(&buffer, bufsize, offset, netfd);
 		inputsize -= left_size;
 		input += left_size;
 		goto restart;
 	} 
-	return 0;
+	return 0; 
 }
 
-int flush_write_buffer(int netfd) {
-	WRITE(netfd, sendbuffer, sendoffset);
-	memset(sendbuffer, 0, BUFSIZE);
-	sendoffset=0;
+int flush_write_buffer(void *buffer, size_t bufsize, off_t *offset, int netfd) {
+	WRITE(netfd, buffer, *offset);
+	memset(buffer, 0, bufsize);
 	return 0;
 }
 
@@ -2146,7 +2147,7 @@ int send_data(FILE *instr, FILE *outstr, off_t blksize, off_t filesize, int isre
 	int pchar = 0, rchar = '\r', c, netfd, filefd;
 	char *buf = NULL;
 	char tempbuf[256];
- 
+
 	if ( setjmp( urgcatch ) ) {
 		alarm(timeout);
 /*		transflag = 0; */
@@ -2173,16 +2174,16 @@ int send_data(FILE *instr, FILE *outstr, off_t blksize, off_t filesize, int isre
 				if ( ferror( outstr ) )
 					break;
 				if (pchar != '\r')
-					buffered_write(&rchar, 1, netfd);
+					buffered_write(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, &rchar, 1, netfd);
 /*					(void)PUTC( '\r', outstr ); */
 			} else 
 				pchar = c;
 /*			(void)PUTC( c, outstr );*/
-			buffered_write(&c, 1, netfd);
+			buffered_write(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, &c, 1, netfd);
 		}
 		alarm(timeout);
 /* 		FFLUSH( outstr ); */
-		flush_write_buffer(netfd);
+		flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, netfd);
 /*		transflag = 0; */
 		if ( ferror( instr ) ) {
 			perror_reply( 551, "Error on input file" );
@@ -2426,9 +2427,9 @@ file_err:
 
 int ul_normal(char *temppath, int netfd, int filefd) {
 	register int cnt;
-	char buf[BUFSIZ];
+	char buf[BIN_TRANSFER_BUFSIZE];
 
-	while ( ( cnt = READ(netfd, buf, BUFSIZ)) > 0 && write(filefd, buf, cnt) == cnt) {
+	while ( ( cnt = READ(netfd, buf, BIN_TRANSFER_BUFSIZE)) > 0 && write(filefd, buf, cnt) == cnt) {
 		byte_count += cnt;
 		check_for_cmd();
 		if (calc_crc)

@@ -49,9 +49,12 @@ extern char *home;
 extern char maxstars;
 struct ONLINE *online;
 
+extern char ascii_sendbuffer[];
+extern off_t ascii_sendoffset;
+
 extern FILE *dataconn( char *name, off_t size, char *mode, char direction);
 extern int buffered_printf(FILE *out, const char *fmt, ...);
-extern int flush_write_buffer(int netfd);
+extern int flush_write_buffer(void *buffer, size_t bufsize, off_t *offset, int netfd);
 extern void reply(int n, char *fmt, ...);
 extern void lreply(int n, char *fmt, ...);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
@@ -127,7 +130,7 @@ void list(char *path, int nls) {
 	transflag = 1;
 	while ((file = *dirlist++) != NULL)
             ls (file, nls);
-	flush_write_buffer(fileno(out));
+	flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, fileno(out));
   } else {
 	while ((file = *dirlist++) != NULL) {
 		char file_home[MAXPATHLEN];
@@ -205,7 +208,7 @@ void list(char *path, int nls) {
 				byte_count += strlen(nbuf) + 1;
 			}
 		}
-		flush_write_buffer(fileno(out));
+		flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, fileno(out));
 		(void) closedir(dirp);
 		dirp = NULL;
 	}
