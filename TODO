@@ -23,6 +23,7 @@ Add your TODO stuff here :
 9. Make notes of the changed nukelog lines in the docs
 10. Make show_totals use smart memory management, if i set maxlines=500 it allocates 500 strucs even for
    5 ppl, use linked list or something smarter, dynamic allocation is needed, dunno if its worth it tho
+11. Add a config option that sets if allotments are added to the credits or reset the credits.
   
 Known Bugs :
 ------------

@@ -1,4 +1,5 @@
 glFTPd v2.0RC3 ():
+Fix:	Zerocopy support on FBSD should now work properly.
 Fix:	When a user logged off the entry added to the laston.log was bad, 
 	also the size of the stats field in the laston struct has been changed.
 Fix:	The password limit on "SITE PASSWD" was still set to 8 instead of 
