@@ -2,7 +2,11 @@
 #include <fcntl.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#ifdef FREEBSD
+#include <sys/uio.h>
+#else
 #include <sys/sendfile.h>
+#endif
 #include <sys/param.h>
 #include <string.h>
 #include <dirent.h>

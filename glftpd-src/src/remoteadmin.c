@@ -891,7 +891,7 @@ void delip( int msgcode, char *args ) {
    /*reply(msgcode,"!GDone!0"); */
 }
 
-#define NUM_FIELDS 17
+#define NUM_FIELDS 18
 
 char *fields[ NUM_FIELDS ] =
    { "ratio",
@@ -910,7 +910,8 @@ char *fields[ NUM_FIELDS ] =
      "credits",
      "flags",
      "homedir",
-     "startup_dir" };
+     "startup_dir",
+     "expires"};
           
 char *field_help[ NUM_FIELDS ] =
    { "[0-9] The user's ratio",
@@ -929,7 +930,8 @@ char *field_help[ NUM_FIELDS ] =
      "[Kb]  User's Credits (use SITE GIVE to ADD)",
      "[Str] User's Flags",
      "[Str] User's Home Directory",
-     "[Str] User's Start-up Directory" };
+     "[Str] User's Start-up Directory",
+     "[Date] Date after which a user expires (yyyymmdd}" };
 
 
 int ufchange_grp (char *incoming) {
@@ -1642,6 +1644,30 @@ int ufchange(int msgcode, char *args, int quiet) {
 		sysoplog("'%.23s' changed credits for '%.23s' from '%lu' to '%lu'",
 			uf.name, user_name, ug.statsection[CSECTION].credits, ultmp);
 		ug.statsection[CSECTION].credits = ultmp;
+	} 
+	else if (strcmp(field, "expires") == 0) {
+		time_t old = ug.expires_on;
+		struct tm tm;
+		if(strcmp(value,"never")==0)
+			ug.expires_on = 0;
+		else 
+		{
+			char *err;
+			memset(&tm,0,sizeof(tm));
+			err = strptime(value,"%Y-%m-%d",&tm);
+			if(err==NULL)
+			{
+				// wrong
+				if(!quiet)
+					stringreply(msgcode,0,0);
+				unlock_userfile(user_name);
+				return 1;
+			} 
+			ug.expires_on = mktime(&tm);
+		}		
+		sysoplog("'%.23s' changed expiry date for '%.23s' from '%d' to '%d'",
+			uf.name,user_name,old,ug.expires_on);
+		
 	}
 	/* save the updates */
 	update_user(ug);

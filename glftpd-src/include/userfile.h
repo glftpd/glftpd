@@ -52,6 +52,7 @@ struct UF
   char   tagline[64];		/* The user's tagline */
   char   startup_dir[65];	/* Start-up directory */
   time_t added_on;		/* Timestamp when the user was added */
+  time_t expires_on;		/* Timestamp when the user will expire */
   char	 added_by[24];		/* The user that added this user */
   int	 num_logins;		/* Number of simultaneous logins allowed */
   int	 num_logins_ip;		/* Number of simultaneous logins allowed from the same IP */

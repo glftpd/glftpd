@@ -885,6 +885,14 @@ skip:
  
 #endif /* TLS */
 
+ 	/* Check if the user hasn't expired */
+ 	if(time(NULL) > uf.expires_on && uf.expires_on!=0)
+	{
+		stringreply(550,584,0);
+		loginlog("%.23s: user expired.", uf.name);
+		goto bad;
+	}
+
         /* Check to make sure user's IP is in the list of valid IP's */
         if ((nu = check_user_ip_list(remotehost, remoteip, authuser)) <1) {
 		stringreply(530, 506, 0, authuser, remoteip);
@@ -1340,7 +1348,11 @@ void substract_creds() {
 	while (getaclentry("creditloss", &entry) && ARG3) {
 		if (compare(ARG2, receivepath, 1)) {
 			if (has_access("creditloss", 1, 3, entry))
-				substr_creds = (((long long)byte_count * atoll(ARG0)) / 1024U);
+			{
+				char *p;
+				long long mult = strtoull(ARG0,&p,10);
+				substr_creds = (((long long)byte_count * mult) / 1024U);
+			}
 			break;
 		}
 	}

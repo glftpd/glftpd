@@ -284,6 +284,7 @@ int update_user(struct UF user) {
 	off_t fsize = (off_t)4096;
 	mode_t	fmode;
 
+
 	/* Don't update userfile if user is flagged ANONYMOUS */
 	if (logged_in && has_type(uf.flags, _ANONYMOUS_)) {
 		unlock_userfile(user.name);
@@ -378,6 +379,9 @@ int update_user(struct UF user) {
 	file_buff += len;
 	len = sprintf(file_buff, "ADDED %ld %s\n", user.added_on, user.added_by);
 	file_buff += len;
+	len = sprintf(file_buff, "EXPIRES %ld\n", user.expires_on);
+	file_buff += len;
+
 	/*
 	 * Xfer information fields:
 	 */
@@ -494,6 +498,7 @@ static void clear_ug_struct( void ) {
    strcpy( ug.tagline, "No TagLine Set");
    strcpy(ug.startup_dir, "/\0");
    memset(ug.added_by, '\0', sizeof(ug.added_by));
+   ug.expires_on = 0;
    ug.num_logins = 1;
    ug.num_logins_ip = 0;
    ug.max_downloads = -1;
@@ -598,6 +603,11 @@ void userfile_parseval( struct USERRECORD lvalue ) {
       return;
    }
 
+   if (strcmp(lvalue.keyword, "EXPIRES") == 0) {
+	   ug.expires_on = atol(lvalue.arg[0]);
+	   return;
+   }
+   
    if ( strcmp( lvalue.keyword, "FLAGS" ) == 0 ) {
       strncpy( ug.flags, lvalue.arg[0], sizeof(ug.flags));
       trim(ug.flags);
