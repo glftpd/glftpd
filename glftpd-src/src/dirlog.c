@@ -21,7 +21,7 @@ extern char datapath[MAXPATHLEN];
 extern char botscript_path[MAXPATHLEN];
 extern int zonecorr;
 extern void errorlog(char *fmt, ...);
-extern FILE *glftpd_popen(const char *command,int count,...);
+extern FILE *glftpd_popen(const char *command, int count, ...);
 extern int ftpd_pclose(FILE * iop);
 
 static struct dirlog log;
@@ -41,7 +41,7 @@ void botscript_exec(const char *type, const char *arg)
 		return;
 	    }
 	script = strrchr(botscript_path, '/') + 1;
-	fp = glftpd_popen(botscript_path,3,(char *) script, (char *) type, (char *) arg);
+	fp = glftpd_popen(botscript_path, 3, (char *) script, (char *) type, (char *) arg);
 	if (fp != NULL) {
 	    while (fgets(buf, sizeof(buf), fp) != NULL);
 	    ftpd_pclose(fp);

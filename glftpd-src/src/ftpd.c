@@ -119,7 +119,7 @@ extern int fn_check(char *name);
 /*extern FILE *fopen(), *freopen();
 extern int fclose();*/
 extern int ftpd_pclose(FILE * iop);
-extern FILE *glftpd_popen(const char *command,int count,...);
+extern FILE *glftpd_popen(const char *command, int count, ...);
 /* extern FILE *ftpd_popen(char *program, char *type, int closestderr); */
 extern int get_credit_section(char *cwd);
 extern int get_section(char *cwd);

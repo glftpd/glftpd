@@ -26,7 +26,7 @@ struct Symbol {
     int files;
 };
 
-extern FILE *glftpd_popen(const char *command,int count,...);
+extern FILE *glftpd_popen(const char *command, int count, ...);
 extern int ftpd_pclose(FILE * iop);
 extern FILE *ftpd_popen(char *program, char *type, int closestderr);
 extern void reply(int n, char *fmt, ...);
@@ -1483,7 +1483,7 @@ void custom_cmd(int msgcode, char *cbuf, struct aclmember *entry)
     }
     if (strcasecmp("EXEC", ARG1) == 0) {
 	trim(cbuf);
-        cmdf = glftpd_popen(ARG2,2,ARG3!=NULL ? ARG3 : "",cbuf!=NULL ? cbuf : "");
+	cmdf = glftpd_popen(ARG2, 2, ARG3 != NULL ? ARG3 : "", cbuf != NULL ? cbuf : "");
 	if (!cmdf)
 	    perror_reply(550, ARG0);
 	else {

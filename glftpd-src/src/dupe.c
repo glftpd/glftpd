@@ -16,7 +16,7 @@
 #include <fcntl.h>
 #include <ctype.h>
 
-extern FILE *glftpd_popen(const char *command,int count,...);
+extern FILE *glftpd_popen(const char *command, int count, ...);
 extern void reply(int n, char *fmt, ...);
 extern void lreply(int n, char *fmt, ...);
 extern void lreply_always(int n, char *fmt, ...);

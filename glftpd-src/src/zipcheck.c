@@ -19,7 +19,7 @@ extern void reply(int n, char *fmt, ...);
 extern void lreply(int n, char *fmt, ...);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int compare(char *wildcard, char *filename, int csens);
-extern FILE *glftpd_popen(const char *command,int count,...);
+extern FILE *glftpd_popen(const char *command, int count, ...);
 extern int ftpd_pclose(FILE * iop);
 extern void perror_reply(int code, char *string);
 extern void errorlog(char *fmt, ...);
@@ -57,7 +57,7 @@ int check_file(char *name, unsigned long lcrc)
 	strptr[0] = '\0';
 
     sprintf(scrc, "%08lX", lcrc);
-    cmdf = glftpd_popen(ARG0,4,actscript, actfilename, pathname, scrc);
+    cmdf = glftpd_popen(ARG0, 4, actscript, actfilename, pathname, scrc);
     if (!cmdf) {
 	errorlog("Unable to execute post_check script '%s'", ARG0);
 	return 0;
