@@ -19,6 +19,7 @@
 extern FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4);
 extern void reply(int n, char *fmt, ...);
 extern void lreply(int n, char *fmt, ...);
+extern void lreply_always(int n, char *fmt, ...);
 extern void hms_format(time_t testtime);
 extern int enable_signaling();
 extern int delay_signaling();
@@ -850,7 +851,7 @@ void show_xdupe(char *fullname, int replymode)
     /* Allocate memory for copy of string */
     mydirname = malloc(sizeof(char) * (strlen(fullname) + 1));
     if (mydirname == NULL) {
-	lreply(replymode, "local resource failure: malloc()");
+	lreply_always(replymode, "local resource failure: malloc()");
 	return;
     }
 
@@ -865,7 +866,7 @@ void show_xdupe(char *fullname, int replymode)
     /* Open directory for reading of filename entries */
     mydir = opendir(mydirname);
     if (mydir == NULL) {
-	lreply(replymode, "local system error: opendir()");
+	lreply_always(replymode, "local system error: opendir()");
 	return;
     }
 
@@ -883,19 +884,19 @@ void show_xdupe(char *fullname, int replymode)
 	/* Being in here means we found a file to show as x-dupe */
 	switch (send_xdupe) {
 	case 3:		/* mode 3 = 1 file per line, no size limit */
-	    lreply(replymode, "%s%s", "X-DUPE: ", entry->d_name);
+	    lreply_always(replymode, "%s%s", "X-DUPE: ", entry->d_name);
 	    break;
 	case 2:		/* mode 2 = 1 file per line, line 80 chars max */
 	    /* With "553- " as prefix we can use 75 chars max */
 	    snprintf(myreply, 75, "X-DUPE: %s", entry->d_name);
-	    lreply(replymode, myreply);
+	    lreply_always(replymode, myreply);
 	    break;
 	case 1:		/* mode 1 = several filenames per line, 80 chars max */
 	    if ((1 + strlen(myreply) + strlen(entry->d_name)) <= 75) {	/* filename is short enough to fit into current line */
 		strcat(myreply, " ");	/* separate filenames with a blank */
 		strcat(myreply, entry->d_name);
 	    } else {		/* line would be too long, so print it and start next */
-		lreply(replymode, myreply);
+		lreply_always(replymode, myreply);
 		snprintf(myreply, 75, "X-DUPE: %s", entry->d_name);
 		/* ^^^ automatically truncates it if too long */
 	    }
@@ -918,7 +919,7 @@ void show_xdupe(char *fullname, int replymode)
 
     /* Might be necessary to flush our reply buffer */
     if ((send_xdupe == 1 || send_xdupe == 4) && (strlen(myreply) > 7))
-	lreply(replymode, myreply);
+	lreply_always(replymode, myreply);
 
     /* We're done */
     return;

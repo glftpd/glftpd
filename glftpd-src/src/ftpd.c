@@ -2761,11 +2761,11 @@ void vreply_noflush(int n, char *fmt, va_list valist)
     buffered_printf(cmdline_buffer, BUFSIZ, &cmdline_offset, fileno(stdout), "\r\n");
 }
 
-void vlreply_noflush(int n, char *fmt, va_list valist)
+void vlreply_noflush(int n, char *fmt, va_list valist, int dolrep)
 {
     char outbuf[BUFSIZ];
 
-    if (dolreplies) {
+    if (dolrep) {
 	FFLUSH(stdout);		//must be done before converting to fileno()
 
 	if (usecolor)
@@ -2804,7 +2804,7 @@ void lreply(int n, char *fmt, ...)
     va_list argp;
 
     va_start(argp, fmt);
-    vlreply_noflush(n, fmt, argp);
+    vlreply_noflush(n, fmt, argp, dolreplies);
     va_end(argp);
 
     flush_write_buffer(cmdline_buffer, BUFSIZ, &cmdline_offset, fileno(stdout));
@@ -2824,8 +2824,19 @@ void lreply_noflush(int n, char *fmt, ...)
     va_list argp;
 
     va_start(argp, fmt);
-    vlreply_noflush(n, fmt, argp);
+    vlreply_noflush(n, fmt, argp, dolreplies);
     va_end(argp);
+}
+
+void lreply_always(int n, char *fmt, ...)
+{
+    va_list argp;
+
+    va_start(argp, fmt);
+    vlreply_noflush(n, fmt, argp, 1);
+    va_end(argp);
+
+    flush_write_buffer(cmdline_buffer, BUFSIZ, &cmdline_offset, fileno(stdout));
 }
 
 void get_free_space(char *dirname)
