@@ -846,10 +846,11 @@ void delip(int msgcode, char *args)
 	return;
     }
 
-    if (!has_access("-delip", 0, 0, NULL)) {
-	if (!has_access("-delownip", 0, 0, NULL) || strcmp(username, uf.name) != 0) {
+    if (!has_access("-delip", 1, 0, NULL)) {
+	if (!has_access("-delownip", 1, 0, NULL) || strcmp(username, uf.name) != 0) {
 	    /* Access denied */
-	    stringreply(msgcode, 22, 0);
+	    nareply("-delip");
+	    /* stringreply(msgcode, 22, 0); */
 	    return;
 	}
     }
