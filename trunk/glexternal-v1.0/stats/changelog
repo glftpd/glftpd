@@ -1,0 +1,51 @@
+v3.8 Januari 2004 by tqa
+
+- Added -0 option to exclude users/groups with zero bytes
+- Added -e option to exclude users from stats
+- Added -g option to exclude groups from stats
+
+v3.7 December 2003 by tqa
+
+- Rewrote sorting to have one sorting function which can be passed a
+comparator functor for userstats/groupstats
+- Changed userstat/groupstat to allow for all info to be collected in a single
+pass
+- Using pointer arrays instead of struct arrays for groupstat/userstat
+- Added upload+download to stats 
+- Changed per stat type vars to a single bitmask
+
+v3.6 November 2003 by Bloody_A
+
+- Changed the group output to not show groups with 0 files (just like with users).
+
+v3.5 August 2002 by Bloody_A
+
+- fixed a small bug which caused grp nfo not to be shown if the groupname was an int.
+- fixed a few more small bugs
+
+v3.4f July 2002 by Bloody_A
+
+- changed some vars to use unsigned to get able todo bigger numbers 
+
+v3.4e December 2001 by Usurper
+
+- changed GENERAL line of userfiles to use second field for idle_time
+
+v3.4d July 2001 by Usurper
+
+- changed syntax of printf to always have \n\ at the end of line in multi-line statements, to work with strict ANSI compilers
+- fixed a bug that didn't do continue; when the userfile wasn't loaded correctly, causing repeating of the previous user on empty userfiles, binaries, etc
+
+v3.4c March 2001 by Bloody_A
+
+- fixed the  option interpreter should not be so sensitive anymore
+- added the opertunity to see more stats with executing the command 1 time so u could see wkup and gpwk in 1 time
+
+v3.4 October 2000 by HoE
+
+- Added Daytop and Monthtop for groups
+- Reformated output to have same format
+
+v3.3 May 28 2000 by Usurper
+
+- Added support for TAGLINE instead of UNFO in userfiles, for glftpd 1.21.

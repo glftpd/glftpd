@@ -1,0 +1,7 @@
+This release is an ALPHA release, this means that unless ur willing
+to risk anything on ur site you should not run it! This release
+is ment to find bugs that exist in this version of glFTPd.
+
+The glFTPd v2.xx series have a number of big changes that make
+it work different than the v1.xx series, please read the docs,
+changelog and upgrading files for more information.

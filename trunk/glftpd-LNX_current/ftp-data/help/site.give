@@ -1,0 +1,7 @@
+ .-------------------------------------------------------------.
+| USAGE: SITE GIVE <username> <kbytes> <message>                |
+|        (NOTE: The message part is optional)                   |
+|                                                               |
+| Example: SITE GIVE user 1000 Here's some credits for ya, pal! |
+|          (This would give user 'user' 1 meg of your credits)  |
+ `-------------------------------------------------------------'
