@@ -1041,3 +1041,5 @@ Change command applied to %d groups.
 Your account expired.
 %589
 !GError: you can only change ratio to 0 from ratio 3.!0
+%590
+!BYou can not modify deleted user '%s'.!0

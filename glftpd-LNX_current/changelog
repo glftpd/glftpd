@@ -1,4 +1,5 @@
 glFTPd v2.0 RC7 ():
+Fix:	it is no longer possible to modify deleted users
 Fix:	when renaming a group the default.* userfiles wont be touched anymore if they contain
 	the group
 Fix: 	if the data connection was broken unexpectedly glftpd could logoff the user

@@ -1234,6 +1234,14 @@ int ufchange(int msgcode, char *args, int quiet)
 	return 1;
     }
 
+    if (has_type(ug.flags, _DELETED_)) {
+	if (!quiet)
+	    stringreply(msgcode, 590, 0, user_name);
+	/*reply(msgcode, "!BYou can not modify deleted user '%s'.!0"); */
+	unlock_userfile(user_name);
+	return 1;
+    }
+
     if (strcmp(field, "flags") == 0) {
 	int noaccess = 0;
 	char oldflags[sizeof(uf.flags)];
