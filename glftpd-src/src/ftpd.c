@@ -3848,7 +3848,10 @@ void myoob(int sig)
 	    data = -1;
 	}
 	errorlog("debug before longjmp");
-	siglongjmp(urgcatch, 1);
+	if (transflag == 3)
+	    siglongjmp(urgcatch_list, 1);
+	else
+	    siglongjmp(urgcatch, 1);
     }
 
     if (strcmp(cp, "STAT\r\n") == 0) {
