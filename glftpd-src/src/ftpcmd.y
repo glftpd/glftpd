@@ -2991,7 +2991,7 @@ int yylex() {
 		/* finally before we get next command we do some sanity checks */
 		/* we make sure the last command didnt leave us in uid 0 mode */
 		{
-	 	 if ( logged_in ) {
+	 	 if ( logged_in && userid != 0 ) {	 	 
 		    uid_t oldid = geteuid();
 		    if (oldid==0) {
 		    	/* now we are fucked, we cannot allow any more commands
@@ -3010,8 +3010,8 @@ int yylex() {
 			enable_signaling();
 			errorlog("WARNING: command (%s) left us in signal delaying mode, report this problem to glftpd developers ASAP !", cbuf);
 		 }
-		}
 #endif
+		}
 		
 
 	/* beginning of processing of a new command here (probably) */
