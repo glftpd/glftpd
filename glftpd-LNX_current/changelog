@@ -1,4 +1,4 @@
-glFTPd v2.0 RC? ():
+glFTPd v2.0 RC5 (2004-10-31):
 Fix:    Fixed site readd and deluser to manage only users primary group for gadmin operations
         (only users primary group is used to check for slots etc)
 Change:	The default behaviour is now to use zero-copy (sendfile) downloads unless specified otherwise.

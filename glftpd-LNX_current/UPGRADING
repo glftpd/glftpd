@@ -14,10 +14,16 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
         use: cp -f glftpd /glftpd/bin
 
 --------------------------------------------------------------------------------
-2.00RC4->2.00X
+2.00RC4->2.00RC5
+REQUIRED:
+* Replace the glftpd binary.
 RECOMMENDED:
 * set site locate in your glftpd config to trusted people only, it allows people
   to search private dirs
+* replace your ginfo.foot from the ftp-data/text/ directory with the one from
+  the package
+* dl_sendfile is now enabled by default, if you dont want to use this function
+  please disable it by adding "dl_sendfile 0" to your config
   
 2.00RC3->2.00RC4
 REQUIRED:
