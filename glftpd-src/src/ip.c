@@ -3,6 +3,7 @@
 #include <extensions.h>
 #include <pwd.h>
 
+#include <syslog.h>
 #include <stdio.h>
 #include <sys/time.h>
 #include <time.h>
@@ -21,6 +22,7 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <netinet/ip.h>
 
 extern int match( char *s, char *p );
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
@@ -29,7 +31,8 @@ extern int load_userfile( char *username );
 
 extern char datapath[MAXPATHLEN];
 extern struct UF ug;
-												 
+
+int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush);
 int check_user_ip_list( char *host_name, char *host_ip, char *auth_user );
 int check_num_ip(char *theip);
 
@@ -300,4 +303,48 @@ int check_num_ip(char *theip) {
 	if (num == -2) metas++;
 	else if (num == -1) return -1; /* non-numeric ip */
 	return metas*10+4;
+}
+
+/* Portable function to set protocol options */
+int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush) {
+	int tos = 0;
+
+#ifdef SOL_IP
+	int ip_level = SOL_IP;
+#else
+	int ip_level = IPPROTO_IP;
+#endif /* SOL_IP */
+
+#ifdef TCP_NOPUSH 
+  #ifdef SOL_TCP
+	int tcp_level = SOL_TCP;
+  #else
+	int tcp_level = IPPROTO_TCP;
+  #endif /* SOL_TCP */
+#endif /* TCP_NOPUSH */
+
+#ifdef IPTOS_LOWDELAY
+	if (lowdelay) tos = IPTOS_LOWDELAY;
+#endif /* IPTOS_LOWDELAY */
+
+#ifdef IPTOS_THROUGHPUT
+	if (throughput) tos = IPTOS_THROUGHPUT;
+#endif /* IPTOS_THROUGHPUT */
+
+#ifdef IP_TOS
+	if (tos) {
+	    if (setsockopt(sock, ip_level, IP_TOS, (void *)&tos, sizeof(tos)) < 0)
+		syslog(LOG_WARNING, "error setting IP_TOS: %s", strerror(errno));
+	}
+#endif /* IP_TOS */
+
+#ifdef TCP_NOPUSH
+	/* NOTE: TCP_NOPUSH is a BSDism. */
+	if (nopush) {
+	    if (setsockopt(sock, tcp_level, TCP_NOPUSH, (void *) &nopush, sizeof(nopush)) < 0)
+		syslog(LOG_WARNING, "error setting TCP_NOPUSH: %s", strerror(errno));
+	}
+#endif /* TCP_NOPUSH */
+
+	return 0;
 }

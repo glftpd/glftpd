@@ -175,6 +175,7 @@ extern int is_numeric(char *str);
 extern void show_xdupe (char *fullname, int replymode);
 extern int get_sect_name(char *cwd,char *name);
 extern ssize_t glsendfile(int out_fd, int in_fd, off_t *offset, size_t count);
+extern int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush);
 
 /* internal */
 struct custscript *cscript_head;
@@ -1838,11 +1839,9 @@ FILE * getdatasock( char *mode ) {
 
         (void)seteuid( userid );
         enable_signaling();
-#ifdef IP_TOS
-        on = IPTOS_THROUGHPUT;
-        if ( setsockopt( s, IPPROTO_IP, IP_TOS, (char *)&on, sizeof( int ) ) < 0 )
-               syslog( LOG_WARNING, "setsockopt (IP_TOS): %m" );
-#endif
+
+	gl_set_proto_options(s, 0, 1, 0);
+
         return( fdopen( s, mode ) );
 bad:
         on = errno;
@@ -1952,19 +1951,14 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
  		
 		(void)close( pdata );
 		pdata = s;
-/* ???
-#ifdef IP_TOS
-		tos = IPTOS_LOWDELAY;
-		(void)setsockopt( s, IPPROTO_IP, IP_TOS, (char *)&tos,
-		    sizeof(int) );
-#endif
-*/
+
+#ifdef TLS
 		if (tls_on_data)  {
 		    reply( 150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.",
 			 type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf );
-		} else {
+		} else
+#endif
     		    stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
-		}
 #ifdef TLS
 		if (tls_on_data) {
 		  //passive
@@ -2058,12 +2052,13 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 		return( NULL );
 	}
 
+#ifdef TLS
 	if (tls_on_data) {
 	    stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
-	} else {
+	} else 
+#endif
 	    reply( 150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.",
 		type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf );
-	}
 
 	/* We move to the next active_addr entry (round robbing)*/
 	if (active_addr != active_addr->next)
@@ -3752,7 +3747,7 @@ int passive( int tls_mode ) {
 #else
 	size_t len = 0;
 #endif
-        int ct = 0, i, on = 1;
+        int ct = 0, i;
 	register char *p;
 	register char *a;
 	uid_t oldid = geteuid();
@@ -3836,11 +3831,9 @@ int passive( int tls_mode ) {
 	
 	if ((i = getsockname(pdata, (struct sockaddr *)&sock_addr, &len )) < 0 )
 		goto pasv_error;
-#ifdef IP_TOS
-        on = IPTOS_THROUGHPUT;
-        if ( setsockopt( pdata, IPPROTO_IP, IP_TOS, (char *)&on, sizeof( int ) ) < 0 )
-               syslog( LOG_WARNING, "setsockopt (IP_TOS): %m" );
-#endif
+
+	gl_set_proto_options(pdata, 0, 1, 0);
+
 	if ((i = listen(pdata, 1)) < 0 )
 		goto pasv_error;
 	
@@ -4013,7 +4006,7 @@ int main( int argc, char **argv, char **envp ) {
 #else
 	size_t addrlen;
 #endif
-	int on = 1, tos;
+	int on = 1;
 	int ct, c, argct, bfound;
 	int cnt=0;
 	int get_ident = 1;
@@ -4038,11 +4031,8 @@ int main( int argc, char **argv, char **envp ) {
 		exit( 1 );
 	}
 
-#ifdef IP_TOS
-	tos = IPTOS_LOWDELAY;
-	if ( setsockopt( 0, IPPROTO_IP, IP_TOS, (char *)&tos, sizeof(int) ) < 0 )
-		syslog( LOG_WARNING, "setsockopt (IP_TOS): %m" );
-#endif
+	gl_set_proto_options(0, 1, 0, 0);
+
 	data_source.sin_port = htons( ntohs( ctrl_addr.sin_port ) - 1 );
 
 #ifdef TLS
