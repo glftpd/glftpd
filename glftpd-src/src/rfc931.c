@@ -25,7 +25,7 @@ extern int timeout;
 
 /* Local stuff. */
 
-#define RFC931_TIMEOUT	3	/* Timeout in secs. to wait for response from server */
+#define RFC931_TIMEOUT	5	/* Timeout in secs. to wait for response from server */
 #define	RFC931_PORT	113	/* Semi-well-known port */
 #define	ANY_PORT	0	/* Any old port will do */
 
