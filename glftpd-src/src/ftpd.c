@@ -3810,9 +3810,12 @@ void myoob(int sig)
     sigset_t mask_set;		/* used to set a signal masking set. */
     sigset_t old_set;		/* used to store the old mask set.   */
 
-    /* mask any further signals while we're inside the handler. */
-    sigfillset(&mask_set);
-    sigprocmask(SIG_SETMASK, &mask_set, &old_set);
+    /* was this real signal ? */
+    if (sig > 0) {
+	/* mask any further signals while we're inside the handler. */
+	sigfillset(&mask_set);
+	sigprocmask(SIG_SETMASK, &mask_set, &old_set);
+    }
 
     /* Only process if transfer occurring  or an pasv or active connection is active */
     if (!transflag && pdata <= 0 && data <= 0) {
