@@ -695,6 +695,8 @@ int has_access_user(char *command, char *name)
 
 void user(char *name)
 {
+    char envbuf[60];
+
     if (*name == '!') {
 	name++;
 	ghostuser = 1;
@@ -775,6 +777,11 @@ void user(char *name)
 	}
     }
 #endif				/* TLS */
+
+    snprintf(envbuf, sizeof(envbuf), "USER=%s", name);
+    envbuf[sizeof(envbuf) - 1] = '\0';
+    putenv(envbuf);
+
     /*reply(331, "Password required for %.23s.", name); */
     stringreply(331, 3, 0, name);
     askpasswd = 1;
@@ -2355,7 +2362,7 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 	if ((get_global_rate(receivepath, 1) == 0) && (uf.traffic_down == 0)) {
 #endif
 	    entry = NULL;
-	    sendfile_size = 1;	/*default 1mb*/
+	    sendfile_size = 1;	/*default 1mb */
 	    if (getaclentry("dl_sendfile", &entry)) {
 		if (ARG0) {
 		    sendfile_size = atoi(ARG0);
