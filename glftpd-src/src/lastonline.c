@@ -39,7 +39,7 @@ void add_lastonline(void) {
 	struct aclmember *entry = NULL;
 	struct lastonlog log;
 	char lastonlogpath[MAXPATHLEN];
-	char workbuff[6];
+	char workbuff[7];
 	uid_t oldid = geteuid();
 
 	/* no lastonline entry in the conf */

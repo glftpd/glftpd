@@ -1419,20 +1419,16 @@ char *hrsize(char *string, int replacestring) {
 
 	if (size > 2147483648ULL) { /* More than 2gb */
 		tmpsize = size / 1073741824;
-		snprintf(tempbuf, sizeof(tempbuf), "%.1f", tmpsize);
-		strncat(tempbuf, "GB", sizeof(tempbuf));
+		snprintf(tempbuf, sizeof(tempbuf), "%.1fGB", tmpsize);
 	} else if (size > 5242880) { /* More than 5mb */
 		tmpsize = size / 1048576;
-		snprintf(tempbuf, sizeof(tempbuf), "%.1f", tmpsize);
-		strncat(tempbuf, "MB", sizeof(tempbuf));
+		snprintf(tempbuf, sizeof(tempbuf), "%.1fMB", tmpsize);
 	} else if (size > 10240) { /* More than 10kb */
 		tmpsize = size / 1024;
-		snprintf(tempbuf, sizeof(tempbuf), "%.1f", tmpsize);
-		strncat(tempbuf, "KB", sizeof(tempbuf));
+		snprintf(tempbuf, sizeof(tempbuf), "%.1fKB", tmpsize);
 	} else { /* Less than 10kb */
 		tmpsize = size;
-		snprintf(tempbuf, sizeof(tempbuf), "%.1f", tmpsize);
-		strncat(tempbuf, "B", sizeof(tempbuf));
+		snprintf(tempbuf, sizeof(tempbuf), "%.1fB", tmpsize);
 	}
 
 	if (replacestring)

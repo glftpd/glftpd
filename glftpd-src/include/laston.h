@@ -6,5 +6,5 @@ struct lastonlog {
 	time_t logoff;		/* users logoff time */
 	unsigned long long upload;	/* bytes uploaded */
 	unsigned long long download;	/* bytes downloaded */
-	char stats[6];		/* what did the user do ? */
+	char stats[7];		/* what did the user do ? */
 };
