@@ -8,9 +8,10 @@ if [ -z "$1" ]; then
 fi
 
 
+TLS=0
+LFS=0
+
 if [ -z "$2" ]; then
- TLS=0
- LFS=0
  param="$1"
 else
  if [ "$1" = "--with-tls" ]; then
