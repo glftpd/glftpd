@@ -1,4 +1,5 @@
 glFTPd v2.0 RC? ():
+Change: Added leech/ratio slots to ginfo.foot and cookie system. (thanks to deam for reporting)
 Change: Botscript execution uses botscript_exec() instead of system().
 Fix:	Fixed a site fdupe crash.
 Fix:	On Mac OSX ascii downloads would be corrupted because of an 
