@@ -401,7 +401,7 @@ int group_rename(int msgcode, char *args)
     char tmpargs[MAXPATHLEN], *tmpptr = NULL;
     char temppath[MAXPATHLEN];
     uid_t oldid = geteuid();
-    int i, y, x;
+    int i, y, x, templ_warn = 0;
 
     strncpy(tmpargs, args, MAXPATHLEN);
     tmpptr = strtok(tmpargs, " ");
@@ -496,6 +496,10 @@ int group_rename(int msgcode, char *args)
 	dn = readdir(dirf);
 	if (!dn)
 	    break;
+	if (!strncmp(dn->d_name, "default.", 8)) {
+	    templ_warn = 1;
+	    continue;
+	}
 	snprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
 	stat(temppath, &st);
 	if (S_ISREG(st.st_mode)) {
@@ -515,6 +519,9 @@ int group_rename(int msgcode, char *args)
     }
     (void) closedir(dirf);
 
+    if (templ_warn) {
+	lreply(msgcode, "The default.* files which have not been updated!");
+    }
     stringreply(msgcode, 335, 0, oldname, group_name);
     /*reply(msgcode, "!HGroup (!B%.15s!H) successfully renamed to (!B%.15s!H).!0",
        oldname, group_name); */
