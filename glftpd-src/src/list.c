@@ -264,6 +264,7 @@ void statfilecmd( char *filename ) {
    ls_fd=fileno(stdout);	
 //   out = stdout;
 	ls (line, 0);
+	flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, ls_fd);
 	usecolor = color;
 	stringreply(213, 256, 0);
 	/*reply(213, "End of Status"); */
