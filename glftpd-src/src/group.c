@@ -569,7 +569,7 @@ int maxingroup(int grpid, char *whichgroup)
     int num = 0;
 
     /* Load the groupfile, if it did not work, assume its oke and return 0 */
-    if (lockload_groupfile(whichgroup))
+    if (load_groupfile(whichgroup))
 	return 0;
 
     /* If there is no limit, return 0 */
