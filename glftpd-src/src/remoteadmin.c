@@ -517,7 +517,7 @@ int deluser( int msgcode, char *args ) {
   if (uf.gadmin_leech >= 0 && ug.statsection[0].ratio == 0) {
 	//we give gadmin leech slot but forget to set it to usefile
 	//if he is readded the gadmin still has one slot
-    	ug.statsection[0].ratio = 0;
+    	ug.statsection[0].ratio = 3;
         if (update_user(ug) == 1) { /* couldn't update the user */
            stringreply(550, 59, 0, ug.name);
            unlock_userfile(ug.name);
