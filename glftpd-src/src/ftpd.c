@@ -1940,7 +1940,7 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 		    if (direction==-1) {   
 		     //dirlist
 		     if (has_access("denydiruncrypted",1,0,NULL)) {
-			stringreply(583, 522, 0);
+			stringreply(522, 583, 0);
 			sleep(2);
 			/* reply(522, "You have to turn on secure data connection"); */
 			(void) close(pdata);
@@ -1950,7 +1950,7 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 		     } else {
 		      //normal data
 		      if (has_access("denydatauncrypted",1,0,NULL)) {
-			stringreply(583, 522, 0);
+			stringreply(522, 583, 0);
 			sleep(2);
 			/* reply(522, "You have to turn on secure data connection"); */
 			(void) close(pdata);
@@ -2033,7 +2033,7 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 		    if (direction==-1) {   
 		     //dirlist
 		     if (has_access("denydiruncrypted",1,0,NULL)) {
-			stringreply(583, 522, 0);
+			stringreply(522, 583, 0);
 			sleep(2);
 			/* reply(522, "You have to turn on secure data connection"); */
 			(void) close(pdata);
@@ -2043,7 +2043,7 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 		     } else {
 		      //normal data
 		      if (has_access("denydatauncrypted",1,0,NULL)) {
-			stringreply(583, 522, 0);
+			stringreply(522, 583, 0);
 			sleep(2);
 			/* reply(522, "You have to turn on secure data connection"); */
 			(void) close(pdata);
