@@ -2939,7 +2939,7 @@ void ack(char *s)
                 	} */
 	    entry = NULL;
 	    while (getaclentry("show_diz", &entry) && ARG0)
-		if (!ARG0 || has_access("show_diz", 1, 1, entry))
+		if (!ARG1 || has_access("show_diz", 1, 1, entry))
 		    display_file(250, ARG0);
 
 	    entry = NULL;
