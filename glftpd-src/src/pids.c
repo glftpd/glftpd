@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/types.h>
+#include <sys/time.h>
 #include <fcntl.h>
 #include <sys/ipc.h>
 #include <sys/shm.h>
@@ -343,6 +344,7 @@ void pid_hms_format( time_t testtime ) {
 void inline check_rate(char *path, unsigned long user_rate, int direction) {
 	unsigned long global_rate = 0U;
 	struct aclmember *entry = NULL;
+	struct timeval tstop;
 
 	/* Check for a global rate */
 	while (getaclentry("speed_limit", &entry) && ARG0) {
@@ -362,7 +364,6 @@ void inline check_rate(char *path, unsigned long user_rate, int direction) {
 		return;
 
 	/* Get the stop time to calculate the speed with */
-	struct timeval tstop;
 	gettimeofday(&tstop, (struct timezone *)0);
 
 	if (!global_rate && user_rate) { /* Only an individual limit is set, so just process ourselves */

@@ -23,69 +23,82 @@ extern int enable_signaling();
 /*char *real_path(const char *path, char *resolved); */
 int symlinkcount = 0;
 
-void gl_readlink(char *source, char *dest, int dest_size) {
-  char sourcebuf[MAXPATHLEN], tempbuf[MAXPATHLEN];
-  char *nextpathptr, *ptr;
+void gl_readlink(char *source, char *dest, int dest_size) 
+{
+	char sourcebuf[MAXPATHLEN], tempbuf[MAXPATHLEN];
+	char *nextpathptr, *ptr;
 
-  memset(dest, 0, dest_size);
-  dest[0] = '/'; /*add slash to beginning of dest */
-  ptr = source + strlen(source) - 1;  /* position at end */
-  if (*ptr == '/') *ptr = '\0';  /* remove last slash */
-  if (*source == '/') source++;  /* skip first slash */
-  strncpy(sourcebuf, source, sizeof(sourcebuf)); /* copy source to sourcebuf */
+	memset(dest, 0, dest_size);
+	dest[0] = '/'; /*add slash to beginning of dest */
+	ptr = source + strlen(source) - 1;  /* position at end */
+	if (*ptr == '/') 
+		*ptr = '\0';  /* remove last slash */
+	if (*source == '/') 
+		source++;  /* skip first slash */
+	strncpy(sourcebuf, source, sizeof(sourcebuf)); /* copy source to sourcebuf */
 
-  nextpathptr = strchr(sourcebuf, '/');
-  if (nextpathptr)  /* more than one component */
-    *nextpathptr++ = '\0';  /* separate them and point to next component */
+	nextpathptr = strchr(sourcebuf, '/');
+	if (nextpathptr)  /* more than one component */
+		*nextpathptr++ = '\0';  /* separate them and point to next component */
 
-  while (sourcebuf[0]) {  /* while the component isn't null */
-    strncat(dest, sourcebuf, dest_size - strlen(dest) - 1); /* append component to dest */
-    memset(tempbuf, 0, sizeof(tempbuf));
-    if (readlink(dest, tempbuf, sizeof(tempbuf)) <= 0) { /* dest is a link? - no */
-      strncat(dest, "/", dest_size - strlen(dest) - 1); /* add slash to end of dest */
-      if (nextpathptr)  /* if there is another component */
-        strcpy(sourcebuf, nextpathptr); /* put it at the beginning of sourcebuf */
-    } else if (tempbuf[0] == '/') {  /* if dest is an absolute link */
-      symlinkcount++;
-      gl_readlink(tempbuf, dest, dest_size); /* use recursion to resolve tempbuf into dest */
+	while (sourcebuf[0]) 
+	{  /* while the component isn't null */
+		strncat(dest, sourcebuf, dest_size - strlen(dest) - 1); /* append component to dest */
+		memset(tempbuf, 0, sizeof(tempbuf));
+		if (readlink(dest, tempbuf, sizeof(tempbuf)) <= 0) 
+		{ /* dest is a link? - no */
+			strncat(dest, "/", dest_size - strlen(dest) - 1); /* add slash to end of dest */
+			if (nextpathptr)  /* if there is another component */
+				strcpy(sourcebuf, nextpathptr); /* put it at the beginning of sourcebuf */
+		} 
+		else 
+			if (tempbuf[0] == '/') 
+			{  /* if dest is an absolute link */
+				symlinkcount++;
+				gl_readlink(tempbuf, dest, dest_size); /* use recursion to resolve tempbuf into dest */
 /*      strncat(dest, "/", dest_size - strlen(dest) - 1);*/ /* add slash to end of dest */
-      if (nextpathptr)  /* if there is another component */
-        strcpy(sourcebuf, nextpathptr); /* put it at the beginning of sourcebuf */
-    } else { /* if relative link */
-      symlinkcount++;
-      /* create new sourcebuf: relativelink/restofsourcebuf */
-      if (nextpathptr) {  /* if there is another component, append rest of sourcebuf to tempbuf */
-        strncat(tempbuf, "/", sizeof(tempbuf) - strlen(tempbuf) - 1);
-        strncat(tempbuf, nextpathptr, sizeof(tempbuf) - strlen(tempbuf) - 1);
-      }
-      strncpy(sourcebuf, tempbuf, sizeof(sourcebuf)); /* replace sourcebuf */
-      nextpathptr = sourcebuf; /* start at the beginning */
+				if (nextpathptr)  /* if there is another component */
+				{
+					strncpy(sourcebuf, nextpathptr,sizeof(sourcebuf)-1); /* put it at the beginning of sourcebuf */
+					sourcebuf[sizeof(sourcebuf)-1] = '\0';
+				}
+			} else { /* if relative link */
+				symlinkcount++;
+				/* create new sourcebuf: relativelink/restofsourcebuf */
+				if (nextpathptr) 
+				{  /* if there is another component, append rest of sourcebuf to tempbuf */
+					strncat(tempbuf, "/", sizeof(tempbuf) - strlen(tempbuf) - 1);
+					strncat(tempbuf, nextpathptr, sizeof(tempbuf) - strlen(tempbuf) - 1);
+				}
+				strncpy(sourcebuf, tempbuf, sizeof(sourcebuf)); /* replace sourcebuf */
+				nextpathptr = sourcebuf; /* start at the beginning */
 
-      ptr = dest + strlen(dest) - 1;  /* find end of dest */
-      while (ptr > dest && *ptr && *ptr != '/') /* find beginning of component */
-        ptr--;
-      *++ptr = '\0'; /* erase it, to be replaced by link that's now in sourcebuf */
-    }
-    if (!nextpathptr || sourcebuf[0] == '\0') break; /* no more components in sourcebuf */
-    if (symlinkcount > MAXSYMLINKS) {
-      strcpy(dest, "/toomanysymlinks");
-      return;
-    }
+				ptr = dest + strlen(dest) - 1;  /* find end of dest */
+				while (ptr > dest && *ptr && *ptr != '/') /* find beginning of component */
+					ptr--;
+				*++ptr = '\0'; /* erase it, to be replaced by link that's now in sourcebuf */
+			}
+		if (!nextpathptr || sourcebuf[0] == '\0') break; /* no more components in sourcebuf */
+		if (symlinkcount > MAXSYMLINKS) 
+		{
+			strcpy(dest, "/toomanysymlinks");
+			return;
+		}
 
-    /* fixes symlink ending with / */
-    while ((ptr = strstr(sourcebuf,"//")) != NULL) {
-	*ptr = 0;
-	strcat(ptr,ptr+1);
-    }
+		/* fixes symlink ending with / */
+		while ((ptr = strstr(sourcebuf,"//")) != NULL) 
+		{
+			*ptr = 0;
+			strcat(ptr,ptr+1);
+		}
 
-    /* now copy next component to tempbuf */
-    nextpathptr = strchr(sourcebuf, '/');
-    if (nextpathptr)  /* more than one component */
-      *nextpathptr++ = '\0';  /* separate them and point to next one */
-    /* else only one more component left, so nextpathptr should stay null */
+		/* now copy next component to tempbuf */
+		nextpathptr = strchr(sourcebuf, '/');
+		if (nextpathptr)  /* more than one component */
+			*nextpathptr++ = '\0';  /* separate them and point to next one */
+		/* else only one more component left, so nextpathptr should stay null */
 
-  }  /* while */
-
+	}  /* while */
 }
 
 char * gl_real_path(const char *pathname, char *result, int sresolv) {

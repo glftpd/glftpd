@@ -2940,7 +2940,9 @@ int makedir(char *name) {
 		/*reply(550, "Error: Not allowed to make directories here."); */
 		return 1;
 	}
-	strncpy(dirpath, tempbuf, sizeof(dirpath));
+	strncpy(dirpath, tempbuf, sizeof(dirpath)-1);
+	dirpath[sizeof(dirpath)-1] = '\0';
+
 	dirname = strrchr(dirpath, '/');
 	if (dirname++)
 		*(dirname-1) = '\0';
