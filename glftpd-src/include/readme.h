@@ -19,6 +19,7 @@ void show_help( int msgcode, const char *fmt, ... );
 int show_text( int msgcode, char *fmt, ... );
 void exec_cookie( int msgcode, char *filename);
 void init_cookie(void);
+char *hrsize(char *string, int replacestring);
 
 extern struct cookie_struct cc;
 

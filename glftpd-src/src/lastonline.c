@@ -153,7 +153,6 @@ int show_lastonline (int msgcode, char *args) {
 		else 
 			show_num = 10;
 	}
-	lreply(msgcode,"show_num = %d",show_num);
 	snprintf(lastonlogpath, sizeof(lastonlogpath), "%s/logs/laston.log", datapath);
 
 	if ((file = fopen(lastonlogpath, "rb")) == NULL) {

@@ -1140,7 +1140,7 @@ requests <path/filename> <#>
 	Tells glftpd where to look for the request display
 	file and how many lines to store.
 
-lastonline <0/1/2>
+lastonline <0/1/2> [#]
 
 	This setting determains if we should log certain cases.  
 	If it is 0, all users will be logged.
@@ -1148,8 +1148,10 @@ lastonline <0/1/2>
 	download, nuke or add users will not be logged.  If it is 2,
 	users who quit, timed out, or lost connection (and who didn't upload,
 	download, nuke, or add users) will not be logged.
+	The second options is the default number of lines to show when 
+	someone does site laston. If none specified the default is 10.
 	exmp:
-	lastonline 0
+	lastonline 0 10
 
 	NOTE: If there is no lastonline line in the config we will nog log 
 	      the lastonline at all.

@@ -452,9 +452,11 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 				sprintf(outptr, format, cc.cookie_temp5);
 				break;
 			case 'U':	/* Bytes uploaded */
+				hrsize(cc.cookie_temp6, 1);
 				sprintf(outptr, format, cc.cookie_temp6);
 				break;
 			case 'D':	/* Bytes downloaded */
+				hrsize(cc.cookie_temp7, 1);
 				sprintf(outptr, format, cc.cookie_temp7);
 				break;
 			case 's':	/* Stats (what the user did) */
@@ -1398,27 +1400,34 @@ void init_cookie(void) {
 }
 
 /* Convert a size to human readable format */
-char *hrsize(unsigned long long size, char *format) { 
+char *hrsize(char *string, int replacestring) { 
 	static char tempbuf[12];
+	char *p;
+	unsigned long long size;
 	float tmpsize;
 
-	if (size > (unsigned long long)2147483648) { /* More than 2gb */
+	size = strtoull(string, &p, 10);
+
+	if (size > (unsigned long long)(2147483648)) { /* More than 2gb */
 		tmpsize = size / 1073741824;
-		snprintf(tempbuf, sizeof(tempbuf), format, tmpsize);
+		snprintf(tempbuf, sizeof(tempbuf), "%.1f", tmpsize);
 		strncat(tempbuf, "GB", sizeof(tempbuf));
 	} else if (size > 5242880) { /* More than 5mb */
 		tmpsize = size / 1048576;
-		snprintf(tempbuf, sizeof(tempbuf), format, tmpsize);
+		snprintf(tempbuf, sizeof(tempbuf), "%.1f", tmpsize);
 		strncat(tempbuf, "MB", sizeof(tempbuf));
 	} else if (size > 10240) { /* More than 10kb */
 		tmpsize = size / 1024;
-		snprintf(tempbuf, sizeof(tempbuf), format, tmpsize);
+		snprintf(tempbuf, sizeof(tempbuf), "%.1f", tmpsize);
 		strncat(tempbuf, "KB", sizeof(tempbuf));
 	} else { /* Less than 10kb */
 		tmpsize = size;
-		snprintf(tempbuf, sizeof(tempbuf), format, tmpsize);
+		snprintf(tempbuf, sizeof(tempbuf), "%.1f", tmpsize);
 		strncat(tempbuf, "B", sizeof(tempbuf));
 	}
+
+	if (replacestring)
+	  strcpy(string, tempbuf);
 
 	return tempbuf;
 }
