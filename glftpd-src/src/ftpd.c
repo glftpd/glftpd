@@ -3729,8 +3729,9 @@ void myoob(int sig)
 
     /* Only process if transfer occurring  or an pasv or active connection is active */
     if (!transflag && pdata <= 0 && data <= 0) {
-	siglongjmp(urgcatch, 1);
+	return;
     }
+
     cp = tmpline;
     if (gl_getline(cp, sizeof(tmpline) - 1, stdin) == NULL)
 	dologout(0);
@@ -4135,7 +4136,7 @@ int main(int argc, char **argv, char **envp)
 #else
     size_t addrlen;
 #endif
-/*	int on = 1;	Only used for SO_OOBINLINE */
+    int on = 1;	 /* Only used for SO_OOBINLINE */
     int ct, c, argct, bfound;
     int cnt = 0;
     int get_ident = 1;
@@ -4436,12 +4437,12 @@ int main(int argc, char **argv, char **envp)
 #endif
 #endif
 /* This makes SIGURG chars being passed into the 
-   control connection and fucks shit 
+   control connection which looks bad, but also looks needed  */
 #ifdef SO_OOBINLINE
     if (setsockopt(0, SOL_SOCKET, SO_OOBINLINE, (char *)&on, sizeof(int)) < 0)
         syslog(LOG_ERR, "setsockopt (SO_OOBINLINE): %m");
 #endif
-*/
+
 #ifdef  F_SETOWN
     if (fcntl(fileno(stdin), F_SETOWN, getpid()) == -1)
 	syslog(LOG_ERR, "fcntl F_SETOWN: %m");
