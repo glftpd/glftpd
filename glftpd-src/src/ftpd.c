@@ -2358,7 +2358,7 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_
 #ifdef HAVE_SENDFILE
 int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize) {
 	register long cnt = 0;
-	off_t offset = 0;
+	off_t offset = lseek(infd, 0, SEEK_CUR);
 
 /*	while((cnt = glsendfile(outfd, infd, &offset, SENDFILE_BUFSIZE)) > 0) { */
 	do {

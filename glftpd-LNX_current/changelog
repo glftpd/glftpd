@@ -1,4 +1,5 @@
 glFTPd v2.0RC3 ():
+Fix:	When using dl_sendfile 1 resumes (REST) now works properly.
 Fix:	The ABOR command did not work properly in non-TLS mode.
 Fix:	Zerocopy support on FBSD should now work properly.
 Fix:	When a user logged off the entry added to the laston.log was bad, 
