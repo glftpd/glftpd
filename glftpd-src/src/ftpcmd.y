@@ -1607,7 +1607,7 @@ cmd:		USER SP username CRLF
 		{
 			if ($4 && has_access("-passwd", 0, 0, NULL)) {
 				char tempbuf[BUFSIZ];
-				if (strlen($6) > 8) /* DES limit */
+				if (strlen($6) > MAX_PASS_SIZ) /* DES limit */
 				     stringreply(200, 199, 0, MAX_PASS_SIZ);
 				     /*reply(200, "Password too long: max 8 chars");*/
 				else {
