@@ -1554,13 +1554,15 @@ void attach(char *dest, const char *dirname, const char *name)
 int check_lfile(const char *checkfile, const char *dirname)
 {
     struct aclmember *entry = NULL;
+    int i;
 
-    if (getaclentry("hidden_files", &entry) && entry->arg[0] != NULL) {
-	int i;
-	if (strncmp((char *) dirname, entry->arg[0], strlen(entry->arg[0])) == 0)
-	    for (i = 1; entry->arg[i]; i++)
+    while (getaclentry("hidden_files", &entry) && entry->arg[0] != NULL) {
+	if (strncmp((char *) dirname, entry->arg[0], strlen(entry->arg[0])) == 0) {
+	    for (i = 1; entry->arg[i]; i++) {
 		if (match((char *) checkfile, entry->arg[i]))
 		    return 0;
+	    }
+	}
     }
 
     return 1;			/* access to all by default */

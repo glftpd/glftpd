@@ -1,4 +1,5 @@
 glFTPd v2.0 RC7 ():
+Change:	We now allow multiple hidden_files entries in the config
 Fix:	The site syslog/login/etc commands would say the log file was empty if the file did not
 	exist and also had a multi-line-indicator which would make clients hang. We now say the
 	file cant be found when it doesnt exist and also notifies when its empty.
