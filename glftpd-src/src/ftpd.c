@@ -616,7 +616,7 @@ inline void check_for_cmd(void)
     FD_SET(0, &rfds);
     retval = select(1, &rfds, NULL, NULL, &tv);
     if (retval)
-        myoob(0);               /* 'sigval' isn't used in myoob(); */
+	myoob(0);		/* 'sigval' isn't used in myoob(); */
 }
 
 void lostconn(int sig)
@@ -629,7 +629,7 @@ void lostconn(int sig)
      * in the read loop
      */
     if (transflag != 0)
-       return;
+	return;
 
     /* mask any further signals while we're inside the handler. */
     sigfillset(&mask_set);
@@ -2426,9 +2426,9 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
 	    online[PID].bytes_xfer = (unsigned long long) byte_count;
 	    check_rate(receivepath, uf.traffic_down, 1);
 	}
-	if (cnt<=0) {
-	  break;
-        }
+	if (cnt <= 0) {
+	    break;
+	}
 	if ((fstat(filefd, &st) >= 0) && (st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30)))
 	    sleep(1);		/* if file is still being uploaded, keep downloading */
 	else
@@ -2497,8 +2497,8 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
 
     /* in kbbytes -> bytes */
     /* first check for bad config */
-    if (blocksize==1) {
-      blocksize=512;
+    if (blocksize == 1) {
+	blocksize = 512;
     }
     sendfile_size = blocksize * 1024;
 
@@ -2519,9 +2519,9 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
     while (1) {
 	do {
 	    cnt = glsendfile(outfd, infd, &offset, sendfile_size);
-	    if (cnt<=0) {
-	     //dont update anything in this case
-	     break;
+	    if (cnt <= 0) {
+		//dont update anything in this case
+		break;
 	    }
 	    //only do necessery stuff here, we need this fast
 	    lseek(infd, cnt, SEEK_CUR);
@@ -2531,25 +2531,25 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
 	    //dont test speed in here, we dont allow sendfile with speed limit
 	    //check_rate(receivepath, uf.traffic_down, 1); 
 	} while (cnt == sendfile_size);
-	if (cnt<0) {
-	  break;
+	if (cnt < 0) {
+	    break;
 	}
 	if ((fstat(infd, &st) >= 0) && (st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30)))
 	    sleep(1);		/* if file is still being uploaded, keep downloading */
 	else
 	    break;
     }
-    
+
     alarm(timeout);
-    
+
     strncpy(online[PID].currentdir, temppath, 255);
 
     if (fstat(infd, &st) >= 0) {
-     if (st.st_size!=offset) {
-      //we didnt send the whole file, timeout occured and stuff
-      reply(426,"Timeout while writing data");
-      return -1;
-     }
+	if (st.st_size != offset) {
+	    //we didnt send the whole file, timeout occured and stuff
+	    reply(426, "Timeout while writing data");
+	    return -1;
+	}
     }
 
     if (cnt < 0) {		/* An error occured */

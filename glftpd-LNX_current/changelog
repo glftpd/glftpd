@@ -1,4 +1,6 @@
 glFTPd v2.0 RC7 ():
+Fix: 	if the data connection was broken unexpectedly glftpd could logoff the user
+Fix:	when an ABOR was done on a file listings glftpd would crash
 Fix:    reset online[PID].bytes_xfer before every transfer (may fix the $SPEED problems)
 Change: dl_sendfile now specifies block size in KBytes !!!
         recommended and default setting is 512, 0=disabled
