@@ -116,10 +116,10 @@ FILE *glftpd_args_popen(const char *command, char **args)
 //FIXME:first of va params must be scriptname (arg0)
 FILE *glftpd_popen(const char *command, int count, ...)
 {
+    char *args[count + 1], **argp;      // count + NULL termination
     va_list ap;
     int i;
     va_start(ap, count);
-    char *args[count + 1], **argp;	// count + NULL termination
 
     for (i = count, argp = args; i--; argp++)
 	*argp = va_arg(ap, char *);
@@ -132,17 +132,17 @@ FILE *glftpd_popen(const char *command, int count, ...)
 //first of params is arg1, arg0 is command
 FILE *glftpd_tokenize_popen(char *command, int count, ...)
 {
-    int cnt = 1;
+    FILE *ret;
     char *args[MAX_ARGV];
     char *ptr;
     char *st;
     char tmpline[2000];
     char *line;
-    int i;
+    va_list ap;
+    int i, cnt = 1;
 
     args[0] = command;
 
-    va_list ap;
     va_start(ap, count);
     for (i = 0; i < count; i++) {
 	line = va_arg(ap, char *);
@@ -161,7 +161,6 @@ FILE *glftpd_tokenize_popen(char *command, int count, ...)
     }
     args[cnt] = NULL;
     va_end(ap);
-    FILE *ret;
     ret = glftpd_args_popen(command, args);
 
     for (i = 1; i < cnt; i++) {
