@@ -48,12 +48,11 @@ int delete_orig_dirlog = 0;  /* set this to 1 if you don't want a backup
 #include <unistd.h>
 #include "glconf.h"
 
-char datapath[255];
-char rootpath[255];
+char datapath[255] = "/ftp-data";	/* assign default datapath, will use value from conf if defined there */
+char rootpath[255] = "/glftpd";		/* assign default rootpath, will use value from conf if defined there */
 char config_file[MAXPATHLEN];
 
-void
-trim(char *str) {
+void trim(char *str) {
     char *ibuf, *obuf;
 
     if (str) {
@@ -101,12 +100,8 @@ void load_sysconfig(void) {
 
       if (strcasecmp(lvalue, "datapath") == 0)
                 strncpy( datapath, rvalue, sizeof(datapath));
-      else
-		strcpy(datapath,"/ftp-data");
       if (strcasecmp(lvalue, "rootpath") == 0)
                 strncpy( rootpath, rvalue, sizeof(rootpath));
-      else
-		strcpy(rootpath,"/glftpd");
     }
 
     fclose(configfile);

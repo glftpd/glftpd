@@ -13,6 +13,8 @@ Fix:    fixed ginfo cookie %[%f]gW
 Fix:    site users overflow/crash
 Fix:    site change user expires 2004-10-10 overflow/crash
 Fix:    REST command for sendfile transfers
+Fix:	olddirclean2 did not handle rootpath and datapath settings in the config the 
+	right way (thanks go out to binary).
 
 glFTPd v2.0RC2 (2004-07-10):
 Change: The installer has been updated again and the sources that come with

@@ -25,8 +25,12 @@ Add your TODO stuff here :
    5 ppl, use linked list or something smarter, dynamic allocation is needed, dunno if its worth it tho
 11. Add a config option that sets if allotments are added to the credits or reset the credits.
 12. fix USER command to log errors and make it fake user existance check so you cant find out if user
- exists using USER username
+    exists using USER username
 13. readd free fix to glsecurity, and fix the scripts and popen (popen just needs #undef free before the free command)
+14. Make it possible to set wheather or not an allotment should replace the users stats if he
+    already has more than the allotment or should then skip like it is now. And maybe also
+    add an option to let an allotment add the credits instead of replace.
+ 
   
 Known Bugs :
 ------------
@@ -48,5 +52,11 @@ Known Bugs :
    grpalup grpaldn 
 5. The global speed limit kinda freaks out sometimes when there are X users accessing it, and then
    1 transfer stops, it catches up to the good time/byte rate i think (unconfirmed but plausible)
-6. With the overflow protection glftpd crashes on site users.
+6. The ascii_downloads setting allows all files but the ones with bad size that match the mask, 
+   the docs say only matching files will be allowed.
+7. glFTPd seems to crash when deleting a dir on OSX 10.3.4
+8. When a gadmin does "site give gadmin_group_user <some amount> he will loose his gadmin notation
+   behind the group in the userfile.
+9. Unconfirmed but: it seems the HOMEDIR setting in the default.user is ignored when a gadmin adds
+   a user. See http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&t=421.
 
