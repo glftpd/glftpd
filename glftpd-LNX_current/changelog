@@ -1,4 +1,5 @@
-glFTPd v2.0 RC4 ():
+glFTPd v2.0 RC4 (2004-10-24):
+Fix:	Make site fdupe work properly and fix the crashes.
 Change: all group slot related commands now check and update slots for every
         user including siteop
 Fix:    site chgrp now removes +2 flag if the user doesnt need it anymore

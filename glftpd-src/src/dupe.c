@@ -511,7 +511,7 @@ int dupechk(char *dupename, time_t timenfo, char ignore_case, char *fullname)
 void sitefdupe(int msgcode, char *args)
 {
     struct searches {
-	char *word;
+	char word[MAXPATHLEN];
 	struct searches *next;
     };
     struct searches *list_head, *list = NULL;
@@ -533,6 +533,9 @@ void sitefdupe(int msgcode, char *args)
 	max = atoi(ptr);
 	ptr = strtok(NULL, " ");
     }
+
+    if (!ptr)
+	return;
 
     strncpy(dupe, ptr, sizeof(dupe));
     for (ct = 0; ct < (int) strlen(dupe); ct++)
@@ -562,7 +565,7 @@ void sitefdupe(int msgcode, char *args)
 	    tmptr = localtime(&log.timeup);
 	    strftime(frame_buf, 64, "%m%d%y", tmptr);
 	    snprintf(tempbuf, sizeof(tempbuf), "%s %s", frame_buf, log.filename);
-	    strcpy(list->word, tempbuf);
+	    strncpy(list->word, tempbuf, sizeof(list->word));
 	    listed++;
 	}
 	found++;
@@ -573,8 +576,8 @@ void sitefdupe(int msgcode, char *args)
 	while (list_head != NULL) {
 	    list_head = list->next;
 	    lreply(msgcode, "%s", list->word);
-	    free(list->word);
-	    free(list);
+/*	    free(list->word);
+	    free(list); */
 	    list = list_head;
 	}
 	stringreply(msgcode, 365, 1, listed, found, total);
