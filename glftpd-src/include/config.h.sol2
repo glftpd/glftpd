@@ -12,6 +12,7 @@
 #define HAVE_PUTENV
 #define HAVE_REALPATH
 #define HAVE_LSTAT
+#define HAVE_SENDFILE
 #ifndef NCARGS
 #ifdef _POSIX_ARG_MAX
 #define NCARGS _POSIX_ARG_MAX

@@ -44,8 +44,8 @@ struct UF
   short int wkly_sec;
   unsigned long weekly_allotment;
   signed int idle_time;
-  long	 traffic_down;		/* Throughput on downloads allowed */
-  long   traffic_up;		/* Throughput on uploads allowed */
+  unsigned long	traffic_down;	/* Throughput on downloads allowed */
+  unsigned long traffic_up;	/* Throughput on uploads allowed */
   short int inhour;	      
   short int outhour;		/* time when the user can log in */
   char   flags[MAX_FLAGS];
