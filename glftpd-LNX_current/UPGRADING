@@ -21,6 +21,8 @@ REQUIRED:
 2.00RC7->2.00
 REQUIRED:
 * Replace the glftpd binary.
+RECOMMENDED:
+* replace your site.take from the ftp-data/help/ directory with the ones from the package
 
 2.00RC6->2.00RC7
 REQUIRED:
