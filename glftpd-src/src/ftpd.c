@@ -768,7 +768,7 @@ void pass(char *passwd) {
 	xpasswd = (char *) crypt(passwd, salt);
 	/* The strcmp does not catch null passwords! */
 	if (pw == NULL || pw->pw_passwd[0] == '\0' || strcmp(xpasswd, pw->pw_passwd)) {
-	  if (loglogins==2) {
+	  if (loglogins!=2) {
 	  	loginlog("%.23s: %s@%s (%s): Login failure.",
 		  pw->pw_name, authuser, remotehost, remoteip);
 	  } else {
@@ -780,7 +780,7 @@ void pass(char *passwd) {
 	  pw = NULL;
 incor:
 	  if (login_attempts++ >= 3) {
-		  if (loglogins==2) {
+		  if (loglogins!=2) {
 			loginlog("%.23s: %s@%s (%s): Repeated login failures.",
 			pw->pw_name, authuser, remotehost, remoteip);
 		  } else {
@@ -858,7 +858,7 @@ skip:
 		stringreply(530, 506, 0, authuser, remoteip);
                 /*reply(530, "\"%s@%s\" is not valid for the account specified.",
                                 authuser, remoteip); */
-		if (loglogins==2) {
+		if (loglogins!=2) {
 		if (nu < 0)
 	                  loginlog("%.23s: %s@%s (%s): Banned user@host.", uf.name, authuser,
 	                                remotehost, remoteip);
@@ -945,7 +945,7 @@ skip:
 		stringreply(530, 160, 0);
 /*		reply(530, "!BGoodbye.!0"); */
 		errorlog("'%.23s' tried to login but has been deleted.", uf.name);
-		if (loglogins==2) {
+		if (loglogins!=2) {
 			loginlog("%.23s: %s@%s (%s): Deleted.", uf.name, authuser,
 					remotehost, remoteip);
 		} else {
@@ -1014,7 +1014,7 @@ skip:
 
 		//log nonbouncer access
 	        if (log_non_bnc_access == 1) {
-			if (loglogins==2) {
+			if (loglogins!=2) {
 		            loginlog("Login from non-bouncer: %s %s@%s (%s)",
 			            pw->pw_name, authuser, remotehost, remoteip);
 			} else {
@@ -4151,7 +4151,7 @@ sigemptyset(&block_sigmask);
         * from a non-bnc when -b is set. 
         */
 	if (log_non_bnc_access == 1) {
-		if (loglogins==2) {
+		if (loglogins!=2) {
 			loginlog("Connection attempt from non-bouncer: %s@%s (%s)",
 				authuser, remotehost, remoteip);
 		} else {
@@ -4160,7 +4160,7 @@ sigemptyset(&block_sigmask);
 	}
         
 	if ( !validip(remotehost, remoteip, authuser)) {
-		if (loglogins==2) {
+		if (loglogins!=2) {
 			loginlog("%s@%s (%s): connection refused: ident@ip not added to any users.",
 				authuser, remotehost, remoteip);
 		} else {
