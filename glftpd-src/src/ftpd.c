@@ -214,6 +214,7 @@ char envsection[60];
 /* static char ttyline[ 20 ]; */
 
 char use_dir_size = 0;
+int sscn_on = 0;
 
 long dlbytes_this_call = 0L, ulbytes_this_call = 0L;
 unsigned long filecrc = 0l; /* for on-the-fly-sfv stuff */
@@ -1958,18 +1959,20 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 		    sizeof(int) );
 #endif
 */
-		stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
-/*		reply( 150, "Opening !B%s!0 mode data connection for !H%s!0%s.",
-		     type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf );
-*/
+		if (tls_on_data)  {
+		    reply( 150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.",
+			 type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf );
+		} else {
+    		    stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+		}
 #ifdef TLS
 		if (tls_on_data) {
 		  //passive
-		  if (pdata_tls) {
+		  if (pdata_tls||sscn_on) {
 			/* CPSV was issued
 			 * disconnect if tls_connect_data() fails */
 			if (tls_connect_data(pdata)) {
-			  perror_reply(435, "Failed TLS negotiation on data channel (after CPSV), disconnected");
+			  perror_reply(435, "Failed TLS negotiation on data channel (using SSL_connect()), disconnected");
 			  (void) fclose(file);
 			  data = -1;
 			  return (NULL);
@@ -1977,7 +1980,7 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 		  } else {
 			/* disconnect if tls_accept_data() fails */
 			if (tls_accept_data(pdata,direction)) {
-			  perror_reply(435, "Failed TLS negotiation on data channel, disconnected");
+			  perror_reply(435, "Failed TLS negotiation on data channel (using SSL_accept()), disconnected");
 			  (void) close(pdata);
 			  pdata = -1;
 			  return (NULL);
@@ -2054,11 +2057,13 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 		data = -1;
 		return( NULL );
 	}
-	
-	stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
-/*	reply( 150, "Opening !B%s!0 mode data connection for !H%s!0%s.",
-	     type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf );
-*/
+
+	if (tls_on_data) {
+	    stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+	} else {
+	    reply( 150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.",
+		type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf );
+	}
 
 	/* We move to the next active_addr entry (round robbing)*/
 	if (active_addr != active_addr->next)
@@ -2066,13 +2071,23 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 
 #ifdef TLS
 	if (tls_on_data) {
-	    /* disconnect if tls_accept_data() fails */
-	    if (tls_accept_data(fileno(file),direction)) {
-		perror_reply(435,
-			     "Failed TLS negotiation on data channel, disconnected"); 
-		(void) fclose(file);
-		data = -1;
-		return (NULL);
+	    if (sscn_on) {
+		if (tls_connect_data(fileno(file))) {
+		    perror_reply(435,
+			     "Failed TLS negotiation on data channel (using SSL_connect()), disconnected"); 
+		    (void) fclose(file);
+		    data = -1;
+		    return (NULL);
+		}
+	    } else {
+		/* disconnect if tls_accept_data() fails */
+		if (tls_accept_data(fileno(file),direction)) {
+		    perror_reply(435,
+			     "Failed TLS negotiation on data channel (using SSL_accept()), disconnected"); 
+		    (void) fclose(file);
+		    data = -1;
+		    return (NULL);
+		}
 	    }
 	} else {
 		/* now we check if we dont have policy to only accept encrypted data transfers

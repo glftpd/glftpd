@@ -72,7 +72,7 @@ extern struct UF uf;
 extern struct UF ug;
 extern struct ONLINE *online;
 extern int logging,loglogins;
-
+extern int sscn_on;
 #ifdef TLS
 extern int init_ssl;
 #endif /* !TLS */
@@ -270,7 +270,7 @@ struct tab {
      CDUP STOU SMNT SYST SIZE MDTM
      IDNT FEAT
 
-     AUTH	PBSZ	PROT	CPSV
+     AUTH	PBSZ	PROT	CPSV	SSCN
 
      WKUP      WKDN      ALUP      ALDN      DELUSER   STATS     EMULATE
      VERS      WHO       MSG       GIVE      WELCOME   MONTHUP   FDUPE
@@ -348,7 +348,47 @@ cmd:		USER SP username CRLF
 			if ($2)
 			  commandret = passive(0);
 		}
-     | CPSV check_login CRLF
+     |	SSCN check_login CRLF
+		{
+#ifdef TLS
+			commandret = 1;
+			if ($2) {
+			    commandret = 0;
+			    if (sscn_on) {
+				reply(200,"SSCN:CLIENT METHOD");
+			    } else {
+				reply(200,"SSCN:SERVER METHOD");
+			    }
+			}
+#else
+			reply(504, "SSCN is not a supported command");
+#endif /*TLS*/
+		}
+     |	SSCN check_login SP STRING CRLF
+		{
+#ifdef TLS
+			commandret = 1;
+			if ($2 && $4) {
+			    commandret = 0;
+			    
+			    if (strcasecmp($4, "ON")==0) {
+				sscn_on = 1;
+				reply(200,"SSCN:CLIENT METHOD");
+			    } else
+			    if (strcasecmp($4, "OFF")==0) {
+				sscn_on = 0;
+				reply(200,"SSCN:SERVER METHOD");
+			    } else {
+				reply(504,"Wrong SSCN command. Only supported are SSCN ON and SSCN OFF");
+				commandret = 1;
+    			    }
+
+			}
+#else
+			reply(504, "SSCN is not a supported command");
+#endif /*TLS*/
+		}
+     |	CPSV check_login CRLF
 		{
 #ifdef TLS
 			commandret = 1;
@@ -563,7 +603,7 @@ cmd:		USER SP username CRLF
 		}
      |  FEAT CRLF
 		{
-			lreply(211, "Extensions supported\n AUTH TLS\n AUTH SSL\n PBSZ\n PROT\n CPSV\n MDTM\n SIZE\n SYST");
+			lreply(211, "Extensions supported:\n AUTH TLS\n AUTH SSL\n PBSZ\n PROT\n CPSV\n SSCN\n MDTM\n SIZE\n SYST");
 			reply(211,"END");
 		}
      |	CWD check_login CRLF
@@ -2664,6 +2704,7 @@ struct tab cmdtab[] = {		/* In order defined in RFC 765 */
 	{ "PBSZ", PBSZ, ARGS, 1,	"<sp> pbsz-size" },
 	{ "PROT", PROT, STR1, 1,	"<sp> prot-level" },
 	{ "CPSV", CPSV, ARGS, 1,	"(set server in TLS passive mode)" },
+	{ "SSCN", SSCN, OSTR, 1,	"(set server in TLS passive mode)" },
 #endif /* TLS */
 	{ NULL,   0,    0,    0,	0 }
 };
