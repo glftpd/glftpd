@@ -29,6 +29,7 @@ extern void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st);
 extern char *trim( char *str );
 extern void reply( int n, char *fmt, ... );
 extern void lreply( int n, char *fmt, ... );
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 extern char currentdir[MAXPATHLEN];
                               

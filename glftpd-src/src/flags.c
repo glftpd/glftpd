@@ -13,6 +13,7 @@ extern int show_message( int msgcode, char *msgname );
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int has_type(char *flags, int type);
 extern char datapath[MAXPATHLEN];
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 extern struct UF uf;
 

@@ -44,7 +44,12 @@ extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 extern void lreply( int n, char *fmt, ... );
 extern void reply (int n, char *fmt,...);
 extern void load_groups( void );
-extern int isgroup( char *whichgrp, char check_private, char check_priv_restrict);
+extern int isgroup( char *whichgrp, char check_private, char check_priv_restrict, int check_case);
+extern void errorlog(char *fmt, ...);
+extern int load_groupfile(char *groupname);
+extern int update_groupfile(struct GF group);
+extern void unlock_groupfile(char *groupname);
+extern int lockload_groupfile(char *groupname);
 
 extern char datapath[MAXPATHLEN];
 extern struct UF uf;
@@ -191,7 +196,7 @@ int groupadd (int msgcode, char *args) {
 		/*reply (msgcode, "!HUnable to open group file.!0"); */
 		goto bad;
 	}
-	if (isgroup(group_name, 1, 0)) {
+	if (isgroup(group_name, 1, 0, 1)) {
 		stringreply(msgcode, 319, 0, group_name);
 		/*reply(msgcode, "!HGroup (!B%.15s!H) exists.!0", group_name); */
 		goto bad;
@@ -219,7 +224,7 @@ int groupadd (int msgcode, char *args) {
 	strncpy(gf.name, group_name, 24);
 	snprintf(gf.custom, sizeof(gf.custom), "Added by %s", uf.name);
 	strncpy(gf.groupinfo, group_passwd, sizeof(gf.groupinfo));
-	update_group(gf);
+	update_groupfile(gf);
 
 	stringreply(msgcode, 322, 0, group_name);
 	/*reply(msgcode, "!HGroup (!B%.15s!H) successfully added.!0", group_name); */
@@ -364,7 +369,7 @@ int groupdesc (int msgcode, char *args) {
 		goto bad;
 	}
 	strncpy(gf.groupinfo, group_passwd, sizeof(gf.groupinfo));
-	update_group(gf);
+	update_groupfile(gf);
 
  	sysoplog("'%.23s' changed groupnfo of (%.15s) to (%.40s)",uf.name, group_name, group_passwd);
 	seteuid(oldid);
@@ -384,11 +389,11 @@ int group_rename(int msgcode, char *args) {
 	struct gl_group *grp;
 	struct dirent *dn;
 	struct stat st;
-	char oldname[BUFSIZ], newname[BUFSIZ];
+	char oldname[BUFSIZ];
 	char tmpargs[MAXPATHLEN], *tmpptr = NULL;
 	char temppath[MAXPATHLEN];
 	uid_t oldid = geteuid();
-	int i;
+	int i, y, x;
 
 	strncpy(tmpargs,args,MAXPATHLEN);
 	tmpptr = strtok(tmpargs, " ");
@@ -430,7 +435,7 @@ int group_rename(int msgcode, char *args) {
         	close_files();
 		goto bad;
 	}
-	if (isgroup(group_name, 1, 0)) {
+	if (isgroup(group_name, 1, 0, 1)) {
 		stringreply(msgcode, 319, 0, group_name);
 		/*reply(msgcode, "!HGroup (!B%.15s!H) exists.!0", group_name); */
         	close_files();
@@ -469,7 +474,7 @@ int group_rename(int msgcode, char *args) {
  
 	/* Make the new groupfile and remove the old one */
 	strncpy(gf.name, group_name, sizeof(gf.name));
-	update_group(gf);
+	update_groupfile(gf);
 	snprintf(temppath, MAXPATHLEN, "%s/groups/%s", datapath, oldname);
 	unlink(temppath);
 	unlock_groupfile(oldname);

@@ -32,6 +32,7 @@ extern int pw_open(int mode);
 extern struct passwd *pw_next();
 extern char *pw_encrypt();
 extern char *crypt();
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 extern char defhomedir[];
 extern struct passwd *pw;
@@ -93,7 +94,7 @@ int pw_adduser(int msgcode, char *username, char *pass) {
 	strncpy(user_name, username, 23);
 	user_auth = pw_encrypt(pass, (char *) 0);
 	ptr = localtime (&timenow);
-        strftime (comment, 10, "%m-%d-%y", ptr);    
+        strftime(comment, 10, "%m-%d-%y", ptr);    
 	sprintf(user_comment,"%.10s",comment);
 	if (has_type(uf.flags, _GADMIN_)) 
 		strncpy(user_home, pw->pw_dir, sizeof(user_home));

@@ -383,27 +383,27 @@ int update_user(struct UF user) {
 	 */
 	ct = 0; entry = NULL;
 	while (ct < 10 && getaclentry("stat_section", &entry) && ARG1 != NULL) {
-		sprintf(work_buff, "%ld ", user.statsection[ct].credits);
+		sprintf(work_buff, "%lld ", user.statsection[ct].credits);
 		strcat(CREDITS, work_buff);
 		sprintf(work_buff, "%d ", user.statsection[ct].ratio);
 		strcat(RATIO, work_buff);
-		sprintf(work_buff, "%d %lu %lu ", user.statsection[ct].files_up, user.statsection[ct].bytes_up, user.statsection[ct].seconds_up);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up, user.statsection[ct].bytes_up, user.statsection[ct].seconds_up);
 		strcat(ALLUP, work_buff);
-		sprintf(work_buff, "%d %lu %lu ", user.statsection[ct].files_down, user.statsection[ct].bytes_down, user.statsection[ct].seconds_down);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down, user.statsection[ct].bytes_down, user.statsection[ct].seconds_down);
 		strcat(ALLDN, work_buff);
-		sprintf(work_buff, "%d %lu %lu ", user.statsection[ct].files_up_wk, user.statsection[ct].bytes_up_wk, user.statsection[ct].seconds_up_wk);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up_wk, user.statsection[ct].bytes_up_wk, user.statsection[ct].seconds_up_wk);
 		strcat(WKUP, work_buff);
-		sprintf(work_buff, "%d %lu %lu ", user.statsection[ct].files_down_wk, user.statsection[ct].bytes_down_wk, user.statsection[ct].seconds_down_wk);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down_wk, user.statsection[ct].bytes_down_wk, user.statsection[ct].seconds_down_wk);
 		strcat(WKDN, work_buff);
-		sprintf(work_buff, "%d %lu %lu ", user.statsection[ct].files_up_day, user.statsection[ct].bytes_up_day, user.statsection[ct].seconds_up_day);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up_day, user.statsection[ct].bytes_up_day, user.statsection[ct].seconds_up_day);
 		strcat(DAYUP, work_buff);
-		sprintf(work_buff, "%d %lu %lu ", user.statsection[ct].files_down_day, user.statsection[ct].bytes_down_day, user.statsection[ct].seconds_down_day);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down_day, user.statsection[ct].bytes_down_day, user.statsection[ct].seconds_down_day);
 		strcat(DAYDN, work_buff);
-		sprintf(work_buff, "%d %lu %lu ", user.statsection[ct].files_up_month, user.statsection[ct].bytes_up_month, user.statsection[ct].seconds_up_month);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up_month, user.statsection[ct].bytes_up_month, user.statsection[ct].seconds_up_month);
 		strcat(MONTHUP, work_buff);
-		sprintf(work_buff, "%d %lu %lu ", user.statsection[ct].files_down_month, user.statsection[ct].bytes_down_month, user.statsection[ct].seconds_down_month);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down_month, user.statsection[ct].bytes_down_month, user.statsection[ct].seconds_down_month);
 		strcat(MONTHDN, work_buff);
-		sprintf(work_buff, "%lu %d %lu ", user.statsection[ct].last_nuked, user.statsection[ct].times_nuked, user.statsection[ct].bytes_nuked);
+		sprintf(work_buff, "%lu %u %llu ", user.statsection[ct].last_nuked, user.statsection[ct].times_nuked, user.statsection[ct].bytes_nuked);
 		strcat(NUKE, work_buff);
 		ct++;
 	}
@@ -505,32 +505,32 @@ static void clear_ug_struct( void ) {
       ug.statsection[ct].credits = 0L;
       ug.statsection[ct].ratio = -1;
       ug.statsection[ct].files_up = 0;
-      ug.statsection[ct].bytes_up = 0L;
+      ug.statsection[ct].bytes_up = 0U;
       ug.statsection[ct].seconds_up = 0L;	
       ug.statsection[ct].files_down = 0;
-      ug.statsection[ct].bytes_down = 0L;
+      ug.statsection[ct].bytes_down = 0U;
       ug.statsection[ct].seconds_down = 0L;
       ug.statsection[ct].files_up_wk = 0;
-      ug.statsection[ct].bytes_up_wk = 0L;
+      ug.statsection[ct].bytes_up_wk = 0U;
       ug.statsection[ct].seconds_up_wk = 0L;	           
       ug.statsection[ct].files_down_wk = 0;
-      ug.statsection[ct].bytes_down_wk = 0L;
+      ug.statsection[ct].bytes_down_wk = 0U;
       ug.statsection[ct].seconds_down_wk = 0L;
       ug.statsection[ct].files_up_day = 0;
-      ug.statsection[ct].bytes_up_day = 0L;
+      ug.statsection[ct].bytes_up_day = 0U;
       ug.statsection[ct].seconds_up_day = 0L;
       ug.statsection[ct].files_down_day = 0;
-      ug.statsection[ct].bytes_down_day = 0L;
+      ug.statsection[ct].bytes_down_day = 0U;
       ug.statsection[ct].seconds_down_day = 0L;
       ug.statsection[ct].files_up_month = 0;
-      ug.statsection[ct].bytes_up_month = 0L;
+      ug.statsection[ct].bytes_up_month = 0U;
       ug.statsection[ct].seconds_up_month = 0L;
       ug.statsection[ct].files_down_month = 0;
-      ug.statsection[ct].bytes_down_month = 0L;
+      ug.statsection[ct].bytes_down_month = 0U;
       ug.statsection[ct].seconds_down_month = 0L;
       ug.statsection[ct].last_nuked = (time_t)0;
       ug.statsection[ct].times_nuked = 0;
-      ug.statsection[ct].bytes_nuked = 0L;
+      ug.statsection[ct].bytes_nuked = 0U;
       ug.group_admin[ct] = 0;
       memset(ug.group_user[ct], '\0', sizeof(ug.group_user[ct]));
       memset(ug.group_priv[ct], '\0', sizeof(ug.group_priv[ct]));
@@ -809,7 +809,7 @@ void userfile_parseval( struct USERRECORD lvalue ) {
 	/* this is for default.group files */
     if (strcmp(lvalue.keyword, "HOMEDIR") == 0) {
       char *tmpptr;
-      if (tmpptr = strstr(lvalue.arg[0], "$gluser")) {
+      if ((tmpptr = strstr(lvalue.arg[0], "$gluser"))) {
         *tmpptr++ = '\0';
         strncpy(defhomedir, lvalue.arg[0], sizeof(defhomedir)); /* copy 1st part */
         strncat(defhomedir, newusername, sizeof(defhomedir) - strlen(defhomedir) - 1); /* append username */

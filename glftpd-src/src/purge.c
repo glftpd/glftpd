@@ -33,6 +33,8 @@ extern int pw_close();
 extern void sysoplog( char *fmt, ... );
 extern struct passwd *getpwnam (const char *name);
 extern int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group);
+extern void errorlog(char *fmt, ...);
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 static int delete_user ( char *username );
 

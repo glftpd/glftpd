@@ -122,6 +122,7 @@ void tls_set_defaults(void)
     	strcpy(tls_cipher_data_conn_list, DEFAULTCIPHERDATACONNLIST);
 }
 
+/* On ok return 1, else return 0 */
 int tls_optarg(char *optarg)
 {
     char *p;
@@ -183,16 +184,16 @@ int tls_optarg(char *optarg)
 	    	free(tls_cipher_data_conn_list);
 	    tls_cipher_data_conn_list = strdup(p);
 	} else
-	     return 1;
+	     return 0;
     }
     else if (!strcmp(optarg, "certsok"))
       tls_no_verify = 1;
     else if (!strcmp(optarg, "ftps"))
      ftps = 1;
     else 
-     return 1;
+     return 0;
 
-    return 0;
+    return 1;
 }
 
 int tls_active(int s)

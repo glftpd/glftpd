@@ -24,6 +24,7 @@ extern void loginlog( char *fmt, ... );
 extern void sysoplog( char *fmt, ... );
 extern void reply( int n, char *fmt, ... );
 extern void lreply( int n, char *fmt, ... );
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 extern int load_userfile( char *username );
 extern char *trim( char *str );
 extern int show_text( int msgcode, char *fmt, ... );
@@ -88,6 +89,7 @@ int init_shpid(void) {
 
 	strcpy(ptr.username, "-NEW-");
 	strcpy(ptr.status, "Connecting...");
+	ptr.ssl_flag = 0;
 	snprintf(ptr.host, sizeof(ptr.host), "%s@%s", authuser, remotehost );
 	bzero(ptr.tagline, sizeof(ptr.tagline));
 	bzero(ptr.currentdir, sizeof(ptr.currentdir));
@@ -95,7 +97,7 @@ int init_shpid(void) {
 	ptr.procid = (long)getpid(); 
 	ptr.login_time = time(NULL) + zonecorr;
 	ptr.bytes_xfer = 0;
-	gettimeofday(&ptr.tstart, (struct timezone *)0 );
+	gettimeofday(&ptr.tstart, (struct timezone *)0);
 	
 	if ((shmid = shmget( (key_t)key, (int)(sizeof(struct ONLINE) * max_users), IPC_CREAT | 0644 )) == -1) {
 		stringreply(550, 285, 0);
@@ -238,6 +240,10 @@ int check_simul_xfers(char *name, int num, char type) {
     return 1;  /* deny */
 
   for (i=0; i<max_users; i++) {
+    /* don't count our own session in case shared memory doesn't reflect our
+     * real action. */
+    if (i == PID) continue;
+
     if (name && strcmp(name, online[i].username) != 0)
       continue;
     if (type == 1) {  /* user uploading */
@@ -353,7 +359,8 @@ float get_mult(int rate) {  /* calculate a multiplier for bandwidth control */
 }
 
 void check_rate(char *path, unsigned long set_rate, int direction) {
-        register int i, secs, found=0;
+        register int i, found=0;
+	unsigned long usecs;
         unsigned long my_rate=0L, max_rate=0L, user_rates=0L;
         struct timeval tstop;
         struct aclmember *entry = NULL;
@@ -370,10 +377,38 @@ void check_rate(char *path, unsigned long set_rate, int direction) {
                         break;
                 }
         }
-        if (!found && !set_rate)
-                return;
-        gettimeofday(&tstop, (struct timezone *)0 );
-        for (i=0; i<max_users; i++) {
+
+	/* No individual and no global rate have been set */
+        if (!max_rate && !set_rate)
+          return;
+
+        gettimeofday(&tstop, (struct timezone *)0);
+
+	if (!max_rate && set_rate) {
+		/* Only an individual limit is set, so just process ourselves */
+		if (online[PID].bytes_xfer < 1)
+		  return;
+		if (direction) {
+		  if (strncasecmp(online[PID].status, "RETR", 4))
+		    return;
+		} else {
+		  if (!strncasecmp(online[PID].status, "RETR", 4))
+		    return;
+		}
+
+		usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].tstart.tv_sec * 1000000) + online[PID].tstart.tv_usec);
+		if (usecs < 1) usecs = 1000000;
+		my_rate = (online[PID].bytes_xfer * 1000000) / usecs;
+		/* We have the current rate, check if its too high, ifso then sleep, else return */
+
+/*		lreply(220, "usecs / xferred / set_rate / my_rate / sleep = '%lu' / '%llu' / '%lu' / '%lu', '%f'", 
+				usecs, online[PID].bytes_xfer, set_rate, my_rate, ((float)my_rate/(float)set_rate) * 100000 * get_mult(set_rate));
+*/
+		if (my_rate > set_rate)
+		  usleep(((float)my_rate/(float)set_rate) * 100000 * get_mult(set_rate));
+		return;
+	} else {
+	    for (i=0; i<max_users; i++) {
                 if (online[i].bytes_xfer < 1 || online[i].procid == 0)
                   continue;
                 if (direction) {
@@ -383,37 +418,32 @@ void check_rate(char *path, unsigned long set_rate, int direction) {
                   if (!strncasecmp(online[i].status, "RETR", 4))
                     continue;
                 }
-                secs = tstop.tv_sec - online[i].tstart.tv_sec;
-                if (secs < 1) secs = 1;
+		usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[i].tstart.tv_sec * 1000000) + online[i].tstart.tv_usec);
+                if (usecs < 1) usecs = 1000000;
                 if (i == PID) {
-                        my_rate = online[PID].bytes_xfer / secs;
+			my_rate = (online[PID].bytes_xfer * 1000000) / usecs;
                         continue;
                 }
                 if (found) {
                         if (compare(ARG0, online[i].currentdir, 0)) {
-                                user_rates += online[i].bytes_xfer / secs;
+				user_rates += (online[i].bytes_xfer * 1000000) / usecs;
                                 found++;
                         }
                 }
-        }
+	    }
+	}
+
         user_rates += my_rate;
+	lreply(220, "usecs / xferred / set_rate / my_rate = '%lu' / '%llu' / '%lu' / '%lu'", usecs, online[PID].bytes_xfer, set_rate, my_rate);
         if (max_rate && set_rate) { /* both limits are set */
           if (set_rate < max_rate && my_rate > set_rate) {
 	  	usleep(((float)my_rate/(float)set_rate) * 1000000 * get_mult(set_rate));
-/*		sleep(1); */
 		return;
 	  }
-	}
-        if (!max_rate && set_rate) { /* only individual limit is set */
-/*	  if (my_rate > set_rate) sleep(1); */
-	  if (my_rate > set_rate)
-	    usleep(((float)my_rate/(float)set_rate) * 1000000 * get_mult(set_rate));
-	  return;
 	}
         if (!max_rate || user_rates < max_rate)
               return;
         if (my_rate > (max_rate / found))
-/*	    sleep(1); */
 	    usleep(((float)my_rate/(float)(max_rate/found)) * 1000000 * get_mult(max_rate/found));
 
         return;

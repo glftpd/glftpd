@@ -51,6 +51,7 @@ static int Gmatch(register char *s, register char *p);
 int any(register int c, register char *s);
 int letter(register char);
 int digit(register char);
+int compare(char* wildcard, char* filename, int csens);
 
 static	int globcnt;
 
@@ -615,7 +616,7 @@ int comparedir(char *wildcard, char *filename, int csens) {
 
 int compare(char* wildcard, char* filename, int csens) { 
 /* if csens == 1, this is case-sensitive, so ab and Ab won't match (i think) */
-  unsigned char  c1, c2, c3, c4;
+  unsigned char  c1, c2, c3 = '\0', c4 = '\0';
   unsigned char* name = (unsigned char*)filename;
   unsigned char* wc   = (unsigned char*)wildcard;
 
@@ -689,7 +690,7 @@ int statsection_match(char *wildcard, char *path) {
    strncpy(workbuf, wildcard, sizeof(workbuf));
    ptr = workbuf;
    while (ptr && *ptr) { /* will always work first time */
-     if (ptr2 = strstr(ptr, "[:and:]")) {  /* if it's more than one path then... */
+     if ((ptr2 = strstr(ptr, "[:and:]"))) {  /* if it's more than one path then... */
        *ptr2 = '\0';        /* replace [ by \0 */
        ptr2 += 7;           /* point to next path */
      }

@@ -15,6 +15,7 @@ extern int delay_signaling();
 extern int enable_signaling();
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int is_numeric(char *str);
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 extern int zonecorr;
 extern time_t logintime;
@@ -38,7 +39,6 @@ void add_lastonline(void) {
 	char lastonlogpath[MAXPATHLEN];
 	char workbuff[6];
 	uid_t oldid = geteuid();
-	time_t timebuff;
 
 	/* no lastonline entry in the conf */
 	if (getaclentry("lastonline", &entry) == NULL || ARG0 == NULL)
@@ -138,7 +138,7 @@ int show_lastonline (int msgcode, char *args) {
 
 	if (show_num <= 0)
 	  show_num = atoi(ARG0);
-	snprintf(lastonlogpath, sizeof(lastonlogpath), "%s/logs/laston.log", datapath);
+	snprintf(lastonlogpath, sizeof(lastonlogpath), "%s/logs/laston", datapath);
 
 	if ((file = fopen(lastonlogpath, "rb")) == NULL) {
 		stringreply(msgcode, 570, 1);
@@ -159,7 +159,7 @@ int show_lastonline (int msgcode, char *args) {
 			continue;
 		if (gname != NULL && !strcmp(log.gname, gname))
 			continue;
-		if (type != NULL && strchr(log.stats, type) == NULL)
+		if (type != NULL && strchr(log.stats, (int)type) == NULL)
 			continue;
 
 		ptr = (struct tm *)localtime(&log.logon);

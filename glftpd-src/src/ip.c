@@ -253,7 +253,17 @@ int ipatoi(char *str) {
 	}
 	if (foundmeta) return -2;
 	i=atoi(str);
-	if (i<0) return -1;
+
+	/* i=0 can actually be a valid part of an IP address,
+	 * e.g. 192.168.0.10 ... however, atoi() also returns 0
+	 * in case of an error. so we need an additional test.
+	 */
+	if (i==0) {
+	   /* we give it an extra check here, although it should be
+	    * already sure that str[0] is a digit. */
+	   if (str[0] == '0') return 0;
+	}
+	if (i<1) return -1;
 	if (i>254) return -1;
 	return(i);
 }

@@ -30,6 +30,7 @@ struct Symbol {
 extern int ftpd_pclose(FILE * iop);
 extern FILE *ftpd_popen(char *program, char *type, int closestderr);
 extern void reply (int n, char *fmt,...);
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern char *getuser (uid_t uid);
 extern int match( char *s, char *p );
@@ -61,6 +62,10 @@ extern int flag_type(char x);
 extern int has_access(char *, int, int, struct aclmember *);
 extern int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group);
 extern int isgadmin(struct UF user, char *whichgrp);
+extern int isingroup(char *whichgrp);
+extern int load_groupfile(char *groupname);
+extern int isgroup( char *whichgrp, char check_private, char check_priv_restrict, int check_case);
+extern void show_help(int msgcode, char *fmt, ...);
 
 extern struct gr_file_entry *__grf_head;
 extern struct cookie_struct cc;
@@ -300,10 +305,10 @@ void list_detail (int msgcode, char *args) {
 
   memset(sendstr, '\0', sizeof(sendstr));
   strncpy(args2, args, sizeof(args2));
-  if ((tokptr = strtok (args2, " ")) != NULL) 
+  if ((tokptr = strtok (args2, " ")) != NULL) {
 	if (tokptr[0] == '=') {
 	  groupname = tokptr+1;
-	  if (!isgroup(groupname, 1, 1)) {
+	  if (!isgroup(groupname, 1, 1, 1)) {
 		stringreply(msgcode, 323, 0, groupname);
 		/*reply(msgcode, "Unable to find group: %s", groupname); */
 		return;
@@ -312,7 +317,8 @@ void list_detail (int msgcode, char *args) {
 	  show_help(msgcode, "site.users");
 	  stringreply(msgcode, 7, 0);
 	  return;
-	}  
+	}
+   }
 
   if (tokptr[strlen(tokptr)-1] == '*') 
     namematch = strlen(tokptr)-1; /* how many characters to compare */
@@ -478,7 +484,7 @@ void list_detail (int msgcode, char *args) {
     if (ug.statsection[SECTION].bytes_up < 1)
         sprintf(tempbuf, "0MB");
     else
-        sprintf(tempbuf, "%5luMB",(ug.statsection[SECTION].bytes_up / 1024U));
+        sprintf(tempbuf, "%5lluMB",(ug.statsection[SECTION].bytes_up / 1024U));
     sprintf(tempbuf2, "!gUL!G:!g%7.7s      ",tempbuf);
     strcat(sendstr, tempbuf2);
     uploaded += ug.statsection[SECTION].bytes_up/1024;
@@ -486,7 +492,7 @@ void list_detail (int msgcode, char *args) {
     if (ug.statsection[SECTION].bytes_down < 1)
         sprintf(tempbuf, "0MB");
     else
-        sprintf(tempbuf, "%5luMB",(ug.statsection[SECTION].bytes_down / 1024U));
+        sprintf(tempbuf, "%5lluMB",(ug.statsection[SECTION].bytes_down / 1024U));
     sprintf(tempbuf2, "!gDL!G:!g%7.7s      ",tempbuf);
     strcat(sendstr, tempbuf2);
     downloaded += ug.statsection[SECTION].bytes_down/1024;
@@ -615,8 +621,8 @@ void show_xferstats(int msgcode, char *args) {
 
 	if (strcmp(tokptr, uf.name) == 0) {
 	  show=1;
-	} else {
-	  if (has_access("-userothers", 1, 0, NULL))
+	} 
+	if (has_access("-userothers", 1, 0, NULL)) {
 		show=1;
 	}
 
@@ -726,13 +732,13 @@ void showgroup(int msgcode, char *args) {
 	else
 	   strcpy(querygroup, "unknown");
 
-	if (!isgroup(querygroup, 0, 0)) {
+	if (!isgroup(querygroup, 0, 0, 1)) {
 	   stringreply(msgcode, 323, 0, querygroup);
 	   /*reply(msgcode, "!HGroup %s does not exist.!0", groupname); */
 	   return;
 	}
 
-	if (!isgadmin(uf, querygroup)) {
+	if (has_type(uf.flags, _GADMIN_) && !isgadmin(uf, querygroup)) {
 	  stringreply(msgcode, 22, 0);
 	  /* reply(msgcode, "!GYou do not have access to this command.!0"); */
 	  return;
@@ -882,7 +888,7 @@ void give_credits (int msgcode, char *args) {
 /*  send_msg (200, message, 0); */
 
   message[sizeof(message)-85] = '\0'; /* making sure we can strcat it safely */
-  sprintf(message2, "%.23s %.23s gave you %uK of credits",
+  sprintf(message2, "%.23s %.23s gave you %ldK of credits",
 	   touser, uf.name, givecreds );
   if (*message) {
     strcat(message2, " saying: ");
@@ -1372,7 +1378,7 @@ void seen_user( int msgcode, char *user ) {
 
 void custom_cmd(int msgcode, char *cbuf, struct aclmember *entry) {
     char buf[BUFSIZ];
-    FILE *cmdf, *ftpd_popen();
+    FILE *cmdf;
     int i;
 
   for (i=0; ARG0[i] != '\0'; i++)

@@ -39,11 +39,13 @@ extern int show_text( int msgcode, char *fmt, ... );
 extern char *trim (char *str);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 extern int isgadmin(struct UF user, char *whichgrp);
+extern int has_access(char *, int, int, struct aclmember *);
+extern int has_type(char *flags, int type);
+extern int isingroup(char *whichgrp);
 /*extern char *strrev(char *str); */
 
 void uf_into_user_nuke(void);
 
-struct aclcookie *cookie = NULL;
 char statsline[255];
 int msgcode, section;
 int num_groups = 0;
@@ -185,7 +187,7 @@ int print_up(void) {
 	commafmt(numbuf, BUFSIZ, (uptr->user.bytes_up / 1024));               
 	strcpy(cc.cookie_temp6, numbuf);
 	sprintf(cc.cookie_temp7, "%.0f", (double)uptr->user.upspeed );
-	sprintf(cc.cookie_temp8, "%2.1f%", ((uptr->user.bytes_up / total_bytes_up) * 100));
+	sprintf(cc.cookie_temp8, "%2.1f%%", ((uptr->user.bytes_up / total_bytes_up) * 100));
 	cookiefmt(msgcode, statsline, message, NULL);
       	lreply(msgcode, "%s", message);
 	x++;
@@ -214,7 +216,7 @@ int print_down(void) {
         commafmt(numbuf, BUFSIZ, (uptr->user.bytes_down / 1024));
         strcpy(cc.cookie_temp6, numbuf);
         sprintf(cc.cookie_temp7, "%.0f", (double)uptr->user.downspeed );
-	sprintf(cc.cookie_temp8, "%2.1f%", ((uptr->user.bytes_down / total_bytes_down) * 100));
+	sprintf(cc.cookie_temp8, "%2.1f%%", ((uptr->user.bytes_down / total_bytes_down) * 100));
         cookiefmt(msgcode, statsline, message, NULL);
         lreply(msgcode, "%s", message);
 	x++;
@@ -593,6 +595,7 @@ void site_stats(int code, int stat, char *args) {
     int cnt = 0;
     struct unode *utmp;
     struct gnode *gtmp;
+    struct aclcookie *cookie = NULL;
 
     msgcode = code;
     num_users = 0;

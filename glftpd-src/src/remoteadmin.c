@@ -27,8 +27,9 @@ int ufchange(int msgcode, char *args, int quiet);
 
 extern void reply( int n, char *fmt, ... );
 extern void lreply( int n, char *fmt, ... );
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 extern int isuser( char *checkname );
-extern int isgroup( char *whichgrp, char check_private, char check_priv_restrict);
+extern int isgroup( char *whichgrp, char check_private, char check_priv_restrict, int check_case);
 extern int load_userfile( char *username );
 extern int load_groupfile(char *groupname);
 extern int homedir(int msgcode, int quiet, char *user, char *value);
@@ -65,6 +66,11 @@ extern void dologout( int status );
 extern int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group);
 extern int first_gadmin_group(char *groupname);
 extern int isgadmin(struct UF user, char *whichgrp);
+extern void showgroup(int msgcode, char *args);
+extern int update_groupfile(struct GF group);
+extern void unlock_groupfile(char *groupname);
+extern int lockload_groupfile(char *groupname);
+extern int match(char *s, char *p);
 
 extern char datapath[MAXPATHLEN];
 extern int zonecorr;
@@ -220,7 +226,7 @@ int adduser( int msgcode, char *groupname, char *args ) {
    if (GADMIN) {
 	if (lockload_groupfile(groupname)) {
 		stringreply(msgcode, 486, 0);
-		i/* reply(msgcode, "!HUnable to load your group file!.!0"); */
+		/* reply(msgcode, "!HUnable to load your group file!.!0"); */
 		return 1;
 	}
    	if (gf.slots == 0) {
@@ -230,7 +236,7 @@ int adduser( int msgcode, char *groupname, char *args ) {
 		return 1;
 	}
    }
-   if (groupname && !isgroup(groupname, 0, 0)) {
+   if (groupname && !isgroup(groupname, 0, 0, 1)) {
 		stringreply(msgcode, 323, 0, groupname);
 		/*reply(msgcode, "!HGroup %s does not exist.!0", groupname); */
                 if (GADMIN) unlock_groupfile(groupname);
@@ -411,13 +417,13 @@ int adduser( int msgcode, char *groupname, char *args ) {
    }
    if (gf.slots > 0)
      gf.slots--;
-   update_group(groupname); /* update gadmin himself */
+   update_groupfile(gf); /* update gadmin himself */
    connection_adduser = 1;
    return 0;
 }
 
 int deluser( int msgcode, char *args ) {
-   char *tokptr, *workbuf, username[24], sysbuff[ BUFSIZ ];
+   char *tokptr, username[24], sysbuff[ BUFSIZ ];
    int noaccess = 0, i;
    FILE *byefile;
    struct aclmember *entry = NULL;
@@ -524,7 +530,7 @@ int deluser( int msgcode, char *args ) {
 	i++;
   }
   if (i) /* if we got some extra slots update the groupfile */
-    update_group(gf);
+    update_groupfile(gf);
   else
     unlock_groupfile(gf.name);
 
@@ -629,7 +635,7 @@ void readd( int msgcode, char *args ) {
    if (gf.allot_slots > 0 && ug.wkly_sec == 0 && ug.weekly_allotment > 0)
      gf.allot_slots--;
 
-   update_group(gf);
+   update_groupfile(gf);
    update_user(ug);
    delay_signaling();			
    seteuid(0);					  
@@ -871,7 +877,7 @@ void delip( int msgcode, char *args ) {
    /*reply(msgcode,"!GDone!0"); */
 }
 
-#define NUM_FIELDS 18
+#define NUM_FIELDS 17
 
 char *fields[ NUM_FIELDS ] =
    { "ratio",
@@ -1193,7 +1199,7 @@ int ufchange(int msgcode, char *args, int quiet) {
 		if (strchr(value, '2')) {
 		  if (!quiet)
 		    /* some stringreply */
-		    reply(msgcode, "!DFlag '4' : Use !HSITE CHGADMIN !Dto change.!0");
+		    reply(msgcode, "!DFlag '2' : Use !HSITE CHGADMIN !Dto change.!0");
 		  unlock_userfile(user_name);
 		  return 1;
 		}
@@ -1331,10 +1337,10 @@ int ufchange(int msgcode, char *args, int quiet) {
                   }
 		  if (itmp == 0 && ug.statsection[0].ratio != 0 && gf.leech_slots > 0) {
 		    gf.leech_slots--;
-		    update_group(gf);
+		    update_groupfile(gf);
 		  } else if (itmp != 0 && ug.statsection[0].ratio == 0 && gf.leech_slots >= 0) {
 		    gf.leech_slots++;
-		    update_group(gf);
+		    update_groupfile(gf);
 		  } else 
 		    unlock_groupfile(gf.name);
 		} /* gadmin block */
@@ -1587,10 +1593,10 @@ int ufchange(int msgcode, char *args, int quiet) {
 		  }
 		  if (ultmp == 0 && ug.weekly_allotment != 0 && gf.allot_slots > 0) {
 		    gf.allot_slots--;
-		    update_group(gf);
+		    update_groupfile(gf);
 		  } else if (ultmp != 0 && ug.weekly_allotment == 0 && gf.allot_slots >= 0) {
 		    gf.allot_slots++;
-		    update_group(gf);
+		    update_groupfile(gf);
 		  } else 
 		    unlock_groupfile(gf.name);
 		} /* end of gadmin block */
@@ -1634,21 +1640,23 @@ int ufchange(int msgcode, char *args, int quiet) {
 
 /* group handeling code */
 
-#define NUM_GRP_FIELDS 4
+#define NUM_GRP_FIELDS 6
 
 char *grp_fields[ NUM_GRP_FIELDS ] =
    { "slots",
      "leech_slots",
      "allot_slots",
      "max_allot_size",
-     "max_logins" };
+     "max_logins",
+     "comment" };
 
 char *grp_field_help[ NUM_GRP_FIELDS ] =
    { 	"[Num] Group's max slots",
 	"[Num] Group's max leech slots",  
 	"[Num] Group's max allotments",
 	"[Kb]  Max size for the allotments given by gadmins to users from the group",
-	"[Num] Group's max simultanious logins" };
+	"[Num] Group's max simultanious logins",
+	"[String] The groups comment" };
 
 int gfchange(int msgcode, char *args, int quiet) {
 	char *tokptr, group_name[24];
@@ -1678,7 +1686,7 @@ int gfchange(int msgcode, char *args, int quiet) {
 	}
 
 	/* check if group exists, otherwise there is no need to continue */
-	if (!isgroup(group_name, 0, 0)) {
+	if (!isgroup(group_name, 0, 0, 1)) {
 	  if (!quiet)
 	     stringreply(msgcode, 323, 0, group_name);
 	     /*reply(msgcode, "!HGroup %s does not exist.!0", groupname); */
@@ -1828,7 +1836,7 @@ int gfchange(int msgcode, char *args, int quiet) {
 	}
 
 	/* we changed the value's lets update the groupfile */
-	update_group(gf);
+	update_groupfile(gf);
 	unlock_groupfile(group_name);
 	if (!quiet)
 	  stringreply(msgcode, 7, 0);

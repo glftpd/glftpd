@@ -45,6 +45,7 @@ struct ONLINE *online;
 extern int SECTION, CSECTION;
 extern int max_users;
 
+extern FILE *ftpd_popen(char *program, char *type, int closestderr);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int users_online(int hide);
 extern struct passwd * pw_locate (char *name);
@@ -52,7 +53,7 @@ extern int compare(char* wildcard, char* filename, int csens);
 extern int comparedir(char* wildcard, char* filename, int csens);
 extern int show_requests (int msgcode);
 extern void reply( int n, char *fmt, ... );
-extern int show_lastonline (int msgcode);
+extern int show_lastonline (int msgcode, char *args);
 extern int msg_waiting(int inbox);
 extern void errorlog( char *fmt, ... );
 extern int readcookies(char *aclpath);
@@ -72,6 +73,9 @@ extern int show_oneliners (int msgcode);
 extern void pid_hms_format( time_t testtime );
 extern char *trim( char *str );
 extern float calc_time( int pid );
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
+extern int has_access(char *, int, int, struct aclmember *);
+extern int isingroup(char *whichgrp);
 
 struct cookie_struct cc;
 char lldhmbuf[ 40 ];
@@ -127,7 +131,6 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
    time_t  curtime;
    int ct; 
    char format[255];
-   char tmps[20];
    char tempbuf[MAXPATHLEN];
    struct  aclmember *entry = NULL;
    struct  passwd *p;
@@ -823,6 +826,7 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 				for (ct = 0; ct < 10; ct++)
 					if (uf.group_user[ct][0] != '\0') {
 						strcat(tempbuf, " ");
+						if (uf.group_admin[ct] == 1) strcat(tempbuf, "*");
 						strcat(tempbuf, uf.group_user[ct]);
 					}
 				sprintf(outptr, format, tempbuf);
@@ -888,6 +892,7 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 			case 't':    /* Users tagline */
 					sprintf(outptr, format, cc.cookie_temp7);
 					break;
+			case 'W':
 			case 'A':    /* Users allotment */
 					sprintf(outptr, format, cc.cookie_temp8);
 					break;
@@ -907,7 +912,7 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 			case 'c':  /* group comments */
 					sprintf(outptr, format, gf.custom);
 					break;
-			case 's':  /* number of free slots */
+			case 'S':  /* number of free slots */
 					if (gf.slots == -1)
 					  sprintf(outptr, format, "Unlimited");
 					else {
@@ -1175,7 +1180,7 @@ int show_message( int msgcode, char *msgname ) {
 			else if ( !memcmp( linebuf, "%ONEL", 5 ) )
 				lines_disp += show_oneliners( msgcode );
 			else if ( !memcmp( linebuf, "%LASTON", 7 ) )
-				lines_disp += show_lastonline(msgcode);
+				lines_disp += show_lastonline(msgcode, "");
 			else if ( !memcmp( linebuf, "%WEEKUP", 7 ) )
 			  	site_stats(msgcode, 1, linebuf+7);
 			else if ( !memcmp( linebuf, "%WEEKDN", 7 ) )
@@ -1283,7 +1288,7 @@ int show_text( int msgcode, char *fmt, ... ) {
 
 void exec_cookie( int msgcode, char *filename) {
 	char buf[BUFSIZ];
-	FILE *cmdf, *ftpd_popen();
+	FILE *cmdf;
 	int lines = 0;
 	
 	trim (filename);

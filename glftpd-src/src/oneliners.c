@@ -11,6 +11,7 @@
 
 extern void reply (int n, char *fmt,...);
 extern void lreply (int n, char *fmt,...);
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 extern char *trim (char *str);
 extern int show_message (int msgcode, char *msgname);
 extern int delay_signaling();

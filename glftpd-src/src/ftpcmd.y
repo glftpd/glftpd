@@ -66,12 +66,13 @@ extern int total_sim_downloads;
 extern int total_sim_uploads;
 extern int port_bouncer;
 extern int pdata;
+extern FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4);
 extern char hostname[], remotehost[], authuser[], remoteip[];
 extern char proctitle[];
 extern struct UF uf;
 extern struct UF ug;
 extern struct ONLINE *online;
-extern int logging;
+extern int logging,loglogins;
 
 extern struct custscript *cscript_head;
 
@@ -148,10 +149,14 @@ extern void delete_dupe( char *file_to_delete, int report );
 extern int sitewipe(int msgcode, char *name);
 extern void fatal( char *s );
 extern void unlock_userfile (char *username );
+extern int load_userfile( char *username );
+extern int check_home(const char *dirpath);
 extern char *gl_real_path(const char *pathname, char *result, int sresolv);
 extern int enable_signaling();
 extern int delay_signaling();
+extern void load_environ();
 extern void perror_reply( int code, char *string );
+extern void loginlog( char *fmt, ... );
 extern int ufchange_all (char *incoming);
 extern int ufchange_mult (char *incoming);
 extern void take_credits( int msgcode, char *args );
@@ -160,10 +165,10 @@ extern void list_detail (int msgcode, char *args);
 extern void showuser( int msgcode, char *username );
 extern void showgroup(int msgcode, char *args);
 extern void show_userfile(int msgcode, char *user);
-extern int show_lastonline ( int msgcode );
+extern int show_lastonline (int msgcode, char *args);
 extern void dologout( int status );
 extern void sitedupe( int msgcode, char *search_str );
-extern void sitefdupe(int msgcode, int max, char *dupename);
+extern void sitefdupe(int msgcode, char *dupename);
 extern void addip( int msgcode, char *args );
 extern void delip( int msgcode, char *args );
 extern int groupdesc (int msgcode, char *args);
@@ -258,7 +263,7 @@ struct tab {
      ABOR DELE CWD  LIST NLST SITE
      STAT HELP NOOP MKD  RMD  PWD
      CDUP STOU SMNT SYST SIZE MDTM
-     IDNT
+     IDNT FEAT
 
      AUTH	PBSZ	PROT	CPSV
 
@@ -551,6 +556,11 @@ cmd:		USER SP username CRLF
 			stringreply(225, 9, 0, "ABOR");
 		     /*reply(225, "ABOR command successful.");*/
 		}
+     |  FEAT CRLF
+		{
+			lreply(211, "Extensions supported\n AUTH TLS\n AUTH SSL\n PBSZ\n PROT\n CPSV\n MDTM\n SIZE\n SYST");
+			reply(211,"END");
+		}
      |	CWD check_login CRLF
 		{
 			commandret = 1;
@@ -730,6 +740,7 @@ cmd:		USER SP username CRLF
 				  sysoplog("User '%s' is now emulating '%s'",
 					uf.name, ug.name);
 				  uf = ug;
+				  load_environ();
 				  reply(200, "You are now %s.", $6);
 				}
 			  } else
@@ -2093,15 +2104,17 @@ cmd:		USER SP username CRLF
 					/*reply(501, "CHMOD: Mode value must be between 0 and 0777");*/
 				else {
 					char fulldir[MAXPATHLEN];
-					if ($8[0] == '/')
-					  snprintf(fulldir, sizeof(fulldir), "%s%s", home, $8);
-					else
-					  strncpy(fulldir, $8, sizeof(fulldir));
-					if (chmod(fulldir, $6) < 0)
-					  perror_reply(550, (char *) $8);
-					else
-					  stringreply(200, 9, 0, "CHMOD");
-					  /*reply(200, "CHMOD command successful.");*/
+					gl_real_path($8 , fulldir, 1);
+					if (check_home(fulldir)) {
+					  if (chmod(fulldir, $6) < 0)
+					    perror_reply(550, (char *) $8);
+					  else
+					    stringreply(200, 9, 0, "CHMOD");
+					    /*reply(200, "CHMOD command successful.");*/
+					} else {
+					 stringreply(501, 584, 0);
+					 /* reply(200, "CHMOD: It is not possible to CHMOD outside your homedir!"); */
+					}
 				}
 				seteuid(oldid);
 				enable_signaling();
@@ -2178,6 +2191,7 @@ cmd:		USER SP username CRLF
      | AUTH SP auth_type CRLF
 		{
 #ifdef TLS
+		  if (init_ssl) {
 		    /* convert to upper case */
 		    char *cp = $3;
 		    while (*cp) {
@@ -2200,6 +2214,7 @@ cmd:		USER SP username CRLF
 			    dologout(1);
 			 }
 			 tls_on_ctrl = 1;
+			 online[PID].ssl_flag = 1;
                         }
 		    } else if (!strcmp($3, "SSL") || !strcmp($3, "TLS-S")) {
                         if(tls_on_ctrl) {
@@ -2218,10 +2233,14 @@ cmd:		USER SP username CRLF
 			}
 			tls_on_ctrl = 1;
 			tls_on_data = 1;
+			online[PID].ssl_flag = 2;
                         }
 		    } else
 			stringreply(504, 218, 0, $3);
 			/*reply(504, "AUTH %s unsupported", $3);*/
+		  } else
+		     stringreply(504, 219, 0);
+			/*reply(504, "AUTH is not a supported command");*/
 #else
 		     stringreply(504, 219, 0);
 			/*reply(504, "AUTH is not a supported command");*/
@@ -2258,10 +2277,12 @@ cmd:		USER SP username CRLF
 			stringreply(200, 223, 0);
 			/*reply(200, "Protection set to Clear");*/
 			tls_on_data = 0;
+			online[PID].ssl_flag = 1;
 		    } else if (!strcmp($3, "P")) {
 			stringreply(200, 224, 0);
 			/*reply(200, "Protection set to Private");*/
 			tls_on_data = 1;
+			online[PID].ssl_flag = 2;
 		    } else
 			stringreply(504, 225, 0, $3);
 			/*reply(504, "PROT %s unsupported", $3);*/
@@ -2603,6 +2624,7 @@ struct tab cmdtab[] = {		/* In order defined in RFC 765 */
 	{ "RNFR", RNFR, STR1, 1,	"<sp> file-name" },
 	{ "RNTO", RNTO, STR1, 1,	"<sp> file-name" },
 	{ "ABOR", ABOR, ARGS, 1,	"(abort operation)" },
+	{ "FEAT", FEAT, ARGS, 1,	"(list features)" },
 	{ "DELE", DELE, STR1, 1,	"<sp> file-name" },
 	{ "CWD",  CWD,  OSTR, 1,	"[ <sp> directory-name ]" },
 	{ "LIST", LIST, OSTR, 1,	"[ <sp> path-name ]" },
@@ -2804,9 +2826,15 @@ static void toolong() {
 	if ( debug )
 		syslog( LOG_INFO, "User %s timed out after %d seconds at %.24s",
 			(pw ? pw -> pw_name : "unknown"), timeout, ctime( &now ) );
-	if (logging)
-	  log_wtmp("TIMEOUT: %s (%s@%s) timed out after being idle %d seconds.",
-	    (pw ? pw -> pw_name : "unknown"), authuser, remoteip, timeout);
+	if (logging) {
+		if (loglogins==0) {
+		  log_wtmp("TIMEOUT: %s (%s@%s) timed out after being idle %d seconds.",
+		    (pw ? pw -> pw_name : "unknown"), authuser, remoteip, timeout);
+		} else {
+		  loginlog("TIMEOUT: %s (disabled@disabled) timed out after being idle %d seconds.",
+		    (pw ? pw -> pw_name : "unknown"), timeout);
+		}
+	}
 	connection_timeout = 1;
 	dologout( 10 );
 	/*dologout( 1 ); */
@@ -2819,8 +2847,8 @@ int yylex() {
 	struct aclmember *entry = NULL;
 	char cbuf2[sizeof(cbuf)];
 	time_t now;
-	char c, *copy(), idlecommand = 0;
-	unsigned int oldalarm;
+	char c = '\0', *copy(), idlecommand = 0;
+	unsigned int oldalarm = 0L;
 
 	for (;;) {
 		switch( state ) {
@@ -2843,7 +2871,7 @@ int yylex() {
 		    len=strlen(cscript->name);
 		    if (cscript->when == 2 && strncasecmp(cbuf, cscript->name, len)
 			 == 0 && (cbuf[len] == '\n' || cbuf[len] == ' ')) {
-		      FILE *cmdf, *glftpd_popen();
+		      FILE *cmdf;
 		      char *parg;
 
 		      parg = strrchr(cscript->path, '/') + 1;
@@ -2929,8 +2957,22 @@ int yylex() {
 		commandret = 0;
 		strncpy(tempbuf, mystatus, sizeof(tempbuf));
  		upper(tempbuf);
-		if (strstr(tempbuf, "PASS") == NULL && strstr(tempbuf, "ADDUSER") == NULL)
- 		    	strncpy(online[PID].status, mystatus, sizeof(online[PID].status) );
+
+//ugly but...
+#define CMDPASS "PASS"
+#define CMDCHPASS "SITE CHPASS"
+#define CMDPASSWD "SITE PASSWD"
+#define CMDPORT "PORT"
+#define CMDADDUSER "SITE ADDUSER"
+#define CMDGADDUSER "SITE GADDUSER"
+		if ((strncmp(tempbuf, CMDPASS, strlen(CMDPASS)) != 0) &&
+		    (strncmp(tempbuf, CMDCHPASS, strlen(CMDCHPASS)) != 0) &&
+		    (strncmp(tempbuf, CMDPASSWD, strlen(CMDPASSWD)) != 0) &&
+		    (strncmp(tempbuf, CMDADDUSER, strlen(CMDADDUSER)) != 0) &&
+		    (strncmp(tempbuf, CMDPORT, strlen(CMDPORT)) != 0) &&
+		    (strncmp(tempbuf, CMDGADDUSER, strlen(CMDGADDUSER)) != 0)) {
+			strncpy(online[PID].status, mystatus, sizeof(online[PID].status) );
+		}	
 
 		p = lookup(cmdtab,cbuf);
 		cbuf[cpos] = c;
@@ -2949,7 +2991,7 @@ int yylex() {
 		    len=strlen(cscript->name);
 		    if (cscript->when == 1 && strncasecmp(cbuf, cscript->name, len)
 			 == 0 && (cbuf[len] == '\n' || cbuf[len] == ' ')) {
-		      FILE *cmdf, *glftpd_popen();
+		      FILE *cmdf;
 		      char *parg, work_buff[BUFSIZ], smsgcode[4], tmp[BUFSIZ];
 		      int msgcode = 0;
 
@@ -3357,6 +3399,7 @@ void tagline(char *five) {
 		update_user(uf);
 		stringreply(200, 235, 0, uf.tagline);
 		/* reply(200, "!GNew Tagline: !D%s!0", uf.tagline); */
+		log_wtmp("TAGLINE: \"%.23s\" \"%s\" \"%s\"",uf.name, uf.group_user[0], uf.tagline);
       	}
 	unlock_userfile(uf.name);
 }

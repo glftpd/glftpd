@@ -37,7 +37,8 @@ extern void reply( int n, char *fmt, ... );
 extern void lreply( int n, char *fmt, ... );
 extern void sysoplog( char *fmt, ... );
 extern void errorlog( char *fmt, ... );
-extern char datapath[MAXPATHLEN];				
+extern char datapath[MAXPATHLEN];
+extern int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int check_case);
 
 int isgroupfile( char *checkname ) {
         struct stat st;
@@ -59,11 +60,9 @@ int isgroupfile( char *checkname ) {
 }
 
 int update_groupfile(struct GF group) {
-	register int ct, len;
+	register int len;
 	struct stat st;
-	struct aclmember *entry;
 	int fdes = -1;		/* File descriptor */
-	char work_buff[BUFSIZ];		/* Work buffer */
 	char groupfile[MAXPATHLEN], grouplock[MAXPATHLEN];
 	char *file_buff, *p;
 	char result = 0;
@@ -109,7 +108,7 @@ int update_groupfile(struct GF group) {
 	file_buff += len;
 	len = sprintf(file_buff, "SLOTS %d %d %d %lu\n", group.slots, group.leech_slots, group.allot_slots, group.allot_amount);
 	file_buff += len;
-	len = sprintf(file_buff, "GOUPNFO %s\n", group.groupinfo);
+	len = sprintf(file_buff, "GROUPNFO %s\n", group.groupinfo);
 	file_buff += len;
 	len = sprintf(file_buff, "SIMULT %d\n", group.max_login);
 	file_buff += len;
@@ -153,7 +152,7 @@ static void clear_gf_struct( void ) {
    gf.leech_slots = 0;
    gf.allot_slots = 0;
    gf.allot_amount = 0L;
-   memset(gf.groupinfo, '\0', sizeof(groupinfo));
+   memset(gf.groupinfo, '\0', sizeof(gf.groupinfo));
    gf.max_login = 0;
 }
 										  
@@ -237,7 +236,7 @@ int load_groupfile(char *groupname) { /* returns: 1 on failure, 0 on success */
 				trim(gf.custom);
 				continue;
 			}
-			if (strcmp(ptr, "GOUPNFO") == 0) {
+			if (strcmp(ptr, "GROUPNFO") == 0) {
 				strncpy(gf.groupinfo, line+8, sizeof(gf.groupinfo));
 				trim(gf.groupinfo);
 				continue;
@@ -319,7 +318,7 @@ int lock_groupfile(char *groupname) {
   FILE *lockfile;
   uid_t oldid = geteuid();
 
-  if (!isgroup(groupname, 0, 0))
+  if (!isgroup(groupname, 0, 0, 1))
     return 1; /* failure */
   
   sprintf (lockfilename, "%s/groups/%s.lock", datapath, groupname);

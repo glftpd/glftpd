@@ -58,7 +58,7 @@ void sitedupe(int msgcode, char *dupename) {
           char *word;
           struct searches *next;
 	};
-        struct searches *search_head,*search,*list_head,*list;
+        struct searches *search_head, *search = NULL, *list_head, *list;
         FILE *fp;
 	char searchstr[MAXPATHLEN], work_buff[MAXPATHLEN], *ptr;
 	char dupebuff[MAXPATHLEN], dupefile[MAXPATHLEN];

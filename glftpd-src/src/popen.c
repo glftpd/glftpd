@@ -26,6 +26,16 @@ static int fds;
 #define MAX_ARGV 100
 #define MAX_GARGV 1000
 
+/* This seems to be unused 
+//SIG_DFL for sigchl is IGNORE !!!!, so here is my own handler
+static void sigchld_handler(int val) {
+	val=0;
+//	signal(SIGCHLD, sigchld_handler);
+//#ifdef WNOHANG
+	while (waitpid(-1, NULL, WNOHANG) > 0) {}
+//#endif
+} */
+
 FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4) {
     FILE *iop;
     int pdes[2], 
@@ -45,9 +55,9 @@ FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *arg
     if (pipe(pdes) < 0)
         return (NULL);
 
-#ifdef SIGCHLD
-    signal(SIGCHLD, SIG_DFL);
-#endif
+//#ifdef SIGCHLD
+//    signal(SIGCHLD, sigchld_handler);
+//#endif
     iop = NULL;
     switch (pid = vfork()) {
     case -1:                    /* error */
@@ -143,9 +153,9 @@ FILE * ftpd_popen(char *program, char *type, int closestderr) {
     }
     gargv[gargc] = NULL;
 
-#ifdef SIGCHLD
-    signal(SIGCHLD, SIG_DFL);
-#endif
+//#ifdef SIGCHLD
+//    signal(SIGCHLD, sigchld_handler);
+//#endif
     iop = NULL;
     switch (pid = vfork()) {
     case -1:                    /* error */
@@ -230,9 +240,9 @@ int ftpd_pclose(FILE * iop) {
 
     while ((pid = wait(&stat_loc)) != pids[fdes] && pid != -1) ;
     pids[fdes] = 0;
-#ifdef SIGCHLD
-    signal(SIGCHLD, SIG_IGN);
-#endif
+//#ifdef SIGCHLD
+//    signal(SIGCHLD, SIG_IGN);
+//#endif
     sigprocmask( SIG_SETMASK, &omask, (sigset_t *)NULL);
     return(pid == -1 ? -1 : WEXITSTATUS(stat_loc));
 }

@@ -1,6 +1,6 @@
 CC = gcc 
 YACC=bison -y
-CFLAGS = -O2 -fomit-frame-pointer -fno-strength-reduce  ${SSLCFLAG} -I../include ${SSLINCLUDE} ${SSLLIBS}
+CFLAGS = ${LFSFLAGS} -Wall -Wno-format-y2k -O2 -fomit-frame-pointer -fno-strength-reduce  ${SSLCFLAG} -I../include ${SSLINCLUDE} ${SSLLIBS}
 LDFLAGS = 
 LDLIBS = -lsocket -lnsl ${SSLLIBES}
 
@@ -22,7 +22,6 @@ glftpd:		ftpd.o 		\
 		filemode.o	\
 		newfive.o 	\
 		nuke.o		\
-		unnuke.o	\
 		pids.o		\
 		popen.o 	\
 		readme.o 	\
@@ -48,6 +47,8 @@ glftpd:		ftpd.o 		\
 		oneliners.o	\
 		request.o	\
 		ftpcmd.o	\
+		groupfile.o 	\
+		copy.o		\
 		vers.o ${SSLOBJS}
 
 clean:
