@@ -205,16 +205,26 @@ int adduser( int msgcode, char *grpname, char *args ) {
    char sysbuff[ BUFSIZ ], tempbuf[ BUFSIZ ];
    char userpath[MAXPATHLEN], adduserip[5][40];
    char groupname[24];
-   int cnt, GADMIN = 0, i;
+   int cnt, groupadd = 0, i;
    uid_t oldid = geteuid();
    extern char *errmsgs[];
 
    memset(groupname,0,sizeof(groupname));
-   if (grpname)
-	strncpy(groupname, grpname, sizeof(groupname));
+	
+	if (grpname) {
+		gl_strncpy(groupname, grpname, sizeof(groupname));
+	    groupadd=1;
 
+		if (!isgroup(groupname, 0, 0, 0)) {
+			stringreply(msgcode, 323, 0, groupname);
+			/*reply(msgcode, "!HGroup %s does not exist.!0", groupname); */
+			return 1;
+	   	}
+   }
+
+   /* if gadmin, find his group */
    if (has_type(uf.flags, _GADMIN_)) {
-	GADMIN = 1;
+   	groupadd=1;
 	if (!grpname) {
 	  if (!first_gadmin_group(groupname)) {
 	    stringreply(msgcode, 22, 0);
@@ -230,32 +240,30 @@ int adduser( int msgcode, char *grpname, char *args ) {
 	}
    }
 
+
    /* check for gadmin max adduser limits */
-   if (grpname || GADMIN) {
+   /* NOTE:we now check for slots also for nongadmin */
+   /* is this gadmin-like adding ? */
+   if (groupadd) {
 	if (lockload_groupfile(groupname)) {
 		stringreply(msgcode, 486, 0);
 		/* reply(msgcode, "!HUnable to load your group file!.!0"); */
 		return 1;
 	}
-   	if (GADMIN && gf.slots == 0) {
+		
+   	if (gf.slots == 0) {
 		stringreply(msgcode, 374, 0);
 		/*reply(msgcode, "!HSorry, no more open slots available.!0"); */
-                unlock_groupfile(groupname);
+        unlock_groupfile(groupname);
 		return 1;
 	}
    }
 
-   if (grpname && !isgroup(groupname, 0, 0, 0)) {
-		stringreply(msgcode, 323, 0, groupname);
-		/*reply(msgcode, "!HGroup %s does not exist.!0", groupname); */
-                if (grpname || GADMIN) unlock_groupfile(groupname);
-		return 1;
-	}
    if (getaclentry("total_users", &entry) && ARG0) {
 	if (total_users() >= atoi(ARG0)) {
 		stringreply(msgcode, 375, 0);
 		/*reply(msgcode, "!HSorry, no more users allowed on site.!0"); */
-                if (grpname || GADMIN) unlock_groupfile(groupname);
+        if (groupadd) unlock_groupfile(groupname);
 		return 1;
 	}
    }
@@ -276,7 +284,7 @@ int adduser( int msgcode, char *grpname, char *args ) {
          show_help(200, "site.adduser.banned");
          stringreply(msgcode, 376, 0);
          /*reply(msgcode, "!GAdduser attempt denied!0"); */
-         if (grpname || GADMIN) unlock_groupfile(groupname);
+         if (groupadd) unlock_groupfile(groupname);
          return 1;
        } /* if */
      } /* for */
@@ -284,13 +292,13 @@ int adduser( int msgcode, char *grpname, char *args ) {
    if ( isuser( newusername ) ) {
       stringreply(msgcode, 368, 0, newusername);
       /*reply(msgcode, "!GUser already exists!0"); */
-      if (grpname || GADMIN) unlock_groupfile(groupname);
+      if (groupadd) unlock_groupfile(groupname);
       return 1;
    }
     if ((strchr(newusername,'/')) || (strchr(newusername,':'))) {
        stringreply(msgcode, 377, 0);
        /*reply(msgcode, "!GIllegal characters in username!0");*/
-       if (grpname || GADMIN) unlock_groupfile(groupname);
+       if (groupadd) unlock_groupfile(groupname);
        return 1;
     }
    
@@ -300,8 +308,8 @@ int adduser( int msgcode, char *grpname, char *args ) {
    tokptr = strtok( '\0', " " );
    if ( tokptr == NULL ) {
         stringreply(msgcode, 378, 0);
-   	/*reply( msgcode, "!GYou forgot a password!0");*/
-        if (grpname || GADMIN) unlock_groupfile(groupname);
+        /*reply( msgcode, "!GYou forgot a password!0");*/
+        if (groupadd) unlock_groupfile(groupname);
 	return 1;
    } else 
 	password = tokptr;
@@ -344,7 +352,7 @@ int adduser( int msgcode, char *grpname, char *args ) {
 	  }
 	stringreply(msgcode, 379, 0);
 	/*reply(msgcode, "User not added."); */
-	if (grpname || GADMIN) unlock_groupfile(groupname);
+	if (grpadd) unlock_groupfile(groupname);
 	return 1;
    }
    for (cnt = 0; cnt < 5; cnt++) {
@@ -354,34 +362,34 @@ int adduser( int msgcode, char *grpname, char *args ) {
 	strncpy(adduserip[cnt], tokptr, sizeof(adduserip[cnt]) );
    }
 
-   if (GADMIN || groupname) 
-        snprintf(userpath, MAXPATHLEN, "%s/users/default.%s", datapath, groupname);
-
-   if (groupname && stat(userpath, &st) > -1)
-	snprintf(tempbuf, sizeof(tempbuf),"default.%s", groupname);
-   else
-   	strcpy(tempbuf, "default.user");
-
+   strcpy(tempbuf, "default.user");
+   if (grpadd) {
+       snprintf(userpath, MAXPATHLEN, "%s/users/default.%s", datapath, groupname);
+	   if (stat(userpath, &st) > -1)
+	   	snprintf(tempbuf, sizeof(tempbuf),"default.%s", groupname);
+   }
+   
    if ( load_userfile(tempbuf) ) {  
         stringreply(msgcode, 380, 0, tempbuf);
         /*reply( msgcode, "!HThe %s file couldn't be loaded.!0", tempbuf); */
-        if (grpname || GADMIN) unlock_groupfile(groupname);
+        if (grpadd) unlock_groupfile(groupname);
         return 1;
    }
 
    if (pw_adduser(msgcode, newusername, password)) {
 	stringreply(msgcode, 381, 0);
 	/*reply(msgcode, "!HUnable to add user to passwd file.!0"); */
-        if (grpname || GADMIN) unlock_groupfile(groupname);
+        if (grpadd) unlock_groupfile(groupname);
 	return 1;
    }
    strncpy( ug.name, newusername, 24 );
    ug.last_on = time(NULL);
+   
    /* gadmin stuff */
-   if (groupname || GADMIN)
+   if (grpadd) {
 	strncpy(ug.group_user[0], groupname, sizeof(ug.group_user[0]));
-   if (GADMIN)
 	change_flags(ug.flags, "+3"); 
+   }   
    snprintf(ug.custom, sizeof(ug.custom), "Added by %s", uf.name);
    ug.added_on = time(NULL);
    strncpy(ug.added_by, uf.name, sizeof(ug.added_by));
@@ -414,7 +422,7 @@ int adduser( int msgcode, char *grpname, char *args ) {
        }
     lreply (msgcode, "");
    }
-   if (grpname) {
+   if (grpadd) {
 	stringreply(msgcode, 383, 0, newusername, groupname);
 	/*reply( msgcode, "!GUser (!H%.23s!G) successfully added to group %s!0.",
 	newusername, groupname); */
@@ -425,7 +433,8 @@ int adduser( int msgcode, char *grpname, char *args ) {
 	/*reply(msgcode, "!GUser (!H%.23s!G) successfully added!0.", newusername);  */
    	sysoplog( "'%.23s' added user '%.23s'.", uf.name, newusername );
    }
-   if (grpname || GADMIN) {
+   
+   if (grpadd) {
 	   if (gf.slots > 0)
 	     gf.slots--;
 	   update_groupfile(gf); /* update gadmin himself */
