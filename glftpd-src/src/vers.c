@@ -1,6 +1,6 @@
 #include <config.h>
 
-#define GLVER "glFTPd 2.00_RC7"
+#define GLVER "glFTPd 2.00"
 
 #ifdef TLS
 #ifdef LINUX
