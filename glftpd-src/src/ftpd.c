@@ -2157,7 +2157,7 @@ restart:
 		retval += inputsize;
 	} else {
 		memcpy(buffer + *offset, input, left_size);
-		*offset += inputsize;
+		*offset += left_size;
 		tmpoffset = *offset;
 		ret = flush_write_buffer(buffer, bufsize, offset, netfd);
 		if (ret != (ssize_t)tmpoffset) return ret;
