@@ -119,7 +119,7 @@ int add_dupe(char *filename_to_add) {
    int random;
    uid_t oldid = geteuid();
    FILE *oldfile, *newfile;
-   char newfilename[MAXPATHLEN];
+   char newfilename[MAXPATHLEN],backupfile[MAXPATHLEN];
    struct dupefile *inbuf, *outbuf;
    int have_read, must_write, i;
 
@@ -219,7 +219,8 @@ int add_dupe(char *filename_to_add) {
        
         /* compress the dupefile */
 	log_wtmp("DEBUG: compressing dupefile");        
-        snprintf(newfilename, MAXPATHLEN, "%s.%d", dupefile, getpid());
+       snprintf(newfilename, MAXPATHLEN, "%s.%d", dupefile, getpid());
+       snprintf(backupfile, MAXPATHLEN, "%s.old", dupefile);
 
         inbuf = calloc(df_cache_size, sizeof(struct dupefile));
         outbuf = calloc(df_cache_size, sizeof(struct dupefile));
@@ -258,7 +259,8 @@ int add_dupe(char *filename_to_add) {
         
         fclose(oldfile);
         fclose(newfile);       
-        unlink(dupefile);
+	//unlink(dupefile);
+	rename(dupefile,backupfile);
         rename(newfilename, dupefile);        
    }
    
