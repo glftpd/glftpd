@@ -7,7 +7,6 @@
 #include <sys/time.h>
 #include <time.h>
 #include <string.h>
-#include <unistd.h>
 #include <sys/file.h>
 #include <sys/types.h>
 #include <sys/wait.h>

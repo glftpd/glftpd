@@ -7,7 +7,6 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <time.h>
-#include <limits.h>
 #ifdef HAVE_SYSMACROS
 #include <sys/sysmacros.h>
 #endif

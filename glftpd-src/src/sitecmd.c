@@ -10,7 +10,6 @@
 #include <sys/time.h>
 #include <time.h>
 #include <string.h>
-#include <unistd.h>
 #include <stdarg.h>
 #include <sys/file.h>
 #include <sys/types.h>

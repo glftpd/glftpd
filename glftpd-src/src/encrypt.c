@@ -2,7 +2,6 @@
 #include <sys/param.h>
 #include <string.h>
 #include <utmp.h>
-#include <unistd.h>
 #include <time.h>
 
 #ifndef BSD		/* bsd apparently doesn't need it */

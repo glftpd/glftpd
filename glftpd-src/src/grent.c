@@ -2,7 +2,6 @@
 #include <stdio.h>
 #include <group.h>
 #include <string.h>
-#include <stdlib.h>
 
 #define	NFIELDS	4
 #define	MAXMEM	1024

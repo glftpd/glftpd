@@ -1,6 +1,4 @@
 #include <config.h>
-#include <unistd.h>
-#include <stdlib.h>
 #include <ctype.h>
 #include <pwd.h>
 #include <userfile.h>
@@ -9,7 +7,6 @@
 #include <assert.h>
 
 #include <dirent.h>
-#include <limits.h>
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>

@@ -11,7 +11,6 @@
 #include <stdarg.h>
 #include <sys/param.h>
 #include <stdio.h>
-#include <unistd.h>
 
 extern char datapath[MAXPATHLEN];
 extern int zonecorr;

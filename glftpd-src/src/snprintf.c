@@ -1,7 +1,6 @@
 #include <config.h>
 
 #include <stdio.h>
-#include <stdlib.h>
 
 #ifndef __P
 #define __P(p)  p
