@@ -41,7 +41,6 @@ but not /glftpd/site/incoming/blah/bleh
 
 #include <ctype.h>
 #include <dirent.h>
-#include <getopt.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
