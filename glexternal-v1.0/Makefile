@@ -4,6 +4,8 @@ CFLAGS=-Iinclude -O2 -fomit-frame-pointer -fstrength-reduce -Wall
 LDFLAGS=-static
 BINDIR=bin
 
+STRIP=strip -S -R '.note' -R '.comment'
+
 NUKER_OBJ=nuker/nuke.o nuker/nuker.o common/userfile.o common/acl.o common/compare.o common/util.o common/realpath.o common/dirlog.o common/flags.o common/logwtmp.o common/nukelog.o
 USEREDIT_OBJ=useredit/useredit.o common/acl.o common/userfile.o common/compare.o useredit/menu.o common/util.o common/flags.o
 STATS_OBJ=stats/stats.o common/userfile.o common/acl.o common/compare.o common/util.o common/groupfile.o common/flags.o
@@ -68,25 +70,25 @@ common/nukelog.o: common/nukelog.c
 	$(CC) $(CFLAGS) -c -o $@ common/nukelog.c
 
 $(BINDIR)/reset: $(RESET_OBJ) 
-	$(CC) $(LDFLAGS) -o $@ $(RESET_OBJ) 
+	$(CC) $(LDFLAGS) -o $@ $(RESET_OBJ) ; $(STRIP) $@
 
 $(BINDIR)/spy: $(SPY_OBJ) 
-	$(CC) $(LDFLAGS) -lncurses -o $@ $(SPY_OBJ) 
+	$(CC) $(LDFLAGS) -o $@ $(SPY_OBJ) -lncurses ; $(STRIP) $@
 
 $(BINDIR)/useredit:  $(USEREDIT_OBJ)
-	$(CC) $(LDFLAGS) -lncurses -o $@ $(USEREDIT_OBJ) 
+	$(CC) $(LDFLAGS) -o $@ $(USEREDIT_OBJ) -lncurses ; $(STRIP) $@
 
 $(BINDIR)/stats: $(STATS_OBJ) 
-	$(CC) $(LDFLAGS) -o $@ $(STATS_OBJ) 
+	$(CC) $(LDFLAGS) -o $@ $(STATS_OBJ) ; $(STRIP) $@
 
 $(BINDIR)/nuker: $(NUKER_OBJ) 
-	$(CC) $(LDFLAGS) -o $@ $(NUKER_OBJ) 
+	$(CC) $(LDFLAGS) -o $@ $(NUKER_OBJ) ; $(STRIP) $@
 
 $(BINDIR)/glcompile: glstrings/glcompile.c
-	$(CC) $(LDFLAGS) $(CFLAGS) -o $@ glstrings/glcompile.c
+	$(CC) $(LDFLAGS) $(CFLAGS) -o $@ glstrings/glcompile.c ; $(STRIP) $@
 
 $(BINDIR)/gldump: glstrings/gldump.c
-	$(CC) $(LDFLAGS) $(CFLAGS) -o $@ glstrings/gldump.c
+	$(CC) $(LDFLAGS) $(CFLAGS) -o $@ glstrings/gldump.c ; $(STRIP) $@
 
 $(BINDIR)/glstrings.bin: $(BINDIR)/glcompile glstrings/glstrings.txt
 	$(BINDIR)/glcompile glstrings/glstrings.txt $@
