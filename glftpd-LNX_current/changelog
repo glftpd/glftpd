@@ -11,7 +11,7 @@ Change: From now on glFTPd uses multi hashed HMAC-SHA1 encrypted passwords
 	glFTPd will automaticly convert it to SHA1. This also changes
 	the max password size, which is now be 20 chars.
 	Please note that some scripts that control user passwords has to be rewritten
-	for the new scheme. See bin/sources/PassChk for example.
+	for the new scheme. See bin/sources/PassChk for example. (compiles only on linux it seems)
 Change:	When a user logs-off this will now be logged into the login.log
 	instead of to the glftpd.log.
 Fix:	It was possible for people with negative credits to still download.
@@ -25,6 +25,7 @@ New:	From now on glFTPd supports zerocopy downloading using sendfile()
 	Do note that the speed limiting is somewhat less direct because
 	of a bigger buffer. This option  can be enabled using the dl_sendfile
 	directive, please refer to the docs for more information.
+	NOTE: some older linux distributions will not work with this, upgrade...
 Change: All ascii downloads and file listings (NLST/STAT/LIST) are much
 	faster and less cpu intensive due to internal rewrites.
 Change: Major speedup for all SSL traffic
