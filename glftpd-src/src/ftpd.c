@@ -1304,7 +1304,13 @@ int store(char *name,char *mode,int unique) {
 #ifndef LINUX
   uid_t oldid;
 #endif
-
+  
+  time_t now, dupetime; /* for fast dupe-info on file overwrite attempt */
+  struct stat dupestats;
+  extern void hms_format(time_t testtime);  
+  extern char dhmbuf[20];
+  extern char *getuser(uid_t uid);
+  
 	change_file_name("file_names", name);
 	
 	if (unique && stat(name, &st) == 0 &&
@@ -1382,11 +1388,44 @@ int store(char *name,char *mode,int unique) {
 			return 1;
 	}
 
-        if (reject) { /* file exists, isnt dupe */
-	    stringreply(553, 515, 0);
-	    /*reply(553, "Error: You have no rights to overwrite in this directory."); */
-  	    return 1;
+    if (reject) { /* file exists, isn't dupe */
+        show_xdupe(storepath, 553); /* show xdupe info in any case */
+    
+        /* file is already present, so we can try a faster way to dupecheck
+         * by simply checking its change time. if the ctime == 0, it means
+         * the file is still being uploaded (written to, which changes ctime)
+         * and we try the old way of dupechecking then.*/
+        time(&now);
+        if (stat(storepath, &dupestats) == 0) { /*file exists, stats fetched*/
+            /* how long ago was the file uploaded? */
+            dupetime = dupestats.st_ctime - now;
+
+            if (dupetime != 0) { /* it's already finished */
+                /* we can send the usual dupe info the user expects */
+                hms_format(dupestats.st_ctime);
+                stringreply(553, 20, 1, filename); /* "looks like a dupe" */
+                /* "uploaded by (someone) (xxx mins ago) ago" */
+                stringreply(553, 21, 0, getuser(dupestats.st_uid), dhmbuf); 
+            }
+            else { /* file is still being uploaded! */
+                /* give the conventional dupechecker a chance to handle it */
+                if (check_dupe(storepath) != 0) return 1;
+                
+                /* if it fails, we just send that "not allowed to overwrite"
+                 * reply. */    
+                stringreply(553, 515, 0);
+            }
+            
         }
+        else { /* file doesn't exist anymore since we checked last time, so 
+                  just send old reply. that's actually a harmless race 
+                  condition in the old code. */
+            stringreply(553, 515, 0);
+            /*reply(553, "Error: You have no rights to overwrite in this directory."); */
+        }
+            
+  	    return 1;
+    }
 
 	get_free_space(dirpath);
 	if (free_space < (float)min_freespace) {
