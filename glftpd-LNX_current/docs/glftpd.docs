@@ -563,7 +563,10 @@ dl_sendfile <0/1>
 	where this is available. This option overrules mmap_amount which is one of the 3
 	possible downloading methods, being: plain, mmaped and zerocopy.
 	If set to 1 this option is enabled, 0 or no line is disabled.
-
+	
+	If user has speed rate limit or transfer is using SSL glftpd will automatically fallback
+	to mmap or normal upload.
+	
 	We strongly recommend you use this function unless you use a lot of speed limiting.
 
 	NOTE: This system is not available on all operating systems, confirmed to support

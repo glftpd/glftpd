@@ -32,6 +32,7 @@ REQUIRED:
 * Change your oneliners settings to new format.
 
 RECOMMENDED:
+* Add dl_sendfile 1 to your config if you dont use speed limits.
 * Copy site.chgadmin, site.grp, site.grpchange, site.laston and site.purge
   files from the ftp-data/help dir in this package to your ftp-data/help dir.
 * Copy swho.body, swho.head, swho.foot, gpmd.body, gpmd.foot, gpmd.head, 
