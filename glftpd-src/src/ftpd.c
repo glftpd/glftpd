@@ -2145,31 +2145,31 @@ ssize_t buffered_vprintf(void *buffer,size_t bufsize,off_t *offset,int netfd, co
 }
 
 ssize_t buffered_write(void *buffer, size_t bufsize, off_t *offset, void *input, off_t inputsize, int netfd) {
-	long long left_size;
+	long long over_buffer,to_write;
 	ssize_t retval = 0, ret, tmpoffset;
 
 	if (inputsize <= 0) return 0;
-
 restart:
-	left_size = (*offset + inputsize) - bufsize;
-	if (left_size <= 0) {
+	over_buffer = (*offset + inputsize) - bufsize;
+	if (over_buffer <= 0) {
 		memcpy(buffer + *offset, input, inputsize);
 		*offset += inputsize;
 		retval += inputsize;
-		if (left_size == 0) {
+		if (over_buffer == 0) {
 			tmpoffset = *offset;
 			ret = flush_write_buffer(buffer, bufsize, offset, netfd);
 			if (ret != (ssize_t)tmpoffset) return -1;
 		}
 	} else {
-		memcpy(buffer + *offset, input, left_size);
-		*offset += left_size;
+		to_write=inputsize-over_buffer;
+		memcpy(buffer + *offset, input, to_write);
+		*offset += to_write;
 		tmpoffset = *offset;
 		ret = flush_write_buffer(buffer, bufsize, offset, netfd);
 		if (ret != (ssize_t)tmpoffset) return -1;
-		else retval += left_size;
-		inputsize -= left_size;
-		input += left_size;
+		retval += to_write;
+		inputsize -= to_write;
+		input += to_write;
 		goto restart;
 	}
 	return retval; 
@@ -2182,7 +2182,7 @@ ssize_t flush_write_buffer(void *buffer, size_t bufsize, off_t *offset, int netf
 	/* Write the buffer to the fd */
 	retval = WRITE(netfd, buffer, *offset);
 	/* Reset the buffer and the offset */
-	memset(buffer, 0, bufsize); 
+//	memset(buffer, 0, bufsize); 
 
 	*offset = 0;
 	/* Return the WRITE() retval */
@@ -2618,7 +2618,6 @@ void reply( int n, char *fmt, ... ) {
 	FFLUSH(stdout);//must be done before converting to fileno()
 	buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout),"%d ",n);
    							 
-	//PRINTF( "%d ", n );
 	va_start( argp, fmt );
 	vsnprintf( outbuf, BUFSIZ-1, fmt, argp );
 	va_end( argp );
@@ -2626,14 +2625,11 @@ void reply( int n, char *fmt, ... ) {
 	colorformat(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout), outbuf );
 	buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout), "\r\n");
 	flush_write_buffer(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout));
-	//PRINTF( "\r\n" );
-	//(void)FFLUSH( stdout );
 }
 
 void lreply( int n, char *fmt, ... ) {
 	va_list argp;
 	char outbuf[BUFSIZ];
-	
 	if (dolreplies) 
 	{
 
