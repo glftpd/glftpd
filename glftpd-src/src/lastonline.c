@@ -46,9 +46,9 @@ void add_lastonline(void) {
 
 	/* do not log timed out connections if argument 3 is 1 */
 	/* and do not log idle connections if argument 3 is 2 */
-	if (ARG1 && atoi(ARG1) > 0 && !ul_this_call && !dl_this_call
+	if (ARG0 && atoi(ARG0) > 0 && !ul_this_call && !dl_this_call
 	    && !connection_adduser && !connection_nuked) {
-		if ((atoi(ARG1) == 2) || (atoi(ARG1) == 1 && connection_timeout))
+		if ((atoi(ARG0) == 2) || (atoi(ARG0) == 1 && connection_timeout))
 			return;
 	}
 
@@ -117,7 +117,7 @@ int show_lastonline (int msgcode, char *args) {
 	char tmpargs[MAXPATHLEN], *tmpptr = NULL, *gname = NULL, *uname = NULL, *type = NULL;
 	int show_num = 0, shown = 0;
 
-	if (!getaclentry("lastonline", &entry) || !ARG0 || atoi(ARG0) <= 0) {
+	if (!getaclentry("lastonline", &entry) || !ARG0) {
 		stringreply(msgcode, 570, 1);
 		return 0;
 	}
