@@ -40,7 +40,7 @@
 extern int PID;
 extern off_t byte_count;
 extern int transflag;
-extern jmp_buf urgcatch;
+extern sigjmp_buf urgcatch;
 extern int data;
 extern int pdata;
 extern int type;
@@ -78,7 +78,7 @@ void list(char *path, int nls)
 {
 /*  char *strpbrk(const char *, const char *); */
     static char **sdirlist;
-    register char **dirlist, *file;
+    char **dirlist, *file;
     DIR *dirp;
     FILE *out;
     struct stat st;
@@ -129,7 +129,7 @@ void list(char *path, int nls)
 	simple = 1;
     }
 
-    if (setjmp(urgcatch))
+    if (sigsetjmp(urgcatch, 1))
 	goto done;
     if (!nls) {
 	out = dataconn("directory listing", (off_t) - 1, "w", -1);

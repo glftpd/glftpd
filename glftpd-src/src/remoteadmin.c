@@ -28,6 +28,7 @@ void addip(int msgcode, char *args);
 int ufchange(int msgcode, char *args, int quiet);
 int gfchange(int msgcode, char *args, int quiet);
 
+extern void nareply(char *command);
 extern void reply(int n, char *fmt, ...);
 extern void lreply(int n, char *fmt, ...);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);

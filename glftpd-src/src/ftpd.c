@@ -292,9 +292,9 @@ gid_t groupid;
 int swaitmax = SWAITMAX, swaitint = SWAITINT;
 
 /* Function declarations: */
-void lostconn();
+void lostconn(int sig);
 void myoob(int sig);
-void randomsig();
+void randomsig(int sig);
 unsigned long update_crc(unsigned long, const char *, int);
 char *sgetsave(char *s);
 struct passwd *sgetpwnam(char *name);
@@ -557,6 +557,13 @@ int match_dir(char *path)
 
 void randomsig(int sig)
 {
+    sigset_t mask_set;		/* used to set a signal masking set. */
+    sigset_t old_set;		/* used to store the old mask set.   */
+
+    /* mask any further signals while we're inside the handler. */
+    sigfillset(&mask_set);
+    sigprocmask(SIG_SETMASK, &mask_set, &old_set);
+
     chdir("/");
 #ifdef SIGIOT
     signal(SIGIOT, SIG_DFL);
@@ -568,7 +575,15 @@ void randomsig(int sig)
 
 void sigreloadconfig(int sig)
 {
+    sigset_t mask_set;		/* used to set a signal masking set. */
+    sigset_t old_set;		/* used to store the old mask set.   */
+
     char *config_file = NULL;
+
+    /* mask any further signals while we're inside the handler. */
+    sigfillset(&mask_set);
+    sigprocmask(SIG_SETMASK, &mask_set, &old_set);
+
 
     entry = NULL;
     if (!getaclentry("reload_config", &entry) || ARG0 == NULL)
@@ -587,8 +602,15 @@ void sigreloadconfig(int sig)
 }
 
 
-void lostconn()
+void lostconn(int sig)
 {
+    sigset_t mask_set;		/* used to set a signal masking set. */
+    sigset_t old_set;		/* used to store the old mask set.   */
+
+    /* mask any further signals while we're inside the handler. */
+    sigfillset(&mask_set);
+    sigprocmask(SIG_SETMASK, &mask_set, &old_set);
+
     connection_lost = 1;
     dologout(-1);
 }
@@ -3698,6 +3720,12 @@ void dologout(int status)
 void myoob(int sig)
 {
     char *cp;
+    sigset_t mask_set;		/* used to set a signal masking set. */
+    sigset_t old_set;		/* used to store the old mask set.   */
+
+    /* mask any further signals while we're inside the handler. */
+    sigfillset(&mask_set);
+    sigprocmask(SIG_SETMASK, &mask_set, &old_set);
 
     /* Only process if transfer occurring  or an pasv or active connection is active */
     if (!transflag && pdata <= 0 && data <= 0) {
@@ -4482,7 +4510,7 @@ int main(int argc, char **argv, char **envp)
 	cnt++;
     }
     if (cnt >= 9) {
-    
+
 	reply(530, "too many stat_sections in config file!!!");
 	dologout(0);
     }
