@@ -18,7 +18,7 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 REQUIRED:
 * Replace all the binaries, including glstrings.bin
 * Make a $glftpd-root/ftp-data/groups directory.
-* Copy the default.group file to the $glftpd-root/groups directory.
+* Copy the default.group file to the $glftpd-root/ftp-data/groups directory.
 * Run the convert_to_2.0.pl script to convert all userfiles to the new format
   and create the groupfiles.
 * Change the show_diz setting in the config to the new format.
