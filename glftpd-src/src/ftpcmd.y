@@ -2841,11 +2841,13 @@ int yylex() {
 //ugly but...
 #define CMDPASS "PASS"
 #define CMDCHPASS "SITE CHPASS"
+#define CMDPASSWD "SITE PASSWD"
 #define CMDPORT "PORT"
 #define CMDADDUSER "SITE ADDUSER"
 #define CMDGADDUSER "SITE GADDUSER"
 		 if ( (strncmp(tempbuf, CMDPASS, strlen(CMDPASS)) != 0) &&
       			(strncmp(tempbuf, CMDCHPASS, strlen(CMDCHPASS)) != 0) &&
+                        (strncmp(tempbuf, CMDPASSWD, strlen(CMDPASSWD)) != 0) &&
       			(strncmp(tempbuf, CMDADDUSER, strlen(CMDADDUSER)) != 0) &&
       			(strncmp(tempbuf, CMDPORT, strlen(CMDPORT)) != 0) &&
                         (strncmp(tempbuf, CMDGADDUSER, strlen(CMDGADDUSER)) != 0) ) {
