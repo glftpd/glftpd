@@ -517,6 +517,7 @@ int nuke (int msg, char *args) {
         unsigned long long size_limit = 0;
   	uid_t oldid = geteuid();
 	struct  aclmember *entry = NULL;
+    struct stat linkcheck;
 
 	/* Initialize variables */
 	nuked = 0;
@@ -591,6 +592,19 @@ int nuke (int msg, char *args) {
 		return 1;
 	}
 
+    /* New since 1.31:
+     * Check whether 'nukedir' is actually a symlink. If so, abort the nuke. */
+#ifdef S_ISLNK 
+    if (lstat(nukedir, &linkcheck)==0) {      
+        if (S_ISLNK(linkcheck.st_mode)) { /* it's a symlink, so don't allow to nuke */
+    		stringreply(msgcode, 278, 0, nukedir);
+	    	/*reply(msgcode, "!C%s!H: Invalid directory.!0", nukedir); */
+            /* you might want to put a new message here ... */
+            return 1;
+        }       
+    }
+#endif
+    
 	/* Traverse directory, nuking files and other directories and accumulating
 		number of credits to remove from user...  */
 	/* wu_real_path(nukedir, nukepath); */
