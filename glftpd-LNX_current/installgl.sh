@@ -1,21 +1,27 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="2.0.RC6"
+  VERSION="2.0"
  
 # REPORT ANY BUGS TO: psxc (#glftpd@efnet)
 
 # CHANGELOG
 #
+# v2.0.RC8 (Dec. 2004)
+# fixed:   Fixed missing jailpart in timezone area.
+# new:     Made sure the linux run-time linker is copied.
+# fix:     In case 'which' doesn't exists or is not in the PATH variable, an
+#          alternate method has been added.
+# change:  RC8 does no longer support non-tls - changed the installer to
+#          reflect that change.
+#          
+#------------------------------------------------------------------------------
+#
 # v2.0.RC6 (28.11.2004)
 # new:     Added cpying of some necessary libs for osx/darwin.
 # fixed:   If the bin 'dig' didn't exists, it would not check the content of
 #          resolv.conf - added support for nslookup as well.
-#
-#------------------------------------------------------------------------------
-#
-# v2.0.RC5
+# v2.0.RC5:
 # new:     Added support for fixing (potential) localtime problems.
-#
 # v2.0.RC3:
 # fix:     Script checked ip's within commented lines in resolv.conf.
 # change:  The routine to create device nodes have changed.
@@ -140,12 +146,25 @@
 #DO NOT TOUCH ANYTHING BELOW THIS LINE
 #--------------------------------------------------------------------------------------
 
+# Ensure we have all useful paths in our $PATH
+PATH="$PATH:/bin:/usr/bin:/usr/local/bin:/sbin:/usr/sbin:/usr/local/sbin:\
+/usr/libexec:/usr/compat/linux/bin:/usr/compat/linux/sbin:/usr/compat/linux/usr/bin:\
+/usr/compat/linux/usr/sbin"
+
 # Run the script with bash
 [ -z "$bashbin" ] && {
-    bashbin=`which bash` || { echo "HELP!! NEED BASH!"; exit 1; };
+  searchbin="bash"
+  unset binname; for p in `echo $PATH | tr -s ':' '\n'`; do test -x $p/$searchbin && { binname=$p/$searchbin; break; }; done;
+
+  [ ! -z "$binname" ] && {
+    bashbin=$binname
     export bashbin
     exec $bashbin -x "$0" "$@" 2>./installgl.debug
-    }
+  } || {
+    echo "HELP!! NEED BASH!"
+    exit 1
+  }
+}
 
 # Set null glob options
 allow_null_glob_expansion=1
@@ -163,6 +182,23 @@ cd "$(dirname $0)"
     echo "Please run $(basename $0) from the glftpd installation dir."
     exit 1
 }
+
+# homemade 'which' command by js
+mywhich() {
+  unset binname; for p in `echo $PATH | tr -s ':' '\n'`; do test -x $p/$searchbin && { binname=$p/$searchbin; break; }; done;
+}
+
+# Important bins to have in the glftpd bin dir
+BINS="sh cat grep egrep unzip wc find ls bash mkdir rmdir rm mv cp awk ln basename dirname head tail cut tr wc sed date sleep touch gzip zip"
+if [ "$os" = "darwin" ]; then
+  BINS="$BINS tcsh"
+else
+  BINS="$BINS ldconfig"
+fi
+
+searchbin="which"
+mywhich
+mywhichbin=$binname
 
 # Set system type
 case $(uname -s) in
@@ -184,19 +220,6 @@ case $(uname -s) in
         exit 1
         ;;
 esac
-
-# Important bins to have in the glftpd bin dir
-BINS="sh cat grep egrep unzip wc find ls bash mkdir rmdir rm mv cp awk ln basename dirname head tail cut tr wc sed date sleep touch gzip zip"
-if [ "$os" = "darwin" ]; then
-  BINS="$BINS tcsh"
-else
-  BINS="$BINS ldconfig"
-fi
-
-# Ensure we have all useful paths in our $PATH
-PATH="$PATH:/bin:/usr/bin:/usr/local/bin:/sbin:/usr/sbin:/usr/local/sbin:\
-/usr/libexec:/usr/compat/linux/bin:/usr/compat/linux/sbin:/usr/compat/linux/usr/bin:\
-/usr/compat/linux/usr/sbin"
 
 clear 2>/dev/null
 echo -e "\n\033[1m             ###  #     ##### ##### ####  ####        ###   \033[0m"
@@ -253,7 +276,13 @@ until [ -n "$usetcpd" ]; do
             usetcpd="n"
         ;;
         [Yy])
-            tcpd="$(which tcpd | grep "^/")"
+            [ ! -z "$mywhichbin" ] && {
+              tcpd="$(which tcpd | grep "^/")"
+            } || {
+              searchbin="tcpd"
+              mywhich
+              tcpd=$binname
+            }
             [ -z "$tcpd" ] && {
                 echo ""
                 echo "It seems you don't have tcpd installed, install it and try"
@@ -521,7 +550,14 @@ for bin in $BINS; do
         failed="$failed   Failed to copy: \033[1;31m$bin\033[0m\n"
         continue    
     }
-    cp -f "$(which $bin)" "$jaildir$glroot/bin"
+    [ ! -z "$mywhichbin" ] && {
+      cp -f "$(which $bin)" "$jaildir$glroot/bin"
+    } || {
+      searchbin="$bin"
+      mywhich
+      cp -f "$binname" "$jaildir$glroot/bin"
+    }
+
 done
 
 if [ -n "$failed" ]; then
@@ -628,16 +664,28 @@ mv ${confsource}.tmp ${confsource}
 [ $? -eq 0 ] && echo "OK." || echo -e "\033[1;31mFailed!\033[0m"
 
 echo "Compiling source files in $jaildir$glroot/bin/sources to $jaildir$glroot/bin:" 
-if [ -n "$(which gcc)" ]; then
-    usegcc="$(which gcc)"
-    gccflags="-O2 -Wall -o"
-elif [ -n "$(which cc)" ]; then
+[ ! -z "$mywhichbin" ] && {
+  usegcc="$(which gcc)"
+} || {
+  searchbin="gcc"
+  mywhich
+  usegcc=$binname
+}
+gccflags="-O2 -Wall -o"
+if [ -z "$usegcc" ]; then
+  [ ! -z "$mywhichbin" ] && {
     usegcc="$(which cc)"
-    gccflags="-o"
-else
+  } || {
+    searchbin="cc"
+    mywhich
+    usegcc=$binname
+  }
+  gccflags="-o"
+fi
+if [ -z "$usegcc" ]; then
    echo "Error: Can't find a compiler to use.  Please install one and compile all"
    echo "       the scripts in $jaildir$glroot/bin/sources and place them in"
-   echo "       $jaildir/$glroot/bin.  Note these files are not necessary for"
+   echo "       $jaildir$glroot/bin.  Note that these files are not necessary for"
    echo "       glftpd to operate, they are extra external scripts."
 fi
 [ -n "$usegcc" ] && {
@@ -709,7 +757,7 @@ case $os in
         done
 esac
 
-case $os in darwin|*bsd*)
+case $os in darwin|*bsd*|linux)
     echo -e "\nCopying your system's run-time library linker(s):"
     echo "(NOTE: Searches can take a couple of minutes, please be patient.)"
     case $os in
@@ -728,6 +776,9 @@ case $os in darwin|*bsd*)
         darwin)
             bsdlibs="/usr/lib/dyld /usr/lib/dylib1.o /usr/lib/system/libmathCommon.A.dylib"
             ;;
+        linux)
+            bsdlibs="/lib/ld-linux.so.2"
+            ;;
         esac
         libfailed=0
         for bsdlib in $bsdlibs; do
@@ -741,7 +792,7 @@ case $os in darwin|*bsd*)
                 echo -n "Searching . . . " 
                 file=$(find / -name $(basename $bsdlib) | head -1)
                 if [ -n "$file" ]; then
-                    cp -f "$file" "$jaildir/$glroot$bsdlibdir"
+                    cp -f "$file" "$jaildir$glroot$bsdlibdir"
                     echo "OK"
                 else
                     echo -e '\033[1;31mFailed!\033[0m'
@@ -896,14 +947,14 @@ if [ ! -z "$ltime" ]; then
   if [ -e $ltime ]; then
     echo ""
     echo "Fixing (potential) localtime problems ..."
-    echo "  Creating $glroot/etc/localtime"
-    cp /etc/localtime $glroot/etc/
-    mkdir -p $glroot/usr/lib
-    echo "  Creating $glroot/usr/lib/zoneinfo"
-    cp /etc/localtime $glroot/usr/lib/zoneinfo
-    mkdir -p $glroot/usr/share
-    cp /etc/localtime $glroot/usr/share/zoneinfo
-    echo "  Creating $glroot/usr/share/zoneinfo"
+    echo "  Creating $jaildir$glroot/etc/localtime"
+    cp /etc/localtime $jaildir$glroot/etc/
+    mkdir -p $jaildir$glroot/usr/lib
+    echo "  Creating $jaildir$glroot/usr/lib/zoneinfo"
+    cp /etc/localtime $jaildir$glroot/usr/lib/zoneinfo
+    mkdir -p $jaildir$glroot/usr/share
+    cp /etc/localtime $jaildir$glroot/usr/share/zoneinfo
+    echo "  Creating $jaildir$glroot/usr/share/zoneinfo"
     if [ ! -e /usr/lib/zoneinfo ]; then
       echo "  Creating /usr/lib/localtime"
       cp /etc/localtime /usr/lib/
@@ -997,37 +1048,51 @@ EOF
   fi
 }
 
-opensslbin=`which openssl 2>/dev/null`
+[ ! -z "$mywhichbin" ] && {
+  opensslbin="$(which openssl)"
+} || {
+  searchbin="openssl"
+  mywhich
+  opensslbin=$binname
+}
 if [ -z "$opensslbin" ]; then
 
   echo "It would appear that you do not have openssl installed."
-  echo "This installation will continue, but TLS support will not be installed."
-  echo "If you want SSL/TLS support, install openssl and read README.TLS."
-  echo "This is, however, not required for glftpd to operate."
+  echo "The installation will continue, but TLS support will not be installed."
+  echo "To add SSL/TLS support (required), install openssl and read README.TLS."
+#  echo "If you want SSL/TLS support, install openssl and read README.TLS."
+#  echo "This is, however, not required for glftpd to operate."
   echo " " 
+  echo "Hit <enter> to continue."
+  echo " "
+  read tls
 
 else
 
-  echo "You can add security to your site by including SSL/TLS support. As of"
-  echo "version 2.00 of glftpd, this step is optional."
-  echo " "
-  echo "Do you wish to create a certificate now? It will take some time."
-  echo "If you have no idea what this is, select No."
-  echo " "
-  echo -n "Create ftpd-dsa.pem now? [Y/N]: "
-  until [ -n "$tlsq" ]; do
-    read tlsq
-    case $tlsq in
-      [yY]) continue ;;
-      [nN]) tls="NOTNOW"; continue ;;
-      *) unset tlsq; echo -n "[Y]es or [N]o : "; continue ;;
-    esac
-  done
+#  echo "You can add security to your site by including SSL/TLS support. As of"
+#  echo "version 2.00 of glftpd, this step is optional."
+#  echo " "
+#  echo "Do you wish to create a certificate now? It will take some time."
+#  echo "If you have no idea what this is, select No."
+#  echo " "
+#  echo -n "Create ftpd-dsa.pem now? [Y/N]: "
+   echo "We will now create a certificate for SSL/TLS support. This step is"
+   echo "required."
+   echo " "
+#  until [ -n "$tlsq" ]; do
+#    read tlsq
+#    case $tlsq in
+#      [yY]) continue ;;
+#      [nN]) tls="NOTNOW"; continue ;;
+#      *) unset tlsq; echo -n "[Y]es or [N]o : "; continue ;;
+#    esac
+#  done
      
   if [ "$tls" != "NOTNOW" ]; then
     until [ -n "$tls" ]; do
         echo " "
-        echo -n "Please specify location, inside $glroot, to install ftpd-dsa.pem to [/etc]: "
+        echo "Please specify location, inside $jaildir$glroot,"
+        echo -n "to install the cert (ftpd-dsa.pem) [/etc]: "
         read tls
         case $tls in
             /)
@@ -1068,8 +1133,17 @@ unset opensslbin
 echo -e "\n\n\033[1m8. STARTING GLFTPD:\033[0m\n\033[1m-------------------\033[0m\n"
 
 if [ -e /etc/resolv.conf ]; then
-  mydig=`which dig`
-  mynslookup=`which nslookup`
+  [ ! -z "$mywhichbin" ] && {
+    mydig="$(which dig)"
+    mynslookup="$(which nslookup)"
+  } || {
+    searchbin="dig"
+    mywhich
+    mydig=$binname
+    searchbin="nslookup"
+    mywhich
+    mynslookup=$binname
+  }
   unset resfail
   echo -n "Copying /etc/resolv.conf to $jaildir$glroot/etc/resolv.conf . . . "
   cp -f /etc/resolv.conf $jaildir$glroot/etc/ >/dev/null 2>&1
