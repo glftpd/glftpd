@@ -305,7 +305,33 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 			} else
 				sprintf(outptr, format, online[PID].currentdir);
 			break;	
-		
+	
+	    case 'o': /* Oneliners */
+		switch(*++inptr) {
+			case 'u':	/* username */
+				sprintf(outptr, format, cc.cookie_temp1);
+				break;
+			case 'g':	/* Primary groupname */
+				sprintf(outptr, format, cc.cookie_temp2);
+				break;
+			case 't':	/* Tagline */
+				sprintf(outptr, format, cc.cookie_temp3);
+				break;
+			case 'D':	/* day */ 
+				sprintf(outptr, format, cc.cookie_temp4);
+				break;
+			case 'M':	/* month */
+				sprintf(outptr, format, cc.cookie_temp5);
+				break;
+			case 'Y':	/* year */
+				sprintf(outptr, format, cc.cookie_temp6);
+				break;
+			case 'm':	/* message */
+				sprintf(outptr, format, cc.cookie_temp7);
+				break;
+		}
+		break;
+	
 	    case 'Z':  /* show_totals */
 		switch(*++inptr) {
 			case 'u':	/* uploader */

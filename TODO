@@ -8,8 +8,8 @@ Add your TODO stuff here :
 --------------------------
 
 1. Change dupefile/dirlog etc to faster file format.
-2. The site oneliners and site laston outputs should be made to use cookie files.
-4. Audit the code for strcpy() calls. We should check them all to see if we need to change
+2. The site laston outputs should be made to use cookie files.
+3. Audit the code for strcpy() calls. We should check them all to see if we need to change
    a number of them into strnspy().
-5. Cleanup double includes (like unistd.h which is in all config.h files but also in a lot of the
+4. Cleanup double includes (like unistd.h which is in all config.h files but also in a lot of the
    source files which all include config.h).

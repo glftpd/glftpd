@@ -2703,6 +2703,18 @@ Who's Online Cookies
 %[%s]Wy: Total download speed
 
 
+Onliners Cookies
+----------------
+
+%[%s]ou: The user who added the oneliner
+%[%s]og: The users group
+%[%s]ot: The users tagline
+%[%s]oD: The day it was added
+%[%s]oM: The month is was added
+%[%s]oY: The year it was added
+%[%s]om: The message
+
+
 New Directories Cookies
 -----------------------
 
@@ -2905,6 +2917,7 @@ laston	    - Contains all the user entries from people that logged in with their
 	      actions.
 nukelog     - Contains all the information on nuked directories.
 dupefile    - Contains the dupe database for all files uploaded through glftpd.
+oneliners   - Contains the onliners database.
 
 - text files:
 dupelog     - Contains the date and name of all directories made through

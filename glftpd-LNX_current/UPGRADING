@@ -27,6 +27,7 @@ REQUIRED:
 * Empty your dirlog, the dirlog format changed a bit and it needs to completely
   be in the new format.
 * Change all your hidden_files settings to the new format.
+* Copy the onel.body file to the $glftpd-root/ftp-data/text/ directory.
 
 RECOMMENDED:
 * Copy site.chgadmin, site.grp, site.grpchange, site.laston and site.purge
@@ -40,6 +41,7 @@ RECOMMENDED:
 * Review your logging option in the inetd, the default for ip logging changed.
 * Add the -delownip rights setting to your configuration file.
 * Remove the old oneliners file from ftp-data/misc.
+* Review all your group slots afer running convert_to_2.0.pl.
 
 
 1.31->1.32
