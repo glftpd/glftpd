@@ -963,7 +963,7 @@ show_totals <max lines> <path> [<path> ...]
 
 	You can have multiple lines with multiple arguments each.
 
-	ex. show_totals /site/incoming/????/*/
+	ex. show_totals 30 /site/incoming/????/*/
 	This will show statistics for all directories in /incoming/0301, but
 	not for their subdirectories (remove the trailing / if you want that)
 
