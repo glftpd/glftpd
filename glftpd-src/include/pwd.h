@@ -1,4 +1,4 @@
-/*#include <sys/param.h> */
+#define SHA_HEX_DIGEST 41
 
 /* The passwd structure.  */
 struct passwd

@@ -1,4 +1,8 @@
 v2.00 RELEASE CANDIDATE !!!
+Change: From now on glFTPd uses SHA1 encrypted passwords and no longer
+	the old DES encryption. Old DES encrypted password files will
+	still be useable and upon login of a user with a DES password
+	glFTPd will automaticly convert it to SHA1.
 Change:	When a user logs-off this will now be logged into the login.log
 	instead of to the glftpd.log.
 Fix:	It was possible for people with negative credits to still download.

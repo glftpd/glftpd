@@ -1,8 +1,11 @@
 #include <config.h>
+#include <pwd.h>
+#include <stdio.h>
 #include <sys/param.h>
 #include <string.h>
 #include <utmp.h>
 #include <time.h>
+#include <openssl/sha.h>
 
 #ifndef BSD		/* bsd apparently doesn't need it */
  #ifndef OSX		/* neither does osx */
@@ -10,64 +13,35 @@
  #endif
 #endif
 
-/*extern	char	*crypt(); */
-  
-int i64c (int i);
+int pw_check(char *clear, char *encryp);
+int pw_encrypt(const unsigned char *string, char *digest);
 
-char * pw_encrypt (char *clear, char *salt) {
-	static	char	cipher[128];
-	static	int	count;
-	char	newsalt[2], *cp;
-	long	now;
-
-	if (salt == (char *) 0) {
-		now = time ((long *) 0) + count++;
-		now ^= clock ();
-		now ^= getpid ();
-		now = ((now >> 12) ^ (now)) & 07777;
-		newsalt[0] = i64c ((now >> 6) & 077);
-		newsalt[1] = i64c (now & 077);
-		salt = newsalt;
+/* Return 0 on OK, 1 on BAD */
+int pw_check(char *clear, char *encryp) {
+	
+	if (strlen(encryp) == (SHA_DIGEST_LENGTH * 2)) { /* SHA1 */
+		char digest[SHA_HEX_DIGEST];
+		pw_encrypt(clear, digest);
+		if (strcmp(encryp, digest) != 0) return 1;
+	} else { /* CRYPT */
+		char *digest;
+		digest = crypt(clear, encryp);
+		if (strcmp(encryp, digest) != 0) return 1;
 	}
-	cp = crypt (clear, salt);
-
-	strcpy (cipher, cp);
-
-	return cipher;
+	return 0;
 }
 
-/* c64i - convert a radix 64 character to an integer */
-int	c64i(char c) {
-	if (c == '.') return (0);
+int pw_encrypt(const unsigned char *string, char *digest) {
+	unsigned char md[SHA_DIGEST_LENGTH];
+	int mdlen, i, len;
 
-	if (c == '/') return (1);
+	SHA1(string, strlen(string), md);
+	mdlen = strlen(md);
 
-	if (c >= '0' && c <= '9') return (c - '0' + 2);
-
-	if (c >= 'A' && c <= 'Z') return (c - 'A' + 12);
-
-	if (c >= 'a' && c <= 'z')
-		return (c - 'a' + 38);
-	else
-		return (-1);
+	for(i = 0; i < mdlen; i++) {
+		len = sprintf(digest, "%02x", md[i]);
+		digest += len;
+	}
+	return 1;
 }
 
-/* i64c - convert an integer to a radix 64 character */
-int	i64c (int i) {
-	if (i < 0)
-		return ('.');
-	else if (i > 63)
-		return ('z');
-
-	if (i == 0) return ('.');
-
-	if (i == 1) return ('/');
-
-	if (i >= 2 && i <= 11) return ('0' - 2 + i);
-
-	if (i >= 12 && i <= 37) return ('A' - 12 + i);
-
-	if (i >= 38 && i <= 63) return ('a' - 38 + i);
-
-	return ('\0');
-}

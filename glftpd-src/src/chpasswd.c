@@ -30,8 +30,7 @@ extern int endpwent();
 extern int pw_update(struct passwd *pwent);
 extern int pw_open(int mode);
 extern struct passwd *pw_next();
-extern char *pw_encrypt();
-extern char *crypt();
+extern int pw_encrypt(const unsigned char *string, char *digest);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 extern char defhomedir[];
@@ -45,7 +44,7 @@ static void new_pwent(struct passwd *pwent);
 char user_shell[20];
 char user_home[255];
 char user_name[24];
-char *user_auth;
+char user_auth[SHA_HEX_DIGEST];
 char user_comment[255];
 uid_t user_id = 100;
 gid_t user_gid = 100;
@@ -92,7 +91,7 @@ int pw_adduser(int msgcode, char *username, char *pass) {
 	}
 	
 	strncpy(user_name, username, 23);
-	user_auth = pw_encrypt(pass, (char *) 0);
+	pw_encrypt(pass, user_auth);
 	ptr = localtime (&timenow);
         strftime(comment, 10, "%m-%d-%y", ptr);    
 	sprintf(user_comment,"%.10s",comment);
@@ -225,7 +224,7 @@ bad:
 int userpass(int msgcode, int chpass, char *args) {
         struct passwd *p;
         uid_t oldid = geteuid();
-        char *epasswd = NULL, *ptr = NULL;
+        char epasswd[SHA_HEX_DIGEST], *ptr = NULL;
   	char user[24], pass[51];  
 	int i, resultcode;
 	char *secure_pass(char *, struct aclmember *);
@@ -303,9 +302,9 @@ int userpass(int msgcode, int chpass, char *args) {
 	delay_signaling();
 	seteuid(0); 
 	if (has_type(uf.flags, _SITEOP_) && (pass[0] == '*' || pass[0] == '@') && strlen(pass) < 3)
-	    epasswd = pass;
+	    strncpy(epasswd, pass, sizeof(epasswd));
 	else
-            epasswd = pw_encrypt(pass, (char *) 0);
+	    pw_encrypt(pass, epasswd);
         if (!pw_lock()) {
 		stringreply(msgcode, 93, 1);
                 /*lreply(msgcode, "!HLock on password file failed.!0"); */

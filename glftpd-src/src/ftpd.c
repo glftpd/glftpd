@@ -104,7 +104,7 @@ extern size_t commafmt( char *buf, int	bufsize, unsigned long N );
 extern int compare(char* wildcard, char* filename, int csens);
 extern int comparedir(char *wildcard, char *filename, int csens);
 extern void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st);
-extern char *crypt();
+extern int pw_check(char *clear, char *encryp);
 extern int cwdx( char *reqdir, char *numtimes );
 extern time_t daystart( void );
 extern int delay_signaling();
@@ -779,7 +779,7 @@ int check_email(char *pass) {
 }
 
 void pass(char *passwd) {
-	char *xpasswd, *salt;
+	char *salt;
 	int nu;
 	short int emailpassok=0;
 	char tempname[MAXPATHLEN];
@@ -815,9 +815,8 @@ void pass(char *passwd) {
 	  goto incor; /* password doesn't look like an email address */
 	}
 
-	xpasswd = (char *) crypt(passwd, salt);
 	/* The strcmp does not catch null passwords! */
-	if (pw == NULL || pw->pw_passwd[0] == '\0' || strcmp(xpasswd, pw->pw_passwd)) {
+	if (pw == NULL || pw->pw_passwd[0] == '\0' || pw_check(passwd, salt)) {
 	  if (loglogins!=2) {
 	  	loginlog("%.23s: %s@%s (%s): Login failure.",
 	  	 pw->pw_name, authuser, remotehost, remoteip);
@@ -2181,9 +2180,7 @@ ssize_t flush_write_buffer(void *buffer, size_t bufsize, off_t *offset, int netf
 	if (*offset <= 0) return 0;
 	/* Write the buffer to the fd */
 	retval = WRITE(netfd, buffer, *offset);
-	/* Reset the buffer and the offset */
-//	memset(buffer, 0, bufsize); 
-
+	/* Reset the offset */
 	*offset = 0;
 	/* Return the WRITE() retval */
 	return retval;
