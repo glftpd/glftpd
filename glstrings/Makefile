@@ -7,5 +7,5 @@ glcompile: glcompile.c
 	${CC} ${CFLAGS} -o $@ glcompile.c
 
 glstrings.bin: glstrings.txt
-	glcompile
+	./glcompile
 
