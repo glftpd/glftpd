@@ -1,4 +1,9 @@
 v2.00 RELEASE CANDIDATE !!!
+Fix	If the connection is lost during an upload and the session times out
+	the CRC code passed to the zipscript will now be 000000. This to
+	prevent errors occuring when people reconnect and restart the file.
+	NOTE: Please check your zipscript if it supports a zero crc value
+	      if you want to still get these files tested and/or not deleted.
 Fix:	The site chgrp <group> comment option did not work, this has been 
 	fixed. We also added the comments to the default group.txt file.
 

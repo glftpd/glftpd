@@ -1027,6 +1027,10 @@ post_check /bin/zipscript [path mask]
 	$1 - the name of file uploaded
 	$2 - the directory the file was uploaded to
 	$3 - the CRC code of that file (if calc_crc was enabled, or 000000 otherwise)
+	     NOTE: If the uploader times out the CRC code will also be 000000, this to
+	           prevent that if one reconnected and started uploading the same file
+	           again but left an stalled upload session alive a bad crc would be passed,
+	           and the file would get deleted.
 
 	If zipscript exits with 1 or 127, glftpd assumes there was a problem executing
 	it. The file will not be deleted or unduped.

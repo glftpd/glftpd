@@ -3304,9 +3304,10 @@ void dologout( int status ) {
 
 	FFLUSH(stdout);
 	timenow += zonecorr;
-        if (transflag == 2) /*was uploding when some signal brought us here*/
+        if (transflag == 2) { /*was uploding when some signal brought us here*/
+	  filecrc = 0l;
 	  testfile(0);
-        else if (transflag == 1) /* user was downloading */
+        } else if (transflag == 1) /* user was downloading */
 	  substract_creds();
 	transflag = 0;
     	delay_signaling();
