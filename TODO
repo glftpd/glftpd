@@ -39,6 +39,7 @@ Add your TODO stuff here :
 19. let tlsutil.c output errors as replies, also give the user info about cert/cipher to control channel
 20. add support for more switches for LIST/ls/dir (-ar works but -a -r doesnt)
 21. autodetect sendfile invalid argumment errno and use normal way
+22. see if we can speedup the handling of the logfiles on deletion and upload of files.
   
 Known Bugs :
 ------------

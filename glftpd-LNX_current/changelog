@@ -1,4 +1,6 @@
 glFTPd v2.01 ():
+Fix:	Fixed a botscript exec problem when unnuking dirs with special chars using the external nuker.
+Fix:	Fixed some small problems with site fdupe.
 Fix:	The show_diz config option needed the rights instead of them being optional as it should be.
 Fix:	Changed the ident timeout value back to the old (<=v2.0RC6) value.
 Fix:	It was not possible to change a groups name when only the case differed.

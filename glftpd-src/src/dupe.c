@@ -550,6 +550,10 @@ void sitefdupe(int msgcode, char *args)
 	if (fread(&log, sizeof(struct dupefile), 1, fp) < 1)
 	    continue;
 
+	/* Skip unduped files */
+	if (log.timeup == 0)
+	    continue;
+
 	strncpy(workbuf, log.filename, sizeof(workbuf));
 	for (ct = 0; ct < (int) strlen(workbuf); ct++)
 	    workbuf[ct] = tolower(workbuf[ct]);

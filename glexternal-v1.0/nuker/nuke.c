@@ -483,7 +483,7 @@ int output_result(void) {
 		if (nuke_flag==1)
 			snprintf(filebuf, MAXPATHLEN, "\'%s\' NUKE \'%s\'", botscript, namebuf);
 		else
-			snprintf(filebuf, MAXPATHLEN, "%s UNNUKE %s", botscript, namebuf /*nukedir*/);
+			snprintf(filebuf, MAXPATHLEN, "\'%s\' UNNUKE \'%s\'", botscript, namebuf /*nukedir*/);
 		system(filebuf);
 	}
     return 0;
