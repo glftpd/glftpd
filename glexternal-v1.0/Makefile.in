@@ -4,7 +4,7 @@ CFLAGS=-Iinclude -O2 -fomit-frame-pointer -fstrength-reduce -Wall
 LDFLAGS=-static
 BINDIR=bin
 
-STRIP=strip -S -R '.note' -R '.comment'
+STRIP=strip -R '.note' -R '.comment' -R '.eh_frame'
 
 NUKER_OBJ=nuker/nuke.o nuker/nuker.o common/userfile.o common/acl.o common/compare.o common/util.o common/realpath.o common/dirlog.o common/flags.o common/logwtmp.o common/nukelog.o
 USEREDIT_OBJ=useredit/useredit.o common/acl.o common/userfile.o common/compare.o useredit/menu.o common/util.o common/flags.o

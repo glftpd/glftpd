@@ -11,14 +11,7 @@ Few bugs reported by Nicon:
    <Nicon> so next login he gets "cannot load user profile"
    <Nicon> when I chowned it to root:root it worked fine again
 
-3. <Nicon> ftp> site grpchange * allot_slots 0
-   <Nicon> 200 Group (*) does not exists.
-   <Nicon> should be implemented
-
-4. <Nicon> stats binary bug
-   <Nicon> when using -s <section> it uses correct ammount (MB) but rankings from DEFAULT section (0)
-
-5. forum: since I tried beta 4 I get the following error with my setup: 
+3. forum: since I tried beta 4 I get the following error with my setup: 
           Jun 4 10:53:09 servername glftpd[1806]: connect from xxx.xxx.xxx.xxx 
           Jun 4 10:53:09 servername glftpd:xxx.xxx.xxx.xxx: connected: connection from xxx.xxx.xxx.xxx at Fri Jun 4 10:53:09 2004 
           Jun 4 10:53:09 servername [glftpd][1806]: Couldn't canonicalize local hostname (3) 
