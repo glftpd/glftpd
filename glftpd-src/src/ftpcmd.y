@@ -157,7 +157,7 @@ extern int check_home(const char *dirpath);
 extern char *gl_real_path(const char *pathname, char *result, int sresolv);
 extern int enable_signaling();
 extern int delay_signaling();
-extern void load_environ();
+extern void load_environ(int complete);
 extern void perror_reply( int code, char *string );
 extern void loginlog( char *fmt, ... );
 extern int ufchange_all (char *incoming);
@@ -786,7 +786,7 @@ cmd:		USER SP username CRLF
 				  sysoplog("User '%s' is now emulating '%s'",
 					uf.name, ug.name);
 				  uf = ug;
-				  load_environ();
+				  load_environ(1);
 				  reply(200, "You are now %s.", $6);
 				}
 			  } else

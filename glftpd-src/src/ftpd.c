@@ -120,7 +120,7 @@ extern int fn_check( char *name );
 extern int fclose();*/
 extern int ftpd_pclose(FILE * iop);
 extern FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4);
-extern FILE *ftpd_popen(char *program, char *type, int closestderr);
+/* extern FILE *ftpd_popen(char *program, char *type, int closestderr); */
 extern int get_credit_section(char *cwd);
 extern int get_section(char *cwd);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
@@ -134,7 +134,7 @@ extern int in_timeframe(short int, short int);
 extern void init_cookie();
 extern int init_shpid(void);
 extern void killghost (int msgcode, char *usertokill);
-extern void load_environ();
+extern void load_environ(int complete);
 extern void load_groups( void );
 extern void load_sysconfig( void );
 extern int load_userfile( char *username );
@@ -1041,7 +1041,7 @@ skip:
 	CSECTION = get_credit_section(currentdir);
 
 	snprintf(envsection, sizeof(envsection), "SECTION=%s", tempname);
-        load_environ();
+        load_environ(1); 
 
 	get_free_space(NULL);
 	entry = NULL;

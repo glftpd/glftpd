@@ -52,10 +52,10 @@ extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int has_type(char *flags, int type);
 extern void reply( int n, char *fmt, ... );
 extern void lreply( int n, char *fmt, ... );
-extern void load_environ(void);
 extern void sysoplog( char *fmt, ... );
 extern void errorlog( char *fmt, ... );
 extern char datapath[MAXPATHLEN];				
+void load_environ(int complete);
 
 int in_timeframe(short int inh, short int outh) {
   char *cdate;
@@ -100,17 +100,19 @@ int check_tagline(void) {
 }
 
 
-void load_environ(void) {
-	static char putbuf[7][60];
+void load_environ(int complete) {
+	if (complete) {
+		static char putbuf[7][60];
 
-	snprintf(putbuf[0], 60, "USER=%s", uf.name); putenv(putbuf[0]);
-	snprintf(putbuf[1], 60, "FLAGS=%s", uf.flags); putenv(putbuf[1]);
-	snprintf(putbuf[2], 60, "TAGLINE=%s", uf.tagline); putenv(putbuf[2]);
-	snprintf(putbuf[3], 60, "GROUP=%s", uf.group_user[0]); putenv(putbuf[3]);
-	snprintf(putbuf[4], 60, "PGROUP=%s", uf.group_priv[0]); putenv(putbuf[4]);
-	snprintf(putbuf[5], 60, "RATIO=%d", uf.statsection[0].ratio); putenv(putbuf[5]);
-	snprintf(putbuf[6], 60, "HOST=%s@%s", authuser, remoteip); putenv(putbuf[6]);
-	snprintf(putbuf[7], 60, "HOME=%s", home); putenv(putbuf[7]);
+		snprintf(putbuf[0], 60, "USER=%s", uf.name); putenv(putbuf[0]);
+		snprintf(putbuf[1], 60, "FLAGS=%s", uf.flags); putenv(putbuf[1]);
+		snprintf(putbuf[2], 60, "TAGLINE=%s", uf.tagline); putenv(putbuf[2]);
+		snprintf(putbuf[3], 60, "GROUP=%s", uf.group_user[0]); putenv(putbuf[3]);
+		snprintf(putbuf[4], 60, "PGROUP=%s", uf.group_priv[0]); putenv(putbuf[4]);
+		snprintf(putbuf[5], 60, "RATIO=%d", uf.statsection[0].ratio); putenv(putbuf[5]);
+		snprintf(putbuf[6], 60, "HOST=%s@%s", authuser, remoteip); putenv(putbuf[6]);
+		snprintf(putbuf[7], 60, "HOME=%s", home); putenv(putbuf[7]);
+	}
 	putenv(envsection);
 }
 	

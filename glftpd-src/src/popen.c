@@ -17,6 +17,7 @@
  * command. 
  */
 
+extern void load_environ(int complete);
 extern int delay_signaling();
 extern int enable_signaling();
 extern int blkfree(char **av0);
@@ -41,6 +42,9 @@ FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *arg
     int pdes[2], 
        pid,i,devnullfd;
     struct rlimit rlp;
+
+    /* Update the section envoirement for scripts */
+    load_environ(0);
 
 #ifdef __GNUC__
     /* Avoid vfork clobbering */
@@ -124,6 +128,10 @@ FILE * ftpd_popen(char *program, char *type, int closestderr) {
     /* Avoid vfork clobbering */
     (void) &iop;
 #endif
+
+    /* Update the section envoirement for scripts */
+    load_environ(0);
+
 
 		rlp.rlim_cur = rlp.rlim_max = RLIM_INFINITY;
 		if (getrlimit( RLIMIT_NOFILE, &rlp ) )

@@ -1,4 +1,6 @@
 glFTPd v2.0 RC4 ():
+Fix:	The SECTION env variable was not always set right, this has been
+	fixed.
 Fix:	Resolved the problem with the SIZE command which would only return
 	a 0 value on OSX.
 Fix:	When zero-copy downloading files that where still being uploaded 

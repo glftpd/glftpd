@@ -36,7 +36,7 @@ extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int enable_signaling();
 extern int delay_signaling();
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern void load_environ();
+extern void load_environ(int complete); 
 extern void sysoplog( char *fmt, ... );
 extern int has_type(char *flags, int type);
 extern int gr_open(int mode);
@@ -180,7 +180,7 @@ void setgroup( int msgcode, char *args ) {
    enable_signaling();
    update_user(uf);
    online[PID].groupid = groupid;
-   load_environ();
+   load_environ(1); 
 }
 
 void sgroup( int msgcode, char *argus ) {
@@ -336,7 +336,7 @@ void sgroup( int msgcode, char *argus ) {
       }
     }
     update_user(ug);   /* Update user */
-    load_environ();  /* Here incase we chgrp'd ourselves.  */
+    if (!strcmp(user_name, uf.name)) load_environ(1); /* Reload the env if we chgrp'd ourselves */
   } while ((tokptr = strtok_r(argus, " ", &saveptr)));
   stringreply(msgcode, 7, 0);
   /*reply(msgcode,"Command successful."); */
