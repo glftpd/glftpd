@@ -4,6 +4,8 @@ Fix:	When a user logged off the entry added to the laston.log was bad,
 Fix:	The password limit on "SITE PASSWD" was still set to 8 instead of 
 	the new 20 char limit.
 Change: Again changed password hashing system, see updated bin/sources/PassChk
+Fix:    fixed SSCN ON problem with dirlists
+Fix:    fixed some password size limit related errors
 
 glFTPd v2.0RC2 (2004-07-10):
 Change: The installer has been updated again and the sources that come with
