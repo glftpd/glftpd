@@ -42,6 +42,10 @@ if [ $TLS -eq 1 ]; then
      if [ -f $x/include/openssl/bio.h ]; then
       SSLDIR=$x
      fi
+    elif [ -f $x/lib/libcrypto.dylib ]; then
+     if [ -f $x/include/openssl/bio.h ]; then
+      SSLDIR=$x
+     fi
     fi
    done
   fi
