@@ -278,11 +278,15 @@ static int userstat_nukes(const userstat *u1,const userstat *u2)
 }
 static int groupstat_compare_bytes_day_asc(const groupstat *g1,const groupstat *g2) 
 { 
-	return (g1->day.bytes < g1->day.bytes) ? 1 : (g1->day.bytes==g2->day.bytes) ? 0 : -1; 
+	return (g1->day.bytes < g2->day.bytes) ? 1 : (g1->day.bytes==g2->day.bytes) ? 0 : -1; 
 }
 static int groupstat_compare_bytes_week_asc(const groupstat *g1,const groupstat *g2) 
 { 
 	return (g1->week.bytes < g2->week.bytes) ? 1 : (g1->week.bytes==g2->week.bytes) ? 0 : -1; 
+}
+static int groupstat_compare_bytes_month_asc(const groupstat *g1,const groupstat *g2)
+{
+	return (g1->month.bytes < g2->month.bytes) ? 1 : (g1->month.bytes==g2->month.bytes) ? 0 : -1;
 }
 static int groupstat_compare_bytes_all_asc(const groupstat *g1,const groupstat *g2) 
 { 
@@ -747,7 +751,7 @@ int main (int argc, char **argv)
 	if(which & GRP_MONTH_STATS)
 	{
 		snprintf(title,1024,"Group Month Top (%s)",direction_name(direction));
-		grp_compare = groupstat_compare_bytes_week_asc;
+		grp_compare = groupstat_compare_bytes_month_asc;
 		groups_sort();
 		print_groupstat(title,GRP_MONTH_STATS);
 	}
