@@ -510,13 +510,14 @@ int update_nukees(char *dirname) {
 }
 
 int isnum(char *s) {
-int len=strlen(s);
-int i=0;
+	int len=strlen(s);
+	int i=0;
 
 	while(i<len) {
 		if (!isdigit(s[i])) {
 			return 0;
 		}
+		i++;
 	}
 	return 1;
 }
