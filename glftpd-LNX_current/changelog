@@ -1,4 +1,5 @@
 glFTPd v2.0 ():
+Fix:	Fixed segfault on invalid or unreadable ftp-data/users path.
 Change: Users with access to the hideuser directive will no longer be
 	able to see other hideuser users.
 Change:	Users with access to -showhiddenusers will now also see users
