@@ -65,13 +65,16 @@ ln -s config.h.$out include/config.h
 echo Creating src/Makefile...
 rm -f src/Makefile
 
-if [ $SSLDIR = "/usr" ]; then
- SSLDIR=""
-fi
-
 if [ $TLS -eq 1 ]; then
+
+if [ $SSLDIR != "/usr" ]; then
  echo "SSLINCLUDE = -I$SSLDIR/include" >src/Makefile
  echo "SSLLIBS    = -L$SSLDIR/lib" >>src/Makefile
+else
+ echo "SSLINCLUDE =" >>src/Makefile
+ echo "SSLLIBS    =" >>src/Makefile
+fi
+
  echo "SSLCFLAG   = -DTLS" >>src/Makefile
  echo "SSLLIBES   = -lssl -lcrypto" >>src/Makefile
  echo "SSLOBJS    = tlsutil.o x509_to_user.o" >>src/Makefile
