@@ -340,7 +340,7 @@ void pid_hms_format( time_t testtime ) {
       sprintf( hmsbuf, "   %02d:%02d", minutes, (int)difftime );
 }
 
-void check_rate(char *path, unsigned long user_rate, int direction) {
+void inline check_rate(char *path, unsigned long user_rate, int direction) {
 	unsigned long global_rate = 0U;
 	struct aclmember *entry = NULL;
 
@@ -382,7 +382,7 @@ void check_rate(char *path, unsigned long user_rate, int direction) {
 			usleep(should_usecs - used_usecs);
 		return;
 	} else { /* There is a global rate, and possibly a user rate too */
-		register int i, found = 1;
+		register int i, found = 0;
 		unsigned long should_usecs = 0U, should_global_usecs = 0U, used_usecs = 0U;
 		register unsigned long total_usecs = 0U, total_bytes = 0U;
 
@@ -399,16 +399,15 @@ void check_rate(char *path, unsigned long user_rate, int direction) {
 					continue;
 			}
 
-			/* Calc the usecs/bytes */
+			/* Calc the usecs/bytes for the logged in user */
 			if (i == PID) {
 				used_usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].tstart.tv_sec * 1000000) + online[PID].tstart.tv_usec);
 				if (used_usecs < 1000) used_usecs = 1000;
-				should_usecs = (online[PID].bytes_xfer / user_rate) * 1000000;
-				total_usecs += ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].tstart.tv_sec * 1000000) + online[PID].tstart.tv_usec);
-				total_bytes += online[PID].bytes_xfer;
-				if (total_usecs < 1000) total_usecs = 1000;
-				continue;
+				/* Only calc the should_be if there is a user_rate (division by zero) */
+				if (user_rate)
+					should_usecs = (online[PID].bytes_xfer / user_rate) * 1000000;
 			}
+			/* Check if the path matches, ifso, add to the total */
 			if (compare(ARG0, online[i].currentdir, 0)) {
 				total_usecs += ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[i].tstart.tv_sec * 1000000) + online[i].tstart.tv_usec);
 				total_bytes += online[i].bytes_xfer;
@@ -431,7 +430,7 @@ void check_rate(char *path, unsigned long user_rate, int direction) {
 		} else { /* Just a global limit is set */
 			if (should_global_usecs <= total_usecs)
 				return;
-			if (used_usecs > (should_global_usecs / found))
+			if (used_usecs < (should_global_usecs / found)) 
 				usleep((should_global_usecs / found) - used_usecs);
 		}
 	}

@@ -1,4 +1,9 @@
 v2.00 ALPHA RELEASE !!!
+Fix:	The global speed limiting code had a few bugs, if only a global rate was
+	set glftpd would crash, and some calculation errors. This has been fixed.
+Fix:	The external utils have been compiled staticly again. So if they did not
+	work on your system, they should now.
+
 Fix:	The site laston command was still reading the old laston file. This
 	caused the command not to work at all, this has been fixed.
 New:	A new cookie (%[%s]WI) has been added to show the time since the last
