@@ -2419,6 +2419,9 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
 	    online[PID].bytes_xfer = (unsigned long long) byte_count;
 	    check_rate(receivepath, uf.traffic_down, 1);
 	}
+	if (cnt<=0) {
+	  break;
+        }
 	if ((fstat(filefd, &st) >= 0) && (st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30)))
 	    sleep(1);		/* if file is still being uploaded, keep downloading */
 	else
@@ -2486,10 +2489,14 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
     int error;
 
     /* in kbbytes -> bytes */
+    /* first check for bad config */
+    if (blocksize==1) {
+      blocksize=512;
+    }
     sendfile_size = blocksize * 1024;
 
     /* set alarm to 0 but use TIMEO */
-    tv.tv_sec = 2;
+    tv.tv_sec = 120;
     tv.tv_usec = 0;
     error = setsockopt(outfd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
     if (error == -1) {
@@ -2505,6 +2512,10 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
     while (1) {
 	do {
 	    cnt = glsendfile(outfd, infd, &offset, sendfile_size);
+	    if (cnt<=0) {
+	     //dont update anything in this case
+	     break;
+	    }
 	    //only do necessery stuff here, we need this fast
 	    lseek(infd, cnt, SEEK_CUR);
 	    byte_count += cnt;
@@ -2513,16 +2524,27 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
 	    //dont test speed in here, we dont allow sendfile with speed limit
 	    //check_rate(receivepath, uf.traffic_down, 1); 
 	} while (cnt == sendfile_size);
+	if (cnt<0) {
+	  break;
+	}
 	if ((fstat(infd, &st) >= 0) && (st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30)))
 	    sleep(1);		/* if file is still being uploaded, keep downloading */
 	else
 	    break;
     }
-
-    /* dont bother with TIMEO, socket will be closed soon anyway */
-
+    
     alarm(timeout);
+    
     strncpy(online[PID].currentdir, temppath, 255);
+
+    if (fstat(infd, &st) >= 0) {
+     if (st.st_size!=offset) {
+      //we didnt send the whole file, timeout occured and stuff
+      reply(426,"Timeout while writing data");
+      return -1;
+     }
+    }
+
     if (cnt < 0) {		/* An error occured */
 	perror_reply(426, "Sendfile error");
 	return (-1);
