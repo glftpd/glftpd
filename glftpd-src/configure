@@ -87,6 +87,21 @@ if [ $DEBUG -eq 1 ]; then
   echo "Using DEBUG mode ..."
 fi
 
+#autodetect stackp
+cat >tmp.c <<EOF
+int  main(void) {
+ return 0;
+}
+EOF
+
+gcc -fstack-protector -o tmp.out tmp.c >/dev/null 2>/dev/null
+res=$?
+rm -f tmp.out tmp.c 2>/dev/null
+
+if [ $res -eq 0 ]; then
+ STACKP=1
+fi
+
 if [ $STACKP -eq 1 ]; then
   echo "Using STACK PROTECTOR mode ..."
 fi
