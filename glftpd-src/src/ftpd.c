@@ -1703,12 +1703,8 @@ int store(char *name, char *mode, int unique)
 	res = fclose(fout);
 	if (receiveres == 0 && res != 0) {
 	    receiveres = -1;
+	    perror_reply(226, "Error closing the file");
 	}
-    }
-
-    //if we know there was write error, reset realtime crc
-    if (receiveres != 0) {
-	filecrc = 0;
     }
 
     diffsecs = tstop.tv_sec - online[PID].tstart.tv_sec;
@@ -1728,8 +1724,12 @@ int store(char *name, char *mode, int unique)
     }
 
     /* Do file check */
-    if (receiveres != -2)
-	testfile(1);		/* when -2 an ABOR was issue'd and the zipscript should have already ran */
+    if (receiveres == 0)
+	testfile(1);		/* All was oke, do a normal zipscript run */
+    else if (receiveres == -1) {
+	filecrc = 0;		/* Some error was found, reset the crc value and run the zipscript silent */
+	testfile(0);
+    }
 
     added_dupe = 0;
     if (receiveres >= 0)
@@ -3810,7 +3810,8 @@ void dologout(int status)
 	    add_lastonline();
     }
 #ifdef TLS
-    tls_cleanup();
+    if (init_ssl)
+	tls_cleanup();
 #endif				/* TLS */
     cleanup_acl();
     clear_pid();

@@ -66,9 +66,9 @@ int filecopy(char *source, char *dest, struct stat *st)
     }
 #endif
     if (chmod(dest, st->st_mode) != 0)
-	lreply(550, "CHMOD failed!!");
+	perror_reply(550, "CHMOD failed!!");
     if (chown(dest, st->st_uid, st->st_gid) != 0)
-	lreply(550, "CHOWN failed!!");
+	perror_reply(550, "CHOWN failed!!");
 
     (void) close(out_fd);
     (void) close(in_fd);
