@@ -1569,38 +1569,53 @@ end:
 	return 0;
 }
 
-int wipedir(int recurse, char *dirname) { /* returns 1 if error and 0 if ok */
-	struct stat st;
-	DIR *dirg;
-	struct dirent *dp;
+/**
+ * wipe dir
+ * return 0 on success, 1 on failure
+ */
+int wipedir(int recurse,char *path)
+{
+	DIR *d;
+	struct dirent *entry;
 	char tempbuff[MAXPATHLEN];
-
-	dirg = opendir(dirname);  /* it must be a directory */
-	if (!dirg)
-	  return 1;
-	while (1) {
-	   dp = readdir(dirg);
-	   if (!dp) {
- 	     closedir(dirg);
-	     if (rmdir(dirname) == 0)
-		return 0;
-	     else
+	
+	d = opendir(path);
+	if(d==NULL)
 		return 1;
-	   }
-	   if (!strcmp(dp->d_name, ".") || !strcmp(dp->d_name, ".."))
-	     continue;
-	   snprintf(tempbuff, MAXPATHLEN, "%s/%s", dirname, dp->d_name);
-	   stat(tempbuff, &st);
-	   if (!S_ISDIR(st.st_mode))  { /* try to delete the file */
-		if (unlink(tempbuff) != 0) {
- 	          closedir(dirg);
-		  return 1;
+	for(entry = readdir(d);entry!=NULL;entry = readdir(d))
+	{
+		struct stat st;
+		if(strcmp(entry->d_name,".")==0 || strcmp(entry->d_name,"..")==0)
+			continue;
+
+		snprintf(tempbuff,MAXPATHLEN,"%s/%s",path,entry->d_name);
+		lstat(tempbuff,&st);
+
+		if(S_ISDIR(st.st_mode))
+		{
+			if(recurse)
+			{
+				if(wipedir(recurse,tempbuff)!=0) // recurse into dir
+				{
+					closedir(d);
+					return 1;
+				}
+			} else if(rmdir(tempbuff)!=0) // no recurse, might be empty dir
+			{
+				closedir(d);
+				return 1;
+			}
 		}
-	   } else {
-	     if (!recurse || wipedir(recurse, tempbuff) == 1) {
- 	         closedir(dirg);
-		 return 1;
-	     }
-	   }
-	} /* while */
+		else 
+		{
+			// regular file, symlink, character device, block device, fifo, socket
+			if(unlink(tempbuff)!=0)
+			{
+				closedir(d);
+				return 1;
+			}
+		}		
+	}
+	closedir(d);
+	return (rmdir(path)==0) ? 0 : 1;
 }

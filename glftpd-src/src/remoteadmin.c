@@ -206,6 +206,7 @@ int adduser( int msgcode, char *grpname, char *args ) {
    uid_t oldid = geteuid();
    extern char *errmsgs[];
 
+   memset(groupname,0,sizeof(groupname));
    if (grpname)
 	strncpy(groupname, grpname, sizeof(groupname));
 
@@ -410,7 +411,7 @@ int adduser( int msgcode, char *grpname, char *args ) {
        }
     lreply (msgcode, "");
    }
-   if (groupname) {
+   if (grpname) {
 	stringreply(msgcode, 383, 0, newusername, groupname);
 	/*reply( msgcode, "!GUser (!H%.23s!G) successfully added to group %s!0.",
 	newusername, groupname); */
@@ -1367,7 +1368,7 @@ int ufchange(int msgcode, char *args, int quiet) {
 	}
 	else if (strcmp(field, "max_dlspeed") == 0) {
 		long ultmp = strtol(value, NULL, 0);  
-		if (errno == ERANGE || ultmp <= 0) {
+		if (errno == ERANGE || ultmp = 0) {
 			if (!quiet)
 			  stringreply(msgcode, 430, 0);
 			  /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
@@ -1384,7 +1385,7 @@ int ufchange(int msgcode, char *args, int quiet) {
 	}
 	else if (strcmp(field, "max_ulspeed") == 0) {
 		long ultmp = strtol(value, NULL, 0);
-		if (errno == ERANGE || ultmp <= 0) {
+		if (errno == ERANGE || ultmp = 0) {
 			if (!quiet)
 			  stringreply(msgcode, 430, 0);
 			  /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
