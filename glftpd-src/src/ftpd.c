@@ -2151,10 +2151,15 @@ ssize_t buffered_write(void *buffer, size_t bufsize, off_t *offset, void *input,
 
 restart:
 	left_size = (*offset + inputsize) - bufsize;
-	if (left_size < 0) {
+	if (left_size <= 0) {
 		memcpy(buffer + *offset, input, inputsize);
 		*offset += inputsize;
 		retval += inputsize;
+		if (left_size == 0) {
+			tmpoffset = *offset;
+			ret = flush_write_buffer(buffer, bufsize, offset, netfd);
+			if (ret != (ssize_t)tmpoffset) return -1;
+		}
 	} else {
 		memcpy(buffer + *offset, input, left_size);
 		*offset += left_size;
