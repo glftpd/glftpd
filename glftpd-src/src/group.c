@@ -863,6 +863,15 @@ int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group)
        this is for adduser/deluser/readd when we need to
        update the right slots of the user */
     if (lockload_group == 2) {
+	//if he is not gadmin but had access to this command
+	if (!has_type(gadmin.flags, _GADMIN_)) {
+	    //just load the groupfile of first group
+	    if (lockload_groupfile(user.group_user[0]))
+		return 2;	/* found a match but lockload of groupfile failed */
+	    return 1;
+
+	}
+	//if he is gadmin, go thru his gadmin groups and check if one is user primary group
 	for (ct = 0; ct < 10; ct++) {
 	    if (gadmin.group_admin[(int) ct] == 1) {
 		if (strcmp(gadmin.group_user[(int) ct], user.group_user[0]) == 0) {
