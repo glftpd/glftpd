@@ -1,7 +1,7 @@
 #include <config.h>
 #include <userfile.h>
-#include <extensions.h>
 #include <laston.h>
+#include <readme.h>
 
 #include <errno.h>
 #include <stdio.h>
@@ -10,7 +10,6 @@
 #include <sys/stat.h>
 
 extern char *trim (char *str);
-extern int show_message (int msgcode, char *msgname);
 extern int delay_signaling();
 extern int enable_signaling();
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
@@ -110,6 +109,7 @@ end:
 int show_lastonline (int msgcode, char *args) {
 	FILE *file;
 	struct aclmember *entry = NULL;
+	struct aclcookie *cookie = NULL;
 	struct lastonlog log;
 	struct tm *ptr;
 	char lastonlogpath[MAXPATHLEN];
@@ -136,6 +136,13 @@ int show_lastonline (int msgcode, char *args) {
 		tmpptr = strtok(NULL, " ");
 	}
 
+	if(!getacookie("laston.body",&cookie) && COOKIE)
+	{
+		readcookies("laston.body");
+		if(!getacookie("laston.body",&cookie) && COOKIE)
+			return;
+	}
+	
 	if (show_num <= 0)
 	  show_num = atoi(ARG0);
 	snprintf(lastonlogpath, sizeof(lastonlogpath), "%s/logs/laston.log", datapath);
@@ -147,6 +154,8 @@ int show_lastonline (int msgcode, char *args) {
 	/* Go to the end of the file */
 	fseek(file, 0L, SEEK_END);
 	while (shown <= show_num) {
+		char message[BUFSIZ];
+		
 		if (fseek(file, -(sizeof(struct lastonlog)), SEEK_CUR) != 0)
 		  	break;
 		if (fread(&log, sizeof(struct lastonlog), 1, file) < 1)
@@ -166,7 +175,19 @@ int show_lastonline (int msgcode, char *args) {
 		strftime(timeon, 10, "%H:%M", ptr);
 		ptr = (struct tm *)localtime(&log.logoff);
 		strftime(timeoff, 10, "%H:%M", ptr);
-		stringreply(msgcode, 25, 1, log.uname, log.gname, log.tagline, timeon, timeoff, log.stats);
+
+		strcpy(cc.cookie_temp1,log.uname);
+		strcpy(cc.cookie_temp2,log.gname);
+		strcpy(cc.cookie_temp3,log.tagline);
+		strcpy(cc.cookie_temp4,timeon);
+		strcpy(cc.cookie_temp5,timeoff);
+		sprintf(cc.cookie_temp6,"%lld",log.upload);
+		sprintf(cc.cookie_temp7,"%lld",log.download);
+		strcpy(cc.cookie_temp8,log.stats);
+
+		cookiefmt(msgcode,COOKIE,message,NULL);
+		lreply(msgcode,"%s",message);
+//		stringreply(msgcode, 25, 1, log.uname, log.gname, log.tagline, timeon, timeoff, log.stats);
 		shown++;
 	}
 	fclose(file);

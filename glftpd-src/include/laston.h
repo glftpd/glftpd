@@ -4,7 +4,7 @@ struct lastonlog {
 	char tagline[64];	/* users tagline */
 	time_t logon;		/* users logon time */
 	time_t logoff;		/* users logoff time */
-	unsigned long upload;	/* bytes uploaded */
-	unsigned long download;	/* bytes downloaded */
+	unsigned long long upload;	/* bytes uploaded */
+	unsigned long long download;	/* bytes downloaded */
 	char stats[6];		/* what did the user do ? */
 };
