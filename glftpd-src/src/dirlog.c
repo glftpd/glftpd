@@ -23,6 +23,33 @@ extern int zonecorr;
 
 static struct dirlog log;
 
+void botscript_exec(const char *type,const char *arg)
+{
+	struct stat st;
+	if(stat(botscript_path,&st)==0)
+	{
+		char buf[128];
+		FILE *fp;
+		const char *p,*script;
+		// Checked to avoid unwanted execution in badly written shellscripts.
+		// It's not necessary for execve().
+		for(p=arg;*p;p++)
+			if(strchr("&;|`",*p)!=NULL)
+			{
+				errorlog("bad chars in path, not executing botscript. (path=%s)",arg);
+				return;
+			}
+		script = strrchr(botscript_path, '/') + 1;
+		fp = glftpd_popen(botscript_path,script,type,arg,NULL,NULL);
+		if(fp!=NULL)
+		{
+			while(fgets(buf,sizeof(buf),fp)!=NULL);
+			ftpd_pclose(fp);
+		}
+		else
+			errorlog("error executing botscript: %s",strerror(errno));
+	}
+}
 void logdir(char *logdir)
 {
     char work_buff[MAXPATHLEN];
@@ -56,8 +83,7 @@ void logdir(char *logdir)
     fwrite(&log, sizeof(struct dirlog), 1, fpout);
     fflush(fpout);
     fclose(fpout);
-    snprintf(work_buff, sizeof(work_buff), "%s NEWDIR '%s'", botscript_path, log.dirname);
-    system(work_buff);
+    botscript_exec("NEWDIR",log.dirname);
   end:
     seteuid(oldid);
     enable_signaling();
@@ -139,8 +165,7 @@ void dirlog_edit(char *dirpath, char *newpath, int update)
 		log.uptime = time(NULL);
 		log.uptime += zonecorr;
 		if (update == 3) {
-		    snprintf(dirlogpath, sizeof(dirlogpath), "%s DELDIR '%s'", botscript_path, dirpath);
-		    system(dirlogpath);
+			botscript_exec("DELDIR",log.dirname);
 		}
 	    }
 	    fwrite(&log, sizeof(struct dirlog), 1, file);

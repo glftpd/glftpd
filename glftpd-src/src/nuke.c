@@ -171,10 +171,7 @@ void nuke_empty_dir(char *dirname, char *message)
     stringreply(msgcode, 265, 1);
     /* reply(msgcode, "-------------------------------------------------------------------------"); */
     entry = NULL;
-    if (stat(botscript_path, &st) == 0) {
-	snprintf(filebuf, MAXPATHLEN, "\'%s\' NUKE \'%s\'", botscript_path, dirname);
-	system(filebuf);
-    }
+    botscript_exec("NUKE",dirname);
 }
 
 /******************************
@@ -576,13 +573,7 @@ int output_result(void)
     stringreply(msgcode, 265, 1);
     /* lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
     entry = NULL;
-    if (stat(botscript_path, &st) == 0) {
-	if (nuke_flag == 1)
-	    snprintf(filebuf, MAXPATHLEN, "\'%s\' NUKE \'%s\'", botscript_path, namebuf);
-	else
-	    snprintf(filebuf, MAXPATHLEN, "%s UNNUKE %s", botscript_path, namebuf);
-	system(filebuf);
-    }
+    botscript_exec((nuke_flag==1) ? "NUKE" : "UNNUKE",namebuf);
     return 0;
 }
 
