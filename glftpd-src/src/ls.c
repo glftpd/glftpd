@@ -39,7 +39,7 @@
 #define PRINTF	printf
 #define FPRINTF	fprintf
 #define VPRINTF	vprintf
-#endif /* !TLS */
+#endif				/* !TLS */
 
 extern int ls_fd;
 extern struct passwd *pw;
@@ -51,13 +51,13 @@ extern char use_dir_size;
 extern int color_mode;
 extern char file_dl_count;
 
-extern void mode_string (unsigned short mode, char *str);
-extern char *getuser (uid_t uid);
+extern void mode_string(unsigned short mode, char *str);
+extern char *getuser(uid_t uid);
 extern char *getgroup(gid_t gid);
 extern char *restrict_home(const char *file, char *dest);
 extern int check_gpath(const char *checkpath);
 extern char *strip_homedir(const char *);
-extern struct aclmember *getaclentry(char *keyword,struct aclmember **next);
+extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int match(char *s, char *p);
 extern ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
 
@@ -66,10 +66,10 @@ extern ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
 #ifndef DEV_BSIZE
 #ifdef BSIZE
 #define DEV_BSIZE BSIZE
-#else /* !BSIZE */
+#else				/* !BSIZE */
 #define DEV_BSIZE 4096
-#endif /* !BSIZE */
-#endif /* !DEV_BSIZE */
+#endif				/* !BSIZE */
+#endif				/* !DEV_BSIZE */
 
 /* Extract or fake data from a `struct stat'.
    ST_BLKSIZE: Optimal I/O blocksize for the file, in bytes.
@@ -77,12 +77,12 @@ extern ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
    (including indirect blocks). */
 #ifndef HAVE_ST_BLOCKS
 # define ST_BLKSIZE(statbuf) DEV_BSIZE
-# if defined(_POSIX_SOURCE) || !defined(BSIZE) /* fileblocks.c uses BSIZE.  */
+# if defined(_POSIX_SOURCE) || !defined(BSIZE)	/* fileblocks.c uses BSIZE.  */
 #  define ST_NBLOCKS(statbuf) (((statbuf).st_size + 512 - 1) / 512)
-# else /* !_POSIX_SOURCE && BSIZE */
+# else				/* !_POSIX_SOURCE && BSIZE */
 #  define ST_NBLOCKS(statbuf) (st_blocks ((statbuf).st_size))
-# endif /* !_POSIX_SOURCE && BSIZE */
-#else /* HAVE_ST_BLOCKS */
+# endif				/* !_POSIX_SOURCE && BSIZE */
+#else				/* HAVE_ST_BLOCKS */
 /* Some systems, like Sequents, return st_blksize of 0 on pipes. */
 # define ST_BLKSIZE(statbuf) ((statbuf).st_blksize > 0 \
 			       ? (statbuf).st_blksize : DEV_BSIZE)
@@ -90,19 +90,19 @@ extern ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
 /* HP-UX counts st_blocks in 1024-byte units.
    This loses when mixing HP-UX and BSD filesystems with NFS.  */
 #  define ST_NBLOCKS(statbuf) ((statbuf).st_blocks * 2)
-# else /* !hpux */
+# else				/* !hpux */
 #  if defined(_AIX) && defined(_I386)
 /* AIX PS/2 counts st_blocks in 4K units.  */
 #   define ST_NBLOCKS(statbuf) ((statbuf).st_blocks * 8)
-#  else /* not AIX PS/2 */
+#  else				/* not AIX PS/2 */
 #   if defined(_CRAY)
 #    define ST_NBLOCKS(statbuf) ((statbuf).st_blocks * ST_BLKSIZE(statbuf)/512)
-#   else /* not AIX PS/2 nor CRAY */
+#   else			/* not AIX PS/2 nor CRAY */
 #    define ST_NBLOCKS(statbuf) ((statbuf).st_blocks)
-#   endif /* not _CRAY */
-#  endif /* not AIX PS/2 */
-# endif /* !hpux */
-#endif /* HAVE_ST_BLOCKS */
+#   endif			/* not _CRAY */
+#  endif			/* not AIX PS/2 */
+# endif				/* !hpux */
+#endif				/* HAVE_ST_BLOCKS */
 
 
 /* Convert B 512-byte blocks to kilobytes if K is nonzero,
@@ -122,13 +122,12 @@ extern ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
 # define longdiff(a, b) ((a) - (b))
 #endif
 
-enum filetype
-  {
+enum filetype {
     symbolic_link,
     directory,
     arg_directory,		/* Directory given as command line arg. */
     normal			/* All others. */
-  };
+};
 
 /* `none' means don't mention the type of files.
    `all' means mention the types of all files.
@@ -136,17 +135,15 @@ enum filetype
 
    Controlled by -F and -p.  */
 
-enum indicator_style
-  {
-    none,                      /* default */
-    all,                       /* -F */
-    not_programs               /* -p */
-  };
+enum indicator_style {
+    none,			/* default */
+    all,			/* -F */
+    not_programs		/* -p */
+};
 
 static enum indicator_style indicator_style;
 
-struct fileinfo
-  {
+struct fileinfo {
     /* The file name. */
     char *name;
     struct stat stat;
@@ -159,7 +156,7 @@ struct fileinfo
        exists, otherwise 0.  */
     int linkok;
     enum filetype filetype;
-  };
+};
 /*
 struct LsCache
   {
@@ -171,7 +168,7 @@ struct LsCache
     time_t modtime;
     struct fileinfo *files;
   };
- */   
+ */
 
 #define LEN_STR_PAIR(s) sizeof (s) - 1, s
 
@@ -179,47 +176,46 @@ struct LsCache
    printers, for example) so we have to use a length/buffer string
    type.  */
 
-struct bin_str
-  {
+struct bin_str {
     unsigned int len;		/* Number of bytes */
     char *string;		/* Pointer to the same */
-  };
+};
 
-static int file_interesting (const struct dirent *next);
-static char *make_link_path (const char *path, const char *linkname);
-static int compare_atime (const struct fileinfo *file1,const struct fileinfo *file2);
-static int rev_cmp_atime (const struct fileinfo *file2,const struct fileinfo *file1);
-static int compare_ctime (const struct fileinfo *file1,const struct fileinfo *file2);
-static int rev_cmp_ctime (const struct fileinfo *file2,const struct fileinfo *file1);
-static int compare_mtime (const struct fileinfo *file1,const struct fileinfo *file2);
-static int rev_cmp_mtime (const struct fileinfo *file2,const struct fileinfo *file1);
-static int compare_size (const struct fileinfo *file1,const struct fileinfo *file2);
-static int rev_cmp_size (const struct fileinfo *file2,const struct fileinfo *file1);
-static int compare_name (const struct fileinfo *file1,const struct fileinfo *file2);
-static int rev_cmp_name (const struct fileinfo *file2,const struct fileinfo *file1);
-static int compare_extension (const struct fileinfo *file1,const struct fileinfo *file2);
-static int rev_cmp_extension (const struct fileinfo *file2,const struct fileinfo *file1);
-static char *decode_switches (char *p);
-static int gobble_file (const char *name, int explicit_arg,const char *dirname);
-static int is_not_dot_or_dotdot (const char *name);
-static void print_color_indicator (const char *name, unsigned int mode, int linkok);
-static void put_indicator (const struct bin_str *ind);
-void attach (char *dest, const char *dirname, const char *name);
-static void clear_files (void);
-static void print_many_per_line (void);
-static void extract_dirs_from_files (const char *dirname, int recursive);
-static void get_link_name (const char *filename, struct fileinfo *f);
-static void print_current_files (const char *where);
-static void print_dir (const char *name, const char *realname);
-static void print_file_name_and_frills (const struct fileinfo *f);
-static void print_long_format (const struct fileinfo *f, const char *where);
+static int file_interesting(const struct dirent *next);
+static char *make_link_path(const char *path, const char *linkname);
+static int compare_atime(const struct fileinfo *file1, const struct fileinfo *file2);
+static int rev_cmp_atime(const struct fileinfo *file2, const struct fileinfo *file1);
+static int compare_ctime(const struct fileinfo *file1, const struct fileinfo *file2);
+static int rev_cmp_ctime(const struct fileinfo *file2, const struct fileinfo *file1);
+static int compare_mtime(const struct fileinfo *file1, const struct fileinfo *file2);
+static int rev_cmp_mtime(const struct fileinfo *file2, const struct fileinfo *file1);
+static int compare_size(const struct fileinfo *file1, const struct fileinfo *file2);
+static int rev_cmp_size(const struct fileinfo *file2, const struct fileinfo *file1);
+static int compare_name(const struct fileinfo *file1, const struct fileinfo *file2);
+static int rev_cmp_name(const struct fileinfo *file2, const struct fileinfo *file1);
+static int compare_extension(const struct fileinfo *file1, const struct fileinfo *file2);
+static int rev_cmp_extension(const struct fileinfo *file2, const struct fileinfo *file1);
+static char *decode_switches(char *p);
+static int gobble_file(const char *name, int explicit_arg, const char *dirname);
+static int is_not_dot_or_dotdot(const char *name);
+static void print_color_indicator(const char *name, unsigned int mode, int linkok);
+static void put_indicator(const struct bin_str *ind);
+void attach(char *dest, const char *dirname, const char *name);
+static void clear_files(void);
+static void print_many_per_line(void);
+static void extract_dirs_from_files(const char *dirname, int recursive);
+static void get_link_name(const char *filename, struct fileinfo *f);
+static void print_current_files(const char *where);
+static void print_dir(const char *name, const char *realname);
+static void print_file_name_and_frills(const struct fileinfo *f);
+static void print_long_format(const struct fileinfo *f, const char *where);
 static void indent(int from, int to);
-static void print_name_with_quoting (const char *p, unsigned int mode,int linkok);
-static void prep_non_filename_text (void);
-static void print_type_indicator (unsigned int mode);
-static void queue_directory (const char *name, const char *realname);
-static void sort_files (void);
-int check_lfile(const char *checkfile,const char *dirname);
+static void print_name_with_quoting(const char *p, unsigned int mode, int linkok);
+static void prep_non_filename_text(void);
+static void print_type_indicator(unsigned int mode);
+static void queue_directory(const char *name, const char *realname);
+static void sort_files(void);
+int check_lfile(const char *checkfile, const char *dirname);
 static int use_dir_size_here(const char *currentdir);
 /*
 static int lsCache(const char *name, time_t mtime);
@@ -257,7 +253,7 @@ static int tabsize;
    Can be set with -w.  */
 
 static int line_length;
- 
+
 
 /* Record of one pending directory waiting to be listed.  */
 struct pending {
@@ -282,35 +278,32 @@ static time_t current_time;
 static int block_size_size;
 
 /* Option flags */
-enum format
-  {
+enum format {
     long_format,		/* -l */
     one_per_line,		/* -1 */
     many_per_line		/* -C */
-  };
+};
 
 static enum format format;
 
 /* Type of time to print or sort by.  Controlled by -c and -u.  */
 
-enum time_type
-  {
+enum time_type {
     time_mtime,			/* default */
     time_ctime,			/* -c */
     time_atime			/* -u */
-  };
+};
 
 static enum time_type time_type;
 
 /* The file characteristic to sort by.  Controlled by -t, -S, -U, -X. */
-enum sort_type
-  {
+enum sort_type {
     sort_none,			/* -U */
     sort_name,			/* default */
     sort_extension,		/* -X */
     sort_time,			/* -t */
     sort_size			/* -S */
-  };
+};
 
 static enum sort_type sort_type;
 
@@ -339,36 +332,33 @@ static int kilobyte_blocks;
 /* Nonzero means use colors to mark types.  Also define the different
    colors as well as the stuff for the LS_COLORS environment variable.
    The LS_COLORS variable is now in a termcap-like format.  */
-enum indicator_no
-  {
+enum indicator_no {
     C_LEFT, C_RIGHT, C_END, C_NORM, C_FILE, C_DIR, C_LINK, C_FIFO, C_SOCK,
     C_BLK, C_CHR, C_MISSING, C_ORPHAN, C_EXEC
-  };
+};
 
-struct col_ext_type
-  {
+struct col_ext_type {
     struct bin_str ext;		/* The extension we're looking for */
     struct bin_str seq;		/* The sequence to output when we do */
     struct col_ext_type *next;	/* Next in list */
-  };
+};
 
-static struct bin_str color_indicator[] =
-  {
-    { LEN_STR_PAIR ("\033[") },		/* lc: Left of color sequence */
-    { LEN_STR_PAIR ("m") },		/* rc: Right of color sequence */
-    { 0, NULL },			/* ec: End color (replaces lc+no+rc) */
-    { LEN_STR_PAIR ("0") },		/* no: Normal */
-    { LEN_STR_PAIR ("0") },		/* fi: File: default */
-    { LEN_STR_PAIR ("01;34") },		/* di: Directory: bright blue */
-    { LEN_STR_PAIR ("01;36") },		/* ln: Symlink: bright cyan */
-    { LEN_STR_PAIR ("33") },		/* pi: Pipe: yellow/brown */
-    { LEN_STR_PAIR ("01;35") },		/* so: Socket: bright magenta */
-    { LEN_STR_PAIR ("01;33") },		/* bd: Block device: bright yellow */
-    { LEN_STR_PAIR ("01;33") },		/* cd: Char device: bright yellow */
-    { 0, NULL },			/* mi: Missing file: undefined */
-    { LEN_STR_PAIR ("01;31") },         /* or: Orphanned symlink */
-    { LEN_STR_PAIR ("01;32") }		/* ex: Executable: bright green */
-  };
+static struct bin_str color_indicator[] = {
+    {LEN_STR_PAIR("\033[")},	/* lc: Left of color sequence */
+    {LEN_STR_PAIR("m")},	/* rc: Right of color sequence */
+    {0, NULL},			/* ec: End color (replaces lc+no+rc) */
+    {LEN_STR_PAIR("0")},	/* no: Normal */
+    {LEN_STR_PAIR("0")},	/* fi: File: default */
+    {LEN_STR_PAIR("01;34")},	/* di: Directory: bright blue */
+    {LEN_STR_PAIR("01;36")},	/* ln: Symlink: bright cyan */
+    {LEN_STR_PAIR("33")},	/* pi: Pipe: yellow/brown */
+    {LEN_STR_PAIR("01;35")},	/* so: Socket: bright magenta */
+    {LEN_STR_PAIR("01;33")},	/* bd: Block device: bright yellow */
+    {LEN_STR_PAIR("01;33")},	/* cd: Char device: bright yellow */
+    {0, NULL},			/* mi: Missing file: undefined */
+    {LEN_STR_PAIR("01;31")},	/* or: Orphanned symlink */
+    {LEN_STR_PAIR("01;32")}	/* ex: Executable: bright green */
+};
 
 /* FIXME: comment  */
 struct col_ext_type *col_ext_list = NULL;
@@ -406,221 +396,221 @@ static int format_needs_stat;
 static int exit_status;
 
 
-int ls(char *cmd, int nls) {
-  register struct pending *thispend;
-  char full_path[MAXPATHLEN]; 
-  char *file = NULL;
-  exit_status = 0;
-  print_dir_name = 1;
-  pending_dirs = 0;
-  current_time = time ((time_t *) 0);
+int ls(char *cmd, int nls)
+{
+    register struct pending *thispend;
+    char full_path[MAXPATHLEN];
+    char *file = NULL;
+    exit_status = 0;
+    print_dir_name = 1;
+    pending_dirs = 0;
+    current_time = time((time_t *) 0);
 
-  if (nls) {
-        print_colors = 0;
-        format = one_per_line;
-  } else {
-	  	if (color_mode) 
-			print_colors = usecolor;
-		else
-			print_colors = 0;
-		format = long_format;
-  }
-
-  /* initialize all switches to default settings */
-  time_type = time_mtime;
-  sort_type = sort_name;
-  sort_reverse = 0;
-  numeric_users = 0;
-  print_block_size = 0;
-  trace_links = 0;
-  trace_dirs = 0;
-  immediate_dirs = 0;
-  inhibit_group = 0;
-  all_files = 0;
-  really_all_files = 0;
-  indicator_style = none;
-  line_length = 80;
-  tabsize = 8;
-
-  if (switches)
-    decode_switches(switches);
-
-  file = decode_switches(cmd);
-
-  if (print_colors) {
-      tabsize = 0;
-      prep_non_filename_text ();
+    if (nls) {
+	print_colors = 0;
+	format = one_per_line;
+    } else {
+	if (color_mode)
+	    print_colors = usecolor;
+	else
+	    print_colors = 0;
+	format = long_format;
     }
 
-  format_needs_stat = sort_type == sort_time || sort_type == sort_size
-    || format == long_format || trace_links || trace_dirs 
-    || print_block_size || print_colors || indicator_style != none;
+    /* initialize all switches to default settings */
+    time_type = time_mtime;
+    sort_type = sort_name;
+    sort_reverse = 0;
+    numeric_users = 0;
+    print_block_size = 0;
+    trace_links = 0;
+    trace_dirs = 0;
+    immediate_dirs = 0;
+    inhibit_group = 0;
+    all_files = 0;
+    really_all_files = 0;
+    indicator_style = none;
+    line_length = 80;
+    tabsize = 8;
 
-  nfiles = 100;
-  files = (struct fileinfo *) malloc (sizeof (struct fileinfo) * nfiles);
-  files_index = 0;
+    if (switches)
+	decode_switches(switches);
 
-  if (file == NULL) 
+    file = decode_switches(cmd);
+
+    if (print_colors) {
+	tabsize = 0;
+	prep_non_filename_text();
+    }
+
+    format_needs_stat = sort_type == sort_time || sort_type == sort_size
+	|| format == long_format || trace_links || trace_dirs || print_block_size || print_colors || indicator_style != none;
+
+    nfiles = 100;
+    files = (struct fileinfo *) malloc(sizeof(struct fileinfo) * nfiles);
+    files_index = 0;
+
+    if (file == NULL)
 	restrict_home(".", full_path);
-  else 
+    else
 	restrict_home(file, full_path);
-  gobble_file (full_path, 1, "");
+    gobble_file(full_path, 1, "");
 
-  if (files_index) {
-      sort_files ();
-      if (!immediate_dirs)
-	extract_dirs_from_files ("", 0);
-      /* `files_index' might be zero now.  */
-  }
-  if (files_index) {
-      use_dir_size2 = 0; /* i don't know how we get here, so let's not do dir sizes */
-      print_current_files ((char *)NULL);
-      if (pending_dirs)
-	ascii_buffered_printf(ls_fd,"\r\n");
-  } else if (pending_dirs && pending_dirs->next == 0)
-    print_dir_name = 0;
+    if (files_index) {
+	sort_files();
+	if (!immediate_dirs)
+	    extract_dirs_from_files("", 0);
+	/* `files_index' might be zero now.  */
+    }
+    if (files_index) {
+	use_dir_size2 = 0;	/* i don't know how we get here, so let's not do dir sizes */
+	print_current_files((char *) NULL);
+	if (pending_dirs)
+	    ascii_buffered_printf(ls_fd, "\r\n");
+    } else if (pending_dirs && pending_dirs->next == 0)
+	print_dir_name = 0;
 
-  
-  while (pending_dirs) {
-      thispend = pending_dirs;
-      pending_dirs = pending_dirs->next;
-      print_dir (thispend->name, thispend->realname);
-      free (thispend->name);
-      if (thispend->realname)
-	free (thispend->realname);
-      free (thispend);
-      print_dir_name = 1;
+
+    while (pending_dirs) {
+	thispend = pending_dirs;
+	pending_dirs = pending_dirs->next;
+	print_dir(thispend->name, thispend->realname);
+	free(thispend->name);
+	if (thispend->realname)
+	    free(thispend->realname);
+	free(thispend);
+	print_dir_name = 1;
     }
 
-  /* Restore default color before exiting */
-  if (print_colors)
-    {
-      put_indicator (&color_indicator[C_LEFT]);
-      put_indicator (&color_indicator[C_RIGHT]);
+    /* Restore default color before exiting */
+    if (print_colors) {
+	put_indicator(&color_indicator[C_LEFT]);
+	put_indicator(&color_indicator[C_RIGHT]);
     }
-  if (files) {
-  	clear_files();
-	free((char *)files);
-  }
-  return (exit_status);
+    if (files) {
+	clear_files();
+	free((char *) files);
+    }
+    return (exit_status);
 }
 
 /* Set all the option flags according to the switches specified.
    Return the index of the first non-option argument.  */
 
-static char *decode_switches (char *p) {
+static char *decode_switches(char *p)
+{
 
-  if (*p == '-') {
-    while (*++p != '\0') {
-      switch (*p) {
-	case ' ':
-	  return (++p);
+    if (*p == '-') {
+	while (*++p != '\0') {
+	    switch (*p) {
+	    case ' ':
+		return (++p);
 
-	case 'a':
-	  all_files = 1;
-	  really_all_files = 1;
-	  break;
+	    case 'a':
+		all_files = 1;
+		really_all_files = 1;
+		break;
 
-	case 'c':
-	  time_type = time_ctime;
-	  sort_type = sort_time;
-	  break;
+	    case 'c':
+		time_type = time_ctime;
+		sort_type = sort_time;
+		break;
 
-	case 'd':
-	  immediate_dirs = 1;
-	  break;
+	    case 'd':
+		immediate_dirs = 1;
+		break;
 
-	case 'f':
-	  /* Same as enabling -a -U and disabling -l -s.  */
-	  all_files = 1;
-	  really_all_files = 1;
-	  sort_type = sort_none;
-	  /* disable -l */
-	  if (format == long_format)
-	    format = one_per_line;
-	  print_block_size = 0;	/* disable -s */
-	  break;
+	    case 'f':
+		/* Same as enabling -a -U and disabling -l -s.  */
+		all_files = 1;
+		really_all_files = 1;
+		sort_type = sort_none;
+		/* disable -l */
+		if (format == long_format)
+		    format = one_per_line;
+		print_block_size = 0;	/* disable -s */
+		break;
 
-	case 'k':
-	  kilobyte_blocks = 1;
-	  break;
+	    case 'k':
+		kilobyte_blocks = 1;
+		break;
 
-	case 'l':
-	  format = long_format;
-	  break;
+	    case 'l':
+		format = long_format;
+		break;
 
-	case 'n':
-	  numeric_users = 1;
-	  break;
+	    case 'n':
+		numeric_users = 1;
+		break;
 
-	case 'o':  /* Just like -l, but don't display group info.  */
-	  inhibit_group = 1;
-	  break;
+	    case 'o':		/* Just like -l, but don't display group info.  */
+		inhibit_group = 1;
+		break;
 
-	case 'r':
-	  sort_reverse = 1;
-	  break;
+	    case 'r':
+		sort_reverse = 1;
+		break;
 
-	case 's':
-	  print_block_size = 1;
-	  break;
+	    case 's':
+		print_block_size = 1;
+		break;
 
-	case 't':
-	  sort_type = sort_time;
-	  break;
+	    case 't':
+		sort_type = sort_time;
+		break;
 
-	case 'u':
-	  time_type = time_atime;
-	  break;
+	    case 'u':
+		time_type = time_atime;
+		break;
 
-	case 'A':
-	  really_all_files = 0;
-	  all_files = 1;
-	  break;
+	    case 'A':
+		really_all_files = 0;
+		all_files = 1;
+		break;
 
-        case 'C':
-          format = many_per_line;
-          break;
+	    case 'C':
+		format = many_per_line;
+		break;
 
-        case 'F':
-          indicator_style = all;
-          break;
- 
-	case 'G':		/* inhibit display of group info */
-	  inhibit_group = 1;
-	  break;
+	    case 'F':
+		indicator_style = all;
+		break;
 
-	case 'L':
-	  trace_links = 1;
-	  break;
+	    case 'G':		/* inhibit display of group info */
+		inhibit_group = 1;
+		break;
 
-	case 'R':
-	  trace_dirs = 1;
-	  break;
+	    case 'L':
+		trace_links = 1;
+		break;
 
-	case 'S':
-	  sort_type = sort_size;
-	  break;
+	    case 'R':
+		trace_dirs = 1;
+		break;
 
-	case 'U':
-	  sort_type = sort_none;
-	  break;
+	    case 'S':
+		sort_type = sort_size;
+		break;
 
-	case 'X':
-	  sort_type = sort_extension;
-	  break;
+	    case 'U':
+		sort_type = sort_none;
+		break;
 
-	case '1':
-	  format = one_per_line;
-	  break;
+	    case 'X':
+		sort_type = sort_extension;
+		break;
 
-	default:
-	  break;
+	    case '1':
+		format = one_per_line;
+		break;
+
+	    default:
+		break;
+	    }
 	}
+	return NULL;
     }
-    return NULL;
-  }
-  return (p);
+    return (p);
 }
 
 /* Request that the directory named `name' have its contents listed later.
@@ -629,240 +619,227 @@ static char *decode_switches (char *p) {
    to be treated as regular directories but still be listed under their
    real names. */
 
-static void
-queue_directory (const char *name, const char *realname) {
-  struct pending *new;
+static void queue_directory(const char *name, const char *realname)
+{
+    struct pending *new;
 
-  new = (struct pending *) malloc (sizeof (struct pending));
-  new->next = pending_dirs;
-  pending_dirs = new;
-  new->name = (char *)strdup (name);
-  if (realname)
-    new->realname = (char *)strdup (realname);
-  else
-    new->realname = 0;
+    new = (struct pending *) malloc(sizeof(struct pending));
+    new->next = pending_dirs;
+    pending_dirs = new;
+    new->name = (char *) strdup(name);
+    if (realname)
+	new->realname = (char *) strdup(realname);
+    else
+	new->realname = 0;
 }
 
 /* Read directory `name', and list the files in it.
    If `realname' is nonzero, print its name instead of `name';
    this is used for symbolic links to directories. */
 
-static void print_dir (const char *name, const char *realname) {
-  register DIR *reading;
-  register struct dirent *next;
-  register int total_blocks = 0;
+static void print_dir(const char *name, const char *realname)
+{
+    register DIR *reading;
+    register struct dirent *next;
+    register int total_blocks = 0;
 /*  struct stat st; */
 
-  errno = 0;
-  reading = opendir (name);
-  if (!reading) {
-      exit_status = 1;
-      return;
-  }
+    errno = 0;
+    reading = opendir(name);
+    if (!reading) {
+	exit_status = 1;
+	return;
+    }
 
 /* Read the directory entries, and insert the subfiles into the `files'
 table.  */
 
-  clear_files ();
+    clear_files();
 
-  while ((next = readdir (reading)) != NULL)
-    if (file_interesting (next))
-      total_blocks += gobble_file (next->d_name, 0, name);
+    while ((next = readdir(reading)) != NULL)
+	if (file_interesting(next))
+	    total_blocks += gobble_file(next->d_name, 0, name);
 
-  if (closedir (reading))
-      exit_status = 1;
-      /* Don't return; print whatever we got. */
+    if (closedir(reading))
+	exit_status = 1;
+    /* Don't return; print whatever we got. */
 
-  /* Sort the directory contents.  */
-  sort_files ();
+    /* Sort the directory contents.  */
+    sort_files();
 
-  /* If any member files are subdirectories, perhaps they should have their
-     contents listed rather than being mentioned here as files.  */
-  if (trace_dirs)
-    extract_dirs_from_files (name, 1);
+    /* If any member files are subdirectories, perhaps they should have their
+       contents listed rather than being mentioned here as files.  */
+    if (trace_dirs)
+	extract_dirs_from_files(name, 1);
 
-  if (print_dir_name) {
-      const char *dir;
+    if (print_dir_name) {
+	const char *dir;
 
-      dir = (realname ? realname : name);
-      ascii_buffered_printf(ls_fd,"%s:\r\n",strip_homedir(dir));
+	dir = (realname ? realname : name);
+	ascii_buffered_printf(ls_fd, "%s:\r\n", strip_homedir(dir));
 /*      FPRINTF (out,":\r\n"); */
-      byte_count += strlen(dir + 3);
-     }
-
-  if (format == long_format || print_block_size)
-	ascii_buffered_printf(ls_fd, "total %u\r\n", total_blocks);	
-
-  if (files_index) {
-    if (realname) {
-      if (use_dir_size)
-        use_dir_size2 = use_dir_size_here(realname);
-      print_current_files(realname);
-    } else {
-      if (use_dir_size)
-        use_dir_size2 = use_dir_size_here(name);
-      print_current_files(name);
+	byte_count += strlen(dir + 3);
     }
-  }
 
-  if (pending_dirs)
-    ascii_buffered_printf(ls_fd,"\r\n");
+    if (format == long_format || print_block_size)
+	ascii_buffered_printf(ls_fd, "total %u\r\n", total_blocks);
+
+    if (files_index) {
+	if (realname) {
+	    if (use_dir_size)
+		use_dir_size2 = use_dir_size_here(realname);
+	    print_current_files(realname);
+	} else {
+	    if (use_dir_size)
+		use_dir_size2 = use_dir_size_here(name);
+	    print_current_files(name);
+	}
+    }
+
+    if (pending_dirs)
+	ascii_buffered_printf(ls_fd, "\r\n");
 
 }
 
 /* Return nonzero if the file in `next' should be listed. */
-static int file_interesting (const struct dirent *next) {
-  if (really_all_files
-      || next->d_name[0] != '.'
-      || (all_files
-	  && next->d_name[1] != '\0'
-	  && (next->d_name[1] != '.' || next->d_name[2] != '\0')))
-    return 1;
+static int file_interesting(const struct dirent *next)
+{
+    if (really_all_files || next->d_name[0] != '.' || (all_files && next->d_name[1] != '\0' && (next->d_name[1] != '.' || next->d_name[2] != '\0')))
+	return 1;
 
-  return 0;
+    return 0;
 }
 
 /* Enter and remove entries in the table `files'.  */
 
 /* Empty the table of files. */
 
-static void clear_files (void) {
-  register int i;
+static void clear_files(void)
+{
+    register int i;
 
-  for (i = 0; i < files_index; i++)
-    {
-      free (files[i].name);
-      if (files[i].linkname)
-	free (files[i].linkname);
+    for (i = 0; i < files_index; i++) {
+	free(files[i].name);
+	if (files[i].linkname)
+	    free(files[i].linkname);
     }
-  files_index = 0;
-  block_size_size = 4;
+    files_index = 0;
+    block_size_size = 4;
 }
 
 /* Add a file to the current table of files.
    Verify that the file exists, and print an error message if it does not.
    Return the number of blocks that the file occupies.  */
 
-static int gobble_file (const char *name, int explicit_arg, const char *dirname) {
-  register int blocks;
-  register int val;
-  register char *path;
+static int gobble_file(const char *name, int explicit_arg, const char *dirname)
+{
+    register int blocks;
+    register int val;
+    register char *path;
 
-  if (files_index == nfiles) {
-      nfiles *= 2;
-      files = (struct fileinfo *) realloc (files, sizeof (*files) * nfiles);
+    if (files_index == nfiles) {
+	nfiles *= 2;
+	files = (struct fileinfo *) realloc(files, sizeof(*files) * nfiles);
     }
 
-  files[files_index].linkname = 0;
-  files[files_index].linkmode = 0;
-  files[files_index].linkok = 0;
+    files[files_index].linkname = 0;
+    files[files_index].linkmode = 0;
+    files[files_index].linkok = 0;
 
-  /* `path' is the absolute pathname of this file. */
-  if (name[0] == '/' || dirname[0] == 0) 
-  	path = (char *) name;
-  else {
+    /* `path' is the absolute pathname of this file. */
+    if (name[0] == '/' || dirname[0] == 0)
+	path = (char *) name;
+    else {
 	path = (char *) alloca(strlen(name) + strlen(dirname) + 2);
-        attach (path, dirname, name);
-  }
-  if (!check_gpath(path))  /* Check for group path restrictions */
+	attach(path, dirname, name);
+    }
+    if (!check_gpath(path))	/* Check for group path restrictions */
 	return 0;
 
-  if (!check_lfile(name,path))
+    if (!check_lfile(name, path))
 	return 0;
 
-  if (explicit_arg || format_needs_stat) {
-      if (trace_links) {
-	  val = stat (path, &files[files_index].stat);
-	  if (val < 0)
-	    /* Perhaps a symbolically-linked to file doesn't exist; stat
-	       the link instead. */
-	    val = lstat (path, &files[files_index].stat);
-	}
-      else
-	val = lstat (path, &files[files_index].stat);
-      if (val < 0) {
-	  exit_status = 1;
-	  return 0;
+    if (explicit_arg || format_needs_stat) {
+	if (trace_links) {
+	    val = stat(path, &files[files_index].stat);
+	    if (val < 0)
+		/* Perhaps a symbolically-linked to file doesn't exist; stat
+		   the link instead. */
+		val = lstat(path, &files[files_index].stat);
+	} else
+	    val = lstat(path, &files[files_index].stat);
+	if (val < 0) {
+	    exit_status = 1;
+	    return 0;
 	}
 #ifdef S_ISLNK
-      if (S_ISLNK (files[files_index].stat.st_mode)
-	  && (explicit_arg || format == long_format || print_colors)) {
-	  char *linkpath;
-	  struct stat linkstats;
+	if (S_ISLNK(files[files_index].stat.st_mode)
+	    && (explicit_arg || format == long_format || print_colors)) {
+	    char *linkpath;
+	    struct stat linkstats;
 
-	  get_link_name (path, &files[files_index]);
-	  linkpath = make_link_path (path, files[files_index].linkname);
+	    get_link_name(path, &files[files_index]);
+	    linkpath = make_link_path(path, files[files_index].linkname);
 
-	  /* Avoid following symbolic links when possible, ie, when
-	     they won't be traced and when no indicator is needed. */
-	  if (linkpath
-	      && ((explicit_arg && format != long_format)
-		  || print_colors)
-	      && stat (linkpath, &linkstats) == 0)
-	    {
-	      files[files_index].linkok = 1;
+	    /* Avoid following symbolic links when possible, ie, when
+	       they won't be traced and when no indicator is needed. */
+	    if (linkpath && ((explicit_arg && format != long_format)
+			     || print_colors)
+		&& stat(linkpath, &linkstats) == 0) {
+		files[files_index].linkok = 1;
 
-	      /* Symbolic links to directories that are mentioned on the
-	         command line are automatically traced if not being
-	         listed as files.  */
-	      if (explicit_arg && format != long_format
-		  && S_ISDIR (linkstats.st_mode))
-		{
-		  /* Substitute the linked-to directory's name, but
-		     save the real name in `linkname' for printing.  */
-		  if (!immediate_dirs)
-		    {
-		      const char *tempname = name;
-		      name = linkpath;
-		      linkpath = files[files_index].linkname;
-		      files[files_index].linkname = (char *) tempname;
+		/* Symbolic links to directories that are mentioned on the
+		   command line are automatically traced if not being
+		   listed as files.  */
+		if (explicit_arg && format != long_format && S_ISDIR(linkstats.st_mode)) {
+		    /* Substitute the linked-to directory's name, but
+		       save the real name in `linkname' for printing.  */
+		    if (!immediate_dirs) {
+			const char *tempname = name;
+			name = linkpath;
+			linkpath = files[files_index].linkname;
+			files[files_index].linkname = (char *) tempname;
 		    }
-		  files[files_index].stat = linkstats;
-		}
-	      else
-		{
-		  /* Get the linked-to file's mode for the filetype indicator
-		     in long listings.  */
-		  files[files_index].linkmode = linkstats.st_mode;
-		  files[files_index].linkok = 1;
+		    files[files_index].stat = linkstats;
+		} else {
+		    /* Get the linked-to file's mode for the filetype indicator
+		       in long listings.  */
+		    files[files_index].linkmode = linkstats.st_mode;
+		    files[files_index].linkok = 1;
 		}
 	    }
-	  if (linkpath)
-	    free (linkpath);
+	    if (linkpath)
+		free(linkpath);
 	}
 #endif
 
 #ifdef S_ISLNK
-      if (S_ISLNK (files[files_index].stat.st_mode))
-	files[files_index].filetype = symbolic_link;
-      else
+	if (S_ISLNK(files[files_index].stat.st_mode))
+	    files[files_index].filetype = symbolic_link;
+	else
 #endif
-      if (S_ISDIR (files[files_index].stat.st_mode))
-	{
-	  if (explicit_arg && !immediate_dirs)
-	    files[files_index].filetype = arg_directory;
-	  else
-	    files[files_index].filetype = directory;
-	}
-      else
-	files[files_index].filetype = normal;
+	if (S_ISDIR(files[files_index].stat.st_mode)) {
+	    if (explicit_arg && !immediate_dirs)
+		files[files_index].filetype = arg_directory;
+	    else
+		files[files_index].filetype = directory;
+	} else
+	    files[files_index].filetype = normal;
 
-      blocks = convert_blocks (ST_NBLOCKS (files[files_index].stat),
-			       kilobyte_blocks);
-      if (blocks >= 10000 && block_size_size < 5)
-	block_size_size = 5;
-      if (blocks >= 100000 && block_size_size < 6)
-	block_size_size = 6;
-      if (blocks >= 1000000 && block_size_size < 7)
-	block_size_size = 7;
-    }
-  else 
-    blocks = 0;
-  
-  files[files_index].name = (char *)strdup (name);
-  files_index++;
+	blocks = convert_blocks(ST_NBLOCKS(files[files_index].stat), kilobyte_blocks);
+	if (blocks >= 10000 && block_size_size < 5)
+	    block_size_size = 5;
+	if (blocks >= 100000 && block_size_size < 6)
+	    block_size_size = 6;
+	if (blocks >= 1000000 && block_size_size < 7)
+	    block_size_size = 7;
+    } else
+	blocks = 0;
 
-  return blocks;
+    files[files_index].name = (char *) strdup(name);
+    files_index++;
+
+    return blocks;
 }
 
 #ifdef S_ISLNK
@@ -870,24 +847,20 @@ static int gobble_file (const char *name, int explicit_arg, const char *dirname)
 /* Put the name of the file that `filename' is a symbolic link to
    into the `linkname' field of `f'. */
 
-static void
-get_link_name (const char *filename, struct fileinfo *f)
+static void get_link_name(const char *filename, struct fileinfo *f)
 {
-  char *linkbuf;
-  register int linksize;
+    char *linkbuf;
+    register int linksize;
 
-  linkbuf = (char *) alloca (PATH_MAX + 2);
-  /* Some automounters give incorrect st_size for mount points.
-     I can't think of a good workaround for it, though.  */
-  linksize = readlink (filename, linkbuf, PATH_MAX + 1);
-  if (linksize < 0)
-    {
-      exit_status = 1;
-    }
-  else
-    {
-      linkbuf[linksize] = '\0';
-      f->linkname = (char *)strdup (linkbuf);
+    linkbuf = (char *) alloca(PATH_MAX + 2);
+    /* Some automounters give incorrect st_size for mount points.
+       I can't think of a good workaround for it, though.  */
+    linksize = readlink(filename, linkbuf, PATH_MAX + 1);
+    if (linksize < 0) {
+	exit_status = 1;
+    } else {
+	linkbuf[linksize] = '\0';
+	f->linkname = (char *) strdup(linkbuf);
     }
 }
 
@@ -896,29 +869,28 @@ get_link_name (const char *filename, struct fileinfo *f)
    prepended; otherwise, return a copy of `linkname'.
    If `linkname' is zero, return zero. */
 
-static char *
-make_link_path (const char *path, const char *linkname)
+static char *make_link_path(const char *path, const char *linkname)
 {
-  char *linkbuf;
-  int bufsiz;
+    char *linkbuf;
+    int bufsiz;
 
-  if (linkname == 0)
-    return 0;
+    if (linkname == 0)
+	return 0;
 
-  if (*linkname == '/')
-    return (char *)strdup (linkname);
+    if (*linkname == '/')
+	return (char *) strdup(linkname);
 
-  /* The link is to a relative path.  Prepend any leading path
-     in `path' to the link name. */
-  linkbuf = (char *)strrchr (path, '/');
-  if (linkbuf == 0)
-    return (char *)strdup (linkname);
+    /* The link is to a relative path.  Prepend any leading path
+       in `path' to the link name. */
+    linkbuf = (char *) strrchr(path, '/');
+    if (linkbuf == 0)
+	return (char *) strdup(linkname);
 
-  bufsiz = linkbuf - path + 1;
-  linkbuf = malloc (bufsiz + strlen (linkname) + 1);
-  strncpy (linkbuf, path, bufsiz);
-  strcpy (linkbuf + bufsiz, linkname);
-  return linkbuf;
+    bufsiz = linkbuf - path + 1;
+    linkbuf = malloc(bufsiz + strlen(linkname) + 1);
+    strncpy(linkbuf, path, bufsiz);
+    strcpy(linkbuf + bufsiz, linkname);
+    return linkbuf;
 }
 #endif
 
@@ -929,434 +901,418 @@ make_link_path (const char *path, const char *linkname)
    `recursive' is nonzero if we should not treat `.' and `..' as dirs.
    This is desirable when processing directories recursively.  */
 
-static void extract_dirs_from_files (const char *dirname, int recursive) {
-  register int i, j;
-  register char *path;
-  int dirlen;
+static void extract_dirs_from_files(const char *dirname, int recursive)
+{
+    register int i, j;
+    register char *path;
+    int dirlen;
 
-  dirlen = strlen (dirname) + 2;
-  /* Queue the directories last one first, because queueing reverses the
-     order.  */
-  for (i = files_index - 1; i >= 0; i--)
-    if ((files[i].filetype == directory || files[i].filetype == arg_directory)
-	&& (!recursive || is_not_dot_or_dotdot (files[i].name)))
-      {
-	if (files[i].name[0] == '/' || dirname[0] == 0) {
-	    queue_directory (files[i].name, files[i].linkname);
-	} else {
-	    path = (char *) malloc (strlen (files[i].name) + dirlen + 2);
-	    attach (path, dirname, files[i].name);
-	    queue_directory (path, files[i].linkname);
-	    free (path);
-	  }
-	if (files[i].filetype == arg_directory)
-	  free (files[i].name);
-      }
+    dirlen = strlen(dirname) + 2;
+    /* Queue the directories last one first, because queueing reverses the
+       order.  */
+    for (i = files_index - 1; i >= 0; i--)
+	if ((files[i].filetype == directory || files[i].filetype == arg_directory)
+	    && (!recursive || is_not_dot_or_dotdot(files[i].name))) {
+	    if (files[i].name[0] == '/' || dirname[0] == 0) {
+		queue_directory(files[i].name, files[i].linkname);
+	    } else {
+		path = (char *) malloc(strlen(files[i].name) + dirlen + 2);
+		attach(path, dirname, files[i].name);
+		queue_directory(path, files[i].linkname);
+		free(path);
+	    }
+	    if (files[i].filetype == arg_directory)
+		free(files[i].name);
+	}
 
-  /* Now delete the directories from the table, compacting all the remaining
-     entries.  */
+    /* Now delete the directories from the table, compacting all the remaining
+       entries.  */
 
-  for (i = 0, j = 0; i < files_index; i++)
-    if (files[i].filetype != arg_directory)
-      files[j++] = files[i];
-  files_index = j;
+    for (i = 0, j = 0; i < files_index; i++)
+	if (files[i].filetype != arg_directory)
+	    files[j++] = files[i];
+    files_index = j;
 }
 
 /* Return nonzero if `name' doesn't end in `.' or `..'
    This is so we don't try to recurse on `././././. ...' */
 
-static int is_not_dot_or_dotdot (const char *name) {
-  char *t;
+static int is_not_dot_or_dotdot(const char *name)
+{
+    char *t;
 
-  t = (char *)strrchr (name, '/');
-  if (t)
-    name = t + 1;
+    t = (char *) strrchr(name, '/');
+    if (t)
+	name = t + 1;
 
-  if (name[0] == '.'
-      && (name[1] == '\0'
-	  || (name[1] == '.' && name[2] == '\0')))
-    return 0;
+    if (name[0] == '.' && (name[1] == '\0' || (name[1] == '.' && name[2] == '\0')))
+	return 0;
 
-  return 1;
+    return 1;
 }
 
 /* Sort the files now in the table.  */
 
-static void sort_files (void) {
-  int (*func) ()=NULL;
+static void sort_files(void)
+{
+    int (*func) () = NULL;
 
-  switch (sort_type) {
+    switch (sort_type) {
     case sort_none:
-      return;
+	return;
     case sort_time:
-      switch (time_type) {
+	switch (time_type) {
 	case time_ctime:
-	  func = sort_reverse ? rev_cmp_ctime : compare_ctime;
-	  break;
+	    func = sort_reverse ? rev_cmp_ctime : compare_ctime;
+	    break;
 	case time_mtime:
-	  func = sort_reverse ? rev_cmp_mtime : compare_mtime;
-	  break;
+	    func = sort_reverse ? rev_cmp_mtime : compare_mtime;
+	    break;
 	case time_atime:
-	  func = sort_reverse ? rev_cmp_atime : compare_atime;
-	  break;
-    }
-      break;
+	    func = sort_reverse ? rev_cmp_atime : compare_atime;
+	    break;
+	}
+	break;
     case sort_name:
-      func = sort_reverse ? rev_cmp_name : compare_name;
-      break;
+	func = sort_reverse ? rev_cmp_name : compare_name;
+	break;
     case sort_extension:
-      func = sort_reverse ? rev_cmp_extension : compare_extension;
-      break;
+	func = sort_reverse ? rev_cmp_extension : compare_extension;
+	break;
     case sort_size:
-      func = sort_reverse ? rev_cmp_size : compare_size;
-      break;
+	func = sort_reverse ? rev_cmp_size : compare_size;
+	break;
     }
-  qsort (files, files_index, sizeof (struct fileinfo), func);
+    qsort(files, files_index, sizeof(struct fileinfo), func);
 }
 
 /* Comparison routines for sorting the files. */
 
-static int
-compare_ctime(const struct fileinfo *file1, const struct fileinfo *file2) {
-  return longdiff (file2->stat.st_ctime, file1->stat.st_ctime);
-}
-
-static int
-rev_cmp_ctime(const struct fileinfo *file2, const struct fileinfo *file1) {
-  return longdiff (file2->stat.st_ctime, file1->stat.st_ctime);
-}
-
-static int
-compare_mtime(const struct fileinfo *file1, const struct fileinfo *file2) {
-  return longdiff (file2->stat.st_mtime, file1->stat.st_mtime);
-}
-
-static int
-rev_cmp_mtime (const struct fileinfo *file2, const struct fileinfo *file1)
+static int compare_ctime(const struct fileinfo *file1, const struct fileinfo *file2)
 {
-  return longdiff (file2->stat.st_mtime, file1->stat.st_mtime);
+    return longdiff(file2->stat.st_ctime, file1->stat.st_ctime);
 }
 
-static int
-compare_atime (const struct fileinfo *file1, const struct fileinfo *file2)
+static int rev_cmp_ctime(const struct fileinfo *file2, const struct fileinfo *file1)
 {
-  return longdiff (file2->stat.st_atime, file1->stat.st_atime);
+    return longdiff(file2->stat.st_ctime, file1->stat.st_ctime);
 }
 
-static int
-rev_cmp_atime (const struct fileinfo *file2, const struct fileinfo *file1)
+static int compare_mtime(const struct fileinfo *file1, const struct fileinfo *file2)
 {
-  return longdiff (file2->stat.st_atime, file1->stat.st_atime);
+    return longdiff(file2->stat.st_mtime, file1->stat.st_mtime);
 }
 
-static int
-compare_size (const struct fileinfo *file1, const struct fileinfo *file2)
+static int rev_cmp_mtime(const struct fileinfo *file2, const struct fileinfo *file1)
 {
-  return longdiff (file2->stat.st_size, file1->stat.st_size);
+    return longdiff(file2->stat.st_mtime, file1->stat.st_mtime);
 }
 
-static int
-rev_cmp_size (const struct fileinfo *file2, const struct fileinfo *file1)
+static int compare_atime(const struct fileinfo *file1, const struct fileinfo *file2)
 {
-  return longdiff (file2->stat.st_size, file1->stat.st_size);
+    return longdiff(file2->stat.st_atime, file1->stat.st_atime);
 }
 
-static int
-compare_name (const struct fileinfo *file1, const struct fileinfo *file2)
+static int rev_cmp_atime(const struct fileinfo *file2, const struct fileinfo *file1)
 {
-  return strcmp (file1->name, file2->name);
+    return longdiff(file2->stat.st_atime, file1->stat.st_atime);
 }
 
-static int
-rev_cmp_name (const struct fileinfo *file2, const struct fileinfo *file1)
+static int compare_size(const struct fileinfo *file1, const struct fileinfo *file2)
 {
-  return strcmp (file1->name, file2->name);
+    return longdiff(file2->stat.st_size, file1->stat.st_size);
+}
+
+static int rev_cmp_size(const struct fileinfo *file2, const struct fileinfo *file1)
+{
+    return longdiff(file2->stat.st_size, file1->stat.st_size);
+}
+
+static int compare_name(const struct fileinfo *file1, const struct fileinfo *file2)
+{
+    return strcmp(file1->name, file2->name);
+}
+
+static int rev_cmp_name(const struct fileinfo *file2, const struct fileinfo *file1)
+{
+    return strcmp(file1->name, file2->name);
 }
 
 /* Compare file extensions.  Files with no extension are `smallest'.
    If extensions are the same, compare by filenames instead. */
 
-static int
-compare_extension (const struct fileinfo *file1, const struct fileinfo *file2)
+static int compare_extension(const struct fileinfo *file1, const struct fileinfo *file2)
 {
-  register char *base1, *base2;
-  register int cmp;
+    register char *base1, *base2;
+    register int cmp;
 
-  base1 = (char *)strrchr (file1->name, '.');
-  base2 = (char *)strrchr (file2->name, '.');
-  if (base1 == 0 && base2 == 0)
-    return strcmp (file1->name, file2->name);
-  if (base1 == 0)
-    return -1;
-  if (base2 == 0)
-    return 1;
-  cmp = strcmp (base1, base2);
-  if (cmp == 0)
-    return strcmp (file1->name, file2->name);
-  return cmp;
+    base1 = (char *) strrchr(file1->name, '.');
+    base2 = (char *) strrchr(file2->name, '.');
+    if (base1 == 0 && base2 == 0)
+	return strcmp(file1->name, file2->name);
+    if (base1 == 0)
+	return -1;
+    if (base2 == 0)
+	return 1;
+    cmp = strcmp(base1, base2);
+    if (cmp == 0)
+	return strcmp(file1->name, file2->name);
+    return cmp;
 }
 
-static int
-rev_cmp_extension (const struct fileinfo *file2, const struct fileinfo *file1)
+static int rev_cmp_extension(const struct fileinfo *file2, const struct fileinfo *file1)
 {
-  register char *base1, *base2;
-  register int cmp;
+    register char *base1, *base2;
+    register int cmp;
 
-  base1 = (char *)strrchr (file1->name, '.');
-  base2 = (char *)strrchr (file2->name, '.');
-  if (base1 == 0 && base2 == 0)
-    return strcmp (file1->name, file2->name);
-  if (base1 == 0)
-    return -1;
-  if (base2 == 0)
-    return 1;
-  cmp = strcmp (base1, base2);
-  if (cmp == 0)
-    return strcmp (file1->name, file2->name);
-  return cmp;
+    base1 = (char *) strrchr(file1->name, '.');
+    base2 = (char *) strrchr(file2->name, '.');
+    if (base1 == 0 && base2 == 0)
+	return strcmp(file1->name, file2->name);
+    if (base1 == 0)
+	return -1;
+    if (base2 == 0)
+	return 1;
+    cmp = strcmp(base1, base2);
+    if (cmp == 0)
+	return strcmp(file1->name, file2->name);
+    return cmp;
 }
 
 /* List all the files now in the table.  */
 
-static void print_current_files (const char *where) {
-  register int i;
+static void print_current_files(const char *where)
+{
+    register int i;
 
-  switch (format) {
+    switch (format) {
     case one_per_line:
-      for (i = 0; i < files_index; i++) {
-	  print_file_name_and_frills (files + i);
-	  ascii_buffered_printf(ls_fd,"\r\n");
-      }
-      break;
+	for (i = 0; i < files_index; i++) {
+	    print_file_name_and_frills(files + i);
+	    ascii_buffered_printf(ls_fd, "\r\n");
+	}
+	break;
 
     case many_per_line:
 	print_many_per_line();
 	break;
 
     case long_format:
-      for (i = 0; i < files_index; i++)
-	{
-	  print_long_format (files + i, where);
-	  ascii_buffered_printf(ls_fd,"\r\n");
+	for (i = 0; i < files_index; i++) {
+	    print_long_format(files + i, where);
+	    ascii_buffered_printf(ls_fd, "\r\n");
 	}
-      break;
+	break;
     }
 }
 
-unsigned long long count_dir_size (char *dirname, const char *where) {
-  unsigned long long bytes = 0ul;
-  DIR *dirg;
-  struct dirent *dp;
-  struct stat st;
-  char temppath[MAXPATHLEN], *ptr;
-  int len;
+unsigned long long count_dir_size(char *dirname, const char *where)
+{
+    unsigned long long bytes = 0ul;
+    DIR *dirg;
+    struct dirent *dp;
+    struct stat st;
+    char temppath[MAXPATHLEN], *ptr;
+    int len;
 
-  snprintf(temppath, sizeof(temppath), "%s/%s", where, dirname);
-  dirg = opendir(temppath);
-  if (!dirg)
-    return bytes;
-  len = strlen(temppath);
-  if (len > (int)sizeof(temppath)-1)
-    return bytes;
-  /*strncpy(temppath, dirname, len); */
-  ptr = temppath+len;    /* position pointer where filenames will go */
-  len = sizeof(temppath)-len-2;   /* how big filename can be */
-  while (1) {
-    dp = readdir(dirg);
-    if (!dp) break;
-    snprintf(ptr, len, "/%s", dp->d_name);
-    stat (temppath, &st);
-    if (S_ISREG(st.st_mode)) {
-     bytes+=st.st_size;
+    snprintf(temppath, sizeof(temppath), "%s/%s", where, dirname);
+    dirg = opendir(temppath);
+    if (!dirg)
+	return bytes;
+    len = strlen(temppath);
+    if (len > (int) sizeof(temppath) - 1)
+	return bytes;
+    /*strncpy(temppath, dirname, len); */
+    ptr = temppath + len;	/* position pointer where filenames will go */
+    len = sizeof(temppath) - len - 2;	/* how big filename can be */
+    while (1) {
+	dp = readdir(dirg);
+	if (!dp)
+	    break;
+	snprintf(ptr, len, "/%s", dp->d_name);
+	stat(temppath, &st);
+	if (S_ISREG(st.st_mode)) {
+	    bytes += st.st_size;
 /*      if (use_dir_size == 1)		// add bytes 
         bytes += st.st_size;
       else if (use_dir_size == 2)         // add kilobytes
         bytes += st.st_size/1024;
       else // if (use_dir_size == 3)     // add megs
         bytes += st.st_size/1048576;
-*/    }
-  }
-  closedir(dirg);
+*/ }
+    }
+    closedir(dirg);
 
-  if (use_dir_size == 1 || bytes == 0)
+    if (use_dir_size == 1 || bytes == 0)
+	return bytes;
+    if (use_dir_size == 2)
+	bytes = bytes / 1024;
+    else if (use_dir_size == 3)
+	bytes = bytes / 1048576;
+
+    if (bytes == 0)
+	bytes = 1;		/* don't report empty dirs if files are very small */
     return bytes;
-  if (use_dir_size == 2)
-    bytes = bytes/1024;
-  else if (use_dir_size == 3)
-    bytes = bytes/1048576;
-
-  if (bytes == 0)
-    bytes = 1;      /* don't report empty dirs if files are very small */
-  return bytes;
 }
 
-static int use_dir_size_here(const char *currentdir) {
-	struct aclmember *entry = NULL; 
+static int use_dir_size_here(const char *currentdir)
+{
+    struct aclmember *entry = NULL;
 
-        if (getaclentry("use_dir_size", &entry) && entry->arg[1] != NULL) {
-	  int i;
-	  for (i=1; entry->arg[i]; i++)
+    if (getaclentry("use_dir_size", &entry) && entry->arg[1] != NULL) {
+	int i;
+	for (i = 1; entry->arg[i]; i++)
 	    if (strncmp(currentdir, entry->arg[i], strlen(entry->arg[i])) == 0)
 		return 1;
-	}
-	return 0;
+    }
+    return 0;
 }
 
-static void print_long_format (const struct fileinfo *f, const char *where) {
-  char modebuf[11];
+static void print_long_format(const struct fileinfo *f, const char *where)
+{
+    char modebuf[11];
 
-  /* 7 fields that may (worst case: 64-bit integral values) require 20 bytes,
-     1 10-byte mode string,
-     1 24-byte time string (may be longer in some locales -- see below),
-     9 spaces, one following each of these fields, and
-     1 trailing NUL byte.  */
-  char init_bigbuf[7 * 20 + 10 + 24 + 9 + 1];
-  char *buf = init_bigbuf;
-  size_t bufsize = sizeof (init_bigbuf);
-  size_t s;
-  unsigned int count = 0;
-  gid_t groupid;
-  char *p;
-  time_t when;
-  const char *fmt;
+    /* 7 fields that may (worst case: 64-bit integral values) require 20 bytes,
+       1 10-byte mode string,
+       1 24-byte time string (may be longer in some locales -- see below),
+       9 spaces, one following each of these fields, and
+       1 trailing NUL byte.  */
+    char init_bigbuf[7 * 20 + 10 + 24 + 9 + 1];
+    char *buf = init_bigbuf;
+    size_t bufsize = sizeof(init_bigbuf);
+    size_t s;
+    unsigned int count = 0;
+    gid_t groupid;
+    char *p;
+    time_t when;
+    const char *fmt;
 
 #ifdef HAVE_ST_DM_MODE
-  mode_string (f->stat.st_dm_mode, modebuf);
+    mode_string(f->stat.st_dm_mode, modebuf);
 #else
-  mode_string (f->stat.st_mode, modebuf);
+    mode_string(f->stat.st_mode, modebuf);
 #endif
 
-  modebuf[10] = '\0';
+    modebuf[10] = '\0';
 
-  switch (time_type)
-    {
+    switch (time_type) {
     case time_ctime:
-      when = f->stat.st_ctime;
-      break;
+	when = f->stat.st_ctime;
+	break;
     case time_mtime:
-      when = f->stat.st_mtime;
-      break;
+	when = f->stat.st_mtime;
+	break;
     case time_atime:
-      when = f->stat.st_atime;
-      break;
+	when = f->stat.st_atime;
+	break;
     }
 
     if (current_time > when + 6L * 30L * 24L * 60L * 60L	/* Old. */
-	  || current_time < when - 60L * 60L)	/* In the future. */
-	{
-	  /* The file is fairly old or in the future.
-	     POSIX says the cutoff is 6 months old;
-	     approximate this by 6*30 days.
-	     Allow a 1 hour slop factor for what is considered "the future",
-	     to allow for NFS server/client clock disagreement.
-	     Show the year instead of the time of day.  */
-	  fmt = "%b %e  %Y";
-	}
-    else
-	{
-	  fmt = "%b %e %H:%M";
-	}
-
-  p = buf;
-
-  if (print_block_size)
-    {
-      sprintf (p, "%*u ", block_size_size,
-	       (unsigned) convert_blocks (ST_NBLOCKS (f->stat),
-					  kilobyte_blocks));
-      p += strlen (p);
+	|| current_time < when - 60L * 60L) {	/* In the future. */
+	/* The file is fairly old or in the future.
+	   POSIX says the cutoff is 6 months old;
+	   approximate this by 6*30 days.
+	   Allow a 1 hour slop factor for what is considered "the future",
+	   to allow for NFS server/client clock disagreement.
+	   Show the year instead of the time of day.  */
+	fmt = "%b %e  %Y";
+    } else {
+	fmt = "%b %e %H:%M";
     }
 
- /* The space between the mode and the number of links is the POSIX
-     "optional alternate access method flag". */
-  groupid = f->stat.st_gid;
-  count = groupid % 100;
-  groupid -= count;
+    p = buf;
 
-  if (modebuf[0] == '-' && print_colors && file_dl_count)
+    if (print_block_size) {
+	sprintf(p, "%*u ", block_size_size, (unsigned) convert_blocks(ST_NBLOCKS(f->stat), kilobyte_blocks));
+	p += strlen(p);
+    }
+
+    /* The space between the mode and the number of links is the POSIX
+       "optional alternate access method flag". */
+    groupid = f->stat.st_gid;
+    count = groupid % 100;
+    groupid -= count;
+
+    if (modebuf[0] == '-' && print_colors && file_dl_count)
 	sprintf(p, "%s Dl:%-u ", modebuf, count);
-  else
-  	sprintf (p, "%s %3u ", modebuf, (unsigned int) f->stat.st_nlink);
-  p += strlen (p);
-
-  if (numeric_users)
-    sprintf (p, "%-8u ", (unsigned int) f->stat.st_uid);
-  else
-    sprintf (p, "%-8.8s ", getuser(f->stat.st_uid));
-  p += strlen (p);
-
-  if (!inhibit_group) {
-      if (numeric_users)
-	sprintf (p, "%-8u ", (unsigned int)groupid);
-      else
-	sprintf (p, "%-8.8s ", getgroup((gid_t)groupid));
-      p += strlen (p);
-    }
-
-  if (S_ISCHR (f->stat.st_mode) || S_ISBLK (f->stat.st_mode))
-    sprintf (p, "%3u, %3u ", (unsigned) major (f->stat.st_rdev),
-	     (unsigned) minor (f->stat.st_rdev));
-  else {
-    if (S_ISDIR (f->stat.st_mode) && use_dir_size && use_dir_size2)
-      sprintf (p, "%8llu ", count_dir_size(f->name, where));
     else
-      sprintf (p, "%8llu ", (unsigned long long) f->stat.st_size);
-  }
-  p += strlen (p);
+	sprintf(p, "%s %3u ", modebuf, (unsigned int) f->stat.st_nlink);
+    p += strlen(p);
 
-  /* Use strftime rather than ctime, because the former can produce
-     locale-dependent names for the weekday (%a) and month (%b).  */
+    if (numeric_users)
+	sprintf(p, "%-8u ", (unsigned int) f->stat.st_uid);
+    else
+	sprintf(p, "%-8.8s ", getuser(f->stat.st_uid));
+    p += strlen(p);
 
-  while (! (s = strftime (p, buf + bufsize - p, fmt, localtime (&when))))
-    {
-      char *newbuf = (char *) alloca (bufsize *= 2);
-      memcpy (newbuf, buf, p - buf);
-      p = newbuf + (p - buf);
-      buf = newbuf;
+    if (!inhibit_group) {
+	if (numeric_users)
+	    sprintf(p, "%-8u ", (unsigned int) groupid);
+	else
+	    sprintf(p, "%-8.8s ", getgroup((gid_t) groupid));
+	p += strlen(p);
     }
 
-  p += s;
-  *p++ = ' ';
+    if (S_ISCHR(f->stat.st_mode) || S_ISBLK(f->stat.st_mode))
+	sprintf(p, "%3u, %3u ", (unsigned) major(f->stat.st_rdev), (unsigned) minor(f->stat.st_rdev));
+    else {
+	if (S_ISDIR(f->stat.st_mode) && use_dir_size && use_dir_size2)
+	    sprintf(p, "%8llu ", count_dir_size(f->name, where));
+	else
+	    sprintf(p, "%8llu ", (unsigned long long) f->stat.st_size);
+    }
+    p += strlen(p);
 
-  /* NUL-terminate the string -- fputs requires it.  */
-  *p = '\0';
-  byte_count += strlen(buf);
+    /* Use strftime rather than ctime, because the former can produce
+       locale-dependent names for the weekday (%a) and month (%b).  */
 
-  ascii_buffered_printf(ls_fd,"%s",buf);
-  print_name_with_quoting (f->name, f->stat.st_mode, f->linkok);
+    while (!(s = strftime(p, buf + bufsize - p, fmt, localtime(&when)))) {
+	char *newbuf = (char *) alloca(bufsize *= 2);
+	memcpy(newbuf, buf, p - buf);
+	p = newbuf + (p - buf);
+	buf = newbuf;
+    }
 
-  if (f->filetype == symbolic_link) {
-      if (f->linkname) {
-	  ascii_buffered_printf(ls_fd," -> ");
-	  print_name_with_quoting (f->linkname, f->linkmode, f->linkok - 1);
-          if (indicator_style != none)
-            print_type_indicator (f->linkmode);
-      }
-  } else if (indicator_style != none)
-    print_type_indicator (f->stat.st_mode);
+    p += s;
+    *p++ = ' ';
+
+    /* NUL-terminate the string -- fputs requires it.  */
+    *p = '\0';
+    byte_count += strlen(buf);
+
+    ascii_buffered_printf(ls_fd, "%s", buf);
+    print_name_with_quoting(f->name, f->stat.st_mode, f->linkok);
+
+    if (f->filetype == symbolic_link) {
+	if (f->linkname) {
+	    ascii_buffered_printf(ls_fd, " -> ");
+	    print_name_with_quoting(f->linkname, f->linkmode, f->linkok - 1);
+	    if (indicator_style != none)
+		print_type_indicator(f->linkmode);
+	}
+    } else if (indicator_style != none)
+	print_type_indicator(f->stat.st_mode);
 }
 
-static void
-print_name_with_quoting (const char *p, unsigned int mode, int linkok) {
-  if (print_colors)
-    print_color_indicator (p, mode, linkok);
-
-  ascii_buffered_printf(ls_fd,"%s",strip_homedir(p));
-
-  if (print_colors)
-    prep_non_filename_text ();
-}
-
-static void
-prep_non_filename_text (void)
+static void print_name_with_quoting(const char *p, unsigned int mode, int linkok)
 {
-  if (color_indicator[C_END].string != NULL)
-    put_indicator (&color_indicator[C_END]);
-  else
-    {
-      put_indicator (&color_indicator[C_LEFT]);
-      put_indicator (&color_indicator[C_NORM]);
-      put_indicator (&color_indicator[C_RIGHT]);
+    if (print_colors)
+	print_color_indicator(p, mode, linkok);
+
+    ascii_buffered_printf(ls_fd, "%s", strip_homedir(p));
+
+    if (print_colors)
+	prep_non_filename_text();
+}
+
+static void prep_non_filename_text(void)
+{
+    if (color_indicator[C_END].string != NULL)
+	put_indicator(&color_indicator[C_END]);
+    else {
+	put_indicator(&color_indicator[C_LEFT]);
+	put_indicator(&color_indicator[C_NORM]);
+	put_indicator(&color_indicator[C_RIGHT]);
     }
 }
 
@@ -1364,217 +1320,196 @@ prep_non_filename_text (void)
    Also print file size, and filetype indicator character,
    as requested by switches.  */
 
-static void
-print_file_name_and_frills (const struct fileinfo *f) {
-  if (print_block_size)
-    PRINTF ("%*u ", block_size_size,
-	    (unsigned) convert_blocks (ST_NBLOCKS (f->stat),
-				       kilobyte_blocks));
+static void print_file_name_and_frills(const struct fileinfo *f)
+{
+    if (print_block_size)
+	PRINTF("%*u ", block_size_size, (unsigned) convert_blocks(ST_NBLOCKS(f->stat), kilobyte_blocks));
 
-  print_name_with_quoting (f->name, f->stat.st_mode, f->linkok);
-  if (indicator_style != none)
+    print_name_with_quoting(f->name, f->stat.st_mode, f->linkok);
+    if (indicator_style != none)
 	print_type_indicator(f->stat.st_mode);
 }
 
-static void
-print_color_indicator (const char *name, unsigned int mode, int linkok) {
-  int type = C_FILE;
-  struct col_ext_type *ext;	/* Color extension */
-  size_t len;			/* Length of name */
+static void print_color_indicator(const char *name, unsigned int mode, int linkok)
+{
+    int type = C_FILE;
+    struct col_ext_type *ext;	/* Color extension */
+    size_t len;			/* Length of name */
 
-  /* Is this a nonexistent file?  If so, linkok == -1.  */
+    /* Is this a nonexistent file?  If so, linkok == -1.  */
 
-  if (linkok == -1 && color_indicator[C_MISSING].string != NULL)
-    {
-      ext = NULL;
-      type = C_MISSING;
-    }
-  else
-    {
-      if (S_ISDIR (mode))
-	type = C_DIR;
+    if (linkok == -1 && color_indicator[C_MISSING].string != NULL) {
+	ext = NULL;
+	type = C_MISSING;
+    } else {
+	if (S_ISDIR(mode))
+	    type = C_DIR;
 
 #ifdef S_ISLNK
-      else if (S_ISLNK (mode))
-	type = ((!linkok && color_indicator[C_ORPHAN].string)
-		? C_ORPHAN : C_LINK);
+	else if (S_ISLNK(mode))
+	    type = ((!linkok && color_indicator[C_ORPHAN].string)
+		    ? C_ORPHAN : C_LINK);
 #endif
 
 #ifdef S_ISFIFO
-      else if (S_ISFIFO (mode))
-	type = C_FIFO;
+	else if (S_ISFIFO(mode))
+	    type = C_FIFO;
 #endif
 
 #ifdef S_ISSOCK
-      else if (S_ISSOCK (mode))
-	type = C_SOCK;
+	else if (S_ISSOCK(mode))
+	    type = C_SOCK;
 #endif
 
 #ifdef S_ISBLK
-      else if (S_ISBLK (mode))
-	type = C_BLK;
+	else if (S_ISBLK(mode))
+	    type = C_BLK;
 #endif
 
 #ifdef S_ISCHR
-      else if (S_ISCHR (mode))
-	type = C_CHR;
+	else if (S_ISCHR(mode))
+	    type = C_CHR;
 #endif
 
-      if (type == C_FILE && (mode & S_IXUGO) != 0)
-	type = C_EXEC;
+	if (type == C_FILE && (mode & S_IXUGO) != 0)
+	    type = C_EXEC;
 
-      /* Check the file's suffix only if still classified as C_FILE.  */
-      ext = NULL;
-      if (type == C_FILE)
-	{
-	  /* Test if NAME has a recognized suffix.  */
+	/* Check the file's suffix only if still classified as C_FILE.  */
+	ext = NULL;
+	if (type == C_FILE) {
+	    /* Test if NAME has a recognized suffix.  */
 
-	  len = strlen (name);
-	  name += len;		/* Pointer to final \0.  */
-	  for (ext = col_ext_list; ext != NULL; ext = ext->next)
-	    {
-	      if (ext->ext.len <= len
-		  && strncmp (name - ext->ext.len, ext->ext.string,
-			      ext->ext.len) == 0)
-		break;
+	    len = strlen(name);
+	    name += len;	/* Pointer to final \0.  */
+	    for (ext = col_ext_list; ext != NULL; ext = ext->next) {
+		if (ext->ext.len <= len && strncmp(name - ext->ext.len, ext->ext.string, ext->ext.len) == 0)
+		    break;
 	    }
 	}
     }
 
-  put_indicator (&color_indicator[C_LEFT]);
-  put_indicator (ext ? &(ext->seq) : &color_indicator[type]);
-  put_indicator (&color_indicator[C_RIGHT]);
+    put_indicator(&color_indicator[C_LEFT]);
+    put_indicator(ext ? &(ext->seq) : &color_indicator[type]);
+    put_indicator(&color_indicator[C_RIGHT]);
 }
 
 /* Output a color indicator (which may contain nulls).  */
-static void
-put_indicator (const struct bin_str *ind)
+static void put_indicator(const struct bin_str *ind)
 {
-  register int i;
-  register char *p;
+    register int i;
+    register char *p;
 
-  p = ind->string;
+    p = ind->string;
 
-  for (i = ind->len; i > 0; --i)
-    ascii_buffered_printf(ls_fd,"%c",*(p++));
+    for (i = ind->len; i > 0; --i)
+	ascii_buffered_printf(ls_fd, "%c", *(p++));
 }
 
-static void
-print_type_indicator (unsigned int mode) {
-  if (S_ISDIR (mode))
-    ascii_buffered_printf(ls_fd,"/");
+static void print_type_indicator(unsigned int mode)
+{
+    if (S_ISDIR(mode))
+	ascii_buffered_printf(ls_fd, "/");
 
 #ifdef S_ISLNK
-  if (S_ISLNK (mode))
-    ascii_buffered_printf(ls_fd,"@");
+    if (S_ISLNK(mode))
+	ascii_buffered_printf(ls_fd, "@");
 #endif
 
 #ifdef S_ISFIFO
-  if (S_ISFIFO (mode))
-    ascii_buffered_printf(ls_fd,"|");
+    if (S_ISFIFO(mode))
+	ascii_buffered_printf(ls_fd, "|");
 #endif
 
 #ifdef S_ISSOCK
-  if (S_ISSOCK (mode))
-    ascii_buffered_printf(ls_fd,"=");
+    if (S_ISSOCK(mode))
+	ascii_buffered_printf(ls_fd, "=");
 #endif
 
-  if (S_ISREG (mode) && indicator_style == all
-      && (mode & S_IXUGO))
-    ascii_buffered_printf(ls_fd,"*");
+    if (S_ISREG(mode) && indicator_style == all && (mode & S_IXUGO))
+	ascii_buffered_printf(ls_fd, "*");
 }
 
-static int
-length_of_file_name_and_frills (const struct fileinfo *f)
+static int length_of_file_name_and_frills(const struct fileinfo *f)
 {
-  register char *p = f->name;
-  register unsigned char c;
-  register int len = 0;
+    register char *p = f->name;
+    register unsigned char c;
+    register int len = 0;
 
-  if (print_block_size)
-    len += 1 + block_size_size;
+    if (print_block_size)
+	len += 1 + block_size_size;
 
-  while ((c = *p++))
-    {
-        len += 1;
+    while ((c = *p++)) {
+	len += 1;
     }
 
-  if (indicator_style != none)
-    {
-      unsigned filetype = f->stat.st_mode;
+    if (indicator_style != none) {
+	unsigned filetype = f->stat.st_mode;
 
-      if (S_ISREG (filetype))
-        {
-          if (indicator_style == all
-              && (f->stat.st_mode & S_IXUGO))
-            len += 1;
-        }
-      else if (S_ISDIR (filetype)
+	if (S_ISREG(filetype)) {
+	    if (indicator_style == all && (f->stat.st_mode & S_IXUGO))
+		len += 1;
+	} else if (S_ISDIR(filetype)
 #ifdef S_ISLNK
-               || S_ISLNK (filetype)
+		   || S_ISLNK(filetype)
 #endif
 #ifdef S_ISFIFO
-               || S_ISFIFO (filetype)
+		   || S_ISFIFO(filetype)
 #endif
 #ifdef S_ISSOCK
-               || S_ISSOCK (filetype)
+		   || S_ISSOCK(filetype)
 #endif
-        )
-        len += 1;
+	    )
+	    len += 1;
     }
 
-  return len;
+    return len;
 }
 
-static void
-print_many_per_line (void)
+static void print_many_per_line(void)
 {
-  int filesno;                  /* Index into files. */
-  int row;                      /* Current row. */
-  int max_name_length;          /* Length of longest file name + frills. */
-  int name_length;              /* Length of each file name + frills. */
-  int pos;                      /* Current character column. */
-  int cols;                     /* Number of files across. */
-  int rows;                     /* Maximum number of files down. */
+    int filesno;		/* Index into files. */
+    int row;			/* Current row. */
+    int max_name_length;	/* Length of longest file name + frills. */
+    int name_length;		/* Length of each file name + frills. */
+    int pos;			/* Current character column. */
+    int cols;			/* Number of files across. */
+    int rows;			/* Maximum number of files down. */
 
-  /* Compute the maximum file name length.  */
-  max_name_length = 0;
-  for (filesno = 0; filesno < files_index; filesno++)
-    {
-      name_length = length_of_file_name_and_frills (files + filesno);
-      if (name_length > max_name_length)
-        max_name_length = name_length;
+    /* Compute the maximum file name length.  */
+    max_name_length = 0;
+    for (filesno = 0; filesno < files_index; filesno++) {
+	name_length = length_of_file_name_and_frills(files + filesno);
+	if (name_length > max_name_length)
+	    max_name_length = name_length;
     }
 
-  /* Allow at least two spaces between names.  */
-  max_name_length += 2;
-  /* Calculate the maximum number of columns that will fit. */
-  cols = line_length / max_name_length;
-  if (cols == 0)
-    cols = 1;
-  /* Calculate the number of rows that will be in each column except possibly
-     for a short column on the right. */
-  rows = files_index / cols + (files_index % cols != 0);
-  /* Recalculate columns based on rows. */
-  cols = files_index / rows + (files_index % rows != 0);
+    /* Allow at least two spaces between names.  */
+    max_name_length += 2;
+    /* Calculate the maximum number of columns that will fit. */
+    cols = line_length / max_name_length;
+    if (cols == 0)
+	cols = 1;
+    /* Calculate the number of rows that will be in each column except possibly
+       for a short column on the right. */
+    rows = files_index / cols + (files_index % cols != 0);
+    /* Recalculate columns based on rows. */
+    cols = files_index / rows + (files_index % rows != 0);
 
-  for (row = 0; row < rows; row++)
-    {
-      filesno = row;
-      pos = 0;
-      /* Print the next row.  */
-      while (1)
-        {
-          print_file_name_and_frills (files + filesno);
-          name_length = length_of_file_name_and_frills (files + filesno);
+    for (row = 0; row < rows; row++) {
+	filesno = row;
+	pos = 0;
+	/* Print the next row.  */
+	while (1) {
+	    print_file_name_and_frills(files + filesno);
+	    name_length = length_of_file_name_and_frills(files + filesno);
 
-          filesno += rows;
-          if (filesno >= files_index)
-            break;
-          indent (pos + name_length, pos + max_name_length);
-          pos += max_name_length;
-        }
-      ascii_buffered_printf(ls_fd,"\r\n");
+	    filesno += rows;
+	    if (filesno >= files_index)
+		break;
+	    indent(pos + name_length, pos + max_name_length);
+	    pos += max_name_length;
+	}
+	ascii_buffered_printf(ls_fd, "\r\n");
 /*      FFLUSH(out); */
     }
 }
@@ -1583,49 +1518,50 @@ print_many_per_line (void)
 /* Assuming cursor is at position FROM, indent up to position TO.
    Use a TAB character instead of two or more spaces whenever possible.  */
 
-static void indent (int from, int to) {
-  while (from < to) {
-      if (tabsize > 0 && to / tabsize > (from + 1) / tabsize) {
-          ascii_buffered_printf(ls_fd,"\t");
-          from += tabsize - from % tabsize;
-      } else {
-          ascii_buffered_printf(ls_fd," ");
-          from++;
-      }
-  }
+static void indent(int from, int to)
+{
+    while (from < to) {
+	if (tabsize > 0 && to / tabsize > (from + 1) / tabsize) {
+	    ascii_buffered_printf(ls_fd, "\t");
+	    from += tabsize - from % tabsize;
+	} else {
+	    ascii_buffered_printf(ls_fd, " ");
+	    from++;
+	}
+    }
 }
 
 
 
 /* Put DIRNAME/NAME into DEST, handling `.' and `/' properly. */
-void attach (char *dest, const char *dirname, const char *name) {
-  const char *dirnamep = dirname;
+void attach(char *dest, const char *dirname, const char *name)
+{
+    const char *dirnamep = dirname;
 
-  /* Copy dirname if it is not ".". */
-  if (dirname[0] != '.' || dirname[1] != 0)
-    {
-      while (*dirnamep)
-	*dest++ = *dirnamep++;
-      /* Add '/' if `dirname' doesn't already end with it. */
-      if (dirnamep > dirname && dirnamep[-1] != '/')
-	*dest++ = '/';
+    /* Copy dirname if it is not ".". */
+    if (dirname[0] != '.' || dirname[1] != 0) {
+	while (*dirnamep)
+	    *dest++ = *dirnamep++;
+	/* Add '/' if `dirname' doesn't already end with it. */
+	if (dirnamep > dirname && dirnamep[-1] != '/')
+	    *dest++ = '/';
     }
-  while (*name)
-    *dest++ = *name++;
-  *dest = 0;
+    while (*name)
+	*dest++ = *name++;
+    *dest = 0;
 }
 
-int check_lfile(const char *checkfile,const char *dirname) {
-	struct aclmember *entry = NULL;
+int check_lfile(const char *checkfile, const char *dirname)
+{
+    struct aclmember *entry = NULL;
 
-	if (getaclentry("hidden_files", &entry)  && entry->arg[0] != NULL) {
-		int i;
-		if(strncmp((char*)dirname,entry->arg[0],strlen(entry->arg[0]))==0)
-			for (i=1; entry->arg[i]; i++)
-				if (match((char*)checkfile, entry->arg[i]))
-					return 0;
-	}
+    if (getaclentry("hidden_files", &entry) && entry->arg[0] != NULL) {
+	int i;
+	if (strncmp((char *) dirname, entry->arg[0], strlen(entry->arg[0])) == 0)
+	    for (i = 1; entry->arg[i]; i++)
+		if (match((char *) checkfile, entry->arg[i]))
+		    return 0;
+    }
 
-	return 1; /* access to all by default */
+    return 1;			/* access to all by default */
 }
-

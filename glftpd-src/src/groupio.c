@@ -8,476 +8,487 @@
 #include <signal.h>
 #include <string.h>
 
-static	int	islocked;
-static	int	isopen;
-static	int	open_modes;
-static	FILE	*grfp;
+static int islocked;
+static int isopen;
+static int open_modes;
+static FILE *grfp;
 
-struct	gr_file_entry	*__grf_head;
-struct	gr_file_entry	*grf_tail;
-struct	gr_file_entry	*grf_cursor;
-int	__gr_changed;
-static	int	lock_pid;
-static  char	num_string[10];
+struct gr_file_entry *__grf_head;
+struct gr_file_entry *grf_tail;
+struct gr_file_entry *grf_cursor;
+int __gr_changed;
+static int lock_pid;
+static char num_string[10];
 
-extern	char	grp_path[];
+extern char grp_path[];
 
-extern char *fgetsx(char *buf, int cnt, FILE *f);
-extern int fputsx (char *s, FILE *stream);
+extern char *fgetsx(char *buf, int cnt, FILE * f);
+extern int fputsx(char *s, FILE * stream);
 extern struct gl_group *sgetgrent(char *buf);
 extern int gr_open(int mode);
 extern int gr_close();
 extern int enable_signaling();
 extern int delay_signaling();
-extern int putgrent (struct gl_group *g, FILE *f);
+extern int putgrent(struct gl_group *g, FILE * f);
 
-static struct   gl_group *get_grp_gid(gid_t gid);
+static struct gl_group *get_grp_gid(gid_t gid);
 
-char * getgroup (gid_t gid) {
-  struct gl_group *grent;
+char *getgroup(gid_t gid)
+{
+    struct gl_group *grent;
 
-  grent = (struct gl_group *)get_grp_gid (gid);
-  if (grent == NULL) {
-      sprintf (num_string, "%-8u", (unsigned int) gid);
-      return (num_string);
-  } else
-      return (grent->gr_name);
+    grent = (struct gl_group *) get_grp_gid(gid);
+    if (grent == NULL) {
+	sprintf(num_string, "%-8u", (unsigned int) gid);
+	return (num_string);
+    } else
+	return (grent->gr_name);
 }
 
-struct gl_group * get_grp_gid( gid_t gid ) {
-	register struct gr_file_entry *grf;
-	
-	if (!isopen) 
-		if (!gr_open(O_RDONLY))
-			return NULL;
+struct gl_group *get_grp_gid(gid_t gid)
+{
+    register struct gr_file_entry *grf;
 
-	for (grf = __grf_head;grf != 0; grf = grf->grf_next) {
-		if (grf->grf_entry == 0) continue;
-		if (gid == (gid_t)grf->grf_entry->gr_gid)
-			return (grf->grf_entry);
-	}
-	return NULL;
+    if (!isopen)
+	if (!gr_open(O_RDONLY))
+	    return NULL;
+
+    for (grf = __grf_head; grf != 0; grf = grf->grf_next) {
+	if (grf->grf_entry == 0)
+	    continue;
+	if (gid == (gid_t) grf->grf_entry->gr_gid)
+	    return (grf->grf_entry);
+    }
+    return NULL;
 }
 
-static struct gl_group * gr_dup (struct gl_group *grent) {
-	struct	gl_group *gr;
+static struct gl_group *gr_dup(struct gl_group *grent)
+{
+    struct gl_group *gr;
 
-	if (! (gr = (struct gl_group *) malloc (sizeof *gr)))
-		return 0;
+    if (!(gr = (struct gl_group *) malloc(sizeof *gr)))
+	return 0;
 
-	if ((gr->gr_name = strdup (grent->gr_name)) == 0 ||
-	    (gr->gr_passwd = strdup (grent->gr_passwd)) == 0)
-	    return 0;
-	
-	gr->gr_slots = grent->gr_slots;
-	gr->gr_gid = grent->gr_gid;
+    if ((gr->gr_name = strdup(grent->gr_name)) == 0 || (gr->gr_passwd = strdup(grent->gr_passwd)) == 0)
+	return 0;
 
-	return gr;
+    gr->gr_slots = grent->gr_slots;
+    gr->gr_gid = grent->gr_gid;
+
+    return gr;
 }
 
 
-static void gr_free (struct gl_group *grent) {
-	free (grent->gr_name);
-	free (grent->gr_passwd);
+static void gr_free(struct gl_group *grent)
+{
+    free(grent->gr_name);
+    free(grent->gr_passwd);
 }
 
-int gr_lock () {
-	int	fd;
-	int	pid;
-	int	len;
-	char	*file, *lock;
-	char	buf[32];
+int gr_lock()
+{
+    int fd;
+    int pid;
+    int len;
+    char *file, *lock;
+    char buf[32];
 /*	mode_t	oldmask; */
-	struct	stat	sb;
+    struct stat sb;
 
-	if (islocked)
-		return 1;
+    if (islocked)
+	return 1;
 
-	file = (char *)alloca(strlen(grp_path)+32);
-	sprintf (file, "%s.%d", grp_path, lock_pid = getpid ());
+    file = (char *) alloca(strlen(grp_path) + 32);
+    sprintf(file, "%s.%d", grp_path, lock_pid = getpid());
 
-	lock = (char *)alloca(strlen(grp_path)+6);
-	sprintf (lock, "%s.lock", grp_path);
+    lock = (char *) alloca(strlen(grp_path) + 6);
+    sprintf(lock, "%s.lock", grp_path);
 
 /*	oldmask = umask(0000);  */
-	if ((fd = open (file, O_CREAT|O_EXCL|O_WRONLY, 0600)) == -1) {
+    if ((fd = open(file, O_CREAT | O_EXCL | O_WRONLY, 0600)) == -1) {
 /*		umask(oldmask); */
-		return 0;
-	}
-	sprintf (buf, "%d", lock_pid);
-	if (write (fd, buf, strlen (buf) + 1) != (ssize_t)strlen (buf) + 1) {
-		(void) close (fd);
-		(void) unlink (file);
+	return 0;
+    }
+    sprintf(buf, "%d", lock_pid);
+    if (write(fd, buf, strlen(buf) + 1) != (ssize_t) strlen(buf) + 1) {
+	(void) close(fd);
+	(void) unlink(file);
 /*		umask(oldmask); */
-		return 0;
-	}
-	close (fd);
+	return 0;
+    }
+    close(fd);
 /*	umask(oldmask); */
 
-	if (link (file, lock) == 0) {
-		if (stat (file, &sb) != 0)
-			return 0;
+    if (link(file, lock) == 0) {
+	if (stat(file, &sb) != 0)
+	    return 0;
 
-		if (sb.st_nlink != 2)
-			return 0;
+	if (sb.st_nlink != 2)
+	    return 0;
 
-		(void) unlink (file);
-		islocked = 1;
-		return 1;
-	}
-
-
-	if ((fd = open (lock, O_RDWR)) == -1 ||
-			(len = read (fd, buf, BUFSIZ)) <= 0) {
-		errno = EINVAL;
-		return 0;
-	}
-	buf[len] = '\0';
-	if ((pid = strtol (buf, (char **) 0, 10)) == 0) {
-		errno = EINVAL;
-		return 0;
-	}
-	if (kill (pid, 0) == 0)  {
-		errno = EEXIST;
-		return 0;
-	}
-	if (unlink (lock)) {
-		(void) close (fd);
-		(void) unlink (file);
-
-		return 0;
-	}
-
-
-	if (link (file, lock) == 0) {
-		if (stat (file, &sb) != 0)
-			return 0;
-
-		if (sb.st_nlink != 2)
-			return 0;
-
-		(void) unlink (file);
-		islocked = 1;
-		return 1;
-	}
-	(void) unlink (file);
-	return 0;
-}
-
-int gr_unlock () {
-	char *lock;
-
-	if (isopen) {
-		open_modes = O_RDONLY;
-		if (! gr_close ())
-			return 0;
-	}
-	if (islocked) {
-		islocked = 0;
-		if (lock_pid != getpid ())
-			return 0;
-		lock = (char *) alloca(strlen(grp_path)+6);
-		sprintf(lock, "%s.lock", grp_path);
-		(void) unlink (lock);
-		return 1;
-	}
-	return 0;
-}
-
-int gr_open (int mode) {
-	char 	*cp;
-	char	buf[8192];
-	struct	gr_file_entry	*grf;
-	struct	gl_group 	*grent;
-	uid_t	oldid;
-
-	if (isopen || (mode != O_RDONLY && mode != O_RDWR))
-		return 0;
-
-	if (mode != O_RDONLY && ! islocked)
-		return 0;
-
-	oldid = geteuid();
-	delay_signaling();
-	seteuid(0);
-	if ((grfp = fopen (grp_path, mode == O_RDONLY ? "r":"r+")) == 0)
-		goto fail;
-
-	__grf_head = grf_tail = grf_cursor = 0;
-	__gr_changed = 0;
-
-	while (fgetsx (buf, sizeof buf, grfp) != (char *) 0) {
-		if ((cp = strrchr (buf, '\n')))
-			*cp = '\0';
-
-	   if (! (grf = (struct gr_file_entry *) malloc (sizeof *grf)))
-			goto fail;
-
-		grf->grf_changed = 0;
-		if (!(grf->grf_line = strdup (buf))) 
-			goto fail;
-		
-		if ((grent = sgetgrent (buf)) && ! (grent = gr_dup (grent))) 
-			goto fail;
-		
-		grf->grf_entry = grent;
-
-		if (__grf_head == 0) {
-			__grf_head = grf_tail = grf;
-			grf->grf_next = 0;
-		} else {
-			grf_tail->grf_next = grf;
-			grf->grf_next = 0;
-			grf_tail = grf;
-		}
-	}
-	isopen++;
-	open_modes = mode;
-	seteuid(oldid);
-	enable_signaling();
+	(void) unlink(file);
+	islocked = 1;
 	return 1;
-fail:
-	seteuid(oldid);
-	enable_signaling();
+    }
+
+
+    if ((fd = open(lock, O_RDWR)) == -1 || (len = read(fd, buf, BUFSIZ)) <= 0) {
+	errno = EINVAL;
 	return 0;
+    }
+    buf[len] = '\0';
+    if ((pid = strtol(buf, (char **) 0, 10)) == 0) {
+	errno = EINVAL;
+	return 0;
+    }
+    if (kill(pid, 0) == 0) {
+	errno = EEXIST;
+	return 0;
+    }
+    if (unlink(lock)) {
+	(void) close(fd);
+	(void) unlink(file);
+
+	return 0;
+    }
+
+
+    if (link(file, lock) == 0) {
+	if (stat(file, &sb) != 0)
+	    return 0;
+
+	if (sb.st_nlink != 2)
+	    return 0;
+
+	(void) unlink(file);
+	islocked = 1;
+	return 1;
+    }
+    (void) unlink(file);
+    return 0;
 }
 
-int gr_close () {
-	char	*backup, *newfile;
-	int	mask;
-	int	c;
-	int	errors = 0;
-	FILE	*bkfp;
-	struct	gr_file_entry *grf;
-	struct	stat	sb;
+int gr_unlock()
+{
+    char *lock;
 
-	if (! isopen) {
-		errno = EINVAL;
-		return 0;
+    if (isopen) {
+	open_modes = O_RDONLY;
+	if (!gr_close())
+	    return 0;
+    }
+    if (islocked) {
+	islocked = 0;
+	if (lock_pid != getpid())
+	    return 0;
+	lock = (char *) alloca(strlen(grp_path) + 6);
+	sprintf(lock, "%s.lock", grp_path);
+	(void) unlink(lock);
+	return 1;
+    }
+    return 0;
+}
+
+int gr_open(int mode)
+{
+    char *cp;
+    char buf[8192];
+    struct gr_file_entry *grf;
+    struct gl_group *grent;
+    uid_t oldid;
+
+    if (isopen || (mode != O_RDONLY && mode != O_RDWR))
+	return 0;
+
+    if (mode != O_RDONLY && !islocked)
+	return 0;
+
+    oldid = geteuid();
+    delay_signaling();
+    seteuid(0);
+    if ((grfp = fopen(grp_path, mode == O_RDONLY ? "r" : "r+")) == 0)
+	goto fail;
+
+    __grf_head = grf_tail = grf_cursor = 0;
+    __gr_changed = 0;
+
+    while (fgetsx(buf, sizeof buf, grfp) != (char *) 0) {
+	if ((cp = strrchr(buf, '\n')))
+	    *cp = '\0';
+
+	if (!(grf = (struct gr_file_entry *) malloc(sizeof *grf)))
+	    goto fail;
+
+	grf->grf_changed = 0;
+	if (!(grf->grf_line = strdup(buf)))
+	    goto fail;
+
+	if ((grent = sgetgrent(buf)) && !(grent = gr_dup(grent)))
+	    goto fail;
+
+	grf->grf_entry = grent;
+
+	if (__grf_head == 0) {
+	    __grf_head = grf_tail = grf;
+	    grf->grf_next = 0;
+	} else {
+	    grf_tail->grf_next = grf;
+	    grf->grf_next = 0;
+	    grf_tail = grf;
 	}
-	if (islocked && lock_pid != getpid ()) {
-		isopen = 0;
-		islocked = 0;
-		errno = EACCES;
-		return 0;
-	}
-	
-	backup = (char *) alloca(strlen(grp_path)+2);
-	memset(backup, 0, sizeof(backup));
-	sprintf(backup, "%s-", grp_path);
+    }
+    isopen++;
+    open_modes = mode;
+    seteuid(oldid);
+    enable_signaling();
+    return 1;
+  fail:
+    seteuid(oldid);
+    enable_signaling();
+    return 0;
+}
 
-	newfile = (char *) alloca(strlen(grp_path)+2);
-	memset(newfile, 0, sizeof(newfile));
-	sprintf(newfile, "%s+", grp_path);
+int gr_close()
+{
+    char *backup, *newfile;
+    int mask;
+    int c;
+    int errors = 0;
+    FILE *bkfp;
+    struct gr_file_entry *grf;
+    struct stat sb;
 
-	if (open_modes == O_RDWR && __gr_changed) {
-
-		mask = umask (0777);
-		(void) unlink (backup);
-		if ((bkfp = fopen (backup, "w")) == 0) {
-			umask (mask);
-			return 0;
-		}
-		umask (mask);
-		fstat (fileno (grfp), &sb);
-		(void) chmod (backup, sb.st_mode);
-		(void) chown (backup, sb.st_uid, sb.st_gid);
-
-		rewind (grfp);
-		while ((c = getc (grfp)) != EOF) {
-			if (putc (c, bkfp) == EOF) {
-				fclose (bkfp);
-				return 0;
-			}
-		}
-		if (fclose (bkfp))
-			return 0;
-
-		isopen = 0;
-		(void) fclose (grfp);
-
-		mask = umask (0777);
-		if (! (grfp = fopen (newfile, "w"))) {
-			umask (mask);
-			return 0;
-		}
-		umask (mask);
-		if (chown (newfile, (uid_t) 0, (gid_t) 0) ||
-				/*chmod (newfile, 0444)) */
-				chmod (newfile, sb.st_mode))
-			return 0;
-
-		
-		for (grf = __grf_head;! errors && grf;grf = grf->grf_next) {
-			if (grf->grf_changed) {
-				if (putgrent (grf->grf_entry, grfp))
-					errors++;
-			} else {
-				if (fputsx (grf->grf_line, grfp))
-					errors++;
-
-				if (putc ('\n', grfp) == EOF)
-					errors++;
-			}
-		}
-		if (fflush (grfp))
-			errors++;
-		if (fclose (grfp))
-			errors++;
-
-		if (errors) {
-			unlink (newfile);
-			return 0;
-		}
-
-		if (rename (newfile, grp_path))
-			return 0;
-	} else
-		fclose (grfp);
-
-	grfp = 0;
-
-	
-	while (__grf_head != 0) {
-		grf = __grf_head;
-		__grf_head = grf->grf_next;
-
-		if (grf->grf_entry) {
-			gr_free (grf->grf_entry);
-			free ((char *) grf->grf_entry);
-		}
-		if (grf->grf_line)
-			free (grf->grf_line);
-
-		free ((char *) grf);
-	}
-	grf_tail = 0;
+    if (!isopen) {
+	errno = EINVAL;
+	return 0;
+    }
+    if (islocked && lock_pid != getpid()) {
 	isopen = 0;
-	return 1;
+	islocked = 0;
+	errno = EACCES;
+	return 0;
+    }
+
+    backup = (char *) alloca(strlen(grp_path) + 2);
+    memset(backup, 0, sizeof(backup));
+    sprintf(backup, "%s-", grp_path);
+
+    newfile = (char *) alloca(strlen(grp_path) + 2);
+    memset(newfile, 0, sizeof(newfile));
+    sprintf(newfile, "%s+", grp_path);
+
+    if (open_modes == O_RDWR && __gr_changed) {
+
+	mask = umask(0777);
+	(void) unlink(backup);
+	if ((bkfp = fopen(backup, "w")) == 0) {
+	    umask(mask);
+	    return 0;
+	}
+	umask(mask);
+	fstat(fileno(grfp), &sb);
+	(void) chmod(backup, sb.st_mode);
+	(void) chown(backup, sb.st_uid, sb.st_gid);
+
+	rewind(grfp);
+	while ((c = getc(grfp)) != EOF) {
+	    if (putc(c, bkfp) == EOF) {
+		fclose(bkfp);
+		return 0;
+	    }
+	}
+	if (fclose(bkfp))
+	    return 0;
+
+	isopen = 0;
+	(void) fclose(grfp);
+
+	mask = umask(0777);
+	if (!(grfp = fopen(newfile, "w"))) {
+	    umask(mask);
+	    return 0;
+	}
+	umask(mask);
+	if (chown(newfile, (uid_t) 0, (gid_t) 0) ||
+	    /*chmod (newfile, 0444)) */
+	    chmod(newfile, sb.st_mode))
+	    return 0;
+
+
+	for (grf = __grf_head; !errors && grf; grf = grf->grf_next) {
+	    if (grf->grf_changed) {
+		if (putgrent(grf->grf_entry, grfp))
+		    errors++;
+	    } else {
+		if (fputsx(grf->grf_line, grfp))
+		    errors++;
+
+		if (putc('\n', grfp) == EOF)
+		    errors++;
+	    }
+	}
+	if (fflush(grfp))
+	    errors++;
+	if (fclose(grfp))
+	    errors++;
+
+	if (errors) {
+	    unlink(newfile);
+	    return 0;
+	}
+
+	if (rename(newfile, grp_path))
+	    return 0;
+    } else
+	fclose(grfp);
+
+    grfp = 0;
+
+
+    while (__grf_head != 0) {
+	grf = __grf_head;
+	__grf_head = grf->grf_next;
+
+	if (grf->grf_entry) {
+	    gr_free(grf->grf_entry);
+	    free((char *) grf->grf_entry);
+	}
+	if (grf->grf_line)
+	    free(grf->grf_line);
+
+	free((char *) grf);
+    }
+    grf_tail = 0;
+    isopen = 0;
+    return 1;
 }
 
-int gr_update (struct gl_group *grent) {
-	struct	gr_file_entry	*grf;
-	struct	gl_group	*ngr;
+int gr_update(struct gl_group *grent)
+{
+    struct gr_file_entry *grf;
+    struct gl_group *ngr;
 
-	if (! isopen || open_modes == O_RDONLY) {
-		errno = EINVAL;
-		return 0;
+    if (!isopen || open_modes == O_RDONLY) {
+	errno = EINVAL;
+	return 0;
+    }
+    for (grf = __grf_head; grf != 0; grf = grf->grf_next) {
+	if (grf->grf_entry == 0)
+	    continue;
+
+	if (strcmp(grent->gr_name, grf->grf_entry->gr_name) != 0)
+	    continue;
+
+	if (!(ngr = gr_dup(grent)))
+	    return 0;
+	else {
+	    gr_free(grf->grf_entry);
+	    *(grf->grf_entry) = *ngr;
 	}
-	for (grf = __grf_head;grf != 0;grf = grf->grf_next) {
-		if (grf->grf_entry == 0)
-			continue;
-
-		if (strcmp (grent->gr_name, grf->grf_entry->gr_name) != 0)
-			continue;
-
-		if (! (ngr = gr_dup (grent)))
-			return 0;
-		else {
-			gr_free (grf->grf_entry);
-			*(grf->grf_entry) = *ngr;
-		}
-		grf->grf_changed = 1;
-		grf_cursor = grf;
-		return __gr_changed = 1;
-	}
-	if (! (grf = (struct gr_file_entry *) malloc (sizeof *grf)))
-		return 0;
-	if (! (grf->grf_entry = gr_dup (grent)))
-		return 0;
-
 	grf->grf_changed = 1;
-	grf->grf_next = 0;
-	grf->grf_line = 0;
+	grf_cursor = grf;
+	return __gr_changed = 1;
+    }
+    if (!(grf = (struct gr_file_entry *) malloc(sizeof *grf)))
+	return 0;
+    if (!(grf->grf_entry = gr_dup(grent)))
+	return 0;
 
-	if (grf_tail)
-		grf_tail->grf_next = grf;
+    grf->grf_changed = 1;
+    grf->grf_next = 0;
+    grf->grf_line = 0;
 
-	if (! __grf_head)
-		__grf_head = grf;
+    if (grf_tail)
+	grf_tail->grf_next = grf;
 
-	grf_tail = grf;
+    if (!__grf_head)
+	__grf_head = grf;
+
+    grf_tail = grf;
+
+    return __gr_changed = 1;
+}
+
+int gr_remove(char *name)
+{
+    struct gr_file_entry *grf;
+    struct gr_file_entry *ogrf;
+
+    if (!isopen || open_modes == O_RDONLY) {
+	errno = EINVAL;
+	return 0;
+    }
+    for (ogrf = 0, grf = __grf_head; grf != 0; ogrf = grf, grf = grf->grf_next) {
+	if (!grf->grf_entry)
+	    continue;
+
+	if (strcmp(name, grf->grf_entry->gr_name) != 0)
+	    continue;
+
+	if (grf == grf_cursor)
+	    grf_cursor = ogrf;
+
+	if (ogrf != 0)
+	    ogrf->grf_next = grf->grf_next;
+	else
+	    __grf_head = grf->grf_next;
+
+	if (grf == grf_tail)
+	    grf_tail = ogrf;
 
 	return __gr_changed = 1;
+    }
+    errno = ENOENT;
+    return 0;
 }
 
-int gr_remove (char *name) {
-	struct	gr_file_entry	*grf;
-	struct	gr_file_entry	*ogrf;
+struct gl_group *gr_locate(char *name)
+{
+    struct gr_file_entry *grf;
 
-	if (! isopen || open_modes == O_RDONLY) {
-		errno = EINVAL;
-		return 0;
-	}
-	for (ogrf = 0, grf = __grf_head;grf != 0;
-			ogrf = grf, grf = grf->grf_next) {
-		if (! grf->grf_entry)
-			continue;
-
-		if (strcmp (name, grf->grf_entry->gr_name) != 0)
-			continue;
-
-		if (grf == grf_cursor)
-			grf_cursor = ogrf;
-
-		if (ogrf != 0)
-			ogrf->grf_next = grf->grf_next;
-		else
-			__grf_head = grf->grf_next;
-
-		if (grf == grf_tail)
-			grf_tail = ogrf;
-
-		return __gr_changed = 1;
-	}
-	errno = ENOENT;
+    if (!isopen) {
+	errno = EINVAL;
 	return 0;
+    }
+    for (grf = __grf_head; grf != 0; grf = grf->grf_next) {
+	if (grf->grf_entry == 0)
+	    continue;
+	if (strcasecmp(name, grf->grf_entry->gr_name) == 0) {
+	    strcpy(name, grf->grf_entry->gr_name);
+	    grf_cursor = grf;
+	    return grf->grf_entry;
+	}
+    }
+    errno = ENOENT;
+    return 0;
 }
 
-struct gl_group *gr_locate(char *name) {
-	struct	gr_file_entry	*grf;
-
-    	if (! isopen) {
-		errno = EINVAL;
-		return 0;
-	} 
-	for (grf = __grf_head;grf != 0;grf = grf->grf_next) {
-		if (grf->grf_entry == 0)
-			continue;
-		if (strcasecmp (name, grf->grf_entry->gr_name) == 0) {
-			strcpy(name, grf->grf_entry->gr_name);
-			grf_cursor = grf;
-		   	return grf->grf_entry;
-		}
-	}
-	errno = ENOENT;
+int gr_rewind()
+{
+    if (!isopen) {
+	errno = EINVAL;
 	return 0;
+    }
+    grf_cursor = 0;
+    return 1;
 }
 
-int gr_rewind () {
-	if (! isopen) {
-		errno = EINVAL;
-		return 0;
-	}
-	grf_cursor = 0;
-	return 1;
-}
-
-struct gl_group * gr_next () {
-	if (! isopen) {
-		errno = EINVAL;
-		return 0;
-	}
-	if (grf_cursor == 0)
-		grf_cursor = __grf_head;
-	else
-		grf_cursor = grf_cursor->grf_next;
-
-	while (grf_cursor) {
-		if (grf_cursor->grf_entry)
-			return grf_cursor->grf_entry;
-
-		grf_cursor = grf_cursor->grf_next;
-	}
+struct gl_group *gr_next()
+{
+    if (!isopen) {
+	errno = EINVAL;
 	return 0;
+    }
+    if (grf_cursor == 0)
+	grf_cursor = __grf_head;
+    else
+	grf_cursor = grf_cursor->grf_next;
+
+    while (grf_cursor) {
+	if (grf_cursor->grf_entry)
+	    return grf_cursor->grf_entry;
+
+	grf_cursor = grf_cursor->grf_next;
+    }
+    return 0;
 }

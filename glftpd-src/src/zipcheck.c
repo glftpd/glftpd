@@ -18,16 +18,17 @@
 extern void reply(int n, char *fmt, ...);
 extern void lreply(int n, char *fmt, ...);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern int compare(char* wildcard, char* filename, int csens);
+extern int compare(char *wildcard, char *filename, int csens);
 extern FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4);
 extern int ftpd_pclose(FILE * iop);
-extern void perror_reply( int code, char *string );
+extern void perror_reply(int code, char *string);
 extern void errorlog(char *fmt, ...);
 
 extern uid_t userid;
 extern gid_t groupid;
 
-int check_file(char *name, unsigned long lcrc) {
+int check_file(char *name, unsigned long lcrc)
+{
     struct aclmember *entry = NULL;
     struct stat st;
     char *actfilename, *actscript = NULL;
@@ -38,37 +39,36 @@ int check_file(char *name, unsigned long lcrc) {
     FILE *cmdf;
 
     if ((actfilename = strrchr(name, '/')) == NULL)
-    	actfilename = name;
+	actfilename = name;
     else
-    	++actfilename;
+	++actfilename;
 
     while (getaclentry("post_check", &entry) && ARG0) {
-	if (ARG1 == NULL || compare(ARG1, name, 1)) { /* match current dir */
-	  actscript = strrchr(ARG0, '/') + 1;
-	  break;;
+	if (ARG1 == NULL || compare(ARG1, name, 1)) {	/* match current dir */
+	    actscript = strrchr(ARG0, '/') + 1;
+	    break;;
 	}
     }
-    if (actscript == NULL || stat(ARG0, &st) != 0) /* zipscript not found */
+    if (actscript == NULL || stat(ARG0, &st) != 0)	/* zipscript not found */
 	return 0;
     strncpy(pathname, name, sizeof(pathname));
     strptr = strrchr(pathname, '/');
     if (strptr)
-      strptr[0] = '\0';
+	strptr[0] = '\0';
 
     sprintf(scrc, "%08lX", lcrc);
     cmdf = glftpd_popen(ARG0, actscript, actfilename, pathname, scrc);
     if (!cmdf) {
 	errorlog("Unable to execute post_check script '%s'", ARG0);
-        return 0;
+	return 0;
     } else {
-        while (fgets(buf, sizeof buf, cmdf)) {
-            int len = strlen(buf);
-            if (len>0 && buf[len-1]=='\n')
-                buf[--len] = '\0';
-            lreply(226, "%s", buf);
-        }
-        sys_retval = ftpd_pclose(cmdf);
+	while (fgets(buf, sizeof buf, cmdf)) {
+	    int len = strlen(buf);
+	    if (len > 0 && buf[len - 1] == '\n')
+		buf[--len] = '\0';
+	    lreply(226, "%s", buf);
+	}
+	sys_retval = ftpd_pclose(cmdf);
     }
-return (sys_retval);
+    return (sys_retval);
 }
-

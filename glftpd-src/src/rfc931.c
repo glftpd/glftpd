@@ -25,19 +25,20 @@ extern int timeout;
 
 /* Local stuff. */
 
-#define RFC931_TIMEOUT	5		/* Timeout in secs. to wait for response from server */
-#define	RFC931_PORT	113		/* Semi-well-known port */
-#define	ANY_PORT	0		/* Any old port will do */
+#define RFC931_TIMEOUT	5	/* Timeout in secs. to wait for response from server */
+#define	RFC931_PORT	113	/* Semi-well-known port */
+#define	ANY_PORT	0	/* Any old port will do */
 
-int     rfc931_timeout = RFC931_TIMEOUT;/* Global so it can be changed */
+int rfc931_timeout = RFC931_TIMEOUT;	/* Global so it can be changed */
 
 static jmp_buf timebuf;
 
 /* fsocket - open stdio stream on top of socket */
 
-static FILE *fsocket(int domain, int type, int protocol) {
-    int     s;
-    FILE   *fp;
+static FILE *fsocket(int domain, int type, int protocol)
+{
+    int s;
+    FILE *fp;
 
     if ((s = socket(domain, type, protocol)) < 0) {
 	return (0);
@@ -51,7 +52,8 @@ static FILE *fsocket(int domain, int type, int protocol) {
 
 /* bind_connect - bind both ends of a socket */
 
-int     bind_connect(int s, struct sockaddr *local, struct sockaddr *remote, int length) {
+int bind_connect(int s, struct sockaddr *local, struct sockaddr *remote, int length)
+{
     if (bind(s, local, length) < 0)
 	return (-1);
     else
@@ -60,22 +62,24 @@ int     bind_connect(int s, struct sockaddr *local, struct sockaddr *remote, int
 
 /* timeout - handle timeouts */
 
-static void timeoutf(int sig) {
+static void timeoutf(int sig)
+{
     longjmp(timebuf, sig);
 }
 
 /* rfc931 - return remote user name, given socket structures */
 
-char   *rfc931(struct sockaddr_in *rmt_sin, struct sockaddr_in *our_sin) {
+char *rfc931(struct sockaddr_in *rmt_sin, struct sockaddr_in *our_sin)
+{
     unsigned rmt_port;
     unsigned our_port;
     struct sockaddr_in rmt_query_sin;
     struct sockaddr_in our_query_sin;
-    static char user[256];		/* XXX */
-    char    buffer[512];		/* XXX */
-    char   *cp;
-    char   *result = "UNKNOWN";		/* XXX */
-    FILE   *fp;
+    static char user[256];	/* XXX */
+    char buffer[512];		/* XXX */
+    char *cp;
+    char *result = "UNKNOWN";	/* XXX */
+    FILE *fp;
 
 #ifdef __GNUC__
     /* Avoid vfork clobbering */
@@ -117,10 +121,7 @@ char   *rfc931(struct sockaddr_in *rmt_sin, struct sockaddr_in *our_sin) {
 	    rmt_query_sin = *rmt_sin;
 	    rmt_query_sin.sin_port = htons(RFC931_PORT);
 
-	    if (bind_connect(fileno(fp),
-			     (struct sockaddr *) & our_query_sin,
-			     (struct sockaddr *) & rmt_query_sin,
-			     sizeof(our_query_sin)) >= 0) {
+	    if (bind_connect(fileno(fp), (struct sockaddr *) &our_query_sin, (struct sockaddr *) &rmt_query_sin, sizeof(our_query_sin)) >= 0) {
 
 		/*
 		 * Send query to server. Neglect the risk that a 13-byte
@@ -128,9 +129,7 @@ char   *rfc931(struct sockaddr_in *rmt_sin, struct sockaddr_in *our_sin) {
 		 * cause trouble with buggy System V stdio libraries.
 		 */
 
-		fprintf(fp, "%u,%u\r\n",
-			ntohs(rmt_sin->sin_port),
-			ntohs(our_sin->sin_port));
+		fprintf(fp, "%u,%u\r\n", ntohs(rmt_sin->sin_port), ntohs(our_sin->sin_port));
 		fflush(fp);
 
 		/*
@@ -143,9 +142,7 @@ char   *rfc931(struct sockaddr_in *rmt_sin, struct sockaddr_in *our_sin) {
 		if (fgets(buffer, sizeof(buffer), fp) != 0
 		    && ferror(fp) == 0 && feof(fp) == 0
 		    && sscanf(buffer, "%u , %u : USERID :%*[^:]:%255s",
-			      &rmt_port, &our_port, user) == 3
-		    && ntohs(rmt_sin->sin_port) == rmt_port
-		    && ntohs(our_sin->sin_port) == our_port) {
+			      &rmt_port, &our_port, user) == 3 && ntohs(rmt_sin->sin_port) == rmt_port && ntohs(our_sin->sin_port) == our_port) {
 
 		    /*
 		     * Strip trailing carriage return. It is part of the

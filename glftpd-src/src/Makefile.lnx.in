@@ -23,6 +23,9 @@ glftpd:	${OBJS} ${LIBC}
 	strip -R '.note' -R '.comment' -R '.eh_frame' glftpd
 #	cp -f glftpd /glftpd/bin
 
+indent:
+	indent -kr -l160 *.c;rm *~; cd ../include;indent -kr -l160 *.h;rm *~; cd ../src
+
 clean:
 	rm -f *.o glftpd ftpcmd.c
 

@@ -29,10 +29,10 @@
 #define L_INCR	SEEK_CUR
 #define PATH_MAX	255
 
-#include "glsecurity.h" //must be included first
+#include "glsecurity.h"		//must be included first
 
 #include <limits.h>
-#include <stdlib.h>	
+#include <stdlib.h>
 #include <unistd.h>
 
 typedef void SIGNAL_TYPE;

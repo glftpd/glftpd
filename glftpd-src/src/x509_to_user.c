@@ -32,20 +32,20 @@
 #include <openssl/ssl.h>
 
 /* x509_to_user() returns 0 if valid userid in 'userid', else 1 */
-int x509_to_user(X509 *peer_cert, char *userid, int len)
+int x509_to_user(X509 * peer_cert, char *userid, int len)
 {
 
     if (!(peer_cert && userid))
-    	return 1;
-    
+	return 1;
+
     /* TODO: insert cert => userid translation code here */
     /* using this we can allow user to autologin to the site by putting his
        username to userid, of course there must be a way to verify his cert
-       first ! */   
+       first ! */
     /* this would be a problem for anon users heh */
     /* here can come a code to check certificate of a user trying to log in
        however not everyone will use cert so we dont really care for now
        maybe later.... HoE */
-	
+
     return 1;
 }

@@ -17,7 +17,7 @@ typedef void SIGNAL_TYPE;
 #define ulong   unsigned long
 #define umode_t	mode_t
 
-#include "glsecurity.h" //must be included first
+#include "glsecurity.h"		//must be included first
 
 #include <limits.h>
 #include <stdlib.h>

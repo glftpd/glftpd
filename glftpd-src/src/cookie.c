@@ -22,12 +22,13 @@ static char acl_keyword[20];
 /* RETURNS   : pointer to the acl entry containing the keyword or NULL   */
 /*************************************************************************/
 
-struct aclcookie * getacookie(char *keyword, struct aclcookie **next) {
+struct aclcookie *getacookie(char *keyword, struct aclcookie **next)
+{
     do {
-        if (!*next) 
-            *next = aclmembers;
-        else
-            *next = (*next)->next;
+	if (!*next)
+	    *next = aclmembers;
+	else
+	    *next = (*next)->next;
     } while (*next && strcmp((*next)->keyword, keyword));
     return (*next);
 }
@@ -39,30 +40,31 @@ struct aclcookie * getacookie(char *keyword, struct aclcookie **next) {
 /* RETURNS   : nothing                                                   */
 /*************************************************************************/
 
-static int parseacl(char *aclbuf) {
+static int parseacl(char *aclbuf)
+{
     char *aclptr = aclbuf, *line;
     struct aclcookie *member;
 
     if (!aclbuf || !(*aclbuf))
-        return (0);
+	return (0);
 
     while (*aclptr != '\0') {
-        line = aclptr;
-        while (*aclptr && *aclptr != '\n')
-            aclptr++;
-	if (*aclptr != '\0') /* only increment if we're not at the end */
-          *aclptr++ = (char) NULL;
+	line = aclptr;
+	while (*aclptr && *aclptr != '\n')
+	    aclptr++;
+	if (*aclptr != '\0')	/* only increment if we're not at the end */
+	    *aclptr++ = (char) NULL;
 
-        if (line[0] != '\0') {
-     	        member = (struct aclcookie *) calloc(1, sizeof(struct aclcookie));
-		(void) strncpy(member->keyword, acl_keyword, sizeof(member->keyword));
-		(void) strncpy(member->arg, line, sizeof(member->arg)); 
-                if (acltail)
-                    acltail->next = member;
-                acltail = member;
-                if (!aclmembers)
-                    aclmembers = member;
-        }
+	if (line[0] != '\0') {
+	    member = (struct aclcookie *) calloc(1, sizeof(struct aclcookie));
+	    (void) strncpy(member->keyword, acl_keyword, sizeof(member->keyword));
+	    (void) strncpy(member->arg, line, sizeof(member->arg));
+	    if (acltail)
+		acltail->next = member;
+	    acltail = member;
+	    if (!aclmembers)
+		aclmembers = member;
+	}
     }
     return (1);
 }
@@ -74,42 +76,43 @@ static int parseacl(char *aclbuf) {
 /* RETURNS   : 0 if error, 1 if no error                                 */
 /*************************************************************************/
 
-int readcookies(char *aclpath) {
+int readcookies(char *aclpath)
+{
     FILE *aclfile;
     struct stat finfo;
     char *aclbuf;
     char buf[MAXPATHLEN];
 
     strncpy(acl_keyword, aclpath, sizeof(acl_keyword));
-    snprintf(buf, MAXPATHLEN,"%s/text/%s", datapath, aclpath);  /* keyword = filename */
+    snprintf(buf, MAXPATHLEN, "%s/text/%s", datapath, aclpath);	/* keyword = filename */
     if ((aclfile = fopen(buf, "r")) == NULL) {
-        return (0);
+	return (0);
     }
     if (fstat(fileno(aclfile), &finfo) != 0) {
-        (void) fclose(aclfile);
-        return (0);
+	(void) fclose(aclfile);
+	return (0);
     }
     if (finfo.st_size == 0) {
-        aclbuf = (char *) calloc(1, 1);
+	aclbuf = (char *) calloc(1, 1);
     } else {
-        if (!(aclbuf = (char *)malloc((unsigned) finfo.st_size + 1))) {
-            (void) fclose(aclfile);
-            return (0);
-        }
-        if (!fread(aclbuf, (size_t) finfo.st_size, 1, aclfile)) {
+	if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
+	    (void) fclose(aclfile);
+	    return (0);
+	}
+	if (!fread(aclbuf, (size_t) finfo.st_size, 1, aclfile)) {
 	    free(aclbuf);
-            aclbuf = NULL;
-            (void) fclose(aclfile);
-            return (0);
-        }
-        *(aclbuf + finfo.st_size) = '\0';
+	    aclbuf = NULL;
+	    (void) fclose(aclfile);
+	    return (0);
+	}
+	*(aclbuf + finfo.st_size) = '\0';
     }
     (void) fclose(aclfile);
     if (parseacl(aclbuf)) {
 	free(aclbuf);
-	return(1);
+	return (1);
     } else {
 	free(aclbuf);
-	return(0);
+	return (0);
     }
 }

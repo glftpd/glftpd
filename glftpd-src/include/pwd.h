@@ -7,15 +7,13 @@
 #include <openssl/rand.h>
 
 //so we dont have to include evp.h  
-int PKCS5_PBKDF2_HMAC_SHA1(const char *pass, int passlen,
-                           unsigned char *salt, int saltlen, int iter,
-                           int keylen, unsigned char *out);
- 
+int PKCS5_PBKDF2_HMAC_SHA1(const char *pass, int passlen, unsigned char *salt, int saltlen, int iter, int keylen, unsigned char *out);
+
 #include <pbe.h>
-#ifndef BSD             /* bsd apparently doesn't need it */
- #ifndef OSX            /* neither does osx */
-  #include <crypt.h>
- #endif
+#ifndef BSD			/* bsd apparently doesn't need it */
+#ifndef OSX			/* neither does osx */
+#include <crypt.h>
+#endif
 #endif
 
 #define SHA_HEX_DIGEST SHA_DIGEST_LENGTH*2+SHA_SALT_LEN*2+2+1
@@ -23,15 +21,14 @@ int PKCS5_PBKDF2_HMAC_SHA1(const char *pass, int passlen,
 #define MAX_PASS_SIZ 20
 
 /* The passwd structure.  */
-struct passwd
-{
-  char *pw_name;		/* Username.  */
-  char *pw_passwd;		/* Password.  */
-  ushort pw_uid;		/* User ID.  */
-  ushort pw_gid;		/* Group ID.  */
-  char *pw_gecos;		/* Real name.  */
-  char *pw_dir;			/* Home directory.  */
-  char *pw_shell;		/* Shell program.  */
+struct passwd {
+    char *pw_name;		/* Username.  */
+    char *pw_passwd;		/* Password.  */
+    ushort pw_uid;		/* User ID.  */
+    ushort pw_gid;		/* Group ID.  */
+    char *pw_gecos;		/* Real name.  */
+    char *pw_dir;		/* Home directory.  */
+    char *pw_shell;		/* Shell program.  */
 };
 
 

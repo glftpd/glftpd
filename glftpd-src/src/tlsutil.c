@@ -1,5 +1,5 @@
 /* hacked out of ftpd-tls, you can find it on ftp.runestig.com */
-#define _GNU_SOURCE /*vasprintf*/
+#define _GNU_SOURCE		/*vasprintf */
 
 #include <config.h>
 
@@ -96,48 +96,33 @@ static SSL *SOCK_TO_SSL(int s)
 	else
 	    return NULL;
     } else
-	return s == data_conn.sock ? data_conn.ssl :
-	    (s == ctrl_conn.sock ? ctrl_conn.ssl : NULL);
+	return s == data_conn.sock ? data_conn.ssl : (s == ctrl_conn.sock ? ctrl_conn.ssl : NULL);
 }
 
 /* we need this so we don't mix static and malloc'ed strings */
 void tls_set_defaults(void)
 {
-    if (!tls_rsa_key_file
-	&& (tls_rsa_key_file = malloc(strlen(DEFRSAKEYFILE) + 1)))
+    if (!tls_rsa_key_file && (tls_rsa_key_file = malloc(strlen(DEFRSAKEYFILE) + 1)))
 	strcpy(tls_rsa_key_file, DEFRSAKEYFILE);
-    if (!tls_rsa_cert_file
-	&& (tls_rsa_cert_file = malloc(strlen(DEFRSACERTFILE) + 1)))
+    if (!tls_rsa_cert_file && (tls_rsa_cert_file = malloc(strlen(DEFRSACERTFILE) + 1)))
 	strcpy(tls_rsa_cert_file, DEFRSACERTFILE);
-    if (!tls_dsa_key_file
-	&& (tls_dsa_key_file = malloc(strlen(DEFDSAKEYFILE) + 1)))
+    if (!tls_dsa_key_file && (tls_dsa_key_file = malloc(strlen(DEFDSAKEYFILE) + 1)))
 	strcpy(tls_dsa_key_file, DEFDSAKEYFILE);
-    if (!tls_dsa_cert_file
-	&& (tls_dsa_cert_file = malloc(strlen(DEFDSACERTFILE) + 1)))
+    if (!tls_dsa_cert_file && (tls_dsa_cert_file = malloc(strlen(DEFDSACERTFILE) + 1)))
 	strcpy(tls_dsa_cert_file, DEFDSACERTFILE);
     if (!tls_crl_file && (tls_crl_file = malloc(strlen(DEFCRLFILE) + 1)))
 	strcpy(tls_crl_file, DEFCRLFILE);
-    if (!tls_crl_dir
-	&& (tls_crl_dir =
-	    malloc(strlen(X509_get_default_cert_area()) + 5)))
+    if (!tls_crl_dir && (tls_crl_dir = malloc(strlen(X509_get_default_cert_area()) + 5)))
 	sprintf(tls_crl_dir, "%s/crl", X509_get_default_cert_area());
-    if (!tls_dhparam_file
-	&& (tls_dhparam_file = malloc(strlen(DEFDHPARAMFILE) + 1)))
+    if (!tls_dhparam_file && (tls_dhparam_file = malloc(strlen(DEFDHPARAMFILE) + 1)))
 	strcpy(tls_dhparam_file, DEFDHPARAMFILE);
-    if (!tls_cipher_list
-	&& (tls_cipher_list = malloc(strlen(DEFAULTCIPHERLIST) + 1)))
+    if (!tls_cipher_list && (tls_cipher_list = malloc(strlen(DEFAULTCIPHERLIST) + 1)))
 	strcpy(tls_cipher_list, DEFAULTCIPHERLIST);
-    if (!tls_cipher_dir_list
-	&& (tls_cipher_dir_list =
-	    malloc(strlen(DEFAULTCIPHERDIRLIST) + 1)))
+    if (!tls_cipher_dir_list && (tls_cipher_dir_list = malloc(strlen(DEFAULTCIPHERDIRLIST) + 1)))
 	strcpy(tls_cipher_dir_list, DEFAULTCIPHERDIRLIST);
-    if (!tls_cipher_data_list
-	&& (tls_cipher_data_list =
-	    malloc(strlen(DEFAULTCIPHERDATALIST) + 1)))
+    if (!tls_cipher_data_list && (tls_cipher_data_list = malloc(strlen(DEFAULTCIPHERDATALIST) + 1)))
 	strcpy(tls_cipher_data_list, DEFAULTCIPHERDATALIST);
-    if (!tls_cipher_data_conn_list
-	&& (tls_cipher_data_conn_list =
-	    malloc(strlen(DEFAULTCIPHERDATACONNLIST) + 1)))
+    if (!tls_cipher_data_conn_list && (tls_cipher_data_conn_list = malloc(strlen(DEFAULTCIPHERDATACONNLIST) + 1)))
 	strcpy(tls_cipher_data_conn_list, DEFAULTCIPHERDATACONNLIST);
 }
 
@@ -395,8 +380,7 @@ static int verify_crl(int ok, X509_STORE_CTX * ctx)
 	 */
 	if (X509_CRL_verify(crl, X509_get_pubkey(xs)) <= 0) {
 	    syslog(LOG_ERR, "Invalid signature on CRL!");
-	    X509_STORE_CTX_set_error(ctx,
-				     X509_V_ERR_CRL_SIGNATURE_FAILURE);
+	    X509_STORE_CTX_set_error(ctx, X509_V_ERR_CRL_SIGNATURE_FAILURE);
 	    X509_OBJECT_free_contents(&obj);
 	    return 0;
 	}
@@ -407,14 +391,12 @@ static int verify_crl(int ok, X509_STORE_CTX * ctx)
 	i = X509_cmp_current_time(X509_CRL_get_nextUpdate(crl));
 	if (i == 0) {
 	    syslog(LOG_ERR, "Found CRL has invalid nextUpdate field.");
-	    X509_STORE_CTX_set_error(ctx,
-				     X509_V_ERR_ERROR_IN_CRL_NEXT_UPDATE_FIELD);
+	    X509_STORE_CTX_set_error(ctx, X509_V_ERR_ERROR_IN_CRL_NEXT_UPDATE_FIELD);
 	    X509_OBJECT_free_contents(&obj);
 	    return 0;
 	}
 	if (i < 0) {
-	    syslog(LOG_ERR,
-		   "Found CRL is expired - revoking all certificates until you get updated CRL.");
+	    syslog(LOG_ERR, "Found CRL is expired - revoking all certificates until you get updated CRL.");
 	    X509_STORE_CTX_set_error(ctx, X509_V_ERR_CRL_HAS_EXPIRED);
 	    X509_OBJECT_free_contents(&obj);
 	    return 0;
@@ -438,14 +420,11 @@ static int verify_crl(int ok, X509_STORE_CTX * ctx)
 	n = sk_X509_REVOKED_num(X509_CRL_get_REVOKED(crl));
 	for (i = 0; i < n; i++) {
 	    revoked = sk_X509_REVOKED_value(X509_CRL_get_REVOKED(crl), i);
-	    if (ASN1_INTEGER_cmp
-		(revoked->serialNumber, X509_get_serialNumber(xs)) == 0) {
+	    if (ASN1_INTEGER_cmp(revoked->serialNumber, X509_get_serialNumber(xs)) == 0) {
 
 		serial = ASN1_INTEGER_get(revoked->serialNumber);
 		cp = x509_name_oneline(issuer, NULL, 0);
-		syslog(LOG_ERR,
-		       "Certificate with serial %ld (0x%lX) revoked per CRL from issuer %s",
-		       serial, serial, cp ? cp : "(ERROR)");
+		syslog(LOG_ERR, "Certificate with serial %ld (0x%lX) revoked per CRL from issuer %s", serial, serial, cp ? cp : "(ERROR)");
 		if (cp)
 		    free(cp);
 
@@ -478,8 +457,7 @@ static int verify_callback(int ok, X509_STORE_CTX * ctx)
 	    ok = 0;
 	    break;
 	case X509_V_ERR_UNABLE_TO_GET_ISSUER_CERT_LOCALLY:
-	    syslog(LOG_ERR,
-		   "Error: Client's certificate issuer's certificate isn't available locally.");
+	    syslog(LOG_ERR, "Error: Client's certificate issuer's certificate isn't available locally.");
 	    ok = 0;
 	    break;
 	case X509_V_ERR_UNABLE_TO_VERIFY_LEAF_SIGNATURE:
@@ -500,9 +478,7 @@ static int verify_callback(int ok, X509_STORE_CTX * ctx)
 	    ok = 0;
 	    break;
 	default:
-	    syslog(LOG_ERR,
-		   "Error %d while verifying the client's certificate.",
-		   ctx->error);
+	    syslog(LOG_ERR, "Error %d while verifying the client's certificate.", ctx->error);
 	    ok = 0;
 	    break;
 	}
@@ -538,14 +514,11 @@ int tls_init(void)
 #endif				/* ZLIB */
     ssl_ctx = SSL_CTX_new(SSLv23_method());
     if (!ssl_ctx) {
-	syslog(LOG_ERR, "SSL_CTX_new() %s",
-	       (char *) ERR_error_string(ERR_get_error(), NULL));
+	syslog(LOG_ERR, "SSL_CTX_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	return 1;
     }
     /*enable all workarounds */
-    SSL_CTX_set_options(ssl_ctx,
-			SSL_OP_ALL | SSL_OP_NO_SSLv2 |
-			SSL_OP_SINGLE_DH_USE);
+    SSL_CTX_set_options(ssl_ctx, SSL_OP_ALL | SSL_OP_NO_SSLv2 | SSL_OP_SINGLE_DH_USE);
 
 /*was causing some problems and glftpd doesnt support certs verify yet
 as there is no authentification using client certificate
@@ -574,47 +547,31 @@ as there is no authentification using client certificate
 	tls_dsa_key_file = tls_dsa_cert_file;
 
     if (tls_rsa_cert_file) {
-	err =
-	    SSL_CTX_use_certificate_file(ssl_ctx, tls_rsa_cert_file,
-					 X509_FILETYPE_PEM);
+	err = SSL_CTX_use_certificate_file(ssl_ctx, tls_rsa_cert_file, X509_FILETYPE_PEM);
 	if (err <= 0) {
-	    syslog(LOG_ERR, "SSL_CTX_use_certificate_file(%s) %s",
-		   tls_rsa_cert_file,
-		   (char *) ERR_error_string(ERR_get_error(), NULL));
+	    syslog(LOG_ERR, "SSL_CTX_use_certificate_file(%s) %s", tls_rsa_cert_file, (char *) ERR_error_string(ERR_get_error(), NULL));
 	    return 3;
 	}
 	SSL_CTX_set_tmp_rsa_callback(ssl_ctx, tmp_rsa_cb);
     }
     if (tls_rsa_key_file) {
-	err =
-	    SSL_CTX_use_PrivateKey_file(ssl_ctx, tls_rsa_key_file,
-					X509_FILETYPE_PEM);
+	err = SSL_CTX_use_PrivateKey_file(ssl_ctx, tls_rsa_key_file, X509_FILETYPE_PEM);
 	if (err <= 0) {
-	    syslog(LOG_ERR, "SSL_CTX_use_PrivateKey_file(%s) %s",
-		   tls_rsa_key_file,
-		   (char *) ERR_error_string(ERR_get_error(), NULL));
+	    syslog(LOG_ERR, "SSL_CTX_use_PrivateKey_file(%s) %s", tls_rsa_key_file, (char *) ERR_error_string(ERR_get_error(), NULL));
 	    return 4;
 	}
     }
     if (tls_dsa_cert_file) {
-	err =
-	    SSL_CTX_use_certificate_file(ssl_ctx, tls_dsa_cert_file,
-					 X509_FILETYPE_PEM);
+	err = SSL_CTX_use_certificate_file(ssl_ctx, tls_dsa_cert_file, X509_FILETYPE_PEM);
 	if (err <= 0) {
-	    syslog(LOG_ERR, "SSL_CTX_use_certificate_file(%s) %s",
-		   tls_dsa_cert_file,
-		   (char *) ERR_error_string(ERR_get_error(), NULL));
+	    syslog(LOG_ERR, "SSL_CTX_use_certificate_file(%s) %s", tls_dsa_cert_file, (char *) ERR_error_string(ERR_get_error(), NULL));
 	    return 5;
 	}
     }
     if (tls_dsa_key_file) {
-	err =
-	    SSL_CTX_use_PrivateKey_file(ssl_ctx, tls_dsa_key_file,
-					X509_FILETYPE_PEM);
+	err = SSL_CTX_use_PrivateKey_file(ssl_ctx, tls_dsa_key_file, X509_FILETYPE_PEM);
 	if (err <= 0) {
-	    syslog(LOG_ERR, "SSL_CTX_use_PrivateKey_file(%s) %s",
-		   tls_dsa_key_file,
-		   (char *) ERR_error_string(ERR_get_error(), NULL));
+	    syslog(LOG_ERR, "SSL_CTX_use_PrivateKey_file(%s) %s", tls_dsa_key_file, (char *) ERR_error_string(ERR_get_error(), NULL));
 	    return 6;
 	}
     }
@@ -633,7 +590,7 @@ as there is no authentification using client certificate
 	syslog(LOG_NOTICE, "Wasn't able to properly seed the PRNG!");
 	return 7;
     }
-*/    return 0;
+*/ return 0;
 }
 
 char *tls_userid_from_client_cert(void)
@@ -682,8 +639,7 @@ int tls_is_user_valid(char *user)
 	return 0;
     }
     while ((file_cert = PEM_read_X509(fp, NULL, NULL, NULL))) {
-	if (!M_ASN1_BIT_STRING_cmp
-	    (client_cert->signature, file_cert->signature))
+	if (!M_ASN1_BIT_STRING_cmp(client_cert->signature, file_cert->signature))
 	    r = 1;
 	X509_free(file_cert);
 	if (r)
@@ -715,8 +671,7 @@ int tls_accept_ctrl(int s)
     }
     ctrl_conn.ssl = SSL_new(ssl_ctx);
     if (!ctrl_conn.ssl) {
-	syslog(LOG_ERR, "SSL_new() %s",
-	       (char *) ERR_error_string(ERR_get_error(), NULL));
+	syslog(LOG_ERR, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	return 2;
     }
 
@@ -732,19 +687,15 @@ int tls_accept_ctrl(int s)
     err = SSL_accept(ctrl_conn.ssl);
     if (err < 1) {
 	int ssl_err = SSL_get_error(ctrl_conn.ssl, err);
-	if (ssl_err == SSL_ERROR_WANT_READ
-	    || ssl_err == SSL_ERROR_WANT_WRITE)
+	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
 	    goto retry;
-	syslog(LOG_ERR, "SSL_accept(): (%d) %s", ssl_err,
-	       (char *) ERR_error_string(ERR_get_error(), NULL));
+	syslog(LOG_ERR, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
 	tls_close_session(&ctrl_conn);
 	return 3;
     }
 
     subject = tls_get_subject_name(ctrl_conn.ssl);
-    syslog(LOG_NOTICE, "TLS connection using cipher %s (%d bits)",
-	   SSL_get_cipher(ctrl_conn.ssl),
-	   SSL_get_cipher_bits(ctrl_conn.ssl, NULL));
+    syslog(LOG_NOTICE, "TLS connection using cipher %s (%d bits)", SSL_get_cipher(ctrl_conn.ssl), SSL_get_cipher_bits(ctrl_conn.ssl, NULL));
     if (subject)
 	syslog(LOG_NOTICE, "Client: %s", subject);
 
@@ -762,8 +713,7 @@ int tls_accept_data(int s, int direction)
     }
     data_conn.ssl = SSL_new(ssl_ctx);
     if (!data_conn.ssl) {
-	syslog(LOG_ERR, "SSL_new() %s",
-	       (char *) ERR_error_string(ERR_get_error(), NULL));
+	syslog(LOG_ERR, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	return 2;
     }
     if (direction == -1) {
@@ -786,23 +736,18 @@ int tls_accept_data(int s, int direction)
     err = SSL_accept(data_conn.ssl);
     if (err < 1) {
 	int ssl_err = SSL_get_error(data_conn.ssl, err);
-	if (ssl_err == SSL_ERROR_WANT_READ
-	    || ssl_err == SSL_ERROR_WANT_WRITE)
+	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
 	    goto retry;
-	syslog(LOG_ERR, "SSL_accept(): (%d) %s", ssl_err,
-	       (char *) ERR_error_string(ERR_get_error(), NULL));
+	syslog(LOG_ERR, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
 	tls_close_session(&data_conn);
 	return 3;
     }
 
     /* only log first TLS data connection, otherwise there might be lots of logging */
     if (!logged_data_connection) {
-	syslog(LOG_NOTICE, "TLS data connection using cipher %s (%d bits)",
-	       SSL_get_cipher(data_conn.ssl),
-	       SSL_get_cipher_bits(data_conn.ssl, NULL));
+	syslog(LOG_NOTICE, "TLS data connection using cipher %s (%d bits)", SSL_get_cipher(data_conn.ssl), SSL_get_cipher_bits(data_conn.ssl, NULL));
 	/* this is nice to know, reused means lots cpu usage saved */
-	syslog(LOG_NOTICE, "TLS data connection reused status : %s",
-	       SSL_session_reused(data_conn.ssl) ? "yes" : "no");
+	syslog(LOG_NOTICE, "TLS data connection reused status : %s", SSL_session_reused(data_conn.ssl) ? "yes" : "no");
 	logged_data_connection = 1;
     }
     return 0;
@@ -819,8 +764,7 @@ int tls_connect_data(int s)
     }
     data_conn.ssl = SSL_new(ssl_ctx);
     if (!data_conn.ssl) {
-	syslog(LOG_ERR, "SSL_new() %s",
-	       (char *) ERR_error_string(ERR_get_error(), NULL));
+	syslog(LOG_ERR, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	return 2;
     }
 
@@ -836,21 +780,16 @@ int tls_connect_data(int s)
     err = SSL_connect(data_conn.ssl);
     if (err < 1) {
 	int ssl_err = SSL_get_error(data_conn.ssl, err);
-	if (ssl_err == SSL_ERROR_WANT_READ
-	    || ssl_err == SSL_ERROR_WANT_WRITE)
+	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
 	    goto retry;
-	syslog(LOG_ERR, "SSL_connect(): (%d) %s", ssl_err,
-	       (char *) ERR_error_string(ERR_get_error(), NULL));
+	syslog(LOG_ERR, "SSL_connect(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
 	tls_close_session(&data_conn);
 	return 3;
     }
 
-    syslog(LOG_NOTICE, "TLS data connection using cipher %s (%d bits)",
-	   SSL_get_cipher(data_conn.ssl),
-	   SSL_get_cipher_bits(data_conn.ssl, NULL));
+    syslog(LOG_NOTICE, "TLS data connection using cipher %s (%d bits)", SSL_get_cipher(data_conn.ssl), SSL_get_cipher_bits(data_conn.ssl, NULL));
     /* this is nice to know, reused means lots cpu usage saved */
-    syslog(LOG_NOTICE, "TLS data connection reused status : %s",
-	   SSL_session_reused(data_conn.ssl) ? "yes" : "no");
+    syslog(LOG_NOTICE, "TLS data connection reused status : %s", SSL_session_reused(data_conn.ssl) ? "yes" : "no");
     return 0;
 }
 

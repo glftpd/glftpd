@@ -32,6 +32,9 @@ lint:	${SRCS}
 tags:	${SRCS}
 	ctags ${SRCS}
 
+indent:
+	indent -kr -l160 *.c;rm *~; cd ../include;indent -kr -l160 *.h;rm *~; cd ../src
+
 clean:
 	rm -f *.o glftpd ftpcmd.c
 

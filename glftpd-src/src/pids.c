@@ -20,22 +20,22 @@
 
 extern struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st);
-extern void loginlog( char *fmt, ... );
-extern void sysoplog( char *fmt, ... );
-extern void reply( int n, char *fmt, ... );
-extern void lreply( int n, char *fmt, ... );
+extern void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st);
+extern void loginlog(char *fmt, ...);
+extern void sysoplog(char *fmt, ...);
+extern void reply(int n, char *fmt, ...);
+extern void lreply(int n, char *fmt, ...);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern int load_userfile( char *username );
-extern char *trim( char *str );
-extern int show_text( int msgcode, char *fmt, ... );
-extern double calc_time( int pid );
-extern void ll_hms_format( time_t dirtime);
+extern int load_userfile(char *username);
+extern char *trim(char *str);
+extern int show_text(int msgcode, char *fmt, ...);
+extern double calc_time(int pid);
+extern void ll_hms_format(time_t dirtime);
 extern void hms_format(time_t dirtime);
-extern void dologout( int status );
+extern void dologout(int status);
 extern int rights_check(char *right, char *name, int strip);
-extern int isuser( char *checkname );
-extern int compare(char* wildcard, char* filename, int csens);
+extern int isuser(char *checkname);
+extern int compare(char *wildcard, char *filename, int csens);
 extern int has_type(char *flags, int type);
 extern int has_access(char *command, int quiet, int argstart, struct aclmember *altentry);
 extern struct gl_group *getgroupid(int gid);
@@ -45,9 +45,9 @@ extern char lldhmbuf[];
 extern char dhmbuf[];
 extern struct cookie_struct cc;
 extern char authuser[];
-extern char remotehost[];     /* Remote hostname */
+extern char remotehost[];	/* Remote hostname */
 extern gid_t groupid;
-extern uid_t userid; 
+extern uid_t userid;
 extern time_t logintime;
 extern char datapath[];
 extern int PID;
@@ -56,235 +56,244 @@ extern struct UF uf;
 extern struct UF ug;
 struct ONLINE *online;
 
-char hmsbuf[ 20 ];
+char hmsbuf[20];
 time_t online_login;
 time_t online_idle;
 time_t online_xfer;
-void pid_hms_format( time_t testtime);
+void pid_hms_format(time_t testtime);
 int init_shpid(void);
 
 static int shmid;
-extern int max_users; /* Max number of users allowed on + exempt */
-int non_exempt = 1; 	   /* Max number of users allowed on - exempt */
+extern int max_users;		/* Max number of users allowed on + exempt */
+int non_exempt = 1;		/* Max number of users allowed on - exempt */
 
 
-int init_shpid(void) {
+int init_shpid(void)
+{
 #define KEY	0x0000DEAD
-	struct aclmember *entry;
-	struct ONLINE ptr;
-	register int i;
-	key_t  key;
+    struct aclmember *entry;
+    struct ONLINE ptr;
+    register int i;
+    key_t key;
 
-	entry = NULL;
-	if (getaclentry("ipc_key", &entry) && ARG0) 
-		key = strtoul(ARG0, (char **)NULL, 16);
-	else
-		key = KEY;
+    entry = NULL;
+    if (getaclentry("ipc_key", &entry) && ARG0)
+	key = strtoul(ARG0, (char **) NULL, 16);
+    else
+	key = KEY;
 
-	entry = NULL;
-	if (getaclentry("max_users", &entry) && ARG0) {
-        	if ( (non_exempt = max_users = atoi(ARG0)) < 1)
-        	        dologout(0);
-		if ( ARG1 != NULL )
-			max_users += atoi(ARG1);
-	}
+    entry = NULL;
+    if (getaclentry("max_users", &entry) && ARG0) {
+	if ((non_exempt = max_users = atoi(ARG0)) < 1)
+	    dologout(0);
+	if (ARG1 != NULL)
+	    max_users += atoi(ARG1);
+    }
 
-	strcpy(ptr.username, "-NEW-");
-	strcpy(ptr.status, "Connecting...");
-	ptr.ssl_flag = 0;
-	snprintf(ptr.host, sizeof(ptr.host), "%s@%s", authuser, remotehost );
-	bzero(ptr.tagline, sizeof(ptr.tagline));
-	bzero(ptr.currentdir, sizeof(ptr.currentdir));
-	ptr.groupid = 0L;
-	ptr.procid = (long)getpid(); 
-	ptr.login_time = time(NULL) + zonecorr;
-	ptr.bytes_xfer = 0;
-	gettimeofday(&ptr.tstart, (struct timezone *)0);
-	gettimeofday(&ptr.txfer, (struct timezone *)0);
-	
-	if ((shmid = shmget( (key_t)key, (int)(sizeof(struct ONLINE) * max_users), IPC_CREAT | 0644 )) == -1) {
-		stringreply(550, 285, 0);
-		/*reply(220, "Server Error: (SHMGET) Failed!"); */
-		dologout(0);
-	}
-#ifdef LINUX
-	shmctl(shmid, SHM_LOCK, NULL);
-#endif
-	if ((online = (struct ONLINE *)shmat( shmid, NULL, 0)) == (struct ONLINE *)-1) {	
-		stringreply(550, 286, 0);
-		/*reply(220, "Server Error: (SHMAT) Failed!"); */
-		dologout(0);
-	}
-	for (i=0; i<max_users; i++) {
-		if (online[i].procid != 0 && kill(online[i].procid, 0) == 0) 
-  			continue;
-		memcpy(&online[i], &ptr, sizeof(struct ONLINE));
-		PID = i;  /* Unique Process ID */
-		return 0;  /* Success! */
-	}
-	show_text(550, "sitefull");
-	reply(550, "");
+    strcpy(ptr.username, "-NEW-");
+    strcpy(ptr.status, "Connecting...");
+    ptr.ssl_flag = 0;
+    snprintf(ptr.host, sizeof(ptr.host), "%s@%s", authuser, remotehost);
+    bzero(ptr.tagline, sizeof(ptr.tagline));
+    bzero(ptr.currentdir, sizeof(ptr.currentdir));
+    ptr.groupid = 0L;
+    ptr.procid = (long) getpid();
+    ptr.login_time = time(NULL) + zonecorr;
+    ptr.bytes_xfer = 0;
+    gettimeofday(&ptr.tstart, (struct timezone *) 0);
+    gettimeofday(&ptr.txfer, (struct timezone *) 0);
+
+    if ((shmid = shmget((key_t) key, (int) (sizeof(struct ONLINE) * max_users), IPC_CREAT | 0644)) == -1) {
+	stringreply(550, 285, 0);
+	/*reply(220, "Server Error: (SHMGET) Failed!"); */
 	dologout(0);
-	return 1;
+    }
+#ifdef LINUX
+    shmctl(shmid, SHM_LOCK, NULL);
+#endif
+    if ((online = (struct ONLINE *) shmat(shmid, NULL, 0)) == (struct ONLINE *) -1) {
+	stringreply(550, 286, 0);
+	/*reply(220, "Server Error: (SHMAT) Failed!"); */
+	dologout(0);
+    }
+    for (i = 0; i < max_users; i++) {
+	if (online[i].procid != 0 && kill(online[i].procid, 0) == 0)
+	    continue;
+	memcpy(&online[i], &ptr, sizeof(struct ONLINE));
+	PID = i;		/* Unique Process ID */
+	return 0;		/* Success! */
+    }
+    show_text(550, "sitefull");
+    reply(550, "");
+    dologout(0);
+    return 1;
 }
 
-void clear_pid(void) {
-	struct shmid_ds *ipcbuf = NULL;
+void clear_pid(void)
+{
+    struct shmid_ds *ipcbuf = NULL;
 
-	if (PID < 0) return;	
-	memset(&online[PID], 0, sizeof(struct ONLINE));
-	if (!shmctl(shmid, IPC_STAT, ipcbuf)) {
-		if (ipcbuf->shm_nattch <= 1) {
- 		       shmctl(shmid, IPC_RMID, 0);
-		}
+    if (PID < 0)
+	return;
+    memset(&online[PID], 0, sizeof(struct ONLINE));
+    if (!shmctl(shmid, IPC_STAT, ipcbuf)) {
+	if (ipcbuf->shm_nattch <= 1) {
+	    shmctl(shmid, IPC_RMID, 0);
 	}
-	shmdt(0);
+    }
+    shmdt(0);
 }
 
-int users_online(int hide) {
-	register int i, num, me, hidden, showhidden;
+int users_online(int hide)
+{
+    register int i, num, me, hidden, showhidden;
 
-	showhidden = has_access("-showhiddenusers", 1, 0, NULL);
+    showhidden = has_access("-showhiddenusers", 1, 0, NULL);
 
-	for (num=0,i=0; i<max_users; i++) {
-		if (online[i].procid == 0)
-			continue;
-		if (hide) {
-			me = 0;
-			hidden = 0;
-			if (getpid() == online[i].procid)
-					me = 1;
-			if (!me && rights_check("hideinwho", online[i].currentdir, 2) && !showhidden)
-					continue;
-			if (!me && isuser(online[i].username) &&
-				!load_userfile(online[i].username)) {
-					struct UF uftemp;
-					uftemp = uf;    /* has_access only works on yourself */
-					uf = ug;        /* so we become that user for a second */
-					if (has_access("hideuser", 1, 0, NULL))
-							hidden = 1;
-					uf = uftemp;    /* now we become ourselves again */
-			}
-			if (hidden && !showhidden)
-					continue;
-		}		
-		num++;
-	}
-	return (num);
-}
-
-int dokill (int msgcode, char *args) {
-  long pidtokill;
-  uid_t oldid = geteuid();
-  register int i;
-
-  pidtokill = atol(args);
-
-  for (i=0; i<max_users; i++) { 
-	if (online[i].procid == 0) 
+    for (num = 0, i = 0; i < max_users; i++) {
+	if (online[i].procid == 0)
+	    continue;
+	if (hide) {
+	    me = 0;
+	    hidden = 0;
+	    if (getpid() == online[i].procid)
+		me = 1;
+	    if (!me && rights_check("hideinwho", online[i].currentdir, 2) && !showhidden)
 		continue;
-        if (online[i].procid == pidtokill) {
-	  seteuid(0);
-	  stringreply(msgcode, 287, 0, online[i].procid, online[i].username);
-	  /*reply(msgcode, "!HPID !C%ld !H(!C%.23s!H) killed.!0", online[i].procid, online[i].username); */
-	  sysoplog ("'%.23s' killed PID %ld (%.23s).", uf.name, online[i].procid, online[i].username);
-	  kill (online[i].procid, SIGTERM);
-	  memset(&online[i], 0, sizeof(struct ONLINE));
-	  seteuid(oldid);
-	  break;
+	    if (!me && isuser(online[i].username) && !load_userfile(online[i].username)) {
+		struct UF uftemp;
+		uftemp = uf;	/* has_access only works on yourself */
+		uf = ug;	/* so we become that user for a second */
+		if (has_access("hideuser", 1, 0, NULL))
+		    hidden = 1;
+		uf = uftemp;	/* now we become ourselves again */
+	    }
+	    if (hidden && !showhidden)
+		continue;
 	}
-  }
-  lreply(msgcode, "");
-  if (i==max_users) {
+	num++;
+    }
+    return (num);
+}
+
+int dokill(int msgcode, char *args)
+{
+    long pidtokill;
+    uid_t oldid = geteuid();
+    register int i;
+
+    pidtokill = atol(args);
+
+    for (i = 0; i < max_users; i++) {
+	if (online[i].procid == 0)
+	    continue;
+	if (online[i].procid == pidtokill) {
+	    seteuid(0);
+	    stringreply(msgcode, 287, 0, online[i].procid, online[i].username);
+	    /*reply(msgcode, "!HPID !C%ld !H(!C%.23s!H) killed.!0", online[i].procid, online[i].username); */
+	    sysoplog("'%.23s' killed PID %ld (%.23s).", uf.name, online[i].procid, online[i].username);
+	    kill(online[i].procid, SIGTERM);
+	    memset(&online[i], 0, sizeof(struct ONLINE));
+	    seteuid(oldid);
+	    break;
+	}
+    }
+    lreply(msgcode, "");
+    if (i == max_users) {
 	stringreply(msgcode, 288, 0, pidtokill);
-  	/*reply (msgcode, "!C%ld!h: !BInvalid PiD.!0", pidtokill); */
+	/*reply (msgcode, "!C%ld!h: !BInvalid PiD.!0", pidtokill); */
 	return 1;
-  }
-  return 0;
-}
-
-int howmanygrp (gid_t which) {
-  register int i, num;
-
-  for (num=0, i=0; i<max_users; i++) {
-	if (online[i].procid == 0) continue;
-	if (online[i].groupid == (int)which)
-	   num++;
-  }
-  return (num);
-}
-
-int howmanytimes (char *which) {
-  register int i, num;
-
-  for (num=0,i=0; i<max_users; i++) {
-	if (online[i].procid == 0) continue;
-  	if (online[i].username != NULL && !strcmp(online[i].username, which))
-		num++;
-  }
-  return (num); 
-}
-
-int check_simul(char *name, int num) {
-  int i, count = 0;
-
-  for (i=0; i<max_users; i++) {
-    if (strcmp(name, online[i].username) == 0) {
-      if (strcmp(strrchr(online[i].host, '@')+1, remotehost) == 0)
-	count++;
     }
-  }
-  if (count >= num)
-    return 1;
-  return 0;
+    return 0;
 }
 
-int check_simul_xfers(char *name, int num, char type) {
-  int i, count = 0;
+int howmanygrp(gid_t which)
+{
+    register int i, num;
 
-  if (num == 0)
-    return 1;  /* deny */
-
-  for (i=0; i<max_users; i++) {
-    /* don't count our own session in case shared memory doesn't reflect our
-     * real action. */
-    if (i == PID) continue;
-
-    if (name && strcmp(name, online[i].username) != 0)
-      continue;
-    if (type == 1) {  /* user uploading */
-        if ((!strncasecmp(online[i].status, "STOR", 4) ||
-	    !strncasecmp(online[i].status, "APPE", 4)) &&
-	    online[i].bytes_xfer != 0)
-	count++;
-    } else {  /* user downloading */
-        if (!strncasecmp(online[i].status, "RETR", 4) &&
-	    online[i].bytes_xfer != 0)
-	count++;
+    for (num = 0, i = 0; i < max_users; i++) {
+	if (online[i].procid == 0)
+	    continue;
+	if (online[i].groupid == (int) which)
+	    num++;
     }
-  }
-  if (count >= num)
-    return 1;
-
-  return 0;
+    return (num);
 }
 
-void display_time( void ) {
-	time_t utctime = time(NULL) + zonecorr;
-	time_t temptime;
-	time_t difftime;
+int howmanytimes(char *which)
+{
+    register int i, num;
+
+    for (num = 0, i = 0; i < max_users; i++) {
+	if (online[i].procid == 0)
+	    continue;
+	if (online[i].username != NULL && !strcmp(online[i].username, which))
+	    num++;
+    }
+    return (num);
+}
+
+int check_simul(char *name, int num)
+{
+    int i, count = 0;
+
+    for (i = 0; i < max_users; i++) {
+	if (strcmp(name, online[i].username) == 0) {
+	    if (strcmp(strrchr(online[i].host, '@') + 1, remotehost) == 0)
+		count++;
+	}
+    }
+    if (count >= num)
+	return 1;
+    return 0;
+}
+
+int check_simul_xfers(char *name, int num, char type)
+{
+    int i, count = 0;
+
+    if (num == 0)
+	return 1;		/* deny */
+
+    for (i = 0; i < max_users; i++) {
+	/* don't count our own session in case shared memory doesn't reflect our
+	 * real action. */
+	if (i == PID)
+	    continue;
+
+	if (name && strcmp(name, online[i].username) != 0)
+	    continue;
+	if (type == 1) {	/* user uploading */
+	    if ((!strncasecmp(online[i].status, "STOR", 4) || !strncasecmp(online[i].status, "APPE", 4)) && online[i].bytes_xfer != 0)
+		count++;
+	} else {		/* user downloading */
+	    if (!strncasecmp(online[i].status, "RETR", 4) && online[i].bytes_xfer != 0)
+		count++;
+	}
+    }
+    if (count >= num)
+	return 1;
+
+    return 0;
+}
+
+void display_time(void)
+{
+    time_t utctime = time(NULL) + zonecorr;
+    time_t temptime;
+    time_t difftime;
 /*	char work_buf[BUFSIZ]; */
 
-	stringreply(200, 289, 1);
-	/*lreply(200, "!D!5+------------------------------------------------------------+!0"); */
-	stringreply(200, 290, 1, trim(ctime(&utctime)));
+    stringreply(200, 289, 1);
+    /*lreply(200, "!D!5+------------------------------------------------------------+!0"); */
+    stringreply(200, 290, 1, trim(ctime(&utctime)));
 /*	sprintf(work_buf, "!G!5Current time:  %s", ctime(&utctime));
 	trim(work_buf);
 	while (strlen(work_buf) < 64)
 		strcat(work_buf, " ");
 	lreply(200, "!D!5|%s!D!5|!0",work_buf);	
 */
-	stringreply(200, 291, 1, trim(ctime(&logintime)));
+    stringreply(200, 291, 1, trim(ctime(&logintime)));
 /*
 	sprintf(work_buf, "!G!5Logged on at:  %s", ctime(&logintime));
 	trim(work_buf);
@@ -292,8 +301,8 @@ void display_time( void ) {
 		strcat(work_buf, " ");
 	lreply(200, "!D!5|%s!D!5|!0",work_buf);
 */
-        (void)hms_format(logintime);
-	stringreply(200, 292, 1, trim(dhmbuf));
+    (void) hms_format(logintime);
+    stringreply(200, 292, 1, trim(dhmbuf));
 /*
 	trim(dhmbuf);
 	sprintf(work_buf, "!G!5Time Online :  %s", dhmbuf);
@@ -301,12 +310,12 @@ void display_time( void ) {
 		strcat(work_buf, " ");
  	lreply(200, "!D!5|%s!D!5|!0",work_buf);
 */
-	difftime = weekstart();
-	difftime += (time_t)604800;
-	temptime = difftime - utctime;
-	temptime = utctime - temptime;
-	ll_hms_format(temptime);
-	stringreply(200, 293, 1, trim(lldhmbuf));
+    difftime = weekstart();
+    difftime += (time_t) 604800;
+    temptime = difftime - utctime;
+    temptime = utctime - temptime;
+    ll_hms_format(temptime);
+    stringreply(200, 293, 1, trim(lldhmbuf));
 /*
 	lreply(200, "!D!5|                                                            |!0");
 	trim(lldhmbuf);	
@@ -315,201 +324,209 @@ void display_time( void ) {
 		strcat(work_buf, " ");
 	lreply(200, "!D!5|%s!D!5|!0", work_buf);
 */
-	stringreply(200, 289, 1);
-	/*lreply(200, "!D!5+------------------------------------------------------------+!0"); */
-	stringreply(200, 7, 0);
+    stringreply(200, 289, 1);
+    /*lreply(200, "!D!5+------------------------------------------------------------+!0"); */
+    stringreply(200, 7, 0);
 /*
 	lreply(200, "");
 	reply(200, "Command successful.");	
 */
-}																									  
-void pid_hms_format( time_t testtime ) {
-   time_t timenow = time( NULL ) + zonecorr;
-   time_t difftime;
-  
-   int    hours = 0;
-   int    minutes = 0;
-   difftime = timenow - testtime;
-   while ( difftime >= (time_t)3600 ) {
-      difftime -= (time_t)3600;
-      hours++;
-   }          
-   while ( difftime >= (time_t)60 ) {
-      difftime -= (time_t)60;
-      minutes++;
-   }
-   if ( hours != 0 )
-      sprintf( hmsbuf, "%02d:%02d:%02d", hours, minutes, (int)difftime );
-   else
-      sprintf( hmsbuf, "   %02d:%02d", minutes, (int)difftime );
 }
 
-inline unsigned long get_global_rate(char *path, int direction) {
-	struct aclmember *entry=NULL;
+void pid_hms_format(time_t testtime)
+{
+    time_t timenow = time(NULL) + zonecorr;
+    time_t difftime;
 
-	/* Check for a global rate */
-	while (getaclentry("speed_limit", &entry) && ARG0) {
-		if (ARG3 && !has_access("speed_limit", 1, 3, entry))
-			continue;
-		if ( compare(ARG0, path, 0) ) {
-			if (direction && ARG1)
-				return atol(ARG1); /* Download Limit */
-			else if (ARG2)
-				return atol(ARG2); /* Upload Limit */
-			break;
-		}
-	}
-	return 0;
+    int hours = 0;
+    int minutes = 0;
+    difftime = timenow - testtime;
+    while (difftime >= (time_t) 3600) {
+	difftime -= (time_t) 3600;
+	hours++;
+    }
+    while (difftime >= (time_t) 60) {
+	difftime -= (time_t) 60;
+	minutes++;
+    }
+    if (hours != 0)
+	sprintf(hmsbuf, "%02d:%02d:%02d", hours, minutes, (int) difftime);
+    else
+	sprintf(hmsbuf, "   %02d:%02d", minutes, (int) difftime);
 }
 
-inline void check_rate(char *path, unsigned long user_rate, int direction) {
-	unsigned long global_rate = 0U;
-	struct aclmember *entry = NULL;
-	struct timeval tstop;
+inline unsigned long get_global_rate(char *path, int direction)
+{
+    struct aclmember *entry = NULL;
 
-	/* Check for a global rate */
-	while (getaclentry("speed_limit", &entry) && ARG0) {
-		if (ARG3 && !has_access("speed_limit", 1, 3, entry))
-			continue;
-		if ( compare(ARG0, path, 0) ) {
-			if (direction && ARG1)
-				global_rate = atol(ARG1); /* Download Limit */
-			else if (ARG2)
-				global_rate = atol(ARG2); /* Upload Limit */
-			break;
-		}
+    /* Check for a global rate */
+    while (getaclentry("speed_limit", &entry) && ARG0) {
+	if (ARG3 && !has_access("speed_limit", 1, 3, entry))
+	    continue;
+	if (compare(ARG0, path, 0)) {
+	    if (direction && ARG1)
+		return atol(ARG1);	/* Download Limit */
+	    else if (ARG2)
+		return atol(ARG2);	/* Upload Limit */
+	    break;
 	}
-	
-	/* No use and no global rate have been set */
-	if (!global_rate && !user_rate)
-		return;
+    }
+    return 0;
+}
 
-	/* Get the stop time to calculate the speed with */
-	gettimeofday(&tstop, (struct timezone *)0);
+inline void check_rate(char *path, unsigned long user_rate, int direction)
+{
+    unsigned long global_rate = 0U;
+    struct aclmember *entry = NULL;
+    struct timeval tstop;
 
-	if (!global_rate && user_rate) { /* Only an individual limit is set, so just process ourselves */
-		register unsigned long should_usecs = 0U, used_usecs = 0U;
-
-		/* We did less than 1 kb, no need to check the speed */
-		if (online[PID].bytes_xfer < 1024)
-			return;
-
-		/* Calculate the user's usecs */
-		used_usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].tstart.tv_sec * 1000000) + online[PID].tstart.tv_usec);
-		if (used_usecs < 1000) used_usecs = 1000;
-		should_usecs = (online[PID].bytes_xfer / user_rate) * 1000000;
-
-		/* Check if we took less time than we should of, ifso sleep the remainer */
-		if (should_usecs > used_usecs)
-			usleep(should_usecs - used_usecs);
-		return;
-	} else { /* There is a global rate, and possibly a user rate too */
-		register int i, found = 0;
-		unsigned long should_usecs = 0U, should_global_usecs = 0U, used_usecs = 0U;
-		register unsigned long total_usecs = 0U, total_bytes = 0U;
-
-		for (i=0; i<max_users; i++) {
-			/* The user did less than 1 kb, no need to check .. or if its init something went bad */
-			if (online[i].bytes_xfer < 1024 || online[i].procid == 0)
-				continue;
-			/* Check if its the right direction we are counting */
-			if (direction) {
-				if (strncasecmp(online[i].status, "RETR", 4))
-					continue;
-			} else {
-				if (!strncasecmp(online[i].status, "RETR", 4))
-					continue;
-			}
-
-			/* Calc the usecs/bytes for the logged in user */
-			if (i == PID) {
-				used_usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].tstart.tv_sec * 1000000) + online[PID].tstart.tv_usec);
-				if (used_usecs < 1000) used_usecs = 1000;
-				/* Only calc the should_be if there is a user_rate (division by zero) */
-				if (user_rate)
-					should_usecs = (online[PID].bytes_xfer / user_rate) * 1000000;
-			}
-			/* Check if the path matches, ifso, add to the total */
-			if (compare(ARG0, online[i].currentdir, 0)) {
-				total_usecs += ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[i].tstart.tv_sec * 1000000) + online[i].tstart.tv_usec);
-				total_bytes += online[i].bytes_xfer;
-				if (total_usecs < 1000) total_usecs = 1000;
-				found++;
-			}
-		}
-		should_global_usecs = (total_bytes / global_rate) * 1000000;
-
-		if (user_rate) { /* A user limit has been set */
-			/* Check for a personal limit, ifso sleep to fix it and count it to the done usecs */
-			if (should_usecs > used_usecs) {
-				usleep(should_usecs - used_usecs);
-				used_usecs = should_usecs;
-			}
-		}
-		/* Is the bandwidth used less than allowed? */
-		if ((should_global_usecs * 2) <= total_usecs)
-			return;
-
-		/* Calc the number of usecs for the curret user on a global rate base */
-		should_usecs = (online[PID].bytes_xfer / (global_rate / found)) * 1000000;
-
-		/* Are we using less usecs than we should? */
-		if (should_usecs > used_usecs)
-			usleep(should_usecs - used_usecs);
+    /* Check for a global rate */
+    while (getaclentry("speed_limit", &entry) && ARG0) {
+	if (ARG3 && !has_access("speed_limit", 1, 3, entry))
+	    continue;
+	if (compare(ARG0, path, 0)) {
+	    if (direction && ARG1)
+		global_rate = atol(ARG1);	/* Download Limit */
+	    else if (ARG2)
+		global_rate = atol(ARG2);	/* Upload Limit */
+	    break;
 	}
+    }
+
+    /* No use and no global rate have been set */
+    if (!global_rate && !user_rate)
 	return;
+
+    /* Get the stop time to calculate the speed with */
+    gettimeofday(&tstop, (struct timezone *) 0);
+
+    if (!global_rate && user_rate) {	/* Only an individual limit is set, so just process ourselves */
+	register unsigned long should_usecs = 0U, used_usecs = 0U;
+
+	/* We did less than 1 kb, no need to check the speed */
+	if (online[PID].bytes_xfer < 1024)
+	    return;
+
+	/* Calculate the user's usecs */
+	used_usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].tstart.tv_sec * 1000000) + online[PID].tstart.tv_usec);
+	if (used_usecs < 1000)
+	    used_usecs = 1000;
+	should_usecs = (online[PID].bytes_xfer / user_rate) * 1000000;
+
+	/* Check if we took less time than we should of, ifso sleep the remainer */
+	if (should_usecs > used_usecs)
+	    usleep(should_usecs - used_usecs);
+	return;
+    } else {			/* There is a global rate, and possibly a user rate too */
+	register int i, found = 0;
+	unsigned long should_usecs = 0U, should_global_usecs = 0U, used_usecs = 0U;
+	register unsigned long total_usecs = 0U, total_bytes = 0U;
+
+	for (i = 0; i < max_users; i++) {
+	    /* The user did less than 1 kb, no need to check .. or if its init something went bad */
+	    if (online[i].bytes_xfer < 1024 || online[i].procid == 0)
+		continue;
+	    /* Check if its the right direction we are counting */
+	    if (direction) {
+		if (strncasecmp(online[i].status, "RETR", 4))
+		    continue;
+	    } else {
+		if (!strncasecmp(online[i].status, "RETR", 4))
+		    continue;
+	    }
+
+	    /* Calc the usecs/bytes for the logged in user */
+	    if (i == PID) {
+		used_usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].tstart.tv_sec * 1000000) + online[PID].tstart.tv_usec);
+		if (used_usecs < 1000)
+		    used_usecs = 1000;
+		/* Only calc the should_be if there is a user_rate (division by zero) */
+		if (user_rate)
+		    should_usecs = (online[PID].bytes_xfer / user_rate) * 1000000;
+	    }
+	    /* Check if the path matches, ifso, add to the total */
+	    if (compare(ARG0, online[i].currentdir, 0)) {
+		total_usecs += ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[i].tstart.tv_sec * 1000000) + online[i].tstart.tv_usec);
+		total_bytes += online[i].bytes_xfer;
+		if (total_usecs < 1000)
+		    total_usecs = 1000;
+		found++;
+	    }
+	}
+	should_global_usecs = (total_bytes / global_rate) * 1000000;
+
+	if (user_rate) {	/* A user limit has been set */
+	    /* Check for a personal limit, ifso sleep to fix it and count it to the done usecs */
+	    if (should_usecs > used_usecs) {
+		usleep(should_usecs - used_usecs);
+		used_usecs = should_usecs;
+	    }
+	}
+	/* Is the bandwidth used less than allowed? */
+	if ((should_global_usecs * 2) <= total_usecs)
+	    return;
+
+	/* Calc the number of usecs for the curret user on a global rate base */
+	should_usecs = (online[PID].bytes_xfer / (global_rate / found)) * 1000000;
+
+	/* Are we using less usecs than we should? */
+	if (should_usecs > used_usecs)
+	    usleep(should_usecs - used_usecs);
+    }
+    return;
 }
 
-void who(int msgcode, int mode) {
-	int me, hidden, i, j, showhidden;
-	char filename[13], actionbuf[35], work_buff[255], *ptr;
-	struct gl_group *grp;
-	struct aclcookie *cookie = NULL;
-	double speed, total_uspeed, total_dspeed;
+void who(int msgcode, int mode)
+{
+    int me, hidden, i, j, showhidden;
+    char filename[13], actionbuf[35], work_buff[255], *ptr;
+    struct gl_group *grp;
+    struct aclcookie *cookie = NULL;
+    double speed, total_uspeed, total_dspeed;
 
-	showhidden = has_access("-showhiddenusers", 1, 0, NULL);
+    showhidden = has_access("-showhiddenusers", 1, 0, NULL);
 
-	total_uspeed = 0; total_dspeed = 0;
-	snprintf(cc.cookie_temp8, 10, "%-.1fK/s", total_uspeed);
-	snprintf(cc.cookie_temp9, 10, "%-.1fK/s", total_dspeed);
-	if (mode == 1)
-		show_text(200, "who.head");
-	if (mode == 0)
-		show_text(200, "swho.head");
-	for (i=0; i<max_users; i++)  {
-		speed = 0;
-		if (online[i].procid == 0) 
-			continue;
-		hidden = 0;
-		if (getpid() == online[i].procid)
-			me = 1;
-		else
-			me = 0;
-		if (!me && rights_check("hideinwho", online[i].currentdir, 2) &&  !showhidden)
-			continue;
-		if (isuser(online[i].username) &&
-		   !load_userfile(online[i].username)) {
-		  struct UF uftemp;
-		  uftemp = uf;    /* has_access only works on yourself */
-		  uf = ug;        /* so we become that user for a second */
-		  if (has_access("hideuser", 1, 0, NULL) && !showhidden)
-			hidden++;
-		  uf = uftemp;    /* now we become ourselves again */
-		}
-		snprintf(actionbuf, 18, "\%s", online[i].status);
-		trim(actionbuf);
+    total_uspeed = 0;
+    total_dspeed = 0;
+    snprintf(cc.cookie_temp8, 10, "%-.1fK/s", total_uspeed);
+    snprintf(cc.cookie_temp9, 10, "%-.1fK/s", total_dspeed);
+    if (mode == 1)
+	show_text(200, "who.head");
+    if (mode == 0)
+	show_text(200, "swho.head");
+    for (i = 0; i < max_users; i++) {
+	speed = 0;
+	if (online[i].procid == 0)
+	    continue;
+	hidden = 0;
+	if (getpid() == online[i].procid)
+	    me = 1;
+	else
+	    me = 0;
+	if (!me && rights_check("hideinwho", online[i].currentdir, 2) && !showhidden)
+	    continue;
+	if (isuser(online[i].username) && !load_userfile(online[i].username)) {
+	    struct UF uftemp;
+	    uftemp = uf;	/* has_access only works on yourself */
+	    uf = ug;		/* so we become that user for a second */
+	    if (has_access("hideuser", 1, 0, NULL) && !showhidden)
+		hidden++;
+	    uf = uftemp;	/* now we become ourselves again */
+	}
+	snprintf(actionbuf, 18, "\%s", online[i].status);
+	trim(actionbuf);
 
-          if ((!hidden) || (me)) {
+	if ((!hidden) || (me)) {
 	    online_login = online[i].login_time;
 	    online_idle = online[i].tstart.tv_sec;
-     	    online_idle += zonecorr; 
+	    online_idle += zonecorr;
 	    online_xfer = online[i].txfer.tv_sec;
 
-	    if ((grp = (struct gl_group *)getgroupid(online[i].groupid)))
-	    	strncpy(cc.cookie_temp7, grp->gr_name, sizeof(cc.cookie_temp7));
+	    if ((grp = (struct gl_group *) getgroupid(online[i].groupid)))
+		strncpy(cc.cookie_temp7, grp->gr_name, sizeof(cc.cookie_temp7));
 	    else
 		sprintf(cc.cookie_temp7, "%lu", online[i].groupid);
-	
+
 	    strncpy(cc.cookie_temp5, online[i].username, sizeof(cc.cookie_temp5));
 	    strncpy(cc.cookie_temp3, online[i].host, sizeof(cc.cookie_temp3));
 	    strncpy(cc.cookie_temp1, online[i].currentdir, sizeof(cc.cookie_temp1));
@@ -522,170 +539,168 @@ void who(int msgcode, int mode) {
 	    else if (online[i].ssl_flag == 1)
 		sprintf(cc.cookie_temp10, "ctrl");
 	    else
-#endif /* !TLS */
-		 sprintf(cc.cookie_temp10, "none");
+#endif				/* !TLS */
+		sprintf(cc.cookie_temp10, "none");
 
 	    memset(filename, '\0', sizeof(filename));
-            ptr = NULL;
-	    if ((!strncasecmp(online[i].status, "STOR", 4) || 
-		!strncasecmp(online[i].status, "APPE", 4)) && 
-		online[i].bytes_xfer != 0) {
-		if ((ptr = strrchr(online[i].status+5, '/')) != NULL)
+	    ptr = NULL;
+	    if ((!strncasecmp(online[i].status, "STOR", 4) || !strncasecmp(online[i].status, "APPE", 4)) && online[i].bytes_xfer != 0) {
+		if ((ptr = strrchr(online[i].status + 5, '/')) != NULL)
 		    /* downloading /path/to/file.zip */
-		    strncpy(filename, ++ptr, sizeof(filename)-1);
+		    strncpy(filename, ++ptr, sizeof(filename) - 1);
 		else
-		    strncpy(filename, online[i].status+5, sizeof(filename)-1);		
+		    strncpy(filename, online[i].status + 5, sizeof(filename) - 1);
 		j = strlen(filename);
-		if (!isprint(filename[j-2]))
-		  filename[j-2] = '\0';
-		else if (!isprint(filename[j-1]))
-		  filename[j-1] = '\0';
-		speed = (double)calc_time(i);
+		if (!isprint(filename[j - 2]))
+		    filename[j - 2] = '\0';
+		else if (!isprint(filename[j - 1]))
+		    filename[j - 1] = '\0';
+		speed = (double) calc_time(i);
 		total_uspeed += speed;
 		snprintf(cc.cookie_temp2, 40, "UL: %-12.12s at %-.1fK/s", filename, speed);
 		snprintf(cc.cookie_temp8, 10, "%-.1fK/s", total_uspeed);
-	    }
-	    else if (strncasecmp(online[i].status, "RETR", 4) == 0 && online[i].bytes_xfer != 0) {
-		if ((ptr = strrchr(online[i].status+5, '/')) != NULL)
+	    } else if (strncasecmp(online[i].status, "RETR", 4) == 0 && online[i].bytes_xfer != 0) {
+		if ((ptr = strrchr(online[i].status + 5, '/')) != NULL)
 		    /* downloading /path/to/file.zip */
-		    strncpy(filename, ++ptr, sizeof(filename)-1);
-                else
-		    strncpy(filename, online[i].status+5, sizeof(filename)-1);
+		    strncpy(filename, ++ptr, sizeof(filename) - 1);
+		else
+		    strncpy(filename, online[i].status + 5, sizeof(filename) - 1);
 		j = strlen(filename);
-                if (!isprint(filename[j-2]))
-                  filename[j-2] = '\0';
-                else if (!isprint(filename[j-1]))
-                  filename[j-1] = '\0';
-		speed = (double)calc_time(i);
+		if (!isprint(filename[j - 2]))
+		    filename[j - 2] = '\0';
+		else if (!isprint(filename[j - 1]))
+		    filename[j - 1] = '\0';
+		speed = (double) calc_time(i);
 		total_dspeed += speed;
-	    	snprintf(cc.cookie_temp2, 40, "DL: %-12.12s at %-.1fK/s",
-		  filename, speed);
+		snprintf(cc.cookie_temp2, 40, "DL: %-12.12s at %-.1fK/s", filename, speed);
 		snprintf(cc.cookie_temp9, 10, "%-.1fK/s", total_dspeed);
 	    } else if ((time(NULL) - online[i].tstart.tv_sec) > 5) {
 		/* 5 second idle threshold */
-	        hms_format(online[i].tstart.tv_sec + zonecorr);
+		hms_format(online[i].tstart.tv_sec + zonecorr);
 		trim(dhmbuf);
-	    	sprintf(cc.cookie_temp2,"IDLE for %-s",dhmbuf);
+		sprintf(cc.cookie_temp2, "IDLE for %-s", dhmbuf);
 	    } else if (mode == 1 && strncasecmp(online[i].status, "PORT", 4)
-		 == 0)   /* hide port commands from site who (to hide IP) */
-	    	strcpy(cc.cookie_temp2,"PORT");
+		       == 0)	/* hide port commands from site who (to hide IP) */
+		strcpy(cc.cookie_temp2, "PORT");
 	    else {
-	    	strncpy(cc.cookie_temp2, actionbuf, sizeof(cc.cookie_temp2));
+		strncpy(cc.cookie_temp2, actionbuf, sizeof(cc.cookie_temp2));
 	    }
-	    if (mode) { 	   /* who display */
-	    	while (getacookie("who.body", &cookie) && COOKIE) {
-		   	cookiefmt(msgcode, COOKIE, work_buff, NULL);
-	    	   	lreply(msgcode, "%s", work_buff);
+	    if (mode) {		/* who display */
+		while (getacookie("who.body", &cookie) && COOKIE) {
+		    cookiefmt(msgcode, COOKIE, work_buff, NULL);
+		    lreply(msgcode, "%s", work_buff);
 		}
-	    } else {		   /* swho display */ 
-	    	while (getacookie("swho.body", &cookie) && COOKIE) {
-			cookiefmt(msgcode, COOKIE, work_buff, NULL);
-			lreply(msgcode, "%s", work_buff);
+	    } else {		/* swho display */
+		while (getacookie("swho.body", &cookie) && COOKIE) {
+		    cookiefmt(msgcode, COOKIE, work_buff, NULL);
+		    lreply(msgcode, "%s", work_buff);
 		}
-	    } /* else */
-	  } /* if not hiddden block */
-	} /* for loop */
-	if (mode == 1) 
-		show_text(200, "who.foot");
-	if (mode == 0)
-		show_text(200, "swho.foot");	
-	return;
+	    }			/* else */
+	}			/* if not hiddden block */
+    }				/* for loop */
+    if (mode == 1)
+	show_text(200, "who.foot");
+    if (mode == 0)
+	show_text(200, "swho.foot");
+    return;
 }
 
 
-int killuser (int msgcode, char *args) {
-        int i, me = 0, found = 0, hidden;
-	uid_t oldid = geteuid();
-	char *tokptr, usertokill[24];
-	
-	tokptr = strtok (args, " ");
-	if (tokptr) 
-		strncpy(usertokill, tokptr, 23);
-	else { /* i don't think else is possible here */
-		reply(msgcode, "!GInvalid Entry!0");
-		return 1;
+int killuser(int msgcode, char *args)
+{
+    int i, me = 0, found = 0, hidden;
+    uid_t oldid = geteuid();
+    char *tokptr, usertokill[24];
+
+    tokptr = strtok(args, " ");
+    if (tokptr)
+	strncpy(usertokill, tokptr, 23);
+    else {			/* i don't think else is possible here */
+	reply(msgcode, "!GInvalid Entry!0");
+	return 1;
+    }
+
+    if (!isuser(usertokill) || load_userfile(usertokill)) {
+	stringreply(msgcode, 370, 0, usertokill);
+	/*reply(msgcode, "!BUnable to load user data.!0"); */
+	return 1;
+    }
+    if (strcmp(uf.name, ug.name) && has_type(ug.flags, _SITEOP_)) {
+	int ismaster = 0;
+	struct aclmember *entry = NULL;
+	if (getaclentry("master", &entry) && ARG0 != NULL) {
+	    for (i = 0; entry->arg[i]; i++) {
+		if (strcmp(entry->arg[i], uf.name) == 0)
+		    ismaster++;
+	    }
 	}
-
-	if (!isuser(usertokill) || load_userfile(usertokill)) {
-		stringreply(msgcode, 370, 0, usertokill);
-		/*reply(msgcode, "!BUnable to load user data.!0"); */
-		return 1;
+	if (!ismaster || !has_type(uf.flags, _SITEOP_)) {
+	    stringreply(msgcode, 294, 0);
+	    /*reply(msgcode, "Cannot kick a SITEOP."); */
+	    return 1;
 	}
-	if (strcmp(uf.name, ug.name) && has_type(ug.flags, _SITEOP_)) {
-		int ismaster = 0;
-		struct aclmember *entry = NULL;
-		if (getaclentry("master", &entry) && ARG0 != NULL) {
-		    for (i=0; entry->arg[i]; i++) {
-			if (strcmp(entry->arg[i], uf.name) == 0)
-				ismaster++;
-		    }
-		}
-		if (!ismaster || !has_type(uf.flags, _SITEOP_)) {
-			stringreply(msgcode, 294, 0);
-			/*reply(msgcode, "Cannot kick a SITEOP."); */
-			return 1;
-		}
-	}
+    }
 
-        for (i=0; i<max_users; i++) {
-		if (online[i].procid == 0)
-			continue;
-                hidden = 0;
-                me = 0;
-
-                if (getpid() == online[i].procid)
-                        me = 1;
-		if (!strcmp(online[i].username, usertokill) && !me) {
-			found++;
-			seteuid (0);
-			sysoplog ("'%.23s' killed PID %ld (%.23s).", uf.name, online[i].procid, online[i].username);
-			kill (online[i].procid, SIGTERM);
-			memset(&online[i], 0, sizeof(struct ONLINE));
-			seteuid(oldid);	
-		}
-        }
-	if ( found > 0 )
-		stringreply(msgcode, 295, 0, found, (found > 1) ? "s" : "");
-		/*reply (msgcode, "!GKilled %d connection%s.!0", found, (found > 1) ? "s" : ""); */
-	else {
-		stringreply(msgcode, 296, 0);
-		/*reply (msgcode, "!GUser Not Found!0"); */
-		return 1;
-	}
-
-        return 0;
-}
-
-void killghost (int msgcode, char *usertokill) {
-	uid_t oldid = geteuid();      
-	int i, found = 0, ghost = -1;
-	time_t idle = time(NULL);
-	pid_t mypid = getpid();
-      
-	for (i=0; i<max_users; i++) {
-	  if (online[i].procid == 0 || online[i].procid == mypid)
+    for (i = 0; i < max_users; i++) {
+	if (online[i].procid == 0)
 	    continue;
-	  if (!strcmp(online[i].username, usertokill)) {
+	hidden = 0;
+	me = 0;
+
+	if (getpid() == online[i].procid)
+	    me = 1;
+	if (!strcmp(online[i].username, usertokill) && !me) {
 	    found++;
-	    if (online[i].tstart.tv_sec < idle) { /* older than last found */
-	      ghost = i;
-	      idle = online[i].tstart.tv_sec;
-	    }
-	  }
+	    seteuid(0);
+	    sysoplog("'%.23s' killed PID %ld (%.23s).", uf.name, online[i].procid, online[i].username);
+	    kill(online[i].procid, SIGTERM);
+	    memset(&online[i], 0, sizeof(struct ONLINE));
+	    seteuid(oldid);
 	}
-	if (ghost >= 0) {
-	  seteuid (0);
-	  kill(online[ghost].procid, SIGTERM);                
-	  loginlog ("'%.23s' killed a ghost with PID %ld.", uf.name, online[ghost].procid);
-	  memset(&online[ghost], 0, sizeof(struct ONLINE));
-	  seteuid(oldid);
-	  stringreply(msgcode, 297, 1, time(NULL)-idle, found, (found > 1) ? "s": "");
+    }
+    if (found > 0)
+	stringreply(msgcode, 295, 0, found, (found > 1) ? "s" : "");
+    /*reply (msgcode, "!GKilled %d connection%s.!0", found, (found > 1) ? "s" : ""); */
+    else {
+	stringreply(msgcode, 296, 0);
+	/*reply (msgcode, "!GUser Not Found!0"); */
+	return 1;
+    }
+
+    return 0;
+}
+
+void killghost(int msgcode, char *usertokill)
+{
+    uid_t oldid = geteuid();
+    int i, found = 0, ghost = -1;
+    time_t idle = time(NULL);
+    pid_t mypid = getpid();
+
+    for (i = 0; i < max_users; i++) {
+	if (online[i].procid == 0 || online[i].procid == mypid)
+	    continue;
+	if (!strcmp(online[i].username, usertokill)) {
+	    found++;
+	    if (online[i].tstart.tv_sec < idle) {	/* older than last found */
+		ghost = i;
+		idle = online[i].tstart.tv_sec;
+	    }
+	}
+    }
+    if (ghost >= 0) {
+	seteuid(0);
+	kill(online[ghost].procid, SIGTERM);
+	loginlog("'%.23s' killed a ghost with PID %ld.", uf.name, online[ghost].procid);
+	memset(&online[ghost], 0, sizeof(struct ONLINE));
+	seteuid(oldid);
+	stringreply(msgcode, 297, 1, time(NULL) - idle, found, (found > 1) ? "s" : "");
 /*
 	  lreply(msgcode, "!GKilled 1 (idle %d sec) out of %d connection%s.!0",
 	    time(NULL)-idle, found, (found > 1) ? "s": "");
 */
-	} else
-	  stringreply(msgcode, 298, 1);
-	  /*lreply (msgcode, "!GNo dead connections found.!0"); */
-	return;
+    } else
+	stringreply(msgcode, 298, 1);
+    /*lreply (msgcode, "!GNo dead connections found.!0"); */
+    return;
 }

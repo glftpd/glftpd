@@ -6,7 +6,7 @@
 #define SENDFILE_BUFSIZE 65536
 
 #ifndef ALIGN
-  #define ALIGN(x)        ((x) + (sizeof(long) - (x) % sizeof(long)))
+#define ALIGN(x)        ((x) + (sizeof(long) - (x) % sizeof(long)))
 #endif
 
 #define MAXARGS         50
@@ -39,15 +39,15 @@ struct aclcookie {
 #define COOKIE	cookie->arg
 
 struct cookie_struct {
-   int cookie_count;
-   char cookie_temp1[255];
-   char cookie_temp2[255];
-   char cookie_temp3[255];
-   char cookie_temp4[255];
-   char cookie_temp5[255];
-   char cookie_temp6[255];
-   char cookie_temp7[255];
-   char cookie_temp8[255];
-   char cookie_temp9[255];
-   char cookie_temp10[255];
-}; 
+    int cookie_count;
+    char cookie_temp1[255];
+    char cookie_temp2[255];
+    char cookie_temp3[255];
+    char cookie_temp4[255];
+    char cookie_temp5[255];
+    char cookie_temp6[255];
+    char cookie_temp7[255];
+    char cookie_temp8[255];
+    char cookie_temp9[255];
+    char cookie_temp10[255];
+};

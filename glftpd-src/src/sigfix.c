@@ -25,30 +25,31 @@ static int delaying;
 #endif
 
 /* enable_signaling - deliver delayed signals and disable signal delay */
-int enable_signaling() {
+int enable_signaling()
+{
 #ifdef NEED_SIGFIX
     if (delaying != 0) {
-        delaying = 0;
-        if (sigprocmask(SIG_SETMASK, &saved_sigmask, (sigset_t *) 0) < 0) {
-            syslog(LOG_ERR, "sigprocmask: %m");
-            return (-1);
-        }
+	delaying = 0;
+	if (sigprocmask(SIG_SETMASK, &saved_sigmask, (sigset_t *) 0) < 0) {
+	    syslog(LOG_ERR, "sigprocmask: %m");
+	    return (-1);
+	}
     }
 #endif
     return (0);
 }
 
 /* delay_signaling - save signal mask and block all signals */
-int     delay_signaling() {
+int delay_signaling()
+{
 #ifdef NEED_SIGFIX
     if (delaying == 0) {
-        delaying = 1;
-        if (sigprocmask(SIG_BLOCK, &block_sigmask, &saved_sigmask) < 0) {
-            syslog(LOG_ERR, "sigprocmask: %m");
-            return (-1);
-        }
+	delaying = 1;
+	if (sigprocmask(SIG_BLOCK, &block_sigmask, &saved_sigmask) < 0) {
+	    syslog(LOG_ERR, "sigprocmask: %m");
+	    return (-1);
+	}
     }
 #endif
     return (0);
 }
-
