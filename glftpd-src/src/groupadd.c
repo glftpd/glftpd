@@ -401,7 +401,7 @@ int group_rename(int msgcode, char *args)
     char tmpargs[MAXPATHLEN], *tmpptr = NULL;
     char temppath[MAXPATHLEN];
     uid_t oldid = geteuid();
-    int i, y, x, templ_warn = 0;
+    int i, y, x;
 
     strncpy(tmpargs, args, MAXPATHLEN);
     tmpptr = strtok(tmpargs, " ");
@@ -496,10 +496,6 @@ int group_rename(int msgcode, char *args)
 	dn = readdir(dirf);
 	if (!dn)
 	    break;
-	if (!strncmp(dn->d_name, "default.", 8)) {
-	    templ_warn = 1;
-	    continue;
-	}
 	snprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
 	stat(temppath, &st);
 	if (S_ISREG(st.st_mode)) {
@@ -508,6 +504,10 @@ int group_rename(int msgcode, char *args)
 	    y = 0;
 	    for (x = 0; x < 10; x++) {
 		if (strcmp(ug.group_user[x], oldname) == 0) {
+		    if (!strncmp(dn->d_name, "default.", 8)) {
+			lreply(msgcode, "The file '%s' won't be changed since its a template file!", dn->d_name);
+			continue;
+		    }
 		    strncpy(ug.group_user[x], group_name, sizeof(ug.group_user[x]));
 		    y = 1;
 		}
@@ -519,9 +519,6 @@ int group_rename(int msgcode, char *args)
     }
     (void) closedir(dirf);
 
-    if (templ_warn) {
-	lreply(msgcode, "The default.* files which have not been updated!");
-    }
     stringreply(msgcode, 335, 0, oldname, group_name);
     /*reply(msgcode, "!HGroup (!B%.15s!H) successfully renamed to (!B%.15s!H).!0",
        oldname, group_name); */

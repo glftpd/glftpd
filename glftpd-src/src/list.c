@@ -129,10 +129,11 @@ void list(char *path, int nls)
 	simple = 1;
     }
 
-    if (sigsetjmp(urgcatch_list, 1)) {
-	ascii_sendoffset = 0;
+    if (sigsetjmp(urgcatch_list, 1))
 	goto done;
-    }
+
+    /* Make sure the sendbuffer ofset starts at the beginning */
+    ascii_sendoffset = 0;
 
     if (!nls) {
 	out = dataconn("directory listing", (off_t) - 1, "w", -1);
