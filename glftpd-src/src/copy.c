@@ -208,7 +208,16 @@ int glrename(char *source, char *dest)
 		}
 	    }
 	}
-	rmdir(source);
+	delay_signaling();
+	seteuid(0);
+	if (rmdir(source) < 0) {
+		errorlog("unlink(%s): %s", filebuf, strerror(errno));
+		seteuid(oldid);
+		enable_signaling();
+		return 0;
+	}
+	seteuid(oldid);
+	enable_signaling();
     } else {
 	/* The source is a file, do a single copy */
 	if (filecopy(source, dest, &st) == 0)
