@@ -11,7 +11,6 @@
 #define HAVE_REALPATH
 #define HAVE_LSTAT
 #define HAVE_SENDFILE
-#define HAVE_SETPROCTITLE
 #define SVR4
 #define HAVE_PWD
 #define HAVE_RE_EXEC
