@@ -100,6 +100,7 @@ int init_shpid(void)
     ptr.procid = (long) getpid();
     ptr.login_time = time(NULL) + zonecorr;
     ptr.bytes_xfer = 0;
+    ptr.bytes_txfer = 0;
     gettimeofday(&ptr.tstart, (struct timezone *) 0);
     gettimeofday(&ptr.txfer, (struct timezone *) 0);
 
@@ -404,18 +405,25 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 	register unsigned long should_usecs = 0U, used_usecs = 0U;
 
 	/* We did less than 1 kb, no need to check the speed */
-	if (online[PID].bytes_xfer < 1024)
+	if (online[PID].bytes_txfer < 1024)
 	    return;
 
 	/* Calculate the user's usecs */
-	used_usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].tstart.tv_sec * 1000000) + online[PID].tstart.tv_usec);
+	used_usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].txfer.tv_sec * 1000000) + online[PID].txfer.tv_usec);
 	if (used_usecs < 1000)
 	    used_usecs = 1000;
-	should_usecs = (online[PID].bytes_xfer / user_rate) * 1000000;
+	should_usecs = (online[PID].bytes_txfer / user_rate) * 1000000;
 
 	/* Check if we took less time than we should of, ifso sleep the remainer */
 	if (should_usecs > used_usecs)
 	    usleep(should_usecs - used_usecs);
+
+	/* Check if the temp speed buf is more than a second, ifso reset */
+	if (used_usecs > 1000000) {
+	    gettimeofday(&online[PID].txfer, (struct timezone *) 0);
+	    online[PID].bytes_txfer = (unsigned long long) 0;
+	}
+
 	return;
     } else {			/* There is a global rate, and possibly a user rate too */
 	register int i, found = 0;
@@ -424,7 +432,7 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 
 	for (i = 0; i < max_users; i++) {
 	    /* The user did less than 1 kb, no need to check .. or if its init something went bad */
-	    if (online[i].bytes_xfer < 1024 || online[i].procid == 0)
+	    if (online[i].bytes_txfer < 1024 || online[i].procid == 0)
 		continue;
 	    /* Check if its the right direction we are counting */
 	    if (direction) {
@@ -437,17 +445,17 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 
 	    /* Calc the usecs/bytes for the logged in user */
 	    if (i == PID) {
-		used_usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].tstart.tv_sec * 1000000) + online[PID].tstart.tv_usec);
+		used_usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].txfer.tv_sec * 1000000) + online[PID].txfer.tv_usec);
 		if (used_usecs < 1000)
 		    used_usecs = 1000;
 		/* Only calc the should_be if there is a user_rate (division by zero) */
 		if (user_rate)
-		    should_usecs = (online[PID].bytes_xfer / user_rate) * 1000000;
+		    should_usecs = (online[PID].bytes_txfer / user_rate) * 1000000;
 	    }
 	    /* Check if the path matches, ifso, add to the total */
 	    if (compare(ARG0, online[i].currentdir, 0)) {
-		total_usecs += ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[i].tstart.tv_sec * 1000000) + online[i].tstart.tv_usec);
-		total_bytes += online[i].bytes_xfer;
+		total_usecs += ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[i].txfer.tv_sec * 1000000) + online[i].txfer.tv_usec);
+		total_bytes += online[i].bytes_txfer;
 		if (total_usecs < 1000)
 		    total_usecs = 1000;
 		found++;
@@ -459,15 +467,23 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 	    /* Check for a personal limit, ifso sleep to fix it and count it to the done usecs */
 	    if (should_usecs > used_usecs) {
 		usleep(should_usecs - used_usecs);
+		total_usecs += (should_usecs - used_usecs);
 		used_usecs = should_usecs;
 	    }
 	}
-	/* Is the bandwidth used less than allowed? */
-	if ((should_global_usecs * 2) <= total_usecs)
-	    return;
 
 	/* Calc the number of usecs for the curret user on a global rate base */
-	should_usecs = (online[PID].bytes_xfer / (global_rate / found)) * 1000000;
+	should_usecs = (online[PID].bytes_txfer / (global_rate / found)) * 1000000;
+
+	/* Check if the temp speed buf is more than a second, ifso reset */
+	if (used_usecs > 1000000) {
+	    gettimeofday(&online[PID].txfer, (struct timezone *) 0);
+	    online[PID].bytes_txfer = (unsigned long long) 0;
+	}
+
+	/* Did we use more time than required? */
+	if (total_usecs >= should_global_usecs)
+	    return;
 
 	/* Are we using less usecs than we should? */
 	if (should_usecs > used_usecs)

@@ -232,6 +232,7 @@ struct ONLINE {
   struct timeval tstart;          /* replacement for last_update. */
   struct timeval txfer;		  /* The time of the last succesfull transfer. */
   unsigned long long bytes_xfer;  /* bytes transferred so far. */
+  unsigned long long bytes_txfer; /* bytes transferred in the last loop (speed limiting) */
   pid_t  procid;		  /* The processor id of the process */
 };
 

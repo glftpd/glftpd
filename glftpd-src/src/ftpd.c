@@ -1189,6 +1189,7 @@ int retrieve(char *name)
 
     /* reset xfer status to 0 */
     online[PID].bytes_xfer = (unsigned long long) 0;
+    online[PID].bytes_txfer = (unsigned long long) 0;
 
     /*wu_real_path(name, receivepath); */
     gl_real_path(name, receivepath, 1);
@@ -1327,6 +1328,7 @@ int retrieve(char *name)
 	goto done;
     }
     gettimeofday(&online[PID].tstart, (struct timezone *) 0);
+    gettimeofday(&online[PID].txfer, (struct timezone *) 0);
 
     if (st.st_size > 0)
 	send_status = send_data(fin, dout, st.st_blksize * 2, st.st_size, (!restart_point && S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0644));
@@ -1484,6 +1486,7 @@ int store(char *name, char *mode, int unique)
 
     /* reset xfer status to 0 */
     online[PID].bytes_xfer = (unsigned long long) 0;
+    online[PID].bytes_txfer = (unsigned long long) 0;
 
     change_file_name("file_names", name);
 
@@ -1757,6 +1760,7 @@ int store(char *name, char *mode, int unique)
 				   during receiving, so reply was already sent */
     deltay = 0;
     online[PID].tstart = tstop;	/* Reset last update counter. */
+    gettimeofday(&online[PID].txfer, (struct timezone *) 0);
     return 0;
 }
 
@@ -2358,7 +2362,8 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 /*		transflag = 0; */
 	if (buf && usemmap != 2)
 	    (void) free(buf);
-	online[PID].bytes_xfer = 0L;
+	online[PID].bytes_xfer = (unsigned long long) 0;
+	online[PID].bytes_txfer = (unsigned long long) 0;
 	usemmap = 0;
 	return (-1);
     }
@@ -2372,6 +2377,7 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 	    c = (char) tchar;
 	    if (++byte_count % 4096 == 0) {
 		alarm(120);
+		online[PID].bytes_txfer += (byte_count - online[PID].bytes_xfer);
 		online[PID].bytes_xfer = (unsigned long long) byte_count;
 		check_for_cmd();
 		check_rate(receivepath, uf.traffic_down, 1);
@@ -2457,6 +2463,7 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
 	    alarm(120);
 	    byte_count += cnt;
 	    check_for_cmd();
+	    online[PID].bytes_txfer += cnt;
 	    online[PID].bytes_xfer = (unsigned long long) byte_count;
 	    check_rate(receivepath, uf.traffic_down, 1);
 	}
@@ -2501,6 +2508,7 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_
 	    alarm(120);
 	    byte_count += cnt;
 	    check_for_cmd();
+	    online[PID].bytes_txfer += cnt;
 	    online[PID].bytes_xfer = (unsigned long long) byte_count;
 	    check_rate(receivepath, uf.traffic_down, 1);
 	    if (byte_count + len > filesize)
@@ -2561,6 +2569,7 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
 	    lseek(infd, cnt, SEEK_CUR);
 	    byte_count += cnt;
 	    check_for_cmd();
+	    online[PID].bytes_txfer += cnt;
 	    online[PID].bytes_xfer = (unsigned long long) byte_count;
 	    //dont test speed in here, we dont allow sendfile with speed limit
 	    //check_rate(receivepath, uf.traffic_down, 1); 
@@ -2633,6 +2642,7 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
 	alarm(120);
 	while ((c = GETC(instr)) != EOF) {
 	    if (++byte_count % 4096 == 0) {
+		online[PID].bytes_txfer += (byte_count - online[PID].bytes_xfer);
 		online[PID].bytes_xfer = (unsigned long long) byte_count;
 		alarm(120);
 		check_for_cmd();
@@ -2701,6 +2711,7 @@ int ul_normal(char *temppath, int netfd, int filefd)
 	check_for_cmd();
 	if (calc_crc)
 	    filecrc = update_crc(filecrc, buf, cnt);
+	online[PID].bytes_txfer += cnt;
 	online[PID].bytes_xfer = (unsigned long long) byte_count;
 	alarm(120);
 	check_rate(storepath, uf.traffic_up, 0);
@@ -2738,6 +2749,7 @@ int ul_buffered(char *temppath, int netfd, int filefd, size_t bufsize)
 	check_for_cmd();
 	if (calc_crc)
 	    filecrc = update_crc(filecrc, buf, cnt);
+	online[PID].bytes_txfer += cnt;
 	online[PID].bytes_xfer = (unsigned long long) byte_count;
 	alarm(120);
 	check_rate(storepath, uf.traffic_up, 0);
@@ -4283,6 +4295,7 @@ void show_stats(int use_lreply)
     else
 	reply(226, "%s!0", work_buff);
 
+    online[PID].bytes_txfer = 0;
     online[PID].bytes_xfer = byte_count = 0;
 /*  	gettimeofday(&online[PID].tstart, (struct timezone *)0);  */
     /* Turned off to signify transfer is complete. */
