@@ -66,6 +66,7 @@ extern int total_sim_downloads;
 extern int total_sim_uploads;
 extern int port_bouncer;
 extern int pdata;
+extern FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4);         
 extern char hostname[], remotehost[], authuser[], remoteip[];
 extern char proctitle[];
 extern struct UF uf;
@@ -2750,7 +2751,7 @@ int yylex() {
 		    len=strlen(cscript->name);
 		    if (cscript->when == 2 && strncasecmp(cbuf, cscript->name, len)
 			 == 0 && (cbuf[len] == '\n' || cbuf[len] == ' ')) {
-		      FILE *cmdf, *glftpd_popen();
+		      FILE *cmdf;
 		      char *parg;
 
 		      parg = strrchr(cscript->path, '/') + 1;
@@ -2869,7 +2870,7 @@ int yylex() {
 		    len=strlen(cscript->name);
 		    if (cscript->when == 1 && strncasecmp(cbuf, cscript->name, len)
 			 == 0 && (cbuf[len] == '\n' || cbuf[len] == ' ')) {
-		      FILE *cmdf, *glftpd_popen();
+		      FILE *cmdf;
 		      char *parg, work_buff[BUFSIZ], smsgcode[4], tmp[BUFSIZ];
 		      int msgcode = 0;
 

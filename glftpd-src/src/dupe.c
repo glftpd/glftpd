@@ -16,6 +16,7 @@
 #include <dirent.h>
 #include <fcntl.h>
 
+extern FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4);
 extern void reply( int n, char *fmt, ... );
 extern void lreply( int n, char *fmt, ... );
 extern void hms_format (time_t testtime);
@@ -492,7 +493,7 @@ int check_dupe( char *file_to_check ) {
    char    work_buff[BUFSIZ], ignore_case = 0; /* act like UNIX by default */
    struct  stat st;
    struct  aclmember *entry;
-   FILE *cmdf, *glftpd_popen();											 
+   FILE *cmdf;											 
    char pathname[MAXPATHLEN];
    char *strptr;
 	

@@ -1342,7 +1342,7 @@ void seen_user( int msgcode, char *user ) {
 
 void custom_cmd(int msgcode, char *cbuf, struct aclmember *entry) {
     char buf[BUFSIZ];
-    FILE *cmdf, *ftpd_popen();
+    FILE *cmdf;
     int i;
 
   for (i=0; ARG0[i] != '\0'; i++)

@@ -119,6 +119,7 @@ extern int fn_check( char *name );
 /*extern FILE *fopen(), *freopen();
 extern int fclose();*/
 extern int ftpd_pclose(FILE * iop);
+extern FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4);
 extern FILE *ftpd_popen(char *program, char *type, int closestderr);
 extern int get_credit_section(char *cwd);
 extern int get_section(char *cwd);
@@ -1016,7 +1017,7 @@ skip:
 				  pw->pw_name,uf.group_user[0],uf.tagline);
 			}
 		} else {
-			if (loglogins!=2) {
+			if (loglogins==0) {
 				loginlog("LOGIN: %s@%s (%s) NONE \"%.23s\" \"%.15s\" \"%.64s\"",
 				  (authenticated) ? authuser : "<UNKNOWN>", remotehost,
 				  remoteip,pw->pw_name,uf.group_user[0],uf.tagline);
@@ -2874,7 +2875,7 @@ int makedir(char *name) {
 	int cnt = 0;
 	struct stat st;
 	struct aclmember *entry;
-	FILE *cmdf, *glftpd_popen();
+	FILE *cmdf;
 #ifndef LINUX
 	uid_t oldid = geteuid();
 #endif

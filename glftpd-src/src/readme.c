@@ -43,6 +43,7 @@ struct ONLINE *online;
 extern int SECTION, CSECTION;
 extern int max_users;
 
+extern FILE *ftpd_popen(char *program, char *type, int closestderr);     
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int users_online(int hide);
 extern struct passwd * pw_locate (char *name);
@@ -1223,7 +1224,7 @@ int show_text( int msgcode, char *fmt, ... ) {
 
 void exec_cookie( int msgcode, char *filename) {
 	char buf[BUFSIZ];
-	FILE *cmdf, *ftpd_popen();
+	FILE *cmdf;
 	int lines = 0;
 	
 	trim (filename);
