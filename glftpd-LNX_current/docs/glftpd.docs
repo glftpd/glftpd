@@ -390,7 +390,8 @@ rootpath <path>
 	The path where all your system directories reside. (bin, etc, lib...)
 
 	Glftpd will chroot itself to this directory when a user connects, meaning
-	nothing above this directory can be accessed through ftp.
+	nothing above this directory can be accessed through ftp. If no path is specified
+	glftpd will assume /glftpd as its rootpath.
 
 reload_config <path>
 	The config file used when we recieve a SIGHUP signal.
