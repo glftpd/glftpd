@@ -20,6 +20,7 @@ Add your TODO stuff here :
    you HAVE TO make sure that last character of the array is \0, else when you use the array,
    it will access memory outside the buffer ! (hoe)
 8. Create correct .h files and remove ALL extern lines
+9. Make notes of the changed nukelog lines in the docs
   
 Known Bugs :
 ------------
@@ -31,3 +32,5 @@ Known Bugs :
    confuse ftp clients but i am not sure if this isnt the right behaviour, see RFC...
    (if after ABOR we should only get ABORT successful msg we should force the zipscript
    to be quiet somehow, but we really should let it run)
+3. Possibly the lastonlog records stuff done inside privpath dirs ... should this be? 
+   and maybe we should change it. Please check ...
