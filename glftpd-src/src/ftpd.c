@@ -184,6 +184,7 @@ struct data_addr {
 struct data_addr *pasv_addr = NULL;
 struct data_addr *active_addr = NULL;
 
+int log_non_bnc_access = 0;
 
 struct aclmember *entry = NULL; 
 
@@ -967,10 +968,17 @@ skip:
 	snprintf(proctitle, sizeof(proctitle), "%s: %s", remotehost, pw->pw_name);	     
      	glsetproctitle("%s", proctitle);   
 
-	if (logging)
+	if (logging) {
 		log_wtmp("LOGIN: %s@%s (%s) \"%.23s\" \"%.15s\" \"%.64s\"",
 		  (authenticated) ? authuser : "<UNKNOWN>", remotehost,
 		  remoteip,pw->pw_name,uf.group_user[0],uf.tagline);
+
+        if (log_non_bnc_access == 1) {
+            loginlog("Login from non-bouncer: %s %s@%s (%s)",
+	            pw->pw_name, authuser, remotehost, remoteip);
+    }
+
+    } 
 	logged_in++;
 	if (emailpassok)
 	  loginlog("User '%s' logged in with password '%s'", 
@@ -3567,7 +3575,6 @@ int main( int argc, char **argv, char **envp ) {
 	extern int optopt;
 	extern char *optarg;
 	char *ptr;
-    int log_non_bnc_access = 0;
 
 	addrlen = sizeof( his_addr );
 	
