@@ -2823,8 +2823,21 @@ int yylex() {
 		commandret = 0;
 		strncpy(tempbuf, mystatus, sizeof(tempbuf));
  		upper(tempbuf);
-		if (strstr(tempbuf, "PASS") == NULL && strstr(tempbuf, "ADDUSER") == NULL)
- 		    	strncpy(online[PID].status, mystatus, sizeof(online[PID].status) );
+
+//ugly but...
+#define CMDPASS "PASS"
+#define CMDCHPASS "SITE CHPASS"
+#define CMDPORT "PORT"
+#define CMDADDUSER "SITE ADDUSER"
+#define CMDGADDUSER "SITE GADDUSER"
+		 if ( (strncmp(tempbuf, CMDPASS, strlen(CMDPASS)) == 0) ||
+      			(strncmp(tempbuf, CMDCHPASS, strlen(CMDCHPASS)) == 0) ||
+      			(strncmp(tempbuf, CMDADDUSER, strlen(CMDADDUSER)) == 0) ||
+      			(strncmp(tempbuf, CMDPORT, strlen(CMDPORT)) == 0) ||
+                        (strncmp(tempbuf, CMDGADDUSER, strlen(CMDGADDUSER)) == 0) ) {
+ 		
+		    	strncpy(online[PID].status, mystatus, sizeof(online[PID].status) );
+		}
 
 		p = lookup(cmdtab,cbuf);
 		cbuf[cpos] = c;
