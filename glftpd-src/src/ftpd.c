@@ -2472,7 +2472,7 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
     register ssize_t cnt = 0;
     off_t offset = lseek(infd, 0, SEEK_CUR);
     struct stat st;
-    size_t sendfile_size;
+    ssize_t sendfile_size;
 
     /* in megabytes */
     sendfile_size = blocksize * 1024 * 1024;
