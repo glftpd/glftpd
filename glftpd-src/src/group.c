@@ -55,6 +55,7 @@ extern int show_text( int msgcode, char *fmt, ... );
 extern int change_flags(char *flags, char *new_flags);
 
 int isgadmin(struct UF user, char *whichgrp);
+int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int check_case);
 
 extern int PID;
 extern struct UF uf;
@@ -89,15 +90,8 @@ void setgroup( int msgcode, char *args ) {
 
 	lockload_userfile(uf.name);
 	
-	grf = __grf_head;
-	while( grf != NULL ) {
-		if (!strcasecmp( args, grf->grf_entry->gr_name ) ) {
-			ok++;
-			strncpy(realgroup, grf->grf_entry->gr_name, sizeof(realgroup));
-			break;
-		}
-		grf = grf->grf_next;
-	}
+	gl_strncpy(realgroup, args, sizeof(realgroup));
+	ok = isgroup(realgroup, 0, 0, 0);
 	if (!ok) {
 		stringreply(msgcode, 339, 0, args);
 	 	/*reply(msgcode, "!H'!D%.15s!H' is not a valid group. SITE GROUPS for a list.!0",args); */
@@ -191,7 +185,6 @@ void setgroup( int msgcode, char *args ) {
 
 void sgroup( int msgcode, char *argus ) {
   struct gr_file_entry *grf;
-  struct aclmember *entry = NULL;
   int  cnt, ct, ok = 0, member = 0;
   int  added = 0;
   char *tokptr, *saveptr;
@@ -227,25 +220,11 @@ void sgroup( int msgcode, char *argus ) {
     ok = 0;
     member = 0;
     added = 0;
-    strncpy(group_name, tokptr, sizeof(group_name));
+    gl_strncpy(group_name, tokptr, sizeof(group_name));
 
-	/* Is the requested group a legitimate group? */
-    grf = __grf_head;
-    while (!ok && grf != NULL) {
-      if (!strcasecmp(group_name, grf->grf_entry->gr_name)) {
-        ok = 1;		/* Add to user groups */
-        strncpy(group_name, grf->grf_entry->gr_name, sizeof(group_name));
-      } 
-      grf = grf->grf_next;
-    }
-    if (!ok && has_access("-chgrp-priv", 1, 0, NULL)) {
-      entry = NULL;
-      while (!ok && getaclentry("privgroup", &entry) && ARG0) 
-        if (!strcasecmp(group_name, ARG0)) {
-	  strncpy(group_name, ARG0, sizeof(group_name));
-	  ok = 2;		/* Add to priv groups */
-	}
-    }
+    /* Is the requested group a legitimate group? */
+    ok = isgroup(group_name, 1, 1, 0);
+
     if (!ok) {
       stringreply(msgcode, 339, 1, group_name);
       /*reply(msgcode, "!H'!D%.15s!H' is not a valid group.  SITE GROUPS for a list.!0", args); */
@@ -546,6 +525,7 @@ int maxingroup( gid_t whichgrp ) {
 	return 0;
 }	    	 
 
+/* Return value's: 0 = no group, 1 = normal group, 2 = private group */
 int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int check_case) {
 	struct gr_file_entry *grf;
 	struct aclmember *entry = NULL;
@@ -577,11 +557,11 @@ int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int ch
 		if (!check_case) {
 		    if ( !strcasecmp( whichgrp, ARG0 ) ) {
 			strcpy(whichgrp, ARG0);
-			return 1;
+			return 2;
 		    }
 		} else {
 		    if ( !strcmp( whichgrp, ARG0 ) ) {
-			return 1;
+			return 2;
 		    }
 		}
 	}
@@ -763,6 +743,12 @@ void changegroupadmin( int msgcode, char *argus ) {
           return;
         } else
           strncpy(group_name, tokptr, 23);
+
+	if (isgroup(group_name, 0, 0, 0)) {
+	  stringreply(msgcode, 339, 0, group_name);
+	  /*reply(msgcode, "!H'!D%.15s!H' is not a valid group. SITE GROUPS for a list.!0",args); */
+	  return;
+	}
 
         load_userfile(user_name);
         if (!isingroup(group_name)) {

@@ -196,7 +196,7 @@ int groupadd (int msgcode, char *args) {
 		/*reply (msgcode, "!HUnable to open group file.!0"); */
 		goto bad;
 	}
-	if (isgroup(group_name, 1, 0, 1)) {
+	if (isgroup(group_name, 1, 0, 0)) {
 		stringreply(msgcode, 319, 0, group_name);
 		/*reply(msgcode, "!HGroup (!B%.15s!H) exists.!0", group_name); */
 		goto bad;
@@ -435,7 +435,7 @@ int group_rename(int msgcode, char *args) {
         	close_files();
 		goto bad;
 	}
-	if (isgroup(group_name, 1, 0, 1)) {
+	if (isgroup(group_name, 1, 0, 0)) {
 		stringreply(msgcode, 319, 0, group_name);
 		/*reply(msgcode, "!HGroup (!B%.15s!H) exists.!0", group_name); */
         	close_files();

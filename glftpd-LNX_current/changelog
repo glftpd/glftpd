@@ -1,4 +1,5 @@
 glFTPd v2.0 RC4 ():
+Change:	All group related commands are now non-case-sensitive.
 Fix:	The external utils still had some old userfile schema's which
 	would make the ADDED line and the EXPIRES line go bad.
 Fix:	Added/fixed account expired message.

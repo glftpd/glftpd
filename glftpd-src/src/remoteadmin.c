@@ -245,7 +245,7 @@ int adduser( int msgcode, char *grpname, char *args ) {
 	}
    }
 
-   if (grpname && !isgroup(groupname, 0, 0, 1)) {
+   if (grpname && !isgroup(groupname, 0, 0, 0)) {
 		stringreply(msgcode, 323, 0, groupname);
 		/*reply(msgcode, "!HGroup %s does not exist.!0", groupname); */
                 if (grpname || GADMIN) unlock_groupfile(groupname);

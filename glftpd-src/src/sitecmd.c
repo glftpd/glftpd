@@ -308,7 +308,7 @@ void list_detail (int msgcode, char *args) {
   if ((tokptr = strtok (args2, " ")) != NULL) {
 	if (tokptr[0] == '=') {
 	  groupname = tokptr+1;
-	  if (!isgroup(groupname, 1, 1, 1)) {
+	  if (!isgroup(groupname, 1, 1, 0)) {
 		stringreply(msgcode, 323, 0, groupname);
 		/*reply(msgcode, "Unable to find group: %s", groupname); */
 		return;
@@ -733,7 +733,7 @@ void showgroup(int msgcode, char *args) {
 	else
 	   strcpy(querygroup, "unknown");
 
-	if (!isgroup(querygroup, 0, 0, 1)) {
+	if (!isgroup(querygroup, 0, 0, 0)) {
 	   stringreply(msgcode, 323, 0, querygroup);
 	   /*reply(msgcode, "!HGroup %s does not exist.!0", groupname); */
 	   return;
