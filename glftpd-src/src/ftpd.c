@@ -4054,6 +4054,11 @@ sigemptyset(&block_sigmask);
           log_non_bnc_access = 1;
         }
           
+        if (!bfound && port_bouncer == 2) {     /* If -B and connection not from bouncer */
+           syslog(LOG_ERR, "Connection from non-bouncer (%s): rejecting.", remoteip);
+           dologout(0);      /* Reject connection */
+        }
+
 	if (!port_bouncer || ctrl_addr.sin_addr.s_addr == inet_addr("127.0.0.1")) {
 		if (get_ident) {
 			ident = (char *)rfc931(&his_addr, &ctrl_addr);
@@ -4067,10 +4072,6 @@ sigemptyset(&block_sigmask);
 	
 	} else if (port_bouncer) {
 	  char *tmptr;
-          if (!bfound && port_bouncer == 2) {     /* If -B and connection not from bouncer */
-            syslog(LOG_ERR, "Connection from non-bouncer (%s): rejecting.", remoteip);
-            dologout(0);      /* Reject connection */
-          }
           
  	  if (getline( cbuf, 511, stdin ) == NULL) {
             syslog(LOG_ERR, "Bouncer did not specify IDNT user@host, rejecting.");
