@@ -1,4 +1,6 @@
 v2.00 RELEASE CANDIDATE !!!
+Fix 	All ascii downloads and file listings (NLST/STAT/LIST) should be 
+	faster and less cpu intensive due tointernal rewrites.
 Fix	If the connection is lost during an upload and the session times out
 	the CRC code passed to the zipscript will now be 000000. This to
 	prevent errors occuring when people reconnect and restart the file.
