@@ -1021,7 +1021,7 @@ skip:
 				  (authenticated) ? authuser : "<UNKNOWN>", remotehost,
 				  remoteip,pw->pw_name,uf.group_user[0],uf.tagline);
 			} else {
-				loginlog("LOGIN: disabled@disabled (disabled) disabled \"%.23s\" \"%.15s\" \"%.64s\"",
+				loginlog("LOGIN: disabled@disabled (disabled) NONE \"%.23s\" \"%.15s\" \"%.64s\"",
 				  pw->pw_name,uf.group_user[0],uf.tagline);
 			}
 		}
