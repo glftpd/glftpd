@@ -1,4 +1,4 @@
-CC 	= gcc
+CC 	= gcc -pipe
 IFLAGS 	= -I../include ${SSLINCLUDE}
 LFLAGS 	= ${SSLLIBS}
 CFLAGS 	= ${LFSFLAGS} -D_REGEX_RE_COMP -Wall -Wno-format-y2k -O2 -static -fomit-frame-pointer -fno-strength-reduce ${SSLCFLAG} ${IFLAGS} ${LFLAGS}   
