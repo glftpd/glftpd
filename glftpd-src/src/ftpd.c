@@ -901,7 +901,7 @@ skip:
  	/* Check if the user hasn't expired */
  	if(uf.expires_on!=0 && time(NULL) > uf.expires_on)
 	{
-		stringreply(550,584,0);
+		stringreply(550,588,0);
 		loginlog("%.23s: user expired.", uf.name);
 		goto bad;
 	}

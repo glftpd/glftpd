@@ -1037,3 +1037,5 @@ Invalid restart point %s!
 Change command applied to %d groups.
 %587
 } not found in list of groups.
+%588
+Your account expired.
