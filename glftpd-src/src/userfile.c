@@ -438,7 +438,7 @@ int update_user(struct UF user) {
 	 * GROUPS:
 	 */
 	for (ct = 0; ct < 10 && user.group_user[ct][0] != '\0'; ct++) {
-			len = sprintf(file_buff, "GROUP %.15s %d\n", user.group_user[ct], ug.group_admin[ct]);
+			len = sprintf(file_buff, "GROUP %.15s %d\n", user.group_user[ct], user.group_admin[ct]);
 			file_buff += len;
 	}
 	for (ct = 0; ct < 10 && user.group_priv[ct][0] != '\0'; ct++) {

@@ -32,6 +32,7 @@ Add your TODO stuff here :
     add an option to let an allotment add the credits instead of replace.
 15. Make a pre_fxp script function with vars, see the board
     http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&p=1524#1524
+16. Clean all compile warnings that come about when compiling with -g
  
   
 Known Bugs :
@@ -57,8 +58,6 @@ Known Bugs :
 6. The ascii_downloads setting allows all files but the ones with bad size that match the mask, 
    the docs say only matching files will be allowed.
 7. glFTPd seems to crash when deleting a dir on OSX 10.3.4
-8. When a gadmin does "site give gadmin_group_user <some amount> he will loose his gadmin notation
-   behind the group in the userfile.
-9. Unconfirmed but: it seems the HOMEDIR setting in the default.user is ignored when a gadmin adds
+8. Unconfirmed but: it seems the HOMEDIR setting in the default.user is ignored when a gadmin adds
    a user. See http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&t=421.
-10. It seems the reset bin does not reset correctly with euroweeks http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&t=453
+9. It seems the reset bin does not reset correctly with euroweeks http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&t=453
