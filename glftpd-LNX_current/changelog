@@ -4,6 +4,7 @@ Fix:	Changed the ident timeout value back to the old (<=v2.0RC6) value.
 Fix:	It was not possible to change a groups name when only the case differed.
 Fix:	Fixed the external nuker to enter the nukelog entries in the right format.
 Fix:	Fixed the site give and site take commands to use the bigger credit limits that are in v2
+Fix:    Timeouts during file transfers are set to 120 seconds for everyone
 
 glFTPd v2.0 (2004-12-24):
 Fix:    check return value of fclose when uploading file, somehow NFS likes to fail to close a file

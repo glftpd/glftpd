@@ -2313,11 +2313,11 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
     switch (type) {
     case TYPE_A:
 	netfd = fileno(outstr);
-	alarm((unsigned) timeout);
+	alarm(120);
 	while ((tchar = getc(instr)) != EOF) {
 	    c = (char) tchar;
 	    if (++byte_count % 4096 == 0) {
-		alarm((unsigned) timeout);
+		alarm(120);
 		online[PID].bytes_xfer = (unsigned long long) byte_count;
 		check_for_cmd();
 		check_rate(receivepath, uf.traffic_down, 1);
@@ -2327,14 +2327,11 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 		    break;
 		if (pchar != '\r')
 		    buffered_write(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, &rchar, 1, netfd);
-/*					(void)PUTC( '\r', outstr ); */
 	    } else
 		pchar = c;
-/*			(void)PUTC( c, outstr );*/
 	    buffered_write(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, &c, 1, netfd);
 	}
 	alarm(timeout);
-/* 		FFLUSH( outstr ); */
 	flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, netfd);
 /*		transflag = 0; */
 	if (ferror(instr)) {
@@ -2354,7 +2351,7 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 	strncpy(online[PID].currentdir, receivepath, 255);
 	netfd = fileno(outstr);
 	filefd = fileno(instr);
-	alarm((unsigned) timeout);
+	alarm(120);
 #ifdef HAVE_SENDFILE
 #ifdef TLS
 	if ((get_global_rate(receivepath, 1) == 0) && (uf.traffic_down == 0) && (tls_on_data == 0)) {
@@ -2377,7 +2374,6 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 	    buf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t) 0);
 	    if (buf != MAP_FAILED)
 		return dl_mmap(tempbuf, buf, netfd, filefd, blksize, filesize);
-	    /*syslog(LOG_WARNING, "mmap(%lu): %m", (unsigned long)filesize); */
 	    errorlog("mmap(%lu): %m", (unsigned long) filesize);
 	    usemmap = 0;	/* Global variable, disable use of mmap */
 	}
@@ -2401,10 +2397,10 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
 	perror_reply(451, "Local resource failure: malloc");
 	return (-1);
     }
-/* should there be alarm(timout) here? */
+    alarm(120);
     while (1) {
 	while ((cnt = read(filefd, buf, blksize)) > 0 && WRITE(netfd, buf, cnt) == cnt) {
-	    alarm((unsigned) timeout);
+	    alarm(120);
 	    byte_count += cnt;
 	    check_for_cmd();
 	    online[PID].bytes_xfer = (unsigned long long) byte_count;
@@ -2448,7 +2444,7 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_
 	cnt = WRITE(netfd, bp, len);
 	if (cnt > 0) {
 	    bp += cnt;
-	    alarm((unsigned) timeout);
+	    alarm(120);
 	    byte_count += cnt;
 	    check_for_cmd();
 	    online[PID].bytes_xfer = (unsigned long long) byte_count;
@@ -2566,7 +2562,7 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
 	strncpy(online[PID].currentdir, storepath, 255);
 	netfd = fileno(instr);
 	filefd = fileno(outstr);
-	alarm((unsigned) timeout);
+	alarm(120);
 
 	if (buffered_size > 0)
 	    return ul_buffered(temppath, netfd, filefd, buffered_size * 1024 * 1024);
@@ -2580,11 +2576,11 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
 	return (-1);
 
     case TYPE_A:
-	alarm((unsigned) timeout);
+	alarm(120);
 	while ((c = GETC(instr)) != EOF) {
 	    if (++byte_count % 4096 == 0) {
 		online[PID].bytes_xfer = (unsigned long long) byte_count;
-		alarm((unsigned) timeout);
+		alarm(120);
 		check_for_cmd();
 		check_rate(storepath, uf.traffic_up, 0);
 	    }
@@ -2593,13 +2589,13 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
 	    while (c == '\r') {
 		if (ferror(outstr))
 		    goto file_err;
-		alarm((unsigned) timeout);
+		alarm(120);
 		if ((c = GETC(instr)) != '\n') {
 		    (void) putc('\r', outstr);
 		    if (c == EOF)
 			goto contin2;
 		    if (++byte_count % 4096 == 0)
-			alarm((unsigned) timeout);
+			alarm(120);
 		}
 		check_for_cmd();
 	    }
@@ -2645,13 +2641,14 @@ int ul_normal(char *temppath, int netfd, int filefd)
     register int cnt;
     char buf[BIN_TRANSFER_BUFSIZE];
 
+    alarm(120);
     while ((cnt = READ(netfd, buf, BIN_TRANSFER_BUFSIZE)) > 0 && write(filefd, buf, cnt) == cnt) {
 	byte_count += cnt;
 	check_for_cmd();
 	if (calc_crc)
 	    filecrc = update_crc(filecrc, buf, cnt);
 	online[PID].bytes_xfer = (unsigned long long) byte_count;
-	alarm((unsigned) timeout);
+	alarm(120);
 	check_rate(storepath, uf.traffic_up, 0);
     }
     alarm(timeout);
@@ -2681,13 +2678,14 @@ int ul_buffered(char *temppath, int netfd, int filefd, size_t bufsize)
 	return (-1);
     }
 
+    alarm(120);
     while ((cnt = READ(netfd, buf, BIN_TRANSFER_BUFSIZE)) > 0 && buffered_write(buffer, bufsize, &offset, buf, cnt, filefd) == cnt) {
 	byte_count += cnt;
 	check_for_cmd();
 	if (calc_crc)
 	    filecrc = update_crc(filecrc, buf, cnt);
 	online[PID].bytes_xfer = (unsigned long long) byte_count;
-	alarm((unsigned) timeout);
+	alarm(120);
 	check_rate(storepath, uf.traffic_up, 0);
     }
     if (cnt >= 0) {
