@@ -3663,6 +3663,7 @@ int main( int argc, char **argv, char **envp ) {
 #endif
 	int on = 1, tos;
 	int ct, c, argct, bfound;
+	int cnt=0;
 	int get_ident = 1;
 	char *ident;
 	char *config_file = NULL;
@@ -4023,7 +4024,6 @@ sigemptyset(&block_sigmask);
 		dologout(0);
 	}
   
-        int cnt=0;
 	while (getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {
                 cnt++;
         }
