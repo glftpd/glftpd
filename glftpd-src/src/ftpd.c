@@ -325,7 +325,7 @@ void show_stats( int use_lreply);
 void xferlog_write (int xfertime, unsigned long long byte_count, char namebuf[], char direction);
 void testfile(int interactive);
 void substract_creds();
-int bufferd_write(void *input, off_t inputsize, int netfd);
+int buffered_write(void *input, off_t inputsize, int netfd);
 int flush_write_buffer(int netfd);
 
 /* end of declarations */
@@ -2085,21 +2085,17 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 	return( file );
 }
 
-int bufferd_write(void *input, off_t inputsize, int netfd) {
-	void *ptr;
+int buffered_write(void *input, off_t inputsize, int netfd) {
 	long int left_size;
-
 
 restart:
 	left_size = (sendoffset + inputsize) - BUFSIZE;
 	if (left_size <= 0) {
-		ptr = sendbuffer + sendoffset;
-		memcpy(ptr, input, inputsize);
+		memcpy(sendbuffer + sendoffset, input, inputsize);
 		sendoffset += inputsize;
 	} else {
-		ptr = sendbuffer + sendoffset;
-		memcpy(ptr, input, left_size);
-		sendoffset = flush_write_buffer(netfd);
+		memcpy(sendbuffer + sendoffset, input, left_size);
+		flush_write_buffer(netfd);
 		inputsize -= left_size;
 		input += left_size;
 		goto restart;
@@ -2110,6 +2106,7 @@ restart:
 int flush_write_buffer(int netfd) {
 	WRITE(netfd, sendbuffer, sendoffset);
 	memset(sendbuffer, 0, BUFSIZE);
+	sendoffset=0;
 	return 0;
 }
 
@@ -2144,16 +2141,16 @@ int send_data(FILE *instr, FILE *outstr, off_t blksize, off_t filesize, int isre
 				if ( ferror( outstr ) )
 					break;
 				if (pchar != '\r')
-					bufferd_write(&rchar, 1, netfd);
+					buffered_write(&rchar, 1, netfd);
 /*					(void)PUTC( '\r', outstr ); */
 			} else 
 				pchar = c;
 /*			(void)PUTC( c, outstr );*/
-			bufferd_write(&c, 1, netfd);
+			buffered_write(&c, 1, netfd);
 		}
 		alarm(timeout);
 /* 		FFLUSH( outstr ); */
-		sendoffset = flush_write_buffer(netfd);
+		flush_write_buffer(netfd);
 /*		transflag = 0; */
 		if ( ferror( instr ) ) {
 			perror_reply( 551, "Error on input file" );
