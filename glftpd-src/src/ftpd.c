@@ -2972,6 +2972,14 @@ int makedir(char *name) {
 		/*reply(550, "No such file or directory."); */
 		return 1;
 	}
+
+        get_free_space(tempbuf);
+        if (free_space < (float)min_freespace) {
+        	stringreply(553, 516, 0);
+        	/*reply(553, "Error: out of disk space, contact the siteop!"); */
+        	return 1;
+        }
+
 	entry = NULL;
 	while (getaclentry("pre_dir_check", &entry) && ARG0) {
 	  if (ARG1 != NULL && !compare(ARG1, tempbuf, 1)) /* match current dir */
