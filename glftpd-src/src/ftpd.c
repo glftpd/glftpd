@@ -1530,7 +1530,7 @@ int store(char *name,char *mode,int unique) {
 
 	if (fdout < 0) {
 		char errr[80] = "System Error- ";
-		strncat(errr, name, sizeof(errr));
+		strncat(errr, name, sizeof(errr)-1);
 		perror_reply(550, errr);
 		return 1;
 	}
@@ -1555,7 +1555,7 @@ int store(char *name,char *mode,int unique) {
 	fout = fdopen(fdout, mode);
 	if (fout == NULL) { 
 	    char errr[50] = "System Error- ";
-	    strncat(errr, name, sizeof(errr));
+	    strncat(errr, name, sizeof(errr)-1);
 	    unlink(storepath);
 	    perror_reply(550, errr);
 	    return 1;
