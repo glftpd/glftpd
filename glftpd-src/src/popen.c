@@ -45,7 +45,7 @@ FILE *glftpd_popen(const char *command, int count, ...)
     struct rlimit rlp;
 
     va_list ap;
-    const char *args[count + 1], **argp;	// count + NULL termination
+    char *args[count + 1], **argp;	// count + NULL termination
 
     va_start(ap, count);
     for (i = count, argp = args; i--; argp++)
