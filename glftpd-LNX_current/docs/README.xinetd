@@ -30,6 +30,6 @@ service glftpd
         wait                    = no
         user                    = root
         server                  = /glftpd/bin/glftpd
-        server_args             = -l -o -i
+        server_args             = glftpd -l -o -i
 }
 
