@@ -19,6 +19,7 @@ extern int pw_close();
 extern int endpwent();
 extern int pw_update(struct passwd *pwent);
 extern int pw_open(int mode);
+extern void reply (int n, char *fmt,...);
 extern struct passwd *pw_locate();
 extern void errorlog(char *fmt, ...);
 int pw_check(char *uname, char *clear, char *encryp, char *seed);

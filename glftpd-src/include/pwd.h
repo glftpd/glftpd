@@ -2,7 +2,6 @@
 #ifndef _PWD_H
 #define _PWD_H
 
-#include "config.h"
 //#include <openssl/evp.h>
 #include <openssl/sha.h>
 #include <openssl/rand.h>

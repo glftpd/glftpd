@@ -43,7 +43,7 @@ int filecopy(char *source, char *dest, struct stat *st) {
 	}
 
 #ifdef HAVE_SENDFILE
-	if(glsendfile(out_fd, in_fd, (off_t)0, st->st_size)==-1) {
+	if(glsendfile(out_fd, in_fd, (off_t *)0, (size_t)st->st_size)==-1) {
 		perror_reply(550, "filecopy, sendfile failed");
 		return 0;
 	}
@@ -70,8 +70,8 @@ int filecopy(char *source, char *dest, struct stat *st) {
 	if (chown(dest, st->st_uid, st->st_gid) != 0)
 		lreply(550, "CHOWN failed!!");
 
-	close(out_fd);
-	close(in_fd);
+	(void)close(out_fd);
+	(void)close(in_fd);
 
 	return 1;
 }
