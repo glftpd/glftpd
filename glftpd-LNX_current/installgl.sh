@@ -1,18 +1,24 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="1.2.1"
-
+  VERSION="1.2.2"
+ 
 # REPORT ANY BUGS TO dn (#glftpd@efnet)
 
 # CHANGELOG
 #
-# v1.2.1:  Changed the text for TLS certificate creation since its no longer
-#          required for the installation.
+# v1.2.2:
+# new:     Support for OpenBSD.
+# new:     Support for FreeBSD 5.x. (and 4.x)
+# new:     Support for multiple instances of glftpd.
+# fix:     Fixed a bug in the creation of jailgroup under FreeBSD.
+# change:  If bash does not exist on system, the script will now cry for help.
 #
-#          Copy egrep to the rest of the binaries as well.
-#
-#          Added www.glftpd.at to recomended sites =)
 #------------------------------------------------------------------------------
+# v1.2.1:
+# change:  Changed the text for TLS certificate creation since its no longer
+#          required for the installation.
+# new:     Copy egrep to the rest of the binaries as well.
+# new:     Added www.glftpd.at to recomended sites =)
 # v1.2:
 # new:     Included installation support for TLS / Turranius.
 #
@@ -81,10 +87,11 @@
 #--------------------------------------------------------------------------------------
 
 # Run the script with bash
-[ "$foundbash" != "1" ] && {
-    export foundbash="1"
-    exec bash -x "$0" "$@" 2>./installgl.debug
-}
+[ -z "$bashbin" ] && {
+    bashbin=`which bash` || { echo "HELP!! NEED BASH!"; exit 1; };
+    export bashbin
+    exec $bashbin -x "$0" "$@" 2>./installgl.debug
+    }
 
 # Set null glob options
 allow_null_glob_expansion=1
@@ -92,7 +99,7 @@ shopt -s nullglob
 
 # Be sure we're root
 [ "$UID" = "0" ] || {
-    echo "You must be root to execute to install glftpd."
+    echo "You must be root to install glftpd."
     exit 1
 }
 
@@ -108,8 +115,18 @@ case $(uname -s) in
     Linux)
         os=linux
         ;;
-    *[bB][sS][dD]*)
-        os=bsd
+    *[fF][rR][eE][eE][bB][sS][dD]*)
+        case $(uname -r) in
+           5.*)
+               os=freebsd5
+               ;;
+           *)
+               os=freebsd4
+               ;;
+        esac
+        ;;
+    *[oO][pP][eE][nN][bB][sS][dD]*)
+        os=openbsd
         ;;
     *)
         echo "Sorry, but this installer does not support the $(uname -s) platform."
@@ -119,14 +136,14 @@ case $(uname -s) in
 esac
 
 # Important bins to have in the glftpd bin dir
-BINS="sh cat grep egrep unzip wc find ldconfig ls bash mkdir rmdir rm mv cp awk ln basename dirname head tail cut tr wc sed date sleep touch gzip zip kill echo chmod chown df diff du expr fgrep more expand"
+BINS="sh cat grep egrep unzip wc find ldconfig ls bash mkdir rmdir rm mv cp awk ln basename dirname head tail cut tr wc sed date sleep touch gzip zip"
 
 # Ensure we have all useful paths in our $PATH
 PATH="$PATH:/bin:/usr/bin:/usr/local/bin:/sbin:/usr/sbin:/usr/local/sbin:\
 /usr/libexec:/usr/compat/linux/bin:/usr/compat/linux/sbin:/usr/compat/linux/usr/bin:\
 /usr/compat/linux/usr/sbin"
 
-echo "Welcome to jehsom's glFtpD installer (raped by Turranius), version $VERSION"
+echo "Welcome to jehsom's glFtpD installer (raped by Turranius & psxc), version $VERSION"
 echo ""
 
 echo "Do you want to use tcpd? If you are not sure then you should"
@@ -160,6 +177,15 @@ until [ -n "$usetcpd" ]; do
     esac
 done
 
+# openbsd do not have jail ability, so let's just skip this part.
+
+case $os in
+    openbsd)
+         echo "Jail is not supported on this platform. Skipping this step."
+         ;;
+    *)
+
+#-----------
 echo ""
 echo "Do you want to run glftpd in a \"Jailed\" environment?  In this"
 echo "environment a private directory will be created and glftpd will"
@@ -239,11 +265,11 @@ done
             [Yy])
                 useprivgroup="y"
                 case $os in
-                    linux)
-                        groupcmd="group"
-                    ;;
-                    bsd)
+                    freebsd*)
                         groupcmd="pw group"
+                    ;;
+                    *)
+                        groupcmd="group"
                     ;;
                 esac
                 until [ -n "$privgroup" ]; do
@@ -259,7 +285,7 @@ done
                         echo -n "What would you like to do: [D]elete it, [A]bort, [T]ry again, [I]gnore? "
                         read reply
                         case $reply in
-                            [dD]*) "$groupcmd"del $privgroup; ;;
+                            [dD]*) ${groupcmd}del $privgroup; ;;
                             [tT]*) unset privgroup; continue ;;
                             [iI]*) makegroup="0";;
                              *) echo "Aborting."; exit 1 ;;
@@ -269,7 +295,7 @@ done
                 
                 if [ "$makegroup" -eq "1" ]; then
                     echo -n "Creating private group . . . "
-                    "$groupcmd"add $privgroup
+                    ${groupcmd}add $privgroup
                 
                     if [ $? -eq 0 ]; then
                         echo "Done."
@@ -326,6 +352,10 @@ done
     done
 }
 
+#---------------
+    ;;
+esac
+
 # Get a valid installation path
 until [ -n "$glroot" ]; do
     if [ "$jail" = "y" ]; then
@@ -374,27 +404,6 @@ if [ "$jail" = "y" ]; then
 else
     confdir="/etc"
 fi
-echo -n "Copying glftpd.conf to $confdir . . . "
-
-if [ -f glftpd.conf ]; then
-    conffile="glftpd.conf"
-elif [ -f glftpd.conf.dist ]; then
-    conffile="glftpd.conf.dist"
-else
-    echo "FAILED!"
-    echo "You must find glftpd.conf and copy it to $confdir manually"
-    echo "and change the rootpath to $confdir$glroot"
-fi 
-
-[ -n "$conffile" ] && {
-    [ -f "$confdir/glftpd.conf" ] && {
-        echo -n "Backup up old glftpd.conf . . . "
-        mv "$confdir/glftpd.conf" "$confdir/glftpd.conf.bak"
-    }
-    sed "s:^\([ 	]*rootpath[ 	]*\).*$:\1$jaildir$glroot:" $conffile > "$confdir/glftpd.conf" 
-    [ -f glftpd.conf ] && mv glftpd.conf glftpd.conf.dist
-    echo "Done."
-}
 
 echo -e "\nCopying required binaries to $jaildir$glroot/bin:"
 for bin in $BINS; do
@@ -454,42 +463,81 @@ fi
 }
 
 echo -e "\nCopying required shared library files:"
-ldd $jaildir$glroot/bin/* | grep "=>" | sed 's:^.* => \(/[^ ]*\).*$:\1:' | 
-sort | uniq | while read lib; do
-    echo -n "   $(basename $lib): "
-    if [ -f "$lib" ]; then
-        cp -f "$lib" "$jaildir$glroot/lib"
-        echo "OK"
-    elif [ -f "/usr/compat/linux/$lib" ]; then
-        cp -f "/usr/compat/linux/$lib" "$jaildir$glroot/lib"
-        echo "OK"
-    else
-        echo -e '\033[1;31mFailed!\033[0m'" You must find & copy $(basename $lib) to $jaildir$glroot/lib manually."
-    fi
-done
-case $os in bsd)
-    echo -e "\nCopying ELF interpreter and linux libraries:"
-    echo "(NOTE: Searches can take a couple of minutes, please be patient.)"
-    bsdlibs="/usr/libexec/ld-elf.so.1 /usr/compat/linux/lib/ld-linux.so.1"
-    mkdir -p "$jaildir$glroot/usr/libexec"
-    for bsdlib in $bsdlibs; do
-        echo -n "   $(basename $bsdlib): "
-        if [ -e "$bsdlib" ]; then
-            cp -f "$bsdlib" "$jaildir$glroot/usr/libexec"
-            echo "OK"
-        else
-          echo -n "Searching . . . " 
-           file=$(find / -name $(basename $bsdlib) | head -1)
-           if [ -n "$file" ]; then
-               cp -f "$file" "$jaildir/$glroot/usr/libexec"
-               echo "OK"
-           else
-               echo -e '\033[1;31mFailed!\033[0m'
-               libfailed="1"
+case $os in
+    openbsd)
+        ldd $jaildir$glroot/bin/* 2>/dev/null | grep -e "/" | grep -v ":" | grep -v "/bin/" | awk '{print $5}' |
+        sort | uniq | while read lib; do
+            echo -n "   $(basename $lib): "
+            if [ -f "$lib" ]; then
+                cp -f "$lib" "$jaildir$glroot/lib"
+                echo "OK"
+            elif [ -f "/usr/compat/linux/$lib" ]; then
+                cp -f "/usr/compat/linux/$lib" "$jaildir$glroot/lib"
+                echo "OK"
+            else
+                echo -e '\033[1;31mFailed!\033[0m'" You must find & copy $(basename $lib) to $jaildir$glroot/lib manually."
            fi
+        done
+    ;;
+    *)
+        ldd $jaildir$glroot/bin/* | grep "=>" | sed 's:^.* => \(/[^ ]*\).*$:\1:' | 
+        sort | uniq | while read lib; do
+            echo -n "   $(basename $lib): "
+            if [ -f "$lib" ]; then
+                cp -f "$lib" "$jaildir$glroot/lib"
+                echo "OK"
+            elif [ -f "/usr/compat/linux/$lib" ]; then
+                cp -f "/usr/compat/linux/$lib" "$jaildir$glroot/lib"
+                echo "OK"
+            else
+                echo -e '\033[1;31mFailed!\033[0m'" You must find & copy $(basename $lib) to $jaildir$glroot/lib manually."
+            fi
+        done
+        if [ "$os" = "freebsd5" ]; then
+            # libncurses is found 3 places - we'll use the native bsd one
+            [ -e /lib/libncurses.so.5 ] && cp -f /lib/libncurses.so.5 $jaildir$glroot/lib
         fi
-    done
-    [ $libfailed -eq 1 ] && echo "You must install and copy the missing libraries to $jaildir$glroot/usr/libexec manually." 
+    ;;
+esac
+
+case $os in *bsd*)
+    echo -e "\nCopying your system's run-time library linker(s):"
+    echo "(NOTE: Searches can take a couple of minutes, please be patient.)"
+    case $os in
+        freebsd4)
+            bsdlibs="/usr/libexec/ld-elf.so.1 /usr/compat/linux/lib/ld-linux.so.1"
+            bsdlibdir=/usr/libexec
+            ;;
+        freebsd5)
+            bsdlibs="/libexec/ld-elf.so.1"
+            bsdlibdir=/libexec
+            ;;
+        openbsd)
+            bsdlibs="/usr/libexec/ld.so"
+            bsdlibdir=/usr/libexec
+            ;;
+        esac
+        mkdir -p "$jaildir$glroot$bsdlibdir"
+        libfailed=0
+        for bsdlib in $bsdlibs; do
+            echo -n "   $(basename $bsdlib): "
+            if [ -e "$bsdlib" ]; then
+                cp -f "$bsdlib" "$jaildir$glroot$bsdlibdir"
+                echo "OK"
+            else
+                echo -n "Searching . . . " 
+                file=$(find / -name $(basename $bsdlib) | head -1)
+                if [ -n "$file" ]; then
+                    cp -f "$file" "$jaildir/$glroot$bsdlibdir"
+                    echo "OK"
+                else
+                    echo -e '\033[1;31mFailed!\033[0m'
+                    libfailed="1"
+                fi
+            fi
+        done
+        [ $libfailed -eq 1 ] && echo "You must install and copy the missing libraries to $jaildir$glroot$bsdlibdir manually." 
+    ;;
 esac   
 
 echo -ne "\nConfiguring the shared library cache . . . "
@@ -498,7 +546,7 @@ case $os in
         echo "/lib" > "$jaildir$glroot/etc/ld.so.conf"
         chroot "$jaildir$glroot" /bin/ldconfig
         ;;
-    bsd)
+    freebsd*)
         mkdir -p "$jaildir$glroot/usr/lib"
         mkdir -p "$jaildir$glroot/var/run"
         chroot "$jaildir$glroot" /bin/ldconfig -elf /lib
@@ -507,7 +555,12 @@ case $os in
         echo "/lib" > "$jaildir$glroot/etc/ld.so.conf"
         chroot "$jaildir$glroot" /bin/ldconfig
         ;;
-esac
+    openbsd)
+        mkdir -p "$jaildir$glroot/usr/lib"
+        mkdir -p "$jaildir$glroot/var/run"
+        chroot "$jaildir$glroot" /bin/ldconfig /lib
+        ;;
+    esac
 echo "Done."
 
 until echo "$port" | grep -E "^[0-9]+$" > /dev/null && [ "$port" -lt 65535 ]; do
@@ -521,17 +574,70 @@ chmod 755 "$jaildir$glroot/ftp-data/users"
 chmod 644 "$jaildir$glroot/ftp-data/users/"*
 echo "Done."
 
+while [ -z "$servicename" ]; do
+    echo ""
+    echo "Enter a service name for glftpd. This name will be used as the"
+    echo "service name mapped to port $port in /etc/services, the name"
+    echo "used in your (x)inetd settings, and the name of your config-file."
+    echo -n "Press <enter> for the default (glftpd)> "
+    read servicename
+    if [ -z "$servicename" ]; then
+        servicename="glftpd"
+    else
+        if [ ! -z "`echo "$servicename" | tr -d '[a-zA-Z0-9]'`" ]; then
+            echo "Invalid chars in name. Please use numbers and letters only."
+            echo ""
+            servicename=""
+        fi
+    fi
+    if [ ! -z "$servicename" ]; then
+        servicename="`echo $servicename | tr 'A-Z' 'a-z'`"
+        if [ ! -z "`grep -e ^${servicename} /etc/services`" ]; then
+            echo "The service \"$servicename\" already exists in /etc/services."
+            echo -n "Replace it? (y/n)> "
+            read keystroke
+            keystroke="`echo $keystroke | cut -b 1-1 | tr 'A-Z' 'a-z'`"
+            if [ ! "$keystroke" = "y" ]; then
+                servicename=""
+            fi
+        fi
+    fi
+done
+echo ""
 echo -n "Adding glftpd service to /etc/services . . . "
 
-{ grep -v ^glftpd /etc/services;
-  echo "glftpd   $port/tcp"
+{ grep -v ^${servicename} /etc/services;
+  echo "$servicename   $port/tcp"
 } > /etc/services.new
 mv -f /etc/services.new /etc/services
 echo "Done."
+
+echo -n "Copying glftpd.conf to $confdir/${servicename}.conf . . . "
+
+if [ -f glftpd.conf ]; then
+    conffile="glftpd.conf"
+elif [ -f glftpd.conf.dist ]; then
+    conffile="glftpd.conf.dist"
+else
+    echo "FAILED!"
+    echo "You must find glftpd.conf and copy it to $confdir manually"
+    echo "and change the rootpath to $confdir$glroot"
+fi 
+
+[ -n "$conffile" ] && {
+    [ -f "$confdir/${servicename}.conf" ] && {
+        echo -n "Backup up old ${servicename}.conf . . . "
+        mv "$confdir/${servicename}.conf" "$confdir/${servicename}.conf.bak"
+    }
+    sed "s:^\([         ]*rootpath[     ]*\).*$:\1$jaildir$glroot:" $conffile > "$confdir/${servicename}.conf" 
+    [ -f glftpd.conf ] && mv glftpd.conf glftpd.conf.dist
+    echo "Done."
+}
 echo ""
 
+
 # Configure inetd or xinetd as appropriate
-[ "$jail" = "y" ] && confpath="-r $jaildir/glftpd.conf"
+[ "$jail" = "y" -o "$servicename" != "glftpd" ] && confpath="-r $confdir/${servicename}.conf"
 [ "$usetcpd" = "n" ] && dummyflag="glftpd"
 
 if [ -f /etc/inetd.conf -a -f /etc/xinetd.conf ]; then
@@ -608,7 +714,7 @@ $servbase
 EOF
 
   if [ ! -e "$base.key" ]; then
-    echo "Error: Could not create $base.key. You need to read README.TLS and do thia manually."
+    echo "Error: Could not create $base.key. You need to read README.TLS and do this manually."
     TLSERROR=TRUE
   else
     cat $base.key > $base.pem
@@ -616,7 +722,7 @@ EOF
 
   if [ "$TLSERROR" != "TRUE" ]; then
     if [ ! -e "$base.crt" ]; then
-      echo "Error: Could not create $base.crt. You need to read README.TLS and do thia manually."
+      echo "Error: Could not create $base.crt. You need to read README.TLS and do this manually."
       TLSERROR=TRUE
       rm -f $base.pem
     else
@@ -626,7 +732,7 @@ EOF
 
   if [ "$TLSERROR" != "TRUE" ]; then
     if [ ! -e "$base.dh" ]; then
-      echo "Error: Could not create $base.dh. You need to read README.TLS and do thia manually."
+      echo "Error: Could not create $base.dh. You need to read README.TLS and do this manually."
       TLSERROR=TRUE
       rm -f $base.pem
     else
@@ -651,15 +757,14 @@ if [ -z "$opensslbin" ]; then
 
   echo "It would appear that you do not have openssl installed."
   echo "This installation will continue, but TLS support will not be installed."
-  echo "You can install openssl and after that, check README.TLS for how"
-  echo "to create the certificate and change glftpd.conf"
+  echo "If you want SSL/TLS support, install openssl and read README.TLS."
   echo "This is, however, not required for glftpd to operate."
   echo " " 
 
 else
 
-  echo "We will now setup the TLS system. Since v1.30, TLS is built into glftpd but"
-  echo "it is no longer required with v2.0 and up."
+  echo "You can add security to your site by including SSL/TLS support. As of"
+  echo "version 2.00 of glftpd, this step is optional."
   echo " "
   echo "Do you wish to create a certificate now? It will take some time."
   echo "If you have no idea what this is, select No."
@@ -676,14 +781,8 @@ else
      
   if [ "$tls" != "NOTNOW" ]; then
     until [ -n "$tls" ]; do
-
-        if [ "$jail" = "y" ]; then
-            echo " "
-            echo -n "Please specify location, inside $jaildir$glroot, to install ftpd-dsa.pem to [/etc]: "
-        else
-            echo " "
-            echo -n "Please specify location, inside $glroot, to install ftpd-dsa.pem to [/etc]: "
-        fi
+        echo " "
+        echo -n "Please specify location, inside $glroot, to install ftpd-dsa.pem to [/etc]: "
         read tls
         case $tls in
             /)
@@ -718,26 +817,39 @@ unset opensslbin
 
 if [ "$netd" = "i" ]; then
     echo -n "Configuring inetd for glftpd . . . "
-    { grep -v ^glftpd /etc/inetd.conf
-        echo "glftpd stream tcp nowait root $tcpd $jaildir$glroot/bin/glftpd $dummyflag -l -o $tlsfull -i $confpath \
+    { grep -v ^${servicename} /etc/inetd.conf
+        echo "$servicename stream tcp nowait root $tcpd $jaildir$glroot/bin/glftpd $dummyflag -l -o $tlsfull -i $confpath \
         $glstrings" | tr -s ' ' 
     } > /etc/inetd.conf.new
     mv -f /etc/inetd.conf.new /etc/inetd.conf
     echo "Done."
     echo -n "Restarting inetd . . . "
-    if killall -HUP inetd; then
-        echo "Success."
-    else
-        echo -e '\033[1;31mFailed!\033[0m You must restart inetd before using glftpd.'
-    fi
+
+    case $os in
+        openbsd)
+            if kill -HUP `ps ax | grep inetd | grep -v grep | awk '{print $1}' | tr '\n' ' '`; then
+               echo "Success."
+            else
+               echo -e '\033[1;31mFailed!\033[0m You must restart inetd before using glftpd.'
+            fi
+
+        ;;
+        *)
+            if killall -HUP inetd; then
+                echo "Success."
+            else
+                echo -e '\033[1;31mFailed!\033[0m You must restart inetd before using glftpd.'
+            fi
+        ;;
+    esac
 else
     echo -n "Configuring xinetd for glftpd . . . "
     [ ! -d "/etc/xinetd.d" ] && {
         mkdir /etc/xinetd.d
         echo "includedir /etc/xinetd.d" >> /etc/xinetd.conf
     } 
-    cat <<EOF > /etc/xinetd.d/glftpd
-service glftpd
+    cat <<EOF > /etc/xinetd.d/$servicename
+service $servicename
 {
     disable = no
     flags           = REUSE ${tcpd:+NAMEINARGS}
@@ -770,7 +882,7 @@ echo "Done."
 
 echo ""
 echo "Congratulations, glFtpD has been installed. Scroll up and note any errors"
-echo "that need fixing. A log of the installation script is in ./installgl.debug"
+echo "that needs fixing. ./installgl.debug contains a log of the installation process."
 echo ""
 
 if [ "$tlsfull" ]; then
@@ -780,9 +892,9 @@ if [ "$tlsfull" ]; then
   echo ""
 fi
 
-echo "To get your site running, you must edit /etc/glftpd.conf according to the"
-echo "instructions in $glroot/glftpd.docs. For help, visit #glftpd on EFnet after"
-echo "you've read through them a few time."
+echo "To get your site running, you must edit $confdir/${servicename}.conf according to the"
+echo "instructions in $jaildir$glroot/docs/glftpd.docs. For help, visit #glftpd on EFnet"
+echo "*AFTER* you've read through them a few time (we will know if you have!)."
 echo ""
 echo "After configuring glftpd, visit the following websites for additional"
 echo "scripts to give your site some style!:"
@@ -796,4 +908,9 @@ echo ""
 echo "                                 Thanks for your support!"
 echo "                                 dn and the glFtpD team"
 echo
+echo
+if [ ! "$os" = "linux" ]; then
+  echo "PS! Don't forget to download/install the binaries made for your os!"
+  echo ""
+fi
 exit 0

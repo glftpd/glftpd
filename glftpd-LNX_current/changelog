@@ -1,4 +1,7 @@
 v2.00 BETA RELEASE !!!
+Change:	The installer has been updated, it should now work fine with FreeBSD and
+	OpenBSD and some bugs are fixed (Thanks go out to psxc).
+
 Fix:	The stats bin would crash in some cases.
 Fix:	The nuker would screwup the nukee(s) stats on some cases.
 Fix:	The speedlimiting code has been fixed again. Lets hope its the last time.
