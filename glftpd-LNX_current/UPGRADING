@@ -27,7 +27,8 @@ REQUIRED:
 * Empty your dirlog, the dirlog format changed a bit and it needs to completely
   be in the new format.
 * Change all your hidden_files settings to the new format.
-* Copy the onel.body file to the $glftpd-root/ftp-data/text/ directory.
+* Copy the onel.body, laston.body and laston.head file to the 
+  $glftpd-root/ftp-data/text/ directory.
 
 RECOMMENDED:
 * Copy site.chgadmin, site.grp, site.grpchange, site.laston and site.purge

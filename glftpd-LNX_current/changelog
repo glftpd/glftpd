@@ -1,4 +1,5 @@
 v2.00 BETA RELEASE !!!
+Change:	The site laston command now uses a cookie file.
 New:	2 new config options (max_ustats and max_gstats) have been added which 
 	can limit the amount of results shown in the user and group tops.
 	Please see the glftpd.docs for more information.

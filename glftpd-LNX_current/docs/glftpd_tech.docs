@@ -51,15 +51,15 @@ which kind of actions the user did while being logged in.
 
 The format is as the below shown C struct.
 
-struct lastonlog {
-        char uname[24];         /* username */
-        char gname[24];         /* users primary group */
-        char tagline[64];       /* users tagline */
-        time_t logon;           /* users logon time */
-        time_t logoff;          /* users logoff time */
-        unsigned long upload;   /* bytes uploaded */
-        unsigned long download; /* bytes downloaded */
-        char stats[6];          /* what did the user do ? */
+struct lastonlog { 
+        char uname[24];			/* username */
+        char gname[24];			/* users primary group */
+        char tagline[64];		/* users tagline */
+        time_t logon;			/* users logon time */
+        time_t logoff;			/* users logoff time */
+        unsigned long long upload;	/* bytes uploaded */
+        unsigned long long download;	/* bytes downloaded */
+        char stats[6];			/* what did the user do ? */
 };
 
 The stats field is always filled with 6 chars. Each different option has its own place

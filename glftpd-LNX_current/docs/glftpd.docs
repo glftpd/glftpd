@@ -2700,7 +2700,6 @@ Group Info Cookies
 
 Show_totals Cookies
 ----------------
-
 %[%s]Zu: Uploader
 %[%s]Zg: Group
 %[%s]Zb: total bytes by uploader
@@ -2713,7 +2712,6 @@ Show_totals Cookies
 
 Who's Online Cookies
 --------------------
-
 %[%s]Wa: User action
 %[%s]Wo: Time Online
 %[%s]Wi: Idle Time
@@ -2730,7 +2728,6 @@ Who's Online Cookies
 
 Onliners Cookies
 ----------------
-
 %[%s]ou: The user who added the oneliner
 %[%s]og: The users group
 %[%s]ot: The users tagline
@@ -2740,9 +2737,19 @@ Onliners Cookies
 %[%s]om: The message
 
 
+Lastonline Cookies
+------------------
+%[%s]Lu: The username
+%[%s]Lg: The groupname
+%[%s]Lt: The users tagline
+%[%s]Li: The time of logon
+%[%s]Lo: The time of logoff
+%[%s]LU: The amount of bytes uploaded
+%[%s]LD: The emount of bytes downloaded
+%[%s]Ls: The actions the user did
+
 New Directories Cookies
 -----------------------
-
 %[%s]ND: Newest directory (full path)
 %[%s]Nd: Newest directory
 %[%s]Na: Age
@@ -2752,7 +2759,6 @@ New Directories Cookies
 
 Nuke/Unnuke Cookies
 -------------------
-
 %[%s]KD: Nuked/UnNuked directory (full path)
 %[%s]Kd: Nuked/UnNuked dir
 %[%s]Ka: Age
@@ -2764,7 +2770,6 @@ Nuke/Unnuke Cookies
 
 Multipurpose STAT Cookies
 -------------------------
-
 %[%s]Gb: Bytes - Available for all stats.
 %[%s]GN: Times nuked - Nuketop cookie only.
 %[%s]Gs: Speed in K/s - Used in all but nuketop and grouptops.
