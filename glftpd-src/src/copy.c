@@ -223,7 +223,7 @@ ssize_t glsendfile(int out_fd, int in_fd, off_t *offset, size_t count) {
 		retval = sendfile(out_fd, in_fd, offset, count);
 	#elif defined(BSD)
 		off_t written = 0;
-		retval = sendfile(in_fd, out_fd, offset, count, NULL, &written, 0);
+		retval = sendfile(in_fd, out_fd, *offset, count, NULL, &written, 0);
 		/* Translate to Linux-like retval */
 		if (written > 0) 
 			retval = (ssize_t)written;
