@@ -1668,7 +1668,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	sysoplog("'%.23s' changed idle_time for '%.23s' from '%d' to '%d'", uf.name, user_name, ug.idle_time, newidletime);
 	ug.idle_time = newidletime;
     } else if (strcmp(field, "credits") == 0) {
-	long lltmp = strtoll(value, NULL, 0);
+	long long lltmp = strtoll(value, NULL, 0);
 	if (errno == ERANGE) {
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);

@@ -16,7 +16,7 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 --------------------------------------------------------------------------------
 2.00RC6->2.00RC7
 REQUIRED:
-* Replace the glftpd binary
+* Replace the glftpd binary and the glstrings.bin file.
 RECOMMENDED:
 * replace your ginfo.foot from the ftp-data/text/ directory with the one from the package
 

@@ -1,4 +1,11 @@
 glFTPd v2.0 RC7 ():
+Fix:	The site syslog/login/etc commands would say the log file was empty if the file did not
+	exist and also had a multi-line-indicator which would make clients hang. We now say the
+	file cant be found when it doesnt exist and also notifies when its empty.
+Fix:	When one changed the credits of a user using site change the log entry in the sysop.log
+	would show incorrect value's.
+Fix:	The binaries for which sources are in the package have been removed, please compile them using
+	the compile.sh script in the bin/sources dir.
 Fix:	when changing the flags of siteop the master setting only worked for the first specified master
 Fix:	when deleting siteops the master setting only worked for the first specified master
 Fix:	deletion and readd of users that where not in any group was impossible

@@ -1163,6 +1163,7 @@ int show_log(int msgcode, char *args, char *logname)
     int i, daysold = 0;
     time_t nowtime, logtime, difftime;
     struct tm tmptime;
+    struct stat st;
     char *months[] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
 
     if (args)
@@ -1179,14 +1180,29 @@ int show_log(int msgcode, char *args, char *logname)
 	    tokptr = strtok(NULL, " ");
 	}
     }
+
     nowtime = time(NULL);
     snprintf(logpath, sizeof(logpath), "%s/logs/%s", datapath, logname);
-    infile = fopen(logpath, "r");
-    if (!infile) {
-	stringreply(msgcode, 310, 1, logname);
-	/*lreply(msgcode, "%s is an empty file.", logname); */
+
+    if (stat(logpath, &st) != 0) {
+	stringreply(msgcode, 154, 0, logname);
+	/*lreply(msgcode, "System error - can't open %s for reading!", logname); */
 	return 0;
     }
+
+    if (st.st_size == 0) {
+	stringreply(msgcode, 310, 0, logname);
+	/*lreply(msgcode, "%s is an empty file.", logname); */
+	 return 0;
+    }
+
+    infile = fopen(logpath, "r");
+    if (!infile) {
+	stringreply(msgcode, 154, 0, logname);
+	/*lreply(msgcode, "System error - can't open %s for reading!", logname); */
+	return 0;
+    }
+
     while (fgets(linebuf, sizeof(linebuf), infile) != NULL) {
 	linebuf[strlen(linebuf) - 1] = '\0';
 	if (daysold == 0) {

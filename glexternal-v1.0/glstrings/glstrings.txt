@@ -107,9 +107,9 @@ Transfers %s 3rd party addresses are not supported.
 %152
 !e<!E%-2.2d!e> !H[!F%-9.9s!H] !C%-55.55s !e!0
 %153
-!System error - can't create %s!!0
+!HSystem error - can't create %s! !0
 %154
-!System error - can't open %s for reading!!0
+!HSystem error - can't open %s for reading! !0
 %155
 Request Found. Notifying %.23s!0
 %156
@@ -461,7 +461,7 @@ Failed purge: user '%s' doesn't exist.
 %309
 Error: log %s is corrupted.
 %310
-%s is an empty file."
+%s is an empty file.
 %311
 #site show, renuser, deluser, addip
 !GUser '%s' does not exist.!0
