@@ -88,7 +88,7 @@ static void stringlist_pushfront(struct stringlist **l,const char *s)
 
 static int stringlist_find(const struct stringlist *l,const char *s)
 {
-	struct stringlist *p;
+	const struct stringlist *p;
 	int index;
 	for(index=0,p=l; p!=NULL; p=p->next,index++) {
 		if(strcmp(p->string,s)==0)
@@ -166,7 +166,7 @@ static void print_groupstat(char *title,int which)
 		}
 		if(xs->bytes > 0 || print_zero_bytes)
 		{
-			printf("[%02d] %-10.10s %-34.34s %6d %8.0fMB %3d \n",index,g->groupname,g->groupinfo,xs->files,(double)xs->bytes/1024.0f,g->members);
+			printf("[%02d] %-10.10s %-34.34s %6d %8.0fMB %3d \n",index,g->groupname,g->groupinfo,xs->files,(xs->bytes==0) ? 0.0f : (double)xs->bytes/1024.0f,g->members);
 			index += display_order;
 			i++;
 		}
@@ -185,7 +185,7 @@ static void print_user_nukes()
 	for(p=users,last=users+num_users,i=1;p!=last;p++,i++)
 	{
 		userstat *u = (*p);
-		printf("[%02d] %-11.11s %-35.35s %8.0f %8.0fMB\n",i,u->username,u->tagline,(double)u->bytes_up,(double)u->bytes_nuked);
+		printf("[%02d] %-11.11s %-35.35s %8d %8.0fMB\n",i,u->username,u->tagline,u->nukes,(double)u->bytes_nuked);
 	}
 }
 
@@ -213,8 +213,12 @@ static void print_userstat(char *title,int which)
 		}
 		if(xs->bytes > 0 || print_zero_bytes)
 		{
-			printf("[%02d] %-10.10s %-34.34s %6d %8.0fMB %3d \n",index,u->username,u->tagline,xs->files,
-					(double)(xs->bytes)/1024.0f,(int)((xs->bytes > 0) ? (xs->bytes / xs->seconds) : 0));
+			if(xs->seconds==0)
+				printf("[%02d] %-10.10s %-34.34s %6d %8.0fMB Unknown \n",index,u->username,u->tagline,xs->files,
+						(xs->bytes==0) ? 0.0f : (double)(xs->bytes)/1024.0f);
+			else
+				printf("[%02d] %-10.10s %-34.34s %6d %8.0fMB %3d \n",index,u->username,u->tagline,xs->files,
+						(xs->bytes==0) ? 0.0f : (double)(xs->bytes)/1024.0f,(int)((xs->bytes > 0) ? (xs->bytes / xs->seconds) : 0));
 			i++;
 			index += display_order;
 		}
@@ -290,9 +294,9 @@ static inline void user_swap(const userstat **x,const userstat **y)
 	temp = *x; *x = *y; *y = temp;
 }
 
-/* ugly slow insertion sort
- *
- * static const userstat **users_shift_vac(const userstat **i,const userstat *cur)
+/* ugly slow insertion sort */
+/*
+static const userstat **users_shift_vac(const userstat **i,const userstat *cur)
 {
 	const userstat **vacant,**loc;
 	vacant = i;
@@ -320,8 +324,8 @@ static void users_sort_r(const userstat **left,const userstat **right)
 			loc = users;
 		*loc = cur;
 	}
-}*/
-
+}
+*/
 /**
  * quicksort with 3-way partitioning
  * URL: http://www.cs.princeton.edu/~rs/talks/QuicksortIsOptimal.pdf
@@ -593,7 +597,6 @@ int main (int argc, char **argv)
 	int end = 0;
 	int match = 0;
 	char title[1024];
-	extern int optopt;
 	extern char *optarg;
 
 	int	which = 0;
