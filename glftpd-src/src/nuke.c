@@ -562,7 +562,7 @@ int add_nukelog(char *message) {
 		sprintf(msglog,"NUKE: \"%s\" \"%s\" \"%d\" \"%s\"",
 			namebuf, uf.name, multiplier, message);
 	} else { /* unnuke */
-		sprintf(msglog,"UNNUKE: \"%s\" \"%s %d\" \"%s\"",
+		sprintf(msglog,"UNNUKE: \"%s\" \"%s\" \"%d\" \"%s\"",
 	        namebuf, uf.name, multiplier, message);
 	}
 	
