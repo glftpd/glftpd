@@ -418,22 +418,23 @@ void inline check_rate(char *path, unsigned long user_rate, int direction) {
 		}
 		should_global_usecs = (total_bytes / global_rate) * 1000000;
 
-		if (global_rate && user_rate) { /* both limits are set */
+		if (user_rate) { /* A user limit has been set */
 			/* Check for a personal limit, ifso sleep to fix it and count it to the done usecs */
 			if (should_usecs > used_usecs) {
 				usleep(should_usecs - used_usecs);
 				used_usecs = should_usecs;
 			}
-			if (should_global_usecs <= total_usecs)
-				return;
-			if (used_usecs > (should_global_usecs / found))
-				usleep((should_global_usecs / found) - used_usecs);
-		} else { /* Just a global limit is set */
-			if (should_global_usecs <= total_usecs)
-				return;
-			if (used_usecs < (should_global_usecs / found)) 
-				usleep((should_global_usecs / found) - used_usecs);
 		}
+		/* Is the bandwidth used less than allowed? */
+		if ((should_global_usecs * 2) <= total_usecs)
+			return;
+
+		/* Calc the number of usecs for the curret user on a global rate base */
+		should_usecs = (online[PID].bytes_xfer / (global_rate / found)) * 1000000;
+
+		/* Are we using less usecs than we should? */
+		if (should_usecs > used_usecs)
+			usleep(should_usecs - used_usecs);
 	}
 	return;
 }

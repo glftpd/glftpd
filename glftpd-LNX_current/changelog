@@ -1,4 +1,5 @@
 v2.00 BETA RELEASE !!!
+Fix:	The speedlimiting code has been fixed again. Lets hope its the last time.
 Change:	Changed the site grpchange command to be case insensitive about
 	the specified groupname just like all other commands.
 Fix:	Fixed the site chgrp (change group) command to work like it should again.
