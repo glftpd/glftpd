@@ -155,6 +155,11 @@ char *rfc931(struct sockaddr_in *rmt_sin, struct sockaddr_in *our_sin)
 		}
 	    }
 	}
+	//fix our signals
+	sigset_t mask_set;
+	sigemptyset(&mask_set);
+	sigaddset(&mask_set, SIGALRM);
+	sigprocmask(SIG_UNBLOCK,&mask_set,NULL);
 	alarm(timeout);
 	fclose(fp);
     }
