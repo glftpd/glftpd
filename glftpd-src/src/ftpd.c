@@ -218,6 +218,7 @@ int use_cache = 0, seen_welcome = 0, numchk = 0, euro = 0;
 int port_bouncer = 0, data, logged_in = 0, debug = 0, color_mode = 0;
 int log_incoming_xfers = 0, log_outbound_xfers = 0;
 int logging = 0, type, form, mode, transflag = 0;
+int loglogins=0;
 int min_freespace, calc_crc = 0, authenticated = 0;
 int dl_this_call = 0, ul_this_call = 0, deltay = 0;
 int usecolor = 0, ghostuser = 0, nocolorformat = 0;
@@ -755,15 +756,25 @@ void pass(char *passwd) {
 	xpasswd = (char *) crypt(passwd, salt);
 	/* The strcmp does not catch null passwords! */
 	if (pw == NULL || pw->pw_passwd[0] == '\0' || strcmp(xpasswd, pw->pw_passwd)) {
-	  loginlog("%.23s: %s@%s (%s): Login failure.",
-	  pw->pw_name, authuser, remotehost, remoteip);
+	  if (loglogins==2) {
+	  	loginlog("%.23s: %s@%s (%s): Login failure.",
+		  pw->pw_name, authuser, remotehost, remoteip);
+	  } else {
+	  	loginlog("%.23s: disabled@disabled (disabled): Login failure.",
+		  pw->pw_name);
+	  }
 	  /*reply(530, "Login incorrect."); */
 	  stringreply(530, 6, 0);
 	  pw = NULL;
 incor:
 	  if (login_attempts++ >= 3) {
-		loginlog("%.23s: %s@%s (%s): Repeated login failures.",
-		pw->pw_name, authuser, remotehost, remoteip);
+		  if (loglogins==2) {
+			loginlog("%.23s: %s@%s (%s): Repeated login failures.",
+			pw->pw_name, authuser, remotehost, remoteip);
+		  } else {
+			loginlog("%.23s: disabled@disabled  (disabled): Repeated login failures.",
+			pw->pw_name);
+		  }
 	    	goto bad;	
 	  }
 	  return;
@@ -835,12 +846,19 @@ skip:
 		stringreply(530, 506, 0, authuser, remoteip);
                 /*reply(530, "\"%s@%s\" is not valid for the account specified.",
                                 authuser, remoteip); */
+		if (loglogins==2) {
 		if (nu < 0)
-                  loginlog("%.23s: %s@%s (%s): Banned user@host.", uf.name, authuser,
-                                remotehost, remoteip);
-		else
-                  loginlog("%.23s: %s@%s (%s): Bad user@host.", uf.name, authuser,
-                                remotehost, remoteip);
+	                  loginlog("%.23s: %s@%s (%s): Banned user@host.", uf.name, authuser,
+	                                remotehost, remoteip);
+			else
+	                  loginlog("%.23s: %s@%s (%s): Bad user@host.", uf.name, authuser,
+        	                        remotehost, remoteip);
+		} else {
+			if (nu < 0)
+	                  loginlog("%.23s: disabled@disabled (disabled): Banned user@host.", uf.name);
+			else
+                	  loginlog("%.23s: disabled@disabled (disabled): Bad user@host.", uf.name);
+		}
                 goto bad;
         }
 
@@ -915,8 +933,12 @@ skip:
 		stringreply(530, 160, 0);
 /*		reply(530, "!BGoodbye.!0"); */
 		errorlog("'%.23s' tried to login but has been deleted.", uf.name);
-		loginlog("%.23s: %s@%s (%s): Deleted.", uf.name, authuser,
-				remotehost, remoteip);
+		if (loglogins==2) {
+			loginlog("%.23s: %s@%s (%s): Deleted.", uf.name, authuser,
+					remotehost, remoteip);
+		} else {
+			loginlog("%.23s: disabled@disabled (disabled): Deleted.", uf.name);
+		}
 		unlock_userfile(uf.name);
 		dologout(0);
 	}
@@ -969,16 +991,27 @@ skip:
      	glsetproctitle("%s", proctitle);   
 
 	if (logging) {
-		log_wtmp("LOGIN: %s@%s (%s) \"%.23s\" \"%.15s\" \"%.64s\"",
-		  (authenticated) ? authuser : "<UNKNOWN>", remotehost,
-		  remoteip,pw->pw_name,uf.group_user[0],uf.tagline);
+		if (loglogins) {
+			loginlog("LOGIN: %s@%s (%s) \"%.23s\" \"%.15s\" \"%.64s\"",
+			  (authenticated) ? authuser : "<UNKNOWN>", remotehost,
+			  remoteip,pw->pw_name,uf.group_user[0],uf.tagline);
+		} else {
+			loginlog("LOGIN: disabled@disabled (disabled) \"%.23s\" \"%.15s\" \"%.64s\"",
+			  pw->pw_name,uf.group_user[0],uf.tagline);
+		}
 
-        if (log_non_bnc_access == 1) {
-            loginlog("Login from non-bouncer: %s %s@%s (%s)",
-	            pw->pw_name, authuser, remotehost, remoteip);
-    }
+		//log nonbouncer access
+	        if (log_non_bnc_access == 1) {
+			if (loglogins==2) {
+		            loginlog("Login from non-bouncer: %s %s@%s (%s)",
+			            pw->pw_name, authuser, remotehost, remoteip);
+			} else {
+		            loginlog("Login from non-bouncer: %s disabled@disabled (disabled)",
+			            pw->pw_name);
+			}
+		}
 
-    } 
+	} 
 	logged_in++;
 	if (emailpassok)
 	  loginlog("User '%s' logged in with password '%s'", 
@@ -3124,10 +3157,15 @@ void dologout( int status ) {
     	delay_signaling();
 	seteuid(0);
 	if (logged_in) {
-	  if (logging && status != 10)
-	    log_wtmp("LOGOUT: %s@%s (%s) \"%.23s\" \"%.15s\" \"%.64s\"", authuser,
-		remotehost, remoteip, pw->pw_name, uf.group_user[0], uf.tagline);
-		
+	  if (logging && status != 10) {
+		if (loglogins) {
+		    loginlog("LOGOUT: %s@%s (%s) \"%.23s\" \"%.15s\" \"%.64s\"", authuser,
+			remotehost, remoteip, pw->pw_name, uf.group_user[0], uf.tagline);
+		} else {
+		    loginlog("LOGOUT: disabled@disabled (disabled) \"%.23s\" \"%.15s\" \"%.64s\"",
+			pw->pw_name, uf.group_user[0], uf.tagline);
+		}
+	  }
 	  lockload_userfile(uf.name);
 
 	  sprintf(fname, "%-24.24s", ctime(&logintime));
@@ -3611,7 +3649,7 @@ int main( int argc, char **argv, char **envp ) {
 #ifdef TLS
 	while ((c = getopt(argc, argv, ":vdebBlLiIon:t:T:u:r:s:z:")) != -1) {
 #else
-	while ((c = getopt(argc, argv, ":vdebBlLiIon:t:T:u:r:s:")) != -1) {
+	while ((c = getopt(argc, argv, ":vdebBxXlLiIon:t:T:u:r:s:")) != -1) {
 #endif /* !TLS */
 		switch (c) {
 			case 'v':
@@ -3635,6 +3673,12 @@ int main( int argc, char **argv, char **envp ) {
 				break;
 			case 'o':
 				log_outbound_xfers = 1;
+				break;
+			case 'x':
+				loglogins = 1;
+				break;
+			case 'X':
+				loglogins = 2;
 				break;
 			case 'l':
 				logging = 1;
@@ -4051,17 +4095,26 @@ sigemptyset(&block_sigmask);
 		use_cache = atoi(ARG0);
 	if (use_cache) load_users();
 
-    /* check whether we should write a log entry about someone connecting
-     * from a non-bnc when -b is set. 
-     */
-    if (log_non_bnc_access == 1) {
-      loginlog("Connection attempt from non-bouncer: %s@%s (%s)",
-	            authuser, remotehost, remoteip);
-    }
+
+        /* check whether we should write a log entry about someone connecting
+        * from a non-bnc when -b is set. 
+        */
+	if (log_non_bnc_access == 1) {
+		if (loglogins==2) {
+			loginlog("Connection attempt from non-bouncer: %s@%s (%s)",
+				authuser, remotehost, remoteip);
+		} else {
+			loginlog("Connection attempt from non-bouncer: disabled");
+		}
+	}
         
 	if ( !validip(remotehost, remoteip, authuser)) {
-		loginlog("%s@%s (%s): connection refused: ident@ip not added to any users.",
-			authuser, remotehost, remoteip);
+		if (loglogins==2) {
+			loginlog("%s@%s (%s): connection refused: ident@ip not added to any users.",
+				authuser, remotehost, remoteip);
+		} else {
+			loginlog("disabled@disabled (disabled): connection refused: ident@ip not added to any users.");
+		}
 		dologout( 0 );      
 	} 
 

@@ -62,7 +62,7 @@ static int unnuked;
 static char filebuf[MAXPATHLEN];
 static char namebuf[MAXPATHLEN];
 static char names[20][24];
-static unsigned long nukedbyt[20];
+static unsigned long long nukedbyt[20];
 static int ratio[20];
 static int numnames;
 static int multiplier = 1;
@@ -299,10 +299,10 @@ static void isreg(struct stat st) {
         if ((p = get_pw_uid (st.st_uid)) != NULL) {
                 for (ct = 0; ct < 20; ct++) {
                  if (strcmp (names[ct], p->pw_name) == 0) {
-		        nukedbyt[ct] += (unsigned long) st.st_size;
+		        nukedbyt[ct] += (unsigned long long) st.st_size;
 			break;
 		 } else if (names[ct][0] == '\0') {
-                        nukedbyt[ct] = (unsigned long) st.st_size;
+                        nukedbyt[ct] = (unsigned long long) st.st_size;
                         strcpy (names[ct], p->pw_name);
                         numnames++;
                         break;
