@@ -1,7 +1,7 @@
-#include "config.h"
-#include "pwd.h"
-#include "userfile.h"
-#include "extensions.h"
+#include <config.h>
+#include <pwd.h>
+#include <userfile.h>
+#include <extensions.h>
 /*#include "flagdefs.h" */
 #include <stdio.h>
 #include <dirent.h>

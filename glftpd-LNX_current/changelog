@@ -1,4 +1,5 @@
 glFTPd v2.0 RC6 ():
+Fix:	the external nuker now reconises the usernames properly
 Fix:    you can now have 10 stat_section entires in config
 Fix:    fixed oY cookie for showing year in oneliners
 Fix:    fixed linefeeds in FEAT reply 

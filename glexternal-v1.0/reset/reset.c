@@ -8,7 +8,6 @@
 #include <sys/param.h>
 #include <sys/time.h>
 #include <time.h>
-#include <pwd.h>
 
 #include <util.h>
 #include <acl.h>
@@ -16,8 +15,6 @@
 #include "extensions.h"
 
 char newusername[24];
-
-struct passwd *pw;
 
 static int d_reset = 0;
 static int w_reset = 0;
@@ -80,8 +77,6 @@ int main ( int argc, char **argv, char **envp ) {
 	snprintf(userpath, MAXPATHLEN, "%s%s/users", rootpath, datapath);
 	dirf = opendir(userpath);
 	while((dn = readdir(dirf))!=NULL) {
-		pw = getpwnam(dn->d_name);
-		
 		snprintf(userfile, MAXPATHLEN, "%s/%s", userpath, dn->d_name);
 		stat(userfile, &st);
 		if (!S_ISREG(st.st_mode))
