@@ -2091,13 +2091,13 @@ int bufferd_write(void *input, off_t inputsize, int netfd) {
 
 
 restart:
-	left_size = BUFSIZE - (sendoffset + inputsize);
-	if (left_size >= 0) {
+	left_size = (sendoffset + inputsize) - BUFSIZE;
+	if (left_size <= 0) {
 		ptr = sendbuffer + sendoffset;
 		memcpy(ptr, input, inputsize);
 		sendoffset += inputsize;
 	} else {
-		ptr = sendbuffer + left_size;
+		ptr = sendbuffer + sendoffset;
 		memcpy(ptr, input, left_size);
 		sendoffset = flush_write_buffer(netfd);
 		inputsize -= left_size;
