@@ -1,4 +1,6 @@
 v2.00 BETA RELEASE !!!
+Change: You can now change multiple groups at once using the site grpchange
+	command just like this is possible with the site change command.
 Change: The installer is now capable to install glFTPd on: Linux, FreeBSD,
 	OpenBSD, NetBSD and Darwin (OSX). Also some enhancements and bugfixes 
 	have been done.

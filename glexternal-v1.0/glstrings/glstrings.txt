@@ -1031,3 +1031,9 @@ You have to turn on secure data connection.
 CHMOD: It is not possible to CHMOD outside your homedir!
 %585
 Invalid restart point %s!
+
+#site grpchange 
+%586
+Change command applied to %d groups.
+%587
+} not found in list of groups.

@@ -23,6 +23,7 @@
 
 void addip( int msgcode, char *args);
 int ufchange(int msgcode, char *args, int quiet);
+int gfchange(int msgcode, char *args, int quiet);
 
 extern void reply( int n, char *fmt, ... );
 extern void lreply( int n, char *fmt, ... );
@@ -1703,6 +1704,72 @@ char *grp_field_help[ NUM_GRP_FIELDS ] =
 	"[Kb]  Max size for the allotments given by gadmins to users from the group",
 	"[Num] Group's max simultanious logins",
 	"[String] The groups comment" };
+
+int gfchange_all(char *incoming) {
+	struct dirent *dn;
+	struct stat st;
+	DIR *dirg;
+	char grouppath[MAXPATHLEN];
+	char gfchangetext[1024];
+	int groupcount = 0;
+
+	snprintf(grouppath, sizeof(grouppath), "%s/groups", datapath);
+	dirg = opendir(grouppath);
+	if (!dirg) {
+		stringreply(200, 299, 0, grouppath);
+		/*reply(200, "Error opening :%s", grouppath); */
+		return 1;
+	}
+	while ((dn = readdir(dirg))) {
+		snprintf(grouppath, sizeof(grouppath), "%s/groups/%s", datapath, dn->d_name);
+		if (stat(grouppath, &st) != 0) continue;
+		if (!S_ISREG(st.st_mode)) continue;
+		if (strncasecmp("default.", dn->d_name, 8) == 0) continue;
+		if (load_groupfile(dn->d_name)) continue;
+		snprintf(gfchangetext, sizeof(gfchangetext), "%s %s",dn->d_name, incoming);
+		if (gfchange(200, gfchangetext, 1) == 0)
+		  groupcount++;
+	}
+	if (dirg) closedir(dirg);
+	stringreply(200, 586, 0, groupcount);
+	/*reply(200, "Change command applied to %d groups.", usercount); */
+	if (groupcount)
+	  return 0;
+	return 1;
+}
+
+int gfchange_mult(char *incoming) {
+	char *nameptr;
+	char *names[30];
+	int i = 0, exitcode = 1;
+	char changetext[1024];
+
+	nameptr = strtok(&incoming[2], " ");
+	while( nameptr && nameptr[0] != '}' && i < 30 ) {
+	  names[i++] = nameptr;
+	  nameptr = strtok(NULL, " ");
+	}
+	if (nameptr == NULL || nameptr[0] != '}') {
+	  stringreply(530, 587, 0);
+	  /*reply(530, "} not found in list of groups."); */
+	  return 1;
+	}
+
+	for (; --i >= 0; ) {
+		snprintf(changetext, sizeof(changetext), "%s %s", names[i], &nameptr[2]);
+		if (gfchange(200, changetext, 1)) {
+		  stringreply(200, 411, 1, names[i]);
+		  /*lreply(200, "Error modifying %s", names[i]); */
+		} else {
+		  stringreply(200, 412, 1, names[i]);
+		  /*lreply(200, "Successfully modified %s", names[i]); */
+		  exitcode = 0; /* if at least one was successful, we return success */
+		}
+	}
+	stringreply(200, 406, 0);
+	/*reply(200, "Done"); */
+	 return exitcode;
+}
 
 int gfchange(int msgcode, char *args, int quiet) {
 	char *tokptr, group_name[24];

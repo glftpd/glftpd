@@ -216,6 +216,8 @@ extern int check_simul_xfers(char *name, int num, char type);
 extern int isgadmin(struct UF user, char *whichgrp);
 extern int first_gadmin_group(char *groupname);
 extern int gfchange(int msgcode, char *args, int quiet);
+extern int gfchange_mult(char *incoming);
+extern int gfchange_all(char *incoming);
 extern void changegroupadmin( int msgcode, char *argus );
 
 extern void get_xdupemode (void);
@@ -843,9 +845,16 @@ cmd:		USER SP username CRLF
 
      |  SITE SP GRPCHANGE check_login SP STRING CRLF
 		{
-			if ($4 && has_access("-grpchange", 0, 0, NULL)) 
-				gfchange(200, $6, 0);
-			free($6);
+			commandret = 1;
+			if ($4 && has_access("-grpchange", 0, 0, NULL)) {
+			  if ($6[0] == '{' && $6[1] == ' ')
+				commandret = gfchange_mult($6);
+			  else if ($6[0] == '*' && $6[1] == ' ')
+				commandret = gfchange_all(&$6[2]);
+			  else
+				commandret = gfchange(200, $6, 0);
+			}
+			free( $6 );
 		}
 
      |  SITE SP ADDUSER check_login CRLF

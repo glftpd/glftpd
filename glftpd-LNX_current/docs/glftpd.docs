@@ -1972,9 +1972,11 @@ USAGE: site gpad [number] [<section>]
 USAGE: site grp <group>
 	Display the group info.
 
-USAGE: site grpchange <group> <field> <value>
+USAGE: site grpchange <group> <field> <value> - change a field for one group
+       site grpchange { <group1> <group2> }  <field> <value> - change a field for multiple groups
+       site grpchange * <field> <value> - change a field for all groups
 
-	Type "site change user help" in glftpd for syntax.
+	Type "site grpchange group help" in glftpd for syntax.
 
         Fields available:
 
