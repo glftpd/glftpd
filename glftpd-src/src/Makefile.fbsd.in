@@ -2,7 +2,7 @@
 IFLAGS 	= -I../include ${SSLINCLUDE}
 LFLAGS 	= ${SSLLIBS}
 CFLAGS 	= -O2 -fomit-frame-pointer -fno-strength-reduce ${SSLCFLAG} ${IFLAGS} ${LFLAGS}   
-LIBES 	= -lgnuregex -ldescrypt ${SSLLIBES}
+LIBES 	= -lgnuregex -lcrypt ${SSLLIBES}
 LINTFLAGS	=
 LIBC	= /usr/lib/libc.a
 LKERB 	= -lauth -lckrb -lkrb -ldes
