@@ -42,7 +42,6 @@ extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 void uf_into_user_nuke(void);
 
-struct aclcookie *cookie = NULL;
 char statsline[255];
 int msgcode, section;
 int num_groups = 0;
@@ -567,6 +566,7 @@ void site_stats(int code, int stat, char *args) {
     int cnt = 0;
     struct unode *utmp;
     struct gnode *gtmp;
+    struct aclcookie *cookie = NULL;
 
     msgcode = code;
     num_users = 0;
