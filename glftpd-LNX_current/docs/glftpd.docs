@@ -569,6 +569,8 @@ dl_sendfile <0/1>
 	
 	We strongly recommend you use this function unless you use a lot of speed limiting.
 
+	As of v2.0RC5 this option is enabled by default unless specified otherwise.
+
 	NOTE: This system is not available on all operating systems, confirmed to support
 	this are Linux, FreeBSD, Solaris and AIX. Also, this is only available on plain
 	binary file transfers (no TLS/SSL).

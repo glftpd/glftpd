@@ -2330,7 +2330,7 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 	if ((get_global_rate(receivepath, 1) == 0) && (uf.traffic_down == 0)) {
 #endif
 	    entry = NULL;
-	    if (getaclentry("dl_sendfile", &entry) && ARG0 && atoi(ARG0))
+	    if (!getaclentry("dl_sendfile", &entry) || !ARG0 || !atoi(ARG0))
 		return dl_sendfile(tempbuf, filefd, netfd, filesize);
 	}
 #endif

@@ -1,4 +1,5 @@
 glFTPd v2.0 RC? ():
+Change:	The default behaviour is now to use zero-copy (sendfile) downloads unless specified otherwise.
 Fix:	Fixed corrupted dirlog when deleting files. (thanks to chotaire for reporting) 
 Change: Added leech/ratio slots to ginfo.foot and cookie system. (thanks to deam for reporting)
 Change: Botscript execution uses botscript_exec() instead of system().
