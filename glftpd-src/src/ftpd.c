@@ -223,6 +223,7 @@ unsigned long filecrc = 0l;	/* for on-the-fly-sfv stuff */
 int zonecorr = 0, max_users = 1, mmap_amount;
 int dolreplies = 1, resolve_dns = 1;
 int seen_welcome = 0, numchk = 0, euro = 0;
+int logging_out = 0;		//set to 1 during logout, for signals etc
 int port_bouncer = 0, data, logged_in = 0, debug = 0, color_mode = 0;
 int log_incoming_xfers = 0, log_outbound_xfers = 0;
 int logging = 0, type, form, mode, transflag = 0;
@@ -659,6 +660,22 @@ void lostconn(int sig)
     sigset_t mask_set;		/* used to set a signal masking set. */
     sigset_t old_set;		/* used to store the old mask set.   */
 
+    /* mask any further signals while we're inside the handler. */
+    sigfillset(&mask_set);
+    sigprocmask(SIG_SETMASK, &mask_set, &old_set);
+
+    if (logging_out) {
+	//sigpipe during logout, we dont give a fuck
+	return;
+    }
+#ifdef LINUX
+#ifdef DEBUG
+    errorlog("received SIGPIPE");
+    //print stacktrace to errlog
+    print_trace();
+#endif
+#endif
+
     /* This is not 100% safe but should do most of it
      * and what is not catched here will be catched
      * in the read loop
@@ -666,9 +683,6 @@ void lostconn(int sig)
     if (transflag != 0)
 	return;
 
-    /* mask any further signals while we're inside the handler. */
-    sigfillset(&mask_set);
-    sigprocmask(SIG_SETMASK, &mask_set, &old_set);
 
     connection_lost = 1;
     dologout(-1);
@@ -3767,7 +3781,6 @@ void dologout(int status)
     char datenow[30];
     struct tm *timebuf;		/* "struct tm" time buffer */
     time_t midnight, timenow = time(NULL);
-    static int logging_out = 0;
 
 #ifdef LINUX
 #ifdef DEBUG
@@ -3778,7 +3791,7 @@ void dologout(int status)
 #endif
 
     if (logging_out) {
-	errorlog("we crashed during logout, avoiding loop...");
+	errorlog("we crashed during logout, avoiding loop... please report this if you can replicate");
 	_exit(status);
     }
 
