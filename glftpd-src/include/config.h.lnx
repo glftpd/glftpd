@@ -23,7 +23,8 @@
 #endif
 #endif
 
-#include "glstring.h"
+#include "glsecurity.h" //must be included first
+
 #include <limits.h>
 #include <stdlib.h>	
 #include <unistd.h>
