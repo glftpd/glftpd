@@ -1,18 +1,21 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="2.0.RC3"
+  VERSION="2.0.RC5"
  
 # REPORT ANY BUGS TO: psxc (#glftpd@efnet)
 
 # CHANGELOG
 #
-# v2.0.RC3 (10.07.2004):
-# fix:     Script checked ip's within commented lines in resolv.conf.
-# change:  The routine to create device nodes have changed.
+# v2.0.RC5 (2004.10.30)
+# new:     Added support for fixing (potential) localtime problems.
 #
 #------------------------------------------------------------------------------
 #
-# v2.0.RC2 (10.07.2004):
+# v2.0.RC3:
+# fix:     Script checked ip's within commented lines in resolv.conf.
+# change:  The routine to create device nodes have changed.
+#
+# v2.0.RC2:
 # new:     Now copies resolv.conf into glftpd's etc/ dir (so bnc's etc work).
 # change:  SSL-cert is now valid for 1024 days (was 365).
 # change:  Renamed glftpd.conf in the dest. dir to glftpd.conf.dist.
@@ -554,7 +557,7 @@ while [ -z "$servicename" ]; do
     echo "service name mapped to the port in /etc/services, the name"
     echo "used in your (x)inetd settings, and the name of your config-file."
     echo -e "\033[1mNOTE:\033[0m If you (wish to) have multiple instances of glftpd on the"
-    echo "same machine, you *must* change this."
+    echo "same box, you *must* to change this."
     echo -n "Press <enter> for the default (${servicedef})> "
     read servicename
     if [ -z "$servicename" ]; then
@@ -863,6 +866,42 @@ until [ -n "$keystroke" ]; do
        *) unset keystroke; continue ;;
    esac
 done
+
+## Ask if localtime fixes should be added
+ltime="-"
+if [ -e /etc/localtime ]; then
+  ltime=/etc/localtime
+else
+  unset keystroke
+  until [ -n "$keystroke" ]; do
+    echo ""
+    echo "Should I try to fix potential localtime problems?"
+    echo -n "This may take some time... [Y/N]: "
+    read keystroke
+    case $keystroke in
+       [Yy]) ltime=`find / -name localtime | head -n 1` ;;
+       [Nn]) ltime="-" ;;
+       *) unset keystroke; continue ;;
+    esac
+  done
+fi
+if [ ! -z "$ltime" ]; then
+  if [ -e $ltime ]; then
+    echo ""
+    echo -n "Fixing (potential) localtime problems ... "
+    cp /etc/localtime $glroot/etc/
+    mkdir -p $glroot/usr/lib
+    cp /etc/localtime $glroot/usr/lib/zoneinfo
+    mkdir -p $glroot/usr/share
+    cp /etc/localtime $glroot/usr/share/zoneinfo
+    if [ ! -e /usr/lib/zoneinfo ]; then
+      cp /etc/localtime /usr/lib/
+    fi
+    echo "Done."
+  fi
+else
+  echo "Could not find 'localtime' on your system. Fix not done."
+fi
 
 echo -e "\n\n\033[1m7. SSL/TLS SETUP:\033[0m\n\033[1m-----------------\033[0m\n"
 
