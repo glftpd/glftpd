@@ -16,7 +16,10 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <errno.h>
+#include <unistd.h>
 
+extern int enable_signaling();
+extern int delay_signaling();
 extern void errorlog(char *fmt, ...);
 extern void perror_reply(int code, char *string);
 extern void lreply(int n, char *fmt, ...);
@@ -30,6 +33,7 @@ ssize_t glsendfile(int out_fd, int in_fd, off_t * offset, size_t count);
 int filecopy(char *source, char *dest, struct stat *st)
 {
     int in_fd, out_fd;
+    uid_t oldid = geteuid();
 
     in_fd = open(source, O_RDONLY);
     if (in_fd < 0) {
@@ -67,8 +71,12 @@ int filecopy(char *source, char *dest, struct stat *st)
 #endif
     if (chmod(dest, st->st_mode) != 0)
 	perror_reply(550, "CHMOD failed!!");
+    delay_signaling();
+    seteuid(0);
     if (chown(dest, st->st_uid, st->st_gid) != 0)
 	perror_reply(550, "CHOWN failed!!");
+    seteuid(oldid);
+    enable_signaling();
 
     (void) close(out_fd);
     (void) close(in_fd);
@@ -144,6 +152,7 @@ int glrename(char *source, char *dest)
     struct stat st, dest_st;
     char filebuf[MAXPATHLEN];
     char destbuf[MAXPATHLEN];
+    uid_t oldid = geteuid();
 
     if (stat(source, &st) != 0) {
 	/* Stat failed, exit with error */
@@ -160,8 +169,12 @@ int glrename(char *source, char *dest)
 		perror_reply(550, "glrename, failed creating the new dir");
 		return 0;
 	    }
+	    delay_signaling();
+	    seteuid(0);
 	    if (chown(dest, st.st_uid, st.st_gid) != 0)
 		lreply(550, "CHOWN on dest dir failed!! (%s)", strerror(errno));
+	    seteuid(oldid);
+	    enable_signaling();
 	} else {
 	    if (!S_ISDIR(dest_st.st_mode)) {
 		reply(550, "The destination %s already exists but isn't a directory.", destbuf);
