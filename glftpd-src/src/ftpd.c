@@ -3851,7 +3851,7 @@ int main( int argc, char **argv, char **envp ) {
 #ifdef TLS
                		case 'z':
 	                	tls_optarg(optarg);
-				ssl_init = 1;
+				init_ssl = 1;
 				break;
 #endif /* TLS */
 			case ':':
@@ -4094,7 +4094,7 @@ sigemptyset(&block_sigmask);
 */
 
 #ifdef TLS
-	if (ssl_init) {
+	if (init_ssl) {
 	  if (tls_init()) {
 	    reply(530, "TLS subsystem failed. Check /var/log (syslog) for details...");
 	    dologout(0);
