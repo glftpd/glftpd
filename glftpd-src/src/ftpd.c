@@ -1160,6 +1160,10 @@ int retrieve(char *name)
     gid_t grpowner;
     uid_t oldid = geteuid();
 
+
+    /* reset xfer status to 0 */
+    online[PID].bytes_xfer = (unsigned long long) 0;
+
     /*wu_real_path(name, receivepath); */
     gl_real_path(name, receivepath, 1);
     if (check_tagline()) {
@@ -1451,6 +1455,9 @@ int store(char *name, char *mode, int unique)
     extern void hms_format(time_t testtime);
     extern char dhmbuf[20];
     extern char *getuser(uid_t uid);
+
+    /* reset xfer status to 0 */
+    online[PID].bytes_xfer = (unsigned long long) 0;
 
     change_file_name("file_names", name);
 
@@ -2364,7 +2371,7 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 	if ((get_global_rate(receivepath, 1) == 0) && (uf.traffic_down == 0)) {
 #endif
 	    entry = NULL;
-	    sendfile_size = 1;	/*default 1mb */
+	    sendfile_size = 512;	/*default 512kb */
 	    if (getaclentry("dl_sendfile", &entry)) {
 		if (ARG0) {
 		    sendfile_size = atoi(ARG0);
@@ -2475,10 +2482,25 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
     off_t offset = lseek(infd, 0, SEEK_CUR);
     struct stat st;
     ssize_t sendfile_size;
+    struct timeval tv;
+    int error;
 
-    /* in megabytes */
-    sendfile_size = blocksize * 1024 * 1024;
+    /* in kbbytes -> bytes */
+    sendfile_size = blocksize * 1024;
 
+    /* set alarm to 0 but use TIMEO */
+    tv.tv_sec = 2;
+    tv.tv_usec = 0;
+    error = setsockopt(outfd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+    if (error == -1) {
+	perror_reply(426, "Cannot set timeout with setsockopt()");
+	return (-1);
+    }
+
+    alarm(0);
+
+    //make it look like user is doing something during the first chunk
+    online[PID].bytes_xfer = (unsigned long long) 1;
 /*	while((cnt = glsendfile(outfd, infd, &offset, SENDFILE_BUFSIZE)) > 0) { */
     while (1) {
 	do {
@@ -2486,7 +2508,6 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
 	    //only do necessery stuff here, we need this fast
 	    lseek(infd, cnt, SEEK_CUR);
 	    byte_count += cnt;
-	    alarm((unsigned) timeout);
 	    check_for_cmd();
 	    online[PID].bytes_xfer = (unsigned long long) byte_count;
 	    //dont test speed in here, we dont allow sendfile with speed limit
@@ -2497,6 +2518,8 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
 	else
 	    break;
     }
+
+    /* dont bother with TIMEO, socket will be closed soon anyway */
 
     alarm(timeout);
     strncpy(online[PID].currentdir, temppath, 255);
@@ -3792,7 +3815,7 @@ void myoob(int sig)
 	    (void) CLOSE(data);
 	    data = -1;
 	}
-errorlog("debug before longjmp");
+	errorlog("debug before longjmp");
 	siglongjmp(urgcatch, 1);
     }
 

@@ -1,4 +1,10 @@
 glFTPd v2.0 RC7 ():
+Fix:    reset online[PID].bytes_xfer before every transfer (may fix the $SPEED problems)
+Change: dl_sendfile now specifies block size in KBytes !!!
+        recommended and default setting is 512, 0=disabled
+Fix:    glftpd will try to autodetect and fix signal blocking causing ghosts problem
+        when this is detected glftpd will report warning line into error.log
+        with command that caused it, please report these broken commands
 Fix:	When nuking an empty dir the size was shown in MB instead of KB
 Change:	XDupe info will no longer be disabled when loggin in with -password
 Fix:	Files transferred in ascii-mode could sometimes cut-off at random size when some characters

@@ -563,7 +563,7 @@ dl_sendfile <#>
 	where this is available. This option overrules mmap_amount which is one of the 3
 	possible downloading methods, being: plain, mmaped and zerocopy.
 	If set to >0 this option is enabled, 0 or no line is disabled.
-	The number specifies size of block for one sendfile() system call. During the call
+	The number specifies size ( in kbytes) of block for one sendfile() system call. During the call
         sharedmem (user info) is not updated, so for slower sites use smaller number !.
 
 	If user has speed rate limit or transfer is using SSL glftpd will automatically fallback
@@ -571,7 +571,7 @@ dl_sendfile <#>
 	
 	We strongly recommend you use this function unless you use a lot of speed limiting.
 
-	As of v2.0RC5 this option is enabled by default unless specified otherwise.
+	As of v2.0RC5 this option is enabled by default unless specified otherwise (with 512kb blocks)
 
 	NOTE: This system is not available on all operating systems, confirmed to support
 	this are Linux, FreeBSD, Solaris and AIX. Also, this is only available on plain
