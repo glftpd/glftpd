@@ -5,13 +5,13 @@ struct GROUP {
 	char passwd[30];
         unsigned int members;
         unsigned int files_up;
-        unsigned long bytes_up;
+        unsigned long long bytes_up;
         unsigned int files_up_wk;
-        unsigned long bytes_up_wk;
+        unsigned long long bytes_up_wk;
         unsigned int files_down;
-        unsigned long bytes_down;
+        unsigned long long bytes_down;
         unsigned int files_down_wk;
-        unsigned long bytes_down_wk;
+        unsigned long long bytes_down_wk;
 };
 
 struct gnode {
