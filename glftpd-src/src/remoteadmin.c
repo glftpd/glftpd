@@ -1882,7 +1882,10 @@ int gfchange(int msgcode, char *args, int quiet) {
 	}
 
 	/* now we will match the field we are changing and then update the group file */
-	if (strcmp(field, "slots") == 0) {
+	if (strcmp(field, "comment") == 0) {
+		sysoplog("'%.23s' changed comment for '%.23s' from '%.50s' to '%.50s'", uf.name, group_name, gf.custom, value);
+		strncpy(gf.custom, value, sizeof(gf.custom));
+	} else if (strcmp(field, "slots") == 0) {
 		short int itmp = strtol(value, NULL, 0);
 		if (errno == ERANGE) {
 			if (!quiet)
