@@ -1,6 +1,7 @@
 #CFLAGS=-Iinclude -O2 -Wall -ggdb
 CC=gcc
 CFLAGS=-Iinclude -O2 -fomit-frame-pointer -fstrength-reduce -Wall
+LDFLAGS=-static
 BINDIR=bin
 
 NUKER_OBJ=nuker/nuke.o nuker/nuker.o common/userfile.o common/acl.o common/compare.o common/util.o common/realpath.o common/dirlog.o common/flags.o common/logwtmp.o common/nukelog.o
