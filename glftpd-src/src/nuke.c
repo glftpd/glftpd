@@ -148,7 +148,7 @@ void nuke_empty_dir(char *dirname, char *message)
     bytes = (float) (nukedbyt / 1048576.0);
     nukelog_update(uf.name, nukee, multiplier, (float) bytes, dirname, message);
     if (logging)
-	log_wtmp("NUKE: \"%s\" \"%s\" \"%d\" \"%s\" \"%s %3.1f\"", namebuf, uf.name, multiplier, message, nukee, (float) bytes);
+	log_wtmp("NUKE: \"%s\" \"%s\" \"%d\" \"%s\" \"%s %3.1f\"", namebuf, uf.name, multiplier, message, nukee, (float) (bytes * 1024));
 
     /*ouput the result of the nuke and remove the credits from the nukee */
     stringreply(msgcode, 264, 1);

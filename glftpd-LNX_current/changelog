@@ -1,4 +1,5 @@
 glFTPd v2.0 RC7 ():
+Fix:	When nuking an empty dir the size was shown in MB instead of KB
 Change:	XDupe info will no longer be disabled when loggin in with -password
 Fix:	Files transferred in ascii-mode could sometimes cut-off at random size when some characters
 	where found. This problem was introduced in RC5 with the endianness fix
@@ -241,8 +242,8 @@ Fix:	The external utils have been compiled staticly again. So if they did not
 Fix:	The site laston command was still reading the old laston file. This
 	caused the command not to work at all, this has been fixed.
 New:	A new cookie (%[%s]WI) has been added to show the time since the last
-	succesfull transfer.
-Change:	The online struct has changed, the time since the last succesfull
+	successful transfer.
+Change:	The online struct has changed, the time since the last successful
 	transfer is now recorded.
 Fix:	The speed limiting code has been fixed.
 Fix:	Fixed the code of all external tools that use/update the dirlog to use
@@ -471,7 +472,7 @@ Fix:	Fixed the stats commands' syntax so it works like it should again.
 Fix:	If there was an I/O error reading the file to be downloaded, glftpd
 	will no longer show the stat line, so clients won't get confused.
 New:	There is now an active_addr option in the config. It works similarly
-	to the pasv_addr option but for active connections. This is usefull
+	to the pasv_addr option but for active connections. This is useful
         for sites with multiple Internet connections.
 	Syntax: active_addr <ip/hostname>
 	You can have multiple lines. Glftpd will go through them in a round-
