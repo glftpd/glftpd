@@ -20,7 +20,7 @@ OBJS = 	  ftpd.o realpath.o dirlog.o nukelog.o strings.o dupelog.o \
 
 glftpd:	${OBJS} ${LIBC}
 	${CC} ${CFLAGS} -o $@ ${OBJS} ${LIBES}
-	strip glftpd
+	strip -R '.note' -R '.comment' -R '.eh_frame' glftpd
 #	cp -f glftpd /glftpd/bin
 
 clean:
