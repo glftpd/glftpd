@@ -2548,9 +2548,12 @@ int delcmd(char *name) {
 	long avg_sec;
 	char namebuff[MAXPATHLEN], tempbuff[MAXPATHLEN+1];
 	char *actname, numbuff[65], rightsnum=1;
-	uid_t myuid = geteuid();		
+	uid_t myuid = geteuid();
 	int cnt, ratio, reply_sent = 0, deleteown = 0;
-	
+   char responseline[BUFSIZ];
+   FILE *cmdf;	
+   char dirpath[MAXPATHLEN], *scriptname, *dirname;
+
 	/* wu_real_path(name, namebuff); */
 	gl_real_path(name, namebuff, 0);
 
@@ -2597,6 +2600,49 @@ int delcmd(char *name) {
 		/*reply(550, "Not allowed to delete here."); */
 		return 1;
 	}
+
+        strncpy(dirpath, namebuff, sizeof(dirpath));
+        dirname = strrchr(dirpath, '/');
+        if (dirname++)
+                *(dirname-1) = '\0';
+        else
+                dirname = dirpath+1;
+
+        entry = NULL;
+        while (getaclentry("pre_del_check", &entry) && ARG0) {
+          if (ARG1 != NULL && !compare(ARG1, namebuff, 1)) /* match current dir */
+            continue;
+          if (stat(ARG0, &st) != 0)
+            break; /* no script = we skip it */
+          scriptname = strrchr(ARG0, '/') + 1;
+          cmdf = glftpd_popen(ARG0, scriptname, dirname,dirpath, NULL);
+          if (!cmdf) {
+                stringreply(550, 480, 0, scriptname);
+                /*reply(550, "Unable to execute script '%s'", scriptname); */ 
+                errorlog("Unable to execute pre_del_check script '%s'", ARG0);
+                return 1;
+          }
+          while (fgets(responseline, sizeof(responseline), cmdf)) {
+                int len = strlen(responseline);
+                if (len>0 && responseline[len-1]=='\n')
+                  responseline[len-1] = '\0';
+                if (responseline[0] == '#' && responseline[1] == '0')
+                  lreply(257, "%s", responseline+2);
+                else
+                  lreply(550, "%s", responseline);
+                FFLUSH(stdout);
+          }
+          cnt = ftpd_pclose(cmdf);
+          if (cnt) {
+              if (cnt == 2)
+                reply(550, "Denied by delscript."); 
+              else
+                reply(550, "Delscript could not be executed!.");
+              return 1;
+          }
+          break;
+        }
+
 
 	if ((st.st_mode & S_IFMT) == S_IFDIR) {
 		if (rmdir(namebuff) < 0) {
@@ -3007,6 +3053,10 @@ int removedir(char *name) {
 /*	char workbuff[MAXPATHLEN+1]; */
 	uid_t myuid = geteuid();
 	int deleteown = 0;
+   FILE *cmdf;
+   char dirpath[MAXPATHLEN], *scriptname, *dirname;
+   char responseline[BUFSIZ];
+   int cnt = 0;
 
 	/*wu_real_path(name, namebuff); */
 	gl_real_path(name, namebuff, 0);
@@ -3051,6 +3101,55 @@ int removedir(char *name) {
 		/*reply(550, "Not allowed to delete here."); */
 		return 1;
 	} /* owner check */
+
+
+
+        strncpy(dirpath, namebuff, sizeof(dirpath));
+        dirname = strrchr(dirpath, '/');
+        if (dirname++)
+                *(dirname-1) = '\0';
+        else
+                dirname = dirpath+1;
+
+        entry = NULL;
+        while (getaclentry("pre_del_check", &entry) && ARG0) {
+          if (ARG1 != NULL && !compare(ARG1, namebuff, 1)) /* match current dir */
+            continue;
+          if (stat(ARG0, &st) != 0)
+            break; /* no script = we skip it */
+          scriptname = strrchr(ARG0, '/') + 1;
+          cmdf = glftpd_popen(ARG0, scriptname, dirname,dirpath, NULL);
+          if (!cmdf) {
+                stringreply(550, 480, 0, scriptname);
+                /*reply(550, "Unable to execute script '%s'", scriptname); */ 
+                errorlog("Unable to execute pre_del_check script '%s'", ARG0);
+                return 1;
+          }
+          while (fgets(responseline, sizeof(responseline), cmdf)) {
+                int len = strlen(responseline);
+                if (len>0 && responseline[len-1]=='\n')
+                  responseline[len-1] = '\0';
+                if (responseline[0] == '#' && responseline[1] == '0')
+                  lreply(257, "%s", responseline+2);
+                else
+                  lreply(550, "%s", responseline);
+                FFLUSH(stdout);
+          }
+          cnt = ftpd_pclose(cmdf);
+          if (cnt) {
+              if (cnt == 2)
+                reply(550, "Denied by delscript."); 
+              else
+                reply(550, "Delscript could not be executed!.");
+              return 1;
+          }
+          break;
+        }
+
+
+
+
+
 
 	if (rmdir(namebuff) < 0) {
              if (errno == EBUSY)
