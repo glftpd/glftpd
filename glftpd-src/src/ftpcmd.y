@@ -45,6 +45,7 @@
 #define PRINTF	printf
 #endif /* !TLS */
 
+extern int delaying;
 extern void errorlog(char *fmt, ...);
 extern int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int check_case);
 extern void del_msgs();
@@ -2990,28 +2991,27 @@ int yylex() {
 		/* finally before we get next command we do some sanity checks */
 		/* we make sure the last command didnt leave us in uid 0 mode */
 		{
+	 	 if ( logged_in ) {
 		    uid_t oldid = geteuid();
 		    if (oldid==0) {
 		    	/* now we are fucked, we cannot allow any more commands
 		    	   so we cannot be compromised = we shutdown */
-		    	errorlog("FATAL ERROR: command (%s) left us in uid=0 mode, report this problem to \
-				  glftpd developers ASAP !", cbuf); 
-		        dologout( 0 );     	  
+		    	errorlog("FATAL ERROR: command (%s) left us in uid=0 mode, report this problem to glftpd developers ASAP !", cbuf); 
+		        dologout( 0 );
 		    }
+		 }
 		}		
 		/* and we make sure the delaying of signals wasnt turned on */
 		{
-		#ifdef NEED_SIGFIX
-		extern int delaying;
-		if (delaying) {
+#ifdef NEED_SIGFIX
+		 if (delaying) {
 			/* well this is serious too, but we can fix on the fly, so
 			we only send a warning */
 			enable_signaling();
-			errorlog("WARNING: command (%s) left us in signal delaying mode, report this problem to \
-				glftpd developers ASAP !", cbuf);
+			errorlog("WARNING: command (%s) left us in signal delaying mode, report this problem to glftpd developers ASAP !", cbuf);
+		 }
 		}
-		}
-		#endif
+#endif
 		
 
 	/* beginning of processing of a new command here (probably) */
