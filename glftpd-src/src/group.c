@@ -805,7 +805,7 @@ void changegroupadmin(int msgcode, char *argus)
     } else
 	strncpy(group_name, tokptr, 23);
 
-    if (isgroup(group_name, 0, 0, 0)) {
+    if (!isgroup(group_name, 0, 0, 0)) {
 	stringreply(msgcode, 339, 0, group_name);
 	/*reply(msgcode, "!H'!D%.15s!H' is not a valid group. SITE GROUPS for a list.!0",args); */
 	return;

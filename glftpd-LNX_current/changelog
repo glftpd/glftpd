@@ -1,4 +1,5 @@
 glFTPd v2.0 RC? ():
+Fix:    site chgadmin was unable to find existing group
 Fix:    Disabled site locate in default glftpd config, its insecure, allows people to search
         private dirs
 Fix:	When using display options on the NLST command glFTPd would not
