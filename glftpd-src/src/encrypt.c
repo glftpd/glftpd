@@ -7,6 +7,7 @@
 #include <utmp.h>
 #include <time.h>
 #include <openssl/sha.h>
+#include <pbe.h>
 
 #ifndef BSD		/* bsd apparently doesn't need it */
  #ifndef OSX		/* neither does osx */
@@ -22,15 +23,15 @@ extern int pw_update(struct passwd *pwent);
 extern int pw_open(int mode);
 extern struct passwd *pw_locate();
 extern void errorlog(char *fmt, ...);
-int pw_check(char *uname, char *clear, char *encryp);
-int pw_encrypt(const unsigned char *string, char *digest);
+int pw_check(char *uname, char *clear, char *encryp, char *seed);
+int pw_encrypt(const unsigned char *pwd, char *digest,char *seed);
 void pw_autoconvert(char *uname, char *sha_digest);
 
 /* Return 0 on OK, 1 on BAD */
-int pw_check(char *uname, char *clear, char *encryp) {
+int pw_check(char *uname, char *clear, char *encryp, char *seed) {
 	char sha_digest[SHA_HEX_DIGEST];
 
-	pw_encrypt(clear, sha_digest);
+	pw_encrypt(clear, sha_digest, seed);
 
 	if (strlen(encryp) == (SHA_DIGEST_LENGTH * 2)) { /* SHA1 */
 		if (strcmp(encryp, sha_digest) != 0) return 1;
@@ -46,17 +47,19 @@ int pw_check(char *uname, char *clear, char *encryp) {
 	return 0;
 }
 
-int pw_encrypt(const unsigned char *string, char *digest) {
+int pw_encrypt(const unsigned char *pwd, char *digest, char *seed) {
 	unsigned char md[SHA_DIGEST_LENGTH];
-	int mdlen, i, len;
+	int mdlen=SHA_DIGEST_LENGTH, i;
 
-	SHA1(string, strlen(string), md);
-	mdlen = strlen(md);
+	//see pbe.c for info, 100x multihash
+	pbkdf2(pwd, strlen(pwd), seed, strlen(seed), 100, md, SHA_DIGEST_LENGTH);
 
 	for(i = 0; i < mdlen; i++) {
-		len = sprintf(digest, "%02x", md[i]);
-		digest += len;
+		sprintf(digest, "%02x", md[i]);
+		digest += 2;
 	}
+	//fix the last /0 !!!
+	*digest='\0';
 	return 1;
 }
 

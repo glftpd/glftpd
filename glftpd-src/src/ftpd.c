@@ -104,7 +104,7 @@ extern size_t commafmt( char *buf, int	bufsize, unsigned long N );
 extern int compare(char* wildcard, char* filename, int csens);
 extern int comparedir(char *wildcard, char *filename, int csens);
 extern void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st);
-extern int pw_check(char *uname, char *clear, char *encryp);
+extern int pw_check(char *uname, char *clear, char *encryp,char *seed);
 extern int cwdx( char *reqdir, char *numtimes );
 extern time_t daystart( void );
 extern int delay_signaling();
@@ -816,7 +816,7 @@ void pass(char *passwd) {
 	}
 
 	/* The strcmp does not catch null passwords! */
-	if (pw == NULL || pw->pw_passwd[0] == '\0' || pw_check(pw->pw_name, passwd, salt)) {
+	if (pw == NULL || pw->pw_passwd[0] == '\0' || pw_check(pw->pw_name, passwd, salt, pw->pw_gecos)) {
 	  if (loglogins!=2) {
 	  	loginlog("%.23s: %s@%s (%s): Login failure.",
 	  	 pw->pw_name, authuser, remotehost, remoteip);
@@ -2648,10 +2648,10 @@ void vlreply_noflush( int n, char *fmt, va_list valist ) {
 }
 			  
 void reply( int n, char *fmt, ... ) {
-   va_list argp;
+	va_list argp;
 
 	va_start( argp, fmt );
-   vreply_noflush(n,fmt,argp);
+	vreply_noflush(n,fmt,argp);
 	va_end( argp );
 					 
 	flush_write_buffer(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout));
@@ -2662,7 +2662,7 @@ void reply_flush(void) {
 }
 
 void lreply( int n, char *fmt, ... ) {
-   va_list argp;
+	va_list argp;
 	
 	va_start( argp, fmt );
 	vlreply_noflush(n,fmt,argp);
@@ -2681,7 +2681,7 @@ void reply_noflush( int n, char *fmt, ... ) {
 }
 
 void lreply_noflush( int n, char *fmt, ... ) {
-   va_list argp;
+	va_list argp;
 	
 	va_start( argp, fmt );
 	vlreply_noflush(n,fmt,argp);

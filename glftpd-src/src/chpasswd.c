@@ -30,7 +30,7 @@ extern int endpwent();
 extern int pw_update(struct passwd *pwent);
 extern int pw_open(int mode);
 extern struct passwd *pw_next();
-extern int pw_encrypt(const unsigned char *string, char *digest);
+extern int pw_encrypt(const unsigned char *string, char *digest, char *seed);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 extern char defhomedir[];
@@ -91,10 +91,14 @@ int pw_adduser(int msgcode, char *username, char *pass) {
 	}
 	
 	strncpy(user_name, username, 23);
-	pw_encrypt(pass, user_auth);
+
 	ptr = localtime (&timenow);
         strftime(comment, 10, "%m-%d-%y", ptr);    
 	sprintf(user_comment,"%.10s",comment);
+
+	//user_comment (date) will be seed value
+	pw_encrypt(pass, user_auth, user_comment);
+
 	if (has_type(uf.flags, _GADMIN_)) 
 		strncpy(user_home, pw->pw_dir, sizeof(user_home));
 	else if (defhomedir[0]) /* must have just read it from default.user */
@@ -241,11 +245,11 @@ int userpass(int msgcode, int chpass, char *args) {
 		/*lreply(msgcode, "!HMissing password entry.!0"); */
 		return 1;
 	}
-	strncpy(pass, ptr, 50); 
-	if (strlen(pass) > 8) {
+	strncpy(pass, ptr, MAX_PASS_SIZ); 
+        pass[MAX_PASS_SIZ] = '\0';
+	if (strlen(pass) > MAX_PASS_SIZ) {
 	  stringreply(msgcode, 100, 1, MAX_PASS_SIZ);
 	  /*lreply(msgcode, "Be advised only the first 8 characters of that password matter"); */
-	  pass[MAX_PASS_SIZ] = '\0';
 	}
 
 	/* below we check if passwords are secure */
@@ -301,10 +305,6 @@ int userpass(int msgcode, int chpass, char *args) {
 	}
 	delay_signaling();
 	seteuid(0); 
-	if (has_type(uf.flags, _SITEOP_) && (pass[0] == '*' || pass[0] == '@') && strlen(pass) < 3)
-	    strncpy(epasswd, pass, sizeof(epasswd));
-	else
-	    pw_encrypt(pass, epasswd);
         if (!pw_lock()) {
 		stringreply(msgcode, 93, 1);
                 /*lreply(msgcode, "!HLock on password file failed.!0"); */
@@ -324,6 +324,10 @@ int userpass(int msgcode, int chpass, char *args) {
 		pw_unlock();
 		goto bad;
 	}
+	if (has_type(uf.flags, _SITEOP_) && (pass[0] == '*' || pass[0] == '@') && strlen(pass) == 1)
+	    strncpy(epasswd, pass, sizeof(epasswd));
+	else
+	    pw_encrypt(pass, epasswd, pw->pw_gecos);
 	p->pw_passwd = strdup(epasswd);
 	if (!pw_update(p)) {
                 pw_close();

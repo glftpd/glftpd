@@ -15,4 +15,9 @@ Add your TODO stuff here :
 4. On a number of places we should use the hrsize() function to display sizes. FreeSpace/credits 
    might be a good start.
 5. Add a few more custom flags for people to use.
-
+6. Fix memory leaks, check all strtok() and strdup()
+7. Fix all overflows (see strncpy,strcpy,strncat, sprintf etc), even if you use limit in this command
+   you HAVE TO make sure that last character of the array is \0, else when you use the array,
+   it will access memory outside the buffer ! (hoe)
+8. Create correct .h files and remove ALL extern lines
+  
