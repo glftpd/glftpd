@@ -2372,12 +2372,19 @@ rcmd:   RNFR check_login SP pathname CRLF
 		}
      |  REST SP STRING CRLF
 		{
-
+			char *endptr;
+			off_t rp;
 /*			fromname = (char *) 0;  */
-			restart_point = atoll($3);
-			stringreply(350, 176, 0, restart_point); 
-			/* reply(350, "Restarting at %ld. %s",(long)restart_point,
-			    "Send STORE or RETRIEVE to initiate transfer."); */
+			rp = strtoull($3,&endptr,10);
+			if(*endptr!='\0')
+				stringreply(350,585,0,$3);
+			else
+			{
+				restart_point = rp;
+				stringreply(350, 176, 0, restart_point); 
+				/* reply(350, "Restarting at %ld. %s",(long)restart_point,
+				    "Send STORE or RETRIEVE to initiate transfer."); */
+			}
 		}
 	;
 

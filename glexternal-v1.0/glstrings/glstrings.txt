@@ -1029,3 +1029,5 @@ Incorrect keyword. Try 'site users help'.
 You have to turn on secure data connection.
 %584
 CHMOD: It is not possible to CHMOD outside your homedir!
+%585
+Invalid restart point %s!
