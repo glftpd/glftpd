@@ -2837,11 +2837,11 @@ int yylex() {
 #define CMDPORT "PORT"
 #define CMDADDUSER "SITE ADDUSER"
 #define CMDGADDUSER "SITE GADDUSER"
-		 if ( (strncmp(tempbuf, CMDPASS, strlen(CMDPASS)) == 0) ||
-      			(strncmp(tempbuf, CMDCHPASS, strlen(CMDCHPASS)) == 0) ||
-      			(strncmp(tempbuf, CMDADDUSER, strlen(CMDADDUSER)) == 0) ||
-      			(strncmp(tempbuf, CMDPORT, strlen(CMDPORT)) == 0) ||
-                        (strncmp(tempbuf, CMDGADDUSER, strlen(CMDGADDUSER)) == 0) ) {
+		 if ( (strncmp(tempbuf, CMDPASS, strlen(CMDPASS)) != 0) &&
+      			(strncmp(tempbuf, CMDCHPASS, strlen(CMDCHPASS)) != 0) &&
+      			(strncmp(tempbuf, CMDADDUSER, strlen(CMDADDUSER)) != 0) &&
+      			(strncmp(tempbuf, CMDPORT, strlen(CMDPORT)) != 0) &&
+                        (strncmp(tempbuf, CMDGADDUSER, strlen(CMDGADDUSER)) != 0) ) {
  		
 		    	strncpy(online[PID].status, mystatus, sizeof(online[PID].status) );
 		}
