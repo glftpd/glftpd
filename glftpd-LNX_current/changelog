@@ -1,5 +1,7 @@
 v2.00 BETA RELEASE !!!
-Change:	The site laston command now uses a cookie file.
+Change:	The site laston command now uses a cookie file. (If you are upgrading
+	from an earlyer version of 2.0 you have to empty your laston.log and
+	copy ftp-data/text/laston.* to your glftpd dir.)
 New:	2 new config options (max_ustats and max_gstats) have been added which 
 	can limit the amount of results shown in the user and group tops.
 	Please see the glftpd.docs for more information.
