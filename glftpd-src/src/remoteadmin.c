@@ -1636,7 +1636,7 @@ int ufchange(int msgcode, char *args, int quiet) {
 		ug.idle_time = newidletime;
 	}
 	else if (strcmp(field, "credits") == 0) {
-		long ultmp = strtol(value, NULL, 0);
+		long lltmp = strtoll(value, NULL, 0);
 		if (errno == ERANGE) {
 			if (!quiet)
 			  stringreply(msgcode, 430, 0);
@@ -1644,9 +1644,9 @@ int ufchange(int msgcode, char *args, int quiet) {
 			unlock_userfile(user_name);  
 			return 1;
 		}
-		sysoplog("'%.23s' changed credits for '%.23s' from '%lu' to '%lu'",
-			uf.name, user_name, ug.statsection[CSECTION].credits, ultmp);
-		ug.statsection[CSECTION].credits = ultmp;
+		sysoplog("'%.23s' changed credits for '%.23s' from '%lld' to '%lld'",
+			uf.name, user_name, ug.statsection[CSECTION].credits, lltmp);
+		ug.statsection[CSECTION].credits = lltmp;
 	} 
 	else if (strcmp(field, "expires") == 0) {
 		time_t old = ug.expires_on;
