@@ -111,7 +111,7 @@ extern int delay_signaling();
 extern void delete_dupe(char *file_to_delete, int report);
 extern int display_file(int msgcode, char *showname);
 extern void dirlog_edit(char *dirpath, char *newpath, int update);
-extern void dirlog_update(char *dirpath, long bytes, int mode);
+extern void dirlog_update(char *dirpath, unsigned long long bytes, int mode);
 extern void dupelog(char *name);
 extern int enable_signaling();
 extern void errorlog(char *fmt, ...);
