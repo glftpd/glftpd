@@ -2765,9 +2765,9 @@ struct tab *lookup(register struct tab *p, char *cmd) {
 #include <arpa/telnet.h>
 
 /*
- * getline - a hacked up version of fgets to ignore TELNET escape codes.
+ * gl_getline - a hacked up version of fgets to ignore TELNET escape codes.
  */
-char *getline(char *s, int n, register FILE *iop) {
+char *gl_getline(char *s, int n, register FILE *iop) {
 	register int c;
 	register char *cs;
 	char *passtext = "PASS password\r\n";
@@ -2921,9 +2921,9 @@ int yylex() {
 		    }
 
 	/* beginning of processing of a new command here (probably) */
-                if ( getline( cbuf, sizeof( cbuf ) - 1, stdin ) == NULL ) {
+                if ( gl_getline( cbuf, sizeof( cbuf ) - 1, stdin ) == NULL ) {
 			if (debug)
-                          syslog(LOG_DEBUG, "getline error - lost connection?");
+                          syslog(LOG_DEBUG, "gl_getline error - lost connection?");
                         dologout( 0 );
 		}
 

@@ -1,3 +1,4 @@
+#define _GNU_SOURCE /*vasprintf*/
 #include <config.h>
 #include <pwd.h>
 #include <grp.h>
@@ -126,7 +127,7 @@ extern int get_credit_section(char *cwd);
 extern int get_section(char *cwd);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
-extern char *getline();
+extern char *gl_getline();
 extern char *getuser (uid_t uid);
 extern int has_access(char *command, int quiet, int argstart, struct aclmember *altentry);
 extern int has_type(char *flags, int type);
@@ -325,6 +326,7 @@ void show_stats( int use_lreply);
 void xferlog_write (int xfertime, unsigned long long byte_count, char namebuf[], char direction);
 void testfile(int interactive);
 void substract_creds();
+int buffered_printf(FILE *out, const char *fmt, ...);
 int buffered_write(void *input, off_t inputsize, int netfd);
 int flush_write_buffer(int netfd);
 
@@ -2085,6 +2087,31 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 	return( file );
 }
 
+int buffered_printf(FILE *out, const char *fmt, ...) {
+	va_list argp;
+	long int left_size, size;
+	char *buf;
+
+restart:
+	va_start( argp, fmt );
+	size = vasprintf(&buf, fmt, argp);
+	va_end( argp );
+
+	left_size = (sendoffset + size) - BUFSIZE;
+	if (left_size <= 0) {
+		memcpy(sendbuffer + sendoffset, buf, size);
+		sendoffset += size;
+	} else {
+		memcpy(sendbuffer + sendoffset, buf, left_size);
+		flush_write_buffer(fileno(out));
+		size -= left_size;
+		buf += left_size;
+		goto restart;
+	}
+	free(buf);
+	return 0;
+}
+
 int buffered_write(void *input, off_t inputsize, int netfd) {
 	long int left_size;
 
@@ -3404,7 +3431,7 @@ void myoob(int sig) {
 		return;
 	}
 	cp = tmpline;
-	if ( getline( cp, sizeof(tmpline)-1, stdin ) == NULL )
+	if ( gl_getline( cp, sizeof(tmpline)-1, stdin ) == NULL )
    		dologout( 0 );
 	
 	upper(cp);	
@@ -4233,7 +4260,7 @@ sigemptyset(&block_sigmask);
             dologout(0);      /* Reject connection */
           }
           
- 	  if (getline( cbuf, 511, stdin ) == NULL) {
+ 	  if (gl_getline( cbuf, 511, stdin ) == NULL) {
             syslog(LOG_ERR, "Bouncer did not specify IDNT user@host, rejecting.");
             dologout(0);
 	  }
