@@ -34,6 +34,16 @@
 #endif
 #endif
 
+#ifdef HAVE_SENDFILE
+  #ifdef LINUX
+    #include <sys/sendfile.h>
+  #endif
+  #ifdef BSD
+    #include <sys/uio.h>
+  #endif
+#endif /* HAVE_SENDFILE */
+
+
 #define	FTP_NAMES
 #include <ftp.h>
 #include <arpa/inet.h>
@@ -112,8 +122,6 @@ extern void delete_dupe( char *file_to_delete, int report );
 extern int display_file(int msgcode, char *showname);
 extern void dirlog_edit(char *dirpath, char *newpath, int update);
 extern void dirlog_update(char *dirpath, long bytes, int mode);
-extern int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_t filesize);
-extern int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize);
 extern void dupelog (char *name);
 extern int enable_signaling();
 extern void errorlog( char *fmt, ... );
@@ -329,6 +337,13 @@ void substract_creds();
 int buffered_printf(FILE *out, const char *fmt, ...);
 int buffered_write(void *input, off_t inputsize, int netfd);
 int flush_write_buffer(int netfd);
+int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_t filesize);
+int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize);
+int ul_normal(char *temppath, int netfd, int filefd);
+#ifdef HAVE_SENDFILE
+int dl_sendfile(char *temppath, int infd, int outfd, off_t offset, size_t filesize);
+int ul_sendfile(char *temppath, int infd, int outfd, off_t offset, size_t size);
+#endif
 
 /* end of declarations */
 
@@ -2187,6 +2202,11 @@ int send_data(FILE *instr, FILE *outstr, off_t blksize, off_t filesize, int isre
 		netfd = fileno(outstr);
 		filefd = fileno(instr);
 		alarm((unsigned)timeout);
+#ifdef HAVE_SENDFILE
+		if(getaclentry("use_sendfile", &entry) && ARG1 && strcasecmp(ARG1, "yes") == 0) {
+			return dl_sendfile(tempbuf, filefd, netfd, 0, filesize);
+		}
+#endif
 		if (usemmap && isreg && filesize < (off_t)mmap_amount * 1024 * 1024) {
 			buf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t)0);
 			if (buf != MAP_FAILED)
@@ -2280,10 +2300,38 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_
 	}
 	return 0;  /* Transfer Completed */
 }
-				  
+
+#ifdef HAVE_SENDFILE
+int dl_sendfile(char *temppath, int infd, int outfd, off_t offset, size_t filesize) {
+	register long cnt;
+	off_t send_offset = offset;
+	size_t len;
+
+	len = (filesize < SENDFILE_BUFSIZE) ? filesize : SENDFILE_BUFSIZE;
+	do {
+		cnt = sendfile(outfd, infd, &send_offset, len);
+		byte_count += cnt;
+		send_offset += cnt;
+		check_for_cmd();
+		online[PID].bytes_xfer = (unsigned long long)byte_count;
+		alarm((unsigned)timeout);
+		check_rate(receivepath, uf.traffic_down, 1);
+		if (byte_count+len > filesize) 
+			len = filesize - byte_count;
+	} 	while(cnt > 0 && len > 0);
+
+	alarm(timeout);
+	strncpy(online[PID].currentdir, temppath, 255);
+	if (cnt < 0) { /* An error occured */
+			perror_reply( 426, "Sendfile error" );
+			return (-1);
+	}
+	return 0;  /* Transfer Completed Successfully */
+}
+#endif
+
 int receive_data( FILE *instr, FILE *outstr ) {
-	register int c, cnt, bare_lfs = 0;
-	char buf[BUFSIZ];
+	register int c, bare_lfs = 0;
 	char temppath[256]; /* Temp buf to store CWD */
 	int netfd, filefd;
     
@@ -2303,24 +2351,12 @@ int receive_data( FILE *instr, FILE *outstr ) {
 		netfd = fileno(instr);
   		filefd = fileno(outstr);
 		alarm((unsigned)timeout);
-		while ( ( cnt = READ(netfd, buf, sizeof(buf))) > 0 &&
-			write(filefd, buf, cnt) == cnt) {
-				byte_count += cnt;
-				check_for_cmd();
-				if (calc_crc)
-                                  filecrc = update_crc(filecrc, buf, cnt);
-				online[PID].bytes_xfer = (unsigned long long)byte_count;
-			    	alarm((unsigned)timeout);
-				check_rate(storepath, uf.traffic_up, 0);
+#ifdef HAVE_SENDFILE
+		if(getaclentry("use_sendfile", &entry) && ARG0 && strcasecmp(ARG0, "yes") == 0) {
+			return ul_sendfile(temppath, netfd, filefd, 0, 0);
 		}
-		alarm(timeout);
-		strncpy(online[PID].currentdir, temppath, 255);
-		if ( cnt != 0 ) {
-			if ( cnt < 0 )
-				goto data_err;
-			goto file_err;
-		}
-		return (0);
+#endif
+		return ul_normal(temppath, netfd, filefd);
 
 	case TYPE_E:
 		stringreply(553, 175, 0);
@@ -2387,6 +2423,60 @@ file_err:
 	perror_reply( 452, "Error writing file" );
 	return (-1);
 }
+
+int ul_normal(char *temppath, int netfd, int filefd) {
+	register int cnt;
+	char buf[BUFSIZ];
+
+	while ( ( cnt = READ(netfd, buf, BUFSIZ)) > 0 && write(filefd, buf, cnt) == cnt) {
+		byte_count += cnt;
+		check_for_cmd();
+		if (calc_crc)
+			filecrc = update_crc(filecrc, buf, cnt);
+		online[PID].bytes_xfer = (unsigned long long)byte_count;
+		alarm((unsigned)timeout);
+		check_rate(storepath, uf.traffic_up, 0);
+	}
+	alarm(timeout);
+	strncpy(online[PID].currentdir, temppath, 255);
+	if ( cnt != 0 ) {
+		if ( cnt < 0 ) {
+			/* transflag = 0; */
+			perror_reply( 426, "Data Connection" );
+			return (-1);
+		}
+		alarm(timeout);
+		/* transflag = 0; */
+		perror_reply( 452, "Error writing file" );
+		return (-1);
+	}
+	return (0);
+}
+
+#ifdef HAVE_SENDFILE
+int ul_sendfile(char *temppath, int infd, int outfd, off_t offset, size_t size) {
+	register long cnt;
+	off_t send_offset = offset;
+
+	do {
+		cnt = sendfile(outfd, infd, &send_offset, SENDFILE_BUFSIZE);
+		byte_count += cnt;
+		send_offset += cnt;
+		check_for_cmd();
+		online[PID].bytes_xfer = (unsigned long long)byte_count;
+		alarm((unsigned)timeout);
+		check_rate(storepath, uf.traffic_up, 0);
+	} while(cnt > 0 && cnt == (long)SENDFILE_BUFSIZE);
+
+	alarm(timeout);
+	strncpy(online[PID].currentdir, temppath, 255);
+	if (cnt < 0) { /* An error occured */
+			perror_reply( 426, "Sendfile error" );
+			return (-1);
+	}
+	return 0;  /* Transfer Completed Successfully */
+}
+#endif
 
 void statcmd( void ) {
 	struct sockaddr_in *sin;
