@@ -14,7 +14,6 @@
 #include <extensions.h>
 #include <userfile.h>
 
-
 static struct aclmember *aclmembers = NULL;
 static struct aclmember *acltail = NULL;
 int readacl(char *aclpath);

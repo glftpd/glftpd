@@ -339,19 +339,23 @@ void pid_hms_format( time_t testtime ) {
 }
 
 float get_mult(int rate) {  /* calculate a multiplier for bandwidth control */
-	if (rate < 8096) {
+	if (rate < 10000) {
 	  if (rate < 2000)
-	    return 4.0;
+	    return 4.5;
 	  else if (rate < 3000)
-	    return 3.5;
+	    return 4.0;
 	  else if (rate < 5000)
-	    return 1.8;
+	    return 3.5;
 	  else if (rate < 7000)
-	    return 1.2;
+	    return 3.0;
 	  else
-	    return 1.1;
-	} else if (rate < 100000)
-	  return 0.8;
+	    return 3.2;
+	} else if (rate < 25000)
+	  return 2.5;
+	else if (rate < 50000)
+	  return 1.9;
+	else if (rate < 100000)
+	  return 1.3;
 	else if (rate > 500000)
 	  return 0.5;
 
@@ -397,17 +401,15 @@ void check_rate(char *path, unsigned long set_rate, int direction) {
 		}
 
 		usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].tstart.tv_sec * 1000000) + online[PID].tstart.tv_usec);
-		if (usecs < 1) usecs = 1000000;
+		if (usecs < 4000) usecs = 4000;
 		my_rate = (online[PID].bytes_xfer * 1000000) / usecs;
 		/* We have the current rate, check if its too high, ifso then sleep, else return */
-
-/*		lreply(220, "usecs / xferred / set_rate / my_rate / sleep = '%lu' / '%llu' / '%lu' / '%lu', '%f'", 
-				usecs, online[PID].bytes_xfer, set_rate, my_rate, ((float)my_rate/(float)set_rate) * 100000 * get_mult(set_rate));
-*/
-		if (my_rate > set_rate)
+		if (my_rate > set_rate) {
 		  usleep(((float)my_rate/(float)set_rate) * 100000 * get_mult(set_rate));
+		}
 		return;
 	} else {
+	    /* There is a global rate, and possibly a user rate too */
 	    for (i=0; i<max_users; i++) {
                 if (online[i].bytes_xfer < 1 || online[i].procid == 0)
                   continue;
@@ -419,7 +421,7 @@ void check_rate(char *path, unsigned long set_rate, int direction) {
                     continue;
                 }
 		usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[i].tstart.tv_sec * 1000000) + online[i].tstart.tv_usec);
-                if (usecs < 1) usecs = 1000000;
+                if (usecs < 4000) usecs = 4000;
                 if (i == PID) {
 			my_rate = (online[PID].bytes_xfer * 1000000) / usecs;
                         continue;
@@ -434,7 +436,6 @@ void check_rate(char *path, unsigned long set_rate, int direction) {
 	}
 
         user_rates += my_rate;
-	lreply(220, "usecs / xferred / set_rate / my_rate = '%lu' / '%llu' / '%lu' / '%lu'", usecs, online[PID].bytes_xfer, set_rate, my_rate);
         if (max_rate && set_rate) { /* both limits are set */
           if (set_rate < max_rate && my_rate > set_rate) {
 	  	usleep(((float)my_rate/(float)set_rate) * 1000000 * get_mult(set_rate));
