@@ -8,7 +8,6 @@
 #include <online.h>
 #include <stdio.h>
 #include <sys/time.h>
-#define _USE_XOPEN
 #include <time.h>
 #include <errno.h>
 #include <string.h>

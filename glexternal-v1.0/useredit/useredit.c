@@ -26,6 +26,7 @@ extern void mainMenu(void);
 void display_user(void);
 void free_user_data(void);
 void enum_user_struct(void);
+int fill_user_struct(void);
 void userstore (struct USERDATA *, struct USERDATA **, struct USERDATA **);
 
 extern void init_scr(void);

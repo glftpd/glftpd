@@ -2689,6 +2689,7 @@ Who's Online Cookies
 %[%s]Wa: User action
 %[%s]Wo: Time Online
 %[%s]Wi: Idle Time
+%[%s]WI: Time since the last succesfull transfer
 %[%s]Wu: Username
 %[%s]Wg: Group
 %[%s]Wp: PiD

@@ -58,6 +58,7 @@ struct ONLINE *online;
 char hmsbuf[ 20 ];
 time_t online_login;
 time_t online_idle;
+time_t online_xfer;
 void pid_hms_format( time_t testtime);
 int init_shpid(void);
 
@@ -98,6 +99,7 @@ int init_shpid(void) {
 	ptr.login_time = time(NULL) + zonecorr;
 	ptr.bytes_xfer = 0;
 	gettimeofday(&ptr.tstart, (struct timezone *)0);
+	gettimeofday(&ptr.txfer, (struct timezone *)0);
 	
 	if ((shmid = shmget( (key_t)key, (int)(sizeof(struct ONLINE) * max_users), IPC_CREAT | 0644 )) == -1) {
 		stringreply(550, 285, 0);
@@ -478,6 +480,7 @@ void who(int msgcode, int mode) {
 	    online_login = online[i].login_time;
 	    online_idle = online[i].tstart.tv_sec;
      	    online_idle += zonecorr; 
+	    online_xfer = online[i].txfer.tv_sec;
 
 	    if ((grp = (struct gl_group *)getgroupid(online[i].groupid)))
 	    	strncpy(cc.cookie_temp7, grp->gr_name, sizeof(cc.cookie_temp7));

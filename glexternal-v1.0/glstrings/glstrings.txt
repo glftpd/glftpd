@@ -867,6 +867,35 @@ Error: subdirectories found, can't wipe.
 !GError: Gadmins can't modify siteops or user editors.!0
 %480
 Unable to execute script '%s'
+# groupfile stuff
+%481
+!HUse SITE CHGRPADMIN <username> <group> to toggle group admin for a group.!0
+%482
+!HUser is not a member of the group.!0
+%483
+!H'!D%.23s!H' has been successfully removed as gadmin for '!D%.15s!H'!0
+%484
+!H'!D%.23s!H' has been successfully added as gadmin for '!D%.15s!H'!0
+%485
+!HYou are not allowed to add users to group %s.!0
+%486
+!HUnable to load your group file!.!0
+%487
+!DInvalid Access. !GUser is not in a group you are gadmin of.!0
+%488
+!DFailed to lock and load the groupfile.!0
+%489
+!DCan't readd user: he has an allot and you don't have enough allot slots.!0
+%490
+!GError: Your allotment slots setting is not enabled.!0
+%491
+!GError: You can only add global allotments.!0
+%492
+!GError: you can't add any more allotments.!0
+%493
+!GError: Allotment size is bigger then allowed max (%lu KB)
+%494
+!GUnable to load group data.!0
 #
 %500
 User %.23s access denied. Use insecure access
@@ -998,3 +1027,5 @@ Oneliners are turned off, sorry.
 Incorrect keyword. Try 'site users help'.
 %583
 You have to turn on secure data connection.
+%584
+CHMOD: It is not possible to CHMOD outside your homedir!

@@ -12,6 +12,7 @@ struct ONLINE
   long   groupid;
   time_t login_time;	     
   struct timeval tstart;          /* replacement for last_update. */
+  struct timeval txfer;
   unsigned long long bytes_xfer;  /* bytes transferred so far. */
   pid_t	 procid;
 };

@@ -32,6 +32,7 @@ extern char remotehost[];
 extern char authuser[];
 extern time_t online_login;
 extern time_t online_idle;
+extern time_t online_xfer;
 extern int PID;
 extern int dl_this_call;
 extern int ul_this_call;
@@ -449,6 +450,11 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 				break;
 			case 'i': 	/* idle time */
 				hms_format(online_idle);
+				trim(dhmbuf);
+				sprintf(outptr, format, dhmbuf);
+				break;
+			case 'I': 	/* time last xfer */
+				hms_format(online_xfer);
 				trim(dhmbuf);
 				sprintf(outptr, format, dhmbuf);
 				break;

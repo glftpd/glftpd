@@ -1298,6 +1298,7 @@ int retrieve(char *name) {
 	if (st.st_size > 0 && send_status != -1) /* no stat_line if size =< 0 and if the transfer failed */
 		show_stats(0);
 	online[PID].tstart = tstop;  /* Reset update counter */
+	gettimeofday(&online[PID].txfer, (struct timezone *)0);
 	deltay = 0;
 	data = -1;
 	pdata = -1;
@@ -1612,6 +1613,7 @@ int store(char *name,char *mode,int unique) {
           filecrc = 0xffffffff;   /* Initialize SFV */
 
   	gettimeofday(&online[PID].tstart, (struct timezone *)0);
+	gettimeofday(&online[PID].txfer, (struct timezone *)0);
 
         receiveres = receive_data(din, fout);
 

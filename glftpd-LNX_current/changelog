@@ -1,4 +1,8 @@
 v2.00 ALPHA RELEASE !!!
+New:	A new cookie (%[%s]WI) has been added to show the time since the last
+	succesfull transfer.
+Change:	The online struct has changed, the time since the last succesfull
+	transfer is now recorded.
 Fix:	The speed limiting code has been fixed.
 Fix:	Fixed the code of all external tools that use/update the dirlog to use
 	the new dirlog format. Also the dirlog code in glftpd itself was fixed a lil.

@@ -25,6 +25,7 @@ struct ONLINE
   long   groupid;
   time_t login_time;
   struct timeval tstart;   
+  struct timeval txfer;
   unsigned long long bytes_xfer; 
   pid_t  procid;
 };

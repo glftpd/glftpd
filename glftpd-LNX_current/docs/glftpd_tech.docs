@@ -149,7 +149,6 @@ FLAGS %s			// The users flags
 TAGLINE %s			// The users tagline
 DIR %s				// The users startup dir
 ADDED %ld %s			// The user was added on time by luser
-EXPIRES	%ld			// The users expire date, 0 means no expire.
 [SECTION]
 CREDITS %lld 			// The amount of credits the user has
 RATIO %d			// The ratio of the user
@@ -217,6 +216,7 @@ struct ONLINE {
   long   groupid;		  /* The groupid of the users primary group */
   time_t login_time;		  /* The login time since the epoch (man 2 time) */
   struct timeval tstart;          /* replacement for last_update. */
+  struct timeval txfer;		  /* The time of the last succesfull transfer. */
   unsigned long long bytes_xfer;  /* bytes transferred so far. */
   pid_t  procid;		  /* The processor id of the process */
 };
