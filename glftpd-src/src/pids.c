@@ -142,7 +142,9 @@ void clear_pid(void) {
 }
 
 int users_online(int hide) {
-	register int i, num, me, hidden;
+	register int i, num, me, hidden, showhidden;
+
+	showhidden = has_access("-showhiddenusers", 1, 0, NULL);
 
 	for (num=0,i=0; i<max_users; i++) {
 		if (online[i].procid == 0)
@@ -152,7 +154,7 @@ int users_online(int hide) {
 			hidden = 0;
 			if (getpid() == online[i].procid)
 					me = 1;
-			if (!me && rights_check("hideinwho", online[i].currentdir, 2))
+			if (!me && rights_check("hideinwho", online[i].currentdir, 2) && !showhidden)
 					continue;
 			if (!me && isuser(online[i].username) &&
 				!load_userfile(online[i].username)) {
@@ -163,7 +165,7 @@ int users_online(int hide) {
 							hidden = 1;
 					uf = uftemp;    /* now we become ourselves again */
 			}
-			if (hidden)
+			if (hidden && !showhidden)
 					continue;
 		}		
 		num++;
@@ -459,11 +461,13 @@ inline void check_rate(char *path, unsigned long user_rate, int direction) {
 }
 
 void who(int msgcode, int mode) {
-	int me, hidden, i, j;
+	int me, hidden, i, j, showhidden;
 	char filename[13], actionbuf[35], work_buff[255], *ptr;
 	struct gl_group *grp;
 	struct aclcookie *cookie = NULL;
 	double speed, total_uspeed, total_dspeed;
+
+	showhidden = has_access("-showhiddenusers", 1, 0, NULL);
 
 	total_uspeed = 0; total_dspeed = 0;
 	snprintf(cc.cookie_temp8, 10, "%-.1fK/s", total_uspeed);
@@ -481,22 +485,21 @@ void who(int msgcode, int mode) {
 			me = 1;
 		else
 			me = 0;
-		if (!me && rights_check("hideinwho", online[i].currentdir, 2) && 
-		   !has_access("-showhiddenusers", 1, 0, NULL))
+		if (!me && rights_check("hideinwho", online[i].currentdir, 2) &&  !showhidden)
 			continue;
 		if (isuser(online[i].username) &&
 		   !load_userfile(online[i].username)) {
 		  struct UF uftemp;
 		  uftemp = uf;    /* has_access only works on yourself */
 		  uf = ug;        /* so we become that user for a second */
-		  if (has_access("hideuser", 1, 0, NULL))
+		  if (has_access("hideuser", 1, 0, NULL) && !showhidden)
 			hidden++;
 		  uf = uftemp;    /* now we become ourselves again */
 		}
 		snprintf(actionbuf, 18, "\%s", online[i].status);
 		trim(actionbuf);
 
-          if ((!hidden) || (me) || (has_access("hideuser", 1, 0, NULL))) {
+          if ((!hidden) || (me)) {
 	    online_login = online[i].login_time;
 	    online_idle = online[i].tstart.tv_sec;
      	    online_idle += zonecorr; 

@@ -1,4 +1,9 @@
 glFTPd v2.0 ():
+Change: Users with access to the hideuser directive will no longer be
+	able to see other hideuser users.
+Change:	Users with access to -showhiddenusers will now also see users
+	hidden by the hideuser directive. Previously only users hidden
+	by hideinwho where shown. 
 Fix:	Fixed a number of issue's with the ABOR command.
 Fix:	Few small doc fixes (thanks for Chotaire for the reports on 
 	this and manny more issue's).
