@@ -792,7 +792,7 @@ Error: giving %s this many credits results in overflow.
 %447
 !HSuccessfully transferred !C%lld!HK to !C%.23s!H.!0
 %448
-!HSuccessfully took !C%luK !Hfrom !C%.23s!H.!0
+!HSuccessfully took !C%lldK !Hfrom !C%.23s!H.!0
 
 %449
 Message sent to %d users.

@@ -1038,7 +1038,7 @@ void take_credits(int msgcode, char *args)
 
     ug.statsection[CSECTION].credits -= takecreds;
     update_user(ug);
-    sysoplog("'%.23s' %s took %luK from %.23s", uf.name, (has_type(uf.flags, _SITEOP_)) ? "(sysop)" : "(non-sysop)", takecreds, touser);
+    sysoplog("'%.23s' %s took %lldK from %.23s", uf.name, (has_type(uf.flags, _SITEOP_)) ? "(sysop)" : "(non-sysop)", takecreds, touser);
 
     message[sizeof(message) - 85] = '\0';	/* making sure we can strcat it safely */
     sprintf(message2, "%.23s %.23s took %lldK of credits away from you", touser, uf.name, takecreds);
