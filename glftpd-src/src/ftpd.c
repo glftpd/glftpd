@@ -2290,6 +2290,7 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 {
     int netfd, filefd;
     int sendfile_size = 0;
+    int tchar;
     char pchar = '\0', rchar = '\r', c;
     char *buf = NULL;
     char tempbuf[256];
@@ -2315,7 +2316,8 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
     case TYPE_A:
 	netfd = fileno(outstr);
 	alarm((unsigned) timeout);
-	while ((c = (char) getc(instr)) != EOF) {
+	while ((tchar = getc(instr)) != EOF) {
+	    c = (char)tchar;
 	    if (++byte_count % 4096 == 0) {
 		alarm((unsigned) timeout);
 		online[PID].bytes_xfer = (unsigned long long) byte_count;

@@ -1,4 +1,6 @@
 glFTPd v2.0 RC7 ():
+Fix:	Files transferred in ascii-mode could sometimes cut-off at random size when some characters
+	where found. This problem was introduced in RC5 with the endianness fix.
 Change:	We now allow multiple hidden_files entries in the config
 Fix:	The site syslog/login/etc commands would say the log file was empty if the file did not
 	exist and also had a multi-line-indicator which would make clients hang. We now say the
