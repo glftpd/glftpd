@@ -219,7 +219,7 @@ static void prep_non_filename_text (void);
 static void print_type_indicator (unsigned int mode);
 static void queue_directory (const char *name, const char *realname);
 static void sort_files (void);
-int check_lfile(char *checkfile);
+int check_lfile(const char *checkfile,const char *dirname);
 static int use_dir_size_here(const char *currentdir);
 /*
 static int lsCache(const char *name, time_t mtime);
@@ -767,7 +767,7 @@ static int gobble_file (const char *name, int explicit_arg, const char *dirname)
   if (!check_gpath(path))  /* Check for group path restrictions */
 	return 0;
 
-  if (!check_lfile((char *)name))
+  if (!check_lfile(name,path))
 	return 0;
 
   if (explicit_arg || format_needs_stat) {
@@ -1615,15 +1615,15 @@ void attach (char *dest, const char *dirname, const char *name) {
   *dest = 0;
 }
 
-int check_lfile(char *checkfile) {
+int check_lfile(const char *checkfile,const char *dirname) {
 	struct aclmember *entry = NULL;
 
 	if (getaclentry("hidden_files", &entry)  && entry->arg[0] != NULL) {
 		int i;
-		for (i=0; entry->arg[i]; i++)
-			if (match(checkfile, entry->arg[i]))
-/*			if (strcmp(entry->arg[i], checkfile) == 0) */
-				return 0;
+		if(strncmp((char*)dirname,entry->arg[0],strlen(entry->arg[0]))==0)
+			for (i=1; entry->arg[i]; i++)
+				if (match((char*)checkfile, entry->arg[i]))
+					return 0;
 	}
 
 	return 1; /* access to all by default */

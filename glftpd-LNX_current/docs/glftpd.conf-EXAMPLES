@@ -182,7 +182,7 @@ xdupe *.zip *.[Rr]?? *.gz
 show_diz	.message
 show_diz	FILE_ID.DIZ
 
-hidden_files .message .dirstatus private_directory
+hidden_files / .message .dirstatus private_directory
 
 free_space 20
 max_users 15 5

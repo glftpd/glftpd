@@ -1051,12 +1051,12 @@ lslong <path/file options> [<num of asterisks>]
 	that could raise load average on the box to very high levels.
 
 
-hidden_files <filemask> [<filemask> ...]
+hidden_files <path> <filemask> [<filemask> ...]
 	Specifies masks for files, directories, links, etc that will be
 	skipped during directory listing, even if the -a switch is used to show
 	standard hidden files (starting with .)
 
-	Exmp: hidden_files .message hidden.*
+	Exmp: hidden_files / .message hidden.*
 
 
 noretrieve <filename> [<filename> ...]
