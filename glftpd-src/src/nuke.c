@@ -726,6 +726,9 @@ static void isreg(struct stat st) { /* nukes a file */
 	aratio = ug.statsection[ct2].ratio;
 	ratio[ct] = aratio;
 
+    uftemp = uf;
+    uf = ug; /* this is to trick has_access, which looks at uf, not ug */                                                         
+
 	entry = NULL;
 	while (getaclentry("creditcheck", &entry) && ARG1) {
 		if (ARG2 && !has_access("creditcheck", 1, 2, entry))
@@ -748,7 +751,10 @@ static void isreg(struct stat st) { /* nukes a file */
 	  ug.statsection[ct2].credits -= (long)( nuke_credits );
 	}
 
-	ct2 = rights_check("nostats", nukepath, 1);
+    ct2 = rights_check("nostats", nukepath, 1);
+
+    uf = uftemp;
+
 	/* now modifying stats */
 	if (ct2 == 0) {
 	  ct2 = get_section(nukepath);
