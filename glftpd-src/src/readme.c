@@ -20,6 +20,8 @@
 #include "tlsutil.h"
 #endif
 
+extern FILE *glftpd_popen(const char *command,int count,...);
+
 extern char dhmbuf[];
 extern uid_t userid;
 extern float free_space;
@@ -1418,7 +1420,7 @@ void exec_cookie(int msgcode, char *filename)
     int lines = 0;
 
     trim(filename);
-    cmdf = ftpd_popen(filename, "r", 0);
+    cmdf = glftpd_popen("/bin/sh",2,"-c",filename);
     if (!cmdf)
 	return;
     while (fgets(buf, sizeof buf, cmdf)) {

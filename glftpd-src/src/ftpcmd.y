@@ -68,7 +68,7 @@ extern int total_sim_downloads;
 extern int total_sim_uploads;
 extern int port_bouncer;
 extern int pdata;
-extern FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4);
+extern FILE *glftpd_popen(const char *command,int count,...);
 extern char hostname[], remotehost[], authuser[], remoteip[];
 extern char proctitle[];
 extern struct UF uf;
@@ -2958,7 +2958,7 @@ int yylex() {
 		      char *parg;
 
 		      parg = strrchr(cscript->path, '/') + 1;
-		      cmdf = glftpd_popen(cscript->path, parg, cbuf2, uf.name, uf.group_user[0]);
+		      cmdf = glftpd_popen(cscript->path, 4, parg, cbuf2, uf.name, uf.group_user[0]);
 		      ftpd_pclose(cmdf);
 		      break;
 		    }
@@ -3106,7 +3106,7 @@ int yylex() {
 
 		      tmp[0] = '\0';
 		      parg = strrchr(cscript->path, '/') + 1;
-		      cmdf = glftpd_popen(cscript->path, parg, cbuf2, uf.name, uf.group_user[0]);
+		      cmdf = glftpd_popen(cscript->path, 4, parg, cbuf2, uf.name, uf.group_user[0]);
 		      if (!cmdf)
 			break;
 		      while (fgets(work_buff, sizeof work_buff, cmdf)) {

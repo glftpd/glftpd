@@ -2,6 +2,7 @@
 
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <stdarg.h>
 #include <signal.h>
 #include <stdio.h>
 #include <string.h>
@@ -37,11 +38,21 @@ static void sigchld_handler(int val) {
 //#endif
 } */
 
-FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4)
+FILE *glftpd_popen(const char *command,int count,...)
 {
     FILE *iop;
     int pdes[2], pid, i, devnullfd;
     struct rlimit rlp;
+    
+    va_list ap;
+    const char *args[count+2],**argp; // count + command prefix + NULL termination
+    
+    args[0] = command;
+    va_start(ap,count);
+    for(i=count,argp=args+1;i--;argp++)
+	    *argp = va_arg(ap,char*);
+    *argp = NULL;
+    va_end(ap);
 
     /* Update the section envoirement for scripts */
     load_environ(0);
@@ -98,135 +109,13 @@ FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *arg
 	setgid(getegid());
 	setuid(i);
 	enable_signaling();	/* we can allow signals once again: kinch */
-	execl(argv0, argv1, argv2, argv3, argv4, 0);
+	execv(args[0],args);
 	_exit(1);
     }
     iop = fdopen(pdes[0], "r");
     close(pdes[1]);
     pids[fileno(iop)] = pid;
   pfree:
-    return (iop);
-}
-
-FILE *ftpd_popen(char *program, char *type, int closestderr)
-{
-    register char *cp;
-    FILE *iop;
-    int argc, gargc, pdes[2], pid, i, devnullfd;
-    char **pop, *argv[MAX_ARGV], *gargv[MAX_GARGV], *vv[2];
-    extern char **ftpglob(register char *v), **copyblk(register char **v), *strspl(register char *cp, register char *dp), *globerr;
-    struct rlimit rlp;
-
-#ifdef __GNUC__
-    /* Avoid vfork clobbering */
-    (void) &iop;
-#endif
-
-    /* Update the section envoirement for scripts */
-    load_environ(0);
-
-
-    rlp.rlim_cur = rlp.rlim_max = RLIM_INFINITY;
-    if (getrlimit(RLIMIT_NOFILE, &rlp))
-	return (NULL);
-    fds = rlp.rlim_cur;
-    if ((*type != 'r' && *type != 'w') || type[1])
-	return (NULL);
-
-    if (!pids) {
-	if ((pids = (int *) malloc((u_int) (fds * sizeof(int)))) == NULL)
-	    return (NULL);
-	memset((void *) pids, 0, fds * sizeof(int));
-    }
-    if (pipe(pdes) < 0)
-	return (NULL);
-
-    /* empty the array */
-    memset(argv, 0, sizeof(argv));
-
-    /* break up string into pieces */
-    for (argc = 0, cp = program; argc < MAX_ARGV - 1; cp = NULL)
-	if (!(argv[argc++] = strtok(cp, " \t\n")))
-	    break;
-
-    /* glob each piece */
-    gargv[0] = argv[0];
-    for (gargc = argc = 1; argc < MAX_ARGV && argv[argc]; argc++) {
-	if (!(pop = ftpglob(argv[argc])) || globerr != NULL) {	/* globbing failed */
-	    vv[0] = strspl(argv[argc], "");
-	    vv[1] = NULL;
-	    pop = copyblk(vv);
-	}
-	argv[argc] = (char *) pop;	/* save to free later */
-	while (*pop && gargc < (MAX_GARGV - 1))
-	    gargv[gargc++] = *pop++;
-    }
-    gargv[gargc] = NULL;
-
-//#ifdef SIGCHLD
-//    signal(SIGCHLD, sigchld_handler);
-//#endif
-    iop = NULL;
-    switch (pid = vfork()) {
-    case -1:			/* error */
-	close(pdes[0]);
-	close(pdes[1]);
-	goto pfree;
-	/* NOTREACHED */
-    case 0:			/* child */
-	if (*type == 'r') {
-	    if (pdes[1] != 1) {
-		dup2(pdes[1], 1);
-		if (closestderr) {
-		    close(2);
-		    /* stderr output is written to fd 2, so make sure it isn't
-		     * available to be assigned to another file */
-		    if ((devnullfd = open(_PATH_DEVNULL, O_RDWR)) != -1) {
-			if (devnullfd != 2) {
-			    dup2(devnullfd, 2);
-			    close(devnullfd);
-			}
-		    }
-		} else
-		    dup2(pdes[1], 2);	/* stderr, too! */
-		close(pdes[1]);
-	    }
-	    close(pdes[0]);
-	} else {
-	    if (pdes[0] != 0) {
-		dup2(pdes[0], 0);
-		close(pdes[0]);
-	    }
-	    close(pdes[1]);
-	}
-	for (i = 3; i < fds; i++)
-	    close(i);
-	/* begin CERT suggested fixes */
-	close(0);
-	i = geteuid();
-	delay_signaling();	/* we can't allow any signals while euid==0: kinch */
-	seteuid(0);
-	setgid(getegid());
-	setuid(i);
-	enable_signaling();	/* we can allow signals once again: kinch */
-	/* end CERT suggested fixes */
-	execv(gargv[0], gargv);
-	_exit(1);
-    }
-    /* parent; assume fdopen can't fail...  */
-    if (*type == 'r') {
-	iop = fdopen(pdes[0], type);
-	close(pdes[1]);
-    } else {
-	iop = fdopen(pdes[1], type);
-	close(pdes[0]);
-    }
-    pids[fileno(iop)] = pid;
-
-  pfree:for (argc = 1; argc < MAX_ARGV && argv[argc]; argc++) {
-	blkfree((char **) argv[argc]);
-	free((char *) argv[argc]);
-    }
     return (iop);
 }
 

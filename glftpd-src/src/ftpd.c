@@ -119,7 +119,7 @@ extern int fn_check(char *name);
 /*extern FILE *fopen(), *freopen();
 extern int fclose();*/
 extern int ftpd_pclose(FILE * iop);
-extern FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4);
+extern FILE *glftpd_popen(const char *command,int count,...);
 /* extern FILE *ftpd_popen(char *program, char *type, int closestderr); */
 extern int get_credit_section(char *cwd);
 extern int get_section(char *cwd);
@@ -3036,7 +3036,7 @@ int delcmd(char *name)
 	if (stat(ARG0, &st) != 0)
 	    break;		/* no script = we skip it */
 	scriptname = strrchr(ARG0, '/') + 1;
-	cmdf = glftpd_popen(ARG0, scriptname, dirname, dirpath, NULL);
+	cmdf = glftpd_popen(ARG0, 3, scriptname, dirname, dirpath);
 	if (!cmdf) {
 	    stringreply(550, 480, 0, scriptname);
 	    /*reply(550, "Unable to execute script '%s'", scriptname); */
@@ -3415,7 +3415,7 @@ int makedir(char *name)
 	if (stat(ARG0, &st) != 0)
 	    break;		/* no script = we skip it */
 	scriptname = strrchr(ARG0, '/') + 1;
-	cmdf = glftpd_popen(ARG0, scriptname, dirname, dirpath, NULL);
+	cmdf = glftpd_popen(ARG0, 3, scriptname, dirname, dirpath);
 	if (!cmdf) {
 	    stringreply(550, 480, 0, scriptname);
 	    /*reply(550, "Unable to execute script '%s'", scriptname); */
@@ -3534,7 +3534,7 @@ int removedir(char *name)
 	if (stat(ARG0, &st) != 0)
 	    break;		/* no script = we skip it */
 	scriptname = strrchr(ARG0, '/') + 1;
-	cmdf = glftpd_popen(ARG0, scriptname, dirname, dirpath, NULL);
+	cmdf = glftpd_popen(ARG0, 3, scriptname, dirname, dirpath);
 	if (!cmdf) {
 	    stringreply(550, 480, 0, scriptname);
 	    /*reply(550, "Unable to execute script '%s'", scriptname); */
