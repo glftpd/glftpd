@@ -869,7 +869,7 @@ Error: subdirectories found, can't wipe.
 Unable to execute script '%s'
 # groupfile stuff
 %481
-!HUse SITE CHGRPADMIN <username> <group> to toggle group admin for a group.!0
+!HUse SITE CHGADMIN <username> <group> to toggle group admin for a group.!0
 %482
 !HUser is not a member of the group.!0
 %483

@@ -111,9 +111,9 @@ void nuke_empty_dir(char *dirname, char *message) {
 
     /*delete the dir an all in it */
     if (delete_files(dirname) != 0)
-	printf("FAILED DELETING FILES"); 
+	printf("FAILED DELETING FILES\n"); 
     if (rmdir(dirname) != 0)  /* delete the nuked dir  */
-	printf("FAILED DELETING DIR");
+	printf("FAILED DELETING DIR\n");
 
     dirlog_edit(dirname, NULL, 1);  /* change the dirlog */
 
@@ -133,8 +133,8 @@ void nuke_empty_dir(char *dirname, char *message) {
 	     namebuf, uf.name, multiplier, message, nukee, (float)bytes);
 
     /*ouput the result of the nuke and remove the credits from the nukee */
-    printf("Empty DIR Nuke");
-    printf("-------------------------------------------------------------------------");
+    printf("Empty DIR Nuke\n");
+    printf("-------------------------------------------------------------------------\n");
     nuke_credits = 0L;
     entry = NULL;
     if (getaclentry("empty_nuke", &entry) && ARG0) {
@@ -146,8 +146,8 @@ void nuke_empty_dir(char *dirname, char *message) {
     	    update_user(ug);
 	} 
     }
-    printf("Nukee: %-12.12s     Penalty: %5.1fMB      Credit Lost: %5.1fMB",nukee, (float)(amnt / 1024.0), (float)(amnt / 1024.0) * multiplier);
-    printf( "-------------------------------------------------------------------------"); 
+    printf("Nukee: %-12.12s     Penalty: %5.1fMB      Credit Lost: %5.1fMB\n", nukee, (float)(amnt / 1024.0), (float)(amnt / 1024.0) * multiplier);
+    printf( "-------------------------------------------------------------------------\n"); 
     entry = NULL;
     if (stat(botscript, &st) == 0) {
 	snprintf(filebuf, MAXPATHLEN, "\'%s\' NUKE \'%s\'", botscript, dirname);
@@ -169,9 +169,9 @@ void nuke_style0(char *dirname, char *message) {
     
     /*delete the dir an all in it */
     if (delete_files(dirname) != 0)
-	printf( "FAILED DELETING FILES"); 
+	printf( "FAILED DELETING FILES\n"); 
     if (rmdir(dirname) != 0)  /* delete the nuked dir  */
-	printf( "FAILED DELETING DIR");
+	printf( "FAILED DELETING DIR\n");
 
     /* change the dirlog */
     dirlog_edit(dirname, NULL, 1);
@@ -201,7 +201,7 @@ void nuke_style1(char *dirname, char *message) {
     nuke_cookie_fmt(dirname, workbuf);
     dirp = opendir(workbuf);
     if (dirp) {
-	printf( "There already is a dir called %s, ABORTING", workbuf);
+	printf( "There already is a dir called %s, ABORTING\n", workbuf);
 	return;
     }	    
 
@@ -211,13 +211,13 @@ void nuke_style1(char *dirname, char *message) {
     
     /*delete the dir an all in it */
     if (delete_files(dirname) != 0)
-	printf( "FAILED DELETING FILES"); 
+	printf( "FAILED DELETING FILES\n"); 
 
     bzero(workbuf, sizeof(workbuf));
     nuke_cookie_fmt(dirname, workbuf);
     if (rename (dirname, workbuf) != 0) {
 	if (rmdir(dirname) != 0) /* delete the nuked dir because we could not rename */
-	    printf( "FAILED DELETING DIR");
+	    printf( "FAILED DELETING DIR\n");
     } else {
         for (ct = 0; message[ct]; ct++) {
 	    if (iscntrl(message[ct]))
@@ -263,7 +263,7 @@ void nuke_style2(char *dirname, char *message) {
     nuke_cookie_fmt(dirname, workbuf);
     dirp = opendir(workbuf);
     if (dirp) {
-	printf( "There already is a dir called %s, ABORTING", workbuf);
+	printf( "There already is a dir called %s, ABORTING\n", workbuf);
 	return;
     }	    
 
@@ -276,9 +276,9 @@ void nuke_style2(char *dirname, char *message) {
     if (rename (dirname, workbuf) != 0) {
     /*delete the dir an all in it because we could not rename */
         if (delete_files(dirname) != 0)
-	    printf( "FAILED DELETING FILES");
+	    printf( "FAILED DELETING FILES\n");
 	if (rmdir(dirname) != 0)  
-	    printf( "FAILED DELETING DIR");
+	    printf( "FAILED DELETING DIR\n");
     } else {
         for (ct = 0; message[ct]; ct++) {
 	    if (iscntrl(message[ct]))
@@ -454,30 +454,30 @@ int output_result(void) {
     
     
     if (nuke_flag==1) 
-		printf( "Nuke Completed.");
+		printf( "Nuke Completed.\n");
 	else 
-		printf( "UnNuke Completed.");
+		printf( "UnNuke Completed.\n");
 
-    printf( "-------------------------------------------------------------------------");
+    printf( "-------------------------------------------------------------------------\n");
     commafmt(bytesbuf, 25, nukebytes);
 	if (nuke_flag==1)
-		printf( "Nukee(s): %-3d       Files: %-5d       Total bytes: %-s", numnames, nuked, bytesbuf);
+		printf( "Nukee(s): %-3d       Files: %-5d       Total bytes: %-s\n", numnames, nuked, bytesbuf);
 	else
-		printf( "User(s): %-4d       Files: %-5d       Total bytes: %-s", numnames, nuked, bytesbuf);
+		printf( "User(s): %-4d       Files: %-5d       Total bytes: %-s\n", numnames, nuked, bytesbuf);
 
-    printf( "-------------------------------------------------------------------------");
+    printf( "-------------------------------------------------------------------------\n");
     for (q_ptr = nuke_queue_head; q_ptr != NULL; q_ptr = q_ptr->next) {
 	cred = 0;
 	if (q_ptr->ratio && multiplier)
 		cred = (q_ptr->bytes / 1048576.0) * (q_ptr->ratio + multiplier - 1);
 		if (nuke_flag==1)
-			printf("Nukee: %-12.12s Bytes: %5.1fMB     Credit Lost: %5.1fMB",
+			printf("Nukee: %-12.12s Bytes: %5.1fMB     Credit Lost: %5.1fMB\n",
 			q_ptr->nukee, (float)(q_ptr->bytes / 1048576.0), cred);
 		else
-			printf("User: %-13.13s Bytes: %5.1fMB     Credit Gain: %5.1fMB",
+			printf("User: %-13.13s Bytes: %5.1fMB     Credit Gain: %5.1fMB\n",
 			q_ptr->nukee, (float)(q_ptr->bytes / 1048576.0), cred);
     }
-    printf( "-------------------------------------------------------------------------"); 
+    printf( "-------------------------------------------------------------------------\n"); 
     entry = NULL;
     if (stat(botscript, &st) == 0) {
 		if (nuke_flag==1)
@@ -572,12 +572,12 @@ void nuke (int msg, char *args) {
 		entry = NULL;
       	if (getaclentry("multiplier_max", &entry) && ARG0) {
 			if ( multiplier > atoi(ARG0) || multiplier < 0 ) {
-				printf( "Invalid Nuke Factor.");
+				printf( "Invalid Nuke Factor.\n");
 				return;
 	      	}
 		} 
 	} else {
-   		printf("Factor required." );
+   		printf("Factor required.\n");
         return;
 	}
   
@@ -594,11 +594,11 @@ void nuke (int msg, char *args) {
    
    trim (message);
    if (message[0] == '\0') {
-      printf("Please include a message describing why you nuked this release!!");
+      printf("Please include a message describing why you nuked this directory!!\n");
       return;
    }
    if (strlen (message) > 128) {
-      printf("Nuke reason cannot be longer than 128 characters.");
+      printf("Nuke reason cannot be longer than 128 characters.\n");
       return;
    }
 
@@ -610,24 +610,24 @@ void nuke (int msg, char *args) {
     real_path(nukedir, namebuf); 
 
     if (!rights_check("nuke", namebuf, 0)) {
-    	printf("%s does not have nuke rights for %s.", uf.name, nukedir);
+    	printf("%s does not have nuke rights for %s.\n", uf.name, nukedir);
 	return;
     }
 
     dirf = opendir (namebuf);
     if (!dirf) {
-     printf("%s: Invalid directory.", nukedir);
+     printf("%s: Invalid directory.\n", nukedir);
      return;
     }
 
 	if(lstat(nukedir,&statbuf)==-1)
 	{
-		printf("stat(): %s",strerror(errno));
+		printf("stat(): %s\n",strerror(errno));
 		return;
 	}
 	if(S_ISLNK(statbuf.st_mode))
 	{
-		printf("%s is a symlink, can't nuke symlinks.",nukedir);
+		printf("%s is a symlink, can't nuke symlinks.\n",nukedir);
 		return;
 	}
 
@@ -715,12 +715,12 @@ void unnuke (int msgcode, char *args) {
 	    strcpy(message, "None");
 	   
   	if (strlen (message) > 128) {
-      	  printf("Message cannot be longer than 128 characters.");
+      	  printf("Message cannot be longer than 128 characters.\n");
       	  return;
    	}
    	
 	if (getaclentry("nukedir_style", &entry) && ARG1 && atoi(ARG1) < 2) { 
-	  printf( "System isn't configured to support the UNNUKE command.");
+	  printf( "System isn't configured to support the UNNUKE command.\n");
 	  return;
 	}
    
@@ -732,7 +732,7 @@ void unnuke (int msgcode, char *args) {
 	real_path(nukedir, namebuf);		
 	nuke_cookie_fmt(namebuf, tempbuf);
 	if (rename(tempbuf, namebuf) != 0) {     /*	if (rename(namebuf, tempbuf) != 0) { */
-	    	printf( "%s: This directory was not nuked.", nukedir);
+	    	printf( "%s: This directory was not nuked.\n", nukedir);
     		return;
 	}
 

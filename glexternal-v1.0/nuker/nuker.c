@@ -13,7 +13,7 @@
 #include <userfile.h>
 #include <acl.h>
 
-char version[] = "glftpd Ext. NukEr (v2.1) for glftpd 2.0 alpha";
+char version[] = "glFTPd Ext. Nuker (v2.2) for glFTPd 2.0";
 
 extern int load_userfile( char *username );
 extern void nuke (int msg, char *args);
@@ -102,7 +102,7 @@ int main (int argc, char **argv, char **envp ) {
         else 
            strncpy(botscript, ARG0, sizeof(botscript));
 
-	printf("rootpath = %s datapath = %s\n",rootpath,datapath);
+	/* printf("rootpath = %s datapath = %s\n",rootpath,datapath); this was debug?? */
 	if (chroot(rootpath) < 0) {  /* Perform check for root usage here. */
 		printf("Failed to perform chroot()\n");
 		exit(1);
