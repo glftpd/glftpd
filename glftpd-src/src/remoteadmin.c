@@ -352,7 +352,7 @@ int adduser( int msgcode, char *grpname, char *args ) {
 	  }
 	stringreply(msgcode, 379, 0);
 	/*reply(msgcode, "User not added."); */
-	if (grpadd) unlock_groupfile(groupname);
+	if (groupadd) unlock_groupfile(groupname);
 	return 1;
    }
    for (cnt = 0; cnt < 5; cnt++) {
@@ -363,7 +363,7 @@ int adduser( int msgcode, char *grpname, char *args ) {
    }
 
    strcpy(tempbuf, "default.user");
-   if (grpadd) {
+   if (groupadd) {
        snprintf(userpath, MAXPATHLEN, "%s/users/default.%s", datapath, groupname);
 	   if (stat(userpath, &st) > -1)
 	   	snprintf(tempbuf, sizeof(tempbuf),"default.%s", groupname);
@@ -372,21 +372,21 @@ int adduser( int msgcode, char *grpname, char *args ) {
    if ( load_userfile(tempbuf) ) {  
         stringreply(msgcode, 380, 0, tempbuf);
         /*reply( msgcode, "!HThe %s file couldn't be loaded.!0", tempbuf); */
-        if (grpadd) unlock_groupfile(groupname);
+        if (groupadd) unlock_groupfile(groupname);
         return 1;
    }
 
    if (pw_adduser(msgcode, newusername, password)) {
 	stringreply(msgcode, 381, 0);
 	/*reply(msgcode, "!HUnable to add user to passwd file.!0"); */
-        if (grpadd) unlock_groupfile(groupname);
+        if (groupadd) unlock_groupfile(groupname);
 	return 1;
    }
    strncpy( ug.name, newusername, 24 );
    ug.last_on = time(NULL);
    
    /* gadmin stuff */
-   if (grpadd) {
+   if (groupadd) {
 	strncpy(ug.group_user[0], groupname, sizeof(ug.group_user[0]));
 	change_flags(ug.flags, "+3"); 
    }   
@@ -422,7 +422,7 @@ int adduser( int msgcode, char *grpname, char *args ) {
        }
     lreply (msgcode, "");
    }
-   if (grpadd) {
+   if (groupadd) {
 	stringreply(msgcode, 383, 0, newusername, groupname);
 	/*reply( msgcode, "!GUser (!H%.23s!G) successfully added to group %s!0.",
 	newusername, groupname); */
@@ -434,7 +434,7 @@ int adduser( int msgcode, char *grpname, char *args ) {
    	sysoplog( "'%.23s' added user '%.23s'.", uf.name, newusername );
    }
    
-   if (grpadd) {
+   if (groupadd) {
 	   if (gf.slots > 0)
 	     gf.slots--;
 	   update_groupfile(gf); /* update gadmin himself */
