@@ -1,4 +1,5 @@
 glFTPd v2.0 RC6 ():
+Fix:	glFTPd would not let zero-copy (sendfile) downloads be disabled
 Fix:    fix ghosts when user had firewalled IDENT port, and lowered timeout to 3 secs
 Fix:	the external nuker now reconises the usernames properly
 Fix:    you can now have 10 stat_section entires in config
