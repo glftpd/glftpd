@@ -123,7 +123,7 @@ void reset_stats(void) {
 		ug.statsection[cnt].bytes_up = 0L;
 		ug.statsection[cnt].bytes_down = 0L;
 	  }
-	  if (m_reset || !switches && (timebuf->tm_mday == 1)) {
+	  if (m_reset || (!switches && (timebuf->tm_mday == 1))) {
 		ug.statsection[cnt].files_up_month = 0;
 		ug.statsection[cnt].files_down_month = 0;
 		ug.statsection[cnt].seconds_up_month = (time_t)0;
@@ -131,8 +131,8 @@ void reset_stats(void) {
 		ug.statsection[cnt].bytes_up_month = 0L;
 		ug.statsection[cnt].bytes_down_month = 0L;
 	  }
-	  if (w_reset || !switches && ((!euro && timebuf->tm_wday == 0) ||
-		(euro && timebuf->tm_wday == 1))) {
+	  if (w_reset || (!switches && (!euro && timebuf->tm_wday == 0)) ||
+		(euro && timebuf->tm_wday == 1)) {
 		/* if -w was used or no switches and it's a new week */
 		ug.statsection[cnt].files_up_wk = 0;
 		ug.statsection[cnt].files_down_wk = 0;

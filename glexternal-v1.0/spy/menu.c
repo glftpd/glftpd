@@ -15,6 +15,8 @@
 
 #define YLINES 6
 
+extern char * trim(char *str);
+extern void hms_format(time_t dirtime);
 extern double calc_time();
 extern int max_users;
 extern char dhmbuf[];
@@ -47,7 +49,7 @@ static int display_help = 0;
 #define STYLE_BLUE      3
 #define STYLE_RED       4
 
-mainMenu()
+void mainMenu(void)
 {
  int ch;
 #ifndef LINUX

@@ -6,6 +6,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <errno.h>
+#include <time.h>
 #include <sys/stat.h>
 #include <sys/param.h>
 #include <sys/ipc.h>
@@ -25,6 +26,7 @@ double calc_time(int pid);
 char *get_grpid();
 
 extern void init_scr(void);
+extern void mainMenu(void);
 struct aclmember * getaclentry(char *keyword, struct aclmember **next);
 
 static int shmid;
@@ -59,6 +61,7 @@ int main ( int argc, char **argv)
 	tzset();
 	mainMenu();
 	quit(0);
+	return(0);
 }
 
 /*----------------------------------------------------------------------------*/

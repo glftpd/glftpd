@@ -22,6 +22,8 @@
 #include <groupfile.h>
 #include <acl.h>
 
+extern void report_error(const char *fmt,...);
+
 struct GF gf;
 
 int isgroupfile( char *checkname ) {
@@ -44,11 +46,9 @@ int isgroupfile( char *checkname ) {
 }
 
 int update_groupfile(struct GF group) {
-	register int ct, len;
+	register int len;
 	struct stat st;
-	struct aclmember *entry;
 	int fdes = -1;		/* File descriptor */
-	char work_buff[BUFSIZ];		/* Work buffer */
 	char groupfile[MAXPATHLEN], grouplock[MAXPATHLEN];
 	char *file_buff, *p;
 	char result = 0;

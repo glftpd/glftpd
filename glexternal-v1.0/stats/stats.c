@@ -90,9 +90,10 @@ static int stringlist_find(const struct stringlist *l,const char *s)
 {
 	struct stringlist *p;
 	int index;
-	for(index=0,p=l;p!=NULL;p=p->next,index++)
+	for(index=0,p=l; p!=NULL; p=p->next,index++) {
 		if(strcmp(p->string,s)==0)
 			return index;
+	}
 	return -1;
 }
 
@@ -172,10 +173,6 @@ static void print_groupstat(char *title,int which)
 	}
 }
 
-static void print_group_nukes()
-{
-}
-
 static void print_user_nukes()
 {
 	userstat **p,**last;
@@ -245,19 +242,14 @@ Options:  -u [Uploads only]\n\
 	     DEFAULT: /etc/glftpd.conf\n\
 	  -s # [Stat section number]\n\
 	     DEFAULT: 0 (the first section)\n\
-	  -e <user>
-	     exclude user from stats\n\
-	  -g <group
-	     exclude group from stats\n\
+	  -e <user> exclude user from stats\n\
+	  -g <group> exclude group from stats\n\
 	  -0 [omit users/groups with zero bytes]\n\
 	  -h Shows this help screen.\n\
 \n\
 Sample:  stats -r /etc/glftpd.conf -u -w\n\
 	{ Displays Top Uploaders for the Week using /etc/glftpd.conf }\n");
 }
-
-static int userstat_compare_name_asc(const userstat *u1,const userstat *u2) { return strcmp(u1->username,u2->username); }
-static int userstat_compare_name_desc(const userstat *u1,const userstat *u2) { return strcmp(u2->username,u1->username); }
 
 static int userstat_compare_bytes_day_asc(const userstat *u1,const userstat *u2) { return u1->day.bytes < u2->day.bytes; }
 static int userstat_compare_bytes_week_asc(const userstat *u1,const userstat *u2) { return u1->week.bytes < u2->week.bytes; }
@@ -268,7 +260,6 @@ static int userstat_nukes(const userstat *u1,const userstat *u2) { return u1->nu
 
 static int groupstat_compare_bytes_day_asc(const groupstat *g1,const groupstat *g2) { return g1->day.bytes < g2->day.bytes; }
 static int groupstat_compare_bytes_week_asc(const groupstat *g1,const groupstat *g2) { return g1->week.bytes < g2->day.bytes; }
-static int groupstat_compare_bytes_month_asc(const groupstat *g1,const groupstat *g2) { return g1->month.bytes < g2->month.bytes; }
 static int groupstat_compare_bytes_all_asc(const groupstat *g1,const groupstat *g2) { return g1->all.bytes < g2->month.bytes; }
 	
 static void users_sort_r(const userstat **left,const userstat **right)

@@ -1,4 +1,5 @@
 #CFLAGS=-Iinclude -O2 -Wall -ggdb
+CC=gcc
 CFLAGS=-Iinclude -O2 -fomit-frame-pointer -fstrength-reduce -Wall
 BINDIR=bin
 

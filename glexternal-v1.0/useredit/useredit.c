@@ -18,6 +18,7 @@ char version[] = "glFtpD User Editor (v1.9)";
 struct USERDATA *first = NULL;
 struct USERDATA *last = NULL;
 
+extern void mainMenu(void);
 void display_user(void);
 void free_user_data(void);
 void enum_user_struct(void);
@@ -46,7 +47,7 @@ int main ( int argc, char **argv)
 		}
 	};
 	sysconfig();
-	fill_user_struct();
+	void fill_user_struct();
 	enum_user_struct();
 	mainMenu();
 	free_user_data();

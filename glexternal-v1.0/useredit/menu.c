@@ -27,6 +27,7 @@ extern int update_user(struct UF user);
 extern struct USERDATA *first;
 extern struct USERDATA *last;
 extern char version[];
+extern void parse(int num);
 
 void display_question(char *help, char *reply);
 void display_userdata(void);
@@ -39,7 +40,7 @@ int currentuser, max_y, max_x;
 static WINDOW *infowin;
 static WINDOW *mainmenu;
 
-mainMenu() {
+void mainMenu(void) {
  int ch, cnt;
  char inbuf[255];
  struct aclmember *entry = NULL;

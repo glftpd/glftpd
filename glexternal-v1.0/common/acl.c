@@ -145,12 +145,12 @@ readacl(char *aclpath)
 
     if ((aclfile = fopen(aclpath, "r")) == NULL) {
         fprintf(stderr, "cannot open config file: %s\n", strerror(errno));
-        exit (0);
+        _exit(0);
     }
     if (fstat(fileno(aclfile), &finfo) != 0) {
         fprintf(stderr, "cannot fstat config file: %s\n", strerror(errno));
         (void) fclose(aclfile);
-        exit (0);
+        _exit(0);
     }
     if (finfo.st_size == 0) {
         aclbuf = (char *) calloc(1, 1);
@@ -158,13 +158,13 @@ readacl(char *aclpath)
         if (!(aclbuf = (char *)malloc((unsigned) finfo.st_size + 1))) {
             fprintf(stderr, "could not malloc aclbuf (%ld bytes)", finfo.st_size + 1);
             (void) fclose(aclfile);
-            exit (0);
+            _exit(0);
         }
         if (!fread(aclbuf, (size_t) finfo.st_size, 1, aclfile)) {
             fprintf(stderr, "error reading config file: %s", strerror(errno));
             aclbuf = NULL;
             (void) fclose(aclfile);
-            exit (0);
+            _exit(0);
         }
         *(aclbuf + finfo.st_size) = '\0';
     }

@@ -25,4 +25,7 @@ void dirlog_edit(char *dirpath, char *newpath, int update);
 void nukelog_update(char *nuker, char *nukee, ushort mult, float bytes, char *nukedir, char *reason);
 void nukelog_edit(char *dirpath, char *unnuker, char *reason);
 
+
+char * trim(char *str);
+
 #endif // UTIL_H_INCLUDED

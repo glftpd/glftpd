@@ -10,8 +10,8 @@ compare (char *wildcard, char *filename, int csens)
 {
   unsigned char c1;
   unsigned char c2;
-  unsigned char c3;
-  unsigned char c4;
+  unsigned char c3 = '\0';
+  unsigned char c4 = '\0';
   unsigned char *name = (unsigned char *) filename;
   unsigned char *wc = (unsigned char *) wildcard;
 
