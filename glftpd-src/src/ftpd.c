@@ -2610,7 +2610,7 @@ void reply( int n, char *fmt, ... ) {
 
    buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout),"%d ",n);
    							 
-	PRINTF( "%d ", n );
+	//PRINTF( "%d ", n );
 	va_start( argp, fmt );
 	vsnprintf( outbuf, sizeof(outbuf), fmt, argp );
 	va_end( argp );
