@@ -14,6 +14,10 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
         use: cp -f glftpd /glftpd/bin
 
 --------------------------------------------------------------------------------
+2.00RC7->2.00
+REQUIRED:
+* Replace the glftpd binary.
+
 2.00RC6->2.00RC7
 REQUIRED:
 * Replace the glftpd binary and the glstrings.bin file.
@@ -87,8 +91,7 @@ RECOMMENDED:
 * Add dl_sendfile 1 to your config if you dont use speed limits and your system supports it.
 * Copy site.chgadmin, site.grp, site.grpchange, site.laston and site.purge
   files from the ftp-data/help dir in this package to your ftp-data/help dir.
-* Copy swho.body, swho.head, swho.foot, gpmd.body, gpmd.foot, gpmd.head, 
-  gpmu.body, gpmu.foot, gpmu.head, group.comment and group.txt from the
+* Copy swho.body, swho.head, swho.foot, gpm*.*, group.comment and group.txt from the
   ftp-data/text dir in this package to your ftp-data/text dir.
 * Replace your ftp-data/text/user.txt file with the one from this package.
 * Review your logging option in the inetd, the default for ip logging changed. (-x)
@@ -98,6 +101,10 @@ RECOMMENDED:
 * Review all your group slots afer running convert_to_2.0.pl.
 * Shared memory structure changed, check if your scripts that use it are updated.
 * NUKE/UNNUKE logging format has changed, upgrade your scripts that read this.
+* Replace your old ftp-data/help/site.change, site.grpren, site.help.all, site.help.siteop,
+  site.take, site.give and ftp-data/text/onel.body files with the ones from the package.
+* Replace your ginfo.foot from the ftp-data/text/ directory with the one from the package.
+
 
 1.31->1.32
 REQUIRED:
