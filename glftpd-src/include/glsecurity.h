@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-extern char *
+extern inline char *
 _C_strncpy (char *dest, const char *src, size_t n)
 {
   char *tmp;
@@ -21,7 +21,7 @@ _C_strncpy (char *dest, const char *src, size_t n)
 #undef strncpy
 #define strncpy _C_strncpy
 
-extern char *
+extern inline char *
 _C_strncat (char *dest, const char *src, size_t n)
 {
   char *tmp;
