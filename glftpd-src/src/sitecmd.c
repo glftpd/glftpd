@@ -1604,20 +1604,26 @@ int sitewipe(int msgcode, char *name)
 	    if (unlink(tempbuff) != 0) {
 		stringreply(msgcode, 472, 0, dp->d_name);
 		/*reply(msgcode, "Error: couldn't remove file %s", dp->d_name); */
-		break;
+		closedir(dirg);
+		seteuid(myuid);
+		return 1;
 	    }
 	} else {		/* it's a directory, check for recursive */
 	    if (!recurse) {
 		stringreply(msgcode, 478, 0);
 		/*reply(msgcode, "Error: subdirectories found, can't wipe."); */
-		break;
+		closedir(dirg);
+		seteuid(myuid);
+		return 1;
 	    }
 	    if (wipedir(recurse, tempbuff) == 0)
 		dirlog_edit(tempbuff, NULL, 3);
 	    else {
 		stringreply(msgcode, 477, 0, dp->d_name);
 		/*reply(msgcode, "Error: can't wipe directory %s", dp->d_name); */
-		break;
+		closedir(dirg);
+		seteuid(myuid);
+		return 1;
 	    }
 	}			/* else */
     }				/* while */
