@@ -792,7 +792,7 @@ void give_credits (int msgcode, char *args) {
   char touser[24];
   char message[BUFSIZ];
   char message2[BUFSIZ];
-  int ct;
+  int ct,multiplier = 1;
 
   bzero(message, BUFSIZ);
   bzero(message2, BUFSIZ);
@@ -812,7 +812,17 @@ void give_credits (int msgcode, char *args) {
   /*
    * Get # of credits to xfer
    */
-  tokptr = strtok ('\0', " ");
+	tokptr = strtok ('\0', " ");
+	if(!tokptr)
+	{
+		stringreply(200,442,0);
+		return;
+	} else if(strncmp(tokptr,"-m",2)==0)
+	{
+		multiplier = 1024;
+		tokptr = strtok('\0'," ");
+	}
+
   if (!tokptr) {
 	stringreply(200, 442, 0);
 	/*reply( 200, "!BYou must specify the amount of credits to give!!!0"); */
@@ -838,7 +848,7 @@ void give_credits (int msgcode, char *args) {
   
   lockload_userfile(uf.name);
   /* uf = ug; */
-  givecreds = strtol (numcredits, (char **) NULL, 0);
+  givecreds = strtol (numcredits, (char **) NULL, 0) * multiplier;
   if (errno == ERANGE) {
       stringreply(200, 444, 0);
       /*reply (200, "!BNumber too big!0"); */
@@ -909,7 +919,7 @@ void take_credits (int msgcode, char *args) {
   char touser[24];
   char message[BUFSIZ];
   char message2[BUFSIZ];
-  int ct;
+  int ct,multiplier = 1;
 
   bzero(message, BUFSIZ);
   bzero(message2, BUFSIZ);
@@ -932,7 +942,16 @@ void take_credits (int msgcode, char *args) {
   /*
    * Get # of credits to xfer
    */
-  tokptr = strtok ('\0', " ");
+	tokptr = strtok ('\0', " ");
+	if(!tokptr)
+	{
+		stringreply(200,442,0);
+		return;
+	} else if(strncmp(tokptr,"-m",2)==0)
+	{
+		multiplier = 1024;
+		tokptr = strtok('\0'," ");
+	}
   if (!tokptr) {
 	stringreply(200, 441, 0);
 	/*reply( 200, "!BYou must specify the amount of credits to take!!!0"); */
@@ -946,7 +965,7 @@ void take_credits (int msgcode, char *args) {
         return;
       }
   }
-  takecreds = strtol (numcredits, (char **) NULL, 0);
+  takecreds = strtol (numcredits, (char **) NULL, 0) * multiplier;
 
   /* Get message */
   do {
