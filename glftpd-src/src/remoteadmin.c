@@ -303,10 +303,10 @@ int adduser( int msgcode, char *grpname, char *args ) {
    } else 
 	password = tokptr;
 
-   if (strlen(password) > 8) {
-      stringreply(msgcode, 100, 1);
-      /*lreply(msgcode, "Be advised only the first 8 characters of that password matter"); */
-      password[8] = '\0';
+   if (strlen(password) > MAX_PASS_SIZ) {
+      stringreply(msgcode, 100, 1, MAX_PASS_SIZ);
+      /*lreply(msgcode, "Be advised only the first %d characters of that password matter",MAX_PASS_SIZ);*/ 
+      password[MAX_PASS_SIZ] = '\0';
    }
 
    entry = NULL;
