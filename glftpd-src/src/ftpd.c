@@ -1333,9 +1333,12 @@ void substract_creds() {
 		diffsecs = 1;
 	else if (diffsecs > 100000) /* more than 27 hours of download? */
 		diffsecs = 100000;
-
-	if (!restart_point)
-	  dl_this_call++;
+        
+        /*only count downloads in non dirlog paths*/
+        if (rights_check("dirlog", receivepath, 2)) {
+	        if (!restart_point) dl_this_call++;
+        }
+        
 	dlbytes_this_call += (long)byte_count; 
 
 	stats = rights_check("nostats", receivepath, 1);
@@ -1763,7 +1766,12 @@ void testfile(int interactive) {
 /*		} */
 		if (update_user(uf) != 0)
 			stringreply(226, 59, 1, uf.name);
-		if (!restart_point) ul_this_call++;
+                
+                /*only count uploads in non dirlog paths*/
+                if (rights_check("dirlog", storepath, 2)) {
+		        if (!restart_point) ul_this_call++;
+		}
+		
 		ulbytes_this_call += (long)(byte_count);
 	}
 	transflag = 0;
