@@ -359,11 +359,11 @@ void xferlog_write(int xfertime, unsigned long long byte_count, char namebuf[], 
 	 (uf.group_user[0][0] != '\0') ? uf.group_user[0] : "ftp",
 	 authenticated, authenticated ? authuser : "*");
 	} else {
-	snprintf(msg,sizeof(msg),"%.24s %d disabled %lld %s %c _ %c r %s %s %d %s\n",
+	snprintf(msg,sizeof(msg),"%.24s %d disabled %lld %s %c _ %c r %s %s %d disabled\n",
 	 ctime(&curtime), xfertime, byte_count, namebuf,
 	 (type == TYPE_A) ? 'a' : 'b', direction, pw->pw_name,
 	 (uf.group_user[0][0] != '\0') ? uf.group_user[0] : "ftp",
-	 authenticated, authenticated ? authuser : "*");
+	 authenticated);
 	}
 
 	write(xferlog, msg, strlen(msg));
@@ -4170,7 +4170,7 @@ sigemptyset(&block_sigmask);
         /* check whether we should write a log entry about someone connecting
         * from a non-bnc when -b is set. 
         */
-	if (bncused == 1) {
+	if (bncused == 0) {
 		if (loglogins!=2) {
 			loginlog("Connection attempt from non-bouncer: %s@%s (%s)",
 				authuser, remotehost, remoteip);
