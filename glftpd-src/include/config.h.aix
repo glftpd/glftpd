@@ -1,3 +1,6 @@
+#ifndef _CONFIG_H
+#define _CONFIG_H
+
 #undef BSD
 #undef LINUX
 #define AIX
@@ -34,3 +37,5 @@
 
 typedef void SIGNAL_TYPE;
 #pragma alloca
+
+#endif

@@ -1,3 +1,6 @@
+#ifndef _CONFIG_H
+#define _CONFIG_H
+
 #define SOLARIS
 
 #undef  BSD
@@ -33,3 +36,5 @@
 #include <unistd.h>
 
 typedef void SIGNAL_TYPE;
+
+#endif

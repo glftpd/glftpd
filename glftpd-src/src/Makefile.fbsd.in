@@ -32,3 +32,6 @@ lint:	${SRCS}
 tags:	${SRCS}
 	ctags ${SRCS}
 
+clean:
+	rm -f *.o glftpd ftpcmd.c
+
