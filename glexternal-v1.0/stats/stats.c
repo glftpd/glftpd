@@ -251,82 +251,144 @@ Sample:  stats -r /etc/glftpd.conf -u -w\n\
 	{ Displays Top Uploaders for the Week using /etc/glftpd.conf }\n", version);
 }
 
-static int userstat_compare_bytes_day_asc(const userstat *u1,const userstat *u2) { return u1->day.bytes < u2->day.bytes; }
-static int userstat_compare_bytes_week_asc(const userstat *u1,const userstat *u2) { return u1->week.bytes < u2->week.bytes; }
-static int userstat_compare_bytes_month_asc(const userstat *u1,const userstat *u2) { return u1->month.bytes < u2->month.bytes; }
-static int userstat_compare_bytes_all_asc(const userstat *u1,const userstat *u2) { return u1->all.bytes < u2->all.bytes; }
-
-static int userstat_nukes(const userstat *u1,const userstat *u2) { return u1->nukes < u2->nukes; }
-
-static int groupstat_compare_bytes_day_asc(const groupstat *g1,const groupstat *g2) { return g1->day.bytes < g2->day.bytes; }
-static int groupstat_compare_bytes_week_asc(const groupstat *g1,const groupstat *g2) { return g1->week.bytes < g2->day.bytes; }
-static int groupstat_compare_bytes_all_asc(const groupstat *g1,const groupstat *g2) { return g1->all.bytes < g2->month.bytes; }
-	
-static void users_sort_r(const userstat **left,const userstat **right)
-{
-	const userstat **mid,**i,**j;
-
-	i = left;
-	j = right;
-	mid = left + ((right-left)/2);
-	do
-	{
-		while((usr_compare(*i,*mid) < 0) && (i < j))
-			i++;
-		while((usr_compare(*j,*mid) > 0) && (j > i))
-			j--;
-
-		if(i <= j)
-		{
-			const userstat *temp;
-			temp = *i;
-			*i = *j;
-			*j = temp;
-			
-			i++;
-			j--;
-		}	
-	} while(i <= j);
-	if(left < j)
-		users_sort_r(left,j);
-	if(i < right)
-		users_sort_r(i,right);	
+static int userstat_compare_bytes_day_asc(const userstat *u1,const userstat *u2) 
+{ 
+	return (u1->day.bytes < u2->day.bytes) ? 1 : (u1->day.bytes==u2->day.bytes) ? 0 : -1;
+}
+static int userstat_compare_bytes_week_asc(const userstat *u1,const userstat *u2) 
+{ 
+	return (u1->week.bytes < u2->week.bytes) ? 1 : (u1->week.bytes==u2->week.bytes) ? 0 : -1; 
+}
+static int userstat_compare_bytes_month_asc(const userstat *u1,const userstat *u2) 
+{ 
+	return (u1->month.bytes < u2->month.bytes) ? 1 : (u1->month.bytes==u2->month.bytes) ? 0 : -1;
+}
+static int userstat_compare_bytes_all_asc(const userstat *u1,const userstat *u2) 
+{ 
+	return (u1->all.bytes < u2->all.bytes) ? 1 : (u1->all.bytes==u2->all.bytes) ? 0 : -1;  
+}
+static int userstat_nukes(const userstat *u1,const userstat *u2) 
+{ 
+	return (u1->nukes < u2->nukes) ? 1 : (u1->nukes==u2->nukes) ? 0 : -1;
+}
+static int groupstat_compare_bytes_day_asc(const groupstat *g1,const groupstat *g2) 
+{ 
+	return (g1->day.bytes < g1->day.bytes) ? 1 : (g1->day.bytes==g2->day.bytes) ? 0 : -1; 
+}
+static int groupstat_compare_bytes_week_asc(const groupstat *g1,const groupstat *g2) 
+{ 
+	return (g1->week.bytes < g2->week.bytes) ? 1 : (g1->week.bytes==g2->week.bytes) ? 0 : -1; 
+}
+static int groupstat_compare_bytes_all_asc(const groupstat *g1,const groupstat *g2) 
+{ 
+	return (g1->all.bytes < g2->all.bytes) ? 1 : (g1->all.bytes==g2->all.bytes) ? 0 : -1; 
 }
 
+static inline void user_swap(const userstat **x,const userstat **y)
+{
+	const userstat *temp;
+	temp = *x; *x = *y; *y = temp;
+}
+
+/* ugly slow insertion sort
+ *
+ * static const userstat **users_shift_vac(const userstat **i,const userstat *cur)
+{
+	const userstat **vacant,**loc;
+	vacant = i;
+	loc = NULL;
+	while(vacant > users)
+	{
+		if(usr_compare(*(vacant-1),cur) <= 0)
+		{
+			loc = vacant;
+			break;
+		}
+		*vacant = *(vacant-1);
+		vacant--;
+	}
+	return loc;
+}
+static void users_sort_r(const userstat **left,const userstat **right)
+{
+	const userstat **k;
+	for(k=left+1;k<=right;k++)
+	{
+		const userstat *cur = *k,**loc;
+		loc = users_shift_vac(k,cur);
+		if(loc==NULL)
+			loc = users;
+		*loc = cur;
+	}
+}*/
+
+/**
+ * quicksort with 3-way partitioning
+ * URL: http://www.cs.princeton.edu/~rs/talks/QuicksortIsOptimal.pdf
+ */
+static void users_sort_r(const userstat **left,const userstat **right)
+{
+	const userstat *v,**i,**j,**p,**q,**k;
+	i = left - 1;
+	j = right;
+	p = left - 1;
+	q = right;
+	v = *right;
+	if (right <= left) 
+		return;
+	for (;;)
+	{
+		while(usr_compare(*(++i),v) < 0);
+		while(usr_compare(v,*(--j)) < 0) 
+			if (j == left) break;
+		if (i >= j) break;
+		
+		user_swap(i,j);
+		if (usr_compare(*i,v)==0) { p++; user_swap(p,i); }
+		if (usr_compare(v,*j)==0) { q--; user_swap(j,q); }
+	}
+	user_swap(i, right); j = i-1; i = i+1;
+	for (k = left; k < p; k++, j--) user_swap(k, j);
+	for (k = right-1; k > q; k--, i++) user_swap(i,k);
+	users_sort_r(left, j);
+	users_sort_r(i, right);
+
+}
 static inline void users_sort()
 {
 	users_sort_r((const userstat**)users,(const userstat**)users+num_users-1);
 }
-
+static inline void group_swap(const groupstat **x,const groupstat **y)
+{
+	const groupstat *temp;
+	temp = *x; *x = *y; *y = temp;
+}
 static void groups_sort_r(const groupstat **left,const groupstat **right)
 {
-	const groupstat **i,**j,**mid;
-
-	i = left;
+	const groupstat *v,**i,**j,**p,**q,**k;
+	i = left - 1;
 	j = right;
-	mid = left + ((right-left)/2);
-	do
+	p = left - 1;
+	q = right;
+	v = *right;
+	if (right <= left) 
+		return;
+	for (;;)
 	{
-		while((grp_compare(*i,*mid) < 0) && (i < j))
-			i++;
-		while((grp_compare(*j,*mid) > 0) && (i > j))
-			j--;
-
-		if(i <= j)
-		{
-			const groupstat *temp;
-			temp = *i;
-			*i = *j;
-			*j = temp;
-			
-			i++;
-			j--;
-		}	
-	} while(i <= j);
-	if(left < j)
-		groups_sort_r(left,j);
-	if(i < right)
-		groups_sort_r(i,right);
+		while(grp_compare(*(++i),v) < 0);
+		while(grp_compare(v,*(--j)) < 0) 
+			if (j == left) break;
+		if (i >= j) break;
+		
+		group_swap(i,j);
+		if (grp_compare(*i,v)==0) { p++; group_swap(p,i); }
+		if (grp_compare(v,*j)==0) { q--; group_swap(j,q); }
+	}
+	group_swap(i, right); j = i-1; i = i+1;
+	for (k = left; k < p; k++, j--) group_swap(k, j);
+	for (k = right-1; k > q; k--, i++) group_swap(i,k);
+	groups_sort_r(left, j);
+	groups_sort_r(i, right);
 }
 
 static void groups_sort()
