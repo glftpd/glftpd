@@ -22,12 +22,14 @@ void sysconfig(void)
 
 	entry = NULL;
 	getaclentry("rootpath",&entry);
-	rootpath = strdup(ARG0);
+	if(entry!=NULL && ARG0!=NULL)
+		rootpath = strdup(ARG0);
 	entry = NULL;
 	getaclentry("datapath",&entry);
-	datapath = strdup (ARG0);
+	if(entry!=NULL && ARG0!=NULL)
+		datapath = strdup (ARG0);
 	getaclentry("timezone",&entry);
-	if(entry!=NULL)
+	if(entry!=NULL && ARG0!=NULL)
 		zonecorr = atoi(ARG0);
 
 }
