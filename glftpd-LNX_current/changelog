@@ -1,3 +1,7 @@
+glFTPd v2.0 RC6 ():
+Fix:	The error messsage that notifies a user that a file is unretrievable 
+	showed the username instead of the filename.
+
 glFTPd v2.0 RC5 (2004-10-31):
 Fix:    Fixed site readd and deluser to manage only users primary group for gadmin operations
         (only users primary group is used to check for slots etc)

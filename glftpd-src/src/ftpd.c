@@ -1153,7 +1153,7 @@ int retrieve(char *name)
 	fname = receivepath;
     if (check_noretrieve(fname) == 0) {
 /*                reply (553, "%s is marked unretrievable", name); */
-	stringreply(553, 164, 0, uf.name, name);
+	stringreply(553, 164, 0, name);
 	errorlog("WARNING: %.23s tried to retrieve (%s)", uf.name, name);
 	return 1;
     }
