@@ -1,4 +1,6 @@
 glFTPd v2.0 RC6 ():
+Fix:	site ginfo was case-sensitive for gadmins
+Fix:	site deluser would not work when being siteop
 Fix:	Removed the false warnings or "Access denied" when issuing site delip
 Fix:	Removed the outdated glupdate.c and olddirclean2.c from the gcp directory
 Fix:	The error messsage that notifies a user that a file is unretrievable 

@@ -1987,9 +1987,11 @@ cmd:		USER SP username CRLF
      |  SITE SP GINFO check_login SP STRING CRLF
 	  {
 			if ($4 && has_access("-ginfo", 0, 0, NULL)) {
-			  if (has_type(uf.flags, _GADMIN_)) {
-			    if (isgadmin(uf, $6))
-		  	      groupinfo( 200, $6 );
+			  char tempbuf[24];
+			  gl_strncpy(tempbuf, $6, sizeof(tempbuf));
+			  if (has_type(uf.flags, _GADMIN_) && isgroup(tempbuf, 0, 0, 0)) {
+			    if (isgadmin(uf, tempbuf))
+		  	      groupinfo(200, tempbuf);
 			    else
 			      stringreply(200, 207, 0, $6);
 			      /*reply(200, "You are not GADMIN for %s", $6);*/
