@@ -272,7 +272,8 @@ int pdata_tls = 0, init_ssl = 0;;
 int PID = -1;  	   		/* Unique process id */
 
 time_t 	logintime;
-jmp_buf	errcatch, urgcatch;
+jmp_buf errcatch;
+sigjmp_buf urgcatch;
 struct	passwd *pw;
 off_t	file_size, byte_count;
 float   free_space;
@@ -1924,6 +1925,17 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 		int s = -1;
 		socklen_t fromlen = sizeof(from);
 
+		if (sigsetjmp(urgcatch, 1)) {
+			alarm(timeout);
+			(void)close(pdata);
+			pdata = -1;
+			transflag = 0;
+			return(NULL);
+		}
+
+		/* Set the transflag to connect mode for ABOR purposes */
+		transflag = 99;
+
 /*		alarm(120); */
 		/* set pdata to non-blocking mode, so it won't 'hang' trying to
 		   open the connection, it will time out in SWAITMAX seconds */
@@ -1937,7 +1949,11 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 		    sleep((unsigned)swaitint);
 		    retry += swaitint;
 		  } else break;
+		  /* Maybe we should do a check_for_cmd() here ??? */
 		} /* while */
+
+		/* Lets be sure the transflag is set back to 0 to prevent un-expected results */
+		transflag = 0;
 
 /*		alarm((unsigned)timeout);   reset timeout */
 	       	if ( s < 0 ) {
@@ -2043,19 +2059,36 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 		    ntohs( data_source.sin_port ), strerror( errno ) ); */
 		return( NULL );
 	}
+
+	if (sigsetjmp(urgcatch, 1)) {
+		alarm(timeout);
+		(void)fclose(file);
+		data = -1;
+		transflag = 0;
+		return(NULL);
+	}
+
+	/* Set the transflag to connect mode for ABOR purposes */
+	transflag = 99;
 	
 	data = fileno( file );
 	while (connect(data, (struct sockaddr *)&data_dest, sizeof(data_dest)) < 0) {
 		if (errno == EADDRINUSE || (errno == EINTR && retry < swaitmax)) {
 			sleep( (unsigned)swaitint );
 			retry += swaitint;
+			/* Maybe we should do a check_for_cmd() here?? */
 			continue;
 		}
 		perror_reply( 425, "Can't build data connection" );
 		(void)fclose( file );
 		data = -1;
+		transflag = 0;
 		return( NULL );
 	}
+
+	/* Lets be sure the transflag is set back to 0 to prevent un-expected results */
+	transflag = 0;
+
 
 #ifdef TLS
 	if (tls_on_data) {
@@ -2212,7 +2245,7 @@ int send_data(FILE *instr, FILE *outstr, off_t blksize, off_t filesize, int isre
 	(void) &buf;
 #endif
 
-	if ( setjmp( urgcatch ) ) {
+	if (sigsetjmp(urgcatch, 1)) {
 		alarm(timeout);
 /*		transflag = 0; */
 		if (buf && usemmap != 2)
@@ -2403,7 +2436,7 @@ int receive_data(FILE *instr, FILE *outstr, int buffered_size) {
 	char temppath[256]; /* Temp buf to store CWD */
 	int netfd, filefd;
  
-	if ( setjmp( urgcatch ) ) {
+	if (sigsetjmp(urgcatch, 1)) {
 		alarm(timeout);
 /*		transflag = 0; */
 		return -1;
@@ -3613,12 +3646,9 @@ void dologout( int status ) {
 void myoob(int sig) {
 	char *cp;
 
-	/* Only process if transfer occurring */
-	if ( !transflag )  {
-#ifdef SIGURG
-		(void) signal(SIGURG, myoob);	
-#endif
-		return;
+	/* Only process if transfer occurring  or an pasv or active connection is active*/
+	if ( !transflag && pdata <= 0 && data <= 0)  {
+		siglongjmp(urgcatch, 1);
 	}
 	cp = tmpline;
 	if ( gl_getline( cp, sizeof(tmpline)-1, stdin ) == NULL )
@@ -3631,10 +3661,14 @@ void myoob(int sig) {
 		/*reply( 426, "Transfer aborted. Data connection closed." ); */
 		stringreply(226, 566, 0);
 		/*lreply( 226, "Abort successful" ); */
-#ifdef SIGURG
-		(void) signal(SIGURG, myoob);
-#endif
-		longjmp( urgcatch, 1 );
+		if (!transflag && pdata > 0) {
+			(void)close(pdata);
+			pdata = -1;
+		} else if (!transflag && data > 0) {
+			(void)close(data);
+			data = -1;
+		} 
+		siglongjmp(urgcatch, 1);
  	}
 	
 	if ( strcmp( cp, "STAT\r\n" ) == 0 ) {
@@ -3647,9 +3681,6 @@ void myoob(int sig) {
 			stringreply(213, 568, 0, byte_count);
 			/*reply( 213, "Status: %lu bytes transferred", byte_count ); */
 	}
-#ifdef SIGURG
-	(void) signal(SIGURG, myoob);
-#endif
 }
 			  
 void getpasvname( void ) {
@@ -4014,7 +4045,7 @@ int main( int argc, char **argv, char **envp ) {
 #else
 	size_t addrlen;
 #endif
-/*	int on = 1; 	Only used for SO_OOBINLINE */
+/*	int on = 1;	Only used for SO_OOBINLINE */
 	int ct, c, argct, bfound;
 	int cnt=0;
 	int get_ident = 1;
@@ -4315,7 +4346,7 @@ sigemptyset(&block_sigmask);
 #endif
 #endif
 /* This makes SIGURG chars being passed into the 
-   control connection and fucks shit
+   control connection and fucks shit 
 #ifdef SO_OOBINLINE
     if (setsockopt(0, SOL_SOCKET, SO_OOBINLINE, (char *)&on, sizeof(int)) < 0)
         syslog(LOG_ERR, "setsockopt (SO_OOBINLINE): %m");

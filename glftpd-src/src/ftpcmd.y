@@ -170,6 +170,7 @@ extern void showgroup(int msgcode, char *args);
 extern void show_userfile(int msgcode, char *user);
 extern int show_lastonline (int msgcode, char *args);
 extern void dologout( int status );
+extern void myoob(int sig);
 extern void sitedupe( int msgcode, char *search_str );
 extern void sitefdupe(int msgcode, char *dupename);
 extern void addip( int msgcode, char *args );
@@ -2641,6 +2642,7 @@ pbsz_size
 %%
 
 extern jmp_buf errcatch;
+extern sigjmp_buf urgcatch;
 
 
 #define	CMD	0	/* beginning of command */
@@ -2910,7 +2912,16 @@ int yylex() {
 	char c = '\0', *copy(), idlecommand = 0;
 	unsigned int oldalarm = 0L;
 
+#ifdef __GNUC__
+	/* Avoid vfork clobbering */
+	(void) &c;
+	(void) &oldalarm;
+#endif
+
 	for (;;) {
+		/* Return point for ABOR on connection open */
+		(void)sigsetjmp(urgcatch, 1);
+
 		switch( state ) {
 
    		case CMD:

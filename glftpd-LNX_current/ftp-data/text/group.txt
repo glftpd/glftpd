@@ -5,5 +5,5 @@
 !e| !gNumber of leech slots left!G: !C%[%-10s]Cl     (-1 = Disabled)            !e|!0
 !e| !gNumber of allotment slots left!G: !C%[%-10s]Ca (-2 = Disabled, -1 = Unlim)!e|!0
 !e| !gMax. allotment size!G: !C%[%-10s]Cw            (0 = Unlimited)            !e|!0
-!e| !gMax simultanious logins!G: !C%[%-10s]Cs        (0 = Unlimited)            !e|!0
+!e| !gMax simultaneous logins!G: !C%[%-10s]Cs        (0 = Unlimited)            !e|!0
 !e+-----------------------------------------------------------------------+!0
