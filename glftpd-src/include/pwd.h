@@ -1,4 +1,5 @@
 #define SHA_HEX_DIGEST 41
+#define MAX_PASS_SIZ 20
 
 /* The passwd structure.  */
 struct passwd

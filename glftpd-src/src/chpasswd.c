@@ -225,7 +225,7 @@ int userpass(int msgcode, int chpass, char *args) {
         struct passwd *p;
         uid_t oldid = geteuid();
         char epasswd[SHA_HEX_DIGEST], *ptr = NULL;
-  	char user[24], pass[51];  
+  	char user[24], pass[MAX_PASS_SIZ + 1];  
 	int i, resultcode;
 	char *secure_pass(char *, struct aclmember *);
 
@@ -243,9 +243,9 @@ int userpass(int msgcode, int chpass, char *args) {
 	}
 	strncpy(pass, ptr, 50); 
 	if (strlen(pass) > 8) {
-	  stringreply(msgcode, 100, 1);
+	  stringreply(msgcode, 100, 1, MAX_PASS_SIZ);
 	  /*lreply(msgcode, "Be advised only the first 8 characters of that password matter"); */
-	  pass[8] = '\0';
+	  pass[MAX_PASS_SIZ] = '\0';
 	}
 
 	/* below we check if passwords are secure */

@@ -87,7 +87,7 @@ Error updating userfile for %s.
 %99
 !HUser Unknown.!0
 %100
-Be advised only the first 8 characters of that password matter
+Be advised only the first %d characters of that password matter
 %101
 Password not secure enough. It has to have at least:
 %102
@@ -207,7 +207,7 @@ No welcome message found!
 %198
 Usage: SITE PASSWD <password>
 %199
-Password too long: max 8 chars
+Password too long: max %d chars
 %200
 Password change failed.
 %201
