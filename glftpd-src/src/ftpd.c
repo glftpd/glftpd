@@ -614,6 +614,13 @@ void user(char *name) {
 /*		reply(530, "User %.23s access denied.", name); */
 		stringreply(530, 2, 0, name);
  		pw = (struct passwd *) NULL;
+        /* Setting askpasswd = 0 fixes a bug where glftpd would crash with a
+         * segfault if the following combinations of commands would be sent:
+         * USER existinguser
+         * USER nonexistinguser
+         * PASS something
+         */
+        askpasswd = 0;
 		return;
 	}
 
