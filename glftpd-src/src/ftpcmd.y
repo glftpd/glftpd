@@ -76,9 +76,6 @@ extern struct UF ug;
 extern struct ONLINE *online;
 extern int logging,loglogins;
 extern int sscn_on;
-#ifdef TLS
-extern int init_ssl;
-#endif /* !TLS */
 
 extern struct custscript *cscript_head;
 
@@ -607,8 +604,12 @@ cmd:		USER SP username CRLF
 		}
      |  FEAT CRLF
 		{
-			lreply(211, "Extensions supported:\n AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n SYST");
-			reply(211,"END");
+#ifdef TLS
+		    lreply(211, "Extensions supported:\r\n AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n SYST");
+#else
+		    lreply(211, "Extensions supported:\r\n MDTM\r\n SIZE\r\n SYST");
+#endif /*TLS*/
+		    reply(211,"END");
 		}
      |	CWD check_login CRLF
 		{
@@ -2254,7 +2255,6 @@ cmd:		USER SP username CRLF
      | AUTH SP auth_type CRLF
 		{
 #ifdef TLS
-		  if (init_ssl) {
 		    /* convert to upper case */
 		    char *cp = $3;
 		    while (*cp) {
@@ -2301,9 +2301,6 @@ cmd:		USER SP username CRLF
 		    } else
 			stringreply(504, 218, 0, $3);
 			/*reply(504, "AUTH %s unsupported", $3);*/
-		  } else
-		     stringreply(504, 219, 0);
-			/*reply(504, "AUTH is not a supported command");*/
 #else
 		     stringreply(504, 219, 0);
 			/*reply(504, "AUTH is not a supported command");*/

@@ -267,7 +267,7 @@ int usemmap = 1;		/* memory transfers 1=on, 2=in progress */
 int usedefault = 1;		/* for data transfers */
 int pdata = -1;			/* for passive mode */
 #ifdef TLS
-int pdata_tls = 0, init_ssl = 0;;
+int pdata_tls = 0;
 #endif
 int PID = -1;			/* Unique process id */
 
@@ -3810,8 +3810,7 @@ void dologout(int status)
 	    add_lastonline();
     }
 #ifdef TLS
-    if (init_ssl)
-	tls_cleanup();
+    tls_cleanup();
 #endif				/* TLS */
     cleanup_acl();
     clear_pid();
@@ -4362,7 +4361,6 @@ int main(int argc, char **argv, char **envp)
 #ifdef TLS
 	case 'z':
 	    tls_optarg(optarg);
-	    init_ssl = 1;
 	    break;
 #endif				/* TLS */
 	case ':':
@@ -4611,11 +4609,9 @@ int main(int argc, char **argv, char **envp)
 	dologout(0);
     }
 #ifdef TLS
-    if (init_ssl) {
-	if (tls_init()) {
+    if (tls_init()) {
 	    reply(530, "TLS subsystem failed. Check /var/log (syslog) for details...");
 	    dologout(0);
-	}
     }
 #endif				/* TLS */
 
