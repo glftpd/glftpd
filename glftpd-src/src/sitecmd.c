@@ -615,18 +615,14 @@ void show_xferstats(int msgcode, char *args) {
 	
 	if (strcmp( tokptr, uf.name)==0) {
 	  show=1;
-	} else {
-	    if (has_access("-userothers",1,0,NULL)) {
-		show=1;
-	    }	
+	} 
+	
+	if (has_access("-userothers",1,0,NULL)) {
+	  show=1;
  	}
 	
         gadmin=is_gadmin_of(uf, ug);
-        if (gadmin == 0) { /* uf is a gadmin, but not of ug */
-          show=0;
-        }
-        if (gadmin==1) {
-        //gadmin of ug
+        if (gadmin == 1) { 
           show=1;
         }
 	
