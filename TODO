@@ -32,6 +32,7 @@ Add your TODO stuff here :
     add an option to let an allotment add the credits instead of replace.
 15. Make a pre_fxp script function with vars, see the board
     http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&p=1524#1524
+16. Make some oneliner.log editing tools for add/scan/edit/delete.
 
   
 Known Bugs :

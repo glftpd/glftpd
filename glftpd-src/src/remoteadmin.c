@@ -937,7 +937,7 @@ char *field_help[ NUM_FIELDS ] =
      "[Str] User's Flags",
      "[Str] User's Home Directory",
      "[Str] User's Start-up Directory",
-     "[Date] Date after which a user expires (yyyymmdd}" };
+     "[Date] Date after which a user expires (yyyy-mm-dd}" };
 
 
 int ufchange_grp (char *incoming) {
