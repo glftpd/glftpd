@@ -25,13 +25,13 @@ extern int timeout;
 
 /* Local stuff. */
 
-#define RFC931_TIMEOUT	5	/* Timeout in secs. to wait for response from server */
+#define RFC931_TIMEOUT	3	/* Timeout in secs. to wait for response from server */
 #define	RFC931_PORT	113	/* Semi-well-known port */
 #define	ANY_PORT	0	/* Any old port will do */
 
 int rfc931_timeout = RFC931_TIMEOUT;	/* Global so it can be changed */
 
-static jmp_buf timebuf;
+static sigjmp_buf timebuf;
 
 /* fsocket - open stdio stream on top of socket */
 
@@ -64,7 +64,8 @@ int bind_connect(int s, struct sockaddr *local, struct sockaddr *remote, int len
 
 static void timeoutf(int sig)
 {
-    longjmp(timebuf, sig);
+    //jump out
+    siglongjmp(timebuf, sig);
 }
 
 /* rfc931 - return remote user name, given socket structures */
@@ -103,7 +104,7 @@ char *rfc931(struct sockaddr_in *rmt_sin, struct sockaddr_in *our_sin)
 	 * Set up a timer so we won't get stuck while waiting for the server.
 	 */
 
-	if (setjmp(timebuf) == 0) {
+	if (sigsetjmp(timebuf,1) == 0) {
 	    signal(SIGALRM, timeoutf);
 	    alarm(rfc931_timeout);
 
@@ -155,11 +156,6 @@ char *rfc931(struct sockaddr_in *rmt_sin, struct sockaddr_in *our_sin)
 		}
 	    }
 	}
-	//fix our signals
-	sigset_t mask_set;
-	sigemptyset(&mask_set);
-	sigaddset(&mask_set, SIGALRM);
-	sigprocmask(SIG_UNBLOCK,&mask_set,NULL);
 	alarm(timeout);
 	fclose(fp);
     }
