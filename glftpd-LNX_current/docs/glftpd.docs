@@ -1711,6 +1711,7 @@ USAGE: site change <user> <field> <value> - change a field for a user
 			(-1 = unlimited, 0 = zero [user can't upload])
 	sratio		<SECTIONNAME> <#>
 			This is to change the ratio of a section (other than default).
+	expires		yyyyddmm : Date after which a user expires (0 = Never).
 
 	Flags available:
 
