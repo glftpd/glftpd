@@ -299,7 +299,7 @@ void sgroup(int msgcode, char *argus)
 			     */
 			    continue;
 			}
-			if (gf.slots > 0)
+			if (gf.slots >= 0)
 			    gf.slots++;
 			update_groupfile(gf);
 
