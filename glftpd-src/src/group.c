@@ -854,7 +854,8 @@ void changegroupadmin(int msgcode, char *argus)
 
 /* returns -1 if not gadmin, 0 if not gadmin of the user, 
  * 1 if gadmin of the user, 2 if gadmin of the user but lockload
- * of the groupfile failed */
+ * of the groupfile failed 
+ * special case returns: 3 not gadmin, lockload failed */
 int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group)
 {
     char ct, ct2;
@@ -868,7 +869,7 @@ int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group)
 	if (!has_type(gadmin.flags, _GADMIN_)) {
 	    //just load the groupfile of first group
 	    if (lockload_groupfile(user.group_user[0]))
-		return 2;	/* found a match but lockload of groupfile failed */
+		return 3;	/* found a match but lockload of groupfile failed */
 	    return 1;
 
 	}
@@ -878,7 +879,7 @@ int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group)
 		if (strcmp(gadmin.group_user[(int) ct], user.group_user[0]) == 0) {
 		    if (lockload_group) {
 			if (lockload_groupfile(gadmin.group_user[(int) ct]))
-			    return 2;	/* found a match but lockload of groupfile failed */
+			    return 3;	/* found a match but lockload of groupfile failed */
 		    }
 		    return 1;	/* found a match */
 		}

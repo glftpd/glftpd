@@ -1,4 +1,5 @@
 glFTPd v2.0 RC7 ():
+Fix:	deletion and readd of users that where not in any group was impossible
 Change:	the ginfo.foot cookies where wrong they have been fixed
 
 glFTPd v2.0 RC6 (2004-11-28):

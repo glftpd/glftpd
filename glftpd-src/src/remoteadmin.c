@@ -546,24 +546,26 @@ int deluser(int msgcode, char *args)
     enable_signaling();
     sysoplog("'%.23s' deleted user '%.23s'.", uf.name, username);
 
-    /* if user is a gadmin with max slots, increase by one. */
-    i = 0;
-    if (gf.leech_slots >= 0 && ug.statsection[0].ratio == 0) {
-	gf.leech_slots++;
-	i++;
+    /* Update the groupfile stuff if needed */
+    if (i == 1) {
+	i = 0;
+	if (gf.leech_slots >= 0 && ug.statsection[0].ratio == 0) {
+	    gf.leech_slots++;
+	    i++;
+	}
+	if (gf.allot_slots >= 0 && ug.wkly_sec == 0 && ug.weekly_allotment > 0) {
+	    gf.allot_slots++;
+	    i++;
+	}
+	if (gf.slots >= 0) {
+	    gf.slots++;
+	    i++;
+	}
+	if (i)			/* if we got some extra slots update the groupfile */
+	    update_groupfile(gf);
+	else
+	    unlock_groupfile(gf.name);
     }
-    if (gf.allot_slots >= 0 && ug.wkly_sec == 0 && ug.weekly_allotment > 0) {
-	gf.allot_slots++;
-	i++;
-    }
-    if (gf.slots >= 0) {
-	gf.slots++;
-	i++;
-    }
-    if (i)			/* if we got some extra slots update the groupfile */
-	update_groupfile(gf);
-    else
-	unlock_groupfile(gf.name);
 
     if (strcmp(username, uf.name) == 0) {
 	stringreply(msgcode, 387, 0);
@@ -632,41 +634,46 @@ void readd(int msgcode, char *args)
 	return;
     }
 
-    /* if gadmin does not have enough slots */
-    if (gf.slots == 0) {
-	stringreply(msgcode, 374, 0);
-	/*reply(msgcode, "!HSorry, no more open slots available.!0"); */
-	unlock_userfile(username);
-	unlock_groupfile(gf.name);
-	return;
+
+    if (i == 1) {
+	/* if gadmin does not have enough slots */
+	if (gf.slots == 0) {
+	    stringreply(msgcode, 374, 0);
+	    /*reply(msgcode, "!HSorry, no more open slots available.!0"); */
+	    unlock_userfile(username);
+	    unlock_groupfile(gf.name);
+	    return;
+	}
+	/* if user has leech but gadmin doesn't have enough leech slots */
+	if (gf.leech_slots == 0 && ug.statsection[0].ratio == 0) {
+	    stringreply(msgcode, 392, 0);
+	    /*reply(msgcode, "!DCan't readd user: ratio is 0 and you don't have enough leech slots.!0"); */
+	    unlock_userfile(username);
+	    unlock_groupfile(gf.name);
+	    return;
+	}
+	/* if user has an allot but gadmin doesn't have enough allot slots */
+	if (gf.allot_slots == 0 && ug.wkly_sec == 0 && ug.weekly_allotment > 0) {
+	    stringreply(msgcode, 489, 0);
+	    /* reply(msgcode, "!DCan't readd user: he has an allot and you don't have enough allot slots.!0"); */
+	    unlock_userfile(username);
+	    unlock_groupfile(gf.name);
+	    return;
+	}
+
+	if (gf.slots > 0)
+	    gf.slots--;
+	if (gf.leech_slots > 0 && ug.statsection[0].ratio == 0)
+	    gf.leech_slots--;
+	if (gf.allot_slots > 0 && ug.wkly_sec == 0 && ug.weekly_allotment > 0)
+	    gf.allot_slots--;
+
+	update_groupfile(gf);
     }
-    /* if user has leech but gadmin doesn't have enough leech slots */
-    if (gf.leech_slots == 0 && ug.statsection[0].ratio == 0) {
-	stringreply(msgcode, 392, 0);
-	/*reply(msgcode, "!DCan't readd user: ratio is 0 and you don't have enough leech slots.!0"); */
-	unlock_userfile(username);
-	unlock_groupfile(gf.name);
-	return;
-    }
-    /* if user has an allot but gadmin doesn't have enough allot slots */
-    if (gf.allot_slots == 0 && ug.wkly_sec == 0 && ug.weekly_allotment > 0) {
-	stringreply(msgcode, 489, 0);
-	/* reply(msgcode, "!DCan't readd user: he has an allot and you don't have enough allot slots.!0"); */
-	unlock_userfile(username);
-	unlock_groupfile(gf.name);
-	return;
-    }
+
 
     change_flags(ug.flags, "-6");
 
-    if (gf.slots > 0)
-	gf.slots--;
-    if (gf.leech_slots > 0 && ug.statsection[0].ratio == 0)
-	gf.leech_slots--;
-    if (gf.allot_slots > 0 && ug.wkly_sec == 0 && ug.weekly_allotment > 0)
-	gf.allot_slots--;
-
-    update_groupfile(gf);
     update_user(ug);
     delay_signaling();
     seteuid(0);
@@ -1387,7 +1394,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	    }
 	    if (itmp == 0 && ug.statsection[0].ratio != 3) {
 		if (!quiet)
-		     stringreply(msgcode, 589, 0);
+		    stringreply(msgcode, 589, 0);
 		/*reply(msgcode, "!GError: you can only change ratio to 0 from ratio 3.!0"); */
 		unlock_userfile(user_name);
 		unlock_groupfile(gf.name);
