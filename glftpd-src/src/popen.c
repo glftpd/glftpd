@@ -38,20 +38,15 @@ static void sigchld_handler(int val) {
 //#endif
 } */
 
-FILE *glftpd_popen(const char *command, int count, ...)
+
+
+
+FILE *glftpd_args_popen(const char *command, char **args)
 {
     FILE *iop;
     int pdes[2], pid, i, devnullfd;
     struct rlimit rlp;
 
-    va_list ap;
-    char *args[count + 1], **argp;	// count + NULL termination
-
-    va_start(ap, count);
-    for (i = count, argp = args; i--; argp++)
-	*argp = va_arg(ap, char *);
-    *argp = NULL;
-    va_end(ap);
 
     /* Update the section envoirement for scripts */
     load_environ(0);
@@ -116,6 +111,63 @@ FILE *glftpd_popen(const char *command, int count, ...)
     pids[fileno(iop)] = pid;
   pfree:
     return (iop);
+}
+
+//FIXME:first of va params must be scriptname (arg0)
+FILE *glftpd_popen(const char *command, int count, ...)
+{
+    va_list ap;
+    int i;
+    va_start(ap, count);
+    char *args[count + 1], **argp;	// count + NULL termination
+
+    for (i = count, argp = args; i--; argp++)
+	*argp = va_arg(ap, char *);
+    *argp = NULL;
+    va_end(ap);
+
+    return glftpd_args_popen(command, args);
+}
+
+//first of params is arg1, arg0 is command
+FILE *glftpd_tokenize_popen(char *command, int count, ...)
+{
+    int cnt = 1;
+    char *args[MAX_ARGV];
+    char *ptr;
+    char *st;
+    char tmpline[2000];
+    char *line;
+    int i;
+
+    args[0] = command;
+
+    va_list ap;
+    va_start(ap, count);
+    for (i = 0; i < count; i++) {
+	line = va_arg(ap, char *);
+
+	gl_strncpy(tmpline, line, sizeof(tmpline));
+	st = tmpline;
+	while ((ptr = strtok(st, " \t")) != NULL) {
+	    st = NULL;
+	    if (cnt == MAX_ARGV - 1) {
+		break;
+	    }
+	    args[cnt] = malloc(strlen(ptr) + 1);
+	    strcpy(args[cnt], ptr);
+	    cnt++;
+	}
+    }
+    args[cnt] = NULL;
+    va_end(ap);
+    FILE *ret;
+    ret = glftpd_args_popen(command, args);
+
+    for (i = 1; i < cnt; i++) {
+	free(args[i]);
+    }
+    return ret;
 }
 
 int ftpd_pclose(FILE * iop)
