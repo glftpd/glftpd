@@ -3698,7 +3698,7 @@ int main( int argc, char **argv, char **envp ) {
 	LastArgv = envp[ -1 ] + strlen( envp[ -1 ] );
 
 #ifdef TLS
-	while ((c = getopt(argc, argv, ":vdebBlLiIon:t:T:u:r:s:z:")) != -1) {
+	while ((c = getopt(argc, argv, ":vdebBxXlLiIon:t:T:u:r:s:z:")) != -1) {
 #else
 	while ((c = getopt(argc, argv, ":vdebBxXlLiIon:t:T:u:r:s:")) != -1) {
 #endif /* !TLS */
