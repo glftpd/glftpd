@@ -76,7 +76,7 @@ int show_oneliners(int msgcode)
 	strncpy(cc.cookie_temp3, onel.tagline, sizeof(cc.cookie_temp3));
 	snprintf(cc.cookie_temp4, sizeof(cc.cookie_temp4), "%02d", tmptr->tm_mday);
 	snprintf(cc.cookie_temp5, sizeof(cc.cookie_temp5), "%02d", tmptr->tm_mon + 1);
-	snprintf(cc.cookie_temp6, sizeof(cc.cookie_temp6), "%04d", tmptr->tm_year);
+	snprintf(cc.cookie_temp6, sizeof(cc.cookie_temp6), "%04d", tmptr->tm_year+1900);
 	strncpy(cc.cookie_temp7, onel.message, sizeof(cc.cookie_temp7));
 
 	/* Read/parse the cookie and output it */
