@@ -45,11 +45,10 @@ FILE *glftpd_popen(const char *command, int count, ...)
     struct rlimit rlp;
 
     va_list ap;
-    const char *args[count + 2], **argp;	// count + command prefix + NULL termination
+    const char *args[count + 1], **argp;	// count + NULL termination
 
-    args[0] = command;
     va_start(ap, count);
-    for (i = count, argp = args + 1; i--; argp++)
+    for (i = count, argp = args; i--; argp++)
 	*argp = va_arg(ap, char *);
     *argp = NULL;
     va_end(ap);
@@ -109,7 +108,7 @@ FILE *glftpd_popen(const char *command, int count, ...)
 	setgid(getegid());
 	setuid(i);
 	enable_signaling();	/* we can allow signals once again: kinch */
-	execv(args[0], args);
+	execv(command, args);
 	_exit(1);
     }
     iop = fdopen(pdes[0], "r");
