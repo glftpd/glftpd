@@ -1956,7 +1956,7 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 #ifdef TLS
 		if (tls_on_data) {
 		  //passive
-		  if (pdata_tls||sscn_on) {
+		  if (pdata_tls||(sscn_on&&(direction!=-1))) {
 			/* CPSV was issued
 			 * disconnect if tls_connect_data() fails */
 			if (tls_connect_data(pdata)) {
@@ -2060,7 +2060,7 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 
 #ifdef TLS
 	if (tls_on_data) {
-	    if (sscn_on) {
+	    if ((sscn_on)&&(direction!=-1)) {
 		if (tls_connect_data(fileno(file))) {
 		    perror_reply(435,
 			     "Failed TLS negotiation on data channel (using SSL_connect()), disconnected"); 
