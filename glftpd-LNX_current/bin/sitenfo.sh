@@ -37,19 +37,22 @@ echo ""
     exit 0
 }
 
-[ ! -e "$1" ] && {
+file1="`basename $1`"
+
+[ ! -e "$file1" ] && {
     echo "That zipfile does not exist!"
     exit 1
 }
 
-if [ -z "$2" ]; then
-    echo "nfo(s) from "$1":"
-    "$binpath"/unzip -p -C "$1" "*.[Nn][Ff][Oo]" 2>/dev/null
+if [ -z "$file2" ]; then
+    echo "nfo(s) from "$file1":"
+    "$binpath"/unzip -p -C "$file1" "*.[Nn][Ff][Oo]" 2>/dev/null
     echo ""
     exit 0
 else
-    echo ""$2" from "$1":"
-    "$binpath"/unzip -p -C "$1" "$2" 2>/dev/null
+    file2="`basename $2`"
+    echo ""$file2" from "$file1":"
+    "$binpath"/unzip -p -C "$file1" "$file2" 2>/dev/null
     exit 0
 fi
 

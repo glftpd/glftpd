@@ -37,19 +37,22 @@ echo ""
     exit 0
 }
 
-[ ! -e "$1" ] && {
+file1="`basename $1`"
+
+[ ! -e "$file1" ] && {
     echo "That zipfile does not exist!"
     exit 1
 }
 
 if [ -z "$2" ]; then
     echo "Listing from:"
-    "$binpath"/unzip -l -v "$1" 2>/dev/null
+    "$binpath"/unzip -l -v "$file1" 2>/dev/null
     echo ""
     exit 0
 else
-    echo "Listing "$2" from:"
-    "$binpath"/unzip -l -v "$1" "$2" 2>/dev/null
+    file2="`basename $2`"
+    echo "Listing "$file2" from:"
+    "$binpath"/unzip -l -v "$file1" "$file2" 2>/dev/null
     exit 0
 fi
 

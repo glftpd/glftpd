@@ -37,12 +37,14 @@ echo ""
     exit 0
 }
 
-[ ! -e "$1" ] && {
+file1="`basename $1`"
+
+[ ! -e "$file1" ] && {
     echo "That zipfile does not exist!"
     exit 1
 }
-echo -n "Testing "$1"... "
-if "$binpath"/unzip -t "$1" >/dev/null 2>&1; then
+echo -n "Testing "$file1"... "
+if "$binpath"/unzip -t "$file1" >/dev/null 2>&1; then
     echo "OK"
     echo ""
     exit 0

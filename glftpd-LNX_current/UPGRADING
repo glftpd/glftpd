@@ -17,6 +17,9 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 2.00->2.01
 REQUIRED:
 * Replace all the binaries (glftpd, nuker, reset, stats, etc), including glstrings.bin
+* Replace site*.sh with new versions of the scripts
+RECOMMENDED:
+* Remember its is NOT recommented to enable ul_buffered feature, it will make your site SLOWER
 
 2.00RC7->2.00
 REQUIRED:
