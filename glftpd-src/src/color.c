@@ -1,17 +1,18 @@
 #include <config.h>
 #include <userfile.h>
-#include <stdio.h> 
+#include <stdio.h>
 #include <errno.h>
 #include <string.h>
 #include <stdarg.h>
- extern int strncasecmp(const char *s1, const char *s2, size_t n);
-extern char *trim(char *str);
-extern int load_userfile(char *username);
-extern int update_user(struct UF user);
-extern int usecolor;
-extern int nocolorformat;
-extern ssize_t buffered_printf(void *buffer, size_t bufsize, off_t * offset, int netfd, const char *fmt, ...);
-
+
+extern int strncasecmp(const char *s1, const char *s2, size_t n);
+extern char *trim(char *str);
+extern int load_userfile(char *username);
+extern int update_user(struct UF user);
+extern int usecolor;
+extern int nocolorformat;
+extern ssize_t buffered_printf(void *buffer, size_t bufsize, off_t * offset, int netfd, const char *fmt, ...);
+
 #ifdef TLS
 #include "tlsutil.h"
 #define READ	tls_read
@@ -23,7 +24,7 @@
 #define PRINTF	tls_printf
 #define FPRINTF	tls_fprintf
 #define VPRINTF	tls_vprintf
-#else				/*  */
+#else				/*  */
 #define READ	read
 #define WRITE	write
 #define GETC	getc
@@ -33,8 +34,8 @@
 #define PRINTF	printf
 #define FPRINTF	fprintf
 #define VPRINTF	vprintf
-#endif	/* !TLS */
-    
+#endif				/* !TLS */
+
 /****************************************************************************
 	COLORFORMAT
 	Formats 'inbuf' into 'outbuf', replacing color cookies:
@@ -56,219 +57,217 @@
 !p: Magenta Blink		!P: Bright magenta Blink
 !r: Cyan Blink			!R: Bright cyan Blink
 !s: Light Gray Blink		!S: White Blink
-****************************************************************************/ 
-void strcatesc(char *dest, const char *scr)
+****************************************************************************/
+void strcatesc(char *dest, const char *scr)
 {
-    char *pos;
-    if ((strlen(dest) + strlen(scr) + 2) < BUFSIZ) {
-	pos = dest + strlen(dest);
-	pos[0] = 27;
-	pos[1] = '\0';
-	strncat(dest, scr, strlen(scr));
-    }
-}
-void colorformat(void *buffer, size_t bufsize, off_t * offset, int netfd, char *outbuf)
+    char *pos;
+    if ((strlen(dest) + strlen(scr) + 2) < BUFSIZ) {
+	pos = dest + strlen(dest);
+	pos[0] = 27;
+	pos[1] = '\0';
+	strncat(dest, scr, strlen(scr));
+    }
+}
+void colorformat(void *buffer, size_t bufsize, off_t * offset, int netfd, char *outbuf)
 {
-    char buf[BUFSIZ], *pos;
-    int ct = 0;
-    if (nocolorformat) {
-	buffered_printf(buffer, bufsize, offset, netfd, "%s", outbuf);
-	return;
-    }
-    buf[0] = '\0';
-    while (ct < (int) strlen(outbuf))
-	 {
-	if (outbuf[ct] != '!') {
-	    if ((strlen(buf) + 1) < sizeof(buf)) {
-		pos = buf + strlen(buf);
-		pos[0] = outbuf[ct++];
-		pos[1] = '\0';
-	    } else
-		ct++;
-	} else {
-	    switch (outbuf[++ct]) {
-	    case '0':		/* All attributes off */
-		if (usecolor)
-		    strcatesc(buf, "[0m");
-		break;
-	    case 'Z':	/* bold shit */
-		if (usecolor)
-		    strcatesc(buf, "[1m");
-		break;
-	    case 'a':		/* Black */
-		if (usecolor)
-		    strcatesc(buf, "[30m");
-		break;
-	    case 'k':		/* Black Blink */
-		if (usecolor)
-		    strcatesc(buf, "[5;30m");
-		break;
-	    case 'b':	/* Red */
-		if (usecolor)
-		    strcatesc(buf, "[31m");
-		break;
-	    case 'l':	/* Red Blink */
-		if (usecolor)
-		    strcatesc(buf, "[5;31m");
-		break;
-	    case 'c':	/* Green */
-		if (usecolor)
-		    strcatesc(buf, "[32m");
-		break;
-	    case 'm':	/* Green Blink */
-		if (usecolor)
-		    strcatesc(buf, "[5;32m");
-		break;
-	    case 'd':	/* Brown */
-		if (usecolor)
-		    strcatesc(buf, "[33m");
-		break;
-	    case 'n':	/* Brown Blink */
-		if (usecolor)
-		    strcatesc(buf, "[5;33m");
-		break;
-	    case 'e':	/* Blue */
-		if (usecolor)
-		    strcatesc(buf, "[34m");
-		break;
-	    case 'o':	/* Blue Blink */
-		if (usecolor)
-		    strcatesc(buf, "[5;34m");
-		break;
-	    case 'f':	/* Magenta */
-		if (usecolor)
-		    strcatesc(buf, "[35m");
-		break;
-	    case 'p':	/* Magenta Blink */
-		if (usecolor)
-		    strcatesc(buf, "[5;35m");
-		break;
-	    case 'g':	/* Cyan */
-		if (usecolor)
-		    strcatesc(buf, "[36m");
-		break;
-	    case 'r':	/* Cyan Blink */
-		if (usecolor)
-		    strcatesc(buf, "[5;36m");
-		break;
-	    case 'h':	/* Light Gray */
-		if (usecolor)
-		    strcatesc(buf, "[37m");
-		break;
-	    case 's':	/* Light Gray Blink */
-		if (usecolor)
-		    strcatesc(buf, "[5;37m");
-		break;
-	    case 'A':	/* Dark gray */
-		if (usecolor)
-		    strcatesc(buf, "[1;30m");
-		break;
-	    case 'K':	/* Dark gray Blink */
-		if (usecolor)
-		    strcatesc(buf, "[5;1;30m");
-		break;
-	    case 'B':	/* Light red */
-		if (usecolor)
-		    strcatesc(buf, "[1;31m");
-		break;
-	    case 'L':	/* Light Red Blink */
-		if (usecolor)
-		    strcatesc(buf, "[5;1;31m");
-		break;
-	    case 'C':	/* Light green */
-		if (usecolor)
-		    strcatesc(buf, "[1;32m");
-		break;
-	    case 'M':	/* Lt. green Blink */
-		if (usecolor)
-		    strcatesc(buf, "[5;1;32m");
-		break;
-	    case 'D':	/* Yellow */
-		if (usecolor)
-		    strcatesc(buf, "[1;33m");
-		break;
-	    case 'N':	/* Yellow Blink */
-		if (usecolor)
-		    strcatesc(buf, "[5;1;33m");
-		break;
-	    case 'E':	/* Light blue */
-		if (usecolor)
-		    strcatesc(buf, "[1;34m");
-		break;
-	    case 'O':	/* Lt. Blue Blink */
-		if (usecolor)
-		    strcatesc(buf, "[5;1;34m");
-		break;
-	    case 'F':	/* Light magenta */
-		if (usecolor)
-		    strcatesc(buf, "[1;35m");
-		break;
-	    case 'P':	/* Lt megenta Blink */
-		if (usecolor)
-		    strcatesc(buf, "[5;1;35m");
-		break;
-	    case 'G':	/* Light cyan */
-		if (usecolor)
-		    strcatesc(buf, "[1;36m");
-		break;
-	    case 'R':	/* Lt. cyan Blink */
-		if (usecolor)
-		    strcatesc(buf, "[5;1;36m");
-		break;
-	    case 'H':	/* White */
-		if (usecolor)
-		    strcatesc(buf, "[1;37m");
-		break;
-	    case 'S':	/* White Blink */
-		if (usecolor)
-		    strcatesc(buf, "[5;1;37m");
-		break;
-	    case '1':	/* Black background */
-		if (usecolor)
-		    strcatesc(buf, "[40m");
-		break;
-	    case '2':	/* Red background */
-		if (usecolor)
-		    strcatesc(buf, "[41m");
-		break;
-	    case '3':	/* Green background */
-		if (usecolor)
-		    strcatesc(buf, "[42m");
-		break;
-	    case '4':	/* Brown background */
-		if (usecolor)
-		    strcatesc(buf, "[43m");
-		break;
-	    case '5':	/* Blue background */
-		if (usecolor)
-		    strcatesc(buf, "[44m");
-		break;
-	    case '6':	/* Magenta background */
-		if (usecolor)
-		    strcatesc(buf, "[45m");
-		break;
-	    case '7':	/* Cyan background */
-		if (usecolor)
-		    strcatesc(buf, "[46m");
-		break;
-	    case '8':	/* White background */
-		if (usecolor)
-		    strcatesc(buf, "[47m");
-		break;
-	    case '!':	/* !! becomes ! */
-		strcat(buf, "!");
-		break;
-	    default:
-		ct--;
-		strcat(buf, "!");
-		break;
-	    }			/* switch */
-	    ct++;
-	}			/* endif */
-	}			/* while */
-    buffered_printf(buffer, bufsize, offset, netfd, "%s", buf);
-}
+    char buf[BUFSIZ], *pos;
+    int ct = 0;
+    if (nocolorformat) {
+	buffered_printf(buffer, bufsize, offset, netfd, "%s", outbuf);
+	return;
+    }
+    buf[0] = '\0';
+    while (ct < (int) strlen(outbuf)) {
+	if (outbuf[ct] != '!') {
+	    if ((strlen(buf) + 1) < sizeof(buf)) {
+		pos = buf + strlen(buf);
+		pos[0] = outbuf[ct++];
+		pos[1] = '\0';
+	    } else
+		ct++;
+	} else {
+	    switch (outbuf[++ct]) {
+	    case '0':		/* All attributes off */
+		if (usecolor)
+		    strcatesc(buf, "[0m");
+		break;
+	    case 'Z':		/* bold shit */
+		if (usecolor)
+		    strcatesc(buf, "[1m");
+		break;
+	    case 'a':		/* Black */
+		if (usecolor)
+		    strcatesc(buf, "[30m");
+		break;
+	    case 'k':		/* Black Blink */
+		if (usecolor)
+		    strcatesc(buf, "[5;30m");
+		break;
+	    case 'b':		/* Red */
+		if (usecolor)
+		    strcatesc(buf, "[31m");
+		break;
+	    case 'l':		/* Red Blink */
+		if (usecolor)
+		    strcatesc(buf, "[5;31m");
+		break;
+	    case 'c':		/* Green */
+		if (usecolor)
+		    strcatesc(buf, "[32m");
+		break;
+	    case 'm':		/* Green Blink */
+		if (usecolor)
+		    strcatesc(buf, "[5;32m");
+		break;
+	    case 'd':		/* Brown */
+		if (usecolor)
+		    strcatesc(buf, "[33m");
+		break;
+	    case 'n':		/* Brown Blink */
+		if (usecolor)
+		    strcatesc(buf, "[5;33m");
+		break;
+	    case 'e':		/* Blue */
+		if (usecolor)
+		    strcatesc(buf, "[34m");
+		break;
+	    case 'o':		/* Blue Blink */
+		if (usecolor)
+		    strcatesc(buf, "[5;34m");
+		break;
+	    case 'f':		/* Magenta */
+		if (usecolor)
+		    strcatesc(buf, "[35m");
+		break;
+	    case 'p':		/* Magenta Blink */
+		if (usecolor)
+		    strcatesc(buf, "[5;35m");
+		break;
+	    case 'g':		/* Cyan */
+		if (usecolor)
+		    strcatesc(buf, "[36m");
+		break;
+	    case 'r':		/* Cyan Blink */
+		if (usecolor)
+		    strcatesc(buf, "[5;36m");
+		break;
+	    case 'h':		/* Light Gray */
+		if (usecolor)
+		    strcatesc(buf, "[37m");
+		break;
+	    case 's':		/* Light Gray Blink */
+		if (usecolor)
+		    strcatesc(buf, "[5;37m");
+		break;
+	    case 'A':		/* Dark gray */
+		if (usecolor)
+		    strcatesc(buf, "[1;30m");
+		break;
+	    case 'K':		/* Dark gray Blink */
+		if (usecolor)
+		    strcatesc(buf, "[5;1;30m");
+		break;
+	    case 'B':		/* Light red */
+		if (usecolor)
+		    strcatesc(buf, "[1;31m");
+		break;
+	    case 'L':		/* Light Red Blink */
+		if (usecolor)
+		    strcatesc(buf, "[5;1;31m");
+		break;
+	    case 'C':		/* Light green */
+		if (usecolor)
+		    strcatesc(buf, "[1;32m");
+		break;
+	    case 'M':		/* Lt. green Blink */
+		if (usecolor)
+		    strcatesc(buf, "[5;1;32m");
+		break;
+	    case 'D':		/* Yellow */
+		if (usecolor)
+		    strcatesc(buf, "[1;33m");
+		break;
+	    case 'N':		/* Yellow Blink */
+		if (usecolor)
+		    strcatesc(buf, "[5;1;33m");
+		break;
+	    case 'E':		/* Light blue */
+		if (usecolor)
+		    strcatesc(buf, "[1;34m");
+		break;
+	    case 'O':		/* Lt. Blue Blink */
+		if (usecolor)
+		    strcatesc(buf, "[5;1;34m");
+		break;
+	    case 'F':		/* Light magenta */
+		if (usecolor)
+		    strcatesc(buf, "[1;35m");
+		break;
+	    case 'P':		/* Lt megenta Blink */
+		if (usecolor)
+		    strcatesc(buf, "[5;1;35m");
+		break;
+	    case 'G':		/* Light cyan */
+		if (usecolor)
+		    strcatesc(buf, "[1;36m");
+		break;
+	    case 'R':		/* Lt. cyan Blink */
+		if (usecolor)
+		    strcatesc(buf, "[5;1;36m");
+		break;
+	    case 'H':		/* White */
+		if (usecolor)
+		    strcatesc(buf, "[1;37m");
+		break;
+	    case 'S':		/* White Blink */
+		if (usecolor)
+		    strcatesc(buf, "[5;1;37m");
+		break;
+	    case '1':		/* Black background */
+		if (usecolor)
+		    strcatesc(buf, "[40m");
+		break;
+	    case '2':		/* Red background */
+		if (usecolor)
+		    strcatesc(buf, "[41m");
+		break;
+	    case '3':		/* Green background */
+		if (usecolor)
+		    strcatesc(buf, "[42m");
+		break;
+	    case '4':		/* Brown background */
+		if (usecolor)
+		    strcatesc(buf, "[43m");
+		break;
+	    case '5':		/* Blue background */
+		if (usecolor)
+		    strcatesc(buf, "[44m");
+		break;
+	    case '6':		/* Magenta background */
+		if (usecolor)
+		    strcatesc(buf, "[45m");
+		break;
+	    case '7':		/* Cyan background */
+		if (usecolor)
+		    strcatesc(buf, "[46m");
+		break;
+	    case '8':		/* White background */
+		if (usecolor)
+		    strcatesc(buf, "[47m");
+		break;
+	    case '!':		/* !! becomes ! */
+		strcat(buf, "!");
+		break;
+	    default:
+		ct--;
+		strcat(buf, "!");
+		break;
+	    }			/* switch */
+	    ct++;
+	}			/* endif */
+    }				/* while */
+    buffered_printf(buffer, bufsize, offset, netfd, "%s", buf);
+}
 
 
-/*-- end of colorformat() -------------------------------------------------*/ 
-    
+/*-- end of colorformat() -------------------------------------------------*/
