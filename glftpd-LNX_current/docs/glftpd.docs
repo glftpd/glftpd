@@ -558,12 +558,14 @@ mmap_amount <#>
 
 	If you have little memory and big files, setting this to a low number may improve speed.
 
-dl_sendfile <0/1>
+dl_sendfile <#>
 	This option determains if we should use the zerocopy systemcall sendfile() on systems
 	where this is available. This option overrules mmap_amount which is one of the 3
 	possible downloading methods, being: plain, mmaped and zerocopy.
-	If set to 1 this option is enabled, 0 or no line is disabled.
-	
+	If set to >0 this option is enabled, 0 or no line is disabled.
+	The number specifies size of block for one sendfile() system call. During the call
+        sharedmem (user info) is not updated, so for slower sites use smaller number !.
+
 	If user has speed rate limit or transfer is using SSL glftpd will automatically fallback
 	to mmap or normal upload.
 	

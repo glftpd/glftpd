@@ -18,6 +18,9 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 REQUIRED:
 * Replace the glftpd binary.
 RECOMMENDED:
+* add dl_sendfile 1 into your glftpd.conf, this will make sendfile work in 1mb blocks
+  (will call one sendfile call for each 1 mb, and will update the sharedmem etc before next
+  call)
 * replace your site.change from the ftp-data/help directory with the one from the package
 * replace your ginfo.foot from the ftp-data/text/ directory with the one from the package
 

@@ -341,7 +341,7 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf);
 int ul_normal(char *temppath, int netfd, int filefd);
 int ul_buffered(char *temppath, int netfd, int filefd, size_t bufsize);
 #ifdef HAVE_SENDFILE
-int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize);
+int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksize);
 #endif
 
 /* end of declarations */
@@ -2282,6 +2282,7 @@ ssize_t flush_write_buffer(void *buffer, size_t bufsize, off_t * offset, int net
 int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int isreg)
 {
     int netfd, filefd;
+    int sendfile_size = 0;
     char pchar = '\0', rchar = '\r', c;
     char *buf = NULL;
     char tempbuf[256];
@@ -2354,8 +2355,15 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 	if ((get_global_rate(receivepath, 1) == 0) && (uf.traffic_down == 0)) {
 #endif
 	    entry = NULL;
-	    if (!getaclentry("dl_sendfile", &entry) || (ARG0 && atoi(ARG0)))
-		return dl_sendfile(tempbuf, filefd, netfd, filesize);
+	    sendfile_size = 1;	/*default 1mb*/
+	    if (getaclentry("dl_sendfile", &entry)) {
+		if (ARG0) {
+		    sendfile_size = atoi(ARG0);
+		}
+	    }
+	    if (sendfile_size > 0) {
+		return dl_sendfile(tempbuf, filefd, netfd, filesize, sendfile_size);
+	    }
 	}
 #endif
 	if (usemmap && isreg && filesize < (off_t) mmap_amount * 1024 * 1024) {
@@ -2452,16 +2460,21 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_
 }
 
 #ifdef HAVE_SENDFILE
-int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize)
+int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksize)
 {
     register ssize_t cnt = 0;
     off_t offset = lseek(infd, 0, SEEK_CUR);
     struct stat st;
+    size_t sendfile_size;
+
+    /* in megabytes */
+    sendfile_size = blocksize * 1024 * 1024;
 
 /*	while((cnt = glsendfile(outfd, infd, &offset, SENDFILE_BUFSIZE)) > 0) { */
     while (1) {
 	do {
-	    cnt = glsendfile(outfd, infd, &offset, SENDFILE_BUFSIZE);
+	    cnt = glsendfile(outfd, infd, &offset, sendfile_size);
+	    //only do necessery stuff here, we need this fast
 	    lseek(infd, cnt, SEEK_CUR);
 	    byte_count += cnt;
 	    alarm((unsigned) timeout);
@@ -2469,7 +2482,7 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize)
 	    online[PID].bytes_xfer = (unsigned long long) byte_count;
 	    //dont test speed in here, we dont allow sendfile with speed limit
 	    //check_rate(receivepath, uf.traffic_down, 1); 
-	} while (cnt == SENDFILE_BUFSIZE);
+	} while (cnt == sendfile_size);
 	if ((fstat(infd, &st) >= 0) && (st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30)))
 	    sleep(1);		/* if file is still being uploaded, keep downloading */
 	else
