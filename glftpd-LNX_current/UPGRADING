@@ -19,6 +19,7 @@ REQUIRED:
 * Replace all the binaries (glftpd, nuker, reset, stats, etc), including glstrings.bin
 RECOMMENDED:
 * Empty your $glftpd-root/ftp-data/logs/laston.log file.
+* Copy the gpm*.* files to the $glftpd-root/ftp-data/text/ directory.
 
 1.32->2.00
 REQUIRED:

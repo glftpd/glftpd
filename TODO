@@ -47,13 +47,7 @@ Known Bugs :
    to be quiet somehow, but we really should let it run)
 3. Possibly the lastonlog records stuff done inside privpath dirs ... should this be? 
    and maybe we should change it. Please check ...
-4. site gpmonthdn supposedly gives weird outputs, and as a note by the reporter:     (unconfirmed)
-   ps. I wonder why these grp stat commands got so difficult names ? 
-   grpdaydn grpdayup <- would also be fine  
-   grpwkdn grpwkup 
-   grpmonthdn grpmonthup 
-   grpalup grpaldn 
-5. The global speed limit kinda freaks out sometimes when there are X users accessing it, and then
+4. The global speed limit kinda freaks out sometimes when there are X users accessing it, and then
    1 transfer stops, it catches up to the good time/byte rate i think (unconfirmed but plausible)
-6. glFTPd seems to crash when deleting a dir on OSX 10.3.4
-7. It seems the reset bin does not reset correctly with euroweeks http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&t=453
+5. glFTPd seems to crash when deleting a dir on OSX 10.3.4
+6. It seems the reset bin does not reset correctly with euroweeks http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&t=453
