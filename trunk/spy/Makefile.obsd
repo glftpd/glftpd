@@ -1,0 +1,13 @@
+CC = gcc
+CFLAGS= -O3 
+LDFLAGS= -static -L/usr/local/lib
+LIBES= -lcurses
+OBJS 	= spy.o \
+	acl.o \
+	menu.o 
+
+gl_spy:  ${OBJS} 
+	${CC} ${CFLAGS} ${LDFLAGS} -o $@ ${OBJS} ${LIBES}
+
+clean:
+	rm -f *.o gl_spy

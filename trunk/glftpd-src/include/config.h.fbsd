@@ -1,0 +1,14 @@
+#define FREEBSD
+
+#define HAVE_GETDTABLESIZE
+#define HAVE_SYSCONF
+#define HAVE_FLOCK
+#define HAVE_REALPATH
+#define HAVE_LSTAT
+
+typedef void SIGNAL_TYPE;
+#define ulong   unsigned long
+#define umode_t	mode_t
+#include <limits.h>
+#include <stdlib.h>
+#include <unistd.h>
