@@ -1882,7 +1882,11 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 	byte_count = 0;
 	
 	if ( size != (off_t)-1 )
+#ifdef _FILE_OFFSET_BITS
 		(void)sprintf( sizebuf, " (%llu bytes)", size );
+#else
+		(void)sprintf( sizebuf, " (%lu bytes)", size );
+#endif
 	else
 		(void)strcpy( sizebuf, "" );
 		
