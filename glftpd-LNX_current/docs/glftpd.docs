@@ -2707,7 +2707,7 @@ ginfo.body:
 %[%d]gg: User's files down
 %[%s]gu: Username
 %[%s]gt: Tagline
-%[%f]gA: Wkly in MB
+%[%f]gW: Wkly in MB
 
 ginfo.foot:
 %[%d]gk: Number of users

@@ -6,6 +6,7 @@ Fix:	The password limit on "SITE PASSWD" was still set to 8 instead of
 Change: Again changed password hashing system, see updated bin/sources/PassChk
 Fix:    fixed SSCN ON problem with dirlists
 Fix:    fixed some password size limit related errors
+Fix:    fixed ginfo cookie %[%f]gW
 
 glFTPd v2.0RC2 (2004-07-10):
 Change: The installer has been updated again and the sources that come with
@@ -185,7 +186,6 @@ New:	The userfiles have a new entry in them, ADDEDBY. This will contain the user
 	added this user.
 Change:	If SITE PURGE is called without any extra options it will now show the help instead
 	of purging all.
-New:	A new cookie has been added, %gA this will show the users allotment on site ginfo.
 Change:	We can now support hostnames within the userfiles up to 95 characters.
 New:	Added the SITE FDUPE command, this will do the same as SITE DUPE but then for files
 	instead of directories.
@@ -280,7 +280,7 @@ New:    nuke with no multiplier specified will give error message
 New:    glftpd installer will now create certificate and install it (by Turranius)
 Fix:    SIGCHLD rh9 error fixed
 Fix:    allow_fxp now works if you use port bnc
-New:    new cookie for ginfo %[%s]gW, will show wkly allotment, loot at included ginfo.body 
+New:    new cookie for ginfo %[%f]gW, will show wkly allotment, loot at included ginfo.body 
         (note that %IW doesnt work in ginfo)
 	
 v1.30   

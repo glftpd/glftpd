@@ -975,7 +975,7 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 					break;
 			case 'W':
 			case 'A':    /* Users allotment */
-					sprintf(outptr, format, cc.cookie_temp8);
+					sprintf(outptr, format, atof(cc.cookie_temp8));
 					break;
 			default:
 			        *outptr++ = '%';
