@@ -8,8 +8,7 @@ Add your TODO stuff here :
 --------------------------
 
 1. Change dupefile/dirlog etc to faster file format.
-2. The oneliners system should be reworked and should have a db file (can be plain text)
-   and it should use cookie files instead of the output being hardcoded. 
+2. The site oneliners and site laston outputs should be made to use cookie files.
 3. Make a way to let group leech/allot slots unlimited (maybe -2, -1 is disabled).
 4. Audit the code for strcpy() calls. We should check them all to see if we need to change
    a number of them into strnspy().

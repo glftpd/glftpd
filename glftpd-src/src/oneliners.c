@@ -56,7 +56,7 @@ int show_oneliners (int msgcode) {
 		if (fread(&onel, sizeof(struct oneliner), 1, file) < 1)
 			break;
 		tmptr = localtime(&onel.timestamp);
-		lreply(msgcode, "%02d%02d !Z%-9.9s %s", tmptr->tm_mon+1, tmptr->tm_mday, onel.uname, onel.message);
+		lreply(msgcode, "!E[!0!g%02d%02d!E] !g!Z%-9.9s!0 %s", tmptr->tm_mon+1, tmptr->tm_mday, onel.uname, onel.message);
 		/*stringreply(msgcode, 572, 1, timebuff, linebuf);*/
 		/*lreply(msgcode, "!E[!0!g%s!E] !g%-57.57s!0", timebuff, linebuf); */
 		shown++;
