@@ -1,4 +1,5 @@
 glFTPd v2.0 ():
+Fix:	few small typo's in the docs
 Fix:	the first abor response line had a multiline-indicator which was wrong
 
 glFTPd v2.0 RC7 (2004-12-15):
