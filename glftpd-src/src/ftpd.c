@@ -1823,8 +1823,15 @@ int check_fxp(int msgcode, struct sockaddr_in remote, signed char direction) {
 	if (direction == -1) /* bypassing the check, like for dir listing */
 		return 0;
 
+	//nonbnc or databnc case
 	if(remote.sin_addr.s_addr == his_addr.sin_addr.s_addr)
 		return 0; /* if addresses are the same, don't bother checking */
+	//port bnc case
+	if (bncused) {
+		if(remote.sin_addr.s_addr==inet_addr(remoteip)) {
+			return 0;
+		}
+	}
 
 	while (getaclentry("allow_fxp", &entry) && ARG3) { /* 3 yes/no and 1+ permission args */
 	  if (has_access("allow_fxp", 1, 3, entry)) {
