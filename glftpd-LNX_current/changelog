@@ -1,3 +1,6 @@
+glFTPd v2.0 ():
+Fix:	A small local buffer overflow in dupescan.c has been fixed.
+
 glFTPd v2.0RC3 (2004-09-18):
 Change:	Up and downloads done within paths that are not in the dirlog
 	are no longer recorded into the lastonline log.
