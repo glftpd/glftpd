@@ -228,8 +228,15 @@ int ftpd_pclose(FILE * iop) {
     sigaddset(&sig, SIGHUP);
     sigprocmask( SIG_BLOCK, &sig, &omask);
 
+#ifdef SIGCHLD
+    //set to default
+    signal(SIGCHLD, SIG_DFL);    
+#endif
+
     while ((pid = wait(&stat_loc)) != pids[fdes] && pid != -1) ;
     pids[fdes] = 0;
+    
+    //back to ignore
 #ifdef SIGCHLD
     signal(SIGCHLD, SIG_IGN);
 #endif
