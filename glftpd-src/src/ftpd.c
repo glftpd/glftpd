@@ -2657,6 +2657,10 @@ void reply( int n, char *fmt, ... ) {
 	flush_write_buffer(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout));
 }
 
+void reply_flush(void) {
+	flush_write_buffer(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout));					 
+}
+
 void lreply( int n, char *fmt, ... ) {
    va_list argp;
 	

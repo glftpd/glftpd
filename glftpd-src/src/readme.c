@@ -53,6 +53,10 @@ extern int compare(char* wildcard, char* filename, int csens);
 extern int comparedir(char* wildcard, char* filename, int csens);
 extern int show_requests (int msgcode);
 extern void reply( int n, char *fmt, ... );
+extern void lreply( int n, char *fmt, ... );
+extern void reply_flush(void);
+extern void reply_noflush( int n, char *fmt, ... );
+extern void lreply_noflush( int n, char *fmt, ... );
 extern int show_lastonline (int msgcode, char *args);
 extern int msg_waiting(int inbox);
 extern void errorlog( char *fmt, ... );
@@ -64,7 +68,6 @@ extern void list_unnukes( int msgcode, char *numtimes );
 extern int get_sect_name(char *cwd,char *name);
 extern void dologout( int status );
 extern void who(int msgcode, int mode);
-extern void lreply( int n, char *fmt, ... );
 extern int howmanytimes( char *which );
 extern int isuser (char *checkname);
 extern int ftpd_pclose(FILE * iop);
@@ -143,7 +146,7 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 	if (!memcmp(inptr, "%LOGOUT", 7)) {
 	  if (*outbuf && outptr != outbuf) { /* there are processed cookies waiting */
 	    *outptr = '\0';
-	    lreply(msgcode, "%s", outbuf);
+	    lreply_noflush(msgcode, "%s", outbuf);
 	  }
 	  stringreply(msgcode, 173, 0);
 	  /*reply(msgcode, "Good bye."); */
@@ -1128,8 +1131,9 @@ int display_file(int msgcode, char *showname) {
         *crptr = '\0';
       if ( ( crptr = strchr( linebuf, '\r' ) ) != NULL )
         *crptr = '\0';
-      lreply(msgcode, "%s", linebuf);
+      lreply_noflush(msgcode, "%s", linebuf);
     }
+    reply_flush();
     fclose(infile);
     return 1;
   }
@@ -1172,7 +1176,7 @@ int show_log(int msgcode, char *args, char *logname) {
     if (daysold == 0) {
       if (tokptr && strstr(linebuf, tokptr) == NULL)
         continue; /* skip lines that don't match string */
-      lreply(msgcode, "%s", linebuf);
+      lreply_noflush(msgcode, "%s", linebuf);
       continue;
     }
     strcpy(tmpbuf, linebuf);
@@ -1212,9 +1216,10 @@ int show_log(int msgcode, char *args, char *logname) {
     if ((difftime/3600/24) < daysold) {
       if (tokptr && strstr(linebuf, tokptr) == NULL)
         continue; /* skip lines that don't match string */
-      lreply(msgcode, "%s", linebuf);
+      lreply_noflush(msgcode, "%s", linebuf);
     }
   }
+  /*reply_flush(); not needed, stringreply after*/
   fclose(infile);
   stringreply(msgcode, 7, 0);
   /*reply(msgcode, "Command Successful"); */
@@ -1320,10 +1325,11 @@ int show_message( int msgcode, char *msgname ) {
 				lines_disp += show_group_equal( msgcode, linebuf + 2 );
 			else {
 				cookiefmt( msgcode, linebuf, outbuf, &st );
-				lreply( msgcode, "%s", outbuf );
+				lreply_noflush( msgcode, "%s", outbuf );
 				lines_disp++;
 			}
 		} /* while */
+      reply_flush();
 		fclose( infile );
    }								
    return( lines_disp+1 );
@@ -1383,10 +1389,11 @@ void exec_cookie( int msgcode, char *filename) {
 		int len = strlen(buf);
 		if (len > 0 && buf[len -1]=='\n')
 			buf[--len] = '\0';
-		lreply(msgcode, "%s", buf);
+		lreply_noflush(msgcode, "%s", buf);
 		if (++lines >= 999) 
 			break;
 	}
+   reply_flush();
 	ftpd_pclose(cmdf);
 	return;
 }
