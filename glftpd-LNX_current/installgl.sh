@@ -1,10 +1,24 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="1.2.4"
+  VERSION="2.0.RC1"
  
 # REPORT ANY BUGS TO psxc (#glftpd@efnet)
 
 # CHANGELOG
+#
+# v2.0.RC1 (24.06.2004):
+# change:  changed the version number to match the version of glftpd.
+# fix:     tcpd under fbsd/nbsd was used either way. fixed. (iwdisb)
+# change:  some sources under bin/sources was modified a bit. That lead to
+#          a minor change in the installer.
+# fix:     gcc was hardcoded as the compiler used. now uses either cc or gcc.
+# change:  now compiles bins with -Wall and -O2 if gcc is the compiler used.
+#          (let's hope this works on all platforms using gcc)
+# change:  when creating a ssl cert, the servicename is used as servbase if
+#          if nothing else is specified.
+# new:     added "sections" to the installer.
+# 
+#------------------------------------------------------------------------------
 #
 # v1.2.4:
 # fix:     Redid the ldd sequence which reads dynamic libs - should fix
@@ -18,8 +32,6 @@
 # fix:     creation of /dev/null & /dev/zero on *bsd didn't work.
 # change:  now shows progressbar when creating a cert, and gives some debug 
 #          info in installgl.debug if the cert creation fails.
-#
-#------------------------------------------------------------------------------
 # v1.2.3:
 # fix:     Fixed a bug affecting FreeBSD 5.0 and 5.1 owners (elf interpreter
 #          did not change dir until 5.2).
@@ -182,23 +194,27 @@ echo "                  --== WE MAKE FILES TRANSFER ==--          "
 echo ""
 echo ""
 echo "     -----------------------------------------------------------"
-echo "                  GLFTPD INSTALLER v$VERSION ($os)"
+echo -e "\033[1m                  GLFTPD INSTALLER v$VERSION ($os)\033[0m"
 echo ""
 echo "          Originally done by jehsom and dn."
 echo "          Made ready for the new era by turranius and psxc.  "
 echo "     -----------------------------------------------------------"
 echo ""
 
-echo "Do you want to use tcpd? If you are not sure then you should"
-echo "use it.  If you decided to change this at a later time, please"
-echo "search for tcpd in the glftpd.docs for the required changes."
 echo ""
+echo "Before we begin: If this installer fails on your system, please"
+echo "let the devs know. You find us on irc (efnet) in #glftpd. Thank you."
+echo ""
+echo "Press <enter> to continue."
+read randomkey
+
+echo -e "\n\n\033[1m1. TCPD SETUP:\033[0m\n\033[1m--------------\033[0m\n"
 
 case $os in
   freebsd*)
     echo "To enable tcpd on FreeBSD, inetd should be initialized with"
-    echo "the 'w' flag. This is default. This installer will skip the"
-    echo "manual setup of tcpd."
+    echo "the 'w' flag. As this is the default setting, it's probably"
+    echo "set already. This installer will skip the manual setup of tcpd."
     echo ""
     ;;
   netbsd)
@@ -207,6 +223,12 @@ case $os in
     echo ""
     ;;
   *)
+
+  echo "Do you wish to use tcpd? If you are not sure then you should"
+  echo "use it.  If you decided to change this at a later time, please"
+  echo "search for tcpd in glftpd.docs for the required changes."
+  echo ""
+
 #-----------
 until [ -n "$usetcpd" ]; do
     echo -n "Use tcpd? [Y]es [N]o: "
@@ -237,6 +259,8 @@ done
   ;;
 esac
 
+echo -e "\n\033[1m2. JAIL SETUP:\033[0m\n\033[1m--------------\033[0m\n"
+
 # openbsd/netbsd do not have jail ability, so let's just skip this part.
 
 case $os in
@@ -251,7 +275,6 @@ case $os in
     *)
 
 #-----------
-echo ""
 echo "Do you want to run glftpd in a \"Jailed\" environment?  In this"
 echo "environment a private directory will be created and glftpd will"
 echo "be installed inside.  Regular shell users will not be able to get"
@@ -421,6 +444,8 @@ done
     ;;
 esac
 
+echo -e "\n\n\033[1m3. GLFTPD BASE SETUP:\033[0m\n\033[1m---------------------\033[0m\n"
+
 # Get a valid installation path
 until [ -n "$glroot" ]; do
     if [ "$jail" = "y" ]; then
@@ -507,14 +532,16 @@ esac
 echo "Done."
 echo ""
 
+
+echo -e "\n\033[1m4. SERVICE SETUP & MULTI-INSTALL:\033[0m\n\033[1m---------------------------------\033[0m\n"
+
 servicename=""
 while [ -z "$servicename" ]; do
-    echo ""
     echo "Enter a service name for glftpd. This name will be used as the"
     echo "service name mapped to the port in /etc/services, the name"
     echo "used in your (x)inetd settings, and the name of your config-file."
     echo "NOTE: If you (wish to) have multiple instances of glftpd on the"
-    echo "same box, you *must* to cange this."
+    echo "same box, you *must* to change this."
     echo -n "Press <enter> for the default (glftpd)> "
     read servicename
     if [ -z "$servicename" ]; then
@@ -547,11 +574,11 @@ if [ ! "${servicename}" = "glftpd" ]; then
   echo "You did not choose the default servicename for glftpd. If you plan on"
   echo "having more than one instance of glftpd, you should change the ipc_key."
   echo "The ipc_key can be anything you want, but it must be unique. To make"
-  echo "things easy in this installer, you will be provided with choices."
+  echo "things easy in this installer, you will be provided with 10 choices."
   while [ "$ipckey" = "0x0000DEAD" ]; do
-    echo "1: 0x0000BABE   2: 0xDEADBABE   3: 0x00C0FFEE  4: 0x12345678"
-    echo "5: 0x87654321   6: 0xBEEFBABE   7: 0xBADCOFEE  8: 0x0000BEEF"
-    echo "9: 0xDEADBEEF   0: 0x0000DEAD (default)"
+    echo -e "\033[1m1\033[0m: 0x0000BABE   \033[1m2\033[0m: 0xDEADBABE   \033[1m3\033[0m: 0x00C0FFEE  \033[1m4\033[0m: 0x12345678"
+    echo -e "\033[1m5\033[0m: 0x87654321   \033[1m6\033[0m: 0xBEEFBABE   \033[1m7\033[0m: 0xBADCOFEE  \033[1m8\033[0m: 0x0000BEEF"
+    echo -e "\033[1m9\033[0m: 0xDEADBEEF   \033[1m0\033[0m: 0x0000DEAD (default)"
     echo -n "Choose a number (0-9) > "
     read keystroke
     case $keystroke in
@@ -569,26 +596,23 @@ if [ ! "${servicename}" = "glftpd" ]; then
   done
 fi
 
-# Let's change the ipc key in the sources. Maybe next time add a .h?
-if [ ! -z "$ipckey" ]; then
-  ipcsources="bin/sources/ftpwho.c bin/sources/killghost.c"
-  for ipcsource in $ipcsources; do
-    echo -n "Changing ipc key in $ipcsource ... "
-    if [ -e ${ipcsource}.orig ]; then
-      ipcsource="${ipcsource}.orig"
-    fi
-    cat $ipcsource | sed "s/0x0000DEAD/$ipckey/g" >${ipcsource}.new &&
-    mv $ipcsource ${ipcsource}.orig && mv ${ipcsource}.new $ipcsource
-    [ $? -eq 0 ] && echo "Done." || echo "FAILED!"
-  done
-fi
+
+echo -e "\n\n\033[1m5. COMPILING SOURCES & COPYING LIBS:\033[0m\n\033[1m------------------------------------\033[0m\n"
+
+# modify source(s) - change the default location of glftpd.conf
+confsource="bin/sources/glconf.h"
+echo -n "modifying source ($confsource) ... "
+echo "#define GLCONF  \"$confdir/${servicename}.conf\"" >$confsource
+[ $? -eq 0 ] && echo "OK." || echo -e "\033[1;31mFailed!\033[0m"
 
 echo "Compiling source files in $jaildir$glroot/bin/sources to $jaildir$glroot/bin:" 
 echo "(NOTE: Compiling can take a couple of minutes, please be patient.)"
 if [ -n "$(which gcc)" ]; then
     usegcc="$(which gcc)"
+    gccflags="-O2 -Wall -o"
 elif [ -n "$(which cc)" ]; then
     usegcc="$(which cc)"
+    gccflags="-o"
 else
    echo "Error: Can't find a compiler to use.  Please install one and compile all"
    echo "       the scripts in $jaildir$glroot/bin/sources and place them in"
@@ -599,7 +623,7 @@ fi
     for cfile in $jaildir$glroot/bin/sources/*.c; do
         base="$(basename "${cfile%.c}")"
         [ -f "$jaildir$glroot/bin/$base" ] && rm -f "$jaildir$glroot/bin/$base"
-        gcc -o "$jaildir$glroot/bin/$base" "$cfile" > /dev/null 2>&1 || \
+        $usegcc $gccflags "$jaildir$glroot/bin/$base" "$cfile" > /dev/null 2>&1 || \
         failedc="$failedc   Failed to compile: \033[1;31m$cfile\033[0m\n" 
     done
     if [ -z "$failedc" ]; then
@@ -733,8 +757,10 @@ case $os in
     esac
 echo "Done."
 
+echo -e "\n\n\033[1m6. PORT AND SYSTEM SETUP:\033[0m\n\033[1m-------------------------\033[0m\n"
+
 until echo "$port" | grep -E "^[0-9]+$" > /dev/null && [ "$port" -lt 65535 ]; do
-    echo -en "\nEnter the port you would like glftpd to listen on [21]: "
+    echo -en "Enter the port you would like glftpd to listen on [21]: "
     read port
     [ -z "$port" ] && port=21
 done
@@ -742,6 +768,10 @@ done
 echo -ne "Setting userfile permissions . . . "
 chmod 755 "$jaildir$glroot/ftp-data/users"
 chmod 644 "$jaildir$glroot/ftp-data/users/"*
+echo "Done."
+echo -ne "Setting groupfile permissions . . . "
+chmod 755 "$jaildir$glroot/ftp-data/groups"
+chmod 644 "$jaildir$glroot/ftp-data/groups/"*
 echo "Done."
 
 echo ""
@@ -760,7 +790,7 @@ if [ -f glftpd.conf ]; then
 elif [ -f glftpd.conf.dist ]; then
     conffile="glftpd.conf.dist"
 else
-    echo "FAILED!"
+    echo -e "\033[1;31mFailed!\033[0m"
     echo "You must find glftpd.conf and copy it to $confdir manually"
     echo "and change the rootpath to $confdir$glroot"
 fi 
@@ -775,7 +805,7 @@ fi
       echo "Done."
     if [ ! -z "$ipckey" ]; then
       echo -e "\n#ipc_key - please read docs on this one\nipc_key         $ipckey" >> "$confdir/${servicename}.conf"
-      [ $? -gt 0 ] && echo "Failed to copy ip_key to your conf. You need to do this manually."
+      [ $? -gt 0 ] && echo -e "\033[1;31mFailed!\033[0m to copy ip_key to your conf. You need to do this manually."
     fi
     [ -f glftpd.conf ] && mv glftpd.conf glftpd.conf.dist
 #    echo "Done."
@@ -785,7 +815,7 @@ echo ""
 
 # Configure inetd or xinetd as appropriate
 [ "$jail" = "y" -o "$servicename" != "glftpd" ] && confpath="-r $confdir/${servicename}.conf"
-[ "$usetcpd" = "n" ] && dummyflag="glftpd"
+[ ! "$usetcpd" = "y" ] && dummyflag="glftpd"
 
 if [ -f /etc/inetd.conf -a -f /etc/xinetd.conf ]; then
     until [ -n "$whichnetd" ]; do
@@ -814,6 +844,8 @@ elif [ "$glroot" != "/glftpd" ]; then
     glstrings="-s$glroot/bin/glstrings.bin"
 fi
 
+echo -e "\n\033[1m7. SSL/TLS SETUP:\033[0m\n\033[1m-----------------\033[0m\n"
+
 ### TLS INSTALLATION / 2003-09-01 - Turranius
 ### Mod 2004-01-04 - Fixed help text for 2.0+ / Turranius
 
@@ -821,24 +853,19 @@ proc_createcert() {
   echo " "
   echo "Please specify a generic name for this certificate."
   echo "This can be any name but should say something about the ftp server"
-  echo -n "like the name for it perhaps? : "
+  echo -n "like the name for it perhaps (press enter for $servicename): "
 
   until [ -n "$tlsname" ]; do
     read tlsname
     if [ -z "$tlsname" ]; then
-      echo " "
-      echo -n "You must select a name : "
-      unset tlsname; continue
-    else
-      continue
+      tlsname=$servicename
     fi
   done
 
-  echo " "
-  echo "Please wait while creating certificate. This WILL take quite some time depending on machine power."
+  echo ""
   echo "Using servbase: $tlsname  Using openssl: $opensslbin"
-  echo "Dont worry, your computer has not frozen..."
-  echo " "
+  echo "Please wait while creating certificate... (will take time!)"
+  echo ""
 
   type=dsa
   servbase=$tlsname
@@ -962,6 +989,8 @@ fi
 unset opensslbin
 
 ### END TLS INSTALLATION / 2003-09-01 - Turranius
+
+echo -e "\n\n\033[1m8. STARTING GLFTPD:\033[0m\n\033[1m-------------------\033[0m\n"
 
 if [ "$netd" = "i" ]; then
     echo -n "Configuring inetd for glftpd . . . "
