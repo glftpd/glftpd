@@ -21,6 +21,9 @@
 #include <fcntl.h>
 #include <ctype.h>
 
+//so we dont have to include it
+char *strptime(const char *s, const char *format, struct tm *tm);
+
 void addip( int msgcode, char *args);
 int ufchange(int msgcode, char *args, int quiet);
 int gfchange(int msgcode, char *args, int quiet);
@@ -1657,11 +1660,11 @@ int ufchange(int msgcode, char *args, int quiet) {
 		{
 			char *err = NULL;
 			memset(&tm,0,sizeof(tm));
-			strptime(value, "%Y-%m-%d", &tm);
+//			strptime(value, "%Y-%m-%d", &tm);
 #ifdef OSX
 			err = strptime(value, "%Y-%m-%d", &tm);
 #else
-			*err = strptime(value, "%Y-%m-%d", &tm);
+			err = strptime(value, "%Y-%m-%d", &tm);
 #endif
 			if(err == NULL) {
 				// wrong
