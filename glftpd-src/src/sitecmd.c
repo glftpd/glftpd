@@ -819,9 +819,9 @@ void give_credits(int msgcode, char *args)
     char message[BUFSIZ];
     char message2[BUFSIZ];
     int ct, i, multiplier = 1;
+
     bzero(message, BUFSIZ);
     bzero(message2, BUFSIZ);
-    errorlog("%s", touser);
     tokptr = strtok(args, " ");
     if (!tokptr) {
 	stringreply(msgcode, 202, 0);
@@ -833,9 +833,7 @@ void give_credits(int msgcode, char *args)
 	/*reply (200, "!BNo such user!0"); */
 	return;
     }
-    errorlog("%s", touser);
     strncpy(touser, tokptr, 23);
-    errorlog("%s", touser);
 
     /*
      * Get # of credits to xfer
@@ -845,16 +843,13 @@ void give_credits(int msgcode, char *args)
 	stringreply(msgcode, 442, 0);
 	return;
     }
-    errorlog("%s", touser);
 
     if (!tokptr) {
 	stringreply(msgcode, 442, 0);
 	/*reply( 200, "!BYou must specify the amount of credits to give!!!0"); */
 	return;
     }
-    errorlog("%s", touser);
     strncpy(numcredits, tokptr, sizeof(numcredits));
-    errorlog("%s", touser);
 
     i = strlen(numcredits) - 1;
     if (numcredits[i] == 'g' || numcredits[i] == 'G') {
@@ -881,10 +876,8 @@ void give_credits(int msgcode, char *args)
 	strncat(message, tokptr, sizeof(message) - strlen(message) - 1);
 	strcat(message, " ");
     } while (1);
-    errorlog("%s", touser);
 
     lockload_userfile(uf.name);
-    errorlog("%s", touser);
     /* uf = ug; */
     givecreds = strtoll(numcredits, (char **) NULL, 0) * multiplier;
     if (errno == ERANGE) {
@@ -903,7 +896,6 @@ void give_credits(int msgcode, char *args)
     /*
      * Perform the GIVE!
      */
-    errorlog("%s", touser);
     if (lockload_userfile(touser)) {
 	stringreply(msgcode, 370, 0, touser);
 	/*reply( 200, "!BUnable to load user data.!0"); */
@@ -911,7 +903,6 @@ void give_credits(int msgcode, char *args)
 	unlock_userfile(uf.name);
 	return;
     }
-    errorlog("%s", touser);
     tmp = ug.statsection[CSECTION].credits;
     if (tmp > 0) {
 	tmp += givecreds;
@@ -930,7 +921,6 @@ void give_credits(int msgcode, char *args)
 	update_user(uf);
     }
     unlock_userfile(uf.name);
-    errorlog("%s", touser);
 
     sysoplog("'%.23s' %s transferred %lldK to %.23s", uf.name, (has_type(uf.flags, _SITEOP_)) ? "(siteop)" : "(non-siteop)", givecreds, touser);
 
@@ -944,7 +934,6 @@ void give_credits(int msgcode, char *args)
     }
     strcat(message2, ".");
     send_msg(200, message2, 2);
-    errorlog("%s", touser);
 
     stringreply(msgcode, 447, 0, givecreds, touser);
     /*reply (200, "!HSuccessfully transferred !C%u!HK to !C%.23s!H.!0",
