@@ -2317,11 +2317,13 @@ int receive_data( FILE *instr, FILE *outstr ) {
 	case TYPE_A:
 		alarm((unsigned)timeout);
 		while ( ( c = GETC( instr ) ) != EOF ) {
-			if (++byte_count % 4096 == 0)
+			if (++byte_count % 4096 == 0) {
 			  online[PID].bytes_xfer = (unsigned long long)byte_count;
-			alarm((unsigned)timeout);
-			if ( c == '\n' )
-				bare_lfs++;
+			  alarm((unsigned)timeout);
+			  check_for_cmd();
+			  check_rate(storepath, uf.traffic_up, 0);
+			}
+			if (c == '\n') bare_lfs++;
 			while ( c == '\r' ) {
 				if ( ferror( outstr ) )
 					goto file_err;
@@ -2337,7 +2339,7 @@ int receive_data( FILE *instr, FILE *outstr ) {
 			}
 			(void) putc(c, outstr);
 			contin2:	;
-			check_rate(storepath, uf.traffic_up, 0);
+/*			check_rate(storepath, uf.traffic_up, 0); */
 		}
 		alarm(timeout);
 		fflush( outstr );
