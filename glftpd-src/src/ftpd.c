@@ -4481,7 +4481,8 @@ int main(int argc, char **argv, char **envp)
     while (getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {
 	cnt++;
     }
-    if (cnt > 9) {
+    if (cnt >= 9) {
+    
 	reply(530, "too many stat_sections in config file!!!");
 	dologout(0);
     }

@@ -1,4 +1,5 @@
 glFTPd v2.0 RC6 ():
+Fix:    you can now have 10 stat_section entires in config
 Fix:    fixed oY cookie for showing year in oneliners
 Fix:    fixed linefeeds in FEAT reply 
 Fix:	site ginfo was case-sensitive for gadmins
