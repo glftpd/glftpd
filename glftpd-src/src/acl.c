@@ -1,3 +1,4 @@
+#include "config.h"
 #include <sys/param.h>
 #include <stdio.h>
 #include <errno.h>
@@ -199,7 +200,7 @@ int fn_check( char *name ) {
 			++path;
 		else
 			path = name;
-
+#ifndef CYGWIN
 		if ((sp = (char *)re_comp(ARG2)) != 0) {
 			perror_reply(553, sp); 
 			return 0;
@@ -210,6 +211,7 @@ int fn_check( char *name ) {
 			/* reply(553, "%s: path-filter denied permission. (Filename accept)", name);   */
     			return 0;
 		}
+		
 		for (j = 3; j < MAXARGS && entry->arg[j]; ++j) {
 			if ((sp = (char *)re_comp(entry->arg[j])) != 0) { 
 				perror_reply(553, sp);
@@ -222,6 +224,37 @@ int fn_check( char *name ) {
 				return 0;
 			}
 		}
+#else
+                regex_t reg;
+                if ((regcomp(&reg,ARG2,REG_NOSUB)) != 0) {
+                        perror_reply(553, sp); 
+                        return 0;
+                }
+                if ((regexec(&reg,path,0,NULL,0)) != 0) {
+                        show_message(553, ARG1);
+                        stringreply(553, 50, 0, name);
+                        /* reply(553, "%s: path-filter denied permission. (Filename accept)", name);   */
+                        return 0;
+                }
+                regfree(&reg);
+
+                for (j = 3; j < MAXARGS && entry->arg[j]; ++j) {
+                        if ((regcomp(&reg,entry->arg[j],REG_NOSUB)) != 0) { 
+                                perror_reply(553, sp);
+                                return 0;
+                        }
+                        if ((regexec(&reg,path,0,NULL,0)) == 0) {
+                                show_message(553, ARG1);
+                                stringreply(553, 51, 0, name);
+                                /*reply(553, "%s: path-filter denied permission. (Filename deny)", name); */
+                                return 0;
+                        }
+                        regfree(&reg);
+                }
+
+
+#endif
+
 		return 1; /* allow */
 	    } /* if compare */
 	} /* while path-filter */

@@ -1,6 +1,6 @@
 #!/bin/sh
 
-supported="lnx|sol|sol2|fbsd|obsd|nbsd|aix|osx"
+supported="lnx|sol|sol2|fbsd|obsd|nbsd|aix|osx|cyg"
 
 if [ -z "$1" ]; then
  echo "usage : ./configure [--with-tls] $supported"

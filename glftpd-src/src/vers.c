@@ -16,6 +16,9 @@
 #ifdef OSX
         char version[] = "glftpd 1.31_OSX+TLS";
 #endif
+#ifdef CYGWIN
+        char version[] = "glftpd 1.31_CYGWIN+TLS";
+#endif
 
 #else
 #ifdef LINUX
@@ -33,4 +36,8 @@
 #ifdef OSX
         char version[] = "glftpd 1.31_OSX";
 #endif
+#ifdef CYGWIN
+        char version[] = "glftpd 1.31_CYGWIN";
+#endif
+
 #endif

@@ -527,7 +527,9 @@ skipme:
 
 void randomsig(int sig) {
 	chdir("/");
+#ifdef SIGIOT
 	signal(SIGIOT, SIG_DFL);   
+#endif
 	signal(SIGILL, SIG_DFL);
 	connection_lost = 1;
 	dologout( -1 );
