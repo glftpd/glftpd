@@ -1,4 +1,7 @@
 v2.00 BETA RELEASE !!!
+Change: The installer is now capable to install glFTPd on: Linux, FreeBSD,
+	OpenBSD, NetBSD and Darwin (OSX). Also some enhancements and bugfixes 
+	have been done.
 Fix:	The stats and credits of users can now really contain bigger value's.
 New:	Added a Who Cookie which shows if the user is using ssl or not.
 Fix: 	The extra help tools dirlogclean.c, dirloglist.c and killghost.c have

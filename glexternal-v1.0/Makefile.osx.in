@@ -1,6 +1,6 @@
 #CFLAGS=-Iinclude -O2 -Wall -ggdb
 CC=gcc
-CFLAGS=-DOSX -Iinclude -O2 -fomit-frame-pointer -fstrength-reduce -Wall
+CFLAGS=-DOSX -Iinclude -O2 -fomit-frame-pointer -fstrength-reduce -force_cpusubtype_ALL -Wall
 LDFLAGS=
 BINDIR=bin
 

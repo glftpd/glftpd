@@ -13,8 +13,11 @@
 #          was overwritten.
 # new:     L33T banner!
 # fix:     iwdisb fixed lots of bugs (mainly for *bsd) in the jail part.
-# new:     initial (experimental) support for OS-X (darwin)
+# new:     initial (experimental) support for OS-X (darwin).
+# new:     initial (experimental) support for NetBSD.
 # fix:     creation of /dev/null & /dev/zero on *bsd didn't work.
+# change:  now shows progressbar when creating a cert, and gives some debug 
+#          info in installgl.debug if the cert creation fails.
 #
 #------------------------------------------------------------------------------
 # v1.2.3:
@@ -145,6 +148,9 @@ case $(uname -s) in
     *[Dd][Aa][Rr][Ww][Ii][Nn]*)
         os=darwin
         ;;
+    *[Nn][Ee][Tt][Bb][Ss][Dd]*)
+        os=netbsd
+        ;;
     *)
         echo "Sorry, but this installer does not support the $(uname -s) platform."
         echo "You will have to install glftpd manually."
@@ -188,11 +194,19 @@ echo "use it.  If you decided to change this at a later time, please"
 echo "search for tcpd in the glftpd.docs for the required changes."
 echo ""
 
-## WHY IS THIS HERE??
-#case $os in
-#    freebsd*)
-#         ;;
-#    *)
+case $os in
+  freebsd*)
+    echo "To enable tcpd on FreeBSD, inetd should be initialized with"
+    echo "the 'w' flag. This is default. This installer will skip the"
+    echo "manual setup of tcpd."
+    echo ""
+    ;;
+  netbsd)
+    echo "NetBSD has tcpd built into the inetd daemon. This installer"
+    echo "will skip the manual setup of tcpd."
+    echo ""
+    ;;
+  *)
 #-----------
 until [ -n "$usetcpd" ]; do
     echo -n "Use tcpd? [Y]es [N]o: "
@@ -220,14 +234,19 @@ until [ -n "$usetcpd" ]; do
     esac
 done
 #-----------
-#  ;;
-#esac
+  ;;
+esac
 
-# openbsd do not have jail ability, so let's just skip this part.
+# openbsd/netbsd do not have jail ability, so let's just skip this part.
 
 case $os in
     openbsd)
          echo "Jail is not supported on this platform. Skipping this step."
+         echo ""
+         ;;
+    netbsd)
+         echo "Jail is not supported on this platform. Skipping this step."
+         echo ""
          ;;
     *)
 
@@ -494,10 +513,8 @@ while [ -z "$servicename" ]; do
     echo "Enter a service name for glftpd. This name will be used as the"
     echo "service name mapped to the port in /etc/services, the name"
     echo "used in your (x)inetd settings, and the name of your config-file."
-    echo ""
-    echo "IMPORTANT:"
-    echo "If you (wish to) have multiple instances of glftpd on the same box,"
-    echo "you *need* to cange this."
+    echo "NOTE: If you (wish to) have multiple instances of glftpd on the"
+    echo "same box, you *must* to cange this."
     echo -n "Press <enter> for the default (glftpd)> "
     read servicename
     if [ -z "$servicename" ]; then
@@ -638,10 +655,11 @@ case $os in
                 echo -e '\033[1;31mFailed!\033[0m'" You must find & copy $(basename $lib) to $jaildir$glroot/lib manually."
             fi
         done
-        if [ "$os" = "freebsd5" ]; then
-            # libncurses is found 3 places - we'll use the native bsd one
-            [ -e /lib/libncurses.so.5 ] && cp -f /lib/libncurses.so.5 $jaildir$glroot/lib
-        fi
+# FIX FOR GL2B3 - MAKE SURE TO CHECK IF THIS IS NEEDED IN FUTURE VERSIONS
+#        if [ "$os" = "freebsd5" ]; then
+#            # libncurses is found 3 places - we'll use the native bsd one
+#            [ -e /lib/libncurses.so.5 ] && cp -f /lib/libncurses.so.5 $jaildir$glroot/lib
+#        fi
     ;;
 esac
 
@@ -651,20 +669,21 @@ case $os in *bsd*)
     case $os in
         freebsd4)
             bsdlibs="/usr/libexec/ld-elf.so.1"
-            bsdlibdir=/usr/libexec
             ;;
         freebsd5)
             bsdlibs="/libexec/ld-elf.so.1"
-            bsdlibdir=/libexec
             ;;
         openbsd)
             bsdlibs="/usr/libexec/ld.so"
-            bsdlibdir=/usr/libexec
+            ;;
+        netbsd)
+            bsdlibs="/usr/libexec/ld.so /usr/libexec/ld.elf_so"
             ;;
         esac
-        mkdir -p "$jaildir$glroot$bsdlibdir"
         libfailed=0
         for bsdlib in $bsdlibs; do
+            bsdlibdir=${bsdlib%/*}
+            mkdir -p "$jaildir$glroot$bsdlibdir"
             echo -n "   $(basename $bsdlib): "
             if [ -e "$bsdlib" ]; then
                 cp -f "$bsdlib" "$jaildir$glroot$bsdlibdir"
@@ -703,6 +722,12 @@ case $os in
     openbsd)
         mkdir -p "$jaildir$glroot/usr/lib"
         mkdir -p "$jaildir$glroot/var/run"
+        chroot "$jaildir$glroot" /bin/ldconfig /lib
+        ;;
+    netbsd)
+        mkdir -p "$jaildir$glroot/usr/lib"
+        mkdir -p "$jaildir$glroot/var/run"
+        echo "/lib" > "$jaildir$glroot/etc/ld.so.conf"
         chroot "$jaildir$glroot" /bin/ldconfig /lib
         ;;
     esac
@@ -818,14 +843,14 @@ proc_createcert() {
   type=dsa
   servbase=$tlsname
   base=ftpd-dsa
-  $opensslbin rand -out gunk 1024
-  $opensslbin dsaparam -rand gunk -out $base.dsaparam 1024
-  $opensslbin dhparam -rand gunk -out $base.dh 1024
+  $opensslbin rand -out gunk 1024 2>&1
+  $opensslbin dsaparam -rand gunk -out $base.dsaparam 1024 2>&1
+  $opensslbin dhparam -rand gunk -out $base.dh 1024 2>&1
   option=$base.dsaparam
   rm -f gunk	
 
-  $opensslbin gen$type -out $base.key $option
-  $opensslbin req -new -x509 -days 365 -key $base.key -out $base.crt 2>/dev/null << EOF
+  $opensslbin gen$type -out $base.key $option 2>&1
+  $opensslbin req -new -x509 -days 365 -key $base.key -out $base.crt << EOF
 .
 . 
 .
@@ -955,7 +980,13 @@ if [ "$netd" = "i" ]; then
             else
                echo -e '\033[1;31mFailed!\033[0m You must restart inetd before using glftpd.'
             fi
-
+        ;;
+        netbsd)
+            if kill -HUP `ps ax | grep inetd | grep -v grep | awk '{print $1}' | tr '\n' ' '`; then
+               echo "Success."
+            else
+               echo -e '\033[1;31mFailed!\033[0m You must restart inetd before using glftpd.'
+            fi
         ;;
         *)
             if killall -HUP inetd; then
@@ -1017,7 +1048,7 @@ fi
 
 echo "To get your site running, you must edit $confdir/${servicename}.conf according to the"
 echo "instructions in $jaildir$glroot/docs/glftpd.docs. For help, visit #glftpd on EFnet"
-echo "*AFTER* you've read through them a few time (we will know if you have!)."
+echo "*AFTER* you've read through them a few times (we will know if you have!)."
 echo ""
 echo "After configuring glftpd, visit the following websites for additional"
 echo "scripts to give your site some style!:"
@@ -1029,8 +1060,7 @@ echo ""
 echo "The official glftpd homepage is located at http://www.glftpd.com"
 echo ""
 echo "                                 Thanks for your support!"
-echo "                                 dn and the glFtpD team"
-echo
+echo "                                 the glFtpD team"
 echo
 if [ ! "$os" = "linux" ]; then
   echo "PS! Don't forget to download/install the binaries made for your os!"
