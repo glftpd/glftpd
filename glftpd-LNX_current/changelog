@@ -1,4 +1,5 @@
 glFTPd v2.0RC3 ():
+Fix:	Another great installer update by psxc.
 Fix:	A few minor bugfixes found when cleaning the code.
 Fix: 	A few problems with the pasv_ports and active_ports settings have
 	been fixed. They where probebly noticeable when using a ports above
