@@ -483,6 +483,14 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 
 	    case 'I':  /* Process Individual Cookies */
 		switch (*++inptr) {
+			case '!': /* The users expire date */
+				if ( uf.expires_on == 0 ) 
+					sprintf( outptr, format, "Never" );
+				else {
+					strftime(tempbuf, MAXPATHLEN, "%Y-%m-%d", localtime(&uf.expires_on));
+					sprintf( outptr, format, tempbuf );
+				}
+				break;
 			case '@': /* Individual max idle time */
 				if ( uf.idle_time == -1 )
 					sprintf( outptr, format, "Disabled" );

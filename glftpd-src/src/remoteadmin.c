@@ -8,6 +8,7 @@
 #include <online.h>
 #include <stdio.h>
 #include <sys/time.h>
+#define _USE_XOPEN
 #include <time.h>
 #include <errno.h>
 #include <string.h>
@@ -1368,7 +1369,7 @@ int ufchange(int msgcode, char *args, int quiet) {
 	}
 	else if (strcmp(field, "max_dlspeed") == 0) {
 		long ultmp = strtol(value, NULL, 0);  
-		if (errno == ERANGE || ultmp = 0) {
+		if (errno == ERANGE || ultmp == 0) {
 			if (!quiet)
 			  stringreply(msgcode, 430, 0);
 			  /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
@@ -1385,7 +1386,7 @@ int ufchange(int msgcode, char *args, int quiet) {
 	}
 	else if (strcmp(field, "max_ulspeed") == 0) {
 		long ultmp = strtol(value, NULL, 0);
-		if (errno == ERANGE || ultmp = 0) {
+		if (errno == ERANGE || ultmp == 0) {
 			if (!quiet)
 			  stringreply(msgcode, 430, 0);
 			  /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
@@ -1653,11 +1654,11 @@ int ufchange(int msgcode, char *args, int quiet) {
 			ug.expires_on = 0;
 		else 
 		{
-			char *err;
+			char *err = NULL;
 			memset(&tm,0,sizeof(tm));
-			err = strptime(value,"%Y-%m-%d",&tm);
-			if(err==NULL)
-			{
+			strptime(value, "%Y-%m-%d", &tm);
+			*err = strptime(value, "%Y-%m-%d", &tm);
+			if(err == NULL) {
 				// wrong
 				if(!quiet)
 					stringreply(msgcode,0,0);
