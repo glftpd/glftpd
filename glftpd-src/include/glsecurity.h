@@ -3,7 +3,7 @@
 
 #include <string.h>
 
-extern inline char *
+static inline char *
 gl_strncpy (char *dest, const char *src, size_t n)
 {
   strncpy (dest, src, n - 1);
@@ -11,7 +11,7 @@ gl_strncpy (char *dest, const char *src, size_t n)
   return dest;
 }
 
-extern inline char *
+static inline char *
 gl_strncat(char *dest, const char *src, size_t n)
 {
   strncat(dest, src, n - strlen(dest)-1); //-1 is needed so we dont write out of the string

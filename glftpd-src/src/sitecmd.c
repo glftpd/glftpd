@@ -65,8 +65,6 @@ extern int isingroup(char *whichgrp);
 extern int load_groupfile(char *groupname);
 extern int isgroup( char *whichgrp, char check_private, char check_priv_restrict, int check_case);
 extern void show_help(int msgcode, char *fmt, ...);
-extern inline char *gl_strncat(char *dest, const char *src, size_t n);
-extern inline char *gl_strncpy (char *dest, const char *src, size_t n);
 
 extern struct gr_file_entry *__grf_head;
 extern struct cookie_struct cc;
