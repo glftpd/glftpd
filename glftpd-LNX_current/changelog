@@ -10,6 +10,9 @@ Change: Again changed password hashing system, see updated bin/sources/PassChk
 Fix:    fixed SSCN ON problem with dirlists
 Fix:    fixed some password size limit related errors
 Fix:    fixed ginfo cookie %[%f]gW
+Fix:    site users overflow/crash
+Fix:    site change user expires 2004-10-10 overflow/crash
+Fix:    REST command for sendfile transfers
 
 glFTPd v2.0RC2 (2004-07-10):
 Change: The installer has been updated again and the sources that come with

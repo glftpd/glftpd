@@ -24,6 +24,9 @@ Add your TODO stuff here :
 10. Make show_totals use smart memory management, if i set maxlines=500 it allocates 500 strucs even for
    5 ppl, use linked list or something smarter, dynamic allocation is needed, dunno if its worth it tho
 11. Add a config option that sets if allotments are added to the credits or reset the credits.
+12. fix USER command to log errors and make it fake user existance check so you cant find out if user
+ exists using USER username
+13. readd free fix to glsecurity, and fix the scripts and popen (popen just needs #undef free before the free command)
   
 Known Bugs :
 ------------
