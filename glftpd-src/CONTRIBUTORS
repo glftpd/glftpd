@@ -1,0 +1,50 @@
+* Usurper's section *
+
+Thanks to:
+- Greyline for creating this code and then passing it on to me.
+- ROMRacer for helping me find many troublesome bugs.
+- _HoE_, Hoopy, Bloody_A for adding features to the code, fixing bugs,
+  and tolerating my laziness.
+- People who find, report, and help fix bugs: Archimede, Jestrz, Zio, inc,
+  CAJOLiNE, dn, and others.
+- People in #glftpd who provide customer support and keep the number
+  of nagging newbies to minimum: JKLman, Archimede, maestro^, ROMRacer,
+  godbox, dn, and many many others.
+
+If you think you should be mentioned here, email usurper@home.com
+
+
+* Greyline's section *
+
+* Don't bother emailing him, he won't answer =) *
+
+The following packages and contributions from authors were used in 
+the development of glFtpd.
+- All wu-ftpd developers and contributors.
+  (glftpd is also wu-ftpd based)
+- Original bftpd design and code.  (BleachBoy/RiSC)
+- GNU Color-ls developer.  
+  (ls.c, argmatch, filemode.c)
+- Shadow passwd suite (Julie Haugh)
+  (pwent, pwio.c, rad64, groupio.c grent.c)
+- Flag codes (Katman)
+  (flags.c)
+- Original dirlogscanner/nukelogscanner code.  (Price/TFA)
+- All ftp4all developers. (http://www.ftp4all.de)
+  (compare.c) 
+
+This above list is definately incomplete and if you feel you should have been 
+included in it, send email to greyline@home.com.
+
+Special Thanks To: 
+TFA - The hardest working group of guys and friends I know on efnet for 
+their patience while testing glftpd during its early stages of development. 
+The Q/A helpers in #glftpd - Thanks guys for the awesome support!
+Archimede and Rassilon - Web support.
+VR_Dude, Evilution, and Mastersan (Where are you!?!) for their great addon 
+utilities and scripts.
+The authors of rftpd, ftp4all, wu-ftpd, beroftpd, and others, for their kickass 
+ideas and inventions.
+All glftpd siteops - Thanks for willingly, or unknowningly :) being betas 
+testers and sharing your ideas to improve upon glftpd.
+

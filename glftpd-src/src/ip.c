@@ -1,0 +1,307 @@
+#include <config.h>
+#include <userfile.h>
+#include <extensions.h>
+#include <pwd.h>
+
+#include <stdio.h>
+#include <sys/time.h>
+#include <time.h>
+#include <string.h>
+#include <errno.h>
+#include <unistd.h>
+#include <sys/file.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <sys/stat.h>
+#include <dirent.h>
+#include <signal.h>
+#include <fcntl.h>
+#include <ctype.h>
+#include <netdb.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+
+extern int match( char *s, char *p );
+extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
+extern int has_access(char *command, int quiet, int argstart, struct aclmember *altentry);
+extern int parse_user( char *username );
+
+extern char datapath[MAXPATHLEN];
+extern int use_cache;
+extern struct UF_CACHE *ufc_head;		 
+extern struct UF ug;
+												 
+int check_user_ip_list( char *host_name, char *host_ip, char *auth_user );
+int check_num_ip(char *theip);
+
+int validip( char *host_name, char *host_ip, char *auth_user ) {
+	register struct UF_CACHE *ufc;
+ 	char userpath[MAXPATHLEN];
+	DIR *dirf;
+	struct dirent *dn;
+	struct stat st;
+
+	if (use_cache) {		  
+		for (ufc = ufc_head; ufc != NULL; ufc = ufc->next) {
+			ug = ufc->usr;
+			/* 0 = no match, -1 = banned, but it's a ban for idividual
+			   users, not a global ban, so we ignore it */
+			if (check_user_ip_list(host_name, host_ip, auth_user) > 0)
+				return 1;      	/* The IP is valid */
+		}
+	} else {
+		snprintf(userpath, MAXPATHLEN, "%s/users", datapath);
+		dirf = opendir(userpath);
+		while ((dn = readdir(dirf))) {
+			snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
+			stat(userpath, &st);
+			if (!S_ISREG(st.st_mode)) continue;
+			if (parse_user(dn->d_name)) continue;
+			/* 0 = no match, -1 = banned, but it's a ban for idividual
+			   users, not a global ban, so we ignore it */
+			if (check_user_ip_list(host_name, host_ip, auth_user) > 0) {
+				closedir(dirf);
+				return 1;
+			}
+		}
+		closedir(dirf);
+	}
+	return 0;			 
+}
+
+int check_user_ip_list( char *host_name, char *host_ip, char *auth_user ) {
+	int  ct=0, i;
+	char usermask[50], hostmask[50], inputline[100], *ipptr;
+	char host_name_ci[MAXHOSTNAMELEN],hostmask_ci[50];
+
+	if (ug.ip[0][0] == '!') {	/* read file with ips in it */
+	  char filename[MAXPATHLEN];
+	  int exitcode=1;	/* 1 means ip is good */
+	  FILE *ipfile;
+	  struct stat st;
+	  ct=1;		/* skip first ip if we leave this block */
+	  strncpy(filename, ug.ip[0]+1, sizeof(filename));
+	  if (stat(filename, &st) < 0)		/* bad filename */
+	    goto breakout;
+   	  ipfile = fopen(filename, "r");
+   	  if (!ipfile) goto breakout;	/* can't open file */
+	  bzero(inputline, sizeof(inputline));
+	  while (fgets(inputline, sizeof(inputline), ipfile) != NULL) {
+		inputline[strlen(inputline)-1] = '\0';
+		if ((ipptr = strchr(inputline, '#')) != NULL)  /* comment */
+		  *ipptr = '\0';
+
+		ipptr = inputline + strlen(inputline) - 1; /* end of line */
+		while (ipptr && (*ipptr == ' ' || *ipptr == '\t'))
+			*ipptr-- = '\0'; /* remove trailing spaces and tabs */
+
+		if (inputline[0] == '!') {	/* banned ip */
+		  exitcode=-1;	/* a match returns denial */
+		  strcpy(inputline, inputline+1);
+		}
+		bzero(usermask, sizeof(usermask));
+		bzero(hostmask, sizeof(hostmask));
+/*		bzero(host_name_ci, sizeof(host_name_ci));
+		bzero(hostmask_ci, sizeof(hostmask_ci));
+*/
+
+		if ((ipptr = strrchr(inputline, '@')) == NULL) { /* no ident */
+		  strcpy(usermask, "*\0");
+		  strncpy(hostmask, inputline, sizeof(hostmask));
+		} else {
+		  *ipptr='\0';
+		  strncpy(usermask, inputline, sizeof(usermask));
+		  strncpy(hostmask, ipptr+1, sizeof(hostmask));
+		}
+		if (match(auth_user, usermask)) {
+/*		  h = gethostbyname(hostmask);
+		  if (h) {
+		    if (match(host_name, hostmask) || match(host_ip, hostmask)
+			|| match(host_ip, inet_ntoa(*(struct in_addr *)
+			(h->h_addr_list[0])))) {
+			fclose(ipfile);
+			return exitcode;
+		    }
+		  } else {
+*/
+		for(i=0;i<sizeof(hostmask);i++)
+			hostmask_ci[i]=tolower(hostmask[i]);
+		for(i=0;i<=strlen(host_name);i++)
+			host_name_ci[i]=tolower(host_name[i]);
+
+		/* if the last char of the ip is a . we add a '*' */
+		if (hostmask_ci[strlen(hostmask_ci)-1] == '.')
+			hostmask_ci[strlen(hostmask_ci)] = '*';
+
+		if (match(host_name_ci, hostmask_ci) || match(host_ip, hostmask_ci)) {
+			fclose(ipfile);
+			return exitcode;
+		  }
+/*		  } */
+		}
+		bzero(inputline, sizeof(inputline));
+		exitcode=1;
+	  }
+	  fclose(ipfile);
+	}
+breakout:
+        for (; ct < 10 && ug.ip[ ct ][ 0 ] != '\0'; ct++ ) {
+		bzero( usermask, sizeof( usermask ) );
+		bzero( hostmask, sizeof( hostmask ) );
+/*		bzero(host_name_ci, sizeof(host_name_ci));
+		bzero(hostmask_ci, sizeof(hostmask_ci));
+*/
+
+		strncpy(inputline, ug.ip[ct], sizeof(inputline));
+		if ((ipptr = strrchr(inputline, '@')) == NULL) { /* no ident */
+		  strcpy(usermask, "*");
+		  strncpy(hostmask, inputline, sizeof(hostmask));
+		} else {
+		  *ipptr='\0';
+		  strncpy(usermask, inputline, sizeof(usermask));
+		  strncpy(hostmask, ipptr+1, sizeof(hostmask));
+		}
+		if (match(auth_user, usermask)) {
+/*		  h = gethostbyname(hostmask);
+		  if (h) {
+		    if (match(host_name, hostmask) || match(host_ip, hostmask)
+			|| match(host_ip, inet_ntoa(*(struct in_addr *)
+			(h->h_addr_list[0]))))
+				return 1;
+		  } else {
+*/
+		for(i=0;i<sizeof(hostmask);i++)
+			hostmask_ci[i]=tolower(hostmask[i]);
+		for(i=0;i<=strlen(host_name);i++)
+			host_name_ci[i]=tolower(host_name[i]);
+
+		/* if the last char of the ip is a . we add a '*' */
+		if (hostmask_ci[strlen(hostmask_ci)-1] == '.')
+			hostmask_ci[strlen(hostmask_ci)] = '*';
+
+		if (match(host_name_ci, hostmask_ci) || match(host_ip, hostmask_ci))
+				return 1;
+/*		  } */
+		}
+	}
+	return 0;		/* No matches */
+}
+
+/***************************************************************************
+	CHECK_IP
+	Checks to make sure that this is a decently secure IP.
+	Returns:  1 = IP is okay.
+	          2 = Need a usermask.
+		  3 = Need a hostmask.
+		  4 = Risky usermask.
+		  5 = Non-numeric hostmask
+		  6 = Numeric hostmask too vague
+***************************************************************************/
+
+int check_ip( char *testip ) {	 
+   	struct aclmember *entry = NULL;
+	char usermask[ 50 ];
+	char hostmask[ 50 ];
+	char *ptr;
+	int i, numfields, nnhostmask, needident, rcode = 1;
+
+	bzero( usermask, sizeof( usermask ) );
+	bzero( hostmask, sizeof( hostmask ) );
+
+	/* Parse usermask & hostmask */
+	strncpy( usermask, testip, sizeof( usermask ));
+
+	ptr = strrchr(usermask, '@');
+	if (ptr == NULL || ptr == usermask)
+		return 2;				/* Need a usermask */
+	if (*(ptr+1) == '\0')
+	 	return 3;				/* Need a hostmask */
+
+	*ptr = '\0';
+	strncpy(hostmask, ptr + 1, sizeof(hostmask));
+
+ 	/* if this matches, hostmask is probably * or *.*.*.* 
+	if ( match( "XXX.XXX.XXX.XXX", hostmask ) )
+		return 5;				 Risky hostmask */
+	i = check_num_ip(hostmask);
+
+	entry = NULL;
+	while (getaclentry("secure_ip", &entry) && ARG3)
+	  if (has_access("secure_ip", 1, 3, entry)) {
+		numfields = atoi(ARG0);  /* min number of numeric fields */
+		nnhostmask = atoi(ARG1); /* non-numeric hostmask (true/false) */
+		needident = atoi(ARG2);     /* need an ident (true/false) */
+
+		if (i < 1) { /* non-numeric hostmask */
+		  if (nnhostmask < 1) {
+		    rcode = 5; /* not allowed non-numeric hostmasks*/
+		    continue;
+		  }
+		} else if ((i%10) < numfields || (i%10)-(i/10) < numfields) {
+		  rcode = 6; /* too vague */
+		  continue;
+		}
+
+		/* hoping no one uses this usermask */
+        	if (needident && match("AbCdEfGhIHgFeDcBa", usermask)) {
+		  rcode = 4;			/* Risky usermask */
+		  continue;
+		}
+		
+		return 1;			/* IP is good! */
+	}
+	return rcode;  /* return with the proper return code */
+}
+
+int ipatoi(char *str) {
+	int i, foundmeta = 0;
+	for (i=0; i<strlen(str); i++) {
+	  if (str[i] == '*' || str[i] == '[' || str[i] == ']'
+	      || str[i] == '?' || str[i] == '-')
+	    foundmeta++;
+	  else if (!isdigit(str[i]))
+	    return -1;
+	}
+	if (foundmeta) return -2;
+	i=atoi(str);
+	if (i<1) return -1;
+	if (i>255) return -1;
+	return(i);
+}
+
+int check_num_ip(char *theip) {
+	char *ptr, localip[255];
+	int num=0, metas=0;
+
+/*	this function analyzes IPs. it will return a number whose tenth-digit
+	will say how many numbers from the ip (max 4) contain meta-characters
+	, and whose single-digit will say how many numbers were presenent.
+	it will return -1 if the ip is not numeric.
+	ex. 24 would respresent an ip like *.2.3.? or 1.2.*.*,
+	33 would represent *.*.* or 25?.[12].*, etc.
+*/
+	strncpy(localip, theip, sizeof(localip));
+	ptr = strtok(localip, ".");
+	if (!ptr) return 0; /* ip is null? */
+	num = ipatoi(ptr);
+	if (num == -2) metas++;
+	else if (num == -1) return -1; /* non-numeric ip */
+	ptr = strtok(NULL, ".");
+	if (!ptr) return metas*10+1;
+	num = ipatoi(ptr);
+	if (num == -2) metas++;
+	else if (num == -1) return -1; /* non-numeric ip */
+	ptr = strtok(NULL, ".");
+	if (!ptr) return metas*10+2;
+	num = ipatoi(ptr);
+	if (num == -2) metas++;
+	else if (num == -1) return -1; /* non-numeric ip */
+	ptr = strtok(NULL, "\0");
+	if (!ptr) return metas*10+3;
+	num = ipatoi(ptr);
+	if (num == -2) metas++;
+	else if (num == -1) return -1; /* non-numeric ip */
+	return metas*10+4;
+}

@@ -1,0 +1,59 @@
+CC = gcc 
+YACC=bison -y
+CFLAGS = -O2 -fomit-frame-pointer -fno-strength-reduce  ${SSLCFLAG} -I../include ${SSLINCLUDE} ${SSLLIBS}
+LDFLAGS = 
+LDLIBS = -lsocket -lnsl ${SSLLIBES}
+
+glftpd:		ftpd.o 		\
+		realpath.o	\
+		snprintf.o	\
+		dirlog.o	\
+		nukelog.o	\
+		strings.o	\
+		dupelog.o	\
+		rfc931.o	\
+		color.o		\
+		sigfix.o	\
+		dupe.o		\
+		glob.o 		\
+		group.o		\
+		ip.o		\
+		ls.o		\
+		filemode.o	\
+		newfive.o 	\
+		nuke.o		\
+		unnuke.o	\
+		pids.o		\
+		popen.o 	\
+		readme.o 	\
+		sitecmd.o 	\
+		acl.o		\
+		cookie.o	\
+		remoteadmin.o 	\
+		userfile.o 	\
+		logs.o	\
+		zipcheck.o 	\
+		stats.o		\
+		update.o	\
+		chpasswd.o \
+		pwio.o	\
+		pwent.o	\
+		encrypt.o \
+		grent.o	\
+		groupio.o \
+		groupadd.o \
+		purge.o	\
+		lastonline.o	\
+		flags.o	\
+		oneliners.o	\
+		request.o	\
+		ftpcmd.o	\
+		vers.o ${SSLOBJS}
+
+clean:
+		rm -f *.o *~ glftpd ftpcmd.c edit core
+
+install: 	
+		install -s -m755 glftpd /glftpd/bin
+
+
