@@ -1,0 +1,41 @@
+March 2002 - Bloody_A (v1.9)
+
+- somehow a part of the code that handles the userfiles
+  got corrupted, this caused userfiles to get corrupted
+
+March 2002 - Bloody_A (v1.8)
+
+- skip default.* userfiles from now on
+
+December 2001 - Usurper (v1.7)
+
+- changed the GENERAL line of userfiles to use field #2 as idle_time
+
+July 2001 - Usurper (v1.6b)
+
+- fixed a few things so stricter compilers don't complain
+
+March 2001 - Usurper (v1.6)
+
+- fixed a bug reading credits, now it reads it as a signed long, so negatives work. Also, changed commafmt() to accept signed instead of unsigned longs.
+
+January 2001 - Usurper (v1.5)
+
+- added support for num_logins_ip, max_downloads and max_uploads
+
+October 24 2000 - Usurper (v1.4d)
+
+- Put the stat section fix (to limit it to 10)
+
+May 1 2000 - Usurper (v1.4c)
+
+- Removed sprintf.o from Makefile because it was causing bytes in the stat sections to show up as ??????
+- added support for DIR, changed UNFO to TAGLINE, fixed minor bugs in userfile.c
+
+March 30 2000 - Usurper (v1.4)
+
+- Changed Unfo to Tagline, made minor fixes here and there
+
+March 4 2000 - Usurper
+
+- Added support for wkly_sec

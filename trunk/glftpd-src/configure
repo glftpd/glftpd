@@ -1,0 +1,89 @@
+#!/bin/sh
+
+supported="lnx|sol|sol2|fbsd|obsd|nbsd|aix|osx"
+
+if [ -z "$1" ]; then
+ echo "usage : ./configure [--with-tls] $supported"
+ exit 1
+fi
+
+
+if [ -z "$2" ]; then
+ TLS=0
+ param="$1"
+else
+ if [ "$1" = "--with-tls" ]; then
+  ssldirs="/usr /usr/local/openssl /usr/lib/openssl /usr/local/ssl /usr/ssl  
+            /usr/share /usr/lib /usr/lib/ssl /usr/pkg /opt /opt ssl"
+  if [ -z "$OPENSSLDIR" ]; then
+   for x in `echo $ssldirs`; do
+    if [ -f $x/lib/libssl.a ]; then
+     if [ -f $x/include/openssl/bio.h ]; then
+      SSLDIR=$x
+     fi
+    fi
+   done
+  fi
+  if [ -z $SSLDIR ]; then
+   echo "--with-tls used, but ssldir was not found... please make sure you have ssl"
+   echo "devel libs installed, if you have them in not standard path please edit this script"
+   exit 2
+  fi  
+  echo "Using TLS mode... SSLDIR = $SSLDIR"
+  TLS=1
+ else
+  echo "syntax error !"
+  exit 1
+ fi
+ param="$2"
+fi
+
+supported=`echo $supported | tr '|' ' '`
+for x in `echo $supported`; do
+  if [ "$x" = "$param" ]; then
+    out="$param"
+  fi
+done
+if [ -z "$out" ]; then
+  echo "error: $param is not supported by this script"
+  exit 1
+fi
+
+if [ ! -f include/config.h.$out ]; then
+ echo "file include/config.h.$out does not exist !"
+ exit 1
+fi
+if [ ! -f src/Makefile.$out.in ]; then
+ echo "file src/Makefile.$out.in does not exist !"
+ exit 1
+fi
+
+echo Linking include/config.h...
+rm -f include/config.h
+ln -s config.h.$out include/config.h 
+
+echo Creating src/Makefile...
+rm -f src/Makefile
+
+if [ $SSLDIR = "/usr" ]; then
+ SSLDIR=""
+fi
+
+if [ $TLS -eq 1 ]; then
+ echo "SSLINCLUDE = -I$SSLDIR/include" >src/Makefile
+ echo "SSLLIBS    = -L$SSLDIR/lib" >>src/Makefile
+ echo "SSLCFLAG   = -DTLS" >>src/Makefile
+ echo "SSLLIBES   = -lssl -lcrypto" >>src/Makefile
+ echo "SSLOBJS    = tlsutil.o x509_to_user.o" >>src/Makefile
+else
+ echo "SSLINCLUDE =" >>src/Makefile
+ echo "SSLLIBS    =" >>src/Makefile
+ echo "SSLCFLAG   =" >>src/Makefile
+ echo "SSLLIBES   =" >>src/Makefile
+ echo "SSLOBJS    =" >>src/Makefile
+fi
+cat src/Makefile.$out.in >>src/Makefile
+
+echo cleaning src dir
+rm -f src/*.o src/glftpd
+echo Done.
