@@ -1,4 +1,5 @@
 glFTPd v2.01 ():
+Fix:	Make sure the simultanious group users limit is obeyed.
 Fix:	Make sure the correct gadmin flags are kept when removing/adding users from/to groups.
 Fix:	Fix move's across disks on *BSD.
 Change:	The internal handling of the user ip's has been changed. The max limit of ip's a user

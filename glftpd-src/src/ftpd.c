@@ -145,7 +145,7 @@ extern int logdir(char *name, int script);
 extern void loginlog(char *fmt, ...);
 extern void sysoplog(char *fmt, ...);
 extern int match(char *s, char *p);
-extern int maxingroup(int whichgrp);
+extern int maxingroup(int grpid, const char *whichgroup);
 extern time_t monthstart(void);
 extern int msg_waiting(int inbox);
 extern struct passwd *pw_locate(char *name);
@@ -1045,7 +1045,7 @@ void pass(char *passwd)
     /* Check group restrictions for this user */
     nu = 0;
     if (!has_type(uf.flags, _EXEMPT_)) {
-	nu = maxingroup(pw->pw_gid);
+	nu = maxingroup(pw->pw_gid, uf.group_user[0]);
 	if (nu) {
 	    stringreply(530, 510, 0, nu);
 	    /*reply(530, "!GSorry, your group is restricted to %d simultaneous logins.!0", nu); */

@@ -564,22 +564,25 @@ int isingroup(char *whichgrp)
     return 0;
 }
 
-int maxingroup(gid_t whichgrp)
+int maxingroup(int grpid, char *whichgroup)
 {
-    struct gr_file_entry *grf;
     int num = 0;
 
-    grf = __grf_head;
-    while (grf) {
-	if (whichgrp == grf->grf_entry->gr_gid) {
-	    if (grf->grf_entry->gr_slots) {
-		num = howmanygrp(grf->grf_entry->gr_gid);
-		if ((num - 1) >= grf->grf_entry->gr_slots)
-		    return (grf->grf_entry->gr_slots);
-	    }
-	}
-	grf = grf->grf_next;
-    }
+    /* Load the groupfile, if it did not work, assume its oke and return 0 */
+    if (lockload_groupfile(whichgroup))
+	return 0;
+
+    /* If there is no limit, return 0 */
+    if (gf.max_login == 0)
+	return 0;
+
+    /* Get the number of logged in people from this group */
+    num = howmanygrp(grpid);
+
+    /* Check if the number minus self is >= the max */
+    if ((num - 1) >= gf.max_login)
+	return (gf.max_login);
+
     return 0;
 }
 
