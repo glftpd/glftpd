@@ -4023,6 +4023,15 @@ sigemptyset(&block_sigmask);
 		dologout(0);
 	}
   
+        int cnt=0;
+	while (getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {
+                cnt++;
+        }
+        if (cnt > 9) {
+	    reply(530, "too many stat_sections in config file!!!");
+	    dologout(0);	
+	}
+
 	/* Verify IP */
 	entry = NULL;
 	if (getaclentry("valid_ip", &entry) && ARG0)
