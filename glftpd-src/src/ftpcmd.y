@@ -3449,7 +3449,7 @@ void tagline(char *five) {
 		return;
 
 	lockload_userfile(uf.name);
-	for (; x < strlen(five); x++)
+	for (; x < (int)strlen(five); x++)
 		if (!isprint(five[x]) || five[x] == '!' || five[x] == '"'
 		    || five[x] == '%') y++;
    	if (y)

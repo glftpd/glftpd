@@ -69,7 +69,7 @@ void sitedupe(int msgcode, char *dupename) {
 	long total = 0L;
         
 	strncpy(searchstr, dupename, sizeof(searchstr) );
-	for (ct = 0; ct < strlen(searchstr); ct++)
+	for (ct = 0; ct < (int)strlen(searchstr); ct++)
 		searchstr[ct] = tolower(searchstr[ct]);
 /*	strncpy(searchstr, searchstrtemp, sizeof(searchstr) ); */
 
@@ -84,7 +84,7 @@ void sitedupe(int msgcode, char *dupename) {
 	    return;   
           }
           hasnum=1;
-          for (i=0; i<strlen(ptr); i++)
+          for (i=0; i<(int)strlen(ptr); i++)
            if (!isdigit(ptr[i]))
             hasnum = 0;
           if (strlen(ptr)!=6) hasnum=0;
@@ -115,7 +115,7 @@ void sitedupe(int msgcode, char *dupename) {
 	    return;   
           }
           hasnum=1;
-          for (i=0; i<strlen(ptr); i++)
+          for (i=0; i<(int)strlen(ptr); i++)
            if (!isdigit(ptr[i]))
             hasnum = 0;
           if (strlen(ptr)!=6) hasnum=0;
@@ -146,7 +146,7 @@ void sitedupe(int msgcode, char *dupename) {
 	    return;   
           }
           hasnum=1;
-          for (i=0; i<strlen(ptr); i++)
+          for (i=0; i<(int)strlen(ptr); i++)
            if (!isdigit(ptr[i]))
             hasnum = 0;
           if (hasnum) {
@@ -198,7 +198,7 @@ void sitedupe(int msgcode, char *dupename) {
 			break;
                 if (strlen(dupebuff)<=7) continue; /* short line in dupelog ? */
 
-		for (ct = 0; ct < strlen(dupebuff); ct++)
+		for (ct = 0; ct < (int)strlen(dupebuff); ct++)
                         work_buff[ct] = tolower(dupebuff[ct]);
                 work_buff[ct-1]= '\0';  /* remove EOL from the line */
                 ptr=work_buff;

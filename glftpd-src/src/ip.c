@@ -116,9 +116,9 @@ int check_user_ip_list( char *host_name, char *host_ip, char *auth_user ) {
 		    }
 		  } else {
 */
-		for(i=0;i<sizeof(hostmask);i++)
+		for(i=0;i<(int)sizeof(hostmask);i++)
 			hostmask_ci[i]=tolower(hostmask[i]);
-		for(i=0;i<=strlen(host_name);i++)
+		for(i=0;i<=(int)strlen(host_name);i++)
 			host_name_ci[i]=tolower(host_name[i]);
 
 		/* if the last char of the ip is a . we add a '*' */
@@ -162,9 +162,9 @@ breakout:
 				return 1;
 		  } else {
 */
-		for(i=0;i<sizeof(hostmask);i++)
+		for(i=0;i<(int)sizeof(hostmask);i++)
 			hostmask_ci[i]=tolower(hostmask[i]);
-		for(i=0;i<=strlen(host_name);i++)
+		for(i=0;i<=(int)strlen(host_name);i++)
 			host_name_ci[i]=tolower(host_name[i]);
 
 		/* if the last char of the ip is a . we add a '*' */
@@ -247,7 +247,7 @@ int check_ip( char *testip ) {
 
 int ipatoi(char *str) {
 	int i, foundmeta = 0;
-	for (i=0; i<strlen(str); i++) {
+	for (i=0; i<(int)strlen(str); i++) {
 	  if (str[i] == '*' || str[i] == '[' || str[i] == ']'
 	      || str[i] == '?' || str[i] == '-')
 	    foundmeta++;

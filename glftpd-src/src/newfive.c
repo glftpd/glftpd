@@ -139,7 +139,7 @@ void slocate(int msgcode, char *string) {
 */
 
    strncpy(strname, string, MAXPATHLEN);
-   for (ct=0; ct < strlen(strname); ct++)
+   for (ct=0; ct < (int)strlen(strname); ct++)
   	strname[ct] = tolower(strname[ct]);
 
    while (1) {
@@ -151,10 +151,10 @@ void slocate(int msgcode, char *string) {
 		continue;
 
 	strncpy(strname, string, MAXPATHLEN);
-	for (ct=0; ct < strlen(strname); ct++)
+	for (ct=0; ct < (int)strlen(strname); ct++)
 		strname[ct] = tolower(strname[ct]);
    	strncpy(actname, npath.dirname, MAXPATHLEN);
-   	for (ct=0; ct < strlen(actname); ct++)
+   	for (ct=0; ct < (int)strlen(actname); ct++)
    		actname[ct] = tolower(actname[ct]);
 
 	ptr = strtok(strname, " ");

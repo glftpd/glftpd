@@ -1156,7 +1156,7 @@ unsigned long long count_dir_size (char *dirname, const char *where) {
   if (!dirg)
     return bytes;
   len = strlen(temppath);
-  if (len > sizeof(temppath)-1)
+  if (len > (int)sizeof(temppath)-1)
     return bytes;
   /*strncpy(temppath, dirname, len); */
   ptr = temppath+len;    /* position pointer where filenames will go */

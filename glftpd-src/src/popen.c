@@ -42,6 +42,11 @@ FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *arg
        pid,i,devnullfd;
     struct rlimit rlp;
 
+#ifdef __GNUC__
+    /* Avoid vfork clobbering */
+    (void) &iop;
+#endif
+
     rlp.rlim_cur = rlp.rlim_max = RLIM_INFINITY;
     if (getrlimit( RLIMIT_NOFILE, &rlp ) )
     	return (NULL);
@@ -114,6 +119,11 @@ FILE * ftpd_popen(char *program, char *type, int closestderr) {
      *strspl(register char *cp, register char *dp),
       *globerr;
         struct rlimit rlp;
+
+#ifdef __GNUC__
+    /* Avoid vfork clobbering */
+    (void) &iop;
+#endif
 
 		rlp.rlim_cur = rlp.rlim_max = RLIM_INFINITY;
 		if (getrlimit( RLIMIT_NOFILE, &rlp ) )

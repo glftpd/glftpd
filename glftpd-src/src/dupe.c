@@ -512,7 +512,7 @@ void sitefdupe(int msgcode, char *args) {
 	}
 
 	strncpy(dupe, ptr, sizeof(dupe));
-	for (ct=0; ct < strlen(dupe); ct++)
+	for (ct=0; ct < (int)strlen(dupe); ct++)
 	  dupe[ct] = tolower(dupe[ct]);
 
 	list_head = NULL;
@@ -522,7 +522,7 @@ void sitefdupe(int msgcode, char *args) {
 			continue;
 
 		strncpy(workbuf, log.filename, sizeof(workbuf));
-		for (ct=0; ct < strlen(workbuf); ct++)
+		for (ct=0; ct < (int)strlen(workbuf); ct++)
 		 	workbuf[ct] = tolower(workbuf[ct]);
 
 		if (!strstr(workbuf, dupe))

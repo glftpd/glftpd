@@ -93,8 +93,8 @@ extern int check_dupe( char *file_to_check );
 extern int check_gpath(const char *checkpath);
 extern int check_home(const char *dirpath);
 extern int check_noretrieve(char *name);
-extern unsigned long inline get_global_rate(char *path, int direction);
-extern void inline check_rate(char *path, unsigned long user_rate, int direction);
+extern unsigned long get_global_rate(char *path, int direction);
+extern void check_rate(char *path, unsigned long user_rate, int direction);
 extern int check_simul(char *name, int num);
 extern int check_tagline(void);
 extern int check_user_ip_list( char *host_name, char *host_ip, char *auth_user );
@@ -230,8 +230,8 @@ int loglogins=0; /* 0 log all,1 log errors,2 log nothing */
 int min_freespace, calc_crc = 0, authenticated = 0;
 int dl_this_call = 0, ul_this_call = 0, deltay = 0;
 int usecolor = 0, ghostuser = 0, nocolorformat = 0;
-unsigned int pasv_port_index = -1;
-unsigned int active_port_index = -1;
+int pasv_port_index = -1;
+int active_port_index = -1;
 int total_sim_downloads = -1, total_sim_uploads = -1;
 int send_xdupe = 0;	/* Send extended dupe information? */
 static int diffsecs = 0, dlratio, freedl;
@@ -564,7 +564,6 @@ void randomsig(int sig) {
 void sigreloadconfig(int sig) {
 	char *config_file = NULL;
 
-
 	entry = NULL;
 	if (!getaclentry("reload_config", &entry) || ARG0 == NULL)
 	  return;
@@ -763,7 +762,7 @@ void user(char *name) {
 int check_email(char *pass) {
 	int at=0, i;
 
-	for (i=0; i<strlen(pass)-1; i++)
+	for (i=0; i<(int)strlen(pass)-1; i++)
 	  if (pass[i] == '@')
 	    at++;
 	if (pass[0] != '@' && pass[strlen(pass)-1] != '@' && at == 1)
@@ -1109,7 +1108,7 @@ bad:
 
 /* this adds support to ABOR and STAT command during transfer
    for more lame clients that dont use OOB (check signal SIGURG)*/
-void inline check_for_cmd(void) {
+inline void check_for_cmd(void) {
 	/* some clients don't use OOB data, and certanly not when TLS is active,
 	 * so we must check for any ABOR or STAT command 'manually'. */
 	fd_set rfds;
@@ -1797,7 +1796,8 @@ FILE * getdatasock( char *mode ) {
 	    data_source.sin_addr.s_addr = inet_addr(active_addr->name);
 
 	do {
-	   unsigned int portnum, thisrange = 0;
+	   unsigned int portnum;
+	   int thisrange = 0;
 	   if (active_port_index >= 0) { /* if active_ports enabled, pick ports from a range */
 		if (active_ports[active_port_index][1] == 0) /* not a range */
 		  portnum = active_ports[active_port_index][0];
@@ -2198,6 +2198,12 @@ int send_data(FILE *instr, FILE *outstr, off_t blksize, off_t filesize, int isre
 	char *buf = NULL;
 	char tempbuf[256];
 
+#ifdef __GNUC__
+	/* Avoid vfork clobbering */
+	(void) &pchar;
+	(void) &buf;
+#endif
+
 	if ( setjmp( urgcatch ) ) {
 		alarm(timeout);
 /*		transflag = 0; */
@@ -2389,8 +2395,7 @@ int receive_data(FILE *instr, FILE *outstr, int buffered_size) {
 	register int c, bare_lfs = 0;
 	char temppath[256]; /* Temp buf to store CWD */
 	int netfd, filefd;
-    
-
+ 
 	if ( setjmp( urgcatch ) ) {
 		alarm(timeout);
 /*		transflag = 0; */
@@ -3771,7 +3776,8 @@ int passive( int tls_mode ) {
 	(void)seteuid( (uid_t)0 );
 	
 	do {
-	  unsigned int portnum, thisrange = 0;
+	  unsigned int portnum;
+	  int thisrange = 0;
 	  if (pasv_port_index >= 0) { /* if pasv_ports enabled, pick ports from a range */
 	    if (pasv_ports[pasv_port_index][1] == 0) /* not a range */
 	      portnum = pasv_ports[pasv_port_index][0];
@@ -4610,21 +4616,21 @@ sigemptyset(&block_sigmask);
 	    }
 	    ptr = strchr(entry->arg[ct], '-');
 	    if (!ptr) { /* not a range */
-	      pasv_ports[ct][0] = atoi(entry->arg[ct]);
+	      pasv_ports[ct][0] = atol(entry->arg[ct]);
 	      pasv_ports[ct][1] = 0;
 	      continue;
 	    }
 	    *ptr++ = '\0';
-	    pasv_ports[ct][0] = atoi(entry->arg[ct]);
-	    if (atoi(ptr) < pasv_ports[ct][0]) {
+	    pasv_ports[ct][0] = atol(entry->arg[ct]);
+	    if ((unsigned int)atol(ptr) < pasv_ports[ct][0]) {
 	      errorlog("Incorrect pasv_ports range %s-%s: reversing",
 	        entry->arg[ct], ptr);
 	      pasv_ports[ct][1] = pasv_ports[ct][0];
-	      pasv_ports[ct][0] = atoi(ptr);
-	    } else if (atoi(ptr) == pasv_ports[ct][0])
+	      pasv_ports[ct][0] = atol(ptr);
+	    } else if ((unsigned int)atol(ptr) == pasv_ports[ct][0])
 	      pasv_ports[ct][1] = 0; /* not a range */
 	    else
-	      pasv_ports[ct][1] = atoi(ptr);
+	      pasv_ports[ct][1] = atol(ptr);
 	  }
 	  pasv_port_index = 0;
 	}
@@ -4638,21 +4644,21 @@ sigemptyset(&block_sigmask);
 	    }
 	    ptr = strchr(entry->arg[ct], '-');
 	    if (!ptr) { /* not a range */
-	      active_ports[ct][0] = atoi(entry->arg[ct]);
+	      active_ports[ct][0] = atol(entry->arg[ct]);
 	      active_ports[ct][1] = 0;
 	      continue;
 	    }
 	    *ptr++ = '\0';
-	    active_ports[ct][0] = atoi(entry->arg[ct]);
-	    if (atoi(ptr) < active_ports[ct][0]) {
+	    active_ports[ct][0] = atol(entry->arg[ct]);
+	    if ((unsigned int)atol(ptr) < active_ports[ct][0]) {
 	      errorlog("Incorrect active_ports range %s-%s: reversing",
 	        entry->arg[ct], ptr);
 	      active_ports[ct][1] = active_ports[ct][0];
-	      active_ports[ct][0] = atoi(ptr);
-	    } else if (atoi(ptr) == active_ports[ct][0])
+	      active_ports[ct][0] = atol(ptr);
+	    } else if ((unsigned int)atol(ptr) == active_ports[ct][0])
 	      active_ports[ct][1] = 0; /* not a range */
 	    else
-	      active_ports[ct][1] = atoi(ptr);
+	      active_ports[ct][1] = atol(ptr);
 	  }
 	  active_port_index = 0;
 	}

@@ -84,7 +84,14 @@ void list(char *path, int nls) {
   struct dirent *dir;
   int simple=0, stars=0;
   char *dos;
-  
+ 
+#ifdef __GNUC__
+  /* Avoid vfork clobbering */
+  (void) &dirp;
+  (void) &out;
+  (void) &simple;
+#endif
+ 
   dos = path;
   if (maxstars) {
     while (dos && *dos) {

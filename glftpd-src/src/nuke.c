@@ -36,10 +36,10 @@ extern int check_home(const char *dirpath);
 struct nuke_queue {
 	char nukee[24];
 	unsigned long long bytes;
-	int files;	     /* number of all files uploaded     */
-	int day_files;   /* number of daily uploaded files   */
-	int week_files;  /* number of weekly uploaded files  */
-	int month_files; /* number lf monthly uploaded files */
+	unsigned int files;	     /* number of all files uploaded     */
+	unsigned int day_files;   /* number of daily uploaded files   */
+	unsigned int week_files;  /* number of weekly uploaded files  */
+	unsigned int month_files; /* number lf monthly uploaded files */
 	int ratio;
 	struct nuke_queue *next;
 };
@@ -625,7 +625,7 @@ int nuke (int msgc, char *args) {
 	/* Get nuke multiplier */
 	tokptr = strtok( '\0', " " );
 	if (tokptr) {
-		for(i=0;i<strlen(tokptr);i++)
+		for(i=0;i<(int)strlen(tokptr);i++)
 			if(strchr("0123456789",tokptr[i])==NULL) {
 				reply(msgcode,"the nuke multiplier must be a number");
 				return 1;

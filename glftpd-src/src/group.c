@@ -528,7 +528,7 @@ int isingroup( char *whichgrp ) {
 	return 0;
 }
 
-int maxingroup( int whichgrp ) {
+int maxingroup( gid_t whichgrp ) {
 	struct gr_file_entry *grf;
 	int num = 0;
 

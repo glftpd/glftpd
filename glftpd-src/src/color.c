@@ -79,7 +79,7 @@ void colorformat( void *buffer, size_t bufsize, off_t *offset, int netfd, char *
 	}
 
         buf[0]='\0';
-	while (ct < strlen(outbuf))
+	while (ct < (int)strlen(outbuf))
 	{
 		if ( outbuf[ct] != '!' ) {
 			if ((strlen(buf) + 1) < sizeof(buf)) { 

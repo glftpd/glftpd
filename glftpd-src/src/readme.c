@@ -1024,7 +1024,7 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 					}
 					break;
 			case 'w':  /* max allot amount */
-					if (gf.allot_amount == -1)
+					if (gf.allot_amount == 0)
 					  sprintf(outptr, format, "Unlimited");
 					else {
 					  sprintf(tempbuf, "%lu", gf.allot_amount);
@@ -1088,7 +1088,7 @@ int show_group_equal( int msgcode, char *fname ) {
 	int  found = 0, ct, cnt;
 
 	memset(group, '\0', sizeof(group));
-	for (ct = 0; fname[ct] != ' ' && ct < sizeof(group); ct++) {
+	for (ct = 0; fname[ct] != ' ' && ct < (int)sizeof(group); ct++) {
 		group[ct] = fname[ct];
 	}
 
@@ -1155,7 +1155,7 @@ int show_log(int msgcode, char *args, char *logname) {
   if (args && *args) {
 	int allnums = 1;
 	tokptr = strtok(args, " ");
-	for (i=0; i<strlen(tokptr); i++)
+	for (i=0; i<(int)strlen(tokptr); i++)
 	  if (!isdigit(tokptr[i]))
 	    allnums = 0;
 	if (allnums) {
@@ -1314,7 +1314,7 @@ int show_message( int msgcode, char *msgname ) {
 				numbuff[0]=linebuf[4];
 				numbuff[1]=linebuf[5];
 				numbuff[2]='\0';
-			        for (rnum = 0; rnum < strlen(linebuf) &&
+			        for (rnum = 0; rnum < (int)strlen(linebuf) &&
 				  linebuf[rnum] != '/' && linebuf[rnum] != '.'; rnum++);
 				show_newx( msgcode, linebuf + rnum, numbuff );
          		} else if ( !memcmp( linebuf, "%=", 2 ) )
