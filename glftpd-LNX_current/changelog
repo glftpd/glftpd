@@ -1,4 +1,5 @@
 v2.00 ALPHA RELEASE !!!
+New:	A cookie has been added to display the expire date (%I!).
 New:	It is now possible to set an expire date to users. Users wont be able
 	to login after this date, if set to 0 the user can login till the end 
 	of days.

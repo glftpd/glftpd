@@ -1,6 +1,6 @@
 !e+=======================================================================+!0
 !e| !gUsername!G: !C%[%-20s]Iu     !gCreated!G: !C%[%-20s]IC      !e|!0
-!e| !gAdded by!G: !C%[%-20s]I-                                        !e|!0
+!e| !gAdded by!G: !C%[%-20s]I-     !gExpires!G: !C%[%-20s]I!      !e|!0
 !e| !gTime On Today!G: !C%[%-19s]Ie !gLast seen: %[%-24s]I+!e|!0
 !e| !gFlags!G: !C%[%-22s]IZ      !gIdle time!G: !C%[%-10s]I@              !e|!0
 !e| !gRatio!G: !C%[%-9s]Ir                   !gCredits!G: !C%[%9.1f]Ic MB              !e|!0

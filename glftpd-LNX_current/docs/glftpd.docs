@@ -2563,6 +2563,7 @@ WARNING: Be sure the above parameters are used correctly with the
 
 %[%s]Iu: Username
 %[%s]I$: User's comment (use with caution)
+%[%s]I!: Users expire date.
 %[%s]I-: The user that added this user.
 %[%s]Iy: Groups: Long string separated by spaces (with a prepented * if the user is a gadmin for this group).
 %[%s]IY: Private Groups: Long string separated by spaces.
