@@ -93,6 +93,7 @@ extern int check_dupe( char *file_to_check );
 extern int check_gpath(const char *checkpath);
 extern int check_home(const char *dirpath);
 extern int check_noretrieve(char *name);
+extern unsigned long inline get_global_rate(char *path, int direction);
 extern void inline check_rate(char *path, unsigned long user_rate, int direction);
 extern int check_simul(char *name, int num);
 extern int check_tagline(void);
@@ -2257,9 +2258,11 @@ int send_data(FILE *instr, FILE *outstr, off_t blksize, off_t filesize, int isre
 		filefd = fileno(instr);
 		alarm((unsigned)timeout);
 #ifdef HAVE_SENDFILE
-		entry = NULL;
-		if(getaclentry("dl_sendfile", &entry) && ARG0 && atoi(ARG0)) 
-			return dl_sendfile(tempbuf, filefd, netfd, filesize);
+		if ((get_global_rate(receivepath,1)==0)&&(uf.traffic_down==0)&&(tls_on_data==0))  {
+		    entry = NULL;
+		    if(getaclentry("dl_sendfile", &entry) && ARG0 && atoi(ARG0)) 
+		    	return dl_sendfile(tempbuf, filefd, netfd, filesize);
+		}
 #endif
 		if (usemmap && isreg && filesize < (off_t)mmap_amount * 1024 * 1024) {
 			buf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t)0);
@@ -2368,7 +2371,8 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize) {
 		check_for_cmd();
 		online[PID].bytes_xfer = (unsigned long long)byte_count;
 		alarm((unsigned)timeout);
-		check_rate(receivepath, uf.traffic_down, 1); 
+                //dont test speed in here, we dont allow sendfile with speed limit
+		//check_rate(receivepath, uf.traffic_down, 1); 
 	}  while(cnt == SENDFILE_BUFSIZE);
 
 	alarm(timeout);

@@ -341,6 +341,24 @@ void pid_hms_format( time_t testtime ) {
       sprintf( hmsbuf, "   %02d:%02d", minutes, (int)difftime );
 }
 
+unsigned long inline get_global_rate(char *path, int direction) {
+	struct aclmember *entry=NULL;
+
+	/* Check for a global rate */
+	while (getaclentry("speed_limit", &entry) && ARG0) {
+		if (ARG3 && !has_access("speed_limit", 1, 3, entry))
+			continue;
+		if ( compare(ARG0, path, 0) ) {
+			if (direction && ARG1)
+				return atol(ARG1); /* Download Limit */
+			else if (ARG2)
+				return atol(ARG2); /* Upload Limit */
+			break;
+		}
+	}
+	return 0;
+}
+
 void inline check_rate(char *path, unsigned long user_rate, int direction) {
 	unsigned long global_rate = 0U;
 	struct aclmember *entry = NULL;
@@ -358,7 +376,7 @@ void inline check_rate(char *path, unsigned long user_rate, int direction) {
 			break;
 		}
 	}
-
+	
 	/* No use and no global rate have been set */
 	if (!global_rate && !user_rate)
 		return;
