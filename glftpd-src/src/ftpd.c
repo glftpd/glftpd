@@ -2089,25 +2089,15 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 
 int buffered_printf(FILE *out, const char *fmt, ...) {
 	va_list argp;
-	long int left_size, size;
+	long int size;
 	char *buf;
 
-restart:
 	va_start( argp, fmt );
 	size = vasprintf(&buf, fmt, argp);
 	va_end( argp );
 
-	left_size = (sendoffset + size) - BUFSIZE;
-	if (left_size <= 0) {
-		memcpy(sendbuffer + sendoffset, buf, size);
-		sendoffset += size;
-	} else {
-		memcpy(sendbuffer + sendoffset, buf, left_size);
-		flush_write_buffer(fileno(out));
-		size -= left_size;
-		buf += left_size;
-		goto restart;
-	}
+	buffered_write(buf, size, fileno(out));
+
 	free(buf);
 	return 0;
 }
