@@ -19,6 +19,7 @@ extern int has_type(char *flags, int type);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int has_access(char *command, int quiet, int argstart, struct aclmember *altentry);
 extern int load_userfile( char *username );
+extern int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group);
 extern void reply (int n, char *fmt,...);
 extern void lreply( int n, char *fmt, ... );
 extern int pw_lock();
@@ -31,6 +32,7 @@ extern int pw_open(int mode);
 extern struct passwd *pw_next();
 extern char *pw_encrypt();
 extern char *crypt();
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 extern char defhomedir[];
 extern struct passwd *pw;
@@ -92,7 +94,7 @@ int pw_adduser(int msgcode, char *username, char *pass) {
 	strncpy(user_name, username, 23);
 	user_auth = pw_encrypt(pass, (char *) 0);
 	ptr = localtime (&timenow);
-        strftime (comment, 10, "%m-%d-%y", ptr);    
+        strftime(comment, 10, "%m-%d-%y", ptr);    
 	sprintf(user_comment,"%.10s",comment);
 	if (has_type(uf.flags, _GADMIN_)) 
 		strncpy(user_home, pw->pw_dir, sizeof(user_home));
@@ -293,7 +295,7 @@ int userpass(int msgcode, int chpass, char *args) {
 	  /*lreply(msgcode, "!HUnable to load user file.!0"); */
 	  return 1;
 	}
-        if (is_gadmin_of(uf, ug) == 0) {
+        if (is_gadmin_of(uf, ug, 0) == 0) {
 		stringreply(msgcode, 308, 1, user);
 	  	/*lreply(msgcode, "!HUser not in your group.!0"); */
 	  	return 1;

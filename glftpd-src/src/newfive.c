@@ -29,6 +29,7 @@ extern void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st);
 extern char *trim( char *str );
 extern void reply( int n, char *fmt, ... );
 extern void lreply( int n, char *fmt, ... );
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 extern char currentdir[MAXPATHLEN];
                               
@@ -91,17 +92,17 @@ int cwdx( char *reqdir, char *numtimes ) {
    }
    fseek(file, 0L, SEEK_END);
    while (howmany) {
-   if (fseek(file, -(sizeof(struct dirlog)), SEEK_CUR) != 0)
-   	goto bad;
-   if (fread(&npath, sizeof(struct dirlog), 1, file) < 1)
-   	goto bad;
-   else
-     	fseek(file, -(sizeof(struct dirlog)), SEEK_CUR);
-   if (npath.status == 3 || npath.status == 1)
-   	continue;
-   if (!check_gpath(npath.dirname) || !check_home(npath.dirname))
-	continue;
-   howmany--;
+   	if (fseek(file, -(sizeof(struct dirlog)), SEEK_CUR) != 0)
+   	  goto bad;
+   	if (fread(&npath, sizeof(struct dirlog), 1, file) < 1)
+   	  goto bad;
+  	else
+     	  fseek(file, -(sizeof(struct dirlog)), SEEK_CUR);
+   	if (npath.status == 3 || npath.status == 1)
+   	  continue;
+   	if (!check_gpath(npath.dirname) || !check_home(npath.dirname))
+	  continue;
+   	howmany--;
    }
    fclose(file);
 /*   if (!check_gpath(npath.dirname) || !check_home(npath.dirname)) {

@@ -30,6 +30,7 @@ struct Symbol {
 extern int ftpd_pclose(FILE * iop);
 extern FILE *ftpd_popen(char *program, char *type, int closestderr);
 extern void reply (int n, char *fmt,...);
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern char *getuser (uid_t uid);
 extern int match( char *s, char *p );
@@ -59,6 +60,12 @@ extern int show_file( int msgcode, char *showname);
 extern struct gl_group *getgroupid(int gid);
 extern int flag_type(char x);
 extern int has_access(char *, int, int, struct aclmember *);
+extern int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group);
+extern int isgadmin(struct UF user, char *whichgrp);
+extern int isingroup(char *whichgrp);
+extern int load_groupfile(char *groupname);
+extern int isgroup( char *whichgrp, char check_private, char check_priv_restrict, int check_case);
+extern void show_help(int msgcode, char *fmt, ...);
 
 extern struct gr_file_entry *__grf_head;
 extern struct cookie_struct cc;
@@ -90,7 +97,7 @@ void display_flags(char *username) {
           /*reply(200, "Unable to load user file"); */
           return;
         }
-	if (is_gadmin_of(uf, ug) == 0) { /* uf is a gadmin, but not of ug */
+	if (is_gadmin_of(uf, ug, 0) == 0) { /* uf is a gadmin, but not of ug */
 		stringreply(200, 252, 0, uf.group_user[0]);
 		/*reply(200, "User is not in group %s", uf.group_user[0]); */
 		return;
@@ -213,7 +220,7 @@ void show_bytes (int msgcode, int maxlines) {
 	return;
   if (!getacookie("show_totals.body", &cookie) && COOKIE)
 	return;
-  qsort(uploader, numnames, sizeof(struct Symbol), (void *)Compare);
+  qsort(uploader, maxlines, sizeof(struct Symbol), (void *)Compare);
   cc.cookie_count = 0;
   sprintf(cc.cookie_temp9, "%lu", tot_percent);
   sprintf(cc.cookie_temp5, "%f", tot_bytes);
@@ -256,7 +263,7 @@ int list_deleted_users (int msgcode) {
         	if (!has_type(ug.flags, _DELETED_))
 			continue;
 
-		if (is_gadmin_of(uf, ug) == 0) /* uf is a gadmin, but not of ug */
+		if (is_gadmin_of(uf, ug, 0) == 0) /* uf is a gadmin, but not of ug */
 			continue;
 
 	  	numusers++;						  
@@ -298,10 +305,10 @@ void list_detail (int msgcode, char *args) {
 
   memset(sendstr, '\0', sizeof(sendstr));
   strncpy(args2, args, sizeof(args2));
-  if ((tokptr = strtok (args2, " ")) != NULL) 
+  if ((tokptr = strtok (args2, " ")) != NULL) {
 	if (tokptr[0] == '=') {
 	  groupname = tokptr+1;
-	  if (!isgroup(groupname, 1, 1)) {
+	  if (!isgroup(groupname, 1, 1, 1)) {
 		stringreply(msgcode, 323, 0, groupname);
 		/*reply(msgcode, "Unable to find group: %s", groupname); */
 		return;
@@ -310,7 +317,8 @@ void list_detail (int msgcode, char *args) {
 	  show_help(msgcode, "site.users");
 	  stringreply(msgcode, 7, 0);
 	  return;
-	}  
+	}
+   }
 
   if (tokptr[strlen(tokptr)-1] == '*') 
     namematch = strlen(tokptr)-1; /* how many characters to compare */
@@ -476,7 +484,7 @@ void list_detail (int msgcode, char *args) {
     if (ug.statsection[SECTION].bytes_up < 1)
         sprintf(tempbuf, "0MB");
     else
-        sprintf(tempbuf, "%5luMB",(ug.statsection[SECTION].bytes_up / 1024U));
+        sprintf(tempbuf, "%5lluMB",(ug.statsection[SECTION].bytes_up / 1024U));
     sprintf(tempbuf2, "!gUL!G:!g%7.7s      ",tempbuf);
     strcat(sendstr, tempbuf2);
     uploaded += ug.statsection[SECTION].bytes_up/1024;
@@ -484,7 +492,7 @@ void list_detail (int msgcode, char *args) {
     if (ug.statsection[SECTION].bytes_down < 1)
         sprintf(tempbuf, "0MB");
     else
-        sprintf(tempbuf, "%5luMB",(ug.statsection[SECTION].bytes_down / 1024U));
+        sprintf(tempbuf, "%5lluMB",(ug.statsection[SECTION].bytes_down / 1024U));
     sprintf(tempbuf2, "!gDL!G:!g%7.7s      ",tempbuf);
     strcat(sendstr, tempbuf2);
     downloaded += ug.statsection[SECTION].bytes_down/1024;
@@ -589,11 +597,9 @@ void show_xferstats(int msgcode, char *args) {
 	struct UF user;
 	struct aclmember *entry = NULL;
 	char *tokptr;
-	int count = 0;
+	int count = 0, show=0;
 	int oldsection = SECTION;
 	int oldcsection = CSECTION;
-	int show=0;
-	int gadmin=0;
 
 	tokptr = strtok(args, " ");
 	if(tokptr==NULL) {
@@ -601,38 +607,34 @@ void show_xferstats(int msgcode, char *args) {
 		/*reply(msgcode, "!GInvalid User.!0"); */
 		return;
 	}
-        if (!isuser(tokptr)) {
-                stringreply(msgcode, 251, 0);
-                /*reply(msgcode, "!GInvalid User.!0"); */
-                return;   
-        }
-        user = uf;
-        if (load_userfile(tokptr)) {
-                stringreply(msgcode, 370, 0, tokptr);
-                /*reply(msgcode, "!GUnable to load user data.!0"); */
-		return;
-        }
-	
-	if (strcmp( tokptr, uf.name)==0) {
-	  show=1;
-	} 
-	
-	if (has_access("-userothers",1,0,NULL)) {
-	  show=1;
- 	}
-	
-        gadmin=is_gadmin_of(uf, ug);
-        if (gadmin == 1) { 
-          show=1;
-        }
-	
-	if(show==0) {
+	if (!isuser(tokptr)) {
 		stringreply(msgcode, 251, 0);
 		/*reply(msgcode, "!GInvalid User.!0"); */
 		return;		
 	}
-	
+	user = uf; 
+	if (load_userfile(tokptr)) {
+	  	stringreply(msgcode, 370, 0, tokptr);
+		/*reply(msgcode, "!GUnable to load user data.!0"); */
+		return;
+	}
 
+	if (strcmp(tokptr, uf.name) == 0) {
+	  show=1;
+	} 
+	if (has_access("-userothers", 1, 0, NULL)) {
+		show=1;
+	}
+
+	if (is_gadmin_of(uf, ug, 0) == 1)
+	  show=1;
+
+	if (show==0) {
+	  stringreply(msgcode, 251, 0);
+	  /*reply(msgcode, "!GInvalid User.!0"); */
+	  return;
+	}
+	
 	uf = ug;
 	while (count < 10 && getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {
 		SECTION = count;
@@ -655,8 +657,7 @@ void showuser (int msgcode, char *args) {
   struct UF user;
   char queryuser[24];
   char *tokptr;
-  int gadmin;
-  int show=0,showcomment = 0, showextra = 0;
+  int gadmin, show = 0, showcomment = 0, showextra = 0;
 
   	tokptr = strtok (args, " ");
   	if (tokptr)
@@ -669,8 +670,8 @@ void showuser (int msgcode, char *args) {
 		return;
 	}
 
-  	if (load_userfile (queryuser)) {
-	  	stringreply(msgcode, 370, 0, queryuser);
+	if (load_userfile (queryuser)) {
+		stringreply(msgcode, 370, 0, queryuser);
 		/*reply(msgcode, "!GUnable to load user data.!0"); */
 		return;
 	}
@@ -679,35 +680,32 @@ void showuser (int msgcode, char *args) {
 	  show=1;
 	  showextra=1;
 	} else {
-	    if (has_access("-userothers",1,0,NULL)) {
-		show=1;
-	    }	
+	  if (has_access("-userothers", 1, 0, NULL)) 
+		show = 1;
 	}
 
         if (has_access("-usercomment",1,0,NULL))
-	  showcomment=1;
+	  showcomment = 1;
 	if (has_access("-userextra",1,0,NULL))
-	  showextra=1;
+	  showextra = 1;
 
-	gadmin=is_gadmin_of(uf, ug);
-	if ( gadmin == 0) { /* uf is a gadmin, but not of ug */
-	  showextra=0;
-          showcomment=0;
-        }
-	if (gadmin==1) {
-	//gadmin of ug
+	gadmin = is_gadmin_of(uf, ug, 0);
+	if (gadmin == 0) { /* uf is a gadmin, but not of ug */
+	  showextra = 0;
+          showcomment = 0;
+        } else if (gadmin == 1) {
+	  /* gadmin of ug */
 	  show=1;
 	}
-					
-	if (show==0) {
-	    stringreply(msgcode, 311, 0, queryuser);
-   	    /*reply(msgcode, "!GUser %s does not exist.!0", queryuser); */
-	    return;
-	}
 	
-	user = uf;    /* Save current User data  */
+	if (show == 0) {
+		stringreply(msgcode, 311, 0, queryuser);
+		/*reply(msgcode, "!GUser %s does not exist.!0", queryuser); */
+		return;
+	}
 
-	uf = ug; 
+	user = uf;    	/* Save current User data  */
+	uf = ug;	/* load user data */
 
 	if (showcomment)
           show_text(msgcode, "user.comment");
@@ -719,8 +717,46 @@ void showuser (int msgcode, char *args) {
   	stringreply(msgcode, 7, 0);
 	/*reply(msgcode, "!HCommand successful.!0");*/
 
-	uf = user; /* restore our own user data */
+	uf = user; /* reload our own data */
 
+	return;
+}
+
+void showgroup(int msgcode, char *args) {
+	char querygroup[24];
+	char *tokptr;
+
+	tokptr = strtok (args, " ");
+	if (tokptr)
+	   strncpy(querygroup, tokptr, 23);
+	else
+	   strcpy(querygroup, "unknown");
+
+	if (!isgroup(querygroup, 0, 0, 1)) {
+	   stringreply(msgcode, 323, 0, querygroup);
+	   /*reply(msgcode, "!HGroup %s does not exist.!0", groupname); */
+	   return;
+	}
+
+	if (has_type(uf.flags, _GADMIN_) && !isgadmin(uf, querygroup)) {
+	  stringreply(msgcode, 22, 0);
+	  /* reply(msgcode, "!GYou do not have access to this command.!0"); */
+	  return;
+	}
+
+	if (load_groupfile(querygroup)) { 
+	   stringreply(msgcode, 494, 0);
+	   /* reply(msgcode, "!GUnable to load group data.!0"); */
+	   return;
+	}
+
+	if (has_access("-groupcomment",1,0,NULL))
+	   show_text(msgcode, "group.comment");
+	if (!show_text(msgcode, "group.txt"))
+	   lreply(msgcode, "Couldn't find group.txt!");
+
+	stringreply(msgcode, 7, 0);
+	/*reply(msgcode, "!HCommand successful.!0");*/
 	return;
 }
 
@@ -852,7 +888,7 @@ void give_credits (int msgcode, char *args) {
 /*  send_msg (200, message, 0); */
 
   message[sizeof(message)-85] = '\0'; /* making sure we can strcat it safely */
-  sprintf(message2, "%.23s %.23s gave you %uK of credits",
+  sprintf(message2, "%.23s %.23s gave you %ldK of credits",
 	   touser, uf.name, givecreds );
   if (*message) {
     strcat(message2, " saying: ");
@@ -1034,8 +1070,8 @@ void send_grp_msg (char *incoming) {
     if (strncasecmp("default.", dn->d_name, 8) == 0) continue;
     if (load_userfile(dn->d_name)) continue;
     for (i=0; i<10; i++) {
-      if ((ug.group_user[i] != NULL && !strcmp(ug.group_user[i], gname)) ||
-          (ug.group_priv[i] != NULL && !strcmp(ug.group_priv[i], gname))) 
+      if ((ug.group_user[i] != NULL && !strcasecmp(ug.group_user[i], gname)) ||
+          (ug.group_priv[i] != NULL && !strcasecmp(ug.group_priv[i], gname))) 
 	    break;
     }
     if (i == 10) continue;
@@ -1120,12 +1156,12 @@ int send_msg (int msgcode, char *msgstr, int send_reply) {
   trim (send_to);
 
   if ((strchr(send_to, '/')) || (strchr(send_to, ':'))) {
-	stringreply(msgcode, 377, 0);
-	/*reply(msgcode, "!GIllegal characters in username!0");*/
-	return 1;
- }
+        stringreply(msgcode, 377, 0);
+        /*reply(msgcode, "!GIllegal characters in username!0");*/
+       return 1;
+  }
 
-  if (!isuser (send_to)) {
+  if (!isuser(send_to)) {
       if (send_reply == 1)
         stringreply(msgcode, 311, 0, send_to);
 	/*reply (msgcode, "!H'!C%.23s!H' is not a valid user on this site!!!0", send_to); */
@@ -1567,17 +1603,4 @@ int wipedir(int recurse, char *dirname) { /* returns 1 if error and 0 if ok */
 	     }
 	   }
 	} /* while */
-}
-
-int is_gadmin_of(struct UF gadmin, struct UF user) {
-  int ct;
-
-  if (!has_type(gadmin.flags, _GADMIN_))
-    return -1; /* he's not a gadmin */
-
-  for (ct = 0; ct < 10; ct++) {
-    if (strcmp(user.group_user[ct], gadmin.group_user[0]) == 0)
-      return 1; /* found a match */
-  }
-  return 0; /* no match found */
 }

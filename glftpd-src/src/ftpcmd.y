@@ -66,13 +66,17 @@ extern int total_sim_downloads;
 extern int total_sim_uploads;
 extern int port_bouncer;
 extern int pdata;
-extern FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4);         
+extern FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4);
 extern char hostname[], remotehost[], authuser[], remoteip[];
 extern char proctitle[];
 extern struct UF uf;
 extern struct UF ug;
 extern struct ONLINE *online;
 extern int logging,loglogins;
+
+#ifdef TLS
+extern int init_ssl;
+#endif /* !TLS */
 
 extern struct custscript *cscript_head;
 
@@ -126,8 +130,6 @@ extern void display_flags(char *username);
 extern int dokill (int msgcode, char *args);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 extern void load_groups( void );
-extern void grplog();
-extern int grouplogins (int msgcode, char *args);
 extern int adduser( int msgcode, char *groupname, char *args );
 extern int renuser( int msgcode, char *args );
 extern void lreply( int n, char *fmt, ... );
@@ -151,20 +153,26 @@ extern void delete_dupe( char *file_to_delete, int report );
 extern int sitewipe(int msgcode, char *name);
 extern void fatal( char *s );
 extern void unlock_userfile (char *username );
+extern int load_userfile( char *username );
+extern int check_home(const char *dirpath);
 extern char *gl_real_path(const char *pathname, char *result, int sresolv);
 extern int enable_signaling();
 extern int delay_signaling();
+extern void load_environ();
 extern void perror_reply( int code, char *string );
+extern void loginlog( char *fmt, ... );
 extern int ufchange_all (char *incoming);
 extern int ufchange_mult (char *incoming);
 extern void take_credits( int msgcode, char *args );
 extern int userlist( int msgcode );
 extern void list_detail (int msgcode, char *args);
 extern void showuser( int msgcode, char *username );
+extern void showgroup(int msgcode, char *args);
 extern void show_userfile(int msgcode, char *user);
-extern int show_lastonline ( int msgcode );
+extern int show_lastonline (int msgcode, char *args);
 extern void dologout( int status );
 extern void sitedupe( int msgcode, char *search_str );
+extern void sitefdupe(int msgcode, char *dupename);
 extern void addip( int msgcode, char *args );
 extern void delip( int msgcode, char *args );
 extern int groupdesc (int msgcode, char *args);
@@ -206,6 +214,10 @@ extern void extract_ident( char *ident );
 extern char datapath[MAXPATHLEN];
 extern struct aclmember *entry;
 extern int check_simul_xfers(char *name, int num, char type);
+extern int isgadmin(struct UF user, char *whichgrp);
+extern int first_gadmin_group(char *groupname);
+extern int gfchange(int msgcode, char *args, int quiet);
+extern void changegroupadmin( int msgcode, char *argus );
 
 extern void get_xdupemode (void);
 extern void set_xdupemode (char *mode);
@@ -257,10 +269,10 @@ struct tab {
      CDUP STOU SMNT SYST SIZE MDTM
      IDNT FEAT
 
-     AUTH    PBSZ    PROT    CPSV
+     AUTH	PBSZ	PROT	CPSV
 
      WKUP      WKDN      ALUP      ALDN      DELUSER   STATS     EMULATE
-     VERS      WHO       MSG       GIVE      WELCOME   MONTHUP   GRPLOG
+     VERS      WHO       MSG       GIVE      WELCOME   MONTHUP   FDUPE
      NUKE      TIME      NUKES     DUPE      ALIAS     MONTHDN   TRAFFIC
      NEW       ADDIP     DELIP     CHANGE    SYSLOG    SEEN      DAYUP
      CHMOD     SWHO      KICK      KILL      ADDUSER   DAYDN     REQLOG
@@ -269,7 +281,8 @@ struct tab {
      GINFO     LOGINS    COLOR     UNDUPE    GPAD      USERS     WIPE
      TAKE      UPDATE    NUKETOP   GPWD      LASTON    ERRLOG    XDUPE
      GRPADD    GRPDEL    GRPNFO    UNNUKE    UNNUKES   PASSWD    PURGE
-     CDPATH    SHOW      GRPREN    GADDUSER  RENUSER   PREDUPE
+     CDPATH    SHOW      GRPREN    GADDUSER  RENUSER   PREDUPE   GRP
+     GRPCHANGE CHGADMIN  GPMONTHUP GPMONTHDN
 
      LEXERR
 
@@ -547,9 +560,9 @@ cmd:		USER SP username CRLF
 			stringreply(225, 9, 0, "ABOR");
 		     /*reply(225, "ABOR command successful.");*/
 		}
-     |	FEAT CRLF
+     |  FEAT CRLF
 		{
-			lreply(211, "Extensions supported\n AUTH TLS\n AUTH SSL\n PBSZ\n PROT\n CPSV\n MDTM\n SIZE\n SYST\n RAIDEN_SUX");
+			lreply(211, "Extensions supported\n AUTH TLS\n AUTH SSL\n PBSZ\n PROT\n CPSV\n MDTM\n SIZE\n SYST");
 			reply(211,"END");
 		}
      |	CWD check_login CRLF
@@ -790,19 +803,6 @@ cmd:		USER SP username CRLF
 			free($6);
 		}
 
-     |  SITE SP GRPLOG check_login CRLF
-		{
-			if ($4 && has_access("-grplog", 0, 0, NULL))
-				grplog();
-		}
-
-     |  SITE SP GRPLOG check_login SP STRING CRLF
-		{
-			if ($4 && has_access("-grplog", 0, 0, NULL))
-				grouplogins(200, $6);
-			free($6);
-		}
-
      |  SITE SP GRPNFO check_login CRLF
 		{
 			if ($4 && has_access("-grpnfo", 0, 0, NULL)) {
@@ -817,6 +817,36 @@ cmd:		USER SP username CRLF
 			if ($4 && has_access("-grpnfo", 0, 0, NULL))
 				groupdesc(200, $6);
 			free ($6);
+		}
+
+     |  SITE SP GRP check_login CRLF
+		{
+			if ($4 && has_access("-grp", 0, 0, NULL)) {
+				show_help(200,"site.grp");
+				stringreply(200, 7, 0);
+			}
+		}
+
+     |  SITE SP GRP check_login SP STRING CRLF	
+		{
+			if ($4 && has_access("-grp", 0, 0, NULL))
+				showgroup(200, $6);
+			free($6);
+		}
+
+     |  SITE SP GRPCHANGE check_login CRLF
+		{
+			if ($4 && has_access("-grpchange", 0, 0, NULL)) {
+				show_help(200, "site.grpchange");
+				stringreply(200, 7, 0);
+			}
+		}
+
+     |  SITE SP GRPCHANGE check_login SP STRING CRLF
+		{
+			if ($4 && has_access("-grpchange", 0, 0, NULL)) 
+				gfchange(200, $6, 0);
+			free($6);
 		}
 
      |  SITE SP ADDUSER check_login CRLF
@@ -932,11 +962,23 @@ cmd:		USER SP username CRLF
 		{
 			if ($4 && has_access("-laston", 0, 0, NULL)) {
 				show_text(200, "laston.head");
-				show_lastonline(200);
+				show_lastonline(200, "");
 				show_text(200, "laston.foot");
 				stringreply(200, 7, 0);
 				/*reply(200, "Command successful.");*/
 			}
+		}
+
+     | SITE SP LASTON check_login SP STRING CRLF
+		{
+			if ($4 && has_access("-laston", 0, 0, NULL)) {
+				show_text(200, "laston.head");
+				show_lastonline(200, $6);
+				show_text(200, "laston.foot");
+				stringreply(200, 7, 0);
+				/*reply(200, "Command successful.");*/
+			}
+			free($6);
 		}
 
      |  SITE SP UPDATE check_login CRLF
@@ -971,6 +1013,20 @@ cmd:		USER SP username CRLF
 			free($6);
 		}
 
+     |  SITE SP CHGADMIN check_login CRLF
+		{
+			if ($4 && has_access("-chgadmin", 0, 0, NULL)) {
+				show_help(200, "site.chgadmin");
+				stringreply(200, 7, 0);
+			}
+		}
+
+     |  SITE SP CHGADMIN check_login SP STRING CRLF
+		{
+			if ($4 && has_access("-chgadmin", 0, 0, NULL)) 
+				changegroupadmin(200, $6);
+			free($6);
+		}
 
      |  SITE SP VERS check_login CRLF
 		{
@@ -1027,8 +1083,11 @@ cmd:		USER SP username CRLF
 
      |  SITE SP PURGE check_login CRLF
 		{
-			if ($4 && has_access("-purge", 0, 0, NULL))
-				purge_users(200, "ALL");
+			if ($4 && has_access("-purge", 0, 0, NULL)) {
+				show_help( 200, "site.purge" );
+				stringreply(200, 7, 0);
+				/*reply(200, "Command successful.");*/
+			}
 		}
 
      |  SITE SP PURGE check_login SP STRING CRLF
@@ -1305,6 +1364,40 @@ cmd:		USER SP username CRLF
 				site_stats(200, 8, "10");
 				stringreply(200, 7, 0);
 				/*reply(200, "Command successful.");*/
+			}
+		}
+
+     |  SITE SP GPMONTHUP check_login SP STRING CRLF
+		{
+			if ($4 && has_access("-stats", 0, 0, NULL)) {
+				site_stats(200, 14, $6);
+				stringreply(200, 7, 0);
+			}
+			free($6);
+		}
+
+     |  SITE SP GPMONTHUP check_login CRLF
+		{
+			if ($4 && has_access("-stats", 0, 0, NULL)) {
+				site_stats(200, 14, "10");
+				stringreply(200, 7, 0);
+			}
+		}
+
+     |  SITE SP GPMONTHDN check_login SP STRING CRLF
+		{
+			if ($4 && has_access("-stats", 0, 0, NULL)) {
+				site_stats(200, 15, $6);
+				stringreply(200, 7, 0);
+			}
+			free($6);
+		}
+
+     |  SITE SP GPMONTHDN check_login CRLF
+		{
+			if ($4 && has_access("-stats", 0, 0, NULL)) {
+				site_stats(200, 15, "10");
+				stringreply(200, 7, 0);
 			}
 		}
 
@@ -1733,7 +1826,7 @@ cmd:		USER SP username CRLF
 		}
 
      |  SITE SP USER check_login SP STRING CRLF
-		{			
+		{
 			if ($4 && has_access("-user", 0, 0, NULL))
 				showuser( 200, $6 );
 
@@ -1763,7 +1856,7 @@ cmd:		USER SP username CRLF
 
      |  SITE SP GROUP check_login CRLF
 		{
-			if ($4 && has_access("-groups", 0, 0, NULL)) {
+			if ($4 && has_access("-group", 0, 0, NULL)) {
 				list_groups( 200 );
 				stringreply(200, 7, 0);
 				/*reply(200, "Command successful.");*/
@@ -1826,8 +1919,9 @@ cmd:		USER SP username CRLF
      |  SITE SP GINFO check_login CRLF
 		{
 	      	  	if ($4 && has_access("-ginfo", 0, 0, NULL)) {
-			    if (uf.group_user[0][0] && has_type(uf.flags, _GADMIN_))
-				groupinfo(200,uf.group_user[0]);
+			    char tempbuf[24];
+			    if (has_type(uf.flags, _GADMIN_) && first_gadmin_group(tempbuf))
+				groupinfo(200, tempbuf);
 			    else {
 			    	show_help( 200, "site.ginfo" );
 			        stringreply(200, 7, 0);
@@ -1840,7 +1934,7 @@ cmd:		USER SP username CRLF
 	  {
 			if ($4 && has_access("-ginfo", 0, 0, NULL)) {
 			  if (has_type(uf.flags, _GADMIN_)) {
-			    if (!strcasecmp(uf.group_user[0], $6))
+			    if (isgadmin(uf, $6))
 		  	      groupinfo( 200, $6 );
 			    else
 			      stringreply(200, 207, 0, $6);
@@ -1909,6 +2003,22 @@ cmd:		USER SP username CRLF
                         }
                         free( $6 );
                 }
+     | SITE SP FDUPE check_login CRLF
+		{
+			if ($4 && has_access("-dirs", 0, 0, NULL)) {
+				show_help( 200, "site.fdupe");
+				stringreply(200, 7, 0);
+				/*reply(200, "Command successful.");*/
+			}
+		}
+     | SITE SP FDUPE check_login SP STRING CRLF
+		{
+			if ($4 && has_access("-dirs", 0, 0, NULL)) {
+				(void)sitefdupe( 200, $6 );
+				stringreply(200, 7, 0);
+				/*reply(200, "Command successful.");*/
+			}
+		}
      |  SITE SP TIME check_login CRLF
 		{
 			if ($4 && has_access("-misc", 0, 0, NULL))
@@ -1998,15 +2108,17 @@ cmd:		USER SP username CRLF
 					/*reply(501, "CHMOD: Mode value must be between 0 and 0777");*/
 				else {
 					char fulldir[MAXPATHLEN];
-					if ($8[0] == '/')
-					  snprintf(fulldir, sizeof(fulldir), "%s%s", home, $8);
-					else
-					  strncpy(fulldir, $8, sizeof(fulldir));
-					if (chmod(fulldir, $6) < 0)
-					  perror_reply(550, (char *) $8);
-					else
-					  stringreply(200, 9, 0, "CHMOD");
-					  /*reply(200, "CHMOD command successful.");*/
+					gl_real_path($8 , fulldir, 1);
+					if (check_home(fulldir)) {
+					  if (chmod(fulldir, $6) < 0)
+					    perror_reply(550, (char *) $8);
+					  else
+					    stringreply(200, 9, 0, "CHMOD");
+					    /*reply(200, "CHMOD command successful.");*/
+					} else {
+					 stringreply(501, 584, 0);
+					 /* reply(200, "CHMOD: It is not possible to CHMOD outside your homedir!"); */
+					}
 				}
 				seteuid(oldid);
 				enable_signaling();
@@ -2083,6 +2195,7 @@ cmd:		USER SP username CRLF
      | AUTH SP auth_type CRLF
 		{
 #ifdef TLS
+		  if (init_ssl) {
 		    /* convert to upper case */
 		    char *cp = $3;
 		    while (*cp) {
@@ -2105,6 +2218,7 @@ cmd:		USER SP username CRLF
 			    dologout(1);
 			 }
 			 tls_on_ctrl = 1;
+			 online[PID].ssl_flag = 1;
                         }
 		    } else if (!strcmp($3, "SSL") || !strcmp($3, "TLS-S")) {
                         if(tls_on_ctrl) {
@@ -2123,10 +2237,14 @@ cmd:		USER SP username CRLF
 			}
 			tls_on_ctrl = 1;
 			tls_on_data = 1;
+			online[PID].ssl_flag = 2;
                         }
 		    } else
 			stringreply(504, 218, 0, $3);
 			/*reply(504, "AUTH %s unsupported", $3);*/
+		  } else
+		     stringreply(504, 219, 0);
+			/*reply(504, "AUTH is not a supported command");*/
 #else
 		     stringreply(504, 219, 0);
 			/*reply(504, "AUTH is not a supported command");*/
@@ -2163,10 +2281,12 @@ cmd:		USER SP username CRLF
 			stringreply(200, 223, 0);
 			/*reply(200, "Protection set to Clear");*/
 			tls_on_data = 0;
+			online[PID].ssl_flag = 1;
 		    } else if (!strcmp($3, "P")) {
 			stringreply(200, 224, 0);
 			/*reply(200, "Protection set to Private");*/
 			tls_on_data = 1;
+			online[PID].ssl_flag = 2;
 		    } else
 			stringreply(504, 225, 0, $3);
 			/*reply(504, "PROT %s unsupported", $3);*/
@@ -2589,13 +2709,12 @@ struct tab sitetab[] = {
      { "GROUPS", GROUPS, OSTR, 1, "[ <sp> ]: Display available groups." },
      { "GRPNFO", GRPNFO, OSTR, 1, "[ <sp> groupname <sp> group nfo]: Change group nfo." },
      { "GRPREN", GRPREN, OSTR, 1, "[ <sp> oldname <sp> newname ]: Change group names." },
-     { "GRPLOG", GRPLOG, OSTR, 1, "[ <sp> groupname <sp> Num]: Number of logins allowed for group."},
      { "COLOR", COLOR, OSTR, 1, "[ <sp> color [on/off/show]]: Toggle use of VT-100 color codes." },
      { "GINFO", GINFO, OSTR, 1, "[ <sp> groupname ]: Show detailed group info." },
      { "ONEL", ONEL,  OSTR, 1, "[ <sp> message ]: View/Add Oneliner." },
      { "REQFILLED", REQFILLED,  OSTR, 1, "[ <sp> request #]: Mark a request as filled." },
      { "SEEN", SEEN, OSTR, 1, "[ <sp> user ]: Show last time a user logged on."},
-     { "LASTON", LASTON, OSTR, 1, "[ <sp> laston ]: Display a BBS style LASTONLINE listing."},
+     { "LASTON", LASTON, OSTR, 1, "[num] [-user] [=group] [type]: Display a BBS style LASTONLINE listing."},
      { "REQUEST", REQUEST,  OSTR, 1, "[ <sp> request ]: View/Add requests." },
      { "GPAL",  GPAL, OSTR, 1, "[num] [section]: Show alltime top groups." },
      { "GPWK",  GPWK, OSTR, 1, "[num] [section]: Show week top groups." },
@@ -2607,13 +2726,18 @@ struct tab sitetab[] = {
      { "PASSWD", PASSWD, OSTR, 1, "[ <sp> password ]: Change password." },
      { "MONTHUP", MONTHUP, OSTR, 1, "[num] [section] [=group]: Month's Top Uploaders." },
      { "MONTHDN", MONTHDN, OSTR, 1, "[num] [section] [=group]: Month's Top Downloaders." },
+     { "GPMONTHUP", GPMONTHUP, OSTR, 1, "[num] [section]: Month's Top Uploader Groups." },
+     { "GPMONTHDN", GPMONTHDN, OSTR, 1, "[num] [section]: Month's Top Downloader Groups." },
      { "DAYUP", DAYUP, OSTR, 1, "[num] [section] [=group]: Day's Top Uploaders." },
      { "DAYDN", DAYDN, OSTR, 1, "[num] [section] [=group]: Day's Top Downloaders." },
      { "IDLE", IDLE, ARGS, 1, "[ <sp> maximum-idle-time ]" },
      { "SHOW", SHOW, OSTR, 1, "[ <sp> user ]: Show RAW UserFile." },
      { "ALIAS", ALIAS, OSTR, 1, "[ <sp> alias ] " },
      { "CDPATH", CDPATH, OSTR, 1, "[ <sp> ] " },
-     { "XDUPE", XDUPE, OSTR, 1, 	"[0/1]: Toggle extended dupe information" },
+     { "XDUPE", XDUPE, OSTR, 1, "[0/1]: Toggle extended dupe information" },
+     { "GRPCHANGE", GRPCHANGE, OSTR, 1, "[ <sp> groupname <sp> field <sp> value ]: Change group information." },
+     { "GRP", GRP, OSTR, 1, "[ <sp> groupname ]: View a specific group." },
+     { "CHGADMIN", CHGADMIN, OSTR, 1, "[ <sp> username <sp> group ]: Change a users gadmin access." },
      { NULL,   0,    0,    0,	0 }
 };
 
@@ -2708,27 +2832,27 @@ static void toolong() {
 			(pw ? pw -> pw_name : "unknown"), timeout, ctime( &now ) );
 	if (logging) {
 		if (loglogins==0) {
-			loginlog("TIMEOUT: %s (%s@%s) timed out after being idle %d seconds.",
-	 			(pw ? pw -> pw_name : "unknown"), authuser, remoteip, timeout);
+		  log_wtmp("TIMEOUT: %s (%s@%s) timed out after being idle %d seconds.",
+		    (pw ? pw -> pw_name : "unknown"), authuser, remoteip, timeout);
 		} else {
-			loginlog("TIMEOUT: %s (disabled@disabled) timed out after being idle %d seconds.",
-	 			(pw ? pw -> pw_name : "unknown"), timeout);
+		  loginlog("TIMEOUT: %s (disabled@disabled) timed out after being idle %d seconds.",
+		    (pw ? pw -> pw_name : "unknown"), timeout);
 		}
-        }
+	}
 	connection_timeout = 1;
 	dologout( 10 );
 	/*dologout( 1 ); */
 }
 
 int yylex() {
-	static int cpos, state, n, cscriptret = 0;
+	static int cpos, state=CMD, n, cscriptret = 0;
 	register char *cp, *cp2;
 	register struct tab *p;
 	struct aclmember *entry = NULL;
 	char cbuf2[sizeof(cbuf)];
 	time_t now;
-	char c, *copy(), idlecommand = 0;
-	unsigned int oldalarm;
+	char c = '\0', *copy(), idlecommand = 0;
+	unsigned int oldalarm = 0L;
 
 	for (;;) {
 		switch( state ) {
@@ -2845,15 +2969,14 @@ int yylex() {
 #define CMDPORT "PORT"
 #define CMDADDUSER "SITE ADDUSER"
 #define CMDGADDUSER "SITE GADDUSER"
-		 if ( (strncmp(tempbuf, CMDPASS, strlen(CMDPASS)) != 0) &&
-      			(strncmp(tempbuf, CMDCHPASS, strlen(CMDCHPASS)) != 0) &&
-                        (strncmp(tempbuf, CMDPASSWD, strlen(CMDPASSWD)) != 0) &&
-      			(strncmp(tempbuf, CMDADDUSER, strlen(CMDADDUSER)) != 0) &&
-      			(strncmp(tempbuf, CMDPORT, strlen(CMDPORT)) != 0) &&
-                        (strncmp(tempbuf, CMDGADDUSER, strlen(CMDGADDUSER)) != 0) ) {
- 		
-		    	strncpy(online[PID].status, mystatus, sizeof(online[PID].status) );
-		}
+		if ((strncmp(tempbuf, CMDPASS, strlen(CMDPASS)) != 0) &&
+		    (strncmp(tempbuf, CMDCHPASS, strlen(CMDCHPASS)) != 0) &&
+		    (strncmp(tempbuf, CMDPASSWD, strlen(CMDPASSWD)) != 0) &&
+		    (strncmp(tempbuf, CMDADDUSER, strlen(CMDADDUSER)) != 0) &&
+		    (strncmp(tempbuf, CMDPORT, strlen(CMDPORT)) != 0) &&
+		    (strncmp(tempbuf, CMDGADDUSER, strlen(CMDGADDUSER)) != 0)) {
+			strncpy(online[PID].status, mystatus, sizeof(online[PID].status) );
+		}	
 
 		p = lookup(cmdtab,cbuf);
 		cbuf[cpos] = c;
@@ -2997,7 +3120,10 @@ int yylex() {
    		dostr1:
 	   		if ( cbuf[ cpos ] == ' ' ) {
 		   		cpos++;
-   				state = state == OSTR ? STR2 : ++state;
+   				if (state == OSTR)
+					state=STR2;
+				else
+					state++;
 	   			return( SP );
 		   	}
    			break;

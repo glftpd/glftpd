@@ -32,6 +32,9 @@ extern int endpwent ();
 extern int pw_close();
 extern void sysoplog( char *fmt, ... );
 extern struct passwd *getpwnam (const char *name);
+extern int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group);
+extern void errorlog(char *fmt, ...);
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 static int delete_user ( char *username );
 
@@ -75,7 +78,7 @@ void purge_users(int msgcode, char *username) {
 		      if (isonline)
 		        continue;
 
-		      if (is_gadmin_of(uf, ug) == 0)
+		      if (is_gadmin_of(uf, ug, 0) == 0)
 /*		  lreply(msgcode, "!GUser %s not in your group, skipping.!0", dn->d_name); */
 		        continue;
 
@@ -120,7 +123,7 @@ void purge_users(int msgcode, char *username) {
 		  /*reply(msgcode, "!GFailed purge: unable to load userfile for %s.!0", username); */
 		  goto end;
 		}
-		if (is_gadmin_of(uf, ug) == 0) {
+		if (is_gadmin_of(uf, ug, 0) == 0) {
 		  	stringreply(msgcode, 308, 0, username);
 			/*reply(msgcode, "!GUser %s not in your group!!0", username); */
 			goto end;

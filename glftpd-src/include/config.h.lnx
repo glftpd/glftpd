@@ -10,6 +10,7 @@
 #define HAVE_SYSCONF
 #define HAVE_REALPATH
 #define HAVE_LSTAT
+#define HAVE_SENDFILE
 #define SVR4
 #define HAVE_PWD
 #undef VIRTUAL

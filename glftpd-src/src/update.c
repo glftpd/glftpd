@@ -31,9 +31,10 @@ extern int delay_signaling();
 extern int enable_signaling();
 extern void reply (int n, char *fmt,...);
 extern void lreply (int n, char *fmt,...);
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 void update(char *dir) {
-        DIR *dirf=NULL;
+        DIR *dirf = NULL;
         struct dirent *dn;
         struct stat st;
  	struct dirlog log;
@@ -140,7 +141,7 @@ int update_log(struct dirlog log) {
 */
 	for (p_log = start; p_log != NULL; p_log = p_log->nxt) {
 		if (strcmp(p_log->dirname, log.dirname) == 0) {  /* Compare dirname with log path */
-/*		if (strstr(p_log->dirname, actname)) {  /* Compare dirname with log path */
+/*		if (strstr(p_log->dirname, actname)) {   Compare dirname with log path */
 			dup_log(p_log, &log);
 			return 0;
 		}

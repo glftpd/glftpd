@@ -1,6 +1,7 @@
 #include <config.h>
 #include <pwd.h>
 #include <userfile.h>
+#include <groupfile.h>
 #include <extensions.h>
 #include <online.h>
 
@@ -39,11 +40,12 @@ extern long ulbytes_this_call;
 extern char hmsbuf[];
 extern time_t logintime;
 extern struct UF uf, ug;
+extern struct GF gf;
 struct ONLINE *online;
 extern int SECTION, CSECTION;
 extern int max_users;
 
-extern FILE *ftpd_popen(char *program, char *type, int closestderr);     
+extern FILE *ftpd_popen(char *program, char *type, int closestderr);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int users_online(int hide);
 extern struct passwd * pw_locate (char *name);
@@ -51,7 +53,7 @@ extern int compare(char* wildcard, char* filename, int csens);
 extern int comparedir(char* wildcard, char* filename, int csens);
 extern int show_requests (int msgcode);
 extern void reply( int n, char *fmt, ... );
-extern int show_lastonline (int msgcode);
+extern int show_lastonline (int msgcode, char *args);
 extern int msg_waiting(int inbox);
 extern void errorlog( char *fmt, ... );
 extern int readcookies(char *aclpath);
@@ -71,6 +73,9 @@ extern int show_oneliners (int msgcode);
 extern void pid_hms_format( time_t testtime );
 extern char *trim( char *str );
 extern float calc_time( int pid );
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
+extern int has_access(char *, int, int, struct aclmember *);
+extern int isingroup(char *whichgrp);
 
 struct cookie_struct cc;
 char lldhmbuf[ 40 ];
@@ -126,7 +131,6 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
    time_t  curtime;
    int ct; 
    char format[255];
-   char tmps[20];
    char tempbuf[MAXPATHLEN];
    struct  aclmember *entry = NULL;
    struct  passwd *p;
@@ -361,6 +365,9 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 			case 'g':	/* Group */
 				sprintf(outptr, format, cc.cookie_temp5);
 				break;
+			case 'p':	/* procental of total */
+				sprintf(outptr, format, cc.cookie_temp8);
+				break;
 			default:
 				*outptr++ = '%';
 				*outptr++ = '?';
@@ -497,7 +504,11 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
                         case '$':	/* User's comment */
 				sprintf( outptr, format, uf.custom );
 				break;
-		
+
+			case '-':	/* User who added this user */
+				sprintf(outptr, format, uf.added_by);
+				break;
+
 			case '^': /*  Max # of simultaneous uploads for user */
 				if ( uf.max_uploads == -1 )
 					sprintf( outptr, format, "Unlimited" );
@@ -650,11 +661,6 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 
 			case 'W':	/* Weekly Allotment */
 				sprintf( outptr, format, (float)(uf.weekly_allotment / 1024.0));
-				break;
-
-			case 'X':	/* SLOTS */
-				snprintf(tmps, sizeof(tmps), "%d %d", uf.gadmin_max, uf.gadmin_leech);
-				sprintf(outptr, format, tmps);
 				break;
 
 			case 'Y':	/* PRIVATE GROUPS */
@@ -820,6 +826,7 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 				for (ct = 0; ct < 10; ct++)
 					if (uf.group_user[ct][0] != '\0') {
 						strcat(tempbuf, " ");
+						if (uf.group_admin[ct] == 1) strcat(tempbuf, "*");
 						strcat(tempbuf, uf.group_user[ct]);
 					}
 				sprintf(outptr, format, tempbuf);
@@ -851,14 +858,12 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 			case 'a':   /* Users ratio */
 					sprintf(outptr, format, cc.cookie_temp6);
 					break;
-			case 'b':	/* Users bytes up */
+			case 'b':   /* Users bytes up */
 					sprintf(outptr, format, atof(cc.cookie_temp3));
 					break;
-//.body
-			case 'c':	/* Users bytes down */
+			case 'c':   /* Users bytes down */
 					sprintf(outptr, format, atof(cc.cookie_temp5));
 					break;
-//.foot
 			case 'k':   /* Number of users in the group */
 					sprintf(outptr, format, atoi(cc.cookie_temp5));
 					break;
@@ -868,17 +873,14 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 			case 'x':   /* Group files up */
 					sprintf(outptr, format, atoi(cc.cookie_temp3));
 					break;
-			case 'W':   /* Group files up */
-					sprintf(outptr, format, atof(cc.cookie_temp8));
-					break;
 			case 'y':   /* Group files down */
-			case 'g':	/* Users files down */
+			case 'g':   /* Users files down */
 					sprintf(outptr, format, atoi(cc.cookie_temp4));
 					break;
-			case 'f':	/* Users files up */
+			case 'f':   /* Users files up */
 					sprintf(outptr, format, atoi(cc.cookie_temp2));
 					break;
-			case 'm':	/* Group megs up */
+			case 'm':   /* Group megs up */
 					sprintf(outptr, format, atof(cc.cookie_temp1));
 					break;
 			case 'n':   /* Group megs down */
@@ -887,26 +889,83 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 			case 'u':   /* Username and denote for gadmin/siteop */
 					sprintf(outptr, format, cc.cookie_temp1);
 					break;
-			case 't':	/* Users tagline */
+			case 't':    /* Users tagline */
 					sprintf(outptr, format, cc.cookie_temp7);
 					break;
-            default:
+			case 'W':
+			case 'A':    /* Users allotment */
+					sprintf(outptr, format, cc.cookie_temp8);
+					break;
+			default:
 			        *outptr++ = '%';
 			        *outptr++ = '?';
 			        *outptr = '\0';
 			        break;
 			}
-			break;		
-			
-
-/*            case '%':	/* %%: Literal '%'  
-			*outptr++ = '%';
-			*outptr++ = '%';
-			*outptr = '\0'; 
 			break;
-*/
+
+		case 'C':  /* Processes group info cookies */
+		switch (*++inptr) {
+			case 'g':  /* groupname */
+					sprintf(outptr, format, gf.name);
+					break;
+			case 'c':  /* group comments */
+					sprintf(outptr, format, gf.custom);
+					break;
+			case 'S':  /* number of free slots */
+					if (gf.slots == -1)
+					  sprintf(outptr, format, "Unlimited");
+					else {
+					  sprintf(tempbuf, "%d", gf.slots);
+					  sprintf(outptr, format, tempbuf);
+					}
+					break;
+			case 'l':  /* number of free leech slots */
+					if (gf.leech_slots == -1)
+					  sprintf(outptr, format, "Disabled");
+					else {
+					  sprintf(tempbuf, "%d", gf.leech_slots);
+					  sprintf(outptr, format, tempbuf);
+					}
+					break;
+			case 'a':  /* number of free allot slots */
+					if (gf.allot_slots == -1)
+					  sprintf(outptr, format, "Disabled");
+					else {
+					  sprintf(tempbuf, "%d", gf.allot_slots);
+					  sprintf(outptr, format, tempbuf);
+					}
+					break;
+			case 'w':  /* max allot amount */
+					if (gf.allot_amount == -1)
+					  sprintf(outptr, format, "Unlimited");
+					else {
+					  sprintf(tempbuf, "%lu", gf.allot_amount);
+					  sprintf(outptr, format, tempbuf);
+					}
+					break;
+			case 's':  /* max simultanious logins */
+					if (gf.max_login == 0)
+					  sprintf(outptr, format, "Unlimited");
+					else {
+					  sprintf(tempbuf, "%d", gf.max_login);
+					  sprintf(outptr, format, tempbuf);
+					}
+					break;
+			case 'i':  /* group info */
+					sprintf(outptr, format, gf.groupinfo);
+					break;
 					
-            default:
+
+			default:
+				*outptr++ = '%';
+				*outptr++ = '?';
+				*outptr = '\0';
+				break;
+			}
+			break;
+
+		default:
 			*outptr++ = '%';
 			*outptr++ = '?';
 			*outptr = '\0';
@@ -1121,7 +1180,7 @@ int show_message( int msgcode, char *msgname ) {
 			else if ( !memcmp( linebuf, "%ONEL", 5 ) )
 				lines_disp += show_oneliners( msgcode );
 			else if ( !memcmp( linebuf, "%LASTON", 7 ) )
-				lines_disp += show_lastonline(msgcode);
+				lines_disp += show_lastonline(msgcode, "");
 			else if ( !memcmp( linebuf, "%WEEKUP", 7 ) )
 			  	site_stats(msgcode, 1, linebuf+7);
 			else if ( !memcmp( linebuf, "%WEEKDN", 7 ) )

@@ -1,11 +1,9 @@
-/*#include <sys/param.h> */
-
 #define LOG_IN  0
 #define C_WD    1
 #define BANNER  2
 
 #ifndef ALIGN
-#define ALIGN(x)        ((x) + (sizeof(long) - (x) % sizeof(long)))
+  #define ALIGN(x)        ((x) + (sizeof(long) - (x) % sizeof(long)))
 #endif
 
 #define MAXARGS         50

@@ -3,6 +3,7 @@
 #include <utmp.h>
 #include <unistd.h>
 #include <config.h>
+#include <time.h>
 
 #ifndef FREEBSD		/* fbsd apparently doesn't need it */
  #ifndef OSX		/* neither does osx */

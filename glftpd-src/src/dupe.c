@@ -15,6 +15,7 @@
 #include <sys/stat.h>
 #include <dirent.h>
 #include <fcntl.h>
+#include <ctype.h>
 
 extern FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4);
 extern void reply( int n, char *fmt, ... );
@@ -27,6 +28,9 @@ extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int compare(char* wildcard, char* filename, int csens);
 extern int ftpd_pclose(FILE * iop);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
+extern void errorlog(char *fmt, ...);
+extern void log_wtmp(char *line, ...);
+extern int is_numeric(char *str);
 
 extern struct UF uf;
 extern int zonecorr;
@@ -381,7 +385,6 @@ int dupechk(char *dupename, time_t timenfo, char ignore_case, char *fullname) {
 	FILE *fp;
 	char dupefile[MAXPATHLEN];
     int first_chunk = 1;
-    int position_from_end = 1;
     struct stat stats;
     off_t left_to_check;
     int num_read, i;
@@ -482,6 +485,80 @@ int dupechk(char *dupename, time_t timenfo, char ignore_case, char *fullname) {
     
 	fclose(fp);
 	return 0;
+}
+
+void sitefdupe(int msgcode, char *args) {
+	struct searches {
+		char *word;
+		struct searches *next;
+	};
+	struct searches *list_head, *list = NULL;
+	FILE *fp;
+	char frame_buf[64], dupefile[MAXPATHLEN], *ptr;
+	char tempbuf[MAXPATHLEN], workbuf[MAXPATHLEN], dupe[MAXPATHLEN];
+	int ct, listed = 0, found = 0, total = 0, max = 20;
+	struct dupefile log;
+	struct tm *tmptr;
+
+	snprintf(dupefile, sizeof(dupefile), "%s/logs/dupefile", datapath);
+	if ((fp = fopen(dupefile, "r")) == NULL)
+		return;
+
+	/* Parse the options given by the client */
+	strncpy(tempbuf, args, sizeof(tempbuf));
+	ptr = strtok(tempbuf, " ");
+	if (is_numeric(ptr)) {
+	  max = atoi(ptr);
+	  ptr = strtok(NULL, " ");
+	}
+
+	strncpy(dupe, ptr, sizeof(dupe));
+	for (ct=0; ct < strlen(dupe); ct++)
+	  dupe[ct] = tolower(dupe[ct]);
+
+	list_head = NULL;
+	while (!feof(fp)) {
+		total++;
+		if (fread(&log, sizeof(struct dupefile), 1, fp) < 1)
+			continue;
+
+		strncpy(workbuf, log.filename, sizeof(workbuf));
+		for (ct=0; ct < strlen(workbuf); ct++)
+		 	workbuf[ct] = tolower(workbuf[ct]);
+
+		if (!strstr(workbuf, dupe))
+			continue;
+
+		if (found < max) {
+		  if (!found) {
+			list_head = (struct searches *)malloc(sizeof(struct searches));
+			list = list_head;
+		  } else {
+			list->next = (struct searches *)malloc(sizeof(struct searches));
+			list = list->next;
+		  }
+		  tmptr = localtime(&log.timeup);
+		  strftime(frame_buf, 64, "%m%d%y", tmptr);
+		  snprintf(tempbuf, sizeof(tempbuf), "%s %s", frame_buf, log.filename);
+		  strcpy(list->word, tempbuf);
+		  listed++;
+		}
+		found++;
+	}
+	fclose(fp);
+	if (found) {
+		list=list_head;
+		while (list_head!=NULL) {
+			list_head=list->next;
+			lreply(msgcode, "%s", list->word);
+			free(list->word);
+			free(list);
+			list=list_head;
+		}
+		stringreply(msgcode, 365, 1, listed, found, total);
+		/* lreply(msgcode,"!C%d !cof !C%d !cdupes listed. (!D%ld !ctotal)!0",listed, found, total) */
+	}
+	return;
 }
 
 int check_dupe( char *file_to_check ) {

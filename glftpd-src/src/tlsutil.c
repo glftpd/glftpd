@@ -4,11 +4,12 @@
 #endif
 
 #include <config.h>
-#include <pwd.h>
+//#include <pwd.h>
 #include <string.h>
 #include <errno.h>
 #include <syslog.h>
 #include <unistd.h>
+#include "pwd.h"
 //#include <pwd.h>
 #include <sys/time.h>
 #include <sys/types.h>
@@ -44,6 +45,8 @@
 
 /* define if you want to check for OpenSSL-related memory leaks */
 /*#define DEBUG_OPENSSL_MEM*/
+
+extern struct passwd *getpwnam (const char *name);
 
 typedef struct {
     SSL *ssl;
@@ -122,6 +125,7 @@ void tls_set_defaults(void)
     	strcpy(tls_cipher_data_conn_list, DEFAULTCIPHERDATACONNLIST);
 }
 
+/* On ok return 1, else return 0 */
 int tls_optarg(char *optarg)
 {
     char *p;
@@ -183,16 +187,16 @@ int tls_optarg(char *optarg)
 	    	free(tls_cipher_data_conn_list);
 	    tls_cipher_data_conn_list = strdup(p);
 	} else
-	     return 1;
+	     return 0;
     }
     else if (!strcmp(optarg, "certsok"))
       tls_no_verify = 1;
     else if (!strcmp(optarg, "ftps"))
      ftps = 1;
     else 
-     return 1;
+     return 0;
 
-    return 0;
+    return 1;
 }
 
 int tls_active(int s)
@@ -442,6 +446,7 @@ static int verify_crl(int ok, X509_STORE_CTX *ctx)
     return ok;
 }
 
+#ifdef VERIFY_CRAP
 static int verify_callback(int ok, X509_STORE_CTX *ctx)
 {
 /* TODO: Make up my mind on what to accept or not.*/
@@ -490,7 +495,7 @@ static int verify_callback(int ok, X509_STORE_CTX *ctx)
     }
     return ok;
 }
-
+#endif
 static int seed_PRNG(void)
 {
     char stackdata[1024];

@@ -19,24 +19,18 @@
 #include <fcntl.h>
 #include <ctype.h>
 
-struct UF_CACHE *ufc_head = NULL;
-static time_t userdir;  /* mtime of /glftpd/ftp-data/users */
-
 int load_userfile( char *username );
 int update_user( struct UF user );
-void free_uf_cache();
 char *trim( char *str );
 time_t daystart( void );
 time_t weekstart( void );
 time_t monthstart( void );
-void load_users(void);
 int isuser( char *checkname );
 size_t commafmt( char *buf, int	bufsize, unsigned long N );
 void wait_for_unlock ( char *username );
 void unlock_userfile ( char *username );
 int lock_userfile   ( char *username );
 int lockload_userfile ( char *username );
-int parse_user( char *username );
 
 char defhomedir[255];
 
@@ -50,7 +44,6 @@ extern struct passwd *pw;
 extern int euro;
 extern int usecolor;
 extern int logged_in;
-extern int use_cache;
 extern struct UF uf;
 extern struct UF ug;
 
@@ -97,96 +90,6 @@ int in_timeframe(short int inh, short int outh) {
   return 0;
 }
 
-void load_users(void) {
-	register struct UF_CACHE *ufc;
-	char userpath[MAXPATHLEN];
-	DIR *dirf;
-	struct stat st;
-	struct dirent *dn;
-
-	if (ufc_head != NULL) return;   /* struct has already been filled */
-
-	ufc = ufc_head;
-	snprintf(userpath, sizeof(userpath), "%s/users", datapath);
-	dirf = opendir(userpath);
-	if ( !dirf ) return;
-	while (1) {
-		dn = readdir(dirf);
-		if (!dn) break;
-		snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
-		stat (userpath, &st);
-		if (S_ISREG(st.st_mode)) {
-			if (parse_user(dn->d_name)) continue;
-			ufc = (struct UF_CACHE *)malloc(sizeof(struct UF_CACHE));
-			if (ufc == NULL) {  /* System out of memory, disable cache */
-				use_cache = 0;
-				free_uf_cache();
-                                closedir(dirf);
-                                return;
-			}
-			ufc->usr = ug;
-			ufc->uf_ino = (ino_t)st.st_ino;
-			ufc->next = ufc_head;
-			ufc_head = ufc;
- 		}
-	}
-	userdir = time(NULL) + zonecorr;
-  closedir(dirf);
-}
-
-void free_uf_cache(void) {
-	register struct UF_CACHE *ufc, *ptr;
-
-	if (ufc_head == NULL)
-		return;
-
-	ufc = ufc_head;
-	while (ufc) {
-		ptr = ufc->next;
-		free(ufc);
-		ufc = ptr;
-	}
-	ufc_head = NULL;
-}
-
-int load_userfile(char *username) { /* returns: 1 on failure, 0 on success */
-	register struct UF_CACHE *ufc;
-	char userpath[MAXPATHLEN];
-	struct stat st;
-
-        wait_for_unlock (username);
-	if (!isuser(username))
-		return 1;
-
-	if (!use_cache) /* Bypass cache system */
-		return parse_user(username);
-
-	snprintf(userpath, sizeof(userpath), "%s/users", datapath);
-	if (stat(userpath, &st) != 0)	/* Stat users parent dir for mtime */
-		return 1;
-	if (st.st_mtime > userdir) { /* A change occurred.. Reset CACHE */
-		free_uf_cache();
-		load_users();
-	}
-			
-	for (ufc = ufc_head; ufc != NULL; ufc = ufc->next) {
-		if (!strcmp(ufc->usr.name, username)) {
-			snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, username);
-			if (stat(userpath, &st) != 0) 
-				return 1;
-			if (st.st_ino != (ino_t)ufc->uf_ino) {
-				if (parse_user(username)) return 1;
-				ufc->usr = ug;  /* Fill in struct with new data */
-				ufc->uf_ino = (ino_t)st.st_ino;
-				return 0;
-			}
-			ug = ufc->usr;
-			return 0;
-		}
-	}
-	return (parse_user(username)); /* User not in cache, try loading directly. */
-}
-
 int check_tagline(void) {
 	struct aclmember *entry = NULL;
 
@@ -210,19 +113,21 @@ void load_environ(void) {
 	snprintf(putbuf[6], 60, "HOST=%s@%s", authuser, remoteip); putenv(putbuf[6]);
 	snprintf(putbuf[7], 60, "HOME=%s", home); putenv(putbuf[7]);
 	putenv(envsection);
-}		
+}
+	
 int isuser( char *checkname ) {
 	struct stat st;
 	char userpath[MAXPATHLEN];
 	char len;
-	
+
 	len = strlen(checkname);
 	if (len > 4 && strncasecmp(".lock", checkname+len-5, 5) == 0)
-		return 0;
-	//site addip ../../ fix
-	if (strchr(checkname,'/')!=NULL) {
 	    return 0;
-	}
+	/* check for ../ breaks and shit */
+	if (strchr(checkname,'/') != NULL)
+	    return 0;
+	if (strchr(checkname,':') != NULL)
+	    return 0;
 	snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, checkname);
 	if (stat(userpath, &st) == 0 && S_ISREG(st.st_mode))
 			return 1;
@@ -471,32 +376,34 @@ int update_user(struct UF user) {
 	file_buff += len;
 	len = sprintf(file_buff, "DIR %.64s\n", user.startup_dir);
 	file_buff += len;
+	len = sprintf(file_buff, "ADDEDBY %s\n", user.added_by);
+	file_buff += len;
 	/*
 	 * Xfer information fields:
 	 */
 	ct = 0; entry = NULL;
 	while (ct < 10 && getaclentry("stat_section", &entry) && ARG1 != NULL) {
-		sprintf(work_buff, "%ld ", user.statsection[ct].credits);
+		sprintf(work_buff, "%lld ", user.statsection[ct].credits);
 		strcat(CREDITS, work_buff);
 		sprintf(work_buff, "%d ", user.statsection[ct].ratio);
 		strcat(RATIO, work_buff);
-		sprintf(work_buff, "%d %lu %lu ", user.statsection[ct].files_up, user.statsection[ct].bytes_up, user.statsection[ct].seconds_up);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up, user.statsection[ct].bytes_up, user.statsection[ct].seconds_up);
 		strcat(ALLUP, work_buff);
-		sprintf(work_buff, "%d %lu %lu ", user.statsection[ct].files_down, user.statsection[ct].bytes_down, user.statsection[ct].seconds_down);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down, user.statsection[ct].bytes_down, user.statsection[ct].seconds_down);
 		strcat(ALLDN, work_buff);
-		sprintf(work_buff, "%d %lu %lu ", user.statsection[ct].files_up_wk, user.statsection[ct].bytes_up_wk, user.statsection[ct].seconds_up_wk);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up_wk, user.statsection[ct].bytes_up_wk, user.statsection[ct].seconds_up_wk);
 		strcat(WKUP, work_buff);
-		sprintf(work_buff, "%d %lu %lu ", user.statsection[ct].files_down_wk, user.statsection[ct].bytes_down_wk, user.statsection[ct].seconds_down_wk);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down_wk, user.statsection[ct].bytes_down_wk, user.statsection[ct].seconds_down_wk);
 		strcat(WKDN, work_buff);
-		sprintf(work_buff, "%d %lu %lu ", user.statsection[ct].files_up_day, user.statsection[ct].bytes_up_day, user.statsection[ct].seconds_up_day);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up_day, user.statsection[ct].bytes_up_day, user.statsection[ct].seconds_up_day);
 		strcat(DAYUP, work_buff);
-		sprintf(work_buff, "%d %lu %lu ", user.statsection[ct].files_down_day, user.statsection[ct].bytes_down_day, user.statsection[ct].seconds_down_day);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down_day, user.statsection[ct].bytes_down_day, user.statsection[ct].seconds_down_day);
 		strcat(DAYDN, work_buff);
-		sprintf(work_buff, "%d %lu %lu ", user.statsection[ct].files_up_month, user.statsection[ct].bytes_up_month, user.statsection[ct].seconds_up_month);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up_month, user.statsection[ct].bytes_up_month, user.statsection[ct].seconds_up_month);
 		strcat(MONTHUP, work_buff);
-		sprintf(work_buff, "%d %lu %lu ", user.statsection[ct].files_down_month, user.statsection[ct].bytes_down_month, user.statsection[ct].seconds_down_month);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down_month, user.statsection[ct].bytes_down_month, user.statsection[ct].seconds_down_month);
 		strcat(MONTHDN, work_buff);
-		sprintf(work_buff, "%lu %d %lu ", user.statsection[ct].last_nuked, user.statsection[ct].times_nuked, user.statsection[ct].bytes_nuked);
+		sprintf(work_buff, "%lu %u %llu ", user.statsection[ct].last_nuked, user.statsection[ct].times_nuked, user.statsection[ct].bytes_nuked);
 		strcat(NUKE, work_buff);
 		ct++;
 	}
@@ -524,13 +431,11 @@ int update_user(struct UF user) {
 	file_buff += len;
 	len = sprintf(file_buff, "TIME %d %ld %d %ld\n", user.login_times, user.last_on, user.time_limit, user.time_on_today);
 	file_buff += len;
-	len = sprintf(file_buff, "SLOTS %d %d\n", user.gadmin_max, user.gadmin_leech);
-	file_buff += len;
 	/*
 	 * GROUPS:
 	 */
 	for (ct = 0; ct < 10 && user.group_user[ct][0] != '\0'; ct++) {
-			len = sprintf(file_buff, "GROUP %.15s\n", user.group_user[ct]);
+			len = sprintf(file_buff, "GROUP %.15s %d\n", user.group_user[ct], ug.group_admin[ct]);
 			file_buff += len;
 	}
 	for (ct = 0; ct < 10 && user.group_priv[ct][0] != '\0'; ct++) {
@@ -588,6 +493,7 @@ static void clear_ug_struct( void ) {
    ug.idle_time = -1;
    strcpy( ug.tagline, "No TagLine Set");
    strcpy(ug.startup_dir, "/\0");
+   memset(ug.added_by, '\0', sizeof(ug.added_by));
    ug.num_logins = 1;
    ug.num_logins_ip = 0;
    ug.max_downloads = -1;
@@ -599,32 +505,33 @@ static void clear_ug_struct( void ) {
       ug.statsection[ct].credits = 0L;
       ug.statsection[ct].ratio = -1;
       ug.statsection[ct].files_up = 0;
-      ug.statsection[ct].bytes_up = 0L;
+      ug.statsection[ct].bytes_up = 0U;
       ug.statsection[ct].seconds_up = 0L;	
       ug.statsection[ct].files_down = 0;
-      ug.statsection[ct].bytes_down = 0L;
+      ug.statsection[ct].bytes_down = 0U;
       ug.statsection[ct].seconds_down = 0L;
       ug.statsection[ct].files_up_wk = 0;
-      ug.statsection[ct].bytes_up_wk = 0L;
+      ug.statsection[ct].bytes_up_wk = 0U;
       ug.statsection[ct].seconds_up_wk = 0L;	           
       ug.statsection[ct].files_down_wk = 0;
-      ug.statsection[ct].bytes_down_wk = 0L;
+      ug.statsection[ct].bytes_down_wk = 0U;
       ug.statsection[ct].seconds_down_wk = 0L;
       ug.statsection[ct].files_up_day = 0;
-      ug.statsection[ct].bytes_up_day = 0L;
+      ug.statsection[ct].bytes_up_day = 0U;
       ug.statsection[ct].seconds_up_day = 0L;
       ug.statsection[ct].files_down_day = 0;
-      ug.statsection[ct].bytes_down_day = 0L;
+      ug.statsection[ct].bytes_down_day = 0U;
       ug.statsection[ct].seconds_down_day = 0L;
       ug.statsection[ct].files_up_month = 0;
-      ug.statsection[ct].bytes_up_month = 0L;
+      ug.statsection[ct].bytes_up_month = 0U;
       ug.statsection[ct].seconds_up_month = 0L;
       ug.statsection[ct].files_down_month = 0;
-      ug.statsection[ct].bytes_down_month = 0L;
+      ug.statsection[ct].bytes_down_month = 0U;
       ug.statsection[ct].seconds_down_month = 0L;
       ug.statsection[ct].last_nuked = (time_t)0;
       ug.statsection[ct].times_nuked = 0;
-      ug.statsection[ct].bytes_nuked = 0L;
+      ug.statsection[ct].bytes_nuked = 0U;
+      ug.group_admin[ct] = 0;
       memset(ug.group_user[ct], '\0', sizeof(ug.group_user[ct]));
       memset(ug.group_priv[ct], '\0', sizeof(ug.group_priv[ct]));
       memset(ug.ip[ct], '\0', sizeof(ug.ip[ct]));
@@ -634,8 +541,6 @@ static void clear_ug_struct( void ) {
    ug.last_on = (time_t)0;
    ug.time_limit = 0;
    ug.time_on_today = 0L;
-   ug.gadmin_max = -1;   					 
-   ug.gadmin_leech = -1;
 }
 										  
 void userfile_parseval( struct USERRECORD lvalue ) {
@@ -678,11 +583,17 @@ void userfile_parseval( struct USERRECORD lvalue ) {
 	ug.outhour = atoi(lvalue.arg[1]);
       return;
    }
-    if (strcmp(lvalue.keyword, "DIR") == 0) {
+   if (strcmp(lvalue.keyword, "DIR") == 0) {
       strncpy(ug.startup_dir, lvalue.arg[0], sizeof(ug.startup_dir));
       trim(ug.startup_dir);
       return;
-    }
+   }
+
+   if (strcmp(lvalue.keyword, "ADDEDBY") == 0) {
+      strncpy(ug.added_by, lvalue.arg[0], sizeof(ug.added_by));
+      trim(ug.added_by);
+      return;
+   }
 
    if ( strcmp( lvalue.keyword, "FLAGS" ) == 0 ) {
       strncpy( ug.flags, lvalue.arg[0], sizeof(ug.flags));
@@ -836,14 +747,6 @@ void userfile_parseval( struct USERRECORD lvalue ) {
       return;
     }
 
-   if ( strcmp( lvalue.keyword, "SLOTS" ) == 0 )
-   {
-     ug.gadmin_max = atoi(lvalue.arg[0]);
-     if (lvalue.arg[1])
-       ug.gadmin_leech = atoi(lvalue.arg[1]);
-     return;
-   }
-
    if ( strcmp( lvalue.keyword, "TIME" ) == 0 )
    {
       ug.login_times = atoi( lvalue.arg[0]);
@@ -876,6 +779,10 @@ void userfile_parseval( struct USERRECORD lvalue ) {
 			{
 				strncpy( ug.group_user[ct], lvalue.arg[0], sizeof(ug.group_user[ct]));
             			trim( ug.group_user[ ct ] ); 
+				if (lvalue.arg[1])
+					ug.group_admin[ct] = atoi(lvalue.arg[1]);
+				else
+					ug.group_admin[ct] = 0;
 				return;
 			}
 	}
@@ -902,7 +809,7 @@ void userfile_parseval( struct USERRECORD lvalue ) {
 	/* this is for default.group files */
     if (strcmp(lvalue.keyword, "HOMEDIR") == 0) {
       char *tmpptr;
-      if (tmpptr = strstr(lvalue.arg[0], "$gluser")) {
+      if ((tmpptr = strstr(lvalue.arg[0], "$gluser"))) {
         *tmpptr++ = '\0';
         strncpy(defhomedir, lvalue.arg[0], sizeof(defhomedir)); /* copy 1st part */
         strncat(defhomedir, newusername, sizeof(defhomedir) - strlen(defhomedir) - 1); /* append username */
@@ -917,7 +824,7 @@ void userfile_parseval( struct USERRECORD lvalue ) {
 
 }
 
-int parse_user( char *username ) { /* returns: 1 on failure, 0 on success */
+int load_userfile( char *username ) { /* returns: 1 on failure, 0 on success */
 	char *ptr, *aclptr;
 	FILE *userfile;
 	int cnt;
@@ -1011,7 +918,6 @@ void wait_for_unlock (char *username) {
   int retry_delay = 200000; /* in microseconds */
   char locktext[50];        /* lockfiles may contain status messages */
 
-  if (use_cache) return;	/* don't want lock files if using user cache */
   sprintf (lockfilename, "%s/users/%s.lock", datapath, username);	
   
   while (times_tried < max_tries) {
@@ -1051,7 +957,6 @@ void unlock_userfile (char *username)
      because the lockfiles get created by user root who´s
      the only one with write access in the users-dir. */
   
-  if (use_cache) return;	/* don't want lock files if using user cache */
   sprintf (lockfilename, "%s/users/%s.lock", datapath, username);
 
   delay_signaling();

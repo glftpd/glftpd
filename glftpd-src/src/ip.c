@@ -26,55 +26,42 @@
 extern int match( char *s, char *p );
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int has_access(char *command, int quiet, int argstart, struct aclmember *altentry);
-extern int parse_user( char *username );
+extern int load_userfile( char *username );
 
 extern char datapath[MAXPATHLEN];
-extern int use_cache;
-extern struct UF_CACHE *ufc_head;		 
 extern struct UF ug;
 												 
 int check_user_ip_list( char *host_name, char *host_ip, char *auth_user );
 int check_num_ip(char *theip);
 
 int validip( char *host_name, char *host_ip, char *auth_user ) {
-	register struct UF_CACHE *ufc;
  	char userpath[MAXPATHLEN];
 	DIR *dirf;
 	struct dirent *dn;
 	struct stat st;
 
-	if (use_cache) {		  
-		for (ufc = ufc_head; ufc != NULL; ufc = ufc->next) {
-			ug = ufc->usr;
-			/* 0 = no match, -1 = banned, but it's a ban for idividual
-			   users, not a global ban, so we ignore it */
-			if (check_user_ip_list(host_name, host_ip, auth_user) > 0)
-				return 1;      	/* The IP is valid */
+	snprintf(userpath, MAXPATHLEN, "%s/users", datapath);
+	dirf = opendir(userpath);
+	while ((dn = readdir(dirf))) {
+		snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
+		stat(userpath, &st);
+		if (!S_ISREG(st.st_mode)) continue;
+		if (load_userfile(dn->d_name)) continue;
+		/* 0 = no match, -1 = banned, but it's a ban for idividual
+		   users, not a global ban, so we ignore it */
+		if (check_user_ip_list(host_name, host_ip, auth_user) > 0) {
+			closedir(dirf);
+			return 1;
 		}
-	} else {
-		snprintf(userpath, MAXPATHLEN, "%s/users", datapath);
-		dirf = opendir(userpath);
-		while ((dn = readdir(dirf))) {
-			snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
-			stat(userpath, &st);
-			if (!S_ISREG(st.st_mode)) continue;
-			if (parse_user(dn->d_name)) continue;
-			/* 0 = no match, -1 = banned, but it's a ban for idividual
-			   users, not a global ban, so we ignore it */
-			if (check_user_ip_list(host_name, host_ip, auth_user) > 0) {
-				closedir(dirf);
-				return 1;
-			}
-		}
-		closedir(dirf);
 	}
+	closedir(dirf);
 	return 0;			 
 }
 
 int check_user_ip_list( char *host_name, char *host_ip, char *auth_user ) {
 	int  ct=0, i;
-	char usermask[50], hostmask[50], inputline[100], *ipptr;
-	char host_name_ci[MAXHOSTNAMELEN],hostmask_ci[50];
+	char usermask[95], hostmask[95], inputline[100], *ipptr;
+	char host_name_ci[MAXHOSTNAMELEN],hostmask_ci[95];
 
 	if (ug.ip[0][0] == '!') {	/* read file with ips in it */
 	  char filename[MAXPATHLEN];
@@ -202,8 +189,8 @@ breakout:
 
 int check_ip( char *testip ) {	 
    	struct aclmember *entry = NULL;
-	char usermask[ 50 ];
-	char hostmask[ 50 ];
+	char usermask[ 95 ];
+	char hostmask[ 95 ];
 	char *ptr;
 	int i, numfields, nnhostmask, needident, rcode = 1;
 
@@ -267,18 +254,17 @@ int ipatoi(char *str) {
 	if (foundmeta) return -2;
 	i=atoi(str);
 
-    /* i=0 can actually be a valid part of an IP address, 
-     * e.g. 192.168.0.10 ... however, atoi() also returns 0
-     * in case of an error. so we need an additional test. 
-     */
-    if (i==0) {
-        /* we give it an extra check here, although it should be
-         * already sure that str[0] is a digit. */
-        if (str[0] == '0') return 0;
-    }
-    
+	/* i=0 can actually be a valid part of an IP address,
+	 * e.g. 192.168.0.10 ... however, atoi() also returns 0
+	 * in case of an error. so we need an additional test.
+	 */
+	if (i==0) {
+	   /* we give it an extra check here, although it should be
+	    * already sure that str[0] is a digit. */
+	   if (str[0] == '0') return 0;
+	}
 	if (i<1) return -1;
-	if (i>255) return -1;
+	if (i>254) return -1;
 	return(i);
 }
 

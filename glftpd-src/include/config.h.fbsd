@@ -5,6 +5,7 @@
 #define HAVE_FLOCK
 #define HAVE_REALPATH
 #define HAVE_LSTAT
+#define HAVE_SENDFILE
 
 typedef void SIGNAL_TYPE;
 #define ulong   unsigned long

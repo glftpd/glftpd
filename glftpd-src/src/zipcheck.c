@@ -20,9 +20,10 @@ extern void reply(int n, char *fmt, ...);
 extern void lreply(int n, char *fmt, ...);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int compare(char* wildcard, char* filename, int csens);
+extern FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4);
 extern int ftpd_pclose(FILE * iop);
-extern FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4);  
 extern void perror_reply( int code, char *string );
+extern void errorlog(char *fmt, ...);
 
 extern uid_t userid;
 extern gid_t groupid;

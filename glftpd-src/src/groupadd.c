@@ -2,6 +2,7 @@
 #include <pwd.h>
 #include <group.h>
 #include <userfile.h>
+#include <groupfile.h>
 #include <extensions.h>
 #include <flagdefs.h>
 
@@ -43,11 +44,17 @@ extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 extern void lreply( int n, char *fmt, ... );
 extern void reply (int n, char *fmt,...);
 extern void load_groups( void );
-extern int isgroup( char *whichgrp, char check_private, char check_priv_restrict);
+extern int isgroup( char *whichgrp, char check_private, char check_priv_restrict, int check_case);
+extern void errorlog(char *fmt, ...);
+extern int load_groupfile(char *groupname);
+extern int update_groupfile(struct GF group);
+extern void unlock_groupfile(char *groupname);
+extern int lockload_groupfile(char *groupname);
 
 extern char datapath[MAXPATHLEN];
 extern struct UF uf;
 extern struct UF ug;
+extern struct GF gf;
 
 int grp_update () {
 	struct	gl_group grp;
@@ -168,7 +175,10 @@ int groupadd (int msgcode, char *args) {
 	for (x=0; args < endptr && *args; args++) 
 		if (isprint(*args) && *args != ':')
 			tempbuf[x++] = *args;   
-       	strncpy(group_passwd, tempbuf, sizeof(group_passwd));
+	if (!strlen(tempbuf))
+	  strncpy(group_passwd, group_name, sizeof(group_passwd));
+	else
+       	  strncpy(group_passwd, tempbuf, sizeof(group_passwd));
 
 	if (check_new_name () > 0) {
 		if (check_new_name() == 2)
@@ -186,15 +196,22 @@ int groupadd (int msgcode, char *args) {
 		/*reply (msgcode, "!HUnable to open group file.!0"); */
 		goto bad;
 	}
-	if (isgroup(group_name, 1, 0)) {
+	if (isgroup(group_name, 1, 0, 1)) {
 		stringreply(msgcode, 319, 0, group_name);
 		/*reply(msgcode, "!HGroup (!B%.15s!H) exists.!0", group_name); */
 		goto bad;
 	} 
+
+	if (load_groupfile("default.group")) {
+	  	stringreply(msgcode, 380, 0, group_name);
+	  	/*reply( msgcode, "!HThe %s file couldn't be loaded.!0", tempbuf); */
+		goto bad;
+	}
+
 	find_new_gid();
 	if (grp_update() != 0) {
 		stringreply(msgcode, 320, 0);
-		/*reply(msgcode, "!HError updating group file.!0");   */
+		/*reply(msgcode, "!HError updating group file.!0");  */
  		goto bad;
  	} 
 	if (close_files() != 0) {
@@ -202,6 +219,13 @@ int groupadd (int msgcode, char *args) {
 		/*reply (msgcode, "!HCannot rewrite group file.!0"); */
 		goto bad;
 	}
+
+	/* fill the value's for the new group that are missing and create the groupfile */
+	strncpy(gf.name, group_name, 24);
+	snprintf(gf.custom, sizeof(gf.custom), "Added by %s", uf.name);
+	strncpy(gf.groupinfo, group_passwd, sizeof(gf.groupinfo));
+	update_groupfile(gf);
+
 	stringreply(msgcode, 322, 0, group_name);
 	/*reply(msgcode, "!HGroup (!B%.15s!H) successfully added.!0", group_name); */
 	sysoplog("'%.23s' added group (%.15s)",uf.name, group_name);
@@ -220,6 +244,7 @@ bad:
 int groupdel (int msgcode, char *args) {
 	uid_t oldid = geteuid();
 	struct gl_group *grp;
+	char tempbuf[MAXPATHLEN];
 
 	bzero(group_name, sizeof(group_name));
         strncpy (group_name, args, sizeof(group_name));
@@ -252,6 +277,12 @@ int groupdel (int msgcode, char *args) {
 	    	/*reply (msgcode, "!HCannot rewrite group file.!0"); */
 		goto bad;
         }
+
+	snprintf(tempbuf, sizeof(tempbuf), "%s/groups/%s", datapath, group_name);
+	if (unlink(tempbuf)) 
+		/* some stringreply */
+		lreply(msgcode, "!HUnable to remove the groupfile for %s.!0", group_name);
+
 	stringreply(msgcode, 326, 0, group_name);
         /*reply(msgcode, "!HGroup (!B%.15s!H) successfully deleted.!0", group_name); */
         sysoplog("'%.23s' deleted group (%.15s)",uf.name, group_name);
@@ -265,66 +296,6 @@ bad:
 	enable_signaling();
 	load_groups();
 	return 1;
-}
-
-int grouplogins (int msgcode, char *args) {
-	struct gl_group *grp;
-	char *tokptr;
-	uid_t oldid = geteuid();
-
-	bzero(group_name, sizeof(group_name));
-	tokptr = strtok(args, " ");
-	if (!tokptr) {
-		stringreply(msgcode, 327, 0);
-		/*reply(msgcode, "!HMissing group name.!0"); */
-		return(1);
-	}
-	strncpy(group_name, tokptr, sizeof(group_name));
-	tokptr = strtok(NULL, " ");
-	if (!tokptr) {
-		stringreply(msgcode, 328, 0);
-	        /*reply(msgcode, "!HMissing group login restriction.!0"); */
-                return (1);
-        }
-	group_slots = atoi(tokptr);
-	delay_signaling();
-        seteuid(0);
- 	close_files(); /* Make sure group file is closed first */
-        if (open_files() != 0) {
-		stringreply(msgcode, 318, 0);
-                /*reply(msgcode, "!HUnable to open group file.!0"); */
-                goto bad;
-        }
-        if (!(grp = gr_locate(group_name))) {
-		stringreply(msgcode, 323, 0, group_name);
-                /*reply (msgcode, "!HGroup (!B%.15s!H) does not exists.!0", group_name); */
-                goto bad;
-        }
-	grp->gr_slots = group_slots;
-	if (!gr_update (grp)) {          
-		(void) gr_unlock ();    
-		stringreply(msgcode, 320, 0);
-	  	/*reply(msgcode, "!HError updating group entry.!0"); */
-                goto bad;
-        }
-        if (close_files() != 0) {
-		stringreply(msgcode, 321, 0);
-                /*reply (msgcode, "!HCannot rewrite group file.!0"); */
-                goto bad;
-        }
-	stringreply(msgcode, 329, 0, group_name);
-        /*reply(msgcode, "!HGroup (!B%.15s!H) successfully changed.!0", group_name); */
-        sysoplog("'%.23s' changed group logins of (%.15s) to (%d)",uf.name, group_name, group_slots);
-        seteuid(oldid);
-	enable_signaling();
-	load_groups();
-        return (0);
-bad:
-        close_files();
-        seteuid(oldid);
-	enable_signaling();
-	load_groups();
-        return (1);
 }
 
 int groupdesc (int msgcode, char *args) {
@@ -391,6 +362,15 @@ int groupdesc (int msgcode, char *args) {
 	}				
 	stringreply(msgcode, 329, 0, group_name);
 	/*reply(msgcode, "!HGroup (!B%.15s!H) successfully changed.!0", group_name); */
+
+	if (lockload_groupfile(group_name)) {
+		stringreply(msgcode, 488, 0);
+		/* reply(msgcode, "!HUnable to load the groupfile for %s.!0", oldname); */
+		goto bad;
+	}
+	strncpy(gf.groupinfo, group_passwd, sizeof(gf.groupinfo));
+	update_groupfile(gf);
+
  	sysoplog("'%.23s' changed groupnfo of (%.15s) to (%.40s)",uf.name, group_name, group_passwd);
 	seteuid(oldid);
 	enable_signaling();
@@ -405,54 +385,45 @@ bad:
 } 
 
 int group_rename(int msgcode, char *args) {
+	DIR *dirf;
 	struct gl_group *grp;
 	struct dirent *dn;
 	struct stat st;
-	DIR *dirf;
-	uid_t oldid = geteuid();
-/*	char tempbuf[BUFSIZ]; */
-	char temppath[MAXPATHLEN];
 	char oldname[BUFSIZ];
-	int x,y;
+	char tmpargs[MAXPATHLEN], *tmpptr = NULL;
+	char temppath[MAXPATHLEN];
+	uid_t oldid = geteuid();
+	int i, y, x;
 
-	bzero(oldname, sizeof(oldname));
-	bzero(tempbuf, sizeof(tempbuf));
-	y = 0;
-	for (x = 0; x < BUFSIZ && args[x] != ' '; x++)
-		if (isprint(args[x]) && args[x] != ':')
-			tempbuf[y++] = args[x];
-	strncpy(oldname, tempbuf, sizeof(oldname));
- 	bzero(tempbuf, sizeof(tempbuf));
-	y = 0;
-	x++;
-	for (; x < BUFSIZ && args[x] != '\0'; x++)
-		if (isprint(args[x]) && args[x] != ':' && args[x] != ' ')
-			tempbuf[y++] = args[x];
-	if (tempbuf[0] != '\0') 
-		strncpy(group_name, tempbuf, sizeof(group_name));
+	strncpy(tmpargs,args,MAXPATHLEN);
+	tmpptr = strtok(tmpargs, " ");
+	if (tmpptr == NULL)
+	  return 1;
+	strncpy(oldname, tmpptr, sizeof(oldname));
+	tmpptr = strtok(NULL, " ");
+	if (tmpptr != NULL)
+	  strncpy(group_name, tmpptr, sizeof(group_name));
 	else {
-		stringreply(msgcode, 332, 0);
-		/*reply(msgcode, "!HMissing New Group Name.!0"); */
+	  stringreply(msgcode, 332, 0);
+	  /*reply(msgcode, "!HMissing New Group Name.!0"); */
+	  return 1;
+	}
+
+	/* Check if the new name is okay */
+	i = check_new_name();
+	if (i == 2) {
+		stringreply(msgcode, 333, 0);
+		return 1;
+	} else if (i > 0) {
+		stringreply(msgcode, 317, 0, group_name);
 		return 1;
 	}
-/*	if (strlen(group_name) > 11) {
-	  stringreply(msgcode, 333, 0); */
-	  /*reply(msgcode, "!HNew name must be 11 characters or less.!0"); */
-/*	  return 1; 
-	} */
-	if (check_new_name() > 0) {
-		if (check_new_name() == 2)
-			stringreply(msgcode, 333, 0);
-		else
-			stringreply(msgcode, 317, 0, group_name);
-		/*reply (msgcode, "!H(!B%.15s!H) is a not a valid group name.!0", group_name); */
-		return 1;
-	}
-		
-	/* Rename Group entry */
+
 	delay_signaling();
         seteuid(0);
 	close_files();
+
+	/* Some checks to assure we can rename the group */
         if (open_files() != 0) {
 		stringreply(msgcode, 318, 0);
                 /*reply(msgcode, "!HUnable to open group file.!0"); */
@@ -464,13 +435,21 @@ int group_rename(int msgcode, char *args) {
         	close_files();
 		goto bad;
 	}
-	if (isgroup(group_name, 1, 0)) {
+	if (isgroup(group_name, 1, 0, 1)) {
 		stringreply(msgcode, 319, 0, group_name);
 		/*reply(msgcode, "!HGroup (!B%.15s!H) exists.!0", group_name); */
         	close_files();
 		goto bad;
 	} 
-/*  	strcpy(grp->gr_name, group_name); */
+	if (lockload_groupfile(oldname)) {
+		stringreply(msgcode, 488, 0);
+		/* reply(msgcode, "!HUnable to load the groupfile for %s.!0", oldname); */
+		close_files();
+		goto bad;
+	}
+
+
+	/* Replace the groupname in the group file struct and update/check all stuff */
 	free(grp->gr_name);
 	grp->gr_name = strdup(group_name);
 	if (!grp->gr_name) {
@@ -493,20 +472,25 @@ int group_rename(int msgcode, char *args) {
         	goto bad;
 	}
  
+	/* Make the new groupfile and remove the old one */
+	strncpy(gf.name, group_name, sizeof(gf.name));
+	update_groupfile(gf);
+	snprintf(temppath, MAXPATHLEN, "%s/groups/%s", datapath, oldname);
+	unlink(temppath);
+	unlock_groupfile(oldname);
+
 	/* Modify all group member userfiles. */
  	snprintf(temppath, sizeof(temppath), "%s/users", datapath);
 	dirf = opendir(temppath);
 	if (!dirf)
 		goto bad;
-	while (1)
-	{
+	while (1) {
 		dn = readdir(dirf);
 		if (!dn)
-			break;
+		  break;
 		snprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
 		stat(temppath, &st);
-		if (S_ISREG(st.st_mode))
-		{
+		if (S_ISREG(st.st_mode)) {
 		  if (lockload_userfile(dn->d_name))
 		  	continue;
 		  y = 0;
@@ -517,20 +501,23 @@ int group_rename(int msgcode, char *args) {
 			}
 		  }
 		  if (y)
-			update_user(ug);
+		    update_user(ug);
 		}
 		unlock_userfile(ug.name);
 	}
  	(void)closedir(dirf);
+
 	stringreply(msgcode, 335, 0, oldname, group_name);
         /*reply(msgcode, "!HGroup (!B%.15s!H) successfully renamed to (!B%.15s!H).!0",
 		oldname, group_name); */
 	sysoplog("'%s' changed group name of (%s) to (%s)",uf.name, oldname, group_name);
         seteuid(oldid);
 	enable_signaling();
+	load_groups();
         return 0;
 bad:
 	seteuid(oldid);
 	enable_signaling();
+	load_groups();
 	return 1;
 }

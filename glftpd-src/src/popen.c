@@ -26,7 +26,7 @@ static int fds;
 #define MAX_ARGV 100
 #define MAX_GARGV 1000
 
-
+/* This seems to be unused 
 //SIG_DFL for sigchl is IGNORE !!!!, so here is my own handler
 static void sigchld_handler(int val) {
 	val=0;
@@ -34,7 +34,7 @@ static void sigchld_handler(int val) {
 //#ifdef WNOHANG
 	while (waitpid(-1, NULL, WNOHANG) > 0) {}
 //#endif
-}
+} */
 
 FILE *glftpd_popen(char *argv0, char *argv1, char *argv2, char *argv3, char *argv4) {
     FILE *iop;
@@ -240,8 +240,6 @@ int ftpd_pclose(FILE * iop) {
 
     while ((pid = wait(&stat_loc)) != pids[fdes] && pid != -1) ;
     pids[fdes] = 0;
-    
-    //back to ignore
 //#ifdef SIGCHLD
 //    signal(SIGCHLD, SIG_IGN);
 //#endif

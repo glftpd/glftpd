@@ -1,11 +1,14 @@
 #include "config.h"
 #include <sys/param.h>
+#include <sys/types.h>
+#ifndef _REGEX_RE_COMP
+#define _REGEX_RE_COMP
+#endif
+#include <regex.h>
 #include <stdio.h>
 #include <errno.h>
 #include <string.h>
 #include <syslog.h>
-#include <sys/types.h>
-#include <regex.h>
 #include <sys/stat.h>
 #include <sys/file.h>
 #include <extensions.h>
@@ -14,6 +17,7 @@
 static struct aclmember *aclmembers = NULL;
 static struct aclmember *acltail = NULL;
 int readacl(char *aclpath);
+void cleanup_acl(void);
 
 extern struct UF uf;
 extern struct UF ug;
@@ -27,7 +31,8 @@ extern int compare(char* wildcard, char* filename, int csens);
 extern int has_access(char *command, int quiet, int argstart, struct aclmember *altentry);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 extern int statsection_match(char* wildcard, char* path);
-
+extern int isingroup(char *whichgrp);
+extern int match(char *s, char *p);
 
 struct aclmember *getaclentry(char *keyword, struct aclmember **next) {
     do {
@@ -152,7 +157,7 @@ int readacl(char *aclpath) {
         aclbuf = (char *) calloc(1, 1);
     } else {
         if (!(aclbuf = (char *)malloc((unsigned) finfo.st_size + 1))) {
-            syslog(LOG_ERR, "could not malloc aclbuf (%d bytes)", finfo.st_size + 1);
+            syslog(LOG_ERR, "could not malloc aclbuf (%llu bytes)", finfo.st_size + 1);
             (void) fclose(aclfile);
             return (0);
         }
@@ -167,7 +172,19 @@ int readacl(char *aclpath) {
     (void) fclose(aclfile);
     return (parseacl(aclbuf));
 }
-/*#define lbasename(x) (strrchr(x,'/')?1+strrchr(x,'/'):x) */
+
+void cleanup_acl(void) {
+	struct aclmember *member;
+	member = aclmembers;
+	while(member != NULL) {
+		aclmembers = member->next;
+		free(member);
+		member = aclmembers;
+	}
+	member = NULL;
+	aclmembers = NULL;
+	acltail = NULL;
+}
 
 int check_noretrieve(char *name) {
         struct aclmember *entry = NULL;
@@ -205,13 +222,12 @@ int fn_check( char *name ) {
 			perror_reply(553, sp); 
 			return 0;
 		}
-		if ((re_exec(path)) != 1) {
+		if ((re_exec(path) != 1)) {
  			show_message(553, ARG1);
 			stringreply(553, 50, 0, name);
 			/* reply(553, "%s: path-filter denied permission. (Filename accept)", name);   */
     			return 0;
 		}
-		
 		for (j = 3; j < MAXARGS && entry->arg[j]; ++j) {
 			if ((sp = (char *)re_comp(entry->arg[j])) != 0) { 
 				perror_reply(553, sp);
@@ -225,36 +241,33 @@ int fn_check( char *name ) {
 			}
 		}
 #else
-                regex_t reg;
-                if ((regcomp(&reg,ARG2,REG_NOSUB)) != 0) {
-                        perror_reply(553, sp); 
-                        return 0;
-                }
-                if ((regexec(&reg,path,0,NULL,0)) != 0) {
-                        show_message(553, ARG1);
-                        stringreply(553, 50, 0, name);
-                        /* reply(553, "%s: path-filter denied permission. (Filename accept)", name);   */
-                        return 0;
-                }
-                regfree(&reg);
+		regex_t reg;
+		if ((regcomp(&reg,ARG2,REG_NOSUB)) != 0) {
+			perror_reply(553, sp);
+			return 0;
+		}
+		if ((regexec(&reg,path,0,NULL,0)) != 0) {
+			show_message(553, ARG1);
+			stringreply(553, 50, 0, name);
+			/* reply(553, "%s: path-filter denied permission. (Filename accept)", name);   */
+			return 0;
+		}
+		regfree(&reg);
 
-                for (j = 3; j < MAXARGS && entry->arg[j]; ++j) {
-                        if ((regcomp(&reg,entry->arg[j],REG_NOSUB)) != 0) { 
-                                perror_reply(553, sp);
-                                return 0;
-                        }
-                        if ((regexec(&reg,path,0,NULL,0)) == 0) {
-                                show_message(553, ARG1);
-                                stringreply(553, 51, 0, name);
-                                /*reply(553, "%s: path-filter denied permission. (Filename deny)", name); */
-                                return 0;
-                        }
-                        regfree(&reg);
-                }
-
-
+		for (j = 3; j < MAXARGS && entry->arg[j]; ++j) {
+			if ((regcomp(&reg,entry->arg[j],REG_NOSUB)) != 0) {
+				perror_reply(553, sp);
+				return 0;
+			}
+			if ((regexec(&reg,path,0,NULL,0)) == 0) {
+				show_message(553, ARG1);
+				stringreply(553, 51, 0, name);
+				/*reply(553, "%s: path-filter denied permission. (Filename deny)", name); */
+				return 0;
+			}
+			regfree(&reg);
+		}
 #endif
-
 		return 1; /* allow */
 	    } /* if compare */
 	} /* while path-filter */

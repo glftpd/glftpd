@@ -52,6 +52,7 @@ struct ONLINE *online;
 extern FILE *dataconn( char *name, off_t size, char *mode, char direction);
 extern void reply(int n, char *fmt, ...);
 extern void lreply(int n, char *fmt, ...);
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 extern struct aclmember *getaclentry(char *keyword,struct aclmember **next);
 extern int check_lfile(const char *checkfile);
 extern int check_gpath(const char *checkpath);

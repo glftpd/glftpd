@@ -6,6 +6,7 @@
 
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <limits.h>
 #ifdef HAVE_SYSMACROS
 #include <sys/sysmacros.h>
@@ -58,6 +59,7 @@ extern char *restrict_home(const char *file, char *dest);
 extern int check_gpath(const char *checkpath);
 extern char *strip_homedir(const char *);
 extern struct aclmember *getaclentry(char *keyword,struct aclmember **next);
+extern int match(char *s, char *p);
 
 /* Get or fake the disk device blocksize.
    Usually defined by sys/param.h (if at all).  */
@@ -217,6 +219,7 @@ static void prep_non_filename_text (void);
 static void print_type_indicator (unsigned int mode);
 static void queue_directory (const char *name, const char *realname);
 static void sort_files (void);
+int check_lfile(char *checkfile);
 static int use_dir_size_here(const char *currentdir);
 /*
 static int lsCache(const char *name, time_t mtime);
@@ -764,7 +767,7 @@ static int gobble_file (const char *name, int explicit_arg, const char *dirname)
   if (!check_gpath(path))  /* Check for group path restrictions */
 	return 0;
 
-  if (!check_lfile(name))
+  if (!check_lfile((char *)name))
 	return 0;
 
   if (explicit_arg || format_needs_stat) {
@@ -1297,7 +1300,7 @@ static void print_long_format (const struct fileinfo *f, const char *where) {
     if (S_ISDIR (f->stat.st_mode) && use_dir_size && use_dir_size2)
       sprintf (p, "%8llu ", count_dir_size(f->name, where));
     else
-      sprintf (p, "%8lu ", (unsigned long) f->stat.st_size);
+      sprintf (p, "%8llu ", (unsigned long long) f->stat.st_size);
   }
   p += strlen (p);
 
@@ -1612,7 +1615,7 @@ void attach (char *dest, const char *dirname, const char *name) {
   *dest = 0;
 }
 
-int check_lfile(const char *checkfile) {
+int check_lfile(char *checkfile) {
 	struct aclmember *entry = NULL;
 
 	if (getaclentry("hidden_files", &entry)  && entry->arg[0] != NULL) {

@@ -1,250 +1,174 @@
 #include <config.h>
 #include <userfile.h>
 #include <extensions.h>
+#include <laston.h>
 
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/file.h>
-/*#include <sys/fcntl.h>*/
 #include <sys/stat.h>
 
-extern void reply (int n, char *fmt,...);
-extern void lreply (int n, char *fmt,...);
 extern char *trim (char *str);
 extern int show_message (int msgcode, char *msgname);
 extern int delay_signaling();
 extern int enable_signaling();
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
+extern int is_numeric(char *str);
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 extern int zonecorr;
-extern uid_t userid;
 extern time_t logintime;
 extern int ul_this_call;
 extern int dl_this_call;
 extern long dlbytes_this_call;
 extern long ulbytes_this_call;
 extern struct UF uf;
+extern char datapath[MAXPATHLEN];
 
 int connection_lost = 0;
 int connection_timeout = 0;
 int connection_adduser = 0;
 int connection_nuked = 0;
 
-int show_lastonline (int msgcode) {
+
+void add_lastonline(void) {
+	FILE *file;
 	struct aclmember *entry = NULL;
-  	char linebuf[BUFSIZ], linebuf2[BUFSIZ];
-  	char username[24], group[24], tagline[80];
-  	char timeon[24], timeoff[24];
-  	FILE *fp;
-  	int shown = 0;
+	struct lastonlog log;
+	char lastonlogpath[MAXPATHLEN];
+	char workbuff[6];
+	uid_t oldid = geteuid();
 
-	if (!getaclentry("lastonline", &entry) || !ARG0) {
-		stringreply(msgcode, 570, 1);
-		return 0; 
+	/* no lastonline entry in the conf */
+	if (getaclentry("lastonline", &entry) == NULL || ARG0 == NULL)
+		return;
+
+	/* do not log timed out connections if argument 3 is 1 */
+	/* and do not log idle connections if argument 3 is 2 */
+	if (ARG1 && atoi(ARG1) > 0 && !ul_this_call && !dl_this_call
+	    && !connection_adduser && !connection_nuked) {
+		if ((atoi(ARG1) == 2) || (atoi(ARG1) == 1 && connection_timeout))
+			return;
 	}
-  	fp = fopen (ARG0, "r");
-  	if ( fp == NULL ) {  
-		stringreply(msgcode, 570, 1);
-		/*sprintf( buff, "LastOnline Not Available" );
-		lreply( msgcode, "!G%-78.78s!0", buff ); */
-	  	return 0;
-  	}
 
-    while (1) {
-      fgets (linebuf, BUFSIZ, fp);
-      if (feof (fp))
-      	break;
-      memcpy(username, linebuf, 11);
-      memcpy(group, linebuf + 12, 9);
-      memcpy(tagline, linebuf + 22, 21);
-      memcpy(timeon, linebuf + 44, 5);
-      memcpy(timeoff, linebuf + 50, 5);
-      username[11] = '\0';
-      trim (username);
-      group[9] = '\0';
-      trim (group);
-      tagline[21] = '\0';
-      trim (tagline);
-      timeon[5] = '\0';
-      timeoff[5] = '\0';
-      fgets (linebuf2, BUFSIZ, fp);
-      trim(linebuf2); 
+	snprintf(lastonlogpath, sizeof(lastonlogpath), "%s/logs/laston.log", datapath);
 
-      stringreply(msgcode, 25, 1, username, group, tagline, timeon, timeoff, linebuf2);
-      /*lreply(msgcode, "%-11.11s %-9.9s %-21.21s %-5.5s %-5.5s %-18.18s", 
-      		username, group, tagline, timeon, timeoff, linebuf2); */
-      shown++;
-   }
-      fclose (fp); 
-      return( shown );
-}
+	/* make the string for the stats entry */
+	bzero(workbuff, sizeof(workbuff));
+	if (ul_this_call)
+		strncpy(workbuff, "U", sizeof(workbuff));		/* User uploaded */
+	else
+		strncpy(workbuff, "-", sizeof(workbuff));
+	if (dl_this_call)
+		strcat(workbuff, "D");		/* User downloaded */
+	else
+		strcat(workbuff, "-");
+	if (connection_lost)
+		strcat(workbuff, "L");		/* User lost connection */
+	else
+		strcat(workbuff, "-");
+	if (connection_timeout)
+		strcat(workbuff, "T");		/* User timed out */
+	else
+		strcat(workbuff, "-");
+	if (connection_adduser)
+		strcat(workbuff, "A");		/* User added another user */
+	else
+		strcat(workbuff, "-");
+	if (connection_nuked)
+		strcat(workbuff, "N");		/* User nuked atleast one dir */
+	else
+		strcat(workbuff, "-");
 
-void add_lastonline (void) {
-  #define MAXLINES 50
-  char oneliner[80], work_buff[MAXPATHLEN];
-  char tempbuff[BUFSIZ], tempfile[MAXPATHLEN];
-  char timeoffline[20], timeonline[20];
-  char line1[BUFSIZ], line2[BUFSIZ];
-  FILE *fpin, *fpout;
-  int found = 0, startnum = 0, x, total;
-  time_t timebuff;
-  struct tm *ptr; 
-  uid_t oldid = geteuid();
-  struct  aclmember *entry = NULL;
-  struct REQUEST {
-  		char line1[80];
-		char line2[80];
-  } oneliners[ MAXLINES ];
-  
-  /* (Attempt to) open the temp file */
-  if (getaclentry("lastonline", &entry) == NULL || ARG0 == NULL)
-  	return;
+	/* fill the log struct */
+	strncpy(log.uname, uf.name, sizeof(log.uname));
+	strncpy(log.gname, uf.group_user[0], sizeof(log.gname));
+	strncpy(log.tagline, uf.tagline, sizeof(log.tagline));
+	log.logon = logintime;
+	log.logoff = time(NULL);
+	log.logoff += zonecorr;
+	log.upload = ulbytes_this_call;
+	log.download = dlbytes_this_call;
+	strncpy(log.stats, workbuff, sizeof(log.stats));
 
-  if (atoi(ARG1) <= 0)
-	return;
+	/* go to root, write the new info's to the file */
+	delay_signaling();
+	seteuid(0);
+	if ((file = fopen(lastonlogpath, "ab")) == NULL)
+		goto end;
+	fwrite(&log, sizeof(struct lastonlog), 1, file);
+	fflush(file);
+	fclose(file);
 
-  if (ARG2 && atoi(ARG2) > 0 && !ul_this_call && !dl_this_call
-      && !connection_adduser && !connection_nuked)
-    if ((atoi(ARG2) == 2) || (atoi(ARG2) == 1 && connection_timeout))
-	return;   /* do not log timed out connections if argument 3 is 1 */
-		  /* and do not log idle connections if argument 3 is 2 */
-
-  snprintf (tempfile, sizeof(tempfile), "%s.%u.temp", ARG0, getpid());
-  delay_signaling();
-  seteuid(0);
-  fpout = fopen (tempfile, "w" );
-  if (fpout == NULL) {
+end:
 	seteuid(oldid);
 	enable_signaling();
 	return;
-  }
+}
 
-  /* (Attempt to) open the lastonline file */
-  fpin = fopen (ARG0, "r" );
-/*  if (fpin == NULL && errno != ENOENT) {
-  ^^^ why was it like that? it caused lots of problems.. ENOENT means no such file or directory.. means file doesn't exist, so we SHOULD exit.............!!!! */
-  if (fpin == NULL) {
-	fclose(fpout);
-   	unlink (tempfile);
-	seteuid(oldid);  
-	enable_signaling();
-    	return;
-  }
-  total = atoi(ARG1);
-  if (total > MAXLINES)
-    total = MAXLINES;
+int show_lastonline (int msgcode, char *args) {
+	FILE *file;
+	struct aclmember *entry = NULL;
+	struct lastonlog log;
+	struct tm *ptr;
+	char lastonlogpath[MAXPATHLEN];
+	char timeon[20], timeoff[20];
+	char tmpargs[MAXPATHLEN], *tmpptr = NULL, *gname = NULL, *uname = NULL, *type = NULL;
+	int show_num = 0, shown = 0;
 
-   /* Read & write... */
-	while (found < total && fpin ) {
-		bzero( line1, BUFSIZ );
-		bzero( line2, BUFSIZ );
-  
-		fgets( line1, BUFSIZ, fpin );
-		if ( feof( fpin ) )
-			break;
-
-		fgets( line2, BUFSIZ, fpin );
-		if ( feof( fpin ) )
-			break;
-
-		strncpy( oneliners[ found ].line1, line1, sizeof(oneliners[found].line1) );
-		strncpy( oneliners[ found ].line2, line2, sizeof(oneliners[found].line2) );
-
-	  found++;
-	}				
-	if ( found == total )
-		startnum = 1;
-	if ( startnum < 0 )
-		startnum = 0;
-
-	for ( x = startnum; x < found; x++ )
-	{
-		fputs( oneliners[x].line1, fpout );
-		fputs( oneliners[x].line2, fpout );
+	if (!getaclentry("lastonline", &entry) || !ARG0 || atoi(ARG0) <= 0) {
+		stringreply(msgcode, 570, 1);
+		return 0;
 	}
 
-  timebuff = time(NULL);
-  timebuff += zonecorr;
-  ptr = (struct tm *)localtime(&timebuff); 
-  strftime(timeoffline, 10, "%H:%M",ptr); 
-  ptr = (struct tm *)localtime(&logintime);
-  strftime(timeonline, 10, "%H:%M",ptr);
+	strncpy(tmpargs,args,MAXPATHLEN);
+	tmpptr = strtok(tmpargs, " ");
+	while (tmpptr != NULL) {
+		if (!show_num && is_numeric(tmpptr)) 
+		  show_num = atoi(tmpptr);
+		else if (uname == NULL && *tmpptr == '-')
+		  uname = tmpptr+1;
+		else if (gname == NULL && *tmpptr == '=')
+		  gname = tmpptr+1;
+		else if (type == NULL)
+		  type = tmpptr+1;
+		tmpptr = strtok(NULL, " ");
+	}
 
-  sprintf (work_buff, "%-11.11s %-9.9s %-21.21s %-5.5s %-5.5s\n", 
-  	uf.name, uf.group_user[0], uf.tagline, timeonline, timeoffline);
-  fputs (work_buff, fpout);
+	if (show_num <= 0)
+	  show_num = atoi(ARG0);
+	snprintf(lastonlogpath, sizeof(lastonlogpath), "%s/logs/laston", datapath);
 
-  bzero(work_buff, sizeof(work_buff));
-  bzero(oneliner, sizeof(oneliner));
-  bzero(tempbuff, sizeof(tempbuff));
+	if ((file = fopen(lastonlogpath, "rb")) == NULL) {
+		stringreply(msgcode, 570, 1);
+		return 0;
+	}
+	/* Go to the end of the file */
+	fseek(file, 0L, SEEK_END);
+	while (shown <= show_num) {
+		if (fseek(file, -(sizeof(struct lastonlog)), SEEK_CUR) != 0)
+		  	break;
+		if (fread(&log, sizeof(struct lastonlog), 1, file) < 1)
+			break;
+		else
+			fseek(file, -(sizeof(struct lastonlog)), SEEK_CUR);
 
-  if (ul_this_call) {
-   if (ulbytes_this_call > 1024000)
-    sprintf(work_buff,"-----%.0fM",(float)(ulbytes_this_call / 1024000.0) );
-   else 
-    sprintf(work_buff,"-----%.0fK",(float)(ulbytes_this_call / 1024.0) );
-    x = strlen(work_buff) - 5;
-    memcpy(tempbuff, work_buff + x, 5);
-    tempbuff[6] = '\0';
-    strncpy(oneliner, tempbuff, sizeof(oneliner));
-  } else 
-    sprintf(oneliner,"-----");
-  strcat(oneliner, ":");
- 
+		/* match diff options if needed */
+		if (uname != NULL && !strcmp(log.uname, uname))
+			continue;
+		if (gname != NULL && !strcmp(log.gname, gname))
+			continue;
+		if (type != NULL && strchr(log.stats, (int)type) == NULL)
+			continue;
 
-  if (dl_this_call) {
-    if (dlbytes_this_call > 1024000)
-      sprintf(work_buff,"-----%.0fM",(float)(dlbytes_this_call / 1024000.0) );
-    else
-      sprintf(work_buff,"-----%.0fK",(float)(dlbytes_this_call / 1024.0) );
-      x = strlen(work_buff) - 5;
-      memcpy(tempbuff, work_buff + x, 5);
-      tempbuff[6] = '\0';
-      strcat(oneliner, tempbuff);
-  } else
-    strcat(oneliner,"-----");
-  strcat(oneliner, " ");
-
-  if (ul_this_call)
-      strcat(oneliner, "U");	/* User uploaded */
-  else
-      strcat(oneliner, "-");
-  
-  if (dl_this_call)
-      strcat(oneliner, "D");   /* User downloaded */
-  else
-      strcat(oneliner, "-");
-
-
-  if (connection_lost)	/* Lost Connection */
-     strcat(oneliner, "L");
-  else 
-     strcat(oneliner, "-");
-
-
-  if (connection_timeout)	 /* User Timed out */
-     strcat(oneliner, "T");
-  else
-     strcat(oneliner, "-");
-
-
-  if (connection_adduser)      /* User added */
-     strcat(oneliner, "A");
-  else
-     strcat(oneliner, "-");
-
-  if (connection_nuked)	 /* User nuked a dir */
-     strcat(oneliner, "N\n");
-  else
-     strcat(oneliner, "-\n");
-
-  fputs(oneliner, fpout);
-  
-  	fclose (fpin);
-  	fclose (fpout);
-
-  	unlink (ARG0);
-  	rename (tempfile, ARG0);
-	seteuid(oldid);
-}
+		ptr = (struct tm *)localtime(&log.logon);
+		strftime(timeon, 10, "%H:%M", ptr);
+		ptr = (struct tm *)localtime(&log.logoff);
+		strftime(timeoff, 10, "%H:%M", ptr);
+		stringreply(msgcode, 25, 1, log.uname, log.gname, log.tagline, timeon, timeoff, log.stats);
+		shown++;
+	}
+	fclose(file);
+	return(shown);
+} 

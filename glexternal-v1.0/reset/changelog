@@ -1,0 +1,70 @@
+v2.0 for glftpd 2.0 - December 2003 - by tqa
+
+- Updated to compile with glftpd v2.0 userfile.c/groupfile.c
+
+v1.9a for glftpd 1.27 - October 2002 - by Bloody_A
+
+fixed seg. fault when u did "./reset /bla"
+
+v1.9 for glftpd 1.26 - December 2001 - by Usurper
+
+changed the second field of GENERAL line in userfiles to be idle_time
+
+v1.8 for glftpd 1.25 - October 2001 - by Usurper
+
+userfiles bigger than 4096 bytes were being truncated. changed to allocate
+buffer to 4*filesize instead of 4096 bytes.
+
+v1.7b for glftpd 1.23 - April 2001 - by Bloody_A
+
+when a user had an allotment and a negative number of credits 
+his amount of credits wasnt reset, fixed.
+
+v1.7 for glftpd 1.23 - January 2001 - by Usurper
+
+changed userfile.? to support num_logins_ip, max_downloads and max_uploads
+
+v1.6b for glftpd 1.22 - October 2000 - by Usurper
+
+fixed problem with 10 stat sections
+
+July 1 1999 - by Usurper
+
+Added support for groupop leech slots,
+added support for max_ulspeed,
+changed version number to 1.2
+
+
+August 6 1999 - by Usurper
+
+Added support for timeframe,
+removed ratio and credits from the GENERAL line,
+added a RATIO field to support ratio for multiple stat sections,
+changed version number to 1.3
+
+
+October 20 1999 - by Hoopy, Usurper, and ROMRacer
+
+Added support for username.lock files.
+Will now ignore default.* and *.lock when processing user files
+
+
+November 22 1999 - by Usurper
+
+Fixed a small logic bug which prevented day stats from being reset if you were using the -m -d switches
+Added a new switch, -a, to reset alltime stats
+
+
+v1.5b for glftpd 1.18 - Dec 10 1999 - by Usurper
+
+Added support for wkly_sec, section to which weekly_allotment goes
+
+v1.6a for glftpd 1.21 - May 2000 - by Usurper
+
+daily/weekly/monthly stats will NOT be reset based on date if you
+use the -d -w -m or -a switches, only if you don't use these
+switches will the program reset based on date.
+
+Added support for startup_dir, changed UNFO to TAGLINE,
+fixed some bugs in userfile.c
+
