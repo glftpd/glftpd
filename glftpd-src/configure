@@ -1,38 +1,60 @@
 #!/bin/sh
+#
+# glFTPd configure script
 
+# Set the supported platforms
 supported="lnx|sol|sol2|fbsd|obsd|nbsd|aix|osx|cyg"
 
-if [ -z "$1" ]; then
- echo "usage : ./configure [--without-tls] [--without-lfs] $supported"
- exit 1
-fi
-
-
+# Default value's
 TLS=1
 LFS=1
+DEBUG=0
+STACKP=0
 
-if [ -z "$2" ]; then
-  param="$1"
-else
-  if [ "$1" = "--without-tls" ]; then
-    TLS=0
-    if [ "$2" = "--without-lfs" ]; then
+# Check the arguments
+for opt in $@; do
+   if [ "$opt" = "--with-debug" ]; then
+      DEBUG=1
+   elif [ "$opt" = "--with-stack-prot" ]; then
+      STACKP=1
+   elif [ "$opt" = "--without-tls" ]; then
+      TLS=0
+   elif [ "$opt" = "--without-lfs" ]; then
       LFS=0
-      param="$3"
-    else
-      param="$2"
-    fi
-  else
-    if [ "$1" = "--without-lfs" ]; then
-      LFS=0
-      param="$2"
-    else
-      echo "configure: syntax error !"
-      exit 1
-    fi
-  fi
+   else
+      for sup in `echo $supported | tr '|' ' '`; do
+         if [ "$sup" = "$opt" ]; then
+            os="$sup"
+         fi
+      done
+      if [ -z "$os" ]; then
+         echo "Error : $opt is not supported by this script"
+         echo "Usage : $0 [--with-debug] [--with-stack-prot] [--without-tls] [--without-lfs] $supported"
+         exit 1
+      fi
+   fi
+done
+
+# Check if the OS is specified, if not try to autodetect
+if [ -z "$os" ]; then
+   echo -n "It looks like no OS was specified, trying to autodetect ... "
+   case $(uname -s) in
+      Linux) os=lnx;;
+      *[oO][pP][eE][nN][bB][sS][dD]*) os=obsd;;
+      *[Dd][Aa][Rr][Ww][Ii][Nn]*) os=osx;;
+      *[Nn][Ee][Tt][Bb][Ss][Dd]*) os=nbsd;;
+      *[fF][rR][eE][eE][bB][sS][dD]*) os=fbsd;;
+      *)
+         echo
+         echo "Sorry, the installer could not autodetect the platform."
+         echo "Usage : $0 [--with-debug] [--with-stack-prot] [--without-tls] [--without-lfs] $supported"
+         exit 1
+         ;;
+   esac
+   echo "$os"
 fi
 
+# Detect the paths to openssl
 if [ $TLS -eq 1 ]; then
   ssldirs="/usr/local/openssl /usr/lib/openssl /usr/local/ssl /usr/ssl /usr/local /usr
             /usr/share /usr/lib /usr/lib/ssl /usr/pkg /opt /opt ssl"
@@ -61,33 +83,31 @@ if [ $LFS -eq 1 ]; then
   echo "Using LFS mode ..."
 fi
 
-supported=`echo $supported | tr '|' ' '`
-for x in `echo $supported`; do
-  if [ "$x" = "$param" ]; then
-    out="$param"
-  fi
-done
-if [ -z "$out" ]; then
-  echo "error: $param is not supported by this script"
-  exit 1
+if [ $DEBUG -eq 1 ]; then
+  echo "Using DEBUG mode ..."
 fi
 
-if [ ! -f include/config.h.$out ]; then
- echo "file include/config.h.$out does not exist !"
+if [ $STACKP -eq 1 ]; then
+  echo "Using STACK PROTECTOR mode ..."
+fi
+
+if [ ! -f include/config.h.$os ]; then
+ echo "file include/config.h.$os does not exist !"
  exit 1
 fi
-if [ ! -f src/Makefile.$out.in ]; then
- echo "file src/Makefile.$out.in does not exist !"
+if [ ! -f src/Makefile.$os.in ]; then
+ echo "file src/Makefile.$os.in does not exist !"
  exit 1
 fi
 
 echo Linking include/config.h...
 rm -f include/config.h
-ln -s config.h.$out include/config.h 
+ln -s config.h.$os include/config.h 
 
 echo Creating src/Makefile...
 rm -f src/Makefile
 
+# Set the TLS options in the Makefile
 if [ $TLS -eq 1 ]; then
  if [ $SSLDIR != "/usr" ]; then
   echo "SSLINCLUDE = -I$SSLDIR/include" >src/Makefile
@@ -106,12 +126,35 @@ else
  echo "SSLLIBES   =" >>src/Makefile
  echo "SSLOBJS    =" >>src/Makefile
 fi
+
+# Set the LFS options in the Makefile
 if [ $LFS -eq 1 ]; then
  echo "LFSFLAGS  = -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE" >>src/Makefile
 else
  echo "LFSFLAGS  =" >>src/Makefile
 fi
-cat src/Makefile.$out.in >>src/Makefile
+
+# Find and set the compiler with its flags
+if [ -n "$(which gcc)" ]; then
+    usegcc="$(which gcc)"
+    gccflags="-pipe"
+elif [ -n "$(which cc)" ]; then
+    usegcc="$(which cc)"
+    gccflags=""
+else
+   echo "Error : Can't find a compiler to use.  Please install one and rerun this script"
+   exit 1
+fi
+if [ $DEBUG -eq 1 ]; then
+   gccflags=`echo $gccflags -g`
+else
+   gccflags=`echo $gccflags -O2`
+fi
+if [ $STACKP -eq 1 ]; then
+   gccflags=`echo $gccflags -fstack-protector`
+fi
+echo "CC      = $usegcc $gccflags" >>src/Makefile
+cat src/Makefile.$os.in >>src/Makefile
 
 echo cleaning src dir
 rm -f src/*.o src/glftpd

@@ -1,4 +1,3 @@
-CC      = gcc
 IFLAGS  = -I../include ${SSLINCLUDE}
 LFLAGS  = ${SSLLIBS}
 CFLAGS  = ${LFSFLAGS} -D_REGEX_RE_COMP -Wall -Wno-format-y2k -O2 -fomit-frame-pointer -fno-strength-reduce -force_cpusubtype_ALL ${SSLCFLAG} ${IFLAGS} ${LFLAGS}
@@ -22,6 +21,9 @@ glftpd: ${OBJS} ${LIBC}
 	${CC} ${CFLAGS} -o $@ ${OBJS} ${LIBES}
 	strip -u -r glftpd
 #       cp -f glftpd /glftpd/bin
+
+indent:
+	indent -kr -l160 *.c;rm *~; cd ../include;indent -kr -l160 *.h;rm *~; cd ../src
 
 clean:
 	rm -f *.o glftpd ftpcmd.c

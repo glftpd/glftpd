@@ -1,7 +1,6 @@
-CC 	= cc
 IFLAGS 	= -I../include ${SSLINCLUDE}
 LFLAGS 	= ${SSLLIBS}
-CFLAGS 	= ${LFSFLAGS} -D_REGEX_RE_COMP -Wall -Wno-format-y2k -O2 ${SSLCFLAG} ${IFLAGS} ${LFLAGS}   
+CFLAGS 	= ${LFSFLAGS} -D_REGEX_RE_COMP -Wall -Wno-format-y2k ${SSLCFLAG} ${IFLAGS} ${LFLAGS}   
 LIBES 	= -lbsd ${SSLLIBES} -lcrypto
 LINTFLAGS	=
 LIBC	= 
@@ -20,6 +19,7 @@ OBJS = 	  ftpd.o realpath.o dirlog.o nukelog.o strings.o dupelog.o \
 
 glftpd:	${OBJS} ${LIBC}
 	${CC} ${CFLAGS} -o $@ ${OBJS} ${LIBES}
+	strip glftpd
 
 depend:	${SRCS}
 	${MKDEP} ${CFLAGS} ${SRCS}
@@ -30,3 +30,8 @@ lint:	${SRCS}
 tags:	${SRCS}
 	ctags ${SRCS}
 
+indent:
+	indent -kr -l160 *.c;rm *~; cd ../include;indent -kr -l160 *.h;rm *~; cd ../src
+
+clean:
+	rm -f *.o glftpd ftpcmd.c
