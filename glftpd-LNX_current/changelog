@@ -1,4 +1,9 @@
 v2.00 ALPHA RELEASE !!!
+New:	It is now possible to set an expire date to users. Users wont be able
+	to login after this date, if set to 0 the user can login till the end 
+	of days.
+Fix:	The user max_dlspeed and max_ulspeed ranges dont go negative anymore.
+
 Fix:	External utils have been updated.
 Change:	The install.sh has been updated by Turranius.
 New:	Users can now delete their own ip's if they have acces to -delownip.
