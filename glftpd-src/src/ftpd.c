@@ -218,7 +218,7 @@ int use_cache = 0, seen_welcome = 0, numchk = 0, euro = 0;
 int port_bouncer = 0, data, logged_in = 0, debug = 0, color_mode = 0;
 int log_incoming_xfers = 0, log_outbound_xfers = 0;
 int logging = 0, type, form, mode, transflag = 0;
-int loglogins=0;
+int loglogins=1; //0 log all,1 log errors,2 log nothing
 int min_freespace, calc_crc = 0, authenticated = 0;
 int dl_this_call = 0, ul_this_call = 0, deltay = 0;
 int usecolor = 0, ghostuser = 0, nocolorformat = 0;
@@ -349,11 +349,21 @@ void xferlog_write(int xfertime, unsigned long long byte_count, char namebuf[], 
 	xferlog = open(path, O_WRONLY | O_APPEND | O_CREAT, 0666);
 	if (xferlog < 0) 
 		goto end;
+
+	if (loglogins==0)
 	snprintf(msg,sizeof(msg),"%.24s %d %s %lld %s %c _ %c r %s %s %d %s\n",
 	 ctime(&curtime), xfertime, remotehost, byte_count, namebuf,
 	 (type == TYPE_A) ? 'a' : 'b', direction, pw->pw_name,
 	 (uf.group_user[0][0] != '\0') ? uf.group_user[0] : "ftp",
 	 authenticated, authenticated ? authuser : "*");
+	} else {
+	snprintf(msg,sizeof(msg),"%.24s %d disabled %lld %s %c _ %c r %s %s %d %s\n",
+	 ctime(&curtime), xfertime, byte_count, namebuf,
+	 (type == TYPE_A) ? 'a' : 'b', direction, pw->pw_name,
+	 (uf.group_user[0][0] != '\0') ? uf.group_user[0] : "ftp",
+	 authenticated, authenticated ? authuser : "*");
+	}
+
 	write(xferlog, msg, strlen(msg));
 	close(xferlog);
 end:
@@ -991,7 +1001,7 @@ skip:
      	glsetproctitle("%s", proctitle);   
 
 	if (logging) {
-		if (loglogins) {
+		if (loglogins==0) {
 			loginlog("LOGIN: %s@%s (%s) \"%.23s\" \"%.15s\" \"%.64s\"",
 			  (authenticated) ? authuser : "<UNKNOWN>", remotehost,
 			  remoteip,pw->pw_name,uf.group_user[0],uf.tagline);
@@ -3158,7 +3168,7 @@ void dologout( int status ) {
 	seteuid(0);
 	if (logged_in) {
 	  if (logging && status != 10) {
-		if (loglogins) {
+		if (loglogins==0) {
 		    loginlog("LOGOUT: %s@%s (%s) \"%.23s\" \"%.15s\" \"%.64s\"", authuser,
 			remotehost, remoteip, pw->pw_name, uf.group_user[0], uf.tagline);
 		} else {
@@ -3675,7 +3685,7 @@ int main( int argc, char **argv, char **envp ) {
 				log_outbound_xfers = 1;
 				break;
 			case 'x':
-				loglogins = 1;
+				loglogins = 0;
 				break;
 			case 'X':
 				loglogins = 2;

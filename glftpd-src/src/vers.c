@@ -2,7 +2,7 @@
 
 #ifdef TLS
 #ifdef LINUX
-	char version[] = "glftpd 1.31_Linux+TLS";
+	char version[] = "glftpd 1.31beta_Linux+TLS";
 #endif
 #ifdef SOLARIS
 	char version[] = "glftpd 1.31_Solarisx86+TLS";
