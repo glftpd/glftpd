@@ -1897,11 +1897,14 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
  		
 		(void)close( pdata );
 		pdata = s;
+
+/* ???
 #ifdef IP_TOS
 		tos = IPTOS_LOWDELAY;
 		(void)setsockopt( s, IPPROTO_IP, IP_TOS, (char *)&tos,
 		    sizeof(int) );
 #endif
+*/
 		stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
 /*		reply( 150, "Opening !B%s!0 mode data connection for !H%s!0%s.",
 		     type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf );
