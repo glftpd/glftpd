@@ -262,7 +262,7 @@ int add_dupe(char *filename_to_add) {
         fclose(newfile);     
 
 	if(stat(dupefile,&st)!=0) {
-		chmod(newfilename,st.mode); //inherit mode from old dupefile  
+		chmod(newfilename,st.st_mode); //inherit mode from old dupefile  
 	}
 	unlink(backupfile);
 	rename(dupefile,backupfile);
