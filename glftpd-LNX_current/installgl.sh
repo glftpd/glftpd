@@ -1,17 +1,27 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="1.2.3"
+  VERSION="1.2.4"
  
-# REPORT ANY BUGS TO dn (#glftpd@efnet)
+# REPORT ANY BUGS TO psxc (#glftpd@efnet)
 
 # CHANGELOG
 #
-# v1.2.3:  Fixed a bug affecting FreeBSD 5.0 and 5.1 owners (elf interpreter
-#          did not change dir until 5.2).
-#          Added "real" support for multiple instances of glftpd.
-#          Fixed a minor bug when openssl is not found.
+# v1.2.4:
+# fix:     Redid the ldd sequence which reads dynamic libs - should fix
+#          warnings on fedora core 2 and others.
+# fix:     If you installed multiple instances of glftpd, the crontab entry
+#          was overwritten.
+# new:     L33T banner!
+# fix:     iwdisb fixed lots of bugs (mainly for *bsd) in the jail part.
+# new:     initial (experimental) support for OS-X (darwin)
+# fix:     creation of /dev/null & /dev/zero on *bsd didn't work.
 #
 #------------------------------------------------------------------------------
+# v1.2.3:
+# fix:     Fixed a bug affecting FreeBSD 5.0 and 5.1 owners (elf interpreter
+#          did not change dir until 5.2).
+# new:     Added "real" support for multiple instances of glftpd.
+# fix:     Fixed a minor bug when openssl is not found.
 # v1.2.2:
 # new:     Support for OpenBSD.
 # new:     Support for FreeBSD 5.x. (and 4.x)
@@ -132,6 +142,9 @@ case $(uname -s) in
     *[oO][pP][eE][nN][bB][sS][dD]*)
         os=openbsd
         ;;
+    *[Dd][Aa][Rr][Ww][Ii][Nn]*)
+        os=darwin
+        ;;
     *)
         echo "Sorry, but this installer does not support the $(uname -s) platform."
         echo "You will have to install glftpd manually."
@@ -141,13 +154,33 @@ esac
 
 # Important bins to have in the glftpd bin dir
 BINS="sh cat grep egrep unzip wc find ldconfig ls bash mkdir rmdir rm mv cp awk ln basename dirname head tail cut tr wc sed date sleep touch gzip zip"
+if [ "$os" = "darwin" ]; then
+  BINS="$BINS tcsh"
+fi
 
 # Ensure we have all useful paths in our $PATH
 PATH="$PATH:/bin:/usr/bin:/usr/local/bin:/sbin:/usr/sbin:/usr/local/sbin:\
 /usr/libexec:/usr/compat/linux/bin:/usr/compat/linux/sbin:/usr/compat/linux/usr/bin:\
 /usr/compat/linux/usr/sbin"
 
-echo "Welcome to jehsom's glFtpD installer (raped by Turranius & psxc), version $VERSION"
+clear 2>/dev/null
+echo ""
+echo "             ###  #     ##### ##### ####  ####        ###   "
+echo "            #   # #     #       #   #   # #   #      #   #  "
+echo "            #     #     ###     #   #   # #   #         #   "
+echo "            #  ## #     #       #   ####  #   #        #    "
+echo "            #   # #     #       #   #     #   #       #     "
+echo "             ###  ##### #       #   #     ####       #####  "
+echo ""
+echo "                  --== WE MAKE FILES TRANSFER ==--          "
+echo ""
+echo ""
+echo "     -----------------------------------------------------------"
+echo "                  GLFTPD INSTALLER v$VERSION ($os)"
+echo ""
+echo "          Originally done by jehsom and dn."
+echo "          Made ready for the new era by turranius and psxc.  "
+echo "     -----------------------------------------------------------"
 echo ""
 
 echo "Do you want to use tcpd? If you are not sure then you should"
@@ -155,6 +188,12 @@ echo "use it.  If you decided to change this at a later time, please"
 echo "search for tcpd in the glftpd.docs for the required changes."
 echo ""
 
+## WHY IS THIS HERE??
+#case $os in
+#    freebsd*)
+#         ;;
+#    *)
+#-----------
 until [ -n "$usetcpd" ]; do
     echo -n "Use tcpd? [Y]es [N]o: "
     read usetcpd
@@ -180,6 +219,9 @@ until [ -n "$usetcpd" ]; do
         ;;
     esac
 done
+#-----------
+#  ;;
+#esac
 
 # openbsd do not have jail ability, so let's just skip this part.
 
@@ -282,7 +324,7 @@ done
                     [ -z "$privgroup" ] && privgroup="glftpd"
                     makegroup="1"
                     [ -n "$(grep $privgroup /etc/group)" ] && {
-                        groupusers="$(grep ^glftpd /etc/group | cut -d ':' -f4)"
+                        groupusers="$(grep ^$privgroup /etc/group | cut -d ':' -f4)"
                         [ -z "$groupusers" ] && groupusers="No users previously added"
                         echo -e '\033[1;31mWarning\033[0m:' Group already exists with the following users: $groupusers 
                         echo ""
@@ -322,7 +364,7 @@ done
                         fi
                         echo -n "Setting permissions on $jaildir . . . "
                         chmod 750 "$jaildir"
-                        chown root."$privgroup" "$jaildir"
+                        chown root:"$privgroup" "$jaildir"
                         echo "Done."
                         echo ""
                     else
@@ -331,7 +373,7 @@ done
                         echo "The private group could not be created."
                         echo "Please create this group manually and add yourself and any other shell"
                         echo "users to the group who should have access to glftpd.  You will also"
-                        echo "need to chown root.$privgroup $jaildir and chmod 750 $jaildir to set the"
+                        echo "need to chown root:$privgroup $jaildir and chmod 750 $jaildir to set the"
                         echo "proper permissions.  If this is not done, only root can access glftpd."
                         echo ""
                         echo -n "Setting permissions on $jaildir . . . "
@@ -343,7 +385,7 @@ done
                     echo "Using group \"$privgroup\".  The following users have access: $groupusers"
                     echo -n "Setting Permissions on $jaildir . . . "
                     chmod 750 "$jaildir"
-                    chown root."$privgroup" "$jaildir"
+                    chown root:"$privgroup" "$jaildir"
                     echo "Done."
                     echo ""
                 fi     
@@ -431,11 +473,17 @@ case $os in
         mknod -m666 "$jaildir$glroot/dev/null" c 1 3
         mknod -m666 "$jaildir$glroot/dev/zero" c 1 5
         ;;
-    bsd)
+    *bsd*)
         mknod "$jaildir$glroot/dev/null" c 2 2
         mknod "$jaildir$glroot/dev/zero" c 2 12
         chmod 666 "$jaildir$glroot/dev/"*
         ;;
+    darwin)
+        mknod "$jaildir$glroot/dev/null" c 3 2
+        mknod "$jaildir$glroot/dev/zero" c 3 3
+        chmod 666 "$jaildir$glroot/dev/"*
+        ;;
+
 esac
 echo "Done."
 echo ""
@@ -444,8 +492,12 @@ servicename=""
 while [ -z "$servicename" ]; do
     echo ""
     echo "Enter a service name for glftpd. This name will be used as the"
-    echo "service name mapped to port $port in /etc/services, the name"
+    echo "service name mapped to the port in /etc/services, the name"
     echo "used in your (x)inetd settings, and the name of your config-file."
+    echo ""
+    echo "IMPORTANT:"
+    echo "If you (wish to) have multiple instances of glftpd on the same box,"
+    echo "you *need* to cange this."
     echo -n "Press <enter> for the default (glftpd)> "
     read servicename
     if [ -z "$servicename" ]; then
@@ -502,7 +554,7 @@ fi
 
 # Let's change the ipc key in the sources. Maybe next time add a .h?
 if [ ! -z "$ipckey" ]; then
-  ipcsources="bin/sources/ftpwho.c"
+  ipcsources="bin/sources/ftpwho.c bin/sources/killghost.c"
   for ipcsource in $ipcsources; do
     echo -n "Changing ipc key in $ipcsource ... "
     if [ -e ${ipcsource}.orig ]; then
@@ -543,7 +595,22 @@ fi
 echo -e "\nCopying required shared library files:"
 case $os in
     openbsd)
-        ldd $jaildir$glroot/bin/* 2>/dev/null | grep -e "/" | grep -v ":" | grep -v "/bin/" | awk '{print $5}' |
+        ldd $jaildir$glroot/bin/* 2>/dev/null | awk '{print $5, $1}' | grep -e "^/" | grep -v "00000000$" | awk '{print $1}' |
+        sort | uniq | while read lib; do
+            echo -n "   $(basename $lib): "
+            if [ -f "$lib" ]; then
+                cp -f "$lib" "$jaildir$glroot/lib"
+                echo "OK"
+            elif [ -f "/usr/compat/linux/$lib" ]; then
+                cp -f "/usr/compat/linux/$lib" "$jaildir$glroot/lib"
+                echo "OK"
+            else
+                echo -e '\033[1;31mFailed!\033[0m'" You must find & copy $(basename $lib) to $jaildir$glroot/lib manually."
+           fi
+        done
+    ;;
+    darwin)
+        otool -L $jaildir$glroot/bin/* 2>/dev/null | awk '{print $1}' | grep -e "^/" |
         sort | uniq | while read lib; do
             echo -n "   $(basename $lib): "
             if [ -f "$lib" ]; then
@@ -558,7 +625,7 @@ case $os in
         done
     ;;
     *)
-        ldd $jaildir$glroot/bin/* | grep "=>" | sed 's:^.* => \(/[^ ]*\).*$:\1:' | 
+        ldd $jaildir$glroot/bin/* 2>/dev/null | awk '{print $3}' | grep -e "^/" | 
         sort | uniq | while read lib; do
             echo -n "   $(basename $lib): "
             if [ -f "$lib" ]; then
@@ -797,6 +864,7 @@ EOF
   rm -f $base.key $base.crt $base.dh $base.dsaparam
 
   if [ -e "$base.pem" ]; then
+    chmod 600 $base.pem
     mv -f $base.pem $tls/
     echo "Moving $base.pem to $tls . . . Done"
     tlsfull="-z cert=$tls/$base.pem"
@@ -929,7 +997,7 @@ fi
 
 echo -ne "\nAdding crontab entry to tabulate site stats nightly . . . "
 
-{ crontab -l | grep -v "bin/reset"
+{ crontab -l | grep -v "$jaildir$glroot/bin/reset"
   echo "0  0 * * *      $jaildir$glroot/bin/reset $confpath"
 } | crontab - > /dev/null
 
@@ -969,3 +1037,4 @@ if [ ! "$os" = "linux" ]; then
   echo ""
 fi
 exit 0
+

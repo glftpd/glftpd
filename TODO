@@ -16,3 +16,4 @@ Add your TODO stuff here :
    might be a good start.
 5. Add a few more custom flags for people to use.
 6. Make the external utils compile on OSX
+7. Fix the strip options on all makefiles
