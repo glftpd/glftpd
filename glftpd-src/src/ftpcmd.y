@@ -71,7 +71,7 @@ extern char proctitle[];
 extern struct UF uf;
 extern struct UF ug;
 extern struct ONLINE *online;
-extern int logging;
+extern int logging,loglogins;
 
 extern struct custscript *cscript_head;
 
@@ -2705,9 +2705,15 @@ static void toolong() {
 	if ( debug )
 		syslog( LOG_INFO, "User %s timed out after %d seconds at %.24s",
 			(pw ? pw -> pw_name : "unknown"), timeout, ctime( &now ) );
-	if (logging)
-	  log_wtmp("TIMEOUT: %s (%s@%s) timed out after being idle %d seconds.",
-	    (pw ? pw -> pw_name : "unknown"), authuser, remoteip, timeout);
+	if (logging) {
+		if (loglogins==0) {
+			loginlog("TIMEOUT: %s (%s@%s) timed out after being idle %d seconds.",
+	 			(pw ? pw -> pw_name : "unknown"), authuser, remoteip, timeout);
+		} else {
+			loginlog("TIMEOUT: %s (disabled@disabled) timed out after being idle %d seconds.",
+	 			(pw ? pw -> pw_name : "unknown"), timeout);
+		}
+        }
 	connection_timeout = 1;
 	dologout( 10 );
 	/*dologout( 1 ); */
