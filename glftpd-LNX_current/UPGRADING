@@ -14,6 +14,12 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
         use: cp -f glftpd /glftpd/bin
 
 --------------------------------------------------------------------------------
+2.00RC6->2.00RC7
+REQUIRED:
+* Replace the glftpd binary
+RECOMMENDED:
+* replace your ginfo.foot from the ftp-data/text/ directory with the one from the package
+
 2.00RC5->2.00RC6
 REQUIRED:
 * Replace all the binaries (glftpd, nuker, reset, stats, etc), including glstrings.bin

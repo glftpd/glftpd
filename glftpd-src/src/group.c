@@ -732,6 +732,7 @@ void groupinfo(int msgcode, char *args)
     sprintf(cc.cookie_temp5, "%d", numusers);
     sprintf(cc.cookie_temp6, "%d", leeches);
     load_groupfile(whichgrp);
+    sprintf(cc.cookie_temp8, "%d", gf.slots);
     sprintf(cc.cookie_temp9, "%d", gf.leech_slots);
     sprintf(cc.cookie_temp10, "%d", gf.allot_slots);
     if (!show_text(msgcode, "ginfo.foot"))

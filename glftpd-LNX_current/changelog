@@ -1,7 +1,10 @@
+glFTPd v2.0 RC7 ():
+Change:	the ginfo.foot cookies where wrong they have been fixed
+
 glFTPd v2.0 RC6 (2004-11-28):
 Change:	dont log wipe's that stop on an error
 New:    after successful USER command, env variable USER is set, so it can be used in cscript for PASS
-Fix:	if the default ratio of a group was not 3 gadmins could change it to 3 by going to 3 then to 3
+Fix:	if the default ratio of a group was not 3 gadmins could change it to 3 by going to 0 then to 3
 Change: dl_sendfile parameter now means size of data done in one sendfile call in mb
 Change: site take/give used g/m suffix to specifiy gigabytes or megabytes instead of just -m prefix for megabytes.
 Fix:	fixed a number of problems with ABOR

@@ -2730,8 +2730,9 @@ ginfo.foot:
 %[%d]gy: Total files down
 %[%f]gm: Total megs up
 %[%f]gn: Total megs down
-%[%d]gi: Number of leech slots
-%[%d]gj: Number of ratio slots
+%[%s]gh: Number of free slots
+%[%s]gi: Number of free leech slots
+%[%s]gj: Number of free allotment slots
 
 
 Group Info Cookies

@@ -3,5 +3,5 @@
 |----------+------+--------+------+--------+-------+--------------------|
 |   Tot Megs Up: %[%9.1f]gm   Tot Files Up: %[%6d]gx   Users in group: %[%-3d]gk |
 |   Tot Megs Dn: %[%9.1f]gn   Tot Files Dn: %[%6d]gy       With leech: %[%-3d]gl |
-|   Ratio Slots: %[%3d]gi Leech Slots: %[%3d]gj                                   |
+|   Free Ratio Slots: %[%-9.9s]gh   Free Leech Slots: %[%-9.9s]gi    |
 `-----------------------------------------------------------------------'
