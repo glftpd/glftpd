@@ -528,6 +528,9 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 			case 'p':	/* Pid */
 				sprintf(outptr, format, cc.cookie_temp6);
 				break;
+			case 's':	/* SSL? */
+				sprintf(outptr, format, cc.cookie_temp10);
+				break;
 			case 't':	/* tagline */
 				sprintf(outptr, format, cc.cookie_temp4);
 				break;
@@ -547,7 +550,6 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 				break;
 			}
 			break;
-
 
 	    case 'I':  /* Process Individual Cookies */
 		switch (*++inptr) {

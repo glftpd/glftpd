@@ -46,4 +46,5 @@ struct cookie_struct {
    char cookie_temp7[255];
    char cookie_temp8[255];
    char cookie_temp9[255];
+   char cookie_temp10[255];
 }; 

@@ -494,6 +494,15 @@ void who(int msgcode, int mode) {
 	    strncpy(cc.cookie_temp4, online[i].tagline, sizeof(cc.cookie_temp4));
 	    sprintf(cc.cookie_temp6, "%d", online[i].procid);
 
+#ifdef TLS
+	    if (online[i].ssl_flag == 2)
+		sprintf(cc.cookie_temp10, "ctrl&data");
+	    else if (online[i].ssl_flag == 1)
+		sprintf(cc.cookie_temp10, "ctrl");
+	    else
+#endif /* !TLS */
+		 sprintf(cc.cookie_temp10, "none");
+
 	    memset(filename, '\0', sizeof(filename));
             ptr = NULL;
 	    if ((!strncasecmp(online[i].status, "STOR", 4) || 

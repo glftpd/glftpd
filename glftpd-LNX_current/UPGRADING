@@ -33,9 +33,9 @@ REQUIRED:
 RECOMMENDED:
 * Copy site.chgadmin, site.grp, site.grpchange, site.laston and site.purge
   files from the ftp-data/help dir in this package to your ftp-data/help dir.
-* Copy gpmd.body, gpmd.foot, gpmd.head, gpmu.body, gpmu.foot, gpmu.head,
-  group.comment and group.txt from the ftp-data/text dir in this package
-  to your ftp-data/text dir.
+* Copy swho.body, swho.head, swho.foot, gpmd.body, gpmd.foot, gpmd.head, 
+  gpmu.body, gpmu.foot, gpmu.head, group.comment and group.txt from the
+  ftp-data/text dir in this package to your ftp-data/text dir.
 * Replace your ftp-data/text/user.txt file with the one from this package.
 * Replace the olddirclean2, glupdate, dirlogscanner and ftpwho binaries with 
   new ones.

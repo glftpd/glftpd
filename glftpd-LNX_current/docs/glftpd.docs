@@ -2724,6 +2724,7 @@ Who's Online Cookies
 %[%s]Wd: Current directory
 %[%s]Wh: Remote hostname 
 %[%s]Wt: User's tagline
+%[%s]Ws: The user is using SSL? (ctrl&data, ctrl or none).
 %[%s]Wx: Total upload speed by all visible users
 %[%s]Wy: Total download speed
 
