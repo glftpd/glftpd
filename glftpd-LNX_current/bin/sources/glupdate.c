@@ -1,5 +1,8 @@
 /*
 
+Version 3.1 
+   - add support for bigger files
+
 Version 3.0 modified by mcr 2004-01-06
 
    - Command line parsing with getopts()
@@ -62,7 +65,7 @@ struct ignore
 void usage (void);
 void load_sysconfig (char *);
 void update_log (struct dirlog);
-void get_dir_size (char *, int *, long *);
+void get_dir_size (char *, int *, unsigned long long *);
 char *trim (char *);
 void add_ignore(char *);
 
@@ -211,7 +214,7 @@ get_dir_size (char *dirname, int *files, unsigned long long *bytes)
 void
 usage (void)
 {
-	printf ("glftpd DIRLOG update utility v3.0\n\n");
+	printf ("glftpd DIRLOG update utility v3.1\n\n");
         printf ("glupdate [-r /pathto/glftpd.conf] [-i ...] [-h] <full directory path>\n Options:\n"
                " -r /path/file : alternative path to config file\n"
                " -i ...        : unlimited number of dirs to skip\n"
