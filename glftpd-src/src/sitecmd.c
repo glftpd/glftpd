@@ -818,7 +818,7 @@ void give_credits(int msgcode, char *args)
     char touser[24];
     char message[BUFSIZ];
     char message2[BUFSIZ];
-    int ct, multiplier = 1;
+    int ct, i, multiplier = 1;
 
     bzero(message, BUFSIZ);
     bzero(message2, BUFSIZ);
@@ -842,10 +842,7 @@ void give_credits(int msgcode, char *args)
     if (!tokptr) {
 	stringreply(msgcode, 442, 0);
 	return;
-    } else if (strncmp(tokptr, "-m", 2) == 0) {
-	multiplier = 1024;
-	tokptr = strtok('\0', " ");
-    }
+    } 
 
     if (!tokptr) {
 	stringreply(msgcode, 442, 0);
@@ -853,6 +850,18 @@ void give_credits(int msgcode, char *args)
 	return;
     }
     strncpy(numcredits, tokptr, sizeof(numcredits));
+    
+    i = strlen(numcredits)-1;
+    if(numcredits[i]=='g' || numcredits[i]=='G')
+    {
+	    multiplier = 1024*1024;
+	    numcredits[i] = '\0';
+    } else if(numcredits[i]=='m' || numcredits[i]=='M')
+    {
+	    multiplier = 1024;
+	    numcredits[i] = '\0';
+    }
+    
     for (ct = 0; ct < (int) strlen(numcredits); ct++)
 	if (!isdigit(numcredits[ct])) {
 	    stringreply(msgcode, 443, 0);
@@ -941,7 +950,7 @@ void take_credits(int msgcode, char *args)
     char touser[24];
     char message[BUFSIZ];
     char message2[BUFSIZ];
-    int ct, multiplier = 1;
+    int ct, i, multiplier = 1;
 
     bzero(message, BUFSIZ);
     bzero(message2, BUFSIZ);
@@ -968,16 +977,26 @@ void take_credits(int msgcode, char *args)
     if (!tokptr) {
 	stringreply(msgcode, 442, 0);
 	return;
-    } else if (strncmp(tokptr, "-m", 2) == 0) {
-	multiplier = 1024;
-	tokptr = strtok('\0', " ");
-    }
+    } 
+    
     if (!tokptr) {
 	stringreply(msgcode, 441, 0);
 	/*reply( 200, "!BYou must specify the amount of credits to take!!!0"); */
 	return;
     }
     strncpy(numcredits, tokptr, sizeof(numcredits));
+    
+    i = strlen(numcredits)-1;
+    if(numcredits[i]=='g' || numcredits[i]=='G')
+    {
+	    multiplier = 1024*1024;
+	    numcredits[i] = '\0';
+    } else if(numcredits[i]=='m' || numcredits[i]=='M')
+    {
+	    multiplier = 1024;
+	    numcredits[i] = '\0';
+    }
+
     for (ct = 0; ct < (int) strlen(numcredits); ct++) {
 	if (!isdigit(numcredits[ct])) {
 	    stringreply(msgcode, 443, 0);

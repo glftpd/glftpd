@@ -1978,11 +1978,11 @@ USAGE: site ginfo <group>
 	If a user is deleted, his tagline will be replaced by "***DELETED***".
 
 
-USAGE: site give <user> <kbytes> [<message>]
+USAGE: site give <user> <kbytes>[gGmM] [<message>]
 	Gives credits to user (Taken from you)
 
 	ex. site give Archimede 100000 there you go
-
+	The optional g/m suffix will take the number to be gigabytes or megabytes.
 	This will give around 100mb of credits to user 'Archimede' and send 
 	the message 'there you go'.
 
@@ -2353,11 +2353,11 @@ USAGE: site tagline [<tagline>]
 
 	This will set your tagline to 'Archimede owns'.
 
-USAGE: site take <user> <kbytes> [<message>]
+USAGE: site take <user> <kbytes>[gGmM] [<message>]
 	Removes credit from user
 
 	ex. site take Archimede 100000 haha
-
+	The optional g/m suffix will take the number to be gigabytes or megabytes.
 	This will remove 100mb of credits from the user 'Archimede' and 
 	send the message haha to him.
 
