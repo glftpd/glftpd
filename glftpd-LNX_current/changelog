@@ -1,3 +1,6 @@
+glFTPd v2.0 ():
+Fix:	the first abor response line had a multiline-indicator which was wrong
+
 glFTPd v2.0 RC7 (2004-12-15):
 Fix:	it is no longer possible to modify deleted users
 Fix:	when renaming a group the default.* userfiles wont be touched anymore if they contain

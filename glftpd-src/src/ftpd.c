@@ -3848,7 +3848,7 @@ void myoob(int sig)
     if (strcmp(cp, "ABOR\r\n") == 0) {
 	tmpline[0] = '\0';
 
-	stringreply(426, 565, 1);
+	stringreply(426, 565, 0);
 	/*reply( 426, "Transfer aborted. Data connection closed." ); */
 
 	/* Since we are aborting, run the zipscript on the file if we are uploading */
