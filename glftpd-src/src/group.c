@@ -31,6 +31,7 @@ extern int lockload_userfile(char *username);
 extern int load_groupfile(char *groupname);
 extern int lockload_groupfile(char *groupname);
 extern int update_groupfile(struct GF group);
+extern void unlock_groupfile(char *groupname);
 
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int enable_signaling();
@@ -60,6 +61,7 @@ int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int ch
 extern int PID;
 extern struct UF uf;
 extern struct UF ug;
+extern struct GF gf;
 struct ONLINE *online;
 extern int SECTION;
 
@@ -185,7 +187,7 @@ void setgroup(int msgcode, char *args)
 void sgroup(int msgcode, char *argus)
 {
     struct gr_file_entry *grf;
-    int cnt, ct, ok = 0, member = 0;
+    int cnt, ct, ct2, ok = 0, member = 0;
     int added = 0;
     char *tokptr, *saveptr;
     char user_name[24];
@@ -254,7 +256,27 @@ void sgroup(int msgcode, char *argus)
 		/* Add new group */
 		for (ct = 0; ct < 10; ct++)
 		    if (ug.group_user[ct][0] == '\0') {
-			strncpy(ug.group_user[ct], group_name, sizeof(ug.group_user[ct]));
+			gl_strncpy(ug.group_user[ct], group_name, sizeof(ug.group_user[ct]));
+			if (lockload_groupfile(group_name)) {
+			    /*
+			     * failed to load group file 
+			     */
+			    continue;
+			}
+			if (gf.slots == 0) {
+			    stringreply(msgcode, 374, 0);
+			    /*
+			     * reply(msgcode, "!HSorry, no more open slots 
+			     * available.!0"); 
+			     */
+			    unlock_groupfile(group_name);
+			    unlock_userfile(uf.name);
+			    return;
+			}
+			if (gf.slots > 0)
+			    gf.slots--;
+			update_groupfile(gf);
+
 			stringreply(msgcode, 346, 1, user_name, ug.group_user[ct]);
 			/*lreply( msgcode, "!H'!D%.23s!H' has been successfully added to '!D%.15s!H'!0", 
 			   user_name, ug.group_user[ct] ); */
@@ -271,6 +293,16 @@ void sgroup(int msgcode, char *argus)
 	    } else		/* is a member - remove from group */
 		for (ct = 0; ct < 10; ct++)
 		    if (!strcmp(ug.group_user[ct], group_name)) {
+			if (lockload_groupfile(group_name)) {
+			    /*
+			     * failed to load group file 
+			     */
+			    continue;
+			}
+			if (gf.slots > 0)
+			    gf.slots++;
+			update_groupfile(gf);
+
 			sysoplog("'%.23s': successfully removed from '%.15s' by %.23s", user_name, ug.group_user[ct], uf.name);
 			bzero(ug.group_user[ct], sizeof(ug.group_user[ct]));
 			stringreply(msgcode, 348, 1, user_name, group_name);
@@ -331,6 +363,23 @@ void sgroup(int msgcode, char *argus)
 		grf = grf->grf_next;
 	    }
 	}
+
+	/* check if user is gadmining any group, and fix his +2 flag */
+	ct2 = 0;
+	for (ct = 0; ct < 10 && ug.group_user[(int) ct][0] != '\0'; ct++) {
+	    if (ug.group_admin[(int) ct]) {
+		ct2 = 1;
+	    }
+	}
+
+	if (!ct2) {
+	    if (has_type(ug.flags, _GADMIN_))
+		change_flags(ug.flags, "-2");
+	} else {
+	    if (!has_type(ug.flags, _GADMIN_))
+		change_flags(ug.flags, "+2");
+	}
+
 	update_user(ug);	/* Update user */
 	if (!strcmp(user_name, uf.name))
 	    load_environ(1);	/* Reload the env if we chgrp'd ourselves */
