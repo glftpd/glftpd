@@ -3,8 +3,6 @@ Add your BUGS to be fixed here :
 
 1. Make the passwd file stuff not so sensitive for when a user doesnt have a gid or when there is 
    an empty line in the file.
-2. Check the problems people have with the fbsd bins (they claim they wont run when they dont have
-   the linux compat libs installed).
 
 Add your TODO stuff here :
 --------------------------
@@ -17,3 +15,4 @@ Add your TODO stuff here :
 4. On a number of places we should use the hrsize() function to display sizes. FreeSpace/credits 
    might be a good start.
 5. Add a few more custom flags for people to use.
+6. Make the external utils compile on OSX
