@@ -116,7 +116,7 @@ FILE *glftpd_args_popen(const char *command, char **args)
 //FIXME:first of va params must be scriptname (arg0)
 FILE *glftpd_popen(const char *command, int count, ...)
 {
-    char *args[count + 1], **argp;      // count + NULL termination
+    char *args[count + 1], **argp;	// count + NULL termination
     va_list ap;
     int i;
     va_start(ap, count);

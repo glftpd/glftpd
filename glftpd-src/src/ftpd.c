@@ -4323,7 +4323,9 @@ int main(int argc, char **argv, char **envp)
     addrlen = sizeof(his_addr);
 
     if (getpeername(0, (struct sockaddr *) &his_addr, &addrlen) < 0) {
-	errorlog("getpeername (%s): %m", argv[0]);
+	//errorlog("getpeername (%s): %m", argv[0]);
+	printf("%s\n\n", version);
+	puts("This application cannot be executed from commandline, you have to use inetd.\n");
 	exit(1);
     }
 
