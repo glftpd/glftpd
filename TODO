@@ -40,10 +40,6 @@ Add your TODO stuff here :
   
 Known Bugs :
 ------------
-1. ABOR sends a reply and after that zipscript is runned and also sends a reply... this may
-   confuse ftp clients but i am not sure if this isnt the right behaviour, see RFC...
-   (if after ABOR we should only get ABORT successful msg we should force the zipscript
-   to be quiet somehow, but we really should let it run)
-2. The global speed limit kinda freaks out sometimes when there are X users accessing it, and then
+1. The global speed limit kinda freaks out sometimes when there are X users accessing it, and then
    1 transfer stops, it catches up to the good time/byte rate i think (unconfirmed but plausible)
-3. See if we also need: ftp://ftp.wu-ftpd.org/pub/wu-ftpd/patches/apply_to_2.6.2/connect-dos.patch
+2. See if we also need: ftp://ftp.wu-ftpd.org/pub/wu-ftpd/patches/apply_to_2.6.2/connect-dos.patch

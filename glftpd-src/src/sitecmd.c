@@ -812,8 +812,7 @@ int msg_waiting(int inbox)
 void give_credits(int msgcode, char *args)
 {
     char *tokptr;
-    long givecreds;
-    long tmp;
+    long long givecreds, tmp;
     char numcredits[15];
     char touser[24];
     char message[BUFSIZ];
@@ -879,7 +878,7 @@ void give_credits(int msgcode, char *args)
 
     lockload_userfile(uf.name);
     /* uf = ug; */
-    givecreds = strtol(numcredits, (char **) NULL, 0) * multiplier;
+    givecreds = strtoll(numcredits, (char **) NULL, 0) * multiplier;
     if (errno == ERANGE) {
 	stringreply(msgcode, 444, 0);
 	/*reply (200, "!BNumber too big!0"); */
@@ -927,7 +926,7 @@ void give_credits(int msgcode, char *args)
 /*  send_msg (200, message, 0); */
 
     message[sizeof(message) - 85] = '\0';	/* making sure we can strcat it safely */
-    sprintf(message2, "%.23s %.23s gave you %ldK of credits", touser, uf.name, givecreds);
+    sprintf(message2, "%.23s %.23s gave you %lldK of credits", touser, uf.name, givecreds);
     if (*message) {
 	strcat(message2, " saying: ");
 	strcat(message2, message);
@@ -943,7 +942,7 @@ void give_credits(int msgcode, char *args)
 void take_credits(int msgcode, char *args)
 {
     char *tokptr;
-    unsigned long takecreds;
+    long long takecreds, tmp;
     char numcredits[10];
     char touser[24];
     char message[BUFSIZ];
@@ -1000,7 +999,12 @@ void take_credits(int msgcode, char *args)
 	    return;
 	}
     }
-    takecreds = strtol(numcredits, (char **) NULL, 0) * multiplier;
+    takecreds = strtoll(numcredits, (char **) NULL, 0) * multiplier;
+    if (errno == ERANGE) {
+	stringreply(msgcode, 444, 0);
+	/*reply (200, "!BNumber too big!0"); */
+	return;
+    }
 
     /* Get message */
     do {
@@ -1020,12 +1024,23 @@ void take_credits(int msgcode, char *args)
 	unlock_userfile(touser);
 	return;
     }
+    tmp = ug.statsection[CSECTION].credits;
+    if (tmp < 0) {
+	tmp -= takecreds;
+	if (tmp > 0) {		/* overflow */
+	    stringreply(msgcode, 591, 0, ug.name);
+	    /*reply(200, "Error: taking this many credits from %s results in overflow.", ug.name); */
+	    unlock_userfile(touser);
+	    return;
+	}
+    }
+
     ug.statsection[CSECTION].credits -= takecreds;
     update_user(ug);
     sysoplog("'%.23s' %s took %luK from %.23s", uf.name, (has_type(uf.flags, _SITEOP_)) ? "(sysop)" : "(non-sysop)", takecreds, touser);
 
     message[sizeof(message) - 85] = '\0';	/* making sure we can strcat it safely */
-    sprintf(message2, "%.23s %.23s took %luK of credits away from you", touser, uf.name, takecreds);
+    sprintf(message2, "%.23s %.23s took %lldK of credits away from you", touser, uf.name, takecreds);
     if (*message) {
 	strcat(message2, " saying: ");
 	strcat(message2, message);

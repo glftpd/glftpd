@@ -211,10 +211,10 @@ int glrename(char *source, char *dest)
 	delay_signaling();
 	seteuid(0);
 	if (rmdir(source) < 0) {
-		errorlog("unlink(%s): %s", filebuf, strerror(errno));
-		seteuid(oldid);
-		enable_signaling();
-		return 0;
+	    errorlog("unlink(%s): %s", filebuf, strerror(errno));
+	    seteuid(oldid);
+	    enable_signaling();
+	    return 0;
 	}
 	seteuid(oldid);
 	enable_signaling();
