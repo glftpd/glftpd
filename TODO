@@ -4,6 +4,26 @@ Add your BUGS to be fixed here :
 1. Make the passwd file stuff not so sensitive for when a user doesnt have a gid or when there is 
    an empty line in the file.
 
+Few bugs reported by Nicon:
+2. <Nicon> I had a user profile chowned 99:99 in beta4 to prevent him from being listed in stats etc
+   <Nicon> since upgrade to beta4 from alpha6 it results in that every time he logs on
+   <Nicon> his userprofile is chmodded 600
+   <Nicon> so next login he gets "cannot load user profile"
+   <Nicon> when I chowned it to root:root it worked fine again
+
+3. <Nicon> ftp> site grpchange * allot_slots 0
+   <Nicon> 200 Group (*) does not exists.
+   <Nicon> should be implemented
+
+4. <Nicon> seems like when you upload enough
+   <Nicon> you get a fixed value
+   <Nicon> 200- [01] Nicon        Connix Operator          1,962 4,194,30MB  57113K/s
+   <Nicon> 200- [02] morgoth      cough                    1,005 4,194,30MB  39282K/s
+   <Nicon> 200- [03] nailik       Madrid is mourning       2,283 4,194,30MB  43573K/s
+
+5. <Nicon> stats binary bug
+   <Nicon> when using -s <section> it uses correct ammount (MB) but rankings from DEFAULT section (0)
+
 Add your TODO stuff here :
 --------------------------
 
@@ -17,3 +37,4 @@ Add your TODO stuff here :
 5. Add a few more custom flags for people to use.
 6. Make the external utils compile on OSX
 7. Fix the strip options on all makefiles
+
