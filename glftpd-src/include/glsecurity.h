@@ -6,14 +6,7 @@
 extern inline char *
 gl_strncpy (char *dest, const char *src, size_t n)
 {
-
-  char *tmp;
-  tmp = strncpy (dest, src, n - 1);
-  if (tmp != dest) {
-      /* will crash soon */
-      return NULL;
-  }
-  /* fix end of the string, in case the last char was overwritten too */
+  strncpy (dest, src, n - 1);
   dest[n - 1] = '\0';
   return dest;
 }
