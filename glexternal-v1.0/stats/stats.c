@@ -703,7 +703,8 @@ int main (int argc, char **argv)
 	if (display_num < 1)
 		display_num = 10;
 
-	build_info(which);
+	if(build_info(which)!=0)
+		return 0;
 
 	if(which & DAY_STATS)
 	{
