@@ -157,12 +157,12 @@ bad:
 int seed_PRNG(void)
 {
     char stackdata[1024];
+    unsigned int c;
 
     if (RAND_status())
         return 0;               /* PRNG already good seeded */
 
     /* no .rnd file found, create new seed */
-    unsigned int c;
     c = time(NULL);
     RAND_seed(&c, sizeof(c));
     c = getpid();
