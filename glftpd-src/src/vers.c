@@ -2,46 +2,46 @@
 
 #ifdef TLS
 #ifdef LINUX
-	char version[] = "glFTPd 2.00_BETA4 Linux+TLS";
+	char version[] = "glFTPd 2.00_BETA5 Linux+TLS";
 #endif
 #ifdef SOLARIS
-	char version[] = "glFTPd 2.00_BETA4 Solaris+TLS";
+	char version[] = "glFTPd 2.00_BETA5 Solaris+TLS";
 #endif
 #ifdef FREEBSD
-	char version[] = "glFTPd 2.00_BETA4 FreeBSD+TLS";
+	char version[] = "glFTPd 2.00_BETA5 FreeBSD+TLS";
 #endif
 #ifdef OPENBSD
-	char version[] = "glFTPd 2.00_BETA4 OpenBSD+TLS";
+	char version[] = "glFTPd 2.00_BETA5 OpenBSD+TLS";
 #endif
 #ifdef NETBSD
-	char version[] = "glFTPd 2.00_BETA4 NetBSD+TLS";
+	char version[] = "glFTPd 2.00_BETA5 NetBSD+TLS";
 #endif
 #ifdef AIX
-	char version[] = "glFTPd 2.00_BETA4 AIX+TLS";
+	char version[] = "glFTPd 2.00_BETA5 AIX+TLS";
 #endif
 #ifdef OSX
-        char version[] = "glFTPd 2.00_BETA4 OSX+TLS";
+        char version[] = "glFTPd 2.00_BETA5 OSX+TLS";
 #endif
 #else
 #ifdef LINUX
-	char version[] = "glFTPd 2.00_BETA4 Linux";
+	char version[] = "glFTPd 2.00_BETA5 Linux";
 #endif
 #ifdef SOLARIS
-	char version[] = "glFtpd 2.00_BETA4 Solaris";
+	char version[] = "glFtpd 2.00_BETA5 Solaris";
 #endif
 #ifdef FREEBSD
-	char version[] = "glFTPd 2.00_BETA4 FreeBSD";
+	char version[] = "glFTPd 2.00_BETA5 FreeBSD";
 #endif
 #ifdef OPENBSD
-	char version[] = "glFTPd 2.00_BETA4 OpenBSD";
+	char version[] = "glFTPd 2.00_BETA5 OpenBSD";
 #endif
 #ifdef NETBSD
-	char version[] = "glFTPd 2.00_BETA4 NetBSD";
+	char version[] = "glFTPd 2.00_BETA5 NetBSD";
 #endif
 #ifdef AIX
-	char version[] = "glFTPd 2.00_BETA4 AIX";
+	char version[] = "glFTPd 2.00_BETA5 AIX";
 #endif
 #ifdef OSX
-        char version[] = "glFTPd 2.00_BETA4 OSX";
+        char version[] = "glFTPd 2.00_BETA5 OSX";
 #endif
 #endif
