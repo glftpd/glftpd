@@ -1,4 +1,6 @@
 v2.00 ALPHA RELEASE !!!
+Fix:	There was still a lil hickup in the site laston command, this has now
+	been fixed.
 Fix:	The global speed limiting code had a few bugs, if only a global rate was
 	set glftpd would crash, and some calculation errors. This has been fixed.
 Fix:	The external utils have been compiled staticly again. So if they did not
