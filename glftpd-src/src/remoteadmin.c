@@ -1385,6 +1385,14 @@ int ufchange(int msgcode, char *args, int quiet)
 		unlock_groupfile(gf.name);
 		return 1;
 	    }
+	    if (itmp == 0 && ug.statsection[0].ratio != 3) {
+		if (!quiet)
+		     stringreply(msgcode, 589, 0);
+		/*reply(msgcode, "!GError: you can only change ratio to 0 from ratio 3.!0"); */
+		unlock_userfile(user_name);
+		unlock_groupfile(gf.name);
+		return 1;
+	    }
 	    if (itmp == 0 && ug.statsection[0].ratio != 0 && gf.leech_slots < 1 && gf.leech_slots != -1) {
 		if (!quiet)
 		    stringreply(msgcode, 429, 0);

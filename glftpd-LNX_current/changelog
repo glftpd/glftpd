@@ -1,4 +1,5 @@
 glFTPd v2.0 RC6 ():
+Fix:	if the default ratio of a group was not 3 gadmins could change it to 3 by going to 3 then to 3
 Change: dl_sendfile parameter now means size of data done in one sendfile call in mb
 Change: site take/give used g/m suffix to specifiy gigabytes or megabytes instead of just -m prefix for megabytes.
 Fix:	fixed a number of problems with ABOR
