@@ -1694,7 +1694,23 @@ int store(char *name, char *mode, int unique)
     pdata = -1;
 
   done:
-    fclose(fout);
+
+    {
+	int res;
+
+	//make sure we closed the file, if not act as error
+	//happens with NFS, returns stale handle error
+	res = fclose(fout);
+	if (receiveres == 0 && res != 0) {
+	    receiveres = -1;
+	}
+    }
+
+    //if we know there was write error, reset realtime crc
+    if (receiveres != 0) {
+	filecrc = 0;
+    }
+
     diffsecs = tstop.tv_sec - online[PID].tstart.tv_sec;
     deltax = ((tstop.tv_sec * 10.) + (tstop.tv_usec / 100000.)) - ((online[PID].tstart.tv_sec * 10.) + (online[PID].tstart.tv_usec / 100000.));
     deltax = deltax / 10.;
