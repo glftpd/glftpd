@@ -1563,7 +1563,7 @@ cmd:		USER SP username CRLF
 				while (getaclentry("welcome_msg", &entry) && ARG1) {
 				  if (has_access("welcome_msg", 1, 1, entry)) {
 				    if (!show_message( 200, ARG0 ))
-					stringreply(200, 197, 0);
+					stringreply(200, 197, 1);
 					/*reply( 200, "No welcome message found!" );*/
 				  }
 				}

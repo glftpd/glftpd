@@ -554,7 +554,7 @@ while [ -z "$servicename" ]; do
     echo "service name mapped to the port in /etc/services, the name"
     echo "used in your (x)inetd settings, and the name of your config-file."
     echo -e "\033[1mNOTE:\033[0m If you (wish to) have multiple instances of glftpd on the"
-    echo "same box, you *must* to change this."
+    echo "same machine, you *must* change this."
     echo -n "Press <enter> for the default (${servicedef})> "
     read servicename
     if [ -z "$servicename" ]; then

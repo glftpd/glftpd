@@ -426,3 +426,10 @@ A) If you are running more then one deamon you should always have atleast 1 port
 Q) My botscript is not working.
 A) Do you have {glftpd-root}/bin/sh, and is it working?
 
+Q) I turned off oneliners in the config and now REST or some other commands do not work.
+A) When oneliners are turned off but the welcome.msg contains the %ONEL super cookie it 
+   will display an error that oneliners are turned off. But because the cookie does not 
+   know if there will be more lines it does not supply the multiline indicator and some 
+   ftp clients might then not read the returning information properly. 
+   To fix this you need to remove the %ONEL cookie from your welcome.msg file.
+

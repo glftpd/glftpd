@@ -33,6 +33,7 @@ Add your TODO stuff here :
 15. Make a pre_fxp script function with vars, see the board
     http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&p=1524#1524
 16. Make some oneliner.log editing tools for add/scan/edit/delete.
+17. Add mode Z support, http://www.smartftp.com/support/kb/index.php/192.
 
   
 Known Bugs :

@@ -140,7 +140,6 @@ void list(char *path, int nls) {
 	transflag = 1;
 	while ((file = *dirlist++) != NULL)
             ls (file, nls);
-	flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, ls_fd);
   } else {
 	while ((file = *dirlist++) != NULL) {
 		char file_home[MAXPATHLEN];
@@ -224,7 +223,6 @@ void list(char *path, int nls) {
 				byte_count += strlen(nbuf) + 1;
 			}
 		}
-		flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, ls_fd);
 		(void) closedir(dirp);
 		dirp = NULL;
 	}
@@ -237,7 +235,8 @@ void list(char *path, int nls) {
 		perror_reply(550, "Data connection");
 		goto done;
 	}
-  }	
+  }
+  flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, ls_fd);
   online[PID].bytes_xfer = byte_count;
   show_stats(0);
 done:

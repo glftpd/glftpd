@@ -1,6 +1,9 @@
 glFTPd v2.0 ():
+Fix:	The NLST command would not write the files to the client direcly
+	when using option behind it. The output was cached and kept until
+	another command which does flush was called. This has been resolved.
 Fix:	Fixed stats segfault on empty rootpath/datapath
-Fix:	Fixed segfault on invalid or unreadable ftp-data/users path.
+Fix:	Fixed stats segfault on invalid or unreadable ftp-data/users path.
 Change: Users with access to the hideuser directive will no longer be
 	able to see other hideuser users.
 Change:	Users with access to -showhiddenusers will now also see users
@@ -8,7 +11,7 @@ Change:	Users with access to -showhiddenusers will now also see users
 	by hideinwho where shown. 
 Fix:	Fixed a number of issue's with the ABOR command.
 Fix:	Few small doc fixes (thanks for Chotaire for the reports on 
-	this and manny more issue's).
+	this and a few more issue's).
 Fix:	A small mem leak that could occur when doing plain downloads
 	(as in no mmap and no sendfile) and ABOR was issued has been
 	found and resolved.
