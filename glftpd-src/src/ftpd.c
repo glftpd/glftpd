@@ -677,9 +677,10 @@ void lostconn(int sig)
     }
 #ifdef LINUX
 #ifdef DEBUG
-    errorlog("received SIGPIPE");
+    //errorlog("received SIGPIPE");
+
     //print stacktrace to errlog
-    print_trace();
+    //print_trace();
 #endif
 #endif
 
@@ -3801,15 +3802,15 @@ void dologout(int status)
     struct tm *timebuf;		/* "struct tm" time buffer */
     time_t midnight, timenow = time(NULL);
 
-#ifdef LINUX
-#ifdef DEBUG
-    //print stacktrace to errlog
-    errorlog("got dologout(%d) logged_in %d logging_out %d", status, logged_in, logging_out);
-    print_trace();
-#endif
-#endif
 
     if (logging_out) {
+#ifdef LINUX
+#ifdef DEBUG
+	//print stacktrace to errlog
+	errorlog("got dologout(%d) logged_in %d logging_out %d", status, logged_in, logging_out);
+	print_trace();
+#endif
+#endif
 	errorlog("we crashed during logout, avoiding loop... please report this if you can replicate");
 	_exit(status);
     }

@@ -794,10 +794,10 @@ void addip(int msgcode, char *args)
 	    continue;		/* bad ip, skip adding */
 
 	/* Add the ip */
-	if (ug.ip == NULL) { 	/* First ip */
+	if (ug.ip == NULL) {	/* First ip */
 	    ug.ip = (struct IPS *) malloc(sizeof(struct IPS));
 	    ip_ptr = ug.ip;
-	} else {		
+	} else {
 	    ip_ptr = ug.ip;
 	    while (ip_ptr->next != NULL)
 		ip_ptr = ip_ptr->next;
