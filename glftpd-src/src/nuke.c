@@ -509,7 +509,19 @@ int update_nukees(char *dirname) {
     return 0;
 }
 
-int nuke (int msg, char *args) {
+int isnum(char *s) {
+int len=strlen(s);
+int i=0;
+
+	while(i<len) {
+		if (!isdigit(s[i])) {
+			return 0;
+		}
+	}
+	return 1;
+}
+
+int nuke(int msg, char *args) {
   	char nukedir[MAXPATHLEN], message[BUFSIZ], *tokptr;
   	DIR *dirf;
   	struct stat st;
@@ -555,6 +567,10 @@ int nuke (int msg, char *args) {
 	/* Get nuke multiplier */
 	tokptr = strtok( '\0', " " );
 	if (tokptr) {
+		if (!isnum(tokptr)) {
+		     reply(msgcode,"nuke multiplier must be a number");
+		     return 1;
+		}
       		multiplier = atoi(tokptr);
 	      	entry = NULL;
 	      	if (getaclentry("multiplier_max", &entry) && ARG0) {
