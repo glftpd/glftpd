@@ -68,17 +68,18 @@ int update_user(struct UF user) {
 	char work_buff[BUFSIZ];		/* Work buffer */
 	char userfile[MAXPATHLEN];
 	char userlock[MAXPATHLEN];
-	char CREDITS[255] = "CREDITS ";
-	char RATIO[255] = "RATIO ";
-	char ALLUP[255] = "ALLUP ";
-	char ALLDN[255] = "ALLDN ";
-	char WKUP[255] = "WKUP ";
-	char WKDN[255] = "WKDN ";
-	char DAYUP[255] = "DAYUP ";
-	char DAYDN[255] = "DAYDN ";
-	char MONTHUP[255] = "MONTHUP ";
-	char MONTHDN[255] = "MONTHDN ";
-	char NUKE[255] = "NUKE ";
+#define LINSIZE 1024
+	char CREDITS[LINSIZE] = "CREDITS ";
+	char RATIO[LINSIZE] = "RATIO ";
+	char ALLUP[LINSIZE] = "ALLUP ";
+	char ALLDN[LINSIZE] = "ALLDN ";
+	char WKUP[LINSIZE] = "WKUP ";
+	char WKDN[LINSIZE] = "WKDN ";
+	char DAYUP[LINSIZE] = "DAYUP ";
+	char DAYDN[LINSIZE] = "DAYDN ";
+	char MONTHUP[LINSIZE] = "MONTHUP ";
+	char MONTHDN[LINSIZE] = "MONTHDN ";
+	char NUKE[LINSIZE] = "NUKE ";
 	char *file_buff, *p;
 
 

@@ -1,3 +1,7 @@
+v1.9b for glftpd 1.31 - September 2003 - hoe
+
+line sizes set to 1024, ppl have too many sections
+
 v1.9a for glftpd 1.27 - October 2002 - by Bloody_A
 
 fixed seg. fault when u did "./reset /bla"
