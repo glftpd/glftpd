@@ -677,6 +677,7 @@ static void isreg(struct stat st) { /* nukes a file */
      int ct, ct2;
      struct passwd *p;
      time_t avg_sec;
+     struct UF uftemp;
 
 	nukebytes += (unsigned long long)st.st_size;
 	nuked++;

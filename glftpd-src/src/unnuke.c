@@ -269,6 +269,7 @@ static void isreg(struct stat st) {
     struct passwd *p;
     struct aclmember *entry = NULL;
     int ct, ct2;
+    struct UF uftemp;
     time_t avg_sec;
 /*
     char *actname;
