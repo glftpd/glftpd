@@ -350,7 +350,7 @@ void xferlog_write(int xfertime, unsigned long long byte_count, char namebuf[], 
 	if (xferlog < 0) 
 		goto end;
 
-	if (loglogins==0)
+	if (loglogins==0) {
 	snprintf(msg,sizeof(msg),"%.24s %d %s %lld %s %c _ %c r %s %s %d %s\n",
 	 ctime(&curtime), xfertime, remotehost, byte_count, namebuf,
 	 (type == TYPE_A) ? 'a' : 'b', direction, pw->pw_name,
@@ -1441,12 +1441,8 @@ int store(char *name,char *mode,int unique) {
 	   	nodupechk++;
 		break;
 	   }
-	if (!nodupechk && !overwrite && !resume) {
-		if (check_dupe(storepath) != 0) 
-			return 1;
-	}
 
-    if (reject) { /* file exists, isn't dupe */
+    if (reject) { /* file exists */
         show_xdupe(storepath, 553); /* show xdupe info in any case */
     
         /* file is already present, so we can try a faster way to dupecheck
@@ -1464,14 +1460,19 @@ int store(char *name,char *mode,int unique) {
                 stringreply(553, 20, 1, filename); /* "looks like a dupe" */
                 /* "uploaded by (someone) (xxx mins ago) ago" */
                 stringreply(553, 21, 0, getuser(dupestats.st_uid), dhmbuf); 
+      	        return 1;
             }
             else { /* file is still being uploaded! */
-                /* give the conventional dupechecker a chance to handle it */
+		reply(553,"File is being uploaded by %s",getuser(dupestats.st_uid));
+	        return 1;
+//imho useless
+/*                // give the conventional dupechecker a chance to handle it 
                 if (check_dupe(storepath) != 0) return 1;
                 
-                /* if it fails, we just send that "not allowed to overwrite"
-                 * reply. */    
+                // if it fails, we just send that "not allowed to overwrite"
+                  reply.  
                 stringreply(553, 515, 0);
+*/
             }
             
         }
@@ -1479,10 +1480,18 @@ int store(char *name,char *mode,int unique) {
                   just send old reply. that's actually a harmless race 
                   condition in the old code. */
             stringreply(553, 515, 0);
-            /*reply(553, "Error: You have no rights to overwrite in this directory."); */
-        }
-            
   	    return 1;
+              /*reply(553, "Error: You have no rights to overwrite in this directory."); */
+        }
+            //unreached
+  	    return 1;
+
+  }
+
+    //now we are sure file doesnt exist here, dupecheck if it wasnt uploaded before
+    if (!nodupechk && !overwrite && !resume) {
+		if (check_dupe(storepath) != 0) 
+			return 1;
     }
 
 	get_free_space(dirpath);
