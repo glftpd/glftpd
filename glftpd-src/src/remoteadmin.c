@@ -1369,7 +1369,7 @@ int ufchange(int msgcode, char *args, int quiet) {
 	}
 	else if (strcmp(field, "max_dlspeed") == 0) {
 		long ultmp = strtol(value, NULL, 0);  
-		if (errno == ERANGE || ultmp == 0) {
+		if (errno == ERANGE) {
 			if (!quiet)
 			  stringreply(msgcode, 430, 0);
 			  /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
@@ -1386,7 +1386,7 @@ int ufchange(int msgcode, char *args, int quiet) {
 	}
 	else if (strcmp(field, "max_ulspeed") == 0) {
 		long ultmp = strtol(value, NULL, 0);
-		if (errno == ERANGE || ultmp == 0) {
+		if (errno == ERANGE) {
 			if (!quiet)
 			  stringreply(msgcode, 430, 0);
 			  /*reply(msgcode, "!GInvalid Value. Resize.!0"); */

@@ -338,117 +338,102 @@ void pid_hms_format( time_t testtime ) {
       sprintf( hmsbuf, "   %02d:%02d", minutes, (int)difftime );
 }
 
-float get_mult(int rate) {  /* calculate a multiplier for bandwidth control */
-	if (rate < 10000) {
-	  if (rate < 2000)
-	    return 4.5;
-	  else if (rate < 3000)
-	    return 4.0;
-	  else if (rate < 5000)
-	    return 3.5;
-	  else if (rate < 7000)
-	    return 3.0;
-	  else
-	    return 3.2;
-	} else if (rate < 25000)
-	  return 2.5;
-	else if (rate < 50000)
-	  return 1.9;
-	else if (rate < 100000)
-	  return 1.3;
-	else if (rate > 500000)
-	  return 0.5;
+void check_rate(char *path, unsigned long user_rate, int direction) {
+	unsigned long global_rate = 0U;
+	struct aclmember *entry = NULL;
 
-	return 0.7;
-}
-
-void check_rate(char *path, unsigned long set_rate, int direction) {
-        register int i, found=0;
-	unsigned long usecs;
-        unsigned long my_rate=0L, max_rate=0L, user_rates=0L;
-        struct timeval tstop;
-        struct aclmember *entry = NULL;
-
-        while (getaclentry("speed_limit", &entry) && ARG0) {
+	/* Check for a global rate */
+	while (getaclentry("speed_limit", &entry) && ARG0) {
 		if (ARG3 && !has_access("speed_limit", 1, 3, entry))
 			continue;
-                if ( compare(ARG0, path, 0) ) {
-                        found++;
-                        if (direction && ARG1)
-                                max_rate = atol(ARG1); /* Download Limit */
-                        else if (ARG2)
-                                max_rate = atol(ARG2); /* Upload Limit */
-                        break;
-                }
-        }
-
-	/* No individual and no global rate have been set */
-        if (!max_rate && !set_rate)
-          return;
-
-        gettimeofday(&tstop, (struct timezone *)0);
-
-	if (!max_rate && set_rate) {
-		/* Only an individual limit is set, so just process ourselves */
-		if (online[PID].bytes_xfer < 1)
-		  return;
-		if (direction) {
-		  if (strncasecmp(online[PID].status, "RETR", 4))
-		    return;
-		} else {
-		  if (!strncasecmp(online[PID].status, "RETR", 4))
-		    return;
+		if ( compare(ARG0, path, 0) ) {
+			if (direction && ARG1)
+				global_rate = atol(ARG1); /* Download Limit */
+			else if (ARG2)
+				global_rate = atol(ARG2); /* Upload Limit */
+			break;
 		}
-
-		usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].tstart.tv_sec * 1000000) + online[PID].tstart.tv_usec);
-		if (usecs < 4000) usecs = 4000;
-		my_rate = (online[PID].bytes_xfer * 1000000) / usecs;
-		/* We have the current rate, check if its too high, ifso then sleep, else return */
-		if (my_rate > set_rate) {
-		  usleep(((float)my_rate/(float)set_rate) * 100000 * get_mult(set_rate));
-		}
-		return;
-	} else {
-	    /* There is a global rate, and possibly a user rate too */
-	    for (i=0; i<max_users; i++) {
-                if (online[i].bytes_xfer < 1 || online[i].procid == 0)
-                  continue;
-                if (direction) {
-                  if (strncasecmp(online[i].status, "RETR", 4))
-                    continue;
-                } else {
-                  if (!strncasecmp(online[i].status, "RETR", 4))
-                    continue;
-                }
-		usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[i].tstart.tv_sec * 1000000) + online[i].tstart.tv_usec);
-                if (usecs < 4000) usecs = 4000;
-                if (i == PID) {
-			my_rate = (online[PID].bytes_xfer * 1000000) / usecs;
-                        continue;
-                }
-                if (found) {
-                        if (compare(ARG0, online[i].currentdir, 0)) {
-				user_rates += (online[i].bytes_xfer * 1000000) / usecs;
-                                found++;
-                        }
-                }
-	    }
 	}
 
-        user_rates += my_rate;
-        if (max_rate && set_rate) { /* both limits are set */
-          if (set_rate < max_rate && my_rate > set_rate) {
-	  	usleep(((float)my_rate/(float)set_rate) * 1000000 * get_mult(set_rate));
+	/* No use and no global rate have been set */
+	if (!global_rate && !user_rate)
 		return;
-	  }
-	} else {
-          if (!max_rate || user_rates < max_rate)
-              return;
-          if (my_rate > (max_rate / found))
-	    usleep(((float)my_rate/(float)(max_rate/found)) * 1000000 * get_mult(max_rate/found));
-	}
 
-        return;
+	/* Get the stop time to calculate the speed with */
+	struct timeval tstop;
+	gettimeofday(&tstop, (struct timezone *)0);
+
+	if (!global_rate && user_rate) { /* Only an individual limit is set, so just process ourselves */
+		register unsigned long should_usecs = 0U, used_usecs = 0U;
+
+		/* We did less than 1 kb, no need to check the speed */
+		if (online[PID].bytes_xfer < 1024)
+			return;
+
+		/* Calculate the user's usecs */
+		used_usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].tstart.tv_sec * 1000000) + online[PID].tstart.tv_usec);
+		if (used_usecs < 1000) used_usecs = 1000;
+		should_usecs = (online[PID].bytes_xfer / user_rate) * 1000000;
+
+		/* Check if we took less time than we should of, ifso sleep the remainer */
+		if (should_usecs > used_usecs)
+			usleep(should_usecs - used_usecs);
+		return;
+	} else { /* There is a global rate, and possibly a user rate too */
+		register int i, found = 1;
+		unsigned long should_usecs = 0U, should_global_usecs = 0U, used_usecs = 0U;
+		register unsigned long total_usecs = 0U, total_bytes = 0U;
+
+		for (i=0; i<max_users; i++) {
+			/* The user did less than 1 kb, no need to check .. or if its init something went bad */
+			if (online[i].bytes_xfer < 1024 || online[i].procid == 0)
+				continue;
+			/* Check if its the right direction we are counting */
+			if (direction) {
+				if (strncasecmp(online[i].status, "RETR", 4))
+					continue;
+			} else {
+				if (!strncasecmp(online[i].status, "RETR", 4))
+					continue;
+			}
+
+			/* Calc the usecs/bytes */
+			if (i == PID) {
+				used_usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].tstart.tv_sec * 1000000) + online[PID].tstart.tv_usec);
+				if (used_usecs < 1000) used_usecs = 1000;
+				should_usecs = (online[PID].bytes_xfer / user_rate) * 1000000;
+				total_usecs += ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].tstart.tv_sec * 1000000) + online[PID].tstart.tv_usec);
+				total_bytes += online[PID].bytes_xfer;
+				if (total_usecs < 1000) total_usecs = 1000;
+				continue;
+			}
+			if (compare(ARG0, online[i].currentdir, 0)) {
+				total_usecs += ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[i].tstart.tv_sec * 1000000) + online[i].tstart.tv_usec);
+				total_bytes += online[i].bytes_xfer;
+				if (total_usecs < 1000) total_usecs = 1000;
+				found++;
+			}
+		}
+		should_global_usecs = (total_bytes / global_rate) * 1000000;
+
+		if (global_rate && user_rate) { /* both limits are set */
+			/* Check for a personal limit, ifso sleep to fix it and count it to the done usecs */
+			if (should_usecs > used_usecs) {
+				usleep(should_usecs - used_usecs);
+				used_usecs = should_usecs;
+			}
+			if (should_global_usecs <= total_usecs)
+				return;
+			if (used_usecs > (should_global_usecs / found))
+				usleep((should_global_usecs / found) - used_usecs);
+		} else { /* Just a global limit is set */
+			if (should_global_usecs <= total_usecs)
+				return;
+			if (used_usecs > (should_global_usecs / found))
+				usleep((should_global_usecs / found) - used_usecs);
+		}
+	}
+	return;
 }
 
 void who(int msgcode, int mode) {

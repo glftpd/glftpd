@@ -92,7 +92,7 @@ extern int check_dupe( char *file_to_check );
 extern int check_gpath(const char *checkpath);
 extern int check_home(const char *dirpath);
 extern int check_noretrieve(char *name);
-extern void check_rate(char *path, unsigned long set_rate, int direction);
+extern void check_rate(char *path, unsigned long user_rate, int direction);
 extern int check_simul(char *name, int num);
 extern int check_tagline(void);
 extern int check_user_ip_list( char *host_name, char *host_ip, char *auth_user );
