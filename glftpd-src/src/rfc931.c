@@ -104,7 +104,7 @@ char *rfc931(struct sockaddr_in *rmt_sin, struct sockaddr_in *our_sin)
 	 * Set up a timer so we won't get stuck while waiting for the server.
 	 */
 
-	if (sigsetjmp(timebuf,1) == 0) {
+	if (sigsetjmp(timebuf, 1) == 0) {
 	    signal(SIGALRM, timeoutf);
 	    alarm(rfc931_timeout);
 
