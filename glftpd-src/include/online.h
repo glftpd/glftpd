@@ -8,8 +8,7 @@ struct custscript {
 	struct custscript *next;
 };
 
-struct ONLINE
-{
+struct ONLINE {
   char   tagline[64];
   char   username[24];
   char   status[256];

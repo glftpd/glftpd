@@ -50,7 +50,7 @@ void purge_users(int msgcode, char *username) {
 	seteuid(0);
 	snprintf(tempbuf, sizeof(tempbuf), "%s/users", datapath);
 
-	if (strcasecmp(username, "ALL") == 0) {
+	if (strcmp(username, "*") == 0) {
 	 	dirf = opendir(tempbuf);
 	 	if (!dirf) {
 			stringreply(msgcode, 299, 0, tempbuf);

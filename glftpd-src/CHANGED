@@ -216,3 +216,19 @@ ftpd.c		- Added sigreloadconfig() which will cleanup_acl() and then readacl(). C
 ftpd.c		- Changed the default logging to log all, now its optional to change it.
 ftpd.c		- sigreloadconfig() will check the old config for reload_config with a file name, 
 		  if a SIGHUP is recieved and this setting is found this config will be reloaded.
+pids.c		- Changed check_rate() ... it should be a lil faster in some cases now, and should
+		  be working properly now.
+remoteadmin.c	- Fixed adduser() to not try to fill the groupname passed by ftpcmd.y with something anymore
+		  ... ftpcmd.y passed (char *)NULL.
+
+------ ALPHA5 ------
+
+userfile.h	- Added the added_on var.
+userfile.c	- Changed the ADDEDBY line to ADDED and made 2 vars behind it, addtime and added by.
+remoteadmin.c	- Fixed the adduser group handeling stuff.
+purge.c		- SITE PURGE wont take ALL anymore to purge all but a *.
+ftpcmd.y	- Added a -delownip access check on SITE DELIP.
+remoteadmin.c	- Checks for site delip with -delownip access added.
+requests.c	- Added a check for a min length on requests of 3 chars. This to prevent empty requests and such.
+Makefile*	- Added -D_REGEX_RE_COMP.
+

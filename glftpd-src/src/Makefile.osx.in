@@ -1,7 +1,7 @@
 CC      = gcc
 IFLAGS  = -I../include ${SSLINCLUDE}
 LFLAGS  = ${SSLLIBS}
-CFLAGS  = ${LFSFLAGS} -Wall -Wno-format-y2k -O2 -fomit-frame-pointer -fno-strength-reduce ${SSLCFLAG} ${IFLAGS} ${LFLAGS}
+CFLAGS  = ${LFSFLAGS} -D_REGEX_RE_COMP -Wall -Wno-format-y2k -O2 -fomit-frame-pointer -fno-strength-reduce ${SSLCFLAG} ${IFLAGS} ${LFLAGS}
 LIBES   = -lc -lcompat ${SSLLIBES}
 LINTFLAGS       =
 LIBC    = /usr/lib/libc.dylib

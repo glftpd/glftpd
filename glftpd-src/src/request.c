@@ -236,7 +236,12 @@ int add_request (char *requestmade) {
   	char line1[50];
 	char line2[80];
   } requests[ 50 ];
-  
+ 
+
+  if (strlen(requestmade) < 3) {
+	reply (200, "!RRequest not added, the request is too short.!0");
+	return 1;
+  }
   
   /*
    * (Attempt to) open the temp file

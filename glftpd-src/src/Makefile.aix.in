@@ -1,7 +1,7 @@
 CC 	= cc
 IFLAGS 	= -I../include ${SSLINCLUDE}
 LFLAGS 	= ${SSLLIBS}
-CFLAGS 	= ${LFSFLAGS} -Wall -Wno-format-y2k -O2 ${SSLCFLAG} ${IFLAGS} ${LFLAGS}   
+CFLAGS 	= ${LFSFLAGS} -D_REGEX_RE_COMP -Wall -Wno-format-y2k -O2 ${SSLCFLAG} ${IFLAGS} ${LFLAGS}   
 LIBES 	= -lbsd ${SSLLIBES}
 LINTFLAGS	=
 LIBC	= 

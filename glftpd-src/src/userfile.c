@@ -376,7 +376,7 @@ int update_user(struct UF user) {
 	file_buff += len;
 	len = sprintf(file_buff, "DIR %.64s\n", user.startup_dir);
 	file_buff += len;
-	len = sprintf(file_buff, "ADDEDBY %s\n", user.added_by);
+	len = sprintf(file_buff, "ADDED %ld %s\n", user.added_on, user.added_by);
 	file_buff += len;
 	/*
 	 * Xfer information fields:
@@ -589,9 +589,12 @@ void userfile_parseval( struct USERRECORD lvalue ) {
       return;
    }
 
-   if (strcmp(lvalue.keyword, "ADDEDBY") == 0) {
-      strncpy(ug.added_by, lvalue.arg[0], sizeof(ug.added_by));
-      trim(ug.added_by);
+   if (strcmp(lvalue.keyword, "ADDED") == 0) {
+      ug.added_on = atol(lvalue.arg[0]);
+      if (lvalue.arg[1]) {
+	strncpy(ug.added_by, lvalue.arg[1], sizeof(ug.added_by));
+	trim(ug.added_by);
+      }
       return;
    }
 

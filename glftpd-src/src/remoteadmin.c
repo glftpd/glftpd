@@ -194,20 +194,24 @@ failure:
    return 0;
 }
                 
-int adduser( int msgcode, char *groupname, char *args ) {
+int adduser( int msgcode, char *grpname, char *args ) {
    struct gl_group *grp;
    struct aclmember *entry = NULL;
    struct stat st;
    char *tokptr, *password;
    char sysbuff[ BUFSIZ ], tempbuf[ BUFSIZ ];
    char userpath[MAXPATHLEN], adduserip[5][40];
+   char groupname[24];
    int cnt, GADMIN = 0, i;
    uid_t oldid = geteuid();
    extern char *errmsgs[];
-   
+
+   if (grpname)
+	strncpy(groupname, grpname, sizeof(groupname));
+
    if (has_type(uf.flags, _GADMIN_)) {
 	GADMIN = 1;
-	if (!groupname) {
+	if (!grpname) {
 	  if (!first_gadmin_group(groupname)) {
 	    stringreply(msgcode, 22, 0);
 	    /*reply(msgcode, "You do not have access to this command."); */
@@ -236,7 +240,8 @@ int adduser( int msgcode, char *groupname, char *args ) {
 		return 1;
 	}
    }
-   if (groupname && !isgroup(groupname, 0, 0, 1)) {
+
+   if (grpname && !isgroup(groupname, 0, 0, 1)) {
 		stringreply(msgcode, 323, 0, groupname);
 		/*reply(msgcode, "!HGroup %s does not exist.!0", groupname); */
                 if (GADMIN) unlock_groupfile(groupname);
@@ -374,6 +379,7 @@ int adduser( int msgcode, char *groupname, char *args ) {
    if (GADMIN)
 	change_flags(ug.flags, "+3"); 
    snprintf(ug.custom, sizeof(ug.custom), "Added by %s", uf.name);
+   ug.added_on = time(NULL);
    strncpy(ug.added_by, uf.name, sizeof(ug.added_by));
    delay_signaling();
    seteuid(0);
@@ -809,6 +815,14 @@ void delip( int msgcode, char *args ) {
       stringreply(msgcode, 311, 0, username);
       /*reply( msgcode, "!GInvalid User.!0"); */
       return;
+   }
+
+   if (!has_access("-delip", 0, 0, NULL)) {
+	if (!has_access("-delownip", 0, 0, NULL) || strcmp(username, uf.name) != 0) {
+		/* Access denied */
+		stringreply(msgcode, 22, 0);
+		return;
+	}
    }
    
    tokptr = strtok( '\0', " " );

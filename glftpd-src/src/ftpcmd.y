@@ -1763,7 +1763,7 @@ cmd:		USER SP username CRLF
 
      |  SITE SP DELIP check_login CRLF
 		{
-			if ($4 && has_access("-delip", 0, 0, NULL)) {
+			if ($4 && (has_access("-delip", 0, 0, NULL) || has_access("-delownip", 0, 0, NULL))) {
 				show_help( 200, "site.delip" );
 				stringreply(200, 7, 0);
 				/*reply(200, "Command successful.");*/
@@ -1772,7 +1772,7 @@ cmd:		USER SP username CRLF
 
      |  SITE SP DELIP check_login SP STRING CRLF
 		{
-			if ($4 && has_access("-delip", 0, 0, NULL))
+			if ($4 && (has_access("-delip", 0, 0, NULL) || has_access("-delownip", 0, 0, NULL)))
 				delip( 200, $6 );
 			free( $6 );
 		}
