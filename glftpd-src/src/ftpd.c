@@ -2136,7 +2136,8 @@ ssize_t buffered_vprintf(void *buffer,size_t bufsize,off_t *offset,int netfd, co
 	ssize_t retval;
 
 	size = vasprintf(&buf, fmt, ap);
-
+	if (size==-1) return -1;
+	
 	retval = buffered_write(buffer, bufsize, offset, buf, size, netfd);
 
 	free(buf);
