@@ -2309,6 +2309,8 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
     char *buf = NULL;
     char tempbuf[256];
 
+    ascii_sendoffset = 0;
+
 #ifdef __GNUC__
     /* Avoid vfork clobbering */
     (void) &pchar;

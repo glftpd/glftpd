@@ -505,17 +505,19 @@ int group_rename(int msgcode, char *args)
 	    for (x = 0; x < 10; x++) {
 		if (strcmp(ug.group_user[x], oldname) == 0) {
 		    if (!strncmp(dn->d_name, "default.", 8)) {
-			lreply(msgcode, "The file '%s' won't be changed since its a template file!", dn->d_name);
+			lreply(msgcode, "WARNING : The file '%s' won't be changed since its a template file!", dn->d_name);
 			continue;
 		    }
 		    strncpy(ug.group_user[x], group_name, sizeof(ug.group_user[x]));
 		    y = 1;
 		}
 	    }
+
 	    if (y)
 		update_user(ug);
+	    else
+		unlock_userfile(ug.name);
 	}
-	unlock_userfile(ug.name);
     }
     (void) closedir(dirf);
 
