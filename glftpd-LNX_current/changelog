@@ -1,5 +1,5 @@
 glFTPd v2.0 RC? ():
-Fix:	Fixed prototype for dirlog_update() in ftpd.c
+Fix:	Fixed corrupted dirlog when deleting files. (thanks to chotaire for reporting) 
 Change: Added leech/ratio slots to ginfo.foot and cookie system. (thanks to deam for reporting)
 Change: Botscript execution uses botscript_exec() instead of system().
 Fix:	Fixed a site fdupe crash.
