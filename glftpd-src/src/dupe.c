@@ -122,6 +122,7 @@ int add_dupe(char *filename_to_add) {
    char newfilename[MAXPATHLEN],backupfile[MAXPATHLEN];
    struct dupefile *inbuf, *outbuf;
    int have_read, must_write, i;
+   struct stat st;
 
    if (strrchr( filename_to_add, '/' ) == NULL )
       strncpy(actname, filename_to_add, sizeof(actname));
@@ -258,7 +259,11 @@ int add_dupe(char *filename_to_add) {
         unlock_dupefile(oldfile); /* release lock */
         
         fclose(oldfile);
-        fclose(newfile);       
+        fclose(newfile);     
+
+	if(stat(dupefile,&st)!=0) {
+		chmod(newfilename,st.mode); //inherit mode from old dupefile  
+	}
 	unlink(backupfile);
 	rename(dupefile,backupfile);
 	unlink(dupefile);
