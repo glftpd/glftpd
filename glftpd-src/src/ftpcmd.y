@@ -2758,6 +2758,7 @@ struct tab sitetab[] = {
      { "DUPE",  DUPE,  OSTR, 1, "[-max <num>] searchstr1 [searchstr2 ...] : Search dupe database." },
      { "UNDUPE", UNDUPE, OSTR, 1, "[ <sp> file ]: Delete a file from the dupe library." },
      { "PREDUPE", PREDUPE, OSTR, 1, "[ <sp> file ]: Add a file to the dupe database." },
+     { "FDUPE", FDUPE, OSTR, 1, "[ <sp> searchstr ]: Search the filedupe database." },
      { "USER",  USER,  OSTR, 1, "[ <sp> username ]: View all users or a specific user." },
      { "USERS", USERS, OSTR, 1, "[ <sp> option ]: Options: leech, siteop, gadmin, deleted, anonymous, glock, exempt, useredit, nuke, unnuke, undupe, kick, kill, take, give, users, idler, X (a flag), =groupname, usern*"},
      { "GROUP", GROUP, OSTR, 1, "[ <sp> groupname ]: Change group(s)." },
