@@ -23,6 +23,7 @@ Fix:    Fixed security issues with zip site commands like site nfo
 Change: Removed support for special password hashes used in 2.0rc2-rc3
 Change: Moved lots of error logging from system syslog to our error.log
 Change: Added xdupe line to default config
+Change: If there is no xdupe line in config glftpd will now automatically turn on xdupe for basic file types
 
 glFTPd v2.0 (2004-12-24):
 Fix:    check return value of fclose when uploading file, somehow NFS likes to fail to close a file

@@ -822,19 +822,29 @@ int check_xdupe(char *storepath)
 {				/* Check whether filename matches xdupe-filemask in glftpd.conf */
     char *filename;
     struct aclmember *entry;
+    char *defaults[] = { "*.zip", "*.[Rr][0-9][0-9]", "*.[Rr][Aa][Rr]", "*.[mM][pP][3]", NULL };
+    char **patterns;
     int i;
 
     entry = NULL;
-    if (!getaclentry("xdupe", &entry) || ARG0 == NULL)
-	return 0;
+    if (!getaclentry("xdupe", &entry) || ARG0 == NULL) {
+	if (ARG0 == NULL) {
+	    //lets guess that user want no xdupe
+	    return 0;
+	}
+	//no xdupe line in config, use defaults
+	patterns = defaults;
+    } else {
+	patterns = entry->arg;
+    }
 
     filename = strrchr(storepath, '/');
     if (filename)
 	filename++;
     else
 	filename = storepath;
-    for (i = 0; entry->arg[i]; i++)
-	if (match(filename, entry->arg[i]))
+    for (i = 0; patterns[i]; i++)
+	if (match(filename, patterns[i]))
 	    return 1;
     return 0;
 }
