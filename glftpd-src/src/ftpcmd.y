@@ -254,7 +254,7 @@ struct tab {
      ABOR DELE CWD  LIST NLST SITE
      STAT HELP NOOP MKD  RMD  PWD
      CDUP STOU SMNT SYST SIZE MDTM
-     IDNT
+     IDNT FEAT
 
      AUTH    PBSZ    PROT    CPSV
 
@@ -545,6 +545,11 @@ cmd:		USER SP username CRLF
 		{
 			stringreply(225, 9, 0, "ABOR");
 		     /*reply(225, "ABOR command successful.");*/
+		}
+     |	FEAT CRLF
+		{
+			lreply(211, "Extensions supported\n AUTH TLS\n AUTH SSL\n PBSZ\n PROT\n CPSV\n MDTN\n SIZE\n SYST\n RAIDEN_SUX");
+			reply(211,"END");
 		}
      |	CWD check_login CRLF
 		{
@@ -2502,6 +2507,7 @@ struct tab cmdtab[] = {		/* In order defined in RFC 765 */
 	{ "RNFR", RNFR, STR1, 1,	"<sp> file-name" },
 	{ "RNTO", RNTO, STR1, 1,	"<sp> file-name" },
 	{ "ABOR", ABOR, ARGS, 1,	"(abort operation)" },
+	{ "FEAT", FEAT, ARGS, 1,	"(list features)" },
 	{ "DELE", DELE, STR1, 1,	"<sp> file-name" },
 	{ "CWD",  CWD,  OSTR, 1,	"[ <sp> directory-name ]" },
 	{ "LIST", LIST, OSTR, 1,	"[ <sp> path-name ]" },
