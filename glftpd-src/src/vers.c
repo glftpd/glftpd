@@ -1,47 +1,49 @@
 #include <config.h>
 
+#define GLVER "glFTPd 2.00_RC5"
+
 #ifdef TLS
 #ifdef LINUX
-char version[] = "glFTPd 2.00_RC4 Linux+TLS";
+char version[] = GLVER" Linux+TLS";
 #endif
 #ifdef SOLARIS
-char version[] = "glFTPd 2.00_RC4 Solaris+TLS";
+char version[] = GLVER" Solaris+TLS";
 #endif
 #ifdef FREEBSD
-char version[] = "glFTPd 2.00_RC4 FreeBSD+TLS";
+char version[] = GLVER" FreeBSD+TLS";
 #endif
 #ifdef OPENBSD
-char version[] = "glFTPd 2.00_RC4 OpenBSD+TLS";
+char version[] = GLVER" OpenBSD+TLS";
 #endif
 #ifdef NETBSD
-char version[] = "glFTPd 2.00_RC4 NetBSD+TLS";
+char version[] = GLVER" NetBSD+TLS";
 #endif
 #ifdef AIX
-char version[] = "glFTPd 2.00_RC4 AIX+TLS";
+char version[] = GLVER" AIX+TLS";
 #endif
 #ifdef OSX
-char version[] = "glFTPd 2.00_RC4 OSX+TLS";
+char version[] = GLVER" OSX+TLS";
 #endif
 #else
 #ifdef LINUX
-char version[] = "glFTPd 2.00_RC4 Linux";
+char version[] = GLVER" Linux";
 #endif
 #ifdef SOLARIS
-char version[] = "glFtpd 2.00_RC4 Solaris";
+char version[] = GLVER" Solaris";
 #endif
 #ifdef FREEBSD
-char version[] = "glFTPd 2.00_RC4 FreeBSD";
+char version[] = GLVER" FreeBSD";
 #endif
 #ifdef OPENBSD
-char version[] = "glFTPd 2.00_RC4 OpenBSD";
+char version[] = GLVER" OpenBSD";
 #endif
 #ifdef NETBSD
-char version[] = "glFTPd 2.00_RC4 NetBSD";
+char version[] = GLVER" NetBSD";
 #endif
 #ifdef AIX
-char version[] = "glFTPd 2.00_RC4 AIX";
+char version[] = GLVER" AIX";
 #endif
 #ifdef OSX
-char version[] = "glFTPd 2.00_RC4 OSX";
+char version[] = GLVER" OSX";
 #endif
 #endif
