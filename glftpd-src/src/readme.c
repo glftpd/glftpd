@@ -854,9 +854,11 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 			case 'b':	/* Users bytes up */
 					sprintf(outptr, format, atof(cc.cookie_temp3));
 					break;
+//.body
 			case 'c':	/* Users bytes down */
 					sprintf(outptr, format, atof(cc.cookie_temp5));
 					break;
+//.foot
 			case 'k':   /* Number of users in the group */
 					sprintf(outptr, format, atoi(cc.cookie_temp5));
 					break;
@@ -865,6 +867,9 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 					break;
 			case 'x':   /* Group files up */
 					sprintf(outptr, format, atoi(cc.cookie_temp3));
+					break;
+			case 'W':   /* Group files up */
+					sprintf(outptr, format, atof(cc.cookie_temp8));
 					break;
 			case 'y':   /* Group files down */
 			case 'g':	/* Users files down */

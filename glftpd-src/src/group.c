@@ -663,6 +663,7 @@ void groupinfo( int msgcode, char *args ) {
 		sprintf(cc.cookie_temp3, "%f", ug.statsection[SECTION].bytes_up / 1024.0);
 		sprintf(cc.cookie_temp4, "%d", ug.statsection[SECTION].files_down);
 		sprintf(cc.cookie_temp5, "%f", ug.statsection[SECTION].bytes_down / 1024.0);
+		sprintf(cc.cookie_temp8, "%f", ug.weekly_allotment / 1024.0);
 		strcpy(cc.cookie_temp6, tempbuf);
 		strcpy(cc.cookie_temp7, tagline);
 
