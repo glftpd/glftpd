@@ -138,7 +138,7 @@ int show_lastonline (int msgcode, char *args) {
 
 	if (show_num <= 0)
 	  show_num = atoi(ARG0);
-	snprintf(lastonlogpath, sizeof(lastonlogpath), "%s/logs/laston", datapath);
+	snprintf(lastonlogpath, sizeof(lastonlogpath), "%s/logs/laston.log", datapath);
 
 	if ((file = fopen(lastonlogpath, "rb")) == NULL) {
 		stringreply(msgcode, 570, 1);

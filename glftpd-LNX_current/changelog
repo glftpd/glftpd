@@ -1,4 +1,6 @@
 v2.00 ALPHA RELEASE !!!
+Fix:	The site laston command was still reading the old laston file. This
+	caused the command not to work at all, this has been fixed.
 New:	A new cookie (%[%s]WI) has been added to show the time since the last
 	succesfull transfer.
 Change:	The online struct has changed, the time since the last succesfull
@@ -7,7 +9,7 @@ Fix:	The speed limiting code has been fixed.
 Fix:	Fixed the code of all external tools that use/update the dirlog to use
 	the new dirlog format. Also the dirlog code in glftpd itself was fixed a lil.
 New:	Added docs/README.multilink (something i should of done a long time ago).
-Change:	The site wipe command will no longer follow symlinks but insead will
+Change:	The site wipe command will no longer follow symlinks but instead will
 	remove any symlinks found in the wipe path.
 Fix:	The adduser command sometimes showed a groupname in the adduser reply
 	eventho the user wasnt supported to be or added to the group. This
