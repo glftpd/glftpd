@@ -1,4 +1,6 @@
 glFTPd v2.0 (2004-12-24):
+Fix:    check return value of fclose when uploading file, somehow NFS likes to fail to close a file
+Fix:    when upload error occured do silent zipscript check after the error was sent to client
 Fix:	There where some problems with CHOWN when moving files across disks
 Fix:	Installer updates by psxc (now it should also work with fedora core 3, which has no `which` command)
 Fix:	few small typo's in the docs
