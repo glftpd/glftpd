@@ -30,7 +30,7 @@ RECOMMENDED:
 REQUIRED:
 * Replace all the binaries (glftpd, nuker, reset, stats, etc), including glstrings.bin
 RECOMMENDED:
-* add dl_sendfile 1 into your glftpd.conf, this will make sendfile work in 1mb blocks
+* add dl_sendfile 512 into your glftpd.conf, this will make sendfile work in 512kb blocks
   (will call one sendfile call for each 1 mb, and will update the sharedmem etc before next
   call)
 * replace your site.change from the ftp-data/help directory with the one from the package
@@ -88,7 +88,7 @@ REQUIRED:
   $glftpd-root/ftp-data/text/ directory.
 
 RECOMMENDED:
-* Add dl_sendfile 1 to your config if you dont use speed limits and your system supports it.
+* Add dl_sendfile 512 to your config if you dont use speed limits and your system supports it.
 * Copy site.chgadmin, site.grp, site.grpchange, site.laston and site.purge
   files from the ftp-data/help dir in this package to your ftp-data/help dir.
 * Copy swho.body, swho.head, swho.foot, gpm*.*, group.comment and group.txt from the
