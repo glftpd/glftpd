@@ -74,6 +74,10 @@ extern struct UF ug;
 extern struct ONLINE *online;
 extern int logging,loglogins;
 
+#ifdef TLS
+extern int init_ssl;
+#endif /* !TLS */
+
 extern struct custscript *cscript_head;
 
 extern char *globerr;
