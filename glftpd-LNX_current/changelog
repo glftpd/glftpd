@@ -1,4 +1,6 @@
 glFTPd v2.0 RC7 ():
+Fix:	when changing the flags of siteop the master setting only worked for the first specified master
+Fix:	when deleting siteops the master setting only worked for the first specified master
 Fix:	deletion and readd of users that where not in any group was impossible
 Change:	the ginfo.foot cookies where wrong they have been fixed
 

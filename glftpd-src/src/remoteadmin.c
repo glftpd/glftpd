@@ -493,13 +493,15 @@ int deluser(int msgcode, char *args)
 	    if (!has_type(uf.flags, _SITEOP_))
 		noaccess++;
 	    else {
+		noaccess++;
 		if (getaclentry("master", &entry) && ARG0 != NULL) {
 		    for (i = 0; entry->arg[i]; i++) {
-			if (strcmp(entry->arg[i], uf.name) != 0)
-			    noaccess++;
+			if (strcmp(entry->arg[i], uf.name) == 0) {
+			    noaccess = 0;
+			    break;
+			}
 		    }
-		} else
-		    noaccess++;
+		}
 	    }
 	}
     }
@@ -1241,13 +1243,15 @@ int ufchange(int msgcode, char *args, int quiet)
 	    return 1;
 	}
 	if (strcmp(uf.name, ug.name) != 0 && has_type(ug.flags, _SITEOP_)) {
+	    noaccess++;
 	    if (getaclentry("master", &entry) && ARG0 != NULL) {
 		for (i = 0; entry->arg[i]; i++) {
-		    if (strcmp(entry->arg[i], uf.name) != 0)
-			noaccess++;
+		    if (strcmp(entry->arg[i], uf.name) == 0) {
+			noaccess = 0;
+			break;
+		    }
 		}
-	    } else
-		noaccess++;
+	    }
 	}
 	if (noaccess) {
 	    if (!quiet)
