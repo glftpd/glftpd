@@ -1,4 +1,6 @@
 v2.00 BETA RELEASE !!!
+Fix:	The stats bin would crash in some cases.
+Fix:	The nuker would screwup the nukee(s) stats on some cases.
 Fix:	The speedlimiting code has been fixed again. Lets hope its the last time.
 Change:	Changed the site grpchange command to be case insensitive about
 	the specified groupname just like all other commands.
