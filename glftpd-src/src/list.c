@@ -50,6 +50,8 @@ extern char maxstars;
 struct ONLINE *online;
 
 extern FILE *dataconn( char *name, off_t size, char *mode, char direction);
+extern int buffered_printf(FILE *out, const char *fmt, ...);
+extern int flush_write_buffer(int netfd);
 extern void reply(int n, char *fmt, ...);
 extern void lreply(int n, char *fmt, ...);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
@@ -124,7 +126,8 @@ void list(char *path, int nls) {
 		goto globfree;
 	transflag = 1;
 	while ((file = *dirlist++) != NULL)
-            ls (file, nls);  
+            ls (file, nls);
+	flush_write_buffer(fileno(out));
   } else {
 	while ((file = *dirlist++) != NULL) {
 		char file_home[MAXPATHLEN];
@@ -153,7 +156,7 @@ void list(char *path, int nls) {
 					goto globfree;
 				transflag = 1;
 			}
-		 	FPRINTF(out, "%s%s\n", file, 
+		 	buffered_printf(out, "%s%s\n", file, 
 				type == TYPE_A ? "\r" : "");
 			byte_count += strlen(file) + 1;
 			continue;
@@ -194,14 +197,15 @@ void list(char *path, int nls) {
 					transflag = 1;
 				}
 				if (nbuf[0] == '.' && nbuf[1] == '/')
-					FPRINTF(out, "%s%s\n", &nbuf[2],
+					buffered_printf(out, "%s%s\n", &nbuf[2],
 						type == TYPE_A ? "\r" : "");
 				else
-					FPRINTF(out, "%s%s\n", nbuf,
+					buffered_printf(out, "%s%s\n", nbuf,
 						type == TYPE_A ? "\r" : "");
 				byte_count += strlen(nbuf) + 1;
 			}
 		}
+		flush_write_buffer(fileno(out));
 		(void) closedir(dirp);
 		dirp = NULL;
 	}
