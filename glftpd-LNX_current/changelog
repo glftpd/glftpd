@@ -1,7 +1,18 @@
 v2.00 RELEASE CANDIDATE !!!
-Fix 	All ascii downloads and file listings (NLST/STAT/LIST) should be 
-	faster and less cpu intensive due tointernal rewrites.
-Fix	If the connection is lost during an upload and the session times out
+Fix:	It was possible for people with negative credits to still download.
+New:	glFTPd now supports buffered uploads which should decrese disk
+	access and thus be faster and less cpu intensive. This option
+	can be enabled using the ul_buffered directive in the config,
+	please refer to the docs for more information.
+New:	From now on glFTPd supports zerocopy downloading using sendfile()
+	enabling this should make downloads faster and less cpu intensive
+	because no data has to be copied between userspace and kernelspace.
+	Do note that the speed limiting is somewhat less direct because
+	of a bigger buffer. This option  can be enabled using the dl_sendfile
+	directive, please refer to the docs for more information.
+Change: All ascii downloads and file listings (NLST/STAT/LIST) should be 
+	faster and less cpu intensive due to internal rewrites.
+Fix:	If the connection is lost during an upload and the session times out
 	the CRC code passed to the zipscript will now be 000000. This to
 	prevent errors occuring when people reconnect and restart the file.
 	NOTE: Please check your zipscript if it supports a zero crc value

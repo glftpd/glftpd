@@ -552,11 +552,29 @@ xdupe filemask1 [filemask2 filemask3 ...]
 	This will report zips, rars, gzips and gzipped tarballs on the x-dupe line.
 
 mmap_amount <#>
-	# can be a number from 1 to 50.  It represents the size of files being downloaded
-	to keep in memory (a little faster download).
+	# can be a number from 1 to 50.  It represents the size (in MB's) of files being 
+	downloaded to keep in memory (a little faster download).
         The default is 4 (files smaller than 4 megs are kept in memory during download)
 
 	If you have little memory and big files, setting this to a low number may improve speed.
+
+dl_sendfile <0/1>
+	This option determains if we should use the zerocopy systemcall sendfile() on systems
+	where this is available. This option overrules mmap_amount which is one of the 3
+	possible downloading methods, being: plain, mmaped and zerocopy.
+	If set to 1 this option is enabled, 0 or no line is disabled.
+
+	We strongly recommend you use this function unless you use a lot of speed limiting.
+
+	NOTE: This system is not available on all operating systems, confirmed to support
+	this are Linux, FreeBSD, Solaris and AIX.
+
+ul_buffered <#>
+	# can be a number from 0 to 50. It represents the size (in MB's) of the upload buffer
+	where the data read from the network is buffered to decrese disk writes. This option
+	should make uploads a little faster. 
+	When set to 0 or when no line is present this option is disabled and the data will
+	not be buffered.
 
 min_homedir <path>
 	You need this set to allow siteops to change users' home directories with "site change".

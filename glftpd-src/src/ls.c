@@ -59,7 +59,7 @@ extern int check_gpath(const char *checkpath);
 extern char *strip_homedir(const char *);
 extern struct aclmember *getaclentry(char *keyword,struct aclmember **next);
 extern int match(char *s, char *p);
-extern int buffered_printf(FILE *out, const char *fmt, ...);
+extern ssize_t buffered_printf(FILE *out, const char *fmt, ...);
 
 /* Get or fake the disk device blocksize.
    Usually defined by sys/param.h (if at all).  */

@@ -53,8 +53,8 @@ extern char ascii_sendbuffer[];
 extern off_t ascii_sendoffset;
 
 extern FILE *dataconn( char *name, off_t size, char *mode, char direction);
-extern int buffered_printf(FILE *out, const char *fmt, ...);
-extern int flush_write_buffer(void *buffer, size_t bufsize, off_t *offset, int netfd);
+extern ssize_t buffered_printf(FILE *out, const char *fmt, ...);
+extern ssize_t flush_write_buffer(void *buffer, size_t bufsize, off_t *offset, int netfd);
 extern void reply(int n, char *fmt, ...);
 extern void lreply(int n, char *fmt, ...);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
