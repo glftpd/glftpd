@@ -2317,7 +2317,7 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 	netfd = fileno(outstr);
 	alarm((unsigned) timeout);
 	while ((tchar = getc(instr)) != EOF) {
-	    c = (char)tchar;
+	    c = (char) tchar;
 	    if (++byte_count % 4096 == 0) {
 		alarm((unsigned) timeout);
 		online[PID].bytes_xfer = (unsigned long long) byte_count;

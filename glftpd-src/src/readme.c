@@ -1193,7 +1193,7 @@ int show_log(int msgcode, char *args, char *logname)
     if (st.st_size == 0) {
 	stringreply(msgcode, 310, 0, logname);
 	/*lreply(msgcode, "%s is an empty file.", logname); */
-	 return 0;
+	return 0;
     }
 
     infile = fopen(logpath, "r");
