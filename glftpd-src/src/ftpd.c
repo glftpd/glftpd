@@ -555,6 +555,32 @@ int match_dir(char *path)
     }				/* while */
 }
 
+#ifdef LINUX
+#ifdef DEBUG
+#include <execinfo.h>
+
+/* Obtain a backtrace and print it to stdout. */
+void print_trace(void)
+{
+#define STACK_SIZE 64
+    void *array[STACK_SIZE];
+    size_t size;
+    char **strings;
+    size_t i;
+
+    size = backtrace(array, STACK_SIZE);
+    strings = backtrace_symbols(array, size);
+
+    errorlog("Obtained %zd stack frames.", size);
+
+    for (i = 0; i < size; i++)
+	errorlog("%s", strings[i]);
+
+    free(strings);
+}
+#endif
+#endif
+
 void randomsig(int sig)
 {
     sigset_t mask_set;		/* used to set a signal masking set. */
@@ -565,6 +591,13 @@ void randomsig(int sig)
     sigprocmask(SIG_SETMASK, &mask_set, &old_set);
 
     errorlog("WARNING : glftpd received signal %d", sig);
+#ifdef LINUX
+#ifdef DEBUG
+    //print stacktrace to errlog
+    print_trace();
+#endif
+#endif
+
 
     chdir("/");
 #ifdef SIGIOT
@@ -3736,7 +3769,13 @@ void dologout(int status)
     time_t midnight, timenow = time(NULL);
     static int logging_out = 0;
 
-    //errorlog("got dologout(%d) logged_in %d logging_out %d", status, logged_in, logging_out);
+#ifdef LINUX
+#ifdef DEBUG
+    //print stacktrace to errlog
+    errorlog("got dologout(%d) logged_in %d logging_out %d", status, logged_in, logging_out);
+    print_trace();
+#endif
+#endif
 
     if (logging_out) {
 	errorlog("we crashed during logout, avoiding loop...");

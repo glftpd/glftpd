@@ -161,9 +161,9 @@ else
    exit 1
 fi
 if [ $DEBUG -eq 1 ]; then
-   gccflags=`echo $gccflags -g`
+   gccflags=`echo $gccflags -g -DDEBUG -rdynamic`
 else
-   gccflags=`echo $gccflags -O2`
+   gccflags=`echo $gccflags -O2 -static`
 fi
 if [ $STACKP -eq 1 ]; then
    gccflags=`echo $gccflags -fstack-protector`
