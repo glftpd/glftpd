@@ -604,7 +604,7 @@ cmd:		USER SP username CRLF
 		}
      |  FEAT CRLF
 		{
-			lreply(211, "Extensions supported:\n AUTH TLS\n AUTH SSL\n PBSZ\n PROT\n CPSV\n SSCN\n MDTM\n SIZE\n SYST");
+			lreply(211, "Extensions supported:\n AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n SYST");
 			reply(211,"END");
 		}
      |	CWD check_login CRLF
