@@ -837,7 +837,7 @@ int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group) {
 
 int first_gadmin_group(char *groupname) {
   char ct;
-  
+
   for (ct = 0; ct < 10 && uf.group_user[(int)ct][0] != '\0'; ct++) {
     if (uf.group_admin[(int)ct] == 1) {
 	strcpy(groupname, uf.group_user[(int)ct]); /* replace groupname with the first gadmin group */

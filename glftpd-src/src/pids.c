@@ -441,11 +441,12 @@ void check_rate(char *path, unsigned long set_rate, int direction) {
 	  	usleep(((float)my_rate/(float)set_rate) * 1000000 * get_mult(set_rate));
 		return;
 	  }
-	}
-        if (!max_rate || user_rates < max_rate)
+	} else {
+          if (!max_rate || user_rates < max_rate)
               return;
-        if (my_rate > (max_rate / found))
+          if (my_rate > (max_rate / found))
 	    usleep(((float)my_rate/(float)(max_rate/found)) * 1000000 * get_mult(max_rate/found));
+	}
 
         return;
 }
