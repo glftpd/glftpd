@@ -3,6 +3,7 @@ Add your BUGS to be fixed here :
 
 1. Make the passwd file stuff not so sensitive for when a user doesnt have a gid or when there is 
    an empty line in the file.
+2. site chgrp luser test test2 doesnt work correctly.
 
 Add your TODO stuff here :
 --------------------------

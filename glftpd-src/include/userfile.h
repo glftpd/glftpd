@@ -38,8 +38,7 @@ struct USERSTATS {
   unsigned long long bytes_nuked;
 };
 
-struct UF
-{
+struct UF {
   char   name[24];		/* Username */
   short int wkly_sec;
   unsigned long weekly_allotment;

@@ -327,8 +327,11 @@ int update_user(struct UF user) {
 	file_buff += len;
 	len = sprintf(file_buff, "DIR %.64s\n", user.startup_dir);
 	file_buff += len;
-	len = sprintf(file_buff, "ADDEDBY %s\n", user.added_by);
+	len = sprintf(file_buff, "ADDED %ld %s\n", user.added_on, user.added_by);
 	file_buff += len;
+	len = sprintf(file_buff, "EXPIRES %ld\n", user.expires_on);
+	file_buff += len;
+
 	/*
 	 * Xfer information fields:
 	 */
@@ -338,23 +341,23 @@ int update_user(struct UF user) {
 		strcat(CREDITS, work_buff);
 		sprintf(work_buff, "%d ", user.statsection[ct].ratio);
 		strcat(RATIO, work_buff);
-		sprintf(work_buff, "%d %llu %lu ", user.statsection[ct].files_up, user.statsection[ct].bytes_up, user.statsection[ct].seconds_up);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up, user.statsection[ct].bytes_up, user.statsection[ct].seconds_up);
 		strcat(ALLUP, work_buff);
-		sprintf(work_buff, "%d %llu %lu ", user.statsection[ct].files_down, user.statsection[ct].bytes_down, user.statsection[ct].seconds_down);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down, user.statsection[ct].bytes_down, user.statsection[ct].seconds_down);
 		strcat(ALLDN, work_buff);
-		sprintf(work_buff, "%d %llu %lu ", user.statsection[ct].files_up_wk, user.statsection[ct].bytes_up_wk, user.statsection[ct].seconds_up_wk);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up_wk, user.statsection[ct].bytes_up_wk, user.statsection[ct].seconds_up_wk);
 		strcat(WKUP, work_buff);
-		sprintf(work_buff, "%d %llu %lu ", user.statsection[ct].files_down_wk, user.statsection[ct].bytes_down_wk, user.statsection[ct].seconds_down_wk);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down_wk, user.statsection[ct].bytes_down_wk, user.statsection[ct].seconds_down_wk);
 		strcat(WKDN, work_buff);
-		sprintf(work_buff, "%d %llu %lu ", user.statsection[ct].files_up_day, user.statsection[ct].bytes_up_day, user.statsection[ct].seconds_up_day);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up_day, user.statsection[ct].bytes_up_day, user.statsection[ct].seconds_up_day);
 		strcat(DAYUP, work_buff);
-		sprintf(work_buff, "%d %llu %lu ", user.statsection[ct].files_down_day, user.statsection[ct].bytes_down_day, user.statsection[ct].seconds_down_day);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down_day, user.statsection[ct].bytes_down_day, user.statsection[ct].seconds_down_day);
 		strcat(DAYDN, work_buff);
-		sprintf(work_buff, "%d %llu %lu ", user.statsection[ct].files_up_month, user.statsection[ct].bytes_up_month, user.statsection[ct].seconds_up_month);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up_month, user.statsection[ct].bytes_up_month, user.statsection[ct].seconds_up_month);
 		strcat(MONTHUP, work_buff);
-		sprintf(work_buff, "%d %llu %lu ", user.statsection[ct].files_down_month, user.statsection[ct].bytes_down_month, user.statsection[ct].seconds_down_month);
+		sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down_month, user.statsection[ct].bytes_down_month, user.statsection[ct].seconds_down_month);
 		strcat(MONTHDN, work_buff);
-		sprintf(work_buff, "%lu %d %llu ", user.statsection[ct].last_nuked, user.statsection[ct].times_nuked, user.statsection[ct].bytes_nuked);
+		sprintf(work_buff, "%lu %u %llu ", user.statsection[ct].last_nuked, user.statsection[ct].times_nuked, user.statsection[ct].bytes_nuked);
 		strcat(NUKE, work_buff);
 		ct++;
 	}

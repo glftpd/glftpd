@@ -1,4 +1,7 @@
 v2.00 BETA RELEASE !!!
+Fix:	The external utils removed the ADDED and EXPIRES lines from the userfiles.
+Fix:	Added the missing lines in the default userfile for the user glftpd.
+
 New:	The oneliners have been moved to cookie files.
 Change: group leech_slots/allot_slots now has -1 for unlimited and -2 for disabled.
 Change:	The complete oneliner system has been rewritten. The oneliners are now stored

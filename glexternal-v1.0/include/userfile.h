@@ -41,19 +41,20 @@ struct USERSTATS {
   unsigned long long bytes_nuked;
 };
 
-struct UF
-{
+struct UF {
   char   name[24];		/* Username */
   short int wkly_sec;
   unsigned long weekly_allotment;
   signed int idle_time;
-  unsigned long	 traffic_down;		/* Throughput on downloads allowed */
-  unsigned long   traffic_up;		/* Throughput on uploads allowed */
+  unsigned long traffic_down;	/* Throughput on downloads allowed */
+  unsigned long traffic_up;	/* Throughput on uploads allowed */
   short int inhour;	      
   short int outhour;		/* time when the user can log in */
   char   flags[MAX_FLAGS];
   char   tagline[64];		/* The user's tagline */
   char   startup_dir[65];	/* Start-up directory */
+  time_t added_on;		/* Timestamp when the user was added */
+  time_t expires_on;		/* Timestamp when the user will expire */
   char	 added_by[24];		/* The user that added this user */
   int	 num_logins;		/* Number of simultaneous logins allowed */
   int	 num_logins_ip;		/* Number of simultaneous logins allowed from the same IP */
