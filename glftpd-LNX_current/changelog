@@ -1,4 +1,6 @@
 v2.00 BETA RELEASE !!!
+Change: The installer has been updated with a number of bugfixes and a few
+	new things (Thanks go out to psxc).
 Change:	The site laston command now uses a cookie file. (If you are upgrading
 	from an earlyer version of 2.0 you have to empty your laston.log and
 	copy ftp-data/text/laston.* to your glftpd dir.)
