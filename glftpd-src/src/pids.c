@@ -238,6 +238,11 @@ int check_simul_xfers(char *name, int num, char type) {
     return 1;  /* deny */
 
   for (i=0; i<max_users; i++) {
+      /* don't count our own session in case shared memory doesn't reflect our
+       * real action.
+       */
+    if (i == PID) continue;
+      
     if (name && strcmp(name, online[i].username) != 0)
       continue;
     if (type == 1) {  /* user uploading */
