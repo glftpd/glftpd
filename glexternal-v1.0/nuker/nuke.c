@@ -69,7 +69,7 @@ static long nukebytes;
 static int multiplier = 1;
 static long nukebytes;
 static int nuked;
-static long nuke_credits;
+static unsigned long nuke_credits;
 
 int nuke_flag = 0; /* 1=nuke -1=unnuke */
 static int numnames;
@@ -815,9 +815,9 @@ int update_nukees(void) {
 		
 		ct2 = get_credit_section(namebuf);
 		if (multiplier && q_ptr->ratio != 0) {
-			nuke_credits = (long)(((long)q_ptr->bytes / 1024U) * (q_ptr->ratio + multiplier - 1));
+			nuke_credits = (unsigned long)((q_ptr->bytes / 1024U) * (q_ptr->ratio + multiplier - 1));
 			/*printf("credits: %ld , nuke_credits: %ld\n", (long)ug.statsection[ct2].credits, (long)( nuke_credits )); //DEBUG */
-			ug.statsection[ct2].credits -= nuke_flag * (long)( nuke_credits ); 
+			ug.statsection[ct2].credits -= nuke_flag * (unsigned long long)( nuke_credits ); 
 		}
 
 		if (nuke_flag == 1) ug.statsection[ct2].last_nuked = time(NULL);
@@ -846,8 +846,8 @@ int update_nukees(void) {
 					ug.statsection[ct2].files_up = 0;
 
 				/* Handle BYTES UP */
-				if (ug.statsection[ct2].bytes_up > ((long) q_ptr->bytes / 1024U) || nuke_flag == -1)
-					ug.statsection[ct2].bytes_up -= nuke_flag * ((long) q_ptr->bytes / 1024U);
+				if (ug.statsection[ct2].bytes_up > (q_ptr->bytes / 1024U) || nuke_flag == -1)
+					ug.statsection[ct2].bytes_up -= nuke_flag * (q_ptr->bytes / 1024U);
 				else
                     ug.statsection[ct2].bytes_up = 0L;
 			
@@ -874,8 +874,8 @@ int update_nukees(void) {
 					ug.statsection[ct2].files_up_wk = 0;
     	    
 				/* Handle BYTES UP (WEEK) */
-				if (ug.statsection[ct2].bytes_up_wk > ((long) q_ptr->bytes / 1024U) || nuke_flag == -1 )
-					ug.statsection[ct2].bytes_up_wk -= nuke_flag * ((long) q_ptr->bytes / 1024U);
+				if (ug.statsection[ct2].bytes_up_wk > (q_ptr->bytes / 1024U) || nuke_flag == -1 )
+					ug.statsection[ct2].bytes_up_wk -= nuke_flag * (q_ptr->bytes / 1024U);
 				else
 					ug.statsection[ct2].bytes_up_wk = 0L;
 
@@ -902,8 +902,8 @@ int update_nukees(void) {
                     ug.statsection[ct2].files_up_day = 0;
 
 				/* Handle BYTES UP (DAY) */
-                if (ug.statsection[ct2].bytes_up_day > ((long) q_ptr->bytes / 1024U) || nuke_flag == -1)
-                    ug.statsection[ct2].bytes_up_day -= nuke_flag * ((long) q_ptr->bytes / 1024U);
+                if (ug.statsection[ct2].bytes_up_day > (q_ptr->bytes / 1024U) || nuke_flag == -1)
+                    ug.statsection[ct2].bytes_up_day -= nuke_flag * (q_ptr->bytes / 1024U);
                 else
 					ug.statsection[ct2].bytes_up_day = 0L;
 
@@ -929,8 +929,8 @@ int update_nukees(void) {
                     ug.statsection[ct2].files_up_month = 0;
 
 				/* Handle BYTES UP (MONTH) */
-                if (ug.statsection[ct2].bytes_up_month > ((long) q_ptr->bytes / 1024U) || nuke_flag == -1)
-                    ug.statsection[ct2].bytes_up_month -= nuke_flag * ((long) q_ptr->bytes / 1024U);
+                if (ug.statsection[ct2].bytes_up_month > (q_ptr->bytes / 1024U) || nuke_flag == -1)
+                    ug.statsection[ct2].bytes_up_month -= nuke_flag * (q_ptr->bytes / 1024U);
                 else
                     ug.statsection[ct2].bytes_up_month = 0L;
 
