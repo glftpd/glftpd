@@ -1,4 +1,5 @@
 #CFLAGS=-Iinclude -O2 -Wall -ggdb
+#CC=gcc -fstack-protector
 CC=gcc
 CFLAGS=-Iinclude -O2 -fomit-frame-pointer -fstrength-reduce -Wall
 LDFLAGS=-static
@@ -6,7 +7,7 @@ BINDIR=bin
 
 STRIP=strip -R '.note' -R '.comment' -R '.eh_frame'
 
-NUKER_OBJ=nuker/nuke.o nuker/nuker.o common/userfile.o common/acl.o common/compare.o common/util.o common/realpath.o common/dirlog.o common/flags.o common/logwtmp.o common/nukelog.o pwent.o
+NUKER_OBJ=nuker/nuke.o nuker/nuker.o common/userfile.o common/acl.o common/compare.o common/util.o common/realpath.o common/dirlog.o common/flags.o common/logwtmp.o common/nukelog.o common/pwent.o
 USEREDIT_OBJ=useredit/useredit.o common/acl.o common/userfile.o common/compare.o useredit/menu.o common/util.o common/flags.o
 STATS_OBJ=stats/stats.o common/userfile.o common/acl.o common/compare.o common/util.o common/groupfile.o common/flags.o
 RESET_OBJ=reset/reset.o common/acl.o common/userfile.o common/compare.o common/util.o common/flags.o
@@ -32,6 +33,8 @@ common/util.o: common/util.c include/util.h
 common/flags.o: common/flags.c include/flagdefs.h include/acl.h
 	$(CC) $(CFLAGS) -c -o $@ common/flags.c
 
+common/pwent.o: common/pwent.c
+	$(CC) $(CFLAGS) -c -o $@ common/pwent.c
 
 reset/reset.o: reset/reset.c
 	$(CC) $(CFLAGS) -c -o $@ reset/reset.c
