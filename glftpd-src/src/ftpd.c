@@ -2636,32 +2636,26 @@ void vreply_noflush( int n, char *fmt, va_list valist) {
 					 
 	colorformat(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout), outbuf );
 	buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout), "\r\n");
-	flush_write_buffer(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout));
 }
 
 void vlreply_noflush( int n, char *fmt, va_list valist ) {
 	char outbuf[BUFSIZ];
-	if (dolreplies) 
-	{
 
-        FFLUSH(stdout);//must be done before converting to fileno()
+	if (dolreplies) {
+	        FFLUSH(stdout);//must be done before converting to fileno()
 
-	if ( usecolor )
-	    buffered_printf(cmdline_buffer,BUFSIZ, &cmdline_offset,fileno(stdout),"%d- %c[1;37m",n,27);
-	else
-	    buffered_printf(cmdline_buffer,BUFSIZ, &cmdline_offset,fileno(stdout),"%d- ", n);
+		if ( usecolor )
+		    buffered_printf(cmdline_buffer,BUFSIZ, &cmdline_offset,fileno(stdout),"%d- %c[1;37m",n,27);
+		else
+		    buffered_printf(cmdline_buffer,BUFSIZ, &cmdline_offset,fileno(stdout),"%d- ", n);
 	
-	vsnprintf( outbuf, BUFSIZ-1, fmt, valist);
+		vsnprintf( outbuf, BUFSIZ-1, fmt, valist);
+		colorformat(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout), outbuf );
 					 
-	colorformat(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout), outbuf );
-					 
-	if ( usecolor )
-	    buffered_printf(cmdline_buffer,BUFSIZ, &cmdline_offset,fileno(stdout),"%c[0m%c[0;37m\r\n",27,27);
-	else
-	    buffered_printf(cmdline_buffer,BUFSIZ, &cmdline_offset,fileno(stdout),"\r\n");
-
-        flush_write_buffer(cmdline_buffer, BUFSIZ, &cmdline_offset, fileno(stdout));
-	
+		if ( usecolor )
+		    buffered_printf(cmdline_buffer,BUFSIZ, &cmdline_offset,fileno(stdout),"%c[0m%c[0;37m\r\n",27,27);
+		else
+		    buffered_printf(cmdline_buffer,BUFSIZ, &cmdline_offset,fileno(stdout),"\r\n");
 	}
 }
 			  
@@ -2690,12 +2684,11 @@ void lreply( int n, char *fmt, ... ) {
 }
 
 void reply_noflush( int n, char *fmt, ... ) {
-   va_list argp;
+	va_list argp;
 
 	va_start( argp, fmt );
-   vreply_noflush(n,fmt,argp);
+	vreply_noflush(n,fmt,argp);
 	va_end( argp );
-					 
 }
 
 void lreply_noflush( int n, char *fmt, ... ) {
@@ -2704,7 +2697,6 @@ void lreply_noflush( int n, char *fmt, ... ) {
 	va_start( argp, fmt );
 	vlreply_noflush(n,fmt,argp);
 	va_end( argp );
-
 }
 
 void get_free_space(char *dirname) {
