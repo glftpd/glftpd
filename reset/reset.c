@@ -164,7 +164,7 @@ void sysconfig( void ) {
 }
 /*-----------------------------------------------------------------------*/
 void print_help( void ) {
-	printf("glFtpD UserStat Reset v1.9\n\n");
+	printf("glFtpD UserStat Reset v1.9b\n\n");
 	printf("Options:\n");
 	printf("-r {path}    Use Alternate Config file.\n"); 
 	printf("-e           Reset on Monday versus Sunday.\n");
