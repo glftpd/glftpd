@@ -11,6 +11,10 @@
 #include <extensions.h>
 #include <userfile.h>
 
+#ifndef _REGEX_RE_COMP
+#define _REGEX_RE_COMP
+#endif
+
 static struct aclmember *aclmembers = NULL;
 static struct aclmember *acltail = NULL;
 int readacl(char *aclpath);
