@@ -3786,12 +3786,13 @@ void myoob(int sig)
 	stringreply(226, 566, 0);
 	/*lreply( 226, "Abort successful" ); */
 	if (!transflag && pdata > 0) {
-	    (void) close(pdata);
+	    (void) CLOSE(pdata);
 	    pdata = -1;
 	} else if (!transflag && data > 0) {
-	    (void) close(data);
+	    (void) CLOSE(data);
 	    data = -1;
 	}
+errorlog("debug before longjmp");
 	siglongjmp(urgcatch, 1);
     }
 
