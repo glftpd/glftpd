@@ -58,7 +58,7 @@ int output_result(void);
 
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern void dirlog_edit(char *dirpath, char *newpath, int update);
-extern void nukelog_update(char *nuker, char *nukee, ushort mult, float bytes, char *nukedir, char *reason);
+extern void nukelog_update(char *nuker, char *nukee, int mult, float bytes, char *nukedir, char *reason);
 extern void nukelog_edit(char *dirpath, char *unnuker, char *reason);
 extern int get_credit_section(char *cwd);
 extern int rights_check(char *right, char *name, int strip);

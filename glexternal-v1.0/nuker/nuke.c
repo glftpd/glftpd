@@ -29,10 +29,10 @@ extern char botscript[MAXPATHLEN];
 struct nuke_queue {
 	char nukee[24];
 	unsigned long long bytes;
-	int files;	     /* number of all files uploaded     */
-	int day_files;   /* number of daily uploaded files   */
-	int week_files;  /* number of weekly uploaded files  */
-	int month_files; /* number lf monthly uploaded files */
+	unsigned int files;		/* number of all files uploaded     */
+	unsigned int day_files;		/* number of daily uploaded files   */
+	unsigned int week_files;	/* number of weekly uploaded files  */
+	unsigned int month_files;	/* number lf monthly uploaded files */
 	int ratio;
 	struct nuke_queue *next;
 };
@@ -51,7 +51,7 @@ int output_result(void);
 
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern void dirlog_edit(char *dirpath, char *newpath, int update);
-extern void nukelog_update(char *nuker, char *nukee, ushort mult, float bytes, char *nukedir, char *reason);
+extern void nukelog_update(char *nuker, char *nukee, int mult, float bytes, char *nukedir, char *reason);
 extern void nukelog_edit(char *dirpath, char *unnuker, char *reason);
 extern int get_credit_section(char *cwd);
 extern int rights_check(char *right, char *name, int strip);

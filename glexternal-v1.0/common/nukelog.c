@@ -18,7 +18,7 @@ struct nukelog {
 	char nukee[12];
 	ushort mult;
 	float bytes;
-	char reason[128];
+	char reason[60];
 	char dirname[255];
 	struct nukelog *nxt;
 	struct nukelog *prv;
@@ -28,7 +28,7 @@ struct nukelog {
    NUKELOG_UPDATE
 ****************************************************************************/
 
-void nukelog_update(char *nuker, char *nukee, ushort mult, float bytes, char *nukedir, char *reason) {
+void nukelog_update(char *nuker, char *nukee, int mult, float bytes, char *nukedir, char *reason) {
  	struct nukelog nukelog; 
    	char dirlog[MAXPATHLEN];
 	FILE *fpout;
