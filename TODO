@@ -44,7 +44,5 @@ Known Bugs :
    confuse ftp clients but i am not sure if this isnt the right behaviour, see RFC...
    (if after ABOR we should only get ABORT successful msg we should force the zipscript
    to be quiet somehow, but we really should let it run)
-3. Possibly the lastonlog records stuff done inside privpath dirs ... should this be? 
-   and maybe we should change it. Please check ...
-4. The global speed limit kinda freaks out sometimes when there are X users accessing it, and then
+3. The global speed limit kinda freaks out sometimes when there are X users accessing it, and then
    1 transfer stops, it catches up to the good time/byte rate i think (unconfirmed but plausible)

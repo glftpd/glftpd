@@ -1,4 +1,7 @@
 glFTPd v2.0RC3 ():
+Change:	Up and downloads done within paths that are not in the dirlog
+	are no longer recorded into the lastonline log.
+Fix:	Fixed a small mem leak.
 Fix:	Another great installer update by psxc.
 Fix:	A few minor bugfixes found when cleaning the code.
 Fix: 	A few problems with the pasv_ports and active_ports settings have
