@@ -1,4 +1,10 @@
 glFTPd v2.0 ():
+Fix:	A small mem leak that could occur when doing plain downloads
+	(as in no mmap and no sendfile) and ABOR was issue has been
+	found and resolved.
+Change:	The ip check that is used on doing 'site addip' has been changed
+	to allow octets of 255 (used to be max 254) because some 255's
+	are routable these days.
 Fix:	When sendfile was enabled on FreeBSD glFTPd would keep sending
 	data and never stop, this has been fixed.
 Fix:	A small local buffer overflow in dupescan.c has been fixed.

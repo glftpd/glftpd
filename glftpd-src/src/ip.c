@@ -267,7 +267,7 @@ int ipatoi(char *str) {
 	   if (str[0] == '0') return 0;
 	}
 	if (i<1) return -1;
-	if (i>254) return -1;
+	if (i>255) return -1;
 	return(i);
 }
 

@@ -336,7 +336,7 @@ ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
 ssize_t buffered_write(void *buffer, size_t bufsize, off_t *offset, void *input, off_t inputsize, int netfd);
 ssize_t flush_write_buffer(void *buffer, size_t bufsize, off_t *offset, int netfd);
 int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_t filesize);
-int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize);
+int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf);
 int ul_normal(char *temppath, int netfd, int filefd);
 int ul_buffered(char *temppath, int netfd, int filefd, size_t bufsize);
 #ifdef HAVE_SENDFILE
@@ -2286,7 +2286,7 @@ int send_data(FILE *instr, FILE *outstr, off_t blksize, off_t filesize, int isre
 			errorlog("mmap(%lu): %m", (unsigned long)filesize);
 			usemmap = 0;  /* Global variable, disable use of mmap */
 		} 
-		return dl_oldway(tempbuf, netfd, filefd, blksize);
+		return dl_oldway(tempbuf, netfd, filefd, blksize, buf);
 	default:
 /*		transflag = 0; */
 		stringreply(550, 523, 0, type, "send_data");
@@ -2296,8 +2296,7 @@ int send_data(FILE *instr, FILE *outstr, off_t blksize, off_t filesize, int isre
 
 }
 
-int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize) {
-	char *buf;
+int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf) {
 	int cnt;
 	struct stat st;
 
