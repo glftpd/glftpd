@@ -508,9 +508,8 @@ int deluser(int msgcode, char *args)
 	return 1;
     }
     /* gadmin check , lockload the groupfile is true */
-    if ((i = is_gadmin_of(uf, ug, 1)) == 0) {
-	stringreply(msgcode, 487, 0);
-	/* reply(msgcode, "!DInvalid Access. !GUser is not in a group you are gadmin of.!0"); */
+    if ((i = is_gadmin_of(uf, ug, 2)) == 0) {
+	reply(msgcode, "!DInvalid Access. !GUsers primary group is not your gadmin group.!0");
 	return 1;
     } else if (i == 2) {
 	stringreply(msgcode, 488, 0);
@@ -613,9 +612,8 @@ void readd(int msgcode, char *args)
 	return;
     }
 
-    if ((i = is_gadmin_of(uf, ug, 1)) == 0) {
-	stringreply(msgcode, 487, 0);
-	/* reply( msgcode, "!DInvalid Access. !GUser was not in group any of your gadmin groups."); */
+    if ((i = is_gadmin_of(uf, ug, 2)) == 0) {
+	reply(msgcode, "!DInvalid Access. !GUsers primary group is not your gadmin group.!0");
 	unlock_userfile(username);
 	return;
     } else if (i == 2) {
@@ -1348,6 +1346,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	    unlock_userfile(user_name);
 	    return 1;
 	}
+
 	if (has_type(uf.flags, _GADMIN_)) {
 	    if (has_type(ug.flags, _SITEOP_) || has_type(ug.flags, _USEREDIT_)) {
 		if (!quiet)
