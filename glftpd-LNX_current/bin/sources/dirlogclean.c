@@ -8,24 +8,12 @@
 #include <dirent.h>
 #include <stdio.h>
 #include <time.h>
-
-struct dirlog {
-        ushort status;     // 0 = NEWDIR, 1 = NUKE, 2 = UNNUKE, 3 = DELETED
-        time_t uptime;
-        ushort uploader;    /* Libc6 systems use ushort in place of uid_t/gid_t */
-        ushort group;
-        ushort files;
-        unsigned long long bytes;
-        char dirname[255];
-        struct dirlog *nxt;
-        struct dirlog *prv;
-};
+#include "glconf.h"
 
 char * read_conf_datapath ( char *rootpath, char *confpath ) {
   FILE *fp;
   char datapath[255];
   char temp[255];
-  int size;
   if((fp = fopen(confpath, "r")) == NULL)
     return 0;
 
@@ -39,8 +27,8 @@ char * read_conf_datapath ( char *rootpath, char *confpath ) {
       return rootpath;
     }
   }
-fclose(fp);
-return 0;
+  fclose(fp);
+  return 0;
 }
 
 /* GreyLine's Code.. I'm to layze to code my own */
@@ -83,14 +71,14 @@ void hms_format(time_t dirtime, char *dhmbuf ) /*added the second param */
 
 int main ( int argc, char *argv[]) {
    FILE *fp, *fp2;
-   char config_file[255] = "/etc/glftpd.conf";
+   char config_file[255] = GLCONF;
    char datapath[255], dirlogfile[255], dirlogtemp[255];
    char cleanname[1024];
    struct dirlog buffer;
    int x = 1;
   
    if (argc < 2) {
-     printf("USEAGE: %s [OPTIONS] [DIRMASK]\n", argv[0]);
+     printf("USAGE: %s [OPTIONS] [DIRMASK]\n", argv[0]);
      printf("\t-r [alt-config]\n");
      return 1;
    }
@@ -130,7 +118,7 @@ int main ( int argc, char *argv[]) {
        break;
      if (strstr(buffer.dirname, cleanname) != NULL) {
        printf("CLEANING: %s\n", buffer.dirname);
-       // fflush(fp);
+       /* fflush(fp); */
      } 
      if (strstr(buffer.dirname, cleanname) == NULL) {
        fwrite(&buffer, sizeof(struct dirlog), 1, fp2);
@@ -138,14 +126,11 @@ int main ( int argc, char *argv[]) {
    
    }
 
-fclose(fp);
-fclose(fp2);
+  fclose(fp);
+  fclose(fp2);
 
-if (rename(dirlogtemp, dirlogfile) != 0)
-  printf("Error renaming new dirlog\n");
-
-printf("\n");
-
-return 0;
+  if (rename(dirlogtemp, dirlogfile) != 0)
+    printf("Error renaming new dirlog\n");
+  printf("\n");
+  return 0;
 }
-

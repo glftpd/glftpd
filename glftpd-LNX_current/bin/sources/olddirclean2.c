@@ -46,22 +46,11 @@ int delete_orig_dirlog = 0;  /* set this to 1 if you don't want a backup
 #include <string.h>
 #include <ctype.h>
 #include <unistd.h>
+#include "glconf.h"
 
 char datapath[255];
 char rootpath[255];
 char config_file[MAXPATHLEN];
-
-struct dirlog {
-        ushort status;     /* 0 = NEWDIR, 1 = NUKE, 2 = UNNUKE, 3 = DELETED */
-        time_t uptime;
-        ushort uploader;
-        ushort group;
-        ushort files;
-        unsigned long long bytes;
-        char dirname[255];
-        struct dirlog *nxt;
-        struct dirlog *prv;
-};
 
 void
 trim(char *str) {
@@ -112,8 +101,12 @@ void load_sysconfig(void) {
 
       if (strcasecmp(lvalue, "datapath") == 0)
                 strncpy( datapath, rvalue, sizeof(datapath));
+      else
+		strcpy(datapath,"/ftp-data");
       if (strcasecmp(lvalue, "rootpath") == 0)
                 strncpy( rootpath, rvalue, sizeof(rootpath));
+      else
+		strcpy(rootpath,"/glftpd");
     }
 
     fclose(configfile);
@@ -141,11 +134,9 @@ int main(int argc, char *argv[]) {
   struct stat st;
   int curr=0, curr2, ArgCounter;
 
-  strcpy(config_file,"/etc/glftpd.conf");
-//strcpy(rootpath,"/glftpd");
-  strcpy(datapath,"/ftp-data");
+  strcpy(config_file, GLCONF);
 
-  printf("Olddirclean for glftpd, v2.1 by Usurper, November 2000\n");
+  printf("Olddirclean for glftpd, v2.2 by Usurper, November 2000\n");
   printf("Use option -h (%s -h) for syntax help.\n", argv[0]);
 
   ArgCounter = 1;
@@ -202,7 +193,7 @@ int main(int argc, char *argv[]) {
   while(!feof(file)) {
      if (fread(&direntry, sizeof(struct dirlog), 1, file) < 1)
        break;
-     snprintf(testdir, sizeof(testdir),"%s%s\0", rootpath, direntry.dirname);
+     snprintf(testdir, sizeof(testdir),"%s%s", rootpath, direntry.dirname);
      if (stat(testdir, &st) != 0)
        printf("Removing %s\n",direntry.dirname);
      else {
@@ -258,4 +249,3 @@ int main(int argc, char *argv[]) {
   setuid(oldid);
   return 0;
 }
-

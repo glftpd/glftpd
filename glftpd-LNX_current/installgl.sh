@@ -1,22 +1,37 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="2.0.RC1"
+  VERSION="2.0.RC2"
  
-# REPORT ANY BUGS TO psxc (#glftpd@efnet)
+# REPORT ANY BUGS TO: psxc (#glftpd@efnet)
 
 # CHANGELOG
 #
-# v2.0.RC1 (24.06.2004):
-# change:  changed the version number to match the version of glftpd.
-# fix:     tcpd under fbsd/nbsd was used either way. fixed. (iwdisb)
-# change:  some sources under bin/sources was modified a bit. That lead to
+# v2.0.RC2 (10.07.2004):
+# new:     Now copies resolv.conf into glftpd's etc/ dir (so bnc's etc work).
+# change:  SSL-cert is now valid for 1024 days (was 365).
+# change:  Renamed glftpd.conf in the dest. dir to glftpd.conf.dist.
+# new:     Added output on compiliation of sources.
+# fix:     Fixed warning on the osx/darwin platform.
+# fix:     Cleanup and optimizing.
+# fix:     The killghost bin was compiled with the wrong IPC-key.
+# fix:     The routine to copy dynamic libs on OpenBSD v3.3 (and below) did
+#          not work. Not sure if this is important, as the interpreter changed
+#          from a.out to elf as well in 3.4 (ie, glftpd won't work anyway).
+# fix:     Did not report if a file failed to compile.
+# new:     Added support for european weeks for the reset binary.
+# new:     Makes sure groupdir/files are chmod'ed ok.
+# change:  Dynamic libs are now copied to a mirrored dir-layout instead of
+#          glroot's default /lib dir.
+# change:  Changed the version number to match the version of glftpd.
+# fix:     TCPD under fbsd/nbsd was used either way. fixed. (iwdisb)
+# fix:     Some sources under bin/sources was modified a bit. That lead to
 #          a minor change in the installer.
-# fix:     gcc was hardcoded as the compiler used. now uses either cc or gcc.
-# change:  now compiles bins with -Wall and -O2 if gcc is the compiler used.
-#          (let's hope this works on all platforms using gcc)
-# change:  when creating a ssl cert, the servicename is used as servbase if
-#          if nothing else is specified.
-# new:     added "sections" to the installer.
+# fix:     GCC was hardcoded as the compiler used. Now uses either CC or GCC.
+# change:  Now compiles bins with "-Wall -O2 -o" if GCC is the compiler
+#          used. (If it fails it will try again with just "-o".)
+# change:  When creating a ssl cert, the servicename is used as servbase if
+#          nothing else is specified.
+# new:     Added "sections" to the installer.
 # 
 #------------------------------------------------------------------------------
 #
@@ -141,27 +156,17 @@ cd "$(dirname $0)"
 
 # Set system type
 case $(uname -s) in
-    Linux)
-        os=linux
-        ;;
+    Linux) os=linux ;;
+    *[oO][pP][eE][nN][bB][sS][dD]*) os=openbsd ;;
+    *[Dd][Aa][Rr][Ww][Ii][Nn]*) os=darwin ;;
+    *[Nn][Ee][Tt][Bb][Ss][Dd]*) os=netbsd ;;
     *[fF][rR][eE][eE][bB][sS][dD]*)
-        case $(uname -r) in
-           5.[234567]*)
-               os=freebsd5
-               ;;
-           *)
-               os=freebsd4
-               ;;
-        esac
-        ;;
-    *[oO][pP][eE][nN][bB][sS][dD]*)
-        os=openbsd
-        ;;
-    *[Dd][Aa][Rr][Ww][Ii][Nn]*)
-        os=darwin
-        ;;
-    *[Nn][Ee][Tt][Bb][Ss][Dd]*)
-        os=netbsd
+        bsdversion=`uname -r | tr -cd '0-9' | cut -b 1-2`
+        if [ $bsdversion -ge 52 ]; then
+           os=freebsd5
+        else
+           os=freebsd4
+        fi
         ;;
     *)
         echo "Sorry, but this installer does not support the $(uname -s) platform."
@@ -171,9 +176,11 @@ case $(uname -s) in
 esac
 
 # Important bins to have in the glftpd bin dir
-BINS="sh cat grep egrep unzip wc find ldconfig ls bash mkdir rmdir rm mv cp awk ln basename dirname head tail cut tr wc sed date sleep touch gzip zip"
+BINS="sh cat grep egrep unzip wc find ls bash mkdir rmdir rm mv cp awk ln basename dirname head tail cut tr wc sed date sleep touch gzip zip"
 if [ "$os" = "darwin" ]; then
   BINS="$BINS tcsh"
+else
+  BINS="$BINS ldconfig"
 fi
 
 # Ensure we have all useful paths in our $PATH
@@ -182,20 +189,15 @@ PATH="$PATH:/bin:/usr/bin:/usr/local/bin:/sbin:/usr/sbin:/usr/local/sbin:\
 /usr/compat/linux/usr/sbin"
 
 clear 2>/dev/null
-echo ""
-echo "             ###  #     ##### ##### ####  ####        ###   "
-echo "            #   # #     #       #   #   # #   #      #   #  "
-echo "            #     #     ###     #   #   # #   #         #   "
-echo "            #  ## #     #       #   ####  #   #        #    "
-echo "            #   # #     #       #   #     #   #       #     "
-echo "             ###  ##### #       #   #     ####       #####  "
-echo ""
-echo "                  --== WE MAKE FILES TRANSFER ==--          "
-echo ""
-echo ""
+echo -e "\n\033[1m             ###  #     ##### ##### ####  ####        ###   \033[0m"
+echo -e "\033[1m            #   # #     #       #   #   # #   #      #   #  \033[0m"
+echo -e "\033[1m            #     #     ###     #   #   # #   #         #   \033[0m"
+echo -e "\033[1m            #  ## #     #       #   ####  #   #        #    \033[0m"
+echo -e "\033[1m            #   # #     #       #   #     #   #       #     \033[0m"
+echo -e "\033[1m             ###  ##### #       #   #     ####       #####  \033[0m\n"
+echo -e "\n\033[1m                  --== WE MAKE FILES TRANSFER ==--\033[0m\n\n"
 echo "     -----------------------------------------------------------"
-echo -e "\033[1m                  GLFTPD INSTALLER v$VERSION ($os)\033[0m"
-echo ""
+echo -e "\033[1m                  GLFTPD INSTALLER v$VERSION ($os)\033[0m\n"
 echo "          Originally done by jehsom and dn."
 echo "          Made ready for the new era by turranius and psxc.  "
 echo "     -----------------------------------------------------------"
@@ -205,7 +207,7 @@ echo ""
 echo "Before we begin: If this installer fails on your system, please"
 echo "let the devs know. You find us on irc (efnet) in #glftpd. Thank you."
 echo ""
-echo "Press <enter> to continue."
+echo -n "Press <enter> to continue. "
 read randomkey
 
 echo -e "\n\n\033[1m1. TCPD SETUP:\033[0m\n\033[1m--------------\033[0m\n"
@@ -295,6 +297,7 @@ until [ -n "$jail" ]; do
             echo ""
             echo "Creating the jailed environment."
             echo ""
+            unset jaildir
             until [ -n "$jaildir" ]; do
                 echo -n "Please enter the private directory to install glftpd inside [/jail]: "
                 read jaildir
@@ -535,17 +538,18 @@ echo ""
 
 echo -e "\n\033[1m4. SERVICE SETUP & MULTI-INSTALL:\033[0m\n\033[1m---------------------------------\033[0m\n"
 
+servicedef="`basename ${glroot}`"
 servicename=""
 while [ -z "$servicename" ]; do
     echo "Enter a service name for glftpd. This name will be used as the"
     echo "service name mapped to the port in /etc/services, the name"
     echo "used in your (x)inetd settings, and the name of your config-file."
-    echo "NOTE: If you (wish to) have multiple instances of glftpd on the"
+    echo -e "\033[1mNOTE:\033[0m If you (wish to) have multiple instances of glftpd on the"
     echo "same box, you *must* to change this."
-    echo -n "Press <enter> for the default (glftpd)> "
+    echo -n "Press <enter> for the default (${servicedef})> "
     read servicename
     if [ -z "$servicename" ]; then
-        servicename="glftpd"
+        servicename="${servicedef}"
     else
         if [ ! -z "`echo "$servicename" | tr -d '[a-zA-Z0-9]'`" ]; then
             echo "Invalid chars in name. Please use numbers and letters only."
@@ -568,7 +572,7 @@ while [ -z "$servicename" ]; do
 done
 
 if [ ! "${servicename}" = "glftpd" ]; then
-  keystroke = ""
+  keystroke=""
   ipckey="0x0000DEAD"
   echo ""
   echo "You did not choose the default servicename for glftpd. If you plan on"
@@ -602,11 +606,12 @@ echo -e "\n\n\033[1m5. COMPILING SOURCES & COPYING LIBS:\033[0m\n\033[1m--------
 # modify source(s) - change the default location of glftpd.conf
 confsource="bin/sources/glconf.h"
 echo -n "modifying source ($confsource) ... "
-echo "#define GLCONF  \"$confdir/${servicename}.conf\"" >$confsource
+echo "#define GLCONF  \"$confdir/${servicename}.conf\"" >${confsource}.tmp && \
+grep -v "^#define GLCONF" ${confsource} >> ${confsource}.tmp && \
+mv ${confsource}.tmp ${confsource}
 [ $? -eq 0 ] && echo "OK." || echo -e "\033[1;31mFailed!\033[0m"
 
 echo "Compiling source files in $jaildir$glroot/bin/sources to $jaildir$glroot/bin:" 
-echo "(NOTE: Compiling can take a couple of minutes, please be patient.)"
 if [ -n "$(which gcc)" ]; then
     usegcc="$(which gcc)"
     gccflags="-O2 -Wall -o"
@@ -623,68 +628,69 @@ fi
     for cfile in $jaildir$glroot/bin/sources/*.c; do
         base="$(basename "${cfile%.c}")"
         [ -f "$jaildir$glroot/bin/$base" ] && rm -f "$jaildir$glroot/bin/$base"
-        $usegcc $gccflags "$jaildir$glroot/bin/$base" "$cfile" > /dev/null 2>&1 || \
-        failedc="$failedc   Failed to compile: \033[1;31m$cfile\033[0m\n" 
+        echo -n "   $base .. "
+        $usegcc $gccflags "$jaildir$glroot/bin/$base" "$cfile" >/dev/null 2>&1 || \
+          $usegcc -o "$jaildir$glroot/bin/$base" "$cfile" >/dev/null 2>&1
+        if [ $? -eq 0 ]; then
+            echo "OK."
+        else
+            failedc="$failedc   Failed to compile: \033[1;31m$cfile\033[0m\n"
+            echo "FAILED!"
+        fi
     done
     if [ -z "$failedc" ]; then
-        echo "All source files successfully compiled."
+        echo -e "All source files successfully compiled."
     else
-        echo -e "$failed"
+        echo -e "$failedc"
+    fi
+}
+
+lddsequence() {
+    echo -n "   $(basename $lib): "
+    libdir="$(dirname $lib)"
+    if [ -f "$lib" ]; then
+       mkdir -p "$jaildir$glroot$libdir"
+       cp -f "$lib" "$jaildir$glroot$libdir"
+       echo "$libdir" >> "$jaildir$glroot/etc/ld.so.conf"
+       echo "OK"
+    elif [ -f "/usr/compat/linux/$lib" ]; then
+       mkdir -p "$jaildir$glroot/usr/compat/linux"
+       cp -f "/usr/compat/linux/$lib" "$jaildir$glroot/usr/compat/linux/"
+       echo "$libdir" >> "$jaildir$glroot/etc/ld.so.conf"
+       echo "OK"
+    else
+       echo -e '\033[1;31mFailed!\033[0m'" You must find & copy $(basename $lib) to $jaildir$glroot$libdir manually."
     fi
 }
 
 echo -e "\nCopying required shared library files:"
+echo -n "" > "$jaildir$glroot/etc/ld.so.conf"
 case $os in
     openbsd)
+      openrel=`uname -r | tr -cd '0-9' | cut -b 1-2`
+      if [ $openrel -ge 34 ]; then
         ldd $jaildir$glroot/bin/* 2>/dev/null | awk '{print $5, $1}' | grep -e "^/" | grep -v "00000000$" | awk '{print $1}' |
         sort | uniq | while read lib; do
-            echo -n "   $(basename $lib): "
-            if [ -f "$lib" ]; then
-                cp -f "$lib" "$jaildir$glroot/lib"
-                echo "OK"
-            elif [ -f "/usr/compat/linux/$lib" ]; then
-                cp -f "/usr/compat/linux/$lib" "$jaildir$glroot/lib"
-                echo "OK"
-            else
-                echo -e '\033[1;31mFailed!\033[0m'" You must find & copy $(basename $lib) to $jaildir$glroot/lib manually."
-           fi
+            lddsequence
         done
+      else
+        ldd $jaildir$glroot/bin/* 2>/dev/null | awk '{print $3, $4}' | grep -e "^/" | grep -v "00000000)$" | awk '{print $1}' |
+        sort | uniq | while read lib; do
+            lddsequence
+        done
+      fi
     ;;
     darwin)
         otool -L $jaildir$glroot/bin/* 2>/dev/null | awk '{print $1}' | grep -e "^/" | grep -v "$jaildir$glroot/bin/" |
         sort | uniq | while read lib; do
-            echo -n "   $(basename $lib): "
-            if [ -f "$lib" ]; then
-                cp -f "$lib" "$jaildir$glroot/lib"
-                echo "OK"
-            elif [ -f "/usr/compat/linux/$lib" ]; then
-                cp -f "/usr/compat/linux/$lib" "$jaildir$glroot/lib"
-                echo "OK"
-            else
-                echo -e '\033[1;31mFailed!\033[0m'" You must find & copy $(basename $lib) to $jaildir$glroot/lib manually."
-           fi
+            lddsequence
         done
     ;;
     *)
         ldd $jaildir$glroot/bin/* 2>/dev/null | awk '{print $3}' | grep -e "^/" | 
         sort | uniq | while read lib; do
-            echo -n "   $(basename $lib): "
-            if [ -f "$lib" ]; then
-                cp -f "$lib" "$jaildir$glroot/lib"
-                echo "OK"
-            elif [ -f "/usr/compat/linux/$lib" ]; then
-                cp -f "/usr/compat/linux/$lib" "$jaildir$glroot/lib"
-                echo "OK"
-            else
-                echo -e '\033[1;31mFailed!\033[0m'" You must find & copy $(basename $lib) to $jaildir$glroot/lib manually."
-            fi
+            lddsequence
         done
-# FIX FOR GL2B3 - MAKE SURE TO CHECK IF THIS IS NEEDED IN FUTURE VERSIONS
-#        if [ "$os" = "freebsd5" ]; then
-#            # libncurses is found 3 places - we'll use the native bsd one
-#            [ -e /lib/libncurses.so.5 ] && cp -f /lib/libncurses.so.5 $jaildir$glroot/lib
-#        fi
-    ;;
 esac
 
 case $os in *bsd*)
@@ -729,30 +735,16 @@ case $os in *bsd*)
 esac   
 
 echo -ne "\nConfiguring the shared library cache . . . "
+sort "$jaildir$glroot/etc/ld.so.conf" | uniq >"$jaildir$glroot/etc/ld.so.temp" && mv "$jaildir$glroot/etc/ld.so.temp" "$jaildir$glroot/etc/ld.so.conf"
+lddlist="`cat $jaildir$glroot/etc/ld.so.conf | tr '\n' ' '`"
 case $os in
     linux)
-        echo "/lib" > "$jaildir$glroot/etc/ld.so.conf"
         chroot "$jaildir$glroot" /bin/ldconfig
         ;;
-    freebsd*)
+    *bsd*)
         mkdir -p "$jaildir$glroot/usr/lib"
         mkdir -p "$jaildir$glroot/var/run"
-        chroot "$jaildir$glroot" /bin/ldconfig -elf /lib
-        chroot "$jaildir$glroot" /bin/ldconfig -aout /lib
-        chroot "$jaildir$glroot" /bin/ldconfig
-        echo "/lib" > "$jaildir$glroot/etc/ld.so.conf"
-        chroot "$jaildir$glroot" /bin/ldconfig
-        ;;
-    openbsd)
-        mkdir -p "$jaildir$glroot/usr/lib"
-        mkdir -p "$jaildir$glroot/var/run"
-        chroot "$jaildir$glroot" /bin/ldconfig /lib
-        ;;
-    netbsd)
-        mkdir -p "$jaildir$glroot/usr/lib"
-        mkdir -p "$jaildir$glroot/var/run"
-        echo "/lib" > "$jaildir$glroot/etc/ld.so.conf"
-        chroot "$jaildir$glroot" /bin/ldconfig /lib
+        chroot "$jaildir$glroot" /bin/ldconfig $lddlist
         ;;
     esac
 echo "Done."
@@ -795,6 +787,11 @@ else
     echo "and change the rootpath to $confdir$glroot"
 fi 
 
+# rename glftpd.conf in the glftpd dir (so people don't start editing it)
+if [ -f $jaildir$glroot/glftpd.conf ]; then
+  mv "$jaildir$glroot/glftpd.conf" "$jaildir$glroot/glftpd.conf.dist"
+fi
+
 [ -n "$conffile" ] && {
     [ -f "$confdir/${servicename}.conf" ] && {
         echo -en "Found old conf\nBacking up up old ${servicename}.conf first . . . "
@@ -818,6 +815,7 @@ echo ""
 [ ! "$usetcpd" = "y" ] && dummyflag="glftpd"
 
 if [ -f /etc/inetd.conf -a -f /etc/xinetd.conf ]; then
+    unset whichnetd
     until [ -n "$whichnetd" ]; do
         echo -n "Do you want to use [I]netd or [X]inetd? "
         read whichnetd
@@ -844,7 +842,20 @@ elif [ "$glroot" != "/glftpd" ]; then
     glstrings="-s$glroot/bin/glstrings.bin"
 fi
 
-echo -e "\n\033[1m7. SSL/TLS SETUP:\033[0m\n\033[1m-----------------\033[0m\n"
+## Ask if european week is used
+unset keystroke
+until [ -n "$keystroke" ]; do
+   echo "Do you wish to use European weeks? European weeks starts with a Monday."
+   echo -n "This is for glftpd's 'reset' binary (see docs for more info) [Y/N]: "
+   read keystroke
+   case $keystroke in
+       [Yy]) euroweek="-e " ;;
+       [Nn]) euroweek="" ;;
+       *) unset keystroke; continue ;;
+   esac
+done
+
+echo -e "\n\n\033[1m7. SSL/TLS SETUP:\033[0m\n\033[1m-----------------\033[0m\n"
 
 ### TLS INSTALLATION / 2003-09-01 - Turranius
 ### Mod 2004-01-04 - Fixed help text for 2.0+ / Turranius
@@ -877,7 +888,7 @@ proc_createcert() {
   rm -f gunk	
 
   $opensslbin gen$type -out $base.key $option 2>&1
-  $opensslbin req -new -x509 -days 365 -key $base.key -out $base.crt << EOF
+  $opensslbin req -new -x509 -days 1024 -key $base.key -out $base.crt << EOF
 .
 . 
 .
@@ -984,6 +995,11 @@ else
 
     ## Jump to cert creation phase.
     proc_createcert
+    if [ "$tlsfull" ]; then
+      echo -e "\n-> \033[1mIMPORTANT\033[0m !!!!"
+      echo "-> If you get TLS errors of any kind, read instructions in README.TLS"
+      echo "-> included in this package!"
+    fi
   fi
 fi
 unset opensslbin
@@ -991,6 +1007,36 @@ unset opensslbin
 ### END TLS INSTALLATION / 2003-09-01 - Turranius
 
 echo -e "\n\n\033[1m8. STARTING GLFTPD:\033[0m\n\033[1m-------------------\033[0m\n"
+
+if [ -e /etc/resolv.conf ]; then
+  mydig=`which dig`
+  unset resfail
+  echo -n "Copying /etc/resolv.conf to $jaildir$glroot/etc/resolv.conf . . . "
+  cp -f /etc/resolv.conf $jaildir$glroot/etc/ >/dev/null 2>&1
+  if [ $? -eq 0 ]; then
+    echo "Done."
+    if [ ! -z "mydig" ]; then
+      echo "Testing entries in resolv.conf (can take time):"
+      for myres in `cat $jaildir$glroot/etc/resolv.conf | tr ' ' '\n' | grep -e "[0-9]*\.[0-9]*\.[0-9]*\.[0-9]*"`; do
+        echo -n "   Testing $myres . . . "
+        $mydig @${myres} in ANY glftpd.com >/dev/null 2>&1
+        if [ $? = 0 ]; then
+          echo "OK."
+        else
+          echo "FAILED!"
+          resfail=1
+        fi
+      done
+      if [ $resfail ]; then
+        echo "Some or all of the entries in the resolv.conf failed to look up glftpd.com."
+        echo "It is reccommended to fix this problem if you rely on dns lookups."
+        echo
+      fi
+    fi
+  else
+    echo "FAILED!"
+  fi
+fi
 
 if [ "$netd" = "i" ]; then
     echo -n "Configuring inetd for glftpd . . . "
@@ -1058,26 +1104,19 @@ fi
 echo -ne "\nAdding crontab entry to tabulate site stats nightly . . . "
 
 { crontab -l | grep -v "$jaildir$glroot/bin/reset"
-  echo "0  0 * * *      $jaildir$glroot/bin/reset $confpath"
+  echo "0  0 * * *      $jaildir$glroot/bin/reset ${euroweek}${confpath}"
 } | crontab - > /dev/null
 
 echo "Done."
 
-echo ""
+echo -e "\n\n\033[1m9. FINISH:\033[0m\n\033[1m----------\033[0m\n"
+
 echo "Congratulations, glFtpD has been installed. Scroll up and note any errors"
 echo "that needs fixing. ./installgl.debug contains a log of the installation process."
-echo ""
 
-if [ "$tlsfull" ]; then
-  echo "-> IMPORTANT !!!!"
-  echo "-> If you get TLS errors of any kind, read instructions in README.TLS included"
-  echo "-> in this package!"
-  echo ""
-fi
-
-echo "To get your site running, you must edit $confdir/${servicename}.conf according to the"
-echo "instructions in $jaildir$glroot/docs/glftpd.docs. For help, visit #glftpd on EFnet"
-echo "*AFTER* you've read through them a few times (we will know if you have!)."
+echo -e "\nTo get your site running, you must edit \033[1m$confdir/${servicename}.conf\033[0m according to"
+echo -e "the instructions in \033[1m$jaildir$glroot/docs/glftpd.docs.\033[0m"
+echo -e "For help, visit #glftpd on EFnet \033[1mAFTER\033[0m you've read (not skimmed) the docs/faq."
 echo ""
 echo "After configuring glftpd, visit the following websites for additional"
 echo "scripts to give your site some style!:"
@@ -1090,10 +1129,9 @@ echo "The official glftpd homepage is located at http://www.glftpd.com"
 echo ""
 echo "                                 Thanks for your support!"
 echo "                                 the glFtpD team"
-echo
 if [ ! "$os" = "linux" ]; then
-  echo "PS! Don't forget to download/install the binaries made for your os!"
-  echo ""
+  echo -e "\n\033[1mPS! Don't forget to download/install the binaries made for your os!\033[0m"
 fi
+echo ""
 exit 0
 

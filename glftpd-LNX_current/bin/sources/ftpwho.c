@@ -1,5 +1,3 @@
-#define KEY	0x0000DEAD   // Default KEY used by DAEMON
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,32 +11,49 @@
 #include <syslog.h>
 #include <unistd.h>
 #include <sys/param.h>
-
-struct ONLINE
-{
-  char   tagline[64];
-  char   username[24];
-  char   status[256];
-  short int ssl_flag;
-  char   host[256];
-  char   currentdir[256];
-  long   groupid;
-  time_t login_time;
-  struct timeval tstart;   
-  struct timeval txfer;
-  unsigned long long bytes_xfer; 
-  pid_t  procid;
-};
+#include "glconf.h"
 
 static struct ONLINE *online;
 static int  dl = 0;
 static int  ul = 0;
 static int  num_users = 0;
 static int  shmid;
+static char ipckey[20];
 static struct shmid_ds ipcbuf;
 
 static void quit();
 static double calc_time();
+
+
+void getarg(char *var, char *line, int size) {
+  while(line && (*line == ' ' || *line == '\t'))
+    line++;
+  strncpy(var, line, size);
+  while(var && *var != ' ' && *var != '\t' && *var != '\0')
+    var++;
+  *var = '\0';
+}
+
+int readconf(char *configpath) {
+  FILE *configfile;
+  char line[1024];
+  int cnt;
+
+  if ((configfile = fopen(configpath, "r")) == NULL) {
+  /*    printf("Cannot open config file: %s", strerror(errno)); */
+    return 0;
+  }
+  while (fgets(line, sizeof(line), configfile)) {
+    for (cnt=0; line[cnt]; cnt++) {
+      if (line[cnt] == '#' || line[cnt] == '\n' || line[cnt] == '\r')
+        line[cnt] = '\0';
+    }
+    if (strncmp(line, "ipc_key ", 8) == 0)
+      getarg(ipckey, line+8, sizeof(ipckey));
+  }
+  fclose(configfile);
+  return 1;
+}
 
 
 static char *
@@ -69,10 +84,8 @@ pid_hms_format( time_t testtime )
 {
   time_t timenow = time( NULL );
   time_t difftime;
-  int    days = 0;
   int    hours = 0;
   int    minutes = 0;
-  int    seconds = 0;
 
   difftime = timenow - testtime;
    
@@ -89,9 +102,9 @@ pid_hms_format( time_t testtime )
     }
    
   if ( hours != 0 )
-    sprintf( hmsbuf, "%02d:%02d:%02d", hours, minutes, difftime );
+    sprintf( hmsbuf, "%02d:%02d:%02ld", hours, minutes, difftime );
   else
-    sprintf( hmsbuf, "   %02d:%02d", minutes, difftime );
+    sprintf( hmsbuf, "   %02d:%02ld", minutes, difftime );
 }
 
 static int
@@ -155,14 +168,43 @@ checkusers(void)
   return (found);
 }
 
+void
+usage (void)
+{
+        printf ("Usage: ftpwho [-r /pathto/glftpd.conf]\n");
+        exit (0);
+}
+
 int
 main( int argc, char **argv )
 {
-  int numusers;
+  char *confpath = GLCONF;
+  int numusers, c;
 
-  if ((shmid = shmget( (key_t)KEY, 0, 0))
-       == -1)
-    {
+  /* Parse command line options */
+  while((c = getopt(argc, argv, "hr:")) != EOF) {
+    switch(c) {
+      case 'h':
+        usage();
+      case 'r':
+        confpath = strdup(optarg);
+        break;
+      default:
+        usage();
+    }
+  }
+
+  argc -= optind;
+  argv += optind;
+
+  if (argc > 0)
+    usage();
+
+  strcpy(ipckey, "0x0000DEAD");
+  if (!readconf(confpath))
+    printf("Couldn't read config file. Using defaults. Use option -r/path/config.file to override.\n");
+
+  if ((shmid = shmget( (key_t)strtol(ipckey, NULL, 16), 0, 0)) == -1) {
       fprintf(stdout, "No Users Currently On Site!\n");
       exit(1);
     }
@@ -184,6 +226,8 @@ main( int argc, char **argv )
   fprintf(stdout,"`----------------------------------------------------------------------------'\n" );   					  
    
   quit( 0 );
+  //never reached
+  return 0;
 }
 
 static double

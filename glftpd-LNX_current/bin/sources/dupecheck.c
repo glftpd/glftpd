@@ -5,7 +5,8 @@
 #include <sys/file.h>
 #include <sys/fcntl.h>
 #include <sys/stat.h>
-
+#include <stdlib.h>
+#include <ctype.h>
 
 /* 
 
@@ -16,6 +17,37 @@
 
 */
 
+void show_help() {
+	printf("\n.--------------------------------------------------.\n");
+	printf("| Dupechecker for glftpd - version 990623 - by 187 |\n");
+	printf("|                                                  |\n");
+	printf("| Usage: site dupe arg1 arg2 arg3 ...              |\n");
+	printf("`--------------------------------------------------'");
+	printf("\n");
+	exit(0);
+	
+}
+
+
+void print_text (char *row) {
+	
+	char string[255];
+	const char delimiters[] = " ";
+	char *running;
+	char *token;
+
+	bzero(string, sizeof(string));	
+	running = NULL;
+	token = NULL;
+	
+	running = string;
+	strcpy(string, row);
+	token = strsep (&running, delimiters);    
+	printf("  %s",token);
+	token = strsep (&running, delimiters);    
+	printf("   %s",token);
+
+}
 
 char *strupr( char *string ){
 	char *s;
@@ -27,7 +59,7 @@ char *strupr( char *string ){
 	return string;
 }                        
 
-main (int argc, char **argv) {
+int main (int argc, char **argv) {
 
 	FILE *fp;
 	char dupebuff[255];
@@ -47,7 +79,7 @@ main (int argc, char **argv) {
 		
 	if ((fp = fopen("/ftp-data/logs/dupelog", "r")) == NULL) {
 		printf("couldn't open file\n");
-		return;
+		return 0;
         }
 
 	printf("\n          Matches found in the online dupe database:\n");
@@ -92,37 +124,5 @@ main (int argc, char **argv) {
 		printf("\n%d dupe listed (%d total)\n\n",found,total);
 	else
 		printf("\n%d dupes listed (%d total)\n\n",found,total);
-	return;
-}
-
-
-print_text (char *row) {
-	
-	char string[255];
-	const char delimiters[] = " ";
-	char *running;
-	char *token;
-
-	bzero(string, sizeof(string));	
-	running = NULL;
-	token = NULL;
-	
-	running = string;
-	strcpy(string, row);
-	token = strsep (&running, delimiters);    
-	printf("  %s",token);
-	token = strsep (&running, delimiters);    
-	printf("   %s",token);
-
-}
-
-show_help() {
-	printf("\n.--------------------------------------------------.\n");
-	printf("| Dupechecker for glftpd - version 990623 - by 187 |\n");
-	printf("|                                                  |\n");
-	printf("| Usage: site dupe arg1 arg2 arg3 ...              |\n");
-	printf("`--------------------------------------------------'");
-	printf("\n");
-	exit(0);
-	
+	return 0;
 }

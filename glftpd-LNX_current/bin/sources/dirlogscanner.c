@@ -17,7 +17,7 @@
 #include <string.h>
 #include <time.h>
 #include <ctype.h>
-
+#include "glconf.h"
 
 /**************************
     Localized variables
@@ -38,22 +38,9 @@ static  char    pwdpath[MAXPATHLEN];
 enum {
     DO_FINDENTRY = 1,
     DO_NEWEST,
-    DO_LISTENTRY,
+    DO_LISTENTRY
 };
 
-
-struct dirlog {
-    ushort status;
-    time_t uptime;
-    ushort  uploader;
-    ushort  group;
-    ushort files;
-    unsigned long long bytes;
-    char   dirname[255];
-    struct dirlog *nxt;
-    struct dirlog *prv;
-};
- 
 char config_file[MAXPATHLEN];
 char dhmbuf[20];
 
@@ -203,7 +190,7 @@ load_sysconfig( void )
         sprintf(work_buff,"%s%s", rootpath, pwdpath);
     strncpy(pwdpath, work_buff, sizeof(pwdpath));
         
-//    printf("SET PWDPATH: %s\n",pwdpath);
+/*    printf("SET PWDPATH: %s\n",pwdpath); */
         
     if (grppath[0] == '\0') 
         sprintf(work_buff,"%s/etc/group", rootpath);
@@ -220,7 +207,7 @@ int main(int argc, char *argv[]) {
 
 
     MaxMatches = 10;
-    strcpy(config_file,"/etc/glftpd.conf");
+    strcpy(config_file,GLCONF);
 
     if (argc < 2) {
         printf("GLFTPD DirLog Scanner v2.2b\n");
@@ -230,7 +217,7 @@ int main(int argc, char *argv[]) {
         printf("-n or -N will list last {nr} directories.\n");
         printf("-f or -F{text} will search for the {text} parameter in the logfile\n");
         printf("-m{nr} will return {nr} maximum of matches (Default 10)\n");
-        printf("-r{/etc/glftpd.conf} Used to select alternate config file\n");
+        printf("-r{%s} Used to select alternate config file\n",GLCONF);
         return(0);
     }
 

@@ -1,34 +1,28 @@
-// Nukelogclean v1.0 by Usurper
-// Removes old nuke entries from your nukelog
-// Use it to cut down the size of your nukelog, it will save you
-// some space and perhaps speed up the site nukes command
+/*
+  Nukelogclean v1.0 by Usurper
+  Removes old nuke entries from your nukelog
+  Use it to cut down the size of your nukelog, it will save you
+  some space and perhaps speed up the site nukes command
 
-// If you don't execute this as root, make sure you do
-// chmod +s nukelogclean or that the user that executes it has
-// rights to create/delete/rename files in the ftp-data directory
+  If you don't execute this as root, make sure you do
+  chmod +s nukelogclean or that the user that executes it has
+  rights to create/delete/rename files in the ftp-data directory
+*/
 
 int replace_nukelog = 1;  /* change this to 0 if you don't want this util
                              to replace the old nukelog with the new one  */
 int delete_orig_nukelog = 0;  /* change this to 1 if you don't want to keep
                                  a backup of the original nukelog */
 
+#include <time.h>
 #include <sys/param.h>
 #include <string.h>
 #include <stdio.h>
-
-struct nukelog {
-        ushort status;
-        time_t nuketime;
-        char   nuker[12];
-        char   unnuker[12];
-        char   nukee[12];
-        ushort mult;
-        float  bytes;
-        char   reason[60];
-        char   dirname[255];
-        struct nukelog *nxt;
-        struct nukelog *prv;
-};
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include "glconf.h"
 
 int get_dirage(time_t dirtime) {
 
@@ -46,14 +40,14 @@ int get_dirage(time_t dirtime) {
   return days;
 }
 
-main(int argc, char *argv[]) {
+int main(int argc, char *argv[]) {
   FILE *file, *file2;
   uid_t oldid = geteuid();
   char nukelogpath[MAXPATHLEN];
   char newnukelog[MAXPATHLEN];
   char tempcommand[MAXPATHLEN];
   struct nukelog nukeentry;
-  int tmp, howold, dirage;
+  int howold, dirage;
 
   printf("Nukelogclean for glftpd, v1.0 by Usurper, May 1999\n");
   printf("This util removes old nuke entries from your nukelog.\n");
@@ -127,6 +121,7 @@ main(int argc, char *argv[]) {
   } else
     printf("Done. Rename %s to %s for changes to take effect.\n",newnukelog,nukelogpath);
   setuid(oldid);
+  return 0;
 }
 
   

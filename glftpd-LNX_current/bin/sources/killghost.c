@@ -30,22 +30,7 @@ char logging=0;
 #include <stdlib.h>
 #include <errno.h>
 #include <sys/shm.h>
-
-
-struct ONLINE {
-  char   tagline[64];
-  char   username[24];
-  char   status[256];
-  short int ssl_flag;
-  char   host[256];
-  char   currentdir[256];
-  long   groupid;
-  time_t login_time;
-  struct timeval tstart;   
-  struct timeval txfer;
-  unsigned long long bytes_xfer; 
-  pid_t  procid;
-};
+#include "glconf.h"
 
 struct ONLINE *online;
 int  num_users = 0;
@@ -119,7 +104,6 @@ void checkusers(void) {
 }
 
 void getarg(char *var, char *line, int size) {
-
   while(line && (*line == ' ' || *line == '\t'))
     line++;
   strncpy(var, line, size);
@@ -187,7 +171,7 @@ int main( int argc, char **argv ) {
   strcpy(datapath, "/ftp-data");
   strcpy(ipckey, "0x0000DEAD");
   if (!confpath)
-    confpath = "/etc/glftpd.conf";
+    confpath = GLCONF;
 
   if (!readconf(confpath))
     printf("Couldn't read config file. Using defaults. Use option -r/path/config.file to override.\n");
@@ -204,7 +188,7 @@ int main( int argc, char **argv ) {
   }
   shmctl( shmid, IPC_STAT, &ipcbuf);
   num_users = ipcbuf.shm_segsz / sizeof( struct ONLINE );
-							     
+
   checkusers();
   clearshmem();
   return(0);

@@ -1,4 +1,6 @@
 v2.00 RELEASE CANDIDATE !!!
+Change: The installer has been updated again and the sources that come with
+	glFTPd have had some updates too.
 New:	Added support for SSCN command as alternate way of doing SSL FXL.
 	See (http://www.raidenftpd.com/kb/kb000000037.htm) for more info.
 Change: From now on glFTPd uses multi hashed HMAC-SHA1 encrypted passwords

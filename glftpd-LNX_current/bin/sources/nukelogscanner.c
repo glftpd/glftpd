@@ -16,41 +16,24 @@
 #include <stdarg.h>
 #include <string.h>
 #include <time.h>
+#include <ctype.h>
+#include "glconf.h"
 
 /**************************
 	Localized variables
  **************************/
-static	FILE	*LogfileHandle;
 static 	char	SearchString[256];
 static	char	LogfileName[256];
 static	int	WhatToDo = 0;
 static	int	MaxMatches;
 static  int     Display = 0;
-static  char    pwd_name[BUFSIZ];
-static  char    grp_name[BUFSIZ];
-static  char    tagline[40];
 int maxdays = 9999;
 time_t curtime;
 
 enum {
         DO_FINDENTRY = 1,
         DO_NEWEST,
-	DO_UNNUKES,
-};
-
-
-struct nukelog {
-	ushort status;
-        time_t nuketime;
-        char   nuker[12];
-	char   unnuker[12];
-        char   nukee[12];
-        ushort mult;
-        float  bytes;
-	char   reason[60];
-        char   dirname[255];
-        struct nukelog *nxt;
-        struct nukelog *prv;
+	DO_UNNUKES
 };
 
 char rootpath[MAXPATHLEN];
@@ -204,7 +187,7 @@ int main(int argc, char *argv[]) {
 
 	curtime = time(NULL);
 	MaxMatches = 10;
-	strcpy(config_file,"/etc/glftpd.conf");
+	strcpy(config_file, GLCONF);
 
 	if (argc < 2) {
 		printf("GLFTPD NukeLog Scanner v2.1\n\n");
@@ -217,7 +200,7 @@ int main(int argc, char *argv[]) {
 		printf("-f or -F{text} will search for the {text} parameter in the nukefile\n");
 		printf("-m{nr} will return {nr} maximum of matches (Default 10)\n");
 		printf("-d{nr} will only return matches for up to {nr} days ago\n");
-		printf("-r{/etc/glftpd.conf} Used to select alternate config file\n");
+		printf("-r{%s} Used to select alternate config file\n", GLCONF);
 		return(0);
 	}
 
@@ -360,7 +343,6 @@ void list_unnukes( int howmany )
    FILE   *file;
    int    shown = 0;
    char   actname[MAXPATHLEN];
-   char   *actname_ptr;
    char   tempbuf2[MAXPATHLEN];
    char   nukelog[MAXPATHLEN];
 
@@ -418,11 +400,7 @@ find_dir(char *string)
 {
 	FILE *file;
 	struct nukelog log;
-	char tempbuf[BUFSIZ];
 	char tempbuf2[MAXPATHLEN];
-	char tempbuf3[BUFSIZ];
-	char *mkr;
-	char nuker[24];
 	int num = 0;
 	int x;	
 

@@ -47,23 +47,11 @@ but not /glftpd/site/incoming/blah/bleh
 #include <string.h>
 #include <strings.h>
 #include <unistd.h>
+#include "glconf.h"
 
 static char rootpath[MAXPATHLEN+1];
 static char datapath[MAXPATHLEN+1];
 struct ignore *START = NULL;
-
-struct dirlog
-{
-	unsigned short int status;	/* 0 = NEWDIR, 1 = NUKE, 2 = UNNUKE, 3 = DELETED */
-	time_t uptime;
-	unsigned short int uploader;	/* uid */
-	unsigned short int group;	/* gid */
-	unsigned short int files;
-	unsigned long long bytes;
-	char dirname[255];
-	struct dirlog *nxt;
-	struct dirlog *prv;
-};
 
 struct ignore
 {
@@ -91,7 +79,7 @@ main (int argc, char **argv)
 	long bytes;
 	int files;
 	int i, c;
-	char *config_file = "/etc/glftpd.conf";
+	char *config_file = GLCONF;
 	struct ignore *ignore = START;
 	int skip;
 
@@ -224,7 +212,11 @@ void
 usage (void)
 {
 	printf ("glftpd DIRLOG update utility v3.0\n\n");
-	printf ("Usage: glupdate [-r /pathto/glftpd.conf] <full directory path>\n\n");
+        printf ("glupdate [-r /pathto/glftpd.conf] [-i ...] [-h] <full directory path>\n Options:\n"
+               " -r /path/file : alternative path to config file\n"
+               " -i ...        : unlimited number of dirs to skip\n"
+               "                 \".\", \"..\" and \"groups\" are skipped by default\n"
+               " -h            : this screen\n");
 	exit (0);
 }
 

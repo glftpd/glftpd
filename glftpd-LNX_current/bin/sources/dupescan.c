@@ -1,7 +1,10 @@
-// Dupescan.C - Scans the dupefile for an entry
-// 02-24-98
-// evilution @ efnet
+/*
+  Dupescan.C - Scans the dupefile for an entry
+  02-24-98
+  evilution @ efnet
+*/
 
+#include <string.h>
 #include <strings.h>
 #include <stdio.h>
 #include <sys/time.h>
@@ -10,19 +13,13 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <dirent.h>
-
-struct dupefile {
-  char filename[255];
-  time_t timeup;
-  char uploader[25];
-};
+#include "glconf.h"
 
 char * read_conf_datapath ( char *rootpath ) {
   FILE *fp;
   char datapath[255];
   char temp[255];
-  int size;
-  if((fp = fopen("/etc/glftpd.conf", "r")) == NULL)
+  if((fp = fopen(GLCONF, "r")) == NULL)
     return 0;
 
   while (fscanf(fp, "%s", temp) == 1) {
@@ -44,7 +41,7 @@ int main (int argc, char *argv[]) {
   char dupename[255], dupefile[255], Temp[255];
   struct dupefile buffer;
   if (argc == 1){
-    printf("USEAGE: %s <filename>\n", argv[0]);
+    printf("USAGE: %s <filename>\n", argv[0]);
     return 0;
   }
   

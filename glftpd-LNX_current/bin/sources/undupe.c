@@ -3,7 +3,7 @@
  ** evilution @ efnet
  ** 02-25-99
  **
- ** Fixed USEAGE spelling error - Turranius 2004-01-04
+ ** Fixed USAGE spelling error - Turranius 2004-01-04
  **/
 
 #include <strings.h>
@@ -14,24 +14,21 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <dirent.h>
+#include <string.h>
+#include <time.h>
+#include <stdlib.h>
+#include "glconf.h"
 
 #define DELETE_USER 1
 #define PERGE_FILE 2
 #define OLDER_THAN 3
 
-struct dupefile {
-  char filename[256];
-  time_t timeup;
-  char uploader[25];
-};
-
-// read in the data from the config file. I dont know how this handles spaces..
+/* read in the data from the config file. I dont know how this handles spaces.. */
 
 char * read_conf_datapath ( char *rootpath, char *confpath ) {
   FILE *fp;
   char datapath[1024];
   char temp[1024];
-  int size;
   if((fp = fopen(confpath, "r")) == NULL)
     return 0;
 
@@ -50,20 +47,20 @@ return 0;
 }
  
 int main (int argc, char *argv[]) {
-  // Variables
+  /* Variables */
   FILE *fp, *fp2;
   char dupename[1024], datapath[1024], 
        data2[1024], dupefile[1024];
   
   int days = 0;
   time_t timeinfo = time( NULL );
-  // setting default config file
-  char config_file[255] = "/etc/glftpd.conf";
+  /* setting default config file */
+  char config_file[255] = GLCONF;
   
   struct dupefile buffer;
   int x, toDo;
   
-  // User better supply a few options
+  /* User better supply a few options */
   
   if ( argc < 2 ) {
     printf("USAGE: %s [switch]\n", argv[0]);
@@ -75,7 +72,7 @@ int main (int argc, char *argv[]) {
   }
   x = 1;
 
-  // Command line parsing
+  /* Command line parsing */
   while ( argc > x ) {
 
     if (argv[x][0] != '-') { /* nothing here */ } else {
@@ -103,19 +100,19 @@ int main (int argc, char *argv[]) {
     x++;
   }
   
-  // Get data from the conf file
-  // this is VERY poor.. i think i will have to redo it.
-  // I dont think this handles spaces very well..
+  /* Get data from the conf file                         */
+  /* this is VERY poor.. i think i will have to redo it. */
+  /* I dont think this handles spaces very well..        */
 
   read_conf_datapath(datapath, config_file);
   sprintf(dupefile, "%s/logs/dupefile", datapath);
   
-  // This is my kludge to update the file. Just write a new one. Copy it over the old
+  /* This is my kludge to update the file. Just write a new one. Copy it over the old */
   
   sprintf(data2, "%s2", dupefile);
   
   
-  // Opening the data files
+  /* Opening the data files */
   printf("%s\n", dupefile);
   if((fp = fopen(dupefile, "r+b")) == NULL) {
     printf("Unable to open dupefile");
@@ -124,27 +121,27 @@ int main (int argc, char *argv[]) {
   if((fp2 = fopen(data2, "w+b")) == NULL)
     return 0;
   
-  // If you wanna perge a file, do it here
+  /* If you wanna purge a file, do it here */
 
   if (toDo == PERGE_FILE) {  
-    // While the file is still open
+    /* While the file is still open */
     while (!feof(fp)) {
       
       if (fread(&buffer, sizeof(struct dupefile), 1, fp) < 1)
 	break;
-      // If we found the file, delete it
+      /* If we found the file, delete it */
       if (strcmp(buffer.filename, dupename) == 0) {
 	fflush(fp);
 	printf("Dupe! Clearing!!\n");
       }
-      // if not, write it to the new file
+      /* if not, write it to the new file */
       if (strcmp(buffer.filename, dupename) != 0)
 	if (fwrite(&buffer, sizeof(struct dupefile), 1, fp2) < 1)
 	  break;
     }
   }
   
-  // this code is the same, cept looking for user, not file.  
+  /* this code is the same, cept looking for user, not file. */
   if (toDo == DELETE_USER) {
     while(!feof(fp)) {
       if (fread(&buffer, sizeof( struct dupefile), 1, fp) < 1)
@@ -176,13 +173,14 @@ int main (int argc, char *argv[]) {
 
   fclose(fp);
   fclose(fp2);
-  // My HUGE cludge that works quite well. 
-  // Read in the old data file, write to a new data file. 
-  // After everything is done, and sucessful. Move the new one over the old one.
-  // Hey, it works.
+  /* My HUGE cludge that works quite well.                                       */
+  /* Read in the old data file, write to a new data file.                        */
+  /* After everything is done, and sucessful. Move the new one over the old one. */
+  /* Hey, it works.                                                              */
  if (rename(data2, dupefile) != 0)
    printf("Error renaming new dupefile\n");
  printf("\n");
+ chmod(dupefile,0666);
  return 0;
 }
 

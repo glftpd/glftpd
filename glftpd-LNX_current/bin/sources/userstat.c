@@ -7,13 +7,14 @@
 #include <fcntl.h>
 #include <dirent.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <time.h>
+#include "glconf.h"
 
 char * read_conf_datapath ( char *rootpath, char *confpath ) {
   FILE *fp;
   char datapath[255];
   char temp[255];
-  int size;
   if((fp = fopen(confpath, "r")) == NULL)
     return 0;
 
@@ -31,7 +32,7 @@ fclose(fp);
 return 0;
 }
 
-char * hms_format(time_t dirtime, char *dhmbuf, int x)
+void hms_format(time_t dirtime, char *dhmbuf, int x)
 {
         time_t timenow = time(NULL);
         time_t difftime;
@@ -198,12 +199,12 @@ FILE *showGrp( FILE *fp ) {
   
 int main ( int argc, char *argv[]) {
    FILE *fp;
-   char config_file[255] = "/etc/glftpd.conf";
+   char config_file[255] = GLCONF;
    char datapath[255], userfile[255], temp[255], username[20];
    int x = 1;
 
    if (argc < 2) {
-     printf("USEAGE: %s [options] [user]\n", argv[0]);
+     printf("USAGE: %s [options] [user]\n", argv[0]);
      printf("OPTION: -r [alt-config]\n");
      return 1;
    }

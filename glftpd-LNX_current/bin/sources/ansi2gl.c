@@ -1,22 +1,25 @@
-// Written by evilution for the sole purpose of converting .ANS files
-// to glftpd's color code format
+/*
+  Written by evilution for the sole purpose of converting .ANS files
+  to glftpd's color code format
 
-// Can be extended to support almost any .ANS -> .COL format
+  Can be extended to support almost any .ANS -> .COL format
 
 
-// USAGE: ansi2gl ANSIFILE.ANS > outputfile
+  USAGE: ansi2gl ANSIFILE.ANS > outputfile
 
-// Must save your ansi files in 74 colums and use the highlight 
-// save in thedraw or aciddraw. Ansi do not limit the character width per 
-// line, just use none when it asks. Or just figure this all out for yourself
+  Must save your ansi files in 74 colums and use the highlight 
+  save in thedraw or aciddraw. Ansi do not limit the character width per 
+  line, just use none when it asks. Or just figure this all out for yourself
+*/
 
 #include <stdio.h>
 #include <string.h>
+#include <stdlib.h>
 
 #define ESC 27
 #define CTRLZ 0x1a
 
-// Define video modes
+/* Define video modes */
 
 #define ALLOFF 0
 #define BOLD 1
@@ -25,7 +28,7 @@
 #define REVERSE 7
 #define CONCEAL 8
 
-// Define ansi codes
+/* Define ansi codes */
 #define COLORMODE 1
 #define MOVEUP 2
 #define MOVEDOWN 3
@@ -33,36 +36,33 @@
 #define MOVELEFT 5
 #define UNKNOWN 6
 
-// Lalala, never used but i keep it here anyhow
+/* Lalala, never used but i keep it here anyhow */
 struct attrb { 
    int alloff;
    int bold;
-   int underscore; // shouldnt need this one
+   int underscore; /* shouldnt need this one */
    int blink;
    int reverse;
    int conceal;
 };
 
-// global structure for video modes
+/* global structure for video modes */
 
 struct attrb attrib;
 
-// Global variables make it easy to store information about the current
-// video state. try to do it without them and get a headache and a big waste
-// of time
+/* Global variables make it easy to store information about the current      */
+/* video state. try to do it without them and get a headache and a big waste */
+/* of time                                                                   */
 
 int bold = 0;
 int blink = 0;
 int laststate[15];
 int newline = 0;
 
-// Checks the last charater of the passed string for the code
+/* Checks the last charater of the passed string for the code */
 
 int parseansi(char *code, int x) {
-   char c;
    char ansicode[255];
-   char color[2];
-   char bcolor[1];
    strcpy(ansicode, code);
    x--;
    switch(ansicode[x]) {
@@ -89,31 +89,9 @@ int parseansi(char *code, int x) {
    
 }
 
-// ANSI.SYS has cursor placement, glftpd doesnt. So all we can do is 
-// substitude spaces for the ESC[#B statement.
-// Works quite well :)
-
-int moveright( char *code, int x ) {
-   char movenum[3];
-   int spaces = 0, count = 0;
-   x--;
-   strncpy(movenum, code, x);
-   spaces = atoi(movenum);
-   for( x = 0; x < spaces ; x++ ) {
-      printf(" ");
-   }
-   for(count = 0 ; count < 15; count++ ){
-      if(laststate[count] == -1) {
-	 return 0;
-      } 
-      printcolor(laststate[count]);
-   }
-}
-
-// This is just one big switch statement to print out the color code
+/* This is just one big switch statement to print out the color code */
 
 int printcolor(int code) {
-   int count = 0;
    
    if(code == 0) {
       printf("!0");
@@ -303,36 +281,61 @@ int printcolor(int code) {
       printf("!8");
       break;
    }
-
+   return 0;
 }
-// Parse the ansi color mode code ESC[##;...;##m
-// where there can be (x > 0) number of arguments to the control code
+
+
+/* ANSI.SYS has cursor placement, glftpd doesnt. So all we can do is */
+/* substitude spaces for the ESC[#B statement.                       */
+/* Works quite well :)                                               */
+
+int moveright( char *code, int x ) {
+   char movenum[3];
+   int spaces = 0, count = 0;
+   x--;
+   strncpy(movenum, code, x);
+   spaces = atoi(movenum);
+   for( x = 0; x < spaces ; x++ ) {
+      printf(" ");
+   }
+   for(count = 0 ; count < 15; count++ ){
+      if(laststate[count] == -1) {
+	 return 0;
+      } 
+      printcolor(laststate[count]);
+   }
+   return 0;
+}
+
+
+/* Parse the ansi color mode code ESC[##;...;##m                      */
+/* where there can be (x > 0) number of arguments to the control code */
 
 int parsecolor( char *code, int x ) {
-   // Assume no more than 15 color modes to the set. I have not had any
-   // problems with this yet
+   /* Assume no more than 15 color modes to the set. I have not had any */
+   /* problems with this yet                                            */
    int codes[15];
    char temp[3];
-   // A buffer for the ansi code to be stored in
+   /* A buffer for the ansi code to be stored in */
    char ansicode[255];
    int a = 0, b = 0, len = 0, c;
    newline = 0;
    x--;
-   // Copy the code into a buffer, cutting the last charater that we 
-   // do not need
+   /* Copy the code into a buffer, cutting the last charater that we */
+   /* do not need                                                    */
    strncpy(ansicode, code, x);
-   // set the ansi code buffer to -1 so that the return condition can
-   // catch the end of the color codes
+   /* set the ansi code buffer to -1 so that the return condition can */
+   /* catch the end of the color codes                                */
    for( c = 0; c < 15; c++ ) { 
       codes[c] = -1;
    }
-   // Make it a proper string by setting the last byte to \0
+   /* Make it a proper string by setting the last byte to \0 */
    ansicode[x] = '\0';
    len = strlen(ansicode);
-   // A nice little loop to parse the color codes out of the 
-   // format ##;...;## to an array of integers
+   /* A nice little loop to parse the color codes out of the */
+   /* format ##;...;## to an array of integers               */
    for (x = 0; x <= len; x++ ) {
-      // this nabs the code out of the string
+      /* this nabs the code out of the string */
       if ( ansicode[x] == ';' || ansicode[x] == '\0') {
 	 temp[b] = '\0';
 	 codes[a] = atoi(temp);
@@ -343,11 +346,11 @@ int parsecolor( char *code, int x ) {
       	 b++;
       }
    }
-   // store the color state to a buffer for use after a newline
+   /* store the color state to a buffer for use after a newline */
    for(c = 0; c < 15 ; c++ ) {
       laststate[c] = codes[c];
    }
-   // Step through the array of codes and print each out
+   /* Step through the array of codes and print each out */
    for(c = 0; c < 15 ; c++ ) {
       if( codes[c] == -1) {
 	 break;
@@ -369,27 +372,27 @@ int main ( int argc, char *argv[] ) {
    
    while (!feof(fp)) {
       c = fgetc(fp);
-      // CTRLZ signals the end of the file
+      /* CTRLZ signals the end of the file */
       if( c == CTRLZ) {
 	 return 0;
       }
-      // If there is a \r\n we want to strip the \r and keep the \n
-      // standard for ansi files to contain the \r\n combo
-      // so this asumption is safe
+      /* If there is a \r\n we want to strip the \r and keep the \n */
+      /* standard for ansi files to contain the \r\n combo          */
+      /* so this asumption is safe                                  */
       if (c == 13) {
 	 c = fgetc(fp);
 	 printf("%c", c);
-	 // After a new line restore the color state to that of the
-	 // last state on the line before. ANSI.SYS assumes color rollover
-	 // from one line to the next, glftpd doesnt
+	 /* After a new line restore the color state to that of the        */
+	 /* last state on the line before. ANSI.SYS assumes color rollover */
+	 /* from one line to the next, glftpd doesnt                       */
 	 for(count = 0; count < 15 ; count++ ) {          
 	    if( laststate[count] == -1) {         
 	       break;
 	    }  
 	    printcolor(laststate[count]);      
 	 }
-      // We have an ansi escape sequence, grab it and send it to the 
-      // parser
+      /* We have an ansi escape sequence, grab it and send it to the */
+      /* parser                                                      */
       } else if( c == ESC ) {
 	 c = fgetc(fp);
 	 for(x = 0; c != 'm' && c != 'A' && c != 'B' && c != 'C' && c != 'D' ; ++x) {
@@ -415,8 +418,8 @@ int main ( int argc, char *argv[] ) {
 	    break;
 	 }
       } else {
-	 // if the character is not a escape sequence, or a CR/LF or CTRLZ
-	 // print it out
+	 /* if the character is not a escape sequence, or a CR/LF or CTRLZ */
+	 /* print it out                                                   */
 	 printf("%c", c);
       }
    }

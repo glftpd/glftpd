@@ -20,7 +20,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
+#include <ctype.h>
 
 int main (int numparams, char *params[])
 {
@@ -34,7 +34,7 @@ int main (int numparams, char *params[])
   char outtext[250];
 
 
-//printf("[ SFV on-the-fly CRC checking for glFTPd build 00.03 ]\n");
+/*printf("[ SFV on-the-fly CRC checking for glFTPd build 00.03 ]\n");*/
 
   if (numparams < 4)
   {
@@ -57,9 +57,9 @@ int main (int numparams, char *params[])
   while (cnt < numparams)
   {
   	strncpy (sfvname, params[cnt], 150);
-  	if (sfvname[0] != '*')  // shell would pass *.[sS][fF][vV] if no sfv file available
+  	if (sfvname[0] != '*')  /* shell would pass *.[sS][fF][vV] if no sfv file available */
   	{
-//  	  printf("Processing: %s\n", sfvname);	
+/*  	  printf("Processing: %s\n", sfvname);*/
   	
   	  sfvfile = fopen (sfvname, "rt");
   	  if (sfvfile == NULL)
@@ -73,7 +73,7 @@ int main (int numparams, char *params[])
   	  
 		for (cnt=0; cnt < strlen(sfvline); cnt++) sfvline[cnt] = tolower(sfvline[cnt]);  
 
-                if (sfvline[0] != ';')    // ignore comments		
+                if (sfvline[0] != ';')    /* ignore comments */
 		if (strstr(sfvline, filename) != NULL)
 		{
 		  if (strstr(sfvline, localcrc) != NULL)
