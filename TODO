@@ -27,6 +27,8 @@ Add your BUGS to be fixed here :
 Worth noting is, in step 4, that this is not the correct size of the file, this was a 15Mbyte file.
 ---SNIP---
 
+2. The speed limiting stuff aint working too good. The check_rate() in pids.c should be looked at.
+
 Add your TODO stuff here :
 --------------------------
 

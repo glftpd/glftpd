@@ -1,4 +1,5 @@
 v2.00 ALPHA RELEASE !!!
+New:	Added docs/README.multilink (something i should of done a long time ago).
 Change:	The site wipe command will no longer follow symlinks but insead will
 	remove any symlinks found in the wipe path.
 Fix:	The adduser command sometimes showed a groupname in the adduser reply
