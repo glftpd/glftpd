@@ -1,6 +1,9 @@
 #include "config.h"
 #include <sys/param.h>
 #include <sys/types.h>
+#ifndef _REGEX_RE_COMP
+#define _REGEX_RE_COMP
+#endif
 #include <regex.h>
 #include <stdio.h>
 #include <errno.h>
@@ -11,9 +14,6 @@
 #include <extensions.h>
 #include <userfile.h>
 
-#ifndef _REGEX_RE_COMP
-#define _REGEX_RE_COMP
-#endif
 
 static struct aclmember *aclmembers = NULL;
 static struct aclmember *acltail = NULL;
