@@ -194,25 +194,27 @@ void sgroup( int msgcode, char *argus ) {
   struct gr_file_entry *grf;
   struct aclmember *entry = NULL;
   int  cnt, ct, ok = 0, member = 0;
-  int  added = 0, grpcnt = 4, tmpcnt;
-  char *tokptr, *tokptr2[grpcnt];
+  int  added = 0;
+  char *tokptr, *saveptr;
   char user_name[24];
-  char args[24];			/* Really the group */
+  char group_name[24];
   
   trim( argus );
-  tokptr = strtok( argus, " " );	 
+  tokptr = strtok_r(argus, " ", &saveptr);
+  argus = saveptr;
   if ( tokptr == NULL ) {
     stringreply(msgcode, 202, 0);
     /*reply( msgcode, "!HYou must provide a username.!0" ); */
     return;
   }
-  strncpy( user_name, tokptr, 23 );
+  strncpy(user_name, tokptr, 23);
   if (!isuser(user_name)) {
     stringreply(msgcode, 344, 0, user_name);
     /*reply(msgcode, "!H'!D%.23s!H': user not found.!0", user_name); */
     return;
   }
-  tokptr = strtok( NULL, " " );
+  tokptr = strtok_r(argus, " ", &saveptr);
+  argus = saveptr;
   if (!tokptr) {         	 		 
     load_userfile( user_name );
     list_user_groups( msgcode, 1 );
@@ -221,56 +223,51 @@ void sgroup( int msgcode, char *argus ) {
     return;
   }
 
-  for (tmpcnt = 0; tmpcnt < grpcnt; tmpcnt++)
-    tokptr2[tmpcnt] = strtok(NULL, " ");
-
-  for (tmpcnt = 0; tmpcnt < grpcnt; tmpcnt++) {
+  do {
+    argus = saveptr;
     ok = 0;
     member = 0;
     added = 0;
-    strncpy(args, tokptr, sizeof(args));
+    strncpy(group_name, tokptr, sizeof(group_name));
 
 	/* Is the requested group a legitimate group? */
     grf = __grf_head;
     while (!ok && grf != NULL) {
-      if (!strcasecmp(args, grf->grf_entry->gr_name)) {
+      if (!strcasecmp(group_name, grf->grf_entry->gr_name)) {
         ok = 1;		/* Add to user groups */
-        strncpy(args, grf->grf_entry->gr_name, sizeof(args));
+        strncpy(group_name, grf->grf_entry->gr_name, sizeof(group_name));
       } 
       grf = grf->grf_next;
     }
     if (!ok && has_access("-chgrp-priv", 1, 0, NULL)) {
       entry = NULL;
       while (!ok && getaclentry("privgroup", &entry) && ARG0) 
-        if (!strcasecmp(args, ARG0)) {
-	  strncpy(args, ARG0, sizeof(args));
+        if (!strcasecmp(group_name, ARG0)) {
+	  strncpy(group_name, ARG0, sizeof(group_name));
 	  ok = 2;		/* Add to priv groups */
 	}
     }
     if (!ok) {
-      stringreply(msgcode, 339, 0, args);
+      stringreply(msgcode, 339, 1, group_name);
       /*reply(msgcode, "!H'!D%.15s!H' is not a valid group.  SITE GROUPS for a list.!0", args); */
-      tokptr = strtok( NULL, " " ); /* put tokptr to next group */
-      if (!tokptr) {
- 	 stringreply(msgcode, 7, 0);
-         return;
-      }
       continue;
     }
+
     if (lockload_userfile( user_name )) {
       stringreply(msgcode, 370, 0, user_name);
       /*reply( msgcode, "!BUnable to load user data.!0"); */
       unlock_userfile(user_name);
       return;
     }
+
 	/* Is the user currently a member of this group? */
     if ( ok == 1 ) { /* regular group */
       for ( ct = 0; ct < 10; ct++ )
-	if (!strcasecmp(args, ug.group_user[ct]))
+	if (!strcasecmp(group_name, ug.group_user[ct]))
           member = 1;
     } else /* private group */
       for ( ct = 0; ct < 10; ct++ )
-	if (!strcasecmp( args, ug.group_priv[ct] ) )
+	if (!strcasecmp( group_name, ug.group_priv[ct] ) )
 	  member = 1;
 	/* Toggle group membership & update user */
 
@@ -279,7 +276,7 @@ void sgroup( int msgcode, char *argus ) {
 	/* Add new group */
 	for ( ct = 0; ct < 10; ct++ )
 	  if ( ug.group_user[ct][0] == '\0' ) {
-	    strncpy( ug.group_user[ct], args, sizeof( ug.group_user[ct] ) );
+	    strncpy( ug.group_user[ct], group_name, sizeof( ug.group_user[ct] ) );
             stringreply(msgcode, 346, 1, user_name, ug.group_user[ct]);
             /*lreply( msgcode, "!H'!D%.23s!H' has been successfully added to '!D%.15s!H'!0", 
 	    user_name, ug.group_user[ct] ); */
@@ -296,11 +293,11 @@ void sgroup( int msgcode, char *argus ) {
 	}
       } else  /* is a member - remove from group */
 	for ( ct = 0; ct < 10; ct++ ) 
-	  if ( !strcmp( ug.group_user[ct], args ) ) {
+	  if ( !strcmp( ug.group_user[ct], group_name ) ) {
 	    sysoplog("'%.23s': successfully removed from '%.15s' by %.23s", user_name, ug.group_user[ct],
             uf.name);
             bzero( ug.group_user[ct], sizeof( ug.group_user[ct] ) );
-            stringreply(msgcode, 348, 1, user_name, args);
+            stringreply(msgcode, 348, 1, user_name, group_name);
 	    /*lreply( msgcode, "!H'!D%.23s!H' has been successfully removed from '!D%.15s!H'!0", 
 	    user_name, args ); */
 	    break;
@@ -310,7 +307,7 @@ void sgroup( int msgcode, char *argus ) {
 	/* Add new group */
         for ( ct = 0; ct < 10; ct++ )
 	  if ( ug.group_priv[ct][0] == '\0' ) {
-	    strncpy( ug.group_priv[ct], args, sizeof( ug.group_priv[ct] ) );
+	    strncpy( ug.group_priv[ct], group_name, sizeof( ug.group_priv[ct] ) );
             stringreply(msgcode, 346, 1, user_name, ug.group_priv[ct]);
 	    /*lreply( msgcode, "!H'!D%.23s!H' has been successfully added to '!D%.15s!H'!0", 
 	    user_name, ug.group_priv[ct] ); */
@@ -320,18 +317,18 @@ void sgroup( int msgcode, char *argus ) {
 	    break;
 	 }
 	 if ( !added ) {
-	   stringreply(msgcode, 347, 1);
+	   stringreply(msgcode, 347, 0);
 	   /*reply( msgcode, "A user may only be a member in 10 priv groups." ); */
 	   unlock_userfile (uf.name);
 	   return;
 	 }
       } else   /* is a member - Remove from group */
 	for ( ct = 0; ct < 10; ct++ )
-	  if ( !strcmp( ug.group_priv[ct], args ) ) {
+	  if ( !strcmp( ug.group_priv[ct], group_name ) ) {
 	    sysoplog("'%.23s': successfully removed from '%.15s' by %.23s", user_name, ug.group_priv[ct],
             uf.name);
 	    bzero( ug.group_priv[ct], sizeof( ug.group_priv[ct] ) );
-	    stringreply(msgcode, 348, 1, user_name, args);
+	    stringreply(msgcode, 348, 1, user_name, group_name);
 	    /*lreply( msgcode, "!H'!D%.23s!H' has been successfully removed from '!D%.15s!H'!0", 
 	    user_name, args ); */
 	    break;
@@ -362,10 +359,7 @@ void sgroup( int msgcode, char *argus ) {
     }
     update_user(ug);   /* Update user */
     load_environ();  /* Here incase we chgrp'd ourselves.  */
-    if (!tokptr2[tmpcnt])
-       break;
-    tokptr = tokptr2[tmpcnt];
-  }
+  } while ((tokptr = strtok_r(argus, " ", &saveptr)));
   stringreply(msgcode, 7, 0);
   /*reply(msgcode,"Command successful."); */
 }

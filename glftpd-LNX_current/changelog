@@ -1,4 +1,5 @@
 v2.00 BETA RELEASE !!!
+Fix:	Fixed the site chgrp (change group) command to work like it should again.
 Fix:	The external utils removed the ADDED and EXPIRES lines from the userfiles.
 Fix:	Added the missing lines in the default userfile for the user glftpd.
 
