@@ -3,9 +3,10 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #ifdef HAVE_SENDFILE
-#ifdef BSD
+#if defined(BSD)
+#include <sys/socket.h>
 #include <sys/uio.h>
-#else
+#elif defined(LINUX) || defined(SOLARIS)
 #include <sys/sendfile.h>
 #endif
 #endif /* HAVE_SENDFILE */
@@ -24,6 +25,7 @@ extern void reply (int n, char *fmt,...);
 int filecopy(char *source, char *dest, struct stat *st);
 int glcopy(char *source, char *dest);
 int glrename(char *source,char *dest);
+ssize_t glsendfile(int out_fd, int in_fd, off_t *offset, size_t count);
 
 int filecopy(char *source, char *dest, struct stat *st) {
 	int in_fd, out_fd;
@@ -41,7 +43,7 @@ int filecopy(char *source, char *dest, struct stat *st) {
 	}
 
 #ifdef HAVE_SENDFILE
-	if(sendfile(out_fd, in_fd, (off_t)0, st->st_size)==-1) {
+	if(glsendfile(out_fd, in_fd, (off_t)0, st->st_size)==-1) {
 		perror_reply(550, "filecopy, sendfile failed");
 		return 0;
 	}
@@ -212,3 +214,45 @@ int glrename(char *source, char *dest) {
 
 	return 1;
 }
+
+#ifdef HAVE_SENDFILE
+ssize_t glsendfile(int out_fd, int in_fd, off_t *offset, size_t count) {
+	ssize_t retval;
+
+	#if defined(LINUX)
+		retval = sendfile(out_fd, in_fd, offset, count);
+	#elif defined(BSD)
+		off_t written = 0;
+		retval = sendfile(in_fd, out_fd, offset, count, NULL, &written, 0);
+		/* Translate to Linux-like retval */
+		if (written > 0) 
+			retval = (ssize_t)written;
+	#elif defined(SOLARIS)
+		size_t written = 0;
+		struct sendfilevec the_vec;
+		memset(&the_vec, '\0', sizeof(the_vec));
+		the_vec.sfv_fd = in_fd;
+		the_vec.sfv_off = offset;
+		the_vec.sfv_len = count;
+		retval = sendfilev(out_fd, &the_vec, 1, &written);
+		/* Translate to Linux-like retval */
+		if (written > 0)
+			retval = (ssize_t)written;
+	#elif defined(AIX)
+		struct sf_parms sf_iobuf;
+		memset(&sf_iobuf, '\0', sizeof(sf_iobuf));
+		sf_iobuf.header_data = NULL;
+		sf_iobuf.header_length = 0;
+		sf_iobuf.trailer_data = NULL;
+		sf_iobuf.trailer_length = 0;
+		sf_iobuf.file_descriptor = in_fd;
+		sf_iobuf.file_offset = offset;
+		sf_iobuf.file_bytes = count;
+		retval = send_file((int*)&out_fd, &sf_iobuf, 0);
+		/* Translate to Linux-like retval */
+		if (retval >= 0)
+			retval = sf_iobuf.bytes_sent;
+	#endif
+	return retval;
+}
+#endif

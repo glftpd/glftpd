@@ -34,16 +34,6 @@
 #endif
 #endif
 
-#ifdef HAVE_SENDFILE
-  #ifdef LINUX
-    #include <sys/sendfile.h>
-  #endif
-  #ifdef BSD
-    #include <sys/uio.h>
-  #endif
-#endif /* HAVE_SENDFILE */
-
-
 #define	FTP_NAMES
 #include <ftp.h>
 #include <arpa/inet.h>
@@ -184,6 +174,7 @@ extern void yyparse();
 extern int is_numeric(char *str);
 extern void show_xdupe (char *fullname, int replymode);
 extern int get_sect_name(char *cwd,char *name);
+extern ssize_t glsendfile(int out_fd, int in_fd, off_t *offset, size_t count);
 
 /* internal */
 struct custscript *cscript_head;
@@ -2310,7 +2301,7 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t offset, size_t filesi
 
 	len = (filesize < SENDFILE_BUFSIZE) ? filesize : SENDFILE_BUFSIZE;
 	do {
-		cnt = sendfile(outfd, infd, &send_offset, len);
+		cnt = glsendfile(outfd, infd, &send_offset, len);
 		byte_count += cnt;
 		send_offset += cnt;
 		check_for_cmd();
@@ -2460,7 +2451,7 @@ int ul_sendfile(char *temppath, int infd, int outfd, off_t offset, size_t size) 
 	off_t send_offset = offset;
 
 	do {
-		cnt = sendfile(outfd, infd, &send_offset, SENDFILE_BUFSIZE);
+		cnt = glsendfile(outfd, infd, &send_offset, SENDFILE_BUFSIZE);
 		byte_count += cnt;
 		send_offset += cnt;
 		check_for_cmd();
