@@ -1,7 +1,6 @@
 #include <config.h>
 #include <stdio.h>
 #include <string.h>
-#include <syslog.h>
 #include <stdarg.h>
 
 extern void reply(int n, char *fmt, ...);
@@ -43,18 +42,18 @@ int read_stringfile(char *filename)
     while (fread(&rec, sizeof(rec), 1, stringfile) == 1) {
 	if (rec.stringnum < 1 || rec.stringnum > 20000 ||	/* sanity checks */
 	    rec.numlines < 1 || rec.numlines > 50 || rec.textlength < 1 || rec.textlength > 20480) {
-	    syslog(LOG_ERR, "glstrings record #%d corrupted", rec.stringnum);
+	    errorlog("glstrings record #%d corrupted", rec.stringnum);
 	    return 1;
 	}
 
 	tempnode = (struct stringnode *) malloc(sizeof(struct stringnode));
 	if (tempnode == NULL) {
-	    syslog(LOG_ERR, "malloc failed\n");
+	    errorlog("malloc failed\n");
 	    return 1;
 	}
 	tempnode->stringnum = rec.stringnum;
 	if (fread(text, rec.textlength, 1, stringfile) != 1) {
-	    syslog(LOG_ERR, "glstrings record #%d corrupted", rec.stringnum);
+	    errorlog("glstrings record #%d corrupted", rec.stringnum);
 	    return 1;
 	}
 	tokptr = strtok(text, "\n");	/* split it into individual lines */
@@ -63,13 +62,13 @@ int read_stringfile(char *filename)
 	textnodeptr->next = NULL;
 	for (cnt = 0; cnt < rec.numlines; cnt++) {
 	    if (tokptr == NULL) {
-		syslog(LOG_ERR, "glstrings missing text: corrupted record #%d", rec.stringnum);
+		errorlog("glstrings missing text: corrupted record #%d", rec.stringnum);
 		return 1;
 	    }
 	    if (textnodeptr->text == NULL) {
 		textnodeptr->text = strdup(tokptr);	/* fill the textnode */
 		if (textnodeptr->text == NULL) {
-		    syslog(LOG_ERR, "strdup failed");
+		    errorlog("strdup failed");
 		    return 1;
 		}
 	    } else if (textnodeptr->next == NULL) {
@@ -77,13 +76,13 @@ int read_stringfile(char *filename)
 		   create a new textnode and link it at the end */
 		textnodeptr->next = (struct textnode *) malloc(sizeof(struct textnode));
 		if (textnodeptr->next == NULL) {
-		    syslog(LOG_ERR, "malloc failed");
+		    errorlog("malloc failed");
 		    return 1;
 		}
 		textnodeptr = textnodeptr->next;
 		textnodeptr->text = strdup(tokptr);
 		if (textnodeptr->text == NULL) {
-		    syslog(LOG_ERR, "strdup failed");
+		    errorlog("strdup failed");
 		    return 1;
 		}
 		textnodeptr->next = NULL;

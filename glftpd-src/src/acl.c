@@ -8,7 +8,6 @@
 #include <stdio.h>
 #include <errno.h>
 #include <string.h>
-#include <syslog.h>
 #include <sys/stat.h>
 #include <sys/file.h>
 #include <extensions.h>
@@ -24,6 +23,7 @@ extern struct UF ug;
 extern char remoteip[];
 
 /*extern char *real_path(const char *pathname, char *result); */
+extern void errorlog(char *fmt, ...);
 extern void perror_reply(int code, char *string);
 extern void reply(int n, char *fmt, ...);
 extern int show_message(int msgcode, char *msgname);
@@ -57,9 +57,8 @@ static struct aclmember *parseline(char *keyword)
     cnt = 0;
     while ((ptr = strtok(NULL, " \t")) != NULL) {
 	if (cnt >= MAXARGS) {
-	    syslog(LOG_ERR,
-		   "Too many args (>%d) in config file: %s %s %s %s %s ...",
-		   MAXARGS - 1, member->keyword, member->arg[0], member->arg[1], member->arg[2], member->arg[3]);
+	    errorlog("Too many args (>%d) in config file: %s %s %s %s %s ...",
+		     MAXARGS - 1, member->keyword, member->arg[0], member->arg[1], member->arg[2], member->arg[3]);
 	    break;
 	}
 	member->arg[cnt] = ptr;
@@ -103,9 +102,9 @@ static int parseacl(char *aclbuf)
 		ptr = strtok(NULL, " \t");
 		if (ptr) {
 		    if (!readacl(ptr))
-			syslog(LOG_ERR, "Error including file %s in config file", ptr);
+			errorlog("Error including file %s in config file", ptr);
 		} else {
-		    syslog(LOG_ERR, "Missing filename for `include' in config file");
+		    errorlog("Missing filename for `include' in config file");
 		}
 	    } else if (strcasecmp(ptr, "ifip") == 0 && skiplines == 0) {	/* don't consider another if when we're skipping else */
 		skiplines = 1;
@@ -144,11 +143,11 @@ int readacl(char *aclpath)
     char *aclbuf;
 
     if ((aclfile = fopen(aclpath, "r")) == NULL) {
-	syslog(LOG_ERR, "cannot open config file: %s", strerror(errno));
+	errorlog("cannot open config file: %s", strerror(errno));
 	return (0);
     }
     if (fstat(fileno(aclfile), &finfo) != 0) {
-	syslog(LOG_ERR, "cannot fstat config file: %s", strerror(errno));
+	errorlog("cannot fstat config file: %s", strerror(errno));
 	(void) fclose(aclfile);
 	return (0);
     }
@@ -156,12 +155,12 @@ int readacl(char *aclpath)
 	aclbuf = (char *) calloc(1, 1);
     } else {
 	if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
-	    syslog(LOG_ERR, "could not malloc aclbuf (%llu bytes)", finfo.st_size + 1);
+	    errorlog("could not malloc aclbuf (%llu bytes)", finfo.st_size + 1);
 	    (void) fclose(aclfile);
 	    return (0);
 	}
 	if (!fread(aclbuf, (size_t) finfo.st_size, 1, aclfile)) {
-	    syslog(LOG_ERR, "error reading config file: %s", strerror(errno));
+	    errorlog("error reading config file: %s", strerror(errno));
 	    free(aclbuf);
 	    aclbuf = NULL;
 	    (void) fclose(aclfile);

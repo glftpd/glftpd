@@ -47,7 +47,6 @@ struct ONLINE *online;
 extern int SECTION, CSECTION;
 extern int max_users;
 
-extern FILE *ftpd_popen(char *program, char *type, int closestderr);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int users_online(int hide);
 extern struct passwd *pw_locate(char *name);

@@ -9,6 +9,7 @@
 
 #include <stdarg.h>
 #include <sys/param.h>
+#include <syslog.h>
 #include <netinet/in.h>
 #include <netinet/in_systm.h>
 #include <netinet/ip.h>
@@ -47,7 +48,6 @@
 #include <setjmp.h>
 #include <netdb.h>
 #include <errno.h>
-#include <syslog.h>
 #include <ctype.h>
 #include <string.h>
 
@@ -120,7 +120,6 @@ extern int fn_check(char *name);
 extern int fclose();*/
 extern int ftpd_pclose(FILE * iop);
 extern FILE *glftpd_popen(const char *command, int count, ...);
-/* extern FILE *ftpd_popen(char *program, char *type, int closestderr); */
 extern int get_credit_section(char *cwd);
 extern int get_section(char *cwd);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
@@ -639,7 +638,7 @@ void sigreloadconfig(int sig)
 	config_file = "/etc/glftpd.conf";
     if (!readacl(config_file)) {
 	reply(530, "Error reading config file");
-	syslog(LOG_ERR, "Error reading config file");
+	errorlog("Error reading config file");
 	dologout(0);
     }
 }
@@ -3971,7 +3970,7 @@ void getpasvname(void)
 		    sleep(3);
 		    goto retry;
 		} else {
-		    syslog(LOG_ERR, "Couldn't canonicalize local hostname (%d)", h_errno);
+		    errorlog("Couldn't canonicalize local hostname (%d)", h_errno);
 		    dologout(-1);
 		}
 	    }
@@ -4016,7 +4015,7 @@ void getpasvname(void)
 		    sleep(3);
 		    goto retry2;
 		} else {
-		    syslog(LOG_ERR, "Couldn't canonicalize local hostname (%d)", h_errno);
+		    errorlog("Couldn't canonicalize local hostname (%d)", h_errno);
 		    dologout(-1);
 		}
 	    }
@@ -4324,13 +4323,13 @@ int main(int argc, char **argv, char **envp)
     addrlen = sizeof(his_addr);
 
     if (getpeername(0, (struct sockaddr *) &his_addr, &addrlen) < 0) {
-	syslog(LOG_ERR, "getpeername (%s): %m", argv[0]);
+	errorlog("getpeername (%s): %m", argv[0]);
 	exit(1);
     }
 
     addrlen = sizeof(ctrl_addr);
     if (getsockname(0, (struct sockaddr *) &ctrl_addr, &addrlen) < 0) {
-	syslog(LOG_ERR, "getsockname (%s): %m", argv[0]);
+	errorlog("getsockname (%s): %m", argv[0]);
 	exit(1);
     }
 
@@ -4418,10 +4417,10 @@ int main(int argc, char **argv, char **envp)
 	    break;
 #endif				/* TLS */
 	case ':':
-	    syslog(LOG_ERR, "option -%c requires an argument", optopt);
+	    errorlog("option -%c requires an argument", optopt);
 	    break;
 	default:
-	    syslog(LOG_ERR, "unknown option -%c ignored", optopt);
+	    errorlog("unknown option -%c ignored", optopt);
 	    break;
 	}
     }				/* while */
@@ -4603,7 +4602,7 @@ int main(int argc, char **argv, char **envp)
 //#endif
 #ifdef SIGURG
     if ((int) signal(SIGURG, myoob) < 0)
-	syslog(LOG_ERR, "signal: %m");
+	errorlog("signal: %m");
 #ifdef NEED_SIGFIX
     sigaddset(&block_sigmask, SIGURG);
 #endif
@@ -4612,17 +4611,17 @@ int main(int argc, char **argv, char **envp)
    control connection which looks bad, but also looks needed  */
 #ifdef SO_OOBINLINE
     if (setsockopt(0, SOL_SOCKET, SO_OOBINLINE, (char *) &on, sizeof(int)) < 0)
-	syslog(LOG_ERR, "setsockopt (SO_OOBINLINE): %m");
+	errorlog("setsockopt (SO_OOBINLINE): %m");
 #endif
 
 #ifdef  F_SETOWN
     if (fcntl(fileno(stdin), F_SETOWN, getpid()) == -1)
-	syslog(LOG_ERR, "fcntl F_SETOWN: %m");
+	errorlog("fcntl F_SETOWN: %m");
 #elif defined(SIOCSPGRP)
     {
 	int pid = getpid();
 	if (ioctl(fileno(stdin), SIOCSPGRP, &pid) == -1)
-	    syslog(LOG_ERR, "ioctl SIOCSPGRP: %m");
+	    errorlog("ioctl SIOCSPGRP: %m");
     }
 #endif
     dolog(&his_addr);
@@ -4651,7 +4650,7 @@ int main(int argc, char **argv, char **envp)
 		strings_file = "/glftpd/bin/glstrings.bin";
 	if (read_stringfile(strings_file)) {
 		reply(530, "Couldn't load strings file %s", strings_file);
-		syslog(LOG_ERR, "Couldn't load strings file %s", strings_file);
+		errorlog( "Couldn't load strings file %s", strings_file);
 		dologout(0);
 	}
 
@@ -4673,7 +4672,7 @@ int main(int argc, char **argv, char **envp)
 	config_file = "/etc/glftpd.conf";
     if (!readacl(config_file)) {
 	reply(530, "Error reading config file");
-	syslog(LOG_ERR, "Error reading config file");
+	errorlog("Error reading config file");
 	dologout(0);
     }
 
@@ -4692,7 +4691,7 @@ int main(int argc, char **argv, char **envp)
     if (getaclentry("valid_ip", &entry) && ARG0) {
 	for (argct = 0; entry->arg[argct] != NULL; argct++) {
 	    if (ctrl_addr.sin_addr.s_addr != inet_addr(entry->arg[argct])) {
-		syslog(LOG_ERR, "Invalid site IP (valid_ip set to another interface)");
+		errorlog("Invalid site IP (valid_ip set to another interface)");
 		dologout(0);
 	    }
 	}
@@ -4713,7 +4712,7 @@ int main(int argc, char **argv, char **envp)
 		    break;
 		}
 	    } else		/* gethostbyname didn't work */
-		syslog(LOG_ERR, "Can't resolve '%s' from the bouncer_ip line", entry->arg[argct]);
+		errorlog("Can't resolve '%s' from the bouncer_ip line", entry->arg[argct]);
 	}			/* for */
     }
 
@@ -4736,7 +4735,7 @@ int main(int argc, char **argv, char **envp)
 
 	char *tmptr;
 	if (!bfound && port_bouncer == 2) {	/* If -B and connection not from bouncer */
-	    syslog(LOG_ERR, "Connection from non-bouncer (%s): rejecting.", remoteip);
+	    errorlog("Connection from non-bouncer (%s): rejecting.", remoteip);
 	    if (loglogins != 2) {
 		loginlog("Connection attempt from non-bouncer with -B used : %s", remoteip);
 	    } else {
@@ -4746,7 +4745,7 @@ int main(int argc, char **argv, char **envp)
 	}
 
 	if (gl_getline(cbuf, 511, stdin) == NULL) {
-	    syslog(LOG_ERR, "Bouncer did not specify IDNT user@host, rejecting.");
+	    errorlog("Bouncer did not specify IDNT user@host, rejecting.");
 	    dologout(0);
 	}
 	if (cbuf[strlen(cbuf) - 2] == '\r')
@@ -4756,12 +4755,12 @@ int main(int argc, char **argv, char **envp)
 
 	tmptr = strchr(cbuf + 5, '@');
 	if (tmptr && strchr(tmptr + 1, '@')) {	/* hack? */
-	    syslog(LOG_ERR, "IDNT contains more than one @ (%s)", cbuf + 5);
+	    errorlog("IDNT contains more than one @ (%s)", cbuf + 5);
 	    dologout(0);
 	}
 	tmptr = strchr(cbuf + 5, ':');
 	if (tmptr && strchr(tmptr + 1, ':')) {	/* hack? */
-	    syslog(LOG_ERR, "IDNT contains more than one : (%s)", cbuf + 5);
+	    errorlog("IDNT contains more than one : (%s)", cbuf + 5);
 	    dologout(0);
 	}
 
@@ -4781,7 +4780,7 @@ int main(int argc, char **argv, char **envp)
     }
     if (read_stringfile(strings_file)) {
 	reply(530, "Couldn't load strings file %s", strings_file);
-	syslog(LOG_ERR, "Couldn't load strings file %s", strings_file);
+	errorlog("Couldn't load strings file %s", strings_file);
 	dologout(0);
     }
     free(strings_file);
@@ -4789,14 +4788,14 @@ int main(int argc, char **argv, char **envp)
     getpasvname();		/* for IP MASQ */
     if (chroot(rootpath) < 0) {
 	reply(530, "Chroot failed. Bad rootpath in glftpd.conf?");
-	syslog(LOG_ERR, "Chroot failed. Bad rootpath in glftpd.conf?");
+	errorlog("Chroot failed. Bad rootpath in glftpd.conf?");
 	dologout(-1);
     }
 
     entry = NULL;
     if (!getaclentry("datapath", &entry) || ARG0 == NULL) {
 	reply(530, "Invalid DATAPATH");
-	syslog(LOG_ERR, "Invalid DATAPATH");
+	errorlog("Invalid DATAPATH");
 	dologout(0);
     }
     strncpy(datapath, ARG0, sizeof(datapath));
@@ -4973,7 +4972,7 @@ int main(int argc, char **argv, char **envp)
     if (ftps) {
 	if (tls_accept_ctrl(fileno(stdin))) {
 	    /* exit if we fail */
-	    syslog(LOG_ERR, "Failed TLS negotiation on control channel, disconnected.");
+	    errorlog("Failed TLS negotiation on control channel, disconnected.");
 	    /* TODO: is this _really_ a clean shutdown? */
 	    dologout(0);
 	}
