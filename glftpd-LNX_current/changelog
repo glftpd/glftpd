@@ -1,6 +1,9 @@
 glFTPd v2.0 RC? ():
+Fix:	On Mac OSX ascii downloads would be corrupted because of an 
+	endianness problem.
 Fix:    site chgadmin was unable to find existing group
-Fix:    Disabled site locate in default glftpd config, its insecure, allows people to search
+Fix:    Disabled site locate in default glftpd config, its insecure, allows 
+	people to search
         private dirs
 Fix:	When using display options on the NLST command glFTPd would not
 	flush the internal buffer which caused the data not to be sent

@@ -431,7 +431,7 @@ void extract_ident(char *ident)
 	*(strrchr(remoteip, ':')) = '\0';
     if ((tmptr = strrchr(ident, ':'))) {
 	strncpy(remotehost, tmptr + 1, sizeof(remotehost));
-	if (inet_addr(remotehost) == -1)	/* dike support */
+	if (inet_addr(remotehost) == (in_addr_t) - 1)	/* dike support */
 	    hostok = 1;
     }
     if (!hostok) {
@@ -1916,6 +1916,11 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
     file_size = size;
     byte_count = 0;
 
+#ifdef __GNUC__
+    /* Avoid vfork clobbering */
+    (void) &retry;
+#endif
+
     if (size != (off_t) - 1)
 #ifdef _FILE_OFFSET_BITS
 	(void) sprintf(sizebuf, " (%llu bytes)", size);
@@ -1929,6 +1934,11 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	struct sockaddr_in from;
 	int s = -1;
 	socklen_t fromlen = sizeof(from);
+
+#ifdef __GNUC__
+	/* Avoid vfork clobbering */
+	(void) &s;
+#endif
 
 	if (sigsetjmp(urgcatch, 1)) {
 	    alarm(timeout);
@@ -2247,9 +2257,8 @@ ssize_t flush_write_buffer(void *buffer, size_t bufsize, off_t * offset, int net
 
 int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int isreg)
 {
-/*    int pchar = 0, rchar = '\r', c, netfd, filefd;*/
     int netfd, filefd;
-    char pchar, rchar = '\r', c;
+    char pchar = '\0', rchar = '\r', c;
     char *buf = NULL;
     char tempbuf[256];
 
@@ -2274,7 +2283,7 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
     case TYPE_A:
 	netfd = fileno(outstr);
 	alarm((unsigned) timeout);
-	while ((c = (char)getc(instr)) != EOF) {
+	while ((c = (char) getc(instr)) != EOF) {
 	    if (++byte_count % 4096 == 0) {
 		alarm((unsigned) timeout);
 		online[PID].bytes_xfer = (unsigned long long) byte_count;
