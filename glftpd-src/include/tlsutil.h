@@ -30,6 +30,7 @@
 
 #ifndef _TLSUTIL_H_
 #define _TLSUTIL_H_
+#include "config.h"
 
 extern int      ftps;
 extern int 	tls_implicit;
@@ -78,6 +79,5 @@ int	tls_printf(fmt, va_alist);
     char *fmt;
     va_dcl
 #endif
-
 
 #endif

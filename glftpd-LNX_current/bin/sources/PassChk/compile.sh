@@ -1,3 +1,3 @@
 #!/bin/bash
-gcc -o PassChk PassChk.c -lcrypto -lcrypt
+gcc -o passchk passchk.c -lcrypto -lcrypt
 

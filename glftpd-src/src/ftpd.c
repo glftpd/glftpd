@@ -105,7 +105,6 @@ extern size_t commafmt( char *buf, int	bufsize, unsigned long N );
 extern int compare(char* wildcard, char* filename, int csens);
 extern int comparedir(char *wildcard, char *filename, int csens);
 extern void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st);
-extern int pw_check(char *uname, char *clear, char *encryp,char *seed);
 extern int cwdx( char *reqdir, char *numtimes );
 extern time_t daystart( void );
 extern int delay_signaling();
@@ -680,13 +679,6 @@ void user(char *name) {
 	if (!(pw = sgetpwnam(name))) {
 /*		reply(530, "User %.23s access denied.", name); */
 		stringreply(530, 2, 0, name);
- 		pw = (struct passwd *) NULL;
-		/* Setting askpasswd = 0 fixes a bug where glftpd would crash with a
-		 * segfault if the following combinations of commands would be sent:
-		 * USER existinguser
-		 * USER nonexistinguser
-		 * PASS something
-		*/
 		askpasswd = 0;
 		return;
 	}
@@ -782,7 +774,6 @@ int check_email(char *pass) {
 }
 
 void pass(char *passwd) {
-	char *salt;
 	int nu;
 	short int emailpassok=0;
 	char tempname[MAXPATHLEN];
@@ -804,10 +795,12 @@ void pass(char *passwd) {
 		dolreplies = 0;
 		passwd++;
 	}
-	if (pw == NULL)
-		salt = "xx";
-	else
-		salt = pw->pw_passwd;
+
+	if (pw == NULL) {
+          reply(503,"Error reading from password file");
+          dologout(0);
+	}
+
 
 	if ((pw->pw_passwd[0] == '@' || pw->pw_passwd[0] == '*')
 	   && pw->pw_passwd[1] == '\0') { /* email or any password */
@@ -819,7 +812,7 @@ void pass(char *passwd) {
 	}
 
 	/* The strcmp does not catch null passwords! */
-	if (pw == NULL || pw->pw_passwd[0] == '\0' || pw_check(pw->pw_name, passwd, salt, pw->pw_gecos)) {
+	if (pw == NULL || pw->pw_passwd[0] == '\0' || pw_check(pw->pw_name, passwd, pw->pw_passwd, pw->pw_gecos)) {
 	  if (loglogins!=2) {
 	  	loginlog("%.23s: %s@%s (%s): Login failure.",
 	  	 pw->pw_name, authuser, remotehost, remoteip);
@@ -4354,13 +4347,19 @@ sigemptyset(&block_sigmask);
 
 */
 
+    if (seed_PRNG()) {
+	reply(530, "Wasn't able to properly seed the PRNG! Please report this problem...");
+        syslog(LOG_NOTICE, "Wasn't able to properly seed the PRNG! Please report this problem...");
+	dologout(0);
+    }
+
 #ifdef TLS
-	if (init_ssl) {
-	  if (tls_init()) {
+    if (init_ssl) {
+	if (tls_init()) {
 	    reply(530, "TLS subsystem failed. Check /var/log (syslog) for details...");
 	    dologout(0);
-	  }
 	}
+    }
 #endif /* TLS */
 
 	if (!config_file)

@@ -1,7 +1,7 @@
 #include <openssl/evp.h>
 #include <openssl/hmac.h>
 #include "pbe.h"
-
+//OBSOLETE
 
 //see http://lists.jammed.com/secprog/2002/11/0008.html for info
 

@@ -74,7 +74,6 @@ char *tls_dsa_cert_file = NULL;
 char *tls_crl_file = NULL;
 char *tls_crl_dir = NULL;
 char *tls_dhparam_file = NULL;
-char *tls_rand_file = NULL;
 char *tls_cipher_list = NULL;
 char *tls_cipher_dir_list = NULL;
 char *tls_cipher_data_list = NULL;
@@ -511,42 +510,7 @@ static int verify_callback(int ok, X509_STORE_CTX * ctx)
     return ok;
 }
 #endif
-static int seed_PRNG(void)
-{
-    char stackdata[1024];
-    static char rand_file[200];
-    FILE *fh;
 
-#if OPENSSL_VERSION_NUMBER >= 0x00905100
-    if (RAND_status())
-	return 0;		/* PRNG already good seeded */
-#endif
-    /* if the device '/dev/urandom' is present, OpenSSL uses it by default.
-     * check if it's present, else we have to make random data ourselfs.
-     */
-    if ((fh = fopen("/dev/urandom", "r"))) {
-	fclose(fh);
-	return 0;
-    }
-    /* the ftpd's rand file is (openssl-dir)/.rnd */
-    snprintf(rand_file, sizeof(rand_file), "%s/.rnd",
-	     X509_get_default_cert_area());
-    tls_rand_file = rand_file;
-    if (!RAND_load_file(rand_file, 1024)) {
-	/* no .rnd file found, create new seed */
-	unsigned int c;
-	c = time(NULL);
-	RAND_seed(&c, sizeof(c));
-	c = getpid();
-	RAND_seed(&c, sizeof(c));
-	RAND_seed(stackdata, sizeof(stackdata));
-    }
-#if OPENSSL_VERSION_NUMBER >= 0x00905100
-    if (!RAND_status())
-	return 2;		/* PRNG still badly seeded */
-#endif
-    return 0;
-}
 
 int tls_init(void)
 {
@@ -665,9 +629,11 @@ as there is no authentification using client certificate
     else
 	syslog(LOG_NOTICE, "NULL tls_cipher_list!");
 */
-    if (seed_PRNG())
+/*    if (seed_PRNG()) {
 	syslog(LOG_NOTICE, "Wasn't able to properly seed the PRNG!");
-    return 0;
+	return 7;
+    }
+*/    return 0;
 }
 
 char *tls_userid_from_client_cert(void)
@@ -972,9 +938,6 @@ void tls_cleanup(void)
 	free(tls_cipher_data_conn_list);
 	tls_cipher_data_conn_list = NULL;
     }
-    if (tls_rand_file)
-	/* tls_rand_file is not malloc()'ed */
-	RAND_write_file(tls_rand_file);
 #ifdef DEBUG_OPENSSL_MEM
     {
 	char fname[] = "/tmp/glftpd_memleak_XXXXXX";

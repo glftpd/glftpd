@@ -1,3 +1,6 @@
+#ifndef _CONFIG_H
+#define _CONFIG_H
+
 #undef  BSD
 #define LINUX
 /*#ifndef NBBY
@@ -31,3 +34,5 @@
 #include <unistd.h>
 
 typedef void SIGNAL_TYPE;
+
+#endif

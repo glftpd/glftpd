@@ -1,5 +1,5 @@
 #CFLAGS=-Iinclude -O2 -Wall -ggdb
-CC=gcc
+CC=gcc -fstack-protector
 CFLAGS=-Iinclude -O2 -fomit-frame-pointer -fstrength-reduce -Wall
 LDFLAGS=-static
 BINDIR=bin

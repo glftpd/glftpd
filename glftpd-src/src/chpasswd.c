@@ -1,8 +1,8 @@
 #include <config.h>
-#include <pwd.h>
 #include <userfile.h>
 #include <extensions.h>
 #include <flagdefs.h>
+#include <pwd.h>
 
 #include <sys/types.h>
 #include <string.h>
@@ -30,7 +30,6 @@ extern int endpwent();
 extern int pw_update(struct passwd *pwent);
 extern int pw_open(int mode);
 extern struct passwd *pw_next();
-extern int pw_encrypt(const unsigned char *string, char *digest, char *seed);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 extern char defhomedir[];
@@ -96,13 +95,12 @@ int pw_adduser(int msgcode, char *username, char *pass) {
         strftime(comment, 10, "%m-%d-%y", ptr);    
 	sprintf(user_comment,"%.10s",comment);
 
-	//user_comment (date) will be seed value
-	pw_encrypt(pass, user_auth, user_comment);
+	pw_encrypt(pass, user_auth,NULL);
 
 	if (has_type(uf.flags, _GADMIN_)) 
-		strncpy(user_home, pw->pw_dir, sizeof(user_home));
+		gl_strncpy(user_home, pw->pw_dir, sizeof(user_home));
 	else if (defhomedir[0]) /* must have just read it from default.user */
-		strncpy(user_home, defhomedir, sizeof(user_home));
+		gl_strncpy(user_home, defhomedir, sizeof(user_home));
 	else
 		strcpy(user_home, "/");
 	defhomedir[0] = '\0';
@@ -325,9 +323,9 @@ int userpass(int msgcode, int chpass, char *args) {
 		goto bad;
 	}
 	if (has_type(uf.flags, _SITEOP_) && (pass[0] == '*' || pass[0] == '@') && strlen(pass) == 1)
-	    strncpy(epasswd, pass, sizeof(epasswd));
+	    gl_strncpy(epasswd, pass, sizeof(epasswd));
 	else
-	    pw_encrypt(pass, epasswd, pw->pw_gecos);
+	    pw_encrypt(pass, epasswd,NULL);
 	p->pw_passwd = strdup(epasswd);
 	if (!pw_update(p)) {
                 pw_close();
