@@ -1,4 +1,8 @@
 glFTPd v2.0 RC4 ():
+Change: all group slot related commands now check and update slots for every
+        user including siteop
+Fix:    site chgrp now removes +2 flag if the user doesnt need it anymore
+Change: site chgrp now updates group slots
 New:	Added support for the XCWD/XMKD/XRMD/XPWD/XCUP ftp commands.
 Fix:	Fixed the external nuker to use multiple lines (all returned text
 	was on one line).
