@@ -17,6 +17,9 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 2.00RC3->2.00RC4
 REQUIRED:
 * Replace all the binaries (glftpd, nuker, reset, stats, etc), including glstrings.bin
+RECOMMENDED:
+* Replace your old ftp-data/help/site.change, site.grpren, site.help.all, site.help.siteop
+  and ftp-data/text/onel.body files with the ones from the package.
 
 2.00RC2->2.00RC3
 REQUIRED:

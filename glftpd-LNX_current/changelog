@@ -1,4 +1,7 @@
 glFTPd v2.0 RC? ():
+Fix:	When using display options on the NLST command glFTPd would not
+	flush the internal buffer which caused the data not to be sent
+	to the client.
 Fix:	Small doc error in the site change help file.
 
 glFTPd v2.0 RC4 (2004-10-24):

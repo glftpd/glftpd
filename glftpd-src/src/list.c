@@ -155,6 +155,7 @@ void list(char *path, int nls)
 			transflag = 1;
 		    }
 		    ls(file, nls);
+		    flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, ls_fd);
 		    online[PID].bytes_xfer = byte_count;
 		    show_stats(0);
 		    goto done;
