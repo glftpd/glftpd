@@ -210,7 +210,7 @@ You need the following to successfully install and use glftpd:
 	0 0 * * *       /glftpd/bin/reset
 
 	(Reset is a binary that resets users' daily/weekly/monthly
-	 upload/download/nuke statistics. Try reset -? for help. You do not
+	 upload/download/nuke statistics. Try reset -h for help. You do not
 	 normally need any arguments, reset will make it's own decision on
 	 what to reset based on the system date. If you use switches to reset
 	 specific stats, this automated resetting will not kick in.)
