@@ -213,6 +213,9 @@ char envsection[60];
 
 /* static char ttyline[ 20 ]; */
 
+static char sendbuffer[BUFSIZE];
+static off_t sendoffset = 0;
+
 char use_dir_size = 0;
 
 long dlbytes_this_call = 0L, ulbytes_this_call = 0L;
@@ -322,6 +325,8 @@ void show_stats( int use_lreply);
 void xferlog_write (int xfertime, unsigned long long byte_count, char namebuf[], char direction);
 void testfile(int interactive);
 void substract_creds();
+int bufferd_write(void *input, off_t inputsize, int netfd);
+int flush_write_buffer(int netfd);
 
 /* end of declarations */
 
@@ -2079,9 +2084,37 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 
 	return( file );
 }
-			  
+
+int bufferd_write(void *input, off_t inputsize, int netfd) {
+	void *ptr;
+	long int left_size;
+
+
+restart:
+	left_size = BUFSIZE - (sendoffset + inputsize);
+	if (left_size >= 0) {
+		ptr = sendbuffer + sendoffset;
+		memcpy(ptr, input, inputsize);
+		sendoffset += inputsize;
+	} else {
+		ptr = sendbuffer + left_size;
+		memcpy(ptr, input, left_size);
+		sendoffset = flush_write_buffer(netfd);
+		inputsize -= left_size;
+		input += left_size;
+		goto restart;
+	} 
+	return 0;
+}
+
+int flush_write_buffer(int netfd) {
+	WRITE(netfd, sendbuffer, sendoffset);
+	memset(sendbuffer, 0, BUFSIZE);
+	return 0;
+}
+
 int send_data(FILE *instr, FILE *outstr, off_t blksize, off_t filesize, int isreg ) {
-	int pchar = 0, c, netfd, filefd;
+	int pchar = 0, rchar = '\r', c, netfd, filefd;
 	char *buf = NULL;
 	char tempbuf[256];
  
@@ -2098,6 +2131,7 @@ int send_data(FILE *instr, FILE *outstr, off_t blksize, off_t filesize, int isre
 /*	gettimeofday(&online[PID].tstart, (struct timezone *)0); */
 	switch ( type ) {
 	case TYPE_A:
+		netfd = fileno(outstr);
 		alarm((unsigned)timeout);
 		while ( ( c = getc( instr ) ) != EOF ) {
 			if (++byte_count % 4096 == 0) {
@@ -2110,13 +2144,16 @@ int send_data(FILE *instr, FILE *outstr, off_t blksize, off_t filesize, int isre
 				if ( ferror( outstr ) )
 					break;
 				if (pchar != '\r')
-					(void)PUTC( '\r', outstr );
-			} else
+					bufferd_write(&rchar, 1, netfd);
+/*					(void)PUTC( '\r', outstr ); */
+			} else 
 				pchar = c;
-			(void)PUTC( c, outstr );
+/*			(void)PUTC( c, outstr );*/
+			bufferd_write(&c, 1, netfd);
 		}
 		alarm(timeout);
- 		FFLUSH( outstr );
+/* 		FFLUSH( outstr ); */
+		sendoffset = flush_write_buffer(netfd);
 /*		transflag = 0; */
 		if ( ferror( instr ) ) {
 			perror_reply( 551, "Error on input file" );
