@@ -46,7 +46,7 @@ int filecopy(char *source, char *dest, struct stat *st)
 	perror_reply(550, "filecopy, write failed");
 	return 0;
     }
-#ifdef HAVE_SENDFILE
+#if defined(HAVE_SENDFILE) && !defined(BSD)
     if (glsendfile(out_fd, in_fd, (off_t *) 0, (size_t) st->st_size) == -1) {
 	perror_reply(550, "filecopy, sendfile failed");
 	return 0;
