@@ -2151,7 +2151,7 @@ ssize_t buffered_write(void *buffer, size_t bufsize, off_t *offset, void *input,
 
 restart:
 	left_size = (*offset + inputsize) - bufsize;
-	if (left_size <= 0) {
+	if (left_size < 0) {
 		memcpy(buffer + *offset, input, inputsize);
 		*offset += inputsize;
 		retval += inputsize;
@@ -2160,7 +2160,7 @@ restart:
 		*offset += left_size;
 		tmpoffset = *offset;
 		ret = flush_write_buffer(buffer, bufsize, offset, netfd);
-		if (ret != (ssize_t)tmpoffset) return ret;
+		if (ret != (ssize_t)tmpoffset) return -1;
 		else retval += left_size;
 		inputsize -= left_size;
 		input += left_size;
@@ -2508,8 +2508,11 @@ int ul_buffered(char *temppath, int netfd, int filefd, size_t bufsize) {
 		alarm((unsigned)timeout);
 		check_rate(storepath, uf.traffic_up, 0);
 	}
-	flush_write_buffer(buffer, bufsize, &offset, filefd);
+        if (cnt>=0) { 
+	 flush_write_buffer(buffer, bufsize, &offset, filefd);
+	}
 	(void)free(buffer);
+	
 	alarm(timeout);
 	strncpy(online[PID].currentdir, temppath, 255);
 	if (cnt != 0) {
@@ -2606,18 +2609,17 @@ void reply( int n, char *fmt, ... ) {
  	va_list argp;
 	char outbuf[ BUFSIZ ];
 
-   FFLUSH(stdout);//must be done before converting to fileno()
-
-   buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout),"%d ",n);
+	FFLUSH(stdout);//must be done before converting to fileno()
+	buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout),"%d ",n);
    							 
 	//PRINTF( "%d ", n );
 	va_start( argp, fmt );
-	vsnprintf( outbuf, sizeof(outbuf), fmt, argp );
+	vsnprintf( outbuf, BUFSIZ-1, fmt, argp );
 	va_end( argp );
 					 
-	colorformat( cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout), outbuf );
+	colorformat(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout), outbuf );
 	buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout), "\r\n");
-   flush_write_buffer(cmdline_buffer, BUFSIZ, &cmdline_offset, fileno(stdout));
+	flush_write_buffer(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout));
 	//PRINTF( "\r\n" );
 	//(void)FFLUSH( stdout );
 }
@@ -2626,28 +2628,28 @@ void lreply( int n, char *fmt, ... ) {
 	va_list argp;
 	char outbuf[BUFSIZ];
 	
-   if (dolreplies) 
+	if (dolreplies) 
 	{
 
-   FFLUSH(stdout);//must be done before converting to fileno()
+        FFLUSH(stdout);//must be done before converting to fileno()
 
 	if ( usecolor )
-    buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout),"%d- %c[1;37m",n,27);
+	    buffered_printf(cmdline_buffer,BUFSIZ, &cmdline_offset,fileno(stdout),"%d- %c[1;37m",n,27);
 	else
-    buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout),"%d- ", n);
+	    buffered_printf(cmdline_buffer,BUFSIZ, &cmdline_offset,fileno(stdout),"%d- ", n);
 	
 	va_start( argp, fmt );
-	vsnprintf( outbuf, sizeof(outbuf), fmt, argp );
+	vsnprintf( outbuf, BUFSIZ-1, fmt, argp );
 	va_end( argp );
 					 
 	colorformat(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout), outbuf );
 					 
 	if ( usecolor )
-    buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout),"%c[0m%c[0;37m\r\n",27,27);
+	    buffered_printf(cmdline_buffer,BUFSIZ, &cmdline_offset,fileno(stdout),"%c[0m%c[0;37m\r\n",27,27);
 	else
-    buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout),"\r\n");
+	    buffered_printf(cmdline_buffer,BUFSIZ, &cmdline_offset,fileno(stdout),"\r\n");
 
-   flush_write_buffer(cmdline_buffer, BUFSIZ, &cmdline_offset, fileno(stdout));
+        flush_write_buffer(cmdline_buffer, BUFSIZ, &cmdline_offset, fileno(stdout));
 	
 	}
 }
