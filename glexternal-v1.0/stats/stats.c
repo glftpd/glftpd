@@ -531,7 +531,7 @@ static int build_info(int which)
 			
 			usr = user_new(ug.name,ug.tagline);
 
-			ustat = &ug.statsection[0];
+			ustat = &ug.statsection[section];
 		
 			usr->nukes = ustat->times_nuked;
 			usr->bytes_nuked = ustat->bytes_nuked;
@@ -676,8 +676,8 @@ int main (int argc, char **argv)
 				break;
 			case 's':
 				section = atoi (optarg);
-				if (section > 0)
-				section = section * 3;
+			//	if (section > 0)
+			//	section = section * 3;
 				match = 1;
 				break;
 			case 'h':
