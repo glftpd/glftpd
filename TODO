@@ -4,7 +4,8 @@ Add your BUGS to be fixed here :
 1. Make the passwd file stuff not so sensitive for when a user doesnt have a gid or when there is 
    an empty line in the file.
 2. tanker:#glftpd> Whenever I add a new user I get this in error.log: Error: groupfile /ftp-data/groups/ is not a regular file
-3. resuming on >2gb doesnt work like it should because the parser puts all it's number in an int
+3. Add some error checking to the REST command in ftpcmd.y
+4. Fix the group problems (see the forum->2.0_bug_reports)
 
 Add your TODO stuff here :
 --------------------------

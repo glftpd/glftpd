@@ -82,7 +82,7 @@ extern struct tab sitetab[];
 extern sigset_t block_sigmask;  /* defined in sigfix.c */ 
 extern int connection_lost;        /* Lastonline identifier */
 extern int yyerrorcalled, non_exempt, errno;
-extern off_t restart_point;
+extern unsigned long long restart_point;
 extern char *home, version[], cbuf[], defhomedir[];
 extern char icandositestat;
 

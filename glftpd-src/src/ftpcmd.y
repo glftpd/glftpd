@@ -221,7 +221,7 @@ extern void changegroupadmin( int msgcode, char *argus );
 extern void get_xdupemode (void);
 extern void set_xdupemode (char *mode);
 
-off_t restart_point;
+unsigned long long restart_point;
 static int cmd_type;
 static int cmd_form;
 static int cmd_bytesz;
@@ -305,7 +305,7 @@ cmd_list:	/* empty */
      | cmd_list cmd 
           {
                fromname = (char *)NULL;
-               restart_point = (off_t)0;
+               restart_point = (unsigned long long)0;
           }
      | cmd_list rcmd
      ;
@@ -2362,7 +2362,7 @@ cmd:		USER SP username CRLF
 
 rcmd:   RNFR check_login SP pathname CRLF
 		{
-			restart_point = (off_t) 0;
+			restart_point = (unsigned long long) 0;
 			if ($2 && $4)
 				fromname = renamefrom((char *) $4);
 			if (fromname == NULL)
@@ -2370,13 +2370,12 @@ rcmd:   RNFR check_login SP pathname CRLF
 			if (fromname == (char *) 0 && $4)
 				free((char *) $4);
 		}
-     |  REST SP byte_size CRLF
+     |  REST SP STRING CRLF
 		{
-			long atol();
 
 /*			fromname = (char *) 0;  */
-			restart_point = $3;
-			stringreply(350, 176, 0, (long)restart_point);
+			restart_point = atoll($3);
+			stringreply(350, 176, 0, restart_point); 
 			/* reply(350, "Restarting at %ld. %s",(long)restart_point,
 			    "Send STORE or RETRIEVE to initiate transfer."); */
 		}
@@ -2623,7 +2622,7 @@ struct tab cmdtab[] = {		/* In order defined in RFC 765 */
 	{ "MRSQ", MRSQ, OSTR, 0,	"(mail recipient scheme question)" },
 	{ "MRCP", MRCP, STR1, 0,	"(mail recipient)" },
 	{ "ALLO", ALLO, ARGS, 1,	"allocate storage (vacuously)" },
-	{ "REST", REST, ARGS, 1,	"(restart command)" },
+	{ "REST", REST, STR1, 1,	"(restart command)" },
 	{ "RNFR", RNFR, STR1, 1,	"<sp> file-name" },
 	{ "RNTO", RNTO, STR1, 1,	"<sp> file-name" },
 	{ "ABOR", ABOR, ARGS, 1,	"(abort operation)" },

@@ -1,4 +1,5 @@
 v2.00 BETA RELEASE !!!
+Fix:	Resume will now also work with file larger than 2gb.
 Fix:	When using the stats bin the -x option did not work in combination with
 	the -n option, also the -T and -M options where not working correctly.
 Fix:	The unnuke log entry was missing 2 quotation-marks (").
