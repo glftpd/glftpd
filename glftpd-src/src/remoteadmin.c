@@ -1366,8 +1366,8 @@ int ufchange(int msgcode, char *args, int quiet) {
 		ug.statsection[0].ratio = itmp;
 	}
 	else if (strcmp(field, "max_dlspeed") == 0) {
-		long ultmp = strtoul(value, NULL, 0);  
-		if (errno == ERANGE) {
+		long ultmp = strtol(value, NULL, 0);  
+		if (errno == ERANGE || ultmp <= 0) {
 			if (!quiet)
 			  stringreply(msgcode, 430, 0);
 			  /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
@@ -1383,8 +1383,8 @@ int ufchange(int msgcode, char *args, int quiet) {
 		ug.traffic_down = ultmp;
 	}
 	else if (strcmp(field, "max_ulspeed") == 0) {
-		long ultmp = strtoul(value, NULL, 0);
-		if (errno == ERANGE) {
+		long ultmp = strtol(value, NULL, 0);
+		if (errno == ERANGE || ultmp <= 0) {
 			if (!quiet)
 			  stringreply(msgcode, 430, 0);
 			  /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
