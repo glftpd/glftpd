@@ -288,7 +288,7 @@ void mainMenu(void) {
       display_userdata();
       break;
       
-     case '0':
+/*     case '0':
       if (win != -1) break;
       display_question("IDENT@IP:", inbuf);
       parse(currentuser);
@@ -368,7 +368,7 @@ void mainMenu(void) {
       update_user(ug);
       display_userdata();
       break;     	
-
+*/
      default:
       break;
     }
@@ -446,9 +446,10 @@ void display_question(char *help, char *reply) {
 }
 /*------------------------------------------------------------------------*/
 void display_userdata(void) {
-    int cnt;
+    int cnt, cnt2;
     char numbuff[64];
     struct aclmember *entry = NULL;
+    struct IPS *ip_ptr;
 
     clear_window();
     if (win == -1) {
@@ -473,16 +474,21 @@ void display_userdata(void) {
 	/* IDENT INFO */
 	mvwhline(mainmenu, max_y - 7, 14, 0, 65);
 	mvwaddstr(mainmenu, max_y - 7, 38, "[ Ident@IP: ]");
-	mvwprintw(mainmenu, max_y - 6, 15, "0. %-30.30s", ug.ip[0]);
-	mvwprintw(mainmenu, max_y - 5, 15, "1. %-30.30s", ug.ip[1]);
-	mvwprintw(mainmenu, max_y - 4, 15, "2. %-30.30s", ug.ip[2]);
-	mvwprintw(mainmenu, max_y - 3, 15, "3. %-30.30s", ug.ip[3]);
-	mvwprintw(mainmenu, max_y - 2, 15, "4. %-30.30s", ug.ip[4]);
-	mvwprintw(mainmenu, max_y - 6, 47, "5. %-29.29s", ug.ip[5]);
-	mvwprintw(mainmenu, max_y - 5, 47, "6. %-29.29s", ug.ip[6]);
-	mvwprintw(mainmenu, max_y - 4, 47, "7. %-29.29s", ug.ip[7]);
-	mvwprintw(mainmenu, max_y - 3, 47, "8. %-29.29s", ug.ip[8]);
-	mvwprintw(mainmenu, max_y - 2, 47, "9. %-29.29s", ug.ip[9]);
+	ip_ptr = ug.ip;
+	cnt2 = 0;
+	for (cnt = 6; cnt >= 2; cnt--) {
+	    if (ip_ptr != NULL) {
+		mvwprintw(mainmenu, max_y - cnt, 15, "%d. %-30.30s", cnt2, ip_ptr->host);
+		ip_ptr = ip_ptr->next;
+	    } else
+		mvwprintw(mainmenu, max_y - cnt, 15, "%d. %-30.30s", cnt2, "");
+	    if (ip_ptr != NULL) {
+		mvwprintw(mainmenu, max_y - cnt, 47, "%d. %-30.30s", cnt2 + 5, ip_ptr->host);
+		ip_ptr = ip_ptr->next;
+	    } else
+		mvwprintw(mainmenu, max_y - cnt, 47, "%d. %-30.30s", cnt2 + 5, "");
+	    cnt2++;
+	}
 
 	wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
 	wattron(mainmenu, A_BOLD);
