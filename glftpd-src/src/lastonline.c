@@ -10,11 +10,14 @@
 #include <sys/stat.h>
 
 extern char *trim (char *str);
+extern void lreply (int n, char *fmt,...);
 extern int delay_signaling();
 extern int enable_signaling();
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int is_numeric(char *str);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
+extern struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
+extern int readcookies(char *aclpath);
 
 extern int zonecorr;
 extern time_t logintime;
@@ -140,7 +143,7 @@ int show_lastonline (int msgcode, char *args) {
 	{
 		readcookies("laston.body");
 		if(!getacookie("laston.body",&cookie) && COOKIE)
-			return;
+			return 0;
 	}
 	
 	if (show_num <= 0)

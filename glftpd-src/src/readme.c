@@ -1396,3 +1396,29 @@ void init_cookie(void) {
 	readcookies("unnukes.body");
 	readcookies("show_totals.body");
 }
+
+/* Convert a size to human readable format */
+char *hrsize(unsigned long long size, char *format) { 
+	static char tempbuf[12];
+	float tmpsize;
+
+	if (size > (unsigned long long)2147483648) { /* More than 2gb */
+		tmpsize = size / 1073741824;
+		snprintf(tempbuf, sizeof(tempbuf), format, tmpsize);
+		strncat(tempbuf, "GB", sizeof(tempbuf));
+	} else if (size > 5242880) { /* More than 5mb */
+		tmpsize = size / 1048576;
+		snprintf(tempbuf, sizeof(tempbuf), format, tmpsize);
+		strncat(tempbuf, "MB", sizeof(tempbuf));
+	} else if (size > 10240) { /* More than 10kb */
+		tmpsize = size / 1024;
+		snprintf(tempbuf, sizeof(tempbuf), format, tmpsize);
+		strncat(tempbuf, "KB", sizeof(tempbuf));
+	} else { /* Less than 10kb */
+		tmpsize = size;
+		snprintf(tempbuf, sizeof(tempbuf), format, tmpsize);
+		strncat(tempbuf, "B", sizeof(tempbuf));
+	}
+
+	return tempbuf;
+}
