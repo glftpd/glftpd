@@ -1,4 +1,6 @@
 glFTPd v2.0 RC4 ():
+Fix:	Resolved the problem with the SIZE command which would only return
+	a 0 value on OSX.
 Fix:	When zero-copy downloading files that where still being uploaded 
 	the download would not continue downloading if the end of the file
 	was reached eventho it was not yet complete, this has been resolved.

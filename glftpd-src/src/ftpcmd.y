@@ -3492,7 +3492,7 @@ int sizecmd(char *filename) {
 			stringreply(550, 165, 0, filename);
 			/* reply(550, "%s: not a plain file.", filename); */
 		else
-			reply(213, "%lu", stbuf.st_size);
+			reply(213, "%llu", (unsigned long long)stbuf.st_size);
 		break;}
 	case TYPE_A: {
 		FILE *fin;
