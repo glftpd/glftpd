@@ -2973,7 +2973,7 @@ int makedir(char *name) {
 		return 1;
 	}
 
-        get_free_space(tempbuf);
+        get_free_space(dirpath);
         if (free_space < (float)min_freespace) {
         	stringreply(553, 516, 0);
         	/*reply(553, "Error: out of disk space, contact the siteop!"); */
