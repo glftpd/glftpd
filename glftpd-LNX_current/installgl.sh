@@ -610,7 +610,7 @@ case $os in
         done
     ;;
     darwin)
-        otool -L $jaildir$glroot/bin/* 2>/dev/null | awk '{print $1}' | grep -e "^/" |
+        otool -L $jaildir$glroot/bin/* 2>/dev/null | awk '{print $1}' | grep -e "^/" | grep -v "$jaildir$glroot/bin/" |
         sort | uniq | while read lib; do
             echo -n "   $(basename $lib): "
             if [ -f "$lib" ]; then
