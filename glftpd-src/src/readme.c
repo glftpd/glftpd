@@ -434,7 +434,42 @@ void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
 			}
 			break;
 										
-						
+
+	    case 'L':  /* Lastonline cookies */
+		switch(*++inptr) {
+			case 'u':	/* Username */
+				sprintf(outptr, format, cc.cookie_temp1);
+				break;
+			case 'g':	/* Groupname */
+				sprintf(outptr, format, cc.cookie_temp2);
+				break;
+			case 't':	/* Tagline */
+				sprintf(outptr, format, cc.cookie_temp3);
+				break;
+			case 'i':	/* Login time */
+				sprintf(outptr, format, cc.cookie_temp4);
+				break;
+			case 'o':	/* Logout time */
+				sprintf(outptr, format, cc.cookie_temp5);
+				break;
+			case 'U':	/* Bytes uploaded */
+				sprintf(outptr, format, cc.cookie_temp6);
+				break;
+			case 'D':	/* Bytes downloaded */
+				sprintf(outptr, format, cc.cookie_temp7);
+				break;
+			case 's':	/* Stats (what the user did) */
+				sprintf(outptr, format, cc.cookie_temp8);
+				break;
+			default:
+				*outptr++ = '%';
+				*outptr++ = '?';
+				*outptr = '\0';
+				break;
+			}
+			break;
+
+
 	    case 'N':  /* Process SITE NEW cookies */
 		switch (*++inptr) {
 			case 'D':	/* dirname unstripped */
