@@ -2528,6 +2528,12 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
 
     strncpy(online[PID].currentdir, temppath, 255);
 
+
+    if (cnt < 0) {		/* An error occured */
+	perror_reply(426, "Sendfile error");
+	return (-1);
+    }
+
     if (fstat(infd, &st) >= 0) {
 	if (st.st_size != offset) {
 	    //we didnt send the whole file, timeout occured and stuff
@@ -2536,10 +2542,6 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
 	}
     }
 
-    if (cnt < 0) {		/* An error occured */
-	perror_reply(426, "Sendfile error");
-	return (-1);
-    }
     return 0;			/* Transfer Completed Successfully */
 }
 #endif
