@@ -1,4 +1,5 @@
 v2.00 BETA RELEASE !!!
+Fix:	The stats bin has a number of problems which have been resolved.
 Fix:	External script execution was broken in a number of cases.
 Fix:	When one nuked an emptydir the logline would be different than on other
 	nukes, this has been fixed.
