@@ -16,3 +16,4 @@ Add your TODO stuff here :
    source files which all include config.h).
 4. On a number of places we should use the hrsize() function to display sizes. FreeSpace/credits 
    might be a good start.
+5. Add a few more custom flags for people to use.

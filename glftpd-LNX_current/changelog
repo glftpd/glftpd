@@ -1,4 +1,7 @@
 v2.00 BETA RELEASE !!!
+Fix: 	The extra help tools dirlogclean.c, dirloglist.c and killghost.c have
+	been updated to use the new structs.
+
 Change: The installer has been updated with a number of bugfixes and a few
 	new things (Thanks go out to psxc).
 Change:	The site laston command now uses a cookie file. (If you are upgrading

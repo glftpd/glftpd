@@ -15,7 +15,7 @@ struct dirlog {
         ushort uploader;    /* Libc6 systems use ushort in place of uid_t/gid_t */
         ushort group;
         ushort files;
-        long bytes;
+        unsigned long long bytes;
         char dirname[255];
         struct dirlog *nxt;
         struct dirlog *prv;

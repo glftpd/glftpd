@@ -36,12 +36,14 @@ struct ONLINE {
   char   tagline[64];
   char   username[24];
   char   status[256];
+  short int ssl_flag;
   char   host[256];
   char   currentdir[256];
   long   groupid;
   time_t login_time;
   struct timeval tstart;   
-  unsigned long bytes_xfer; 
+  struct timeval txfer;
+  unsigned long long bytes_xfer; 
   pid_t  procid;
 };
 
