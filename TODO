@@ -48,4 +48,3 @@ Known Bugs :
    and maybe we should change it. Please check ...
 4. The global speed limit kinda freaks out sometimes when there are X users accessing it, and then
    1 transfer stops, it catches up to the good time/byte rate i think (unconfirmed but plausible)
-5. There might possibly be a problem with ident lookups, http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&t=473

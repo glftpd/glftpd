@@ -1,10 +1,16 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="2.0.RC2"
+  VERSION="2.0.RC3"
  
 # REPORT ANY BUGS TO: psxc (#glftpd@efnet)
 
 # CHANGELOG
+#
+# v2.0.RC3 (10.07.2004):
+# fix:     Script checked ip's within commented lines in resolv.conf.
+# change:  The routine to create device nodes have changed.
+#
+#------------------------------------------------------------------------------
 #
 # v2.0.RC2 (10.07.2004):
 # new:     Now copies resolv.conf into glftpd's etc/ dir (so bnc's etc work).
@@ -32,9 +38,6 @@
 # change:  When creating a ssl cert, the servicename is used as servbase if
 #          nothing else is specified.
 # new:     Added "sections" to the installer.
-# 
-#------------------------------------------------------------------------------
-#
 # v1.2.4:
 # fix:     Redid the ldd sequence which reads dynamic libs - should fix
 #          warnings on fedora core 2 and others.
@@ -206,6 +209,8 @@ echo ""
 echo ""
 echo "Before we begin: If this installer fails on your system, please"
 echo "let the devs know. You find us on irc (efnet) in #glftpd. Thank you."
+echo "Also, any bugs found in glftpd itself should be reported either to"
+echo "the board @ http://www.glftpd.com, in the irc channel, or both."
 echo ""
 echo -n "Press <enter> to continue. "
 read randomkey
@@ -282,7 +287,12 @@ echo "environment a private directory will be created and glftpd will"
 echo "be installed inside.  Regular shell users will not be able to get"
 echo "inside this private directory.  The glftpd.conf is also moved"
 echo "inside for added security and a new group will be created so"
-echo "you and other users you specify can access glftpd through the shell"
+echo "you and other users you specify can access glftpd through the shell."
+case $os in 
+  *bsd*)
+    echo "(FYI: This is the linux definition of jail, not FreeBSD's ... ;)"
+    ;;
+esac
 echo ""
 
 until [ -n "$jail" ]; do
@@ -514,24 +524,23 @@ else
     echo "All binaries successfully copied."
 fi
 
-echo -ne "\nMaking glftpd's /dev/null & /dev/zero . . . "
+echo -ne "\nMaking glftpd's /dev/null , /dev/zero & /dev/urandom . . . "
 case $os in
-    linux)
-        mknod -m666 "$jaildir$glroot/dev/null" c 1 3
-        mknod -m666 "$jaildir$glroot/dev/zero" c 1 5
-        ;;
-    *bsd*)
-        mknod "$jaildir$glroot/dev/null" c 2 2
-        mknod "$jaildir$glroot/dev/zero" c 2 12
-        chmod 666 "$jaildir$glroot/dev/"*
-        ;;
-    darwin)
-        mknod "$jaildir$glroot/dev/null" c 3 2
-        mknod "$jaildir$glroot/dev/zero" c 3 3
-        chmod 666 "$jaildir$glroot/dev/"*
-        ;;
-
+    linux)     nods="null-1-3 zero-1-5 urandom-1-9" ;;
+    *freebsd*) nods="null-2-2 zero-2-12 urandom-2-4" ;;
+    *openbsd*) nods="null-2-2 zero-2-12 urandom-45-2" ;;
+    *netbsd*)  nods="null-2-2 zero-2-12 urandom-46-1" ;;
+    darwin)    nods="null-3-2 zero-3-3 urandom-7-1" ;;
 esac
+
+for nod in $nods; do
+  nodname=`echo $nod | cut -d '-' -f 1-1`
+  noda=`echo $nod | cut -d '-' -f 2-2`
+  nodb=`echo $nod | cut -d '-' -f 3-3`
+  mknod "$jaildir$glroot/dev/$nodname" c $noda $nodb
+  chmod 666 "$jaildir$glroot/dev/$nodname"
+done
+
 echo "Done."
 echo ""
 
@@ -1017,7 +1026,7 @@ if [ -e /etc/resolv.conf ]; then
     echo "Done."
     if [ ! -z "mydig" ]; then
       echo "Testing entries in resolv.conf (can take time):"
-      for myres in `cat $jaildir$glroot/etc/resolv.conf | tr ' ' '\n' | grep -e "[0-9]*\.[0-9]*\.[0-9]*\.[0-9]*"`; do
+      for myres in `grep -v "^#" $jaildir$glroot/etc/resolv.conf | tr ' ' '\n' | grep -e "[0-9]*\.[0-9]*\.[0-9]*\.[0-9]*"`; do
         echo -n "   Testing $myres . . . "
         $mydig @${myres} in ANY glftpd.com >/dev/null 2>&1
         if [ $? = 0 ]; then
