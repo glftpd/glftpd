@@ -22,6 +22,7 @@ Fix:    Timeouts during file transfers are set to 120 seconds for everyone
 Fix:    Fixed security issues with zip site commands like site nfo
 Change: Removed support for special password hashes used in 2.0rc2-rc3
 Change: Moved lots of error logging from system syslog to our error.log
+Change: Added xdupe line to default config
 
 glFTPd v2.0 (2004-12-24):
 Fix:    check return value of fclose when uploading file, somehow NFS likes to fail to close a file
