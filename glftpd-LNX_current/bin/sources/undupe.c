@@ -113,7 +113,6 @@ int main (int argc, char *argv[]) {
   
   
   /* Opening the data files */
-  printf("%s\n", dupefile);
   if((fp = fopen(dupefile, "r+b")) == NULL) {
     printf("Unable to open dupefile");
     return 0;
