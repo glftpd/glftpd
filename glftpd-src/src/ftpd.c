@@ -3477,7 +3477,7 @@ void dologout( int status ) {
 	if (logged_in) {
 	  if (logging && status != 10) {
 		if (loglogins==0) {
-			log_wtmp("LOGOUT: %s@%s (%s) \"%.23s\" \"%.15s\" \"%.64s\"", authuser,
+			loginlog("LOGOUT: %s@%s (%s) \"%.23s\" \"%.15s\" \"%.64s\"", authuser,
 			 	remotehost, remoteip, pw->pw_name, uf.group_user[0], uf.tagline);
 		} else {
 			loginlog("LOGOUT: disabled@disabled (disabled) \"%.23s\" \"%.15s\" \"%.64s\"",

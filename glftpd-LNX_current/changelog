@@ -1,4 +1,6 @@
 v2.00 RELEASE CANDIDATE !!!
+Change:	When a user logs-off this will now be logged into the login.log
+	instead of to the glftpd.log.
 Fix:	It was possible for people with negative credits to still download.
 New:	glFTPd now supports buffered uploads which should decrese disk
 	access and thus be faster and less cpu intensive. This option
