@@ -60,8 +60,8 @@ typedef struct groupstat_t
 } groupstat;
 
 unsigned int	alloc_groups = 0,alloc_users = 0,num_groups = 0,num_users = 0;
-userstat	**users;
-groupstat	**groups;
+userstat	**users = NULL;
+groupstat	**groups = NULL;
 
 int			section = 0;
 enum direction_e	direction = BOTH;
@@ -341,7 +341,7 @@ static userstat *user_new(char *name,char *tagline)
 	strncpy(n->tagline,tagline,64);
 	if(num_users==alloc_users)
 	{
-		alloc_users *= 2;
+		alloc_users = (alloc_users==0) ? 16 : (alloc_users * 2);
 		users = (userstat**)realloc(users,alloc_users * sizeof(userstat*));
 	}
 	users[num_users++] = n;
@@ -362,7 +362,7 @@ static groupstat *group_new(const char *name)
 	groupstat *n;
 	if(num_groups==alloc_groups)
 	{
-		alloc_groups *= 2;
+		alloc_groups = (alloc_groups==0) ? 16 : (alloc_groups * 2);
 		groups = (groupstat**)realloc(groups,alloc_groups * sizeof(groupstat*));
 	}
 	load_groupfile((char*)name);
