@@ -1,4 +1,6 @@
 v2.00 ALPHA RELEASE !!!
+Fix:	Fixed the code of all external tools that use/update the dirlog to use
+	the new dirlog format. Also the dirlog code in glftpd itself was fixed a lil.
 New:	Added docs/README.multilink (something i should of done a long time ago).
 Change:	The site wipe command will no longer follow symlinks but insead will
 	remove any symlinks found in the wipe path.
