@@ -26,6 +26,7 @@ REQUIRED:
   settings to your configuration file.
 * Empty your dirlog, the dirlog format changed a bit and it needs to completely
   be in the new format.
+* Change all your hidden_files settings to the new format.
 
 RECOMMENDED:
 * Copy site.chgadmin, site.grp, site.grpchange, site.laston and site.purge

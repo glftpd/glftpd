@@ -1,8 +1,7 @@
-New:	site take/give accepts -m to give/take mb's instead of kb's
-Change: hidden_files now takes path where it's active as first argument
-
 v2.00 ALPHA RELEASE !!!
-Fix:	buffer overflow in mkdir, exploitable on freebsd, maybe others.
+New:	Site take/give accepts -m to give/take mb's instead of kb's.
+Change: The hidden_files setting now takes path where it's active as first argument.
+Fix:	Fixed an undisclosed buffer overflow.
 Fix:	There was still a lil hickup in the site laston command, this has now
 	been fixed.
 Fix:	The global speed limiting code had a few bugs, if only a global rate was

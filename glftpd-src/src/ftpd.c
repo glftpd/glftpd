@@ -3674,7 +3674,7 @@ void glsetproctitle( char *fmt, ... ) {
 	vsnprintf( buf, sizeof(buf), fmt, argp );
 	va_end( argp );
 		 
-#ifdef FREEBSD
+#ifdef BSD
 	setproctitle(buf);
 #else		/* this works on linux but not fbsd */
 	/*

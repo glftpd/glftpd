@@ -1,4 +1,5 @@
-#define FREEBSD
+#define OPENBSD
+#define BSD
 
 #define HAVE_GETDTABLESIZE
 #define HAVE_SYSCONF

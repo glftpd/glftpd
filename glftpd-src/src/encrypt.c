@@ -5,7 +5,7 @@
 #include <config.h>
 #include <time.h>
 
-#ifndef FREEBSD		/* fbsd apparently doesn't need it */
+#ifndef BSD		/* bsd apparently doesn't need it */
  #ifndef OSX		/* neither does osx */
   #include <crypt.h>
  #endif
