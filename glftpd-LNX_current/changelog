@@ -1,4 +1,6 @@
-v2.00 RELEASE CANDIDATE !!!
+glFTPd v2.0RC3 ():
+
+glFTPd v2.0RC2 (2004-07-10):
 Change: The installer has been updated again and the sources that come with
 	glFTPd have had some updates too.
 New:	Added support for SSCN command as alternate way of doing SSL FXL.
@@ -34,6 +36,7 @@ Fix:	If the connection is lost during an upload and the session times out
 Fix:	The site chgrp <group> comment option did not work, this has been 
 	fixed. We also added the comments to the default group.txt file.
 
+glFTPd v2.0RC1 (2004-06-13):
 Fix:	The -s option of the stats bin it used the rankings from the default
 	section instead of the specified one, this has been fixed.
 Change: You can now change multiple groups at once using the site grpchange
