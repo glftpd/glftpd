@@ -525,10 +525,10 @@ int match_dir(char *path)
 	if (!S_ISDIR(st.st_mode))	/* skip if it's not a dir */
 	    continue;
 	if (strcasecmp(dir->d_name, matchstr) == 0) {
-	    closedir(dp);
 	    /*wu_real_path(dir->d_name, matchdir); */
 	    snprintf(matchstr, sizeof(matchstr), "%s/%s", dirptr, dir->d_name);
 	    gl_real_path(matchstr, matchdir, 1);
+	    closedir(dp);
 	    return 1;
 	}
     }
@@ -547,10 +547,10 @@ int match_dir(char *path)
 	if (strlen(matchstr) > strlen(dir->d_name))
 	    continue;
 	if (strncasecmp(dir->d_name, matchstr, strlen(matchstr)) == 0) {
-	    closedir(dp);
 	    snprintf(matchstr, sizeof(matchstr), "%s/%s", dirptr, dir->d_name);
 	    /*wu_real_path(dir->d_name, matchdir); */
 	    gl_real_path(matchstr, matchdir, 1);
+	    closedir(dp);
 	    return 1;
 	}
     }				/* while */
