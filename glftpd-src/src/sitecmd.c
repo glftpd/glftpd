@@ -1157,6 +1157,11 @@ int send_msg (int msgcode, char *msgstr, int send_reply) {
   
   /* Parse out name, message */
   strncpy (send_to, msgstr, 1024);
+  
+  //make sure our string is null-terminated !!!!
+  //this fixes site msg 'aaaaa...aaaa' crash
+  send_to[1023]='\0';
+  
   for (ct = 0; ct < 1024; ct++)
     if (send_to[ct] == ' ')
       send_to[ct] = '\0';
@@ -1168,6 +1173,8 @@ int send_msg (int msgcode, char *msgstr, int send_reply) {
     }
 
   strncpy (msg_text, strchr (msgstr, ' ') + 1, 1024);
+  msg_text[1023]='\0';
+  
   for (ct = 0; ct < 1024; ct++)
     if (msg_text[ct] == '\n')
       msg_text[ct] = '\0';
