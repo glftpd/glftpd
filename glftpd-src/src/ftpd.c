@@ -1174,15 +1174,18 @@ int retrieve(char *name) {
 	}
 	entry = NULL;
 	if ((type == TYPE_A) && getaclentry("ascii_downloads", &entry) && ARG0) {
-		if (is_numeric(ARG0) && atoi(ARG0) && st.st_size > atoi(ARG0)) {
-		  for(loop=1; entry->arg[loop]; loop++) {
-		    if (match(fname, entry->arg[loop])) {
+		exitcode = 1;
+		if (is_numeric(ARG0) && (st.st_size <= atoi(ARG0) || atoi(ARG0) == 0)) {
+			for(loop=1; entry->arg[loop]; loop++) {
+				if (match(fname, entry->arg[loop])) {
+					exitcode = 0;
+				}
+			}
+		} 
+		if (exitcode == 1) {
 			stringreply(550, 104, 0);
 			/*reply(550, "This file can't be downloaded in ASCII mode, please use BINARY"); */
-			exitcode = 1;
 			goto done;
-		    }
-		  }
 		}
 	}
 
