@@ -2365,9 +2365,9 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize) {
 		cnt = glsendfile(outfd, infd, &offset, SENDFILE_BUFSIZE);
 		lseek(infd, cnt, SEEK_CUR);
 		byte_count += cnt;
+		alarm((unsigned)timeout);
 		check_for_cmd();
 		online[PID].bytes_xfer = (unsigned long long)byte_count;
-		alarm((unsigned)timeout);
                 //dont test speed in here, we dont allow sendfile with speed limit
 		//check_rate(receivepath, uf.traffic_down, 1); 
 	}  while(cnt == SENDFILE_BUFSIZE);
@@ -3609,9 +3609,8 @@ void myoob(int sig) {
 	if ( gl_getline( cp, sizeof(tmpline)-1, stdin ) == NULL )
    		dologout( 0 );
 	
-	upper(cp);	
-	if ( strcmp( cp, "ABOR\r\n" ) == 0 ) 
-	{
+	upper(cp);
+	if ( strcmp( cp, "ABOR\r\n" ) == 0 ) {
 		tmpline[ 0 ] = '\0';
 		stringreply(426, 565, 1);
 		/*reply( 426, "Transfer aborted. Data connection closed." ); */
@@ -3623,8 +3622,7 @@ void myoob(int sig) {
 		longjmp( urgcatch, 1 );
  	}
 	
-	if ( strcmp( cp, "STAT\r\n" ) == 0 ) 
-	{
+	if ( strcmp( cp, "STAT\r\n" ) == 0 ) {
 		tmpline[0] = '\0';
 		if ( file_size != (off_t) -1 )
 			stringreply(213, 567, 0, byte_count, file_size);
@@ -3999,7 +3997,7 @@ int main( int argc, char **argv, char **envp ) {
 #else
 	size_t addrlen;
 #endif
-	int on = 1;
+/*	int on = 1; 	Only used for SO_OOBINLINE */
 	int ct, c, argct, bfound;
 	int cnt=0;
 	int get_ident = 1;
@@ -4299,12 +4297,13 @@ sigemptyset(&block_sigmask);
     sigaddset(&block_sigmask, SIGURG);
 #endif
 #endif
-
+/* This makes SIGURG chars being passed into the 
+   control connection and fucks shit
 #ifdef SO_OOBINLINE
     if (setsockopt(0, SOL_SOCKET, SO_OOBINLINE, (char *)&on, sizeof(int)) < 0)
         syslog(LOG_ERR, "setsockopt (SO_OOBINLINE): %m");
 #endif
-
+*/
 #ifdef  F_SETOWN
     if (fcntl(fileno(stdin), F_SETOWN, getpid()) == -1)
         syslog(LOG_ERR, "fcntl F_SETOWN: %m");
