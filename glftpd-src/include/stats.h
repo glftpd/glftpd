@@ -23,8 +23,8 @@ struct gnode {
 struct USER {
    char username[ 24 ];              /* The username associated */
    char tagline[ 64 ];               /* User's tagline */
-   unsigned long bytes_up;           /* Total # bytes uploaded */
-   unsigned long bytes_down;         /* Total # bytes downloaded */
+   unsigned long long bytes_up;      /* Total # bytes uploaded */
+   unsigned long long bytes_down;    /* Total # bytes downloaded */
    unsigned int transfers;           /* Total # transfers (up or down) */
    unsigned int uploads;             /* Number of uploads this user */
    unsigned int downloads;           /* Number of downloads this user */
@@ -34,7 +34,7 @@ struct USER {
    float upspeed;                    /* Average upload speed */
    float downspeed;                  /* Average download speed */
    unsigned int times_nuked;         /* Number of times User was nuked */
-   unsigned long bytes_nuked;        /* Total megs nuked from user */
+   unsigned long long bytes_nuked;   /* Total megs nuked from user */
    char group_user[ 15 ];            /* Groups this user belongs to */
 };
 
