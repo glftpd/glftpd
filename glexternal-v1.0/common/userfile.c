@@ -222,6 +222,7 @@ ABORT:
 
 int update_user(struct UF user) {
 	register int ct, len;
+	struct IPS *ip_ptr;
 	struct stat st;
 	struct aclmember *entry;
 	int fdes = -1;		/* File descriptor */
@@ -396,9 +397,13 @@ int update_user(struct UF user) {
 			len = sprintf(file_buff, "PRIVATE %.100s\n", user.group_priv[ct]);
 			file_buff += len;
 	}
-	for (ct = 0; ct < 10 && user.ip[ct][0] != '\0'; ct++) {
-			len = sprintf(file_buff, "IP %.100s\n", user.ip[ct]);
-			file_buff += len;
+	ip_ptr = user.ip;
+	while (ip_ptr != NULL) {
+	    if (ip_ptr->host[0] != '\0') {  /* Skip empty entries */
+		len = sprintf(file_buff, "IP %.100s\n", ip_ptr->host);
+		file_buff += len;
+	    }
+	    ip_ptr = ip_ptr->next;
 	}
         seteuid(0);
         fdes = open(userlock, O_CREAT | O_WRONLY | O_TRUNC, 0600);
@@ -436,6 +441,7 @@ end:
 }
 
 static void clear_ug_struct( void ) {
+   struct IPS *ip_ptr;
    register int ct;
       												    
    memset( ug.name, '\0', sizeof( ug.name ) );
@@ -490,8 +496,16 @@ static void clear_ug_struct( void ) {
       ug.group_admin[ct] = 0;
       memset(ug.group_user[ct], '\0', sizeof(ug.group_user[ct]));
       memset(ug.group_priv[ct], '\0', sizeof(ug.group_priv[ct]));
-      memset(ug.ip[ct], '\0', sizeof(ug.ip[ct]));
    }
+
+   ip_ptr = ug.ip;
+   while (ug.ip != NULL) {
+	ug.ip = ip_ptr->next;
+	free(ip_ptr);
+	ip_ptr = ug.ip;
+   }
+   ug.ip = NULL;
+
    ug.statsection[0].ratio = 3;
    ug.login_times = 0;						  
    ug.last_on = (time_t)0;
@@ -502,6 +516,7 @@ static void clear_ug_struct( void ) {
 void userfile_parseval( struct USERRECORD lvalue ) {
    register int ct, cnt;					
    struct aclmember *entry;
+   struct IPS *ip_ptr;
 
    if (!lvalue.arg[0])
    	return;
@@ -763,12 +778,20 @@ void userfile_parseval( struct USERRECORD lvalue ) {
 	}
 	
    if ( strcmp( lvalue.keyword, "IP" ) == 0 ) {
-	for ( ct = 0; ct < 10; ct++ )
-		if ( ug.ip[ ct ][ 0 ] == '\0') {
-			strncpy( ug.ip[ ct ], lvalue.arg[0], sizeof(ug.ip[ct]));
-	            	trim( ug.ip[ ct ] ); 
-			return;
-		}
+	if (ug.ip == NULL) {
+	    ug.ip = (struct IPS *) malloc(sizeof(struct IPS));
+	    ip_ptr = ug.ip;
+	} else {
+	    ip_ptr = ug.ip;
+	    while (ip_ptr->next != NULL)
+		ip_ptr = ip_ptr->next;
+	    ip_ptr->next = (struct IPS *) malloc(sizeof(struct IPS));
+	    ip_ptr = ip_ptr->next;
+	}
+	strncpy(ip_ptr->host, lvalue.arg[0], sizeof(ip_ptr->host));
+	ip_ptr->next = NULL;
+	trim(ip_ptr->host);
+	return;
    }
 	 // this is for default.group files 
     if (strcmp(lvalue.keyword, "HOMEDIR") == 0) {

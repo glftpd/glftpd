@@ -41,6 +41,11 @@ struct USERSTATS {
   unsigned long long bytes_nuked;
 };
 
+struct IPS {
+    char host[100];		/* Hostname / IP */
+    struct IPS *next;
+};
+
 struct UF {
   char   name[24];		/* Username */
   short int wkly_sec;
@@ -66,7 +71,7 @@ struct UF {
   char   group_user[ 10 ][ 15 ];  /* Groups this user belongs to */
   short int group_admin[ 10 ];	/* Admin of the group ? */ 
   char   group_priv[ 10 ][ 15 ];  /* Groups this user belongs to */
-  char   ip[ 10 ][ 100 ];	/* IPs allowed for this login */
+  struct IPS *ip;		/* IPs allowed for this login */
   char   custom[MAX_CUSTOM];
   int max_downloads;		/* maximum simultaneous downloads allowed */
   int max_uploads;		/* maximum simultaneous uploads allowed */
