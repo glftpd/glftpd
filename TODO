@@ -38,13 +38,11 @@ Add your TODO stuff here :
   
 Known Bugs :
 ------------
-1. ABOR doesnt work when there are no data coming, it will wait for alarm signal
-   (possible but ugly fix, use nonblocking reading with some polling (select/poll) on both
-   control and data conn, problem is ssl with its internal buffers, (see SSL_pending),
-   its a lot of work and not worth it)
-2. ABOR sends a reply and after that zipscript is runned and also sends a reply... this may
+1. ABOR sends a reply and after that zipscript is runned and also sends a reply... this may
    confuse ftp clients but i am not sure if this isnt the right behaviour, see RFC...
    (if after ABOR we should only get ABORT successful msg we should force the zipscript
    to be quiet somehow, but we really should let it run)
-3. The global speed limit kinda freaks out sometimes when there are X users accessing it, and then
+2. The global speed limit kinda freaks out sometimes when there are X users accessing it, and then
    1 transfer stops, it catches up to the good time/byte rate i think (unconfirmed but plausible)
+3. dl_sendfile() does not allow continue'd downloading when the file is still being uploaded, maybe
+   we should add this.

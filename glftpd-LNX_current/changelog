@@ -1,4 +1,6 @@
-glFTPd v2.0 ():
+glFTPd v2.0 RC4 ():
+Fix:	The external utils still had some old userfile schema's which
+	would make the ADDED line and the EXPIRES line go bad.
 Fix:	If a dir was unnuked the dirlog was not updated correcly. This
 	problem was found in the internal nuke command and the external
 	nuker tool.
