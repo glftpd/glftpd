@@ -97,10 +97,11 @@ ignore_type  *.[sS][fF][vV] *.[cC][rR][cC] *.[dD][iI][zZ]
 #############################################################################
 
 ############## Location #################### Max number of lines in Display #
-oneliners 	/glftpd/ftp-data/misc/oneliners	7
 requests 	/glftpd/ftp-data/misc/requests		10
-lastonline	/glftpd/ftp-data/misc/lastonline	10
 #############################################################################
+
+oneliners       10
+lastonline      0
 
 ############################################################################
 # Nukedir_Style:				

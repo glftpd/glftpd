@@ -46,6 +46,13 @@ REQUIRED:
 * Change your oneliners settings to new format.
 * Add the new -grpchange, -changeallot, -groupcomment, -grp and -chgadmin rights
   settings to your configuration file.
+  EXAMPLE:
+  -grpchange       1
+  -changeallot     1 2 7
+  -groupcomment    1
+  -grp            !8 *
+  -chgadmin        1 7
+
 * Empty your dirlog, the dirlog format changed a bit and it needs to completely
   be in the new format.
 * Copy the onel.body, laston.body and laston.head file to the 
@@ -61,6 +68,7 @@ RECOMMENDED:
 * Replace your ftp-data/text/user.txt file with the one from this package.
 * Review your logging option in the inetd, the default for ip logging changed. (-x)
 * Add the -delownip rights setting to your configuration file.
+  EXAMPLE: -delownip       !8 *
 * Remove the old oneliners file from ftp-data/misc.
 * Review all your group slots afer running convert_to_2.0.pl.
 * Shared memory structure changed, check if your scripts that use it are updated.

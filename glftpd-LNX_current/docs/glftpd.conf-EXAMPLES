@@ -218,10 +218,11 @@ post_check	/bin/zipscript
 #############################################################################
 
 ############## Location #################### Max number of lines in Display #
-oneliners 	/ftp-data/misc/oneliners	7
 requests 	/ftp-data/misc/requests		10
-lastonline	/ftp-data/misc/lastonline	10
 #############################################################################
+
+oneliners       10
+lastonline      0
 
 ############################################################################
 # Nukedir_Style:				
