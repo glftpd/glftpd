@@ -36,6 +36,7 @@ Add your TODO stuff here :
 17. add keepalive to all sockets (hoe)
 18. set timeouts for transfers to some standard values and dont take those
     from users site idle (hoe)
+19. let tlsutil.c output errors as replies, also give the user info about cert/cipher to control channel
   
 Known Bugs :
 ------------

@@ -564,6 +564,8 @@ void randomsig(int sig)
     sigfillset(&mask_set);
     sigprocmask(SIG_SETMASK, &mask_set, &old_set);
 
+    errorlog("WARNING : glftpd received signal %d", sig);
+
     chdir("/");
 #ifdef SIGIOT
     signal(SIGIOT, SIG_DFL);
@@ -765,42 +767,6 @@ void user(char *name)
 
 #endif				/* TLS */
 
-
-#ifdef TLS
-    {
-/* Try TLS/X509 client authentication according to this:
- *
- * tls_userid_from_client_cert() is called and returns a user id or NULL.
- * tls_userid_from_client_cert() calls the site specific function
- * x509_to_user() (from x509_to_user.c).
- *
- * If the user name, set by the USER command, equals the user id mapped from the
- * client cert, the user is logged right in.
- *
- * If "USER" differ from the user id mapped from the client cert the function
- * tls_is_user_valid() is called to check "USER"'s ~/.tlslogin file.
- * That file, if it exist, contains one or more X509 certificates in PEM for-
- * mat. If the client cert is present in the file, the user is logged right in.
- *
- * If tls_userid_from_client_cert() can't map a user id from the client cert,
- * tls_is_user_valid() is called to check "USER"'s  ~/.tlslogin file. If the
- * client cert is present in the file, the user is logged right in.
- */
-	char *tls_user = tls_userid_from_client_cert();
-	if (tls_user && !strcmp(tls_user, name))
-	    tls_pass_passthrough = 1;
-	else if (tls_is_user_valid(name))
-	    tls_pass_passthrough = 1;
-	else
-	    tls_pass_passthrough = 0;
-	if (tls_pass_passthrough) {
-	    /* setting tls_pass_passthrough makes pass() skip pw check */
-	    syslog(LOG_NOTICE, "User %s logged in by TLS/X509 authentication", name);
-	    pass(NULL);
-	    return;
-	}
-    }
-#endif				/* TLS */
 
     snprintf(envbuf, sizeof(envbuf), "USER=%s", name);
     envbuf[sizeof(envbuf) - 1] = '\0';
@@ -2003,7 +1969,7 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 
 	if (sigsetjmp(urgcatch, 1)) {
 	    alarm(timeout);
-	    (void) close(pdata);
+	    (void) CLOSE(pdata);
 	    pdata = -1;
 	    transflag = 0;
 	    return (NULL);
@@ -2036,18 +2002,18 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	if (s < 0) {
 	    stringreply(425, 519, 0);
 	    /*reply( 425, "Can't open data connection." ); */
-	    (void) close(pdata);
+	    (void) CLOSE(pdata);
 	    pdata = -1;
 	    return (NULL);
 	}
 	if (check_fxp(425, from, direction)) {
-	    (void) close(pdata);
+	    (void) CLOSE(pdata);
 	    pdata = -1;
 	    return (NULL);
 	}
 	fcntl(s, F_SETFL, sflags);	/* put it back into blocking mode */
 
-	(void) close(pdata);
+	(void) CLOSE(pdata);
 	pdata = s;
 
 #ifdef TLS
@@ -2072,7 +2038,7 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 		/* disconnect if tls_accept_data() fails */
 		if (tls_accept_data(pdata, direction)) {
 		    perror_reply(435, "Failed TLS negotiation on data channel (using SSL_accept()), disconnected");
-		    (void) close(pdata);
+		    (void) CLOSE(pdata);
 		    pdata = -1;
 		    return (NULL);
 		}
@@ -2087,7 +2053,7 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 		if (has_access("denydiruncrypted", 1, 0, NULL)) {
 		    stringreply(522, 583, 0);
 		    /* reply(522, "You have to turn on secure data connection"); */
-		    (void) close(pdata);
+		    (void) CLOSE(pdata);
 		    pdata = -1;
 		    return (NULL);
 		}
@@ -2096,7 +2062,7 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 		if (has_access("denydatauncrypted", 1, 0, NULL)) {
 		    stringreply(522, 583, 0);
 		    /* reply(522, "You have to turn on secure data connection"); */
-		    (void) close(pdata);
+		    (void) CLOSE(pdata);
 		    pdata = -1;
 		    return (NULL);
 		}
@@ -2204,7 +2170,7 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	    if (has_access("denydiruncrypted", 1, 0, NULL)) {
 		stringreply(522, 583, 0);
 		/* reply(522, "You have to turn on secure data connection"); */
-		(void) close(pdata);
+		(void) CLOSE(pdata);
 		pdata = -1;
 		return (NULL);
 	    }
@@ -2213,7 +2179,7 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	    if (has_access("denydatauncrypted", 1, 0, NULL)) {
 		stringreply(522, 583, 0);
 		/* reply(522, "You have to turn on secure data connection"); */
-		(void) close(pdata);
+		(void) CLOSE(pdata);
 		pdata = -1;
 		return (NULL);
 	    }
@@ -2814,6 +2780,7 @@ void fatal(char *s)
     stringreply(221, 553, 0);
     /*reply( 451, "Error in server: %s\n", s );
        reply( 221, "Closing connection due to server error." ); */
+    errorlog("called fatal() with %s", s);
     dologout(0);
     /* NOTREACHED */
 }
@@ -3767,6 +3734,16 @@ void dologout(int status)
     char datenow[30];
     struct tm *timebuf;		/* "struct tm" time buffer */
     time_t midnight, timenow = time(NULL);
+    static int logging_out = 0;
+
+    //errorlog("got dologout(%d) logged_in %d logging_out %d", status, logged_in, logging_out);
+
+    if (logging_out) {
+	errorlog("we crashed during logout, avoiding loop...");
+	_exit(status);
+    }
+
+    logging_out = 1;
 
     FFLUSH(stdout);
     timenow += zonecorr;
@@ -3809,16 +3786,21 @@ void dologout(int status)
 	if (!has_access("hideuser", 1, 0, NULL))	/* if we're not a hidden user */
 	    add_lastonline();
     }
+
+    cleanup_acl();
+    clear_pid();
+    CLOSE(data);
+    CLOSE(pdata);
+
+    unlock_userfile(uf.name);
+
 #ifdef TLS
     tls_cleanup();
 #endif				/* TLS */
-    cleanup_acl();
-    clear_pid();
-    close(data);
-    close(pdata);
-    unlock_userfile(uf.name);
+
     if (status == 10)
 	status = 1;		/* exception for toolong() */
+
     _exit(status);
 }
 
@@ -4102,7 +4084,7 @@ int passive(int tls_mode)
     return 0;
 
   pasv_error:
-    (void) close(pdata);
+    (void) CLOSE(pdata);
     pdata = -1;
     perror_reply(425, "Can't open passive connection");
     return 1;
@@ -4610,8 +4592,8 @@ int main(int argc, char **argv, char **envp)
     }
 #ifdef TLS
     if (tls_init()) {
-	    reply(530, "TLS subsystem failed. Check /var/log (syslog) for details...");
-	    dologout(0);
+	reply(530, "TLS subsystem failed. Check /var/log (syslog) for details...");
+	dologout(0);
     }
 #endif				/* TLS */
 

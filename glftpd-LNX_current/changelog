@@ -2,6 +2,9 @@ glFTPd v2.0 ():
 Fix:	Installer updates by psxc (now it should also work with fedora core 3, which has no `which` command)
 Fix:	few small typo's in the docs
 Fix:	the first abor response line had a multiline-indicator which was wrong
+Change:	tls cleanup
+Fix:    tls errors will now go to error.log instead of syslog
+Fix:    when glftpd will no longer loop it if crashes during logout
 
 glFTPd v2.0 RC7 (2004-12-15):
 Fix:	it is no longer possible to modify deleted users
