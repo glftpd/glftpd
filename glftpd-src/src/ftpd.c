@@ -2607,25 +2607,21 @@ void fatal( char *s ) {
 	dologout( 0 );
 	/* NOTREACHED */
 }
-			  
-void reply( int n, char *fmt, ... ) {
- 	va_list argp;
+
+void vreply_noflush( int n, char *fmt, va_list valist) {
 	char outbuf[ BUFSIZ ];
 
 	FFLUSH(stdout);//must be done before converting to fileno()
 	buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout),"%d ",n);
    							 
-	va_start( argp, fmt );
-	vsnprintf( outbuf, BUFSIZ-1, fmt, argp );
-	va_end( argp );
+	vsnprintf( outbuf, BUFSIZ-1, fmt, valist );
 					 
 	colorformat(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout), outbuf );
 	buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout), "\r\n");
 	flush_write_buffer(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout));
 }
 
-void lreply( int n, char *fmt, ... ) {
-	va_list argp;
+void vlreply_noflush( int n, char *fmt, va_list valist ) {
 	char outbuf[BUFSIZ];
 	if (dolreplies) 
 	{
@@ -2637,9 +2633,7 @@ void lreply( int n, char *fmt, ... ) {
 	else
 	    buffered_printf(cmdline_buffer,BUFSIZ, &cmdline_offset,fileno(stdout),"%d- ", n);
 	
-	va_start( argp, fmt );
-	vsnprintf( outbuf, BUFSIZ-1, fmt, argp );
-	va_end( argp );
+	vsnprintf( outbuf, BUFSIZ-1, fmt, valist);
 					 
 	colorformat(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout), outbuf );
 					 
@@ -2651,6 +2645,44 @@ void lreply( int n, char *fmt, ... ) {
         flush_write_buffer(cmdline_buffer, BUFSIZ, &cmdline_offset, fileno(stdout));
 	
 	}
+}
+			  
+void reply( int n, char *fmt, ... ) {
+   va_list argp;
+
+	va_start( argp, fmt );
+   vreply_noflush(n,fmt,argp);
+	va_end( argp );
+					 
+	flush_write_buffer(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout));
+}
+
+void lreply( int n, char *fmt, ... ) {
+   va_list argp;
+	
+	va_start( argp, fmt );
+	vlreply_noflush(n,fmt,argp);
+	va_end( argp );
+
+	flush_write_buffer(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout));					 
+}
+
+void reply_noflush( int n, char *fmt, ... ) {
+   va_list argp;
+
+	va_start( argp, fmt );
+   vreply_noflush(n,fmt,argp);
+	va_end( argp );
+					 
+}
+
+void lreply_noflush( int n, char *fmt, ... ) {
+   va_list argp;
+	
+	va_start( argp, fmt );
+	vlreply_noflush(n,fmt,argp);
+	va_end( argp );
+
 }
 
 void get_free_space(char *dirname) {
