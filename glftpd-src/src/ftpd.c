@@ -2055,11 +2055,11 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 
 #ifdef TLS
 	if (tls_on_data) {
-	    stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
-	} else 
-#endif
 	    reply( 150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.",
 		type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf );
+	} else 
+#endif
+	    stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
 
 	/* We move to the next active_addr entry (round robbing)*/
 	if (active_addr != active_addr->next)
