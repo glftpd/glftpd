@@ -2381,7 +2381,6 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize) {
 	do {
 		cnt = glsendfile(outfd, infd, &offset, SENDFILE_BUFSIZE);
 		lseek(infd, cnt, SEEK_CUR);
-		offset += cnt;
 		byte_count += cnt;
 		alarm((unsigned)timeout);
 		check_for_cmd();
