@@ -199,7 +199,7 @@ static void print_userstat(char *title,int which)
  ##  Username        Tagline                    Files     Mbytes   K/sec\n\
 ------------------------------------------------------------------------\n",title);
 	index = (display_order==1) ? 1 : num_users;
-	for(p=users,last=users+num_users,i=1;p!=last;p++)
+	for(p=users,last=users+num_users,i=0;p!=last && i < display_num;p++)
 	{
 		userstat *u = (*p);
 		xferstat *xs = NULL;
