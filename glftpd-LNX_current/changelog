@@ -1,4 +1,4 @@
-glFTPd v2.0 RC6 ():
+glFTPd v2.0 RC6 (2004-11-28):
 Change:	dont log wipe's that stop on an error
 New:    after successful USER command, env variable USER is set, so it can be used in cscript for PASS
 Fix:	if the default ratio of a group was not 3 gadmins could change it to 3 by going to 3 then to 3
