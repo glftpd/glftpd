@@ -259,8 +259,9 @@ int add_dupe(char *filename_to_add) {
         
         fclose(oldfile);
         fclose(newfile);       
-	//unlink(dupefile);
+	unlink(backupfile);
 	rename(dupefile,backupfile);
+	unlink(dupefile);
         rename(newfilename, dupefile);        
    }
    
