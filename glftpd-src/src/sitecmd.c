@@ -922,7 +922,7 @@ void give_credits(int msgcode, char *args)
     }
     unlock_userfile(uf.name);
 
-    sysoplog("'%.23s' %s transferred %uK to %.23s", uf.name, (has_type(uf.flags, _SITEOP_)) ? "(siteop)" : "(non-siteop)", givecreds, touser);
+    sysoplog("'%.23s' %s transferred %lldK to %.23s", uf.name, (has_type(uf.flags, _SITEOP_)) ? "(siteop)" : "(non-siteop)", givecreds, touser);
 
 /*  send_msg (200, message, 0); */
 

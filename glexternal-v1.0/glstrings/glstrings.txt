@@ -790,7 +790,7 @@ Couldn't find user.txt!
 %446
 Error: giving %s this many credits results in overflow.
 %447
-!HSuccessfully transferred !C%lu!HK to !C%.23s!H.!0
+!HSuccessfully transferred !C%lld!HK to !C%.23s!H.!0
 %448
 !HSuccessfully took !C%luK !Hfrom !C%.23s!H.!0
 
