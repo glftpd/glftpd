@@ -725,6 +725,7 @@ cmd:		USER SP username CRLF
 				  sysoplog("User '%s' is now emulating '%s'",
 					uf.name, ug.name);
 				  uf = ug;
+				  load_environ();
 				  reply(200, "You are now %s.", $6);
 				}
 			  } else
