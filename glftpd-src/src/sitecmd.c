@@ -65,6 +65,8 @@ extern int isingroup(char *whichgrp);
 extern int load_groupfile(char *groupname);
 extern int isgroup( char *whichgrp, char check_private, char check_priv_restrict, int check_case);
 extern void show_help(int msgcode, char *fmt, ...);
+extern inline char *gl_strncat(char *dest, const char *src, size_t n);
+extern inline char *gl_strncpy (char *dest, const char *src, size_t n);
 
 extern struct gr_file_entry *__grf_head;
 extern struct cookie_struct cc;
@@ -463,46 +465,46 @@ void list_detail (int msgcode, char *args) {
     numusers++; 
     files_up += ug.statsection[SECTION].files_up;
     files_down += ug.statsection[SECTION].files_down;
-    sprintf(tempbuf, "!E%-15s ",ug.name);
+    snprintf(tempbuf, sizeof(tempbuf), "!E%-15s ",ug.name);
     if (has_type(ug.flags, _GADMIN_)) {
         gadmin++;
-        sprintf(tempbuf, "!h%-15s ",ug.name);
+        snprintf(tempbuf, sizeof(tempbuf), "!h%-15s ",ug.name);
     } 
     if (has_type(ug.flags, _SITEOP_)) {
         siteops++;
-        sprintf(tempbuf, "!H%-15s ",ug.name);
+        snprintf(tempbuf, sizeof(tempbuf), "!H%-15s ",ug.name);
     }
     if (has_type(ug.flags, _DELETED_)) {
         deleted++;
-        sprintf(tempbuf, "!A%-15s ",ug.name);
+        snprintf(tempbuf, sizeof(tempbuf), "!A%-15s ",ug.name);
     }
-    strcpy(sendstr, tempbuf);
-    sprintf(tempbuf, "!e%-9.9s  ",ug.group_user[0]);
-    strcat(sendstr, tempbuf);
+    gl_strncpy(sendstr, tempbuf, sizeof(sendstr));
+    snprintf(tempbuf, sizeof(tempbuf), "!e%-9.9s  ",ug.group_user[0]);
+    gl_strncat(sendstr, tempbuf, sizeof(sendstr));
         
     if (ug.statsection[SECTION].bytes_up < 1)
-        sprintf(tempbuf, "0MB");
+        snprintf(tempbuf, sizeof(tempbuf), "0MB");
     else
-        sprintf(tempbuf, "%5lluMB",(ug.statsection[SECTION].bytes_up / 1024U));
-    sprintf(tempbuf2, "!gUL!G:!g%7.7s      ",tempbuf);
-    strcat(sendstr, tempbuf2);
+        snprintf(tempbuf, sizeof(tempbuf), "%5lluMB",(ug.statsection[SECTION].bytes_up / 1024U));
+    snprintf(tempbuf2, sizeof(tempbuf), "!gUL!G:!g%7.7s      ",tempbuf);
+    strncat(sendstr, tempbuf2, sizeof(sendstr));
     uploaded += ug.statsection[SECTION].bytes_up/1024;
         
     if (ug.statsection[SECTION].bytes_down < 1)
-        sprintf(tempbuf, "0MB");
+        snprintf(tempbuf, sizeof(tempbuf), "0MB");
     else
-        sprintf(tempbuf, "%5lluMB",(ug.statsection[SECTION].bytes_down / 1024U));
-    sprintf(tempbuf2, "!gDL!G:!g%7.7s      ",tempbuf);
-    strcat(sendstr, tempbuf2);
+        snprintf(tempbuf, sizeof(tempbuf), "%5lluMB",(ug.statsection[SECTION].bytes_down / 1024U));
+    snprintf(tempbuf2, sizeof(tempbuf), "!gDL!G:!g%7.7s      ",tempbuf);
+    strncat(sendstr, tempbuf2, sizeof(sendstr));
     downloaded += ug.statsection[SECTION].bytes_down/1024;
         
     if (ug.statsection[SECTION].ratio == 0 ||
        (ug.statsection[SECTION].ratio == -1 && ug.statsection[0].ratio == 0)) {
         leech++;
-        sprintf(tempbuf, "!gCredit!G:!g !G%5.0fMB",(float)(ug.statsection[CSECTION].credits / 1024.0));
+        snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g !G%5.0fMB",(float)(ug.statsection[CSECTION].credits / 1024.0));
     } else
-        sprintf(tempbuf, "!gCredit!G:!g %5.0fMB",(float)(ug.statsection[CSECTION].credits / 1024.0));
-    strcat(sendstr, tempbuf);
+        snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g %5.0fMB",(float)(ug.statsection[CSECTION].credits / 1024.0));
+    strncat(sendstr, tempbuf, sizeof(sendstr));
     lreply (msgcode, "%s", sendstr); 
     memset (sendstr, '\0', sizeof(sendstr) );
   } /* while */
