@@ -1,4 +1,6 @@
 glFTPd v2.0 ():
+Fix:	When sendfile was enabled on FreeBSD glFTPd would keep sending
+	data and never stop, this has been fixed.
 Fix:	A small local buffer overflow in dupescan.c has been fixed.
 
 glFTPd v2.0RC3 (2004-09-18):
