@@ -10,7 +10,9 @@
 #include <sys/time.h>
 #include <sys/types.h>
 #include <sys/socket.h>
+#ifndef OSX
 #include <sys/poll.h>
+#endif /* OSX */
 #include <openssl/ssl.h>
 #include <openssl/x509v3.h>
 #include <openssl/err.h>

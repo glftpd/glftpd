@@ -2,9 +2,9 @@ CC      = gcc
 IFLAGS  = -I../include ${SSLINCLUDE}
 LFLAGS  = ${SSLLIBS}
 CFLAGS  = ${LFSFLAGS} -D_REGEX_RE_COMP -Wall -Wno-format-y2k -O2 -fomit-frame-pointer -fno-strength-reduce -force_cpusubtype_ALL ${SSLCFLAG} ${IFLAGS} ${LFLAGS}
-LIBES   = -lc -lcompat ${SSLLIBES}
+LIBES   = -lc ${SSLLIBES}
 LINTFLAGS       =
-LIBC    = /usr/lib/libc.dylib
+LIBC    =
 LKERB   =
 
 OBJS =    ftpd.o realpath.o dirlog.o nukelog.o strings.o dupelog.o \
@@ -19,10 +19,10 @@ OBJS =    ftpd.o realpath.o dirlog.o nukelog.o strings.o dupelog.o \
 
 
 glftpd: ${OBJS} ${LIBC}
-        ${CC} ${CFLAGS} -o $@ ${OBJS} ${LIBES}
-        strip glftpd
+	${CC} ${CFLAGS} -o $@ ${OBJS} ${LIBES}
+	strip glftpd
 #       cp -f glftpd /glftpd/bin
 
 clean:
-        rm -f *.o glftpd ftpcmd.c
+	rm -f *.o glftpd ftpcmd.c
 

@@ -1657,7 +1657,11 @@ int ufchange(int msgcode, char *args, int quiet) {
 			char *err = NULL;
 			memset(&tm,0,sizeof(tm));
 			strptime(value, "%Y-%m-%d", &tm);
+#ifdef OSX
+			err = strptime(value, "%Y-%m-%d", &tm);
+#else
 			*err = strptime(value, "%Y-%m-%d", &tm);
+#endif
 			if(err == NULL) {
 				// wrong
 				if(!quiet)

@@ -2,11 +2,13 @@
 #include <fcntl.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#ifdef HAS_SENDFILE
 #ifdef BSD
 #include <sys/uio.h>
 #else
 #include <sys/sendfile.h>
 #endif
+#endif /* HAS_SENDFILE */
 #include <sys/param.h>
 #include <string.h>
 #include <dirent.h>

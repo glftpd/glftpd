@@ -217,7 +217,7 @@ int fn_check( char *name ) {
 			++path;
 		else
 			path = name;
-#ifndef CYGWIN
+#ifdef HAVE_RE_EXEC
 		if ((sp = (char *)re_comp(ARG2)) != 0) {
 			perror_reply(553, sp); 
 			return 0;
@@ -242,6 +242,7 @@ int fn_check( char *name ) {
 		}
 #else
 		regex_t reg;
+		sp = NULL;
 		if ((regcomp(&reg,ARG2,REG_NOSUB)) != 0) {
 			perror_reply(553, sp);
 			return 0;

@@ -14,6 +14,8 @@
 #define HAVE_SENDFILE
 #define SVR4
 #define HAVE_PWD
+#define HAVE_RE_EXEC
+#define HAVE_SETPROCTITLE
 #undef VIRTUAL
 
 #define NEED_SIGFIX

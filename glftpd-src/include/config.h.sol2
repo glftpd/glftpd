@@ -13,6 +13,8 @@
 #define HAVE_REALPATH
 #define HAVE_LSTAT
 #define HAVE_SENDFILE
+#define HAVE_RE_EXEC
+#define HAVE_SETPROCTITLE
 #ifndef NCARGS
 #ifdef _POSIX_ARG_MAX
 #define NCARGS _POSIX_ARG_MAX
