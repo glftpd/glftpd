@@ -295,7 +295,8 @@ void list_detail (int msgcode, char *args) {
   struct stat st;
   struct dirent *dn;
   DIR *dirg;
-  char sendstr[80], tempbuf[40], tempbuf2[40], userpath[MAXPATHLEN];
+  //sendstr can get easily over 80
+  char sendstr[500], tempbuf[100], tempbuf2[100], userpath[MAXPATHLEN];
   char *tokptr, *groupname = NULL, args2[128];
   int numusers = 0, leech = 0, siteops = 0, gadmin = 0;
   int deleted = 0, namematch = 0, gp, found = 0, hidden;
@@ -487,7 +488,7 @@ void list_detail (int msgcode, char *args) {
     else
         snprintf(tempbuf, sizeof(tempbuf), "%5lluMB",(ug.statsection[SECTION].bytes_up / 1024U));
     snprintf(tempbuf2, sizeof(tempbuf), "!gUL!G:!g%7.7s      ",tempbuf);
-    strncat(sendstr, tempbuf2, sizeof(sendstr));
+    gl_strncat(sendstr, tempbuf2, sizeof(sendstr));
     uploaded += ug.statsection[SECTION].bytes_up/1024;
         
     if (ug.statsection[SECTION].bytes_down < 1)
@@ -495,7 +496,7 @@ void list_detail (int msgcode, char *args) {
     else
         snprintf(tempbuf, sizeof(tempbuf), "%5lluMB",(ug.statsection[SECTION].bytes_down / 1024U));
     snprintf(tempbuf2, sizeof(tempbuf), "!gDL!G:!g%7.7s      ",tempbuf);
-    strncat(sendstr, tempbuf2, sizeof(sendstr));
+    gl_strncat(sendstr, tempbuf2, sizeof(sendstr));
     downloaded += ug.statsection[SECTION].bytes_down/1024;
         
     if (ug.statsection[SECTION].ratio == 0 ||
@@ -504,7 +505,8 @@ void list_detail (int msgcode, char *args) {
         snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g !G%5.0fMB",(float)(ug.statsection[CSECTION].credits / 1024.0));
     } else
         snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g %5.0fMB",(float)(ug.statsection[CSECTION].credits / 1024.0));
-    strncat(sendstr, tempbuf, sizeof(sendstr));
+    gl_strncat(sendstr, tempbuf, sizeof(sendstr));
+//    lreply (msgcode, "%d", strlen(sendstr)); 
     lreply (msgcode, "%s", sendstr); 
     memset (sendstr, '\0', sizeof(sendstr) );
   } /* while */

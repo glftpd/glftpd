@@ -1,6 +1,8 @@
 #ifndef _CONFIG_H
 #define _CONFIG_H
 
+typedef unsigned short ushort;
+
 #undef  BSD
 #define LINUX
 /*#ifndef NBBY
