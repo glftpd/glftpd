@@ -3021,7 +3021,7 @@ int yylex() {
 		      while (fgets(work_buff, sizeof work_buff, cmdf)) {
 			if (tmp[0]) {
 		          lreply(msgcode, "%s", tmp);
-		          FFLUSH(stdout);
+		          //FFLUSH(stdout);
 			  tmp[0] = '\0';
 			}
 		        len = strlen(work_buff);
@@ -3046,7 +3046,7 @@ int yylex() {
 		      } else { /* if exit code was 0 */
 			if (tmp[0]) {
 		          lreply(msgcode, "%s", tmp);
-		          FFLUSH(stdout);
+		          //FFLUSH(stdout);
 			}
 		        break;
 		      }
@@ -3372,7 +3372,7 @@ int help(struct tab *ctab, char *s) {
 		  if (has_access(buf,1,0,NULL))
 			lreply(214, "  %s", ARG0);
 		}
-		(void) FFLUSH(stdout);
+		//(void) FFLUSH(stdout);
  		entry = NULL;
 		getaclentry("email", &entry);
 		stringreply(214, 230, 0, entry ? ARG0 : "root@127.0.0.1");

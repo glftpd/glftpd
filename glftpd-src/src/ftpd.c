@@ -99,7 +99,7 @@ extern int check_tagline(void);
 extern int check_user_ip_list( char *host_name, char *host_ip, char *auth_user );
 extern int check_file( const char *name, unsigned long filecrc);
 extern void clear_pid();
-extern void colorformat( char *outbuf );
+extern void colorformat( void *buffer, size_t bufsize, off_t *offset, int netfd, char *outbuf );
 extern size_t commafmt( char *buf, int	bufsize, unsigned long N );
 extern int compare(char* wildcard, char* filename, int csens);
 extern int comparedir(char *wildcard, char *filename, int csens);
@@ -238,6 +238,8 @@ char testing_file = 0; /* to make sure we don't run zipscript twice */
 char ascii_sendbuffer[ASCII_TRANSFER_BUFSIZE];
 off_t ascii_sendoffset = 0;
 
+char cmdline_buffer[BUFSIZ];
+off_t cmdline_offset;
 
 #define pasv_array_size 50
 #define max_pasv_binds 300
@@ -326,7 +328,9 @@ void show_stats( int use_lreply);
 void xferlog_write (int xfertime, unsigned long long byte_count, char namebuf[], char direction);
 void testfile(int interactive);
 void substract_creds();
-ssize_t buffered_printf(FILE *out, const char *fmt, ...);
+ssize_t buffered_vprintf(void *buffer,size_t bufsize,off_t *offset,int netfd, const char *fmt, va_list ap);
+ssize_t buffered_printf(void *buffer,size_t bufsize,off_t *offset,int netfd, const char *fmt, ...);
+ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
 ssize_t buffered_write(void *buffer, size_t bufsize, off_t *offset, void *input, off_t inputsize, int netfd);
 ssize_t flush_write_buffer(void *buffer, size_t bufsize, off_t *offset, int netfd);
 int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_t filesize);
@@ -2101,17 +2105,39 @@ FILE * dataconn( char *name, off_t size, char *mode, char direction) {
 	return( file );
 }
 
-ssize_t buffered_printf(FILE *out, const char *fmt, ...) {
-	va_list argp;
+
+ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...) {
+
+   va_list argp;
+   ssize_t retval;
+
+ 	va_start( argp, fmt );
+	retval = buffered_vprintf(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, netfd, fmt, argp);
+	va_end( argp );
+
+	return retval;
+
+}
+
+ssize_t buffered_printf(void *buffer,size_t bufsize,off_t *offset,int netfd, const char *fmt, ...) {
+   va_list argp;
+   ssize_t retval;
+
+ 	va_start( argp, fmt ); 
+	retval = buffered_vprintf(buffer, bufsize, offset, netfd, fmt, argp);
+	va_end( argp );
+
+	return retval;
+}
+
+ssize_t buffered_vprintf(void *buffer,size_t bufsize,off_t *offset,int netfd, const char *fmt, va_list ap) {
 	long int size;
 	char *buf;
 	ssize_t retval;
 
-	va_start( argp, fmt );
-	size = vasprintf(&buf, fmt, argp);
-	va_end( argp );
+	size = vasprintf(&buf, fmt, ap);
 
-	retval = buffered_write(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, buf, size, fileno(out));
+	retval = buffered_write(buffer, bufsize, offset, buf, size, netfd);
 
 	free(buf);
 	return retval;
@@ -2151,6 +2177,7 @@ ssize_t flush_write_buffer(void *buffer, size_t bufsize, off_t *offset, int netf
 	retval = WRITE(netfd, buffer, *offset);
 	/* Reset the buffer and the offset */
 	memset(buffer, 0, bufsize); 
+
 	*offset = 0;
 	/* Return the WRITE() retval */
 	return retval;
@@ -2578,16 +2605,21 @@ void fatal( char *s ) {
 void reply( int n, char *fmt, ... ) {
  	va_list argp;
 	char outbuf[ BUFSIZ ];
-							 
+
+   FFLUSH(stdout);//must be done before converting to fileno()
+
+   buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout),"%d ",n);
+   							 
 	PRINTF( "%d ", n );
 	va_start( argp, fmt );
 	vsnprintf( outbuf, sizeof(outbuf), fmt, argp );
 	va_end( argp );
 					 
-	colorformat( outbuf );
-	
-	PRINTF( "\r\n" );
-	(void)FFLUSH( stdout );
+	colorformat( cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout), outbuf );
+	buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset, fileno(stdout), "\r\n");
+   flush_write_buffer(cmdline_buffer, BUFSIZ, &cmdline_offset, fileno(stdout));
+	//PRINTF( "\r\n" );
+	//(void)FFLUSH( stdout );
 }
 
 void lreply( int n, char *fmt, ... ) {
@@ -2596,23 +2628,27 @@ void lreply( int n, char *fmt, ... ) {
 	
    if (dolreplies) 
 	{
+
+   FFLUSH(stdout);//must be done before converting to fileno()
+
 	if ( usecolor )
-		PRINTF( "%d- %c[1;37m", n, 27 );
+    buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout),"%d- %c[1;37m",n,27);
 	else
-		PRINTF( "%d- ", n );
+    buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout),"%d- ", n);
 	
 	va_start( argp, fmt );
 	vsnprintf( outbuf, sizeof(outbuf), fmt, argp );
 	va_end( argp );
 					 
-	colorformat( outbuf );
+	colorformat(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout), outbuf );
 					 
 	if ( usecolor )
-		PRINTF( "%c[0m%c[0;37m\r\n", 27, 27 );
+    buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout),"%c[0m%c[0;37m\r\n",27,27);
 	else
-		PRINTF( "\r\n" );
+    buffered_printf(cmdline_buffer,BUFSIZ,&cmdline_offset,fileno(stdout),"\r\n");
+
+   flush_write_buffer(cmdline_buffer, BUFSIZ, &cmdline_offset, fileno(stdout));
 	
-	(void)FFLUSH( stdout );
 	}
 }
 
@@ -2787,7 +2823,7 @@ int delcmd(char *name) {
 		  lreply(257, "%s", responseline+2);
 		else
 		  lreply(550, "%s", responseline);
-		FFLUSH(stdout);
+		//FFLUSH(stdout);
 	  }
 	  cnt = ftpd_pclose(cmdf);
 	  if (cnt) {
@@ -3160,7 +3196,7 @@ int makedir(char *name) {
 		  lreply(257, "%s", responseline+2);
 		else
 		  lreply(550, "%s", responseline);
-		FFLUSH(stdout);
+		//FFLUSH(stdout);
 	  }
 	  cnt = ftpd_pclose(cmdf);
 	  if (cnt) {
@@ -3280,7 +3316,7 @@ int removedir(char *name) {
 		  lreply(257, "%s", responseline+2);
 		else
 		  lreply(550, "%s", responseline);
-		FFLUSH(stdout);
+		//FFLUSH(stdout);
 	  }
 	  cnt = ftpd_pclose(cmdf);
 	  if (cnt) {

@@ -41,7 +41,7 @@
 #define VPRINTF	vprintf
 #endif /* !TLS */
 
-extern FILE *out;
+extern int ls_fd;
 extern struct passwd *pw;
 extern int usecolor;
 extern off_t byte_count;
@@ -59,7 +59,7 @@ extern int check_gpath(const char *checkpath);
 extern char *strip_homedir(const char *);
 extern struct aclmember *getaclentry(char *keyword,struct aclmember **next);
 extern int match(char *s, char *p);
-extern ssize_t buffered_printf(FILE *out, const char *fmt, ...);
+extern ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
 
 /* Get or fake the disk device blocksize.
    Usually defined by sys/param.h (if at all).  */
@@ -476,7 +476,7 @@ int ls(char *cmd, int nls) {
       use_dir_size2 = 0; /* i don't know how we get here, so let's not do dir sizes */
       print_current_files ((char *)NULL);
       if (pending_dirs)
-	buffered_printf(out,"\r\n");
+	ascii_buffered_printf(ls_fd,"\r\n");
   } else if (pending_dirs && pending_dirs->next == 0)
     print_dir_name = 0;
 
@@ -685,13 +685,13 @@ table.  */
       const char *dir;
 
       dir = (realname ? realname : name);
-      buffered_printf(out,"%s:\r\n",strip_homedir(dir));
+      ascii_buffered_printf(ls_fd,"%s:\r\n",strip_homedir(dir));
 /*      FPRINTF (out,":\r\n"); */
       byte_count += strlen(dir + 3);
      }
 
   if (format == long_format || print_block_size)
-	buffered_printf(out, "total %u\r\n", total_blocks);	
+	ascii_buffered_printf(ls_fd, "total %u\r\n", total_blocks);	
 
   if (files_index) {
     if (realname) {
@@ -706,7 +706,7 @@ table.  */
   }
 
   if (pending_dirs)
-    buffered_printf(out,"\r\n");
+    ascii_buffered_printf(ls_fd,"\r\n");
 
 }
 
@@ -1125,7 +1125,7 @@ static void print_current_files (const char *where) {
     case one_per_line:
       for (i = 0; i < files_index; i++) {
 	  print_file_name_and_frills (files + i);
-	  buffered_printf(out,"\r\n");
+	  ascii_buffered_printf(ls_fd,"\r\n");
       }
       break;
 
@@ -1137,7 +1137,7 @@ static void print_current_files (const char *where) {
       for (i = 0; i < files_index; i++)
 	{
 	  print_long_format (files + i, where);
-	  buffered_printf(out,"\r\n");
+	  ascii_buffered_printf(ls_fd,"\r\n");
 	}
       break;
     }
@@ -1322,12 +1322,12 @@ static void print_long_format (const struct fileinfo *f, const char *where) {
   *p = '\0';
   byte_count += strlen(buf);
 
-  buffered_printf(out,"%s",buf);
+  ascii_buffered_printf(ls_fd,"%s",buf);
   print_name_with_quoting (f->name, f->stat.st_mode, f->linkok);
 
   if (f->filetype == symbolic_link) {
       if (f->linkname) {
-	  buffered_printf(out," -> ");
+	  ascii_buffered_printf(ls_fd," -> ");
 	  print_name_with_quoting (f->linkname, f->linkmode, f->linkok - 1);
           if (indicator_style != none)
             print_type_indicator (f->linkmode);
@@ -1341,7 +1341,7 @@ print_name_with_quoting (const char *p, unsigned int mode, int linkok) {
   if (print_colors)
     print_color_indicator (p, mode, linkok);
 
-  buffered_printf(out,"%s",strip_homedir(p));
+  ascii_buffered_printf(ls_fd,"%s",strip_homedir(p));
 
   if (print_colors)
     prep_non_filename_text ();
@@ -1456,32 +1456,32 @@ put_indicator (const struct bin_str *ind)
   p = ind->string;
 
   for (i = ind->len; i > 0; --i)
-    buffered_printf(out,"%c",*(p++));
+    ascii_buffered_printf(ls_fd,"%c",*(p++));
 }
 
 static void
 print_type_indicator (unsigned int mode) {
   if (S_ISDIR (mode))
-    buffered_printf(out,"/");
+    ascii_buffered_printf(ls_fd,"/");
 
 #ifdef S_ISLNK
   if (S_ISLNK (mode))
-    buffered_printf(out,"@");
+    ascii_buffered_printf(ls_fd,"@");
 #endif
 
 #ifdef S_ISFIFO
   if (S_ISFIFO (mode))
-    buffered_printf(out,"|");
+    ascii_buffered_printf(ls_fd,"|");
 #endif
 
 #ifdef S_ISSOCK
   if (S_ISSOCK (mode))
-    buffered_printf(out,"=");
+    ascii_buffered_printf(ls_fd,"=");
 #endif
 
   if (S_ISREG (mode) && indicator_style == all
       && (mode & S_IXUGO))
-    buffered_printf(out,"*");
+    ascii_buffered_printf(ls_fd,"*");
 }
 
 static int
@@ -1574,7 +1574,7 @@ print_many_per_line (void)
           indent (pos + name_length, pos + max_name_length);
           pos += max_name_length;
         }
-      buffered_printf(out,"\r\n");
+      ascii_buffered_printf(ls_fd,"\r\n");
 /*      FFLUSH(out); */
     }
 }
@@ -1586,10 +1586,10 @@ print_many_per_line (void)
 static void indent (int from, int to) {
   while (from < to) {
       if (tabsize > 0 && to / tabsize > (from + 1) / tabsize) {
-          buffered_printf(out,"\t");
+          ascii_buffered_printf(ls_fd,"\t");
           from += tabsize - from % tabsize;
       } else {
-          buffered_printf(out," ");
+          ascii_buffered_printf(ls_fd," ");
           from++;
       }
   }

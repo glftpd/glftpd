@@ -53,7 +53,7 @@ extern char ascii_sendbuffer[];
 extern off_t ascii_sendoffset;
 
 extern FILE *dataconn( char *name, off_t size, char *mode, char direction);
-extern ssize_t buffered_printf(FILE *out, const char *fmt, ...);
+extern ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
 extern ssize_t flush_write_buffer(void *buffer, size_t bufsize, off_t *offset, int netfd);
 extern void reply(int n, char *fmt, ...);
 extern void lreply(int n, char *fmt, ...);
@@ -71,7 +71,7 @@ extern char *gl_real_path(char *pathname, char *result, int sresolv);
 
 char *restrict_home(char *file, char *dest);
 
-FILE *out;
+int ls_fd;
 static char *onefile[] = {"", 0};
 
 void list(char *path, int nls) {
@@ -79,6 +79,7 @@ void list(char *path, int nls) {
   static char **sdirlist;
   register char **dirlist, *file;
   DIR *dirp;
+  FILE *out;
   struct stat st;
   struct dirent *dir;
   int simple=0, stars=0;
@@ -125,12 +126,14 @@ void list(char *path, int nls) {
 	 goto done;
   if (!nls) {
   	out = dataconn( "directory listing", (off_t) - 1, "w", -1);
-	if (out == NULL)
+   if (out == NULL)
 		goto globfree;
+   FFLUSH(out);//make sure its flushed when using fileno
+   ls_fd=fileno(out);
 	transflag = 1;
 	while ((file = *dirlist++) != NULL)
             ls (file, nls);
-	flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, fileno(out));
+	flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, ls_fd);
   } else {
 	while ((file = *dirlist++) != NULL) {
 		char file_home[MAXPATHLEN];
@@ -141,6 +144,8 @@ void list(char *path, int nls) {
 					out = dataconn( "file listing", (off_t) - 1, "w", -1);
 					if (out == NULL)
 						goto globfree;
+               FFLUSH(out);//make sure its flushed when using fileno
+               ls_fd=fileno(out);
 					transflag = 1;
 				}
 				ls (file, nls);
@@ -157,9 +162,11 @@ void list(char *path, int nls) {
 				out = dataconn("file listing", (off_t) - 1, "w", -1);
 				if (out == NULL)
 					goto globfree;
+            FFLUSH(out);//make sure its flushed when using fileno
+            ls_fd=fileno(out);
 				transflag = 1;
 			}
-		 	buffered_printf(out, "%s%s\n", file, 
+		 	ascii_buffered_printf(ls_fd, "%s%s\n", file, 
 				type == TYPE_A ? "\r" : "");
 			byte_count += strlen(file) + 1;
 			continue;
@@ -197,18 +204,20 @@ void list(char *path, int nls) {
 						(void) closedir(dirp);
 						goto globfree;
 					}
+               FFLUSH(out);//make sure its flushed when using fileno
+               ls_fd=fileno(out);
 					transflag = 1;
 				}
 				if (nbuf[0] == '.' && nbuf[1] == '/')
-					buffered_printf(out, "%s%s\n", &nbuf[2],
+					ascii_buffered_printf(ls_fd, "%s%s\n", &nbuf[2],
 						type == TYPE_A ? "\r" : "");
 				else
-					buffered_printf(out, "%s%s\n", nbuf,
+					ascii_buffered_printf(ls_fd, "%s%s\n", nbuf,
 						type == TYPE_A ? "\r" : "");
 				byte_count += strlen(nbuf) + 1;
 			}
 		}
-		flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, fileno(out));
+		flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, ls_fd);
 		(void) closedir(dirp);
 		dirp = NULL;
 	}
@@ -251,7 +260,9 @@ void statfilecmd( char *filename ) {
 	usecolor = 0;  /* Colors not allowed */
 	stringreply(213, 255, 1, filename);
 	/*lreply( 213, "status of %s:", filename ); */
-	out = stdout;
+   FFLUSH(stdout);
+   ls_fd=fileno(stdout);	
+//   out = stdout;
 	ls (line, 0);
 	usecolor = color;
 	stringreply(213, 256, 0);

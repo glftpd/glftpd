@@ -11,6 +11,7 @@ extern int load_userfile( char *username );
 extern int update_user(struct UF user);
 extern int   usecolor;
 extern int nocolorformat;
+extern ssize_t buffered_printf(void *buffer,size_t bufsize,off_t *offset,int netfd, const char *fmt, ...);
 
 #ifdef TLS
 #include "tlsutil.h"
@@ -68,12 +69,12 @@ void strcatesc(char *dest,const char *scr) {
  }
 }
 
-void colorformat( char *outbuf ) {
+void colorformat( void *buffer, size_t bufsize, off_t *offset, int netfd, char *outbuf ) {
 	char buf[BUFSIZ], *pos;
 	int ct = 0;
 
 	if (nocolorformat) {
-		PRINTF("%s",outbuf);
+		buffered_printf(buffer,bufsize,offset,netfd,"%s",outbuf);
 		return;
 	}
 
@@ -310,7 +311,7 @@ void colorformat( char *outbuf ) {
  		} /* endif */
 	} /* while */
 
- PRINTF("%s",buf);
+ buffered_printf(buffer,bufsize,offset,netfd,"%s",buf);
 }
 /*-- end of colorformat() -------------------------------------------------*/ 
  
