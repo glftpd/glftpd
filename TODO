@@ -21,3 +21,13 @@ Add your TODO stuff here :
    it will access memory outside the buffer ! (hoe)
 8. Create correct .h files and remove ALL extern lines
   
+Known Bugs :
+------------
+1. ABOR doesnt work when there are no data coming, it will wait for alarm signal
+   (possible but ugly fix, use nonblocking reading with some polling (select/poll) on both
+   control and data conn, problem is ssl with its internal buffers, (see SSL_pending),
+   its a lot of work and not worth it)
+2. ABOR sends a reply and after that zipscript is runned and also sends a reply... this may
+   confuse ftp clients but i am not sure if this isnt the right behaviour, see RFC...
+   (if after ABOR we should only get ABORT successful msg we should force the zipscript
+   to be quiet somehow, but we really should let it run)
