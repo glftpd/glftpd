@@ -273,7 +273,7 @@ int PID = -1;			/* Unique process id */
 
 time_t logintime;
 jmp_buf errcatch;
-sigjmp_buf urgcatch;
+sigjmp_buf urgcatch, urgcatch_list;
 struct passwd *pw;
 off_t file_size, byte_count;
 float free_space;
@@ -601,11 +601,35 @@ void sigreloadconfig(int sig)
     }
 }
 
+/* this adds support to ABOR and STAT command during transfer
+   for more lame clients that dont use OOB (check signal SIGURG)*/
+inline void check_for_cmd(void)
+{
+    /* some clients don't use OOB data, and certanly not when TLS is active,
+     * so we must check for any ABOR or STAT command 'manually'. */
+    fd_set rfds;
+    struct timeval tv = { 0, 0 };
+    int retval;
+
+    /* Watch the cmd connection on stdin (fd 0) to see when it has input. */
+    FD_ZERO(&rfds);
+    FD_SET(0, &rfds);
+    retval = select(1, &rfds, NULL, NULL, &tv);
+    if (retval)
+        myoob(0);               /* 'sigval' isn't used in myoob(); */
+}
 
 void lostconn(int sig)
 {
     sigset_t mask_set;		/* used to set a signal masking set. */
     sigset_t old_set;		/* used to store the old mask set.   */
+
+    /* This is not 100% safe but should do most of it
+     * and what is not catched here will be catched
+     * in the read loop
+     */
+    if (transflag != 0)
+       return;
 
     /* mask any further signals while we're inside the handler. */
     sigfillset(&mask_set);
@@ -1129,24 +1153,6 @@ void pass(char *passwd)
     /* Forget all about it... */
     unlock_userfile(uf.name);
     dologout(0);
-}
-
-/* this adds support to ABOR and STAT command during transfer
-   for more lame clients that dont use OOB (check signal SIGURG)*/
-inline void check_for_cmd(void)
-{
-    /* some clients don't use OOB data, and certanly not when TLS is active,
-     * so we must check for any ABOR or STAT command 'manually'. */
-    fd_set rfds;
-    struct timeval tv = { 0, 0 };
-    int retval;
-
-    /* Watch the cmd connection on stdin (fd 0) to see when it has input. */
-    FD_ZERO(&rfds);
-    FD_SET(0, &rfds);
-    retval = select(1, &rfds, NULL, NULL, &tv);
-    if (retval)
-	myoob(0);		/* 'sigval' isn't used in myoob(); */
 }
 
 int retrieve(char *name)
@@ -1956,6 +1962,7 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 
 #ifdef __GNUC__
     /* Avoid vfork clobbering */
+    (void) &file;
     (void) &retry;
 #endif
 

@@ -40,7 +40,7 @@
 extern int PID;
 extern off_t byte_count;
 extern int transflag;
-extern sigjmp_buf urgcatch;
+extern sigjmp_buf urgcatch_list;
 extern int data;
 extern int pdata;
 extern int type;
@@ -129,15 +129,18 @@ void list(char *path, int nls)
 	simple = 1;
     }
 
-    if (sigsetjmp(urgcatch, 1))
+    if (sigsetjmp(urgcatch_list, 1)) {
+	ascii_sendoffset = 0;
 	goto done;
+    }
+
     if (!nls) {
 	out = dataconn("directory listing", (off_t) - 1, "w", -1);
 	if (out == NULL)
 	    goto globfree;
 	FFLUSH(out);		//make sure its flushed when using fileno
 	ls_fd = fileno(out);
-	transflag = 1;
+	transflag = 3;
 	while ((file = *dirlist++) != NULL)
 	    ls(file, nls);
     } else {
@@ -152,7 +155,7 @@ void list(char *path, int nls)
 			    goto globfree;
 			FFLUSH(out);	//make sure its flushed when using fileno
 			ls_fd = fileno(out);
-			transflag = 1;
+			transflag = 3;
 		    }
 		    ls(file, nls);
 		    flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, ls_fd);
@@ -171,7 +174,7 @@ void list(char *path, int nls)
 			goto globfree;
 		    FFLUSH(out);	//make sure its flushed when using fileno
 		    ls_fd = fileno(out);
-		    transflag = 1;
+		    transflag = 3;
 		}
 		ascii_buffered_printf(ls_fd, "%s%s\n", file, type == TYPE_A ? "\r" : "");
 		byte_count += strlen(file) + 1;
@@ -210,7 +213,7 @@ void list(char *path, int nls)
 			}
 			FFLUSH(out);	//make sure its flushed when using fileno
 			ls_fd = fileno(out);
-			transflag = 1;
+			transflag = 3;
 		    }
 		    if (nbuf[0] == '.' && nbuf[1] == '/')
 			ascii_buffered_printf(ls_fd, "%s%s\n", &nbuf[2], type == TYPE_A ? "\r" : "");
