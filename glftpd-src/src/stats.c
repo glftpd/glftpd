@@ -1,3 +1,5 @@
+#include <config.h>
+
 #include <stdio.h>
 #include <string.h>
 #include <sys/time.h>
@@ -9,7 +11,6 @@
 #include <dirent.h>
 #include <errno.h>
 
-#include <config.h>
 #include <userfile.h>
 #include <group.h>
 #include <extensions.h>

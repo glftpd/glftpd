@@ -1,6 +1,9 @@
+#ifndef GLSECURITY_H
+#define GLSECURITY_H
+
 #include <string.h>
 
-extern inline char *
+extern char *
 _C_strncpy (char *dest, const char *src, size_t n)
 {
   char *tmp;
@@ -18,7 +21,7 @@ _C_strncpy (char *dest, const char *src, size_t n)
 #undef strncpy
 #define strncpy _C_strncpy
 
-extern inline char *
+extern char *
 _C_strncat (char *dest, const char *src, size_t n)
 {
   char *tmp;
@@ -37,6 +40,7 @@ _C_strncat (char *dest, const char *src, size_t n)
 #define strncat _C_strncat
 
 
-
+#undef free
 #include <stdlib.h>
 #define free(x) ({free(x);x=NULL;})
+#endif

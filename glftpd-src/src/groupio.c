@@ -1,3 +1,4 @@
+#include <config.h>
 #include <group.h>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -6,7 +7,6 @@
 #include <stdio.h>
 #include <signal.h>
 #include <string.h>
-#include <config.h>
 
 static	int	islocked;
 static	int	isopen;

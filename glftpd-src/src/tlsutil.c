@@ -1,9 +1,6 @@
 /* hacked out of ftpd-tls, you can find it on ftp.runestig.com */
-#ifdef HAVE_CONFIG_H
 #include <config.h>
-#endif
 
-#include <config.h>
 //#include <pwd.h>
 #include <string.h>
 #include <errno.h>

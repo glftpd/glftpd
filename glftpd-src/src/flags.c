@@ -1,3 +1,4 @@
+#include <config.h>
 #include <userfile.h>
 #include <extensions.h>
 
@@ -5,7 +6,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <flagdefs.h>
-#include <config.h>
 #include <ctype.h>
 
 extern void reply( int n, char *fmt, ... );

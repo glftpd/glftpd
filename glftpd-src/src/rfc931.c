@@ -9,6 +9,7 @@
   */
 
 /* System libraries. */
+#include <config.h>
 
 #include <stdio.h>
 #include <unistd.h>
@@ -18,8 +19,8 @@
 #include <setjmp.h>
 #include <signal.h>
 
-extern char *strchr();
-extern char *inet_ntoa();
+//extern char *strchr();
+//extern char *inet_ntoa();
 extern int timeout;
 
 /* Local stuff. */

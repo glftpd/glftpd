@@ -1,3 +1,4 @@
+#include <config.h>
 #include <unistd.h>
 #include <stdlib.h>
 #include <ctype.h>
@@ -12,7 +13,6 @@
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
-#include <config.h>
 
 extern struct passwd *pw_locate();
 extern struct tab cmdtab[];

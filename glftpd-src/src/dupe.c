@@ -1,5 +1,5 @@
-#include <sys/param.h>
 #include <config.h>
+#include <sys/param.h>
 #include <userfile.h>
 #include <extensions.h>
 
