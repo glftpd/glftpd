@@ -1,5 +1,5 @@
-Fix:	buffer overflow in mkdir, exploitable on freebsd, maybe others.
 v2.00 ALPHA RELEASE !!!
+Fix:	buffer overflow in mkdir, exploitable on freebsd, maybe others.
 Fix:	There was still a lil hickup in the site laston command, this has now
 	been fixed.
 Fix:	The global speed limiting code had a few bugs, if only a global rate was
