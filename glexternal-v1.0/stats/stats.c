@@ -224,7 +224,7 @@ static void print_userstat(char *title,int which)
 static void usage (void)
 {
 	printf ("\n\
-glFtpD Stats_v3.6\n\
+%s \n\
 Options:  -u [Uploads only]\n\
 	  -d [Downloads only]\n\
 	  -t [Today's Tops]\n\
@@ -248,7 +248,7 @@ Options:  -u [Uploads only]\n\
 	  -h Shows this help screen.\n\
 \n\
 Sample:  stats -r /etc/glftpd.conf -u -w\n\
-	{ Displays Top Uploaders for the Week using /etc/glftpd.conf }\n");
+	{ Displays Top Uploaders for the Week using /etc/glftpd.conf }\n", version);
 }
 
 static int userstat_compare_bytes_day_asc(const userstat *u1,const userstat *u2) { return u1->day.bytes < u2->day.bytes; }
@@ -619,6 +619,8 @@ int main (int argc, char **argv)
 				break;
 		}
 	}
+
+	if (end) return 0;
 
 	if (argc < 2 || !match)
 	{
