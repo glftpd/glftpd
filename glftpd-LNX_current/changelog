@@ -1,4 +1,4 @@
-v2.00 ALPHA RELEASE !!!
+v2.00 BETA RELEASE !!!
 New:	The oneliners have been moved to cookie files.
 Change: group leech_slots/allot_slots now has -1 for unlimited and -2 for disabled.
 Change:	The complete oneliner system has been rewritten. The oneliners are now stored
