@@ -529,8 +529,8 @@ void sitefdupe(int msgcode, char *args)
     /* Parse the options given by the client */
     strncpy(tempbuf, args, sizeof(tempbuf));
     ptr = strtok(tempbuf, " ");
-    if(!ptr)
-	    return;
+    if (!ptr)
+	return;
     if (is_numeric(ptr)) {
 	max = atoi(ptr);
 	ptr = strtok(NULL, " ");

@@ -969,11 +969,11 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 		    case 'A':	/* Users allotment */
 			sprintf(outptr, format, atof(cc.cookie_temp8));
 			break;
-		    case 'i': /* leech slots */
-			sprintf(outptr,format,atoi(cc.cookie_temp9));
+		    case 'i':	/* leech slots */
+			sprintf(outptr, format, atoi(cc.cookie_temp9));
 			break;
-		    case 'j': /* ratio slots */
-		        sprintf(outptr,format,atoi(cc.cookie_temp10));
+		    case 'j':	/* ratio slots */
+			sprintf(outptr, format, atoi(cc.cookie_temp10));
 			break;
 		    default:
 			*outptr++ = '%';

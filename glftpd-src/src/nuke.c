@@ -171,7 +171,7 @@ void nuke_empty_dir(char *dirname, char *message)
     stringreply(msgcode, 265, 1);
     /* reply(msgcode, "-------------------------------------------------------------------------"); */
     entry = NULL;
-    botscript_exec("NUKE",dirname);
+    botscript_exec("NUKE", dirname);
 }
 
 /******************************
@@ -573,7 +573,7 @@ int output_result(void)
     stringreply(msgcode, 265, 1);
     /* lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
     entry = NULL;
-    botscript_exec((nuke_flag==1) ? "NUKE" : "UNNUKE",namebuf);
+    botscript_exec((nuke_flag == 1) ? "NUKE" : "UNNUKE", namebuf);
     return 0;
 }
 
