@@ -2,13 +2,13 @@
 #include <fcntl.h>
 #include <sys/types.h>
 #include <sys/stat.h>
-#ifdef HAS_SENDFILE
+#ifdef HAVE_SENDFILE
 #ifdef BSD
 #include <sys/uio.h>
 #else
 #include <sys/sendfile.h>
 #endif
-#endif /* HAS_SENDFILE */
+#endif /* HAVE_SENDFILE */
 #include <sys/param.h>
 #include <string.h>
 #include <dirent.h>
@@ -40,8 +40,8 @@ int filecopy(char *source, char *dest, struct stat *st) {
 		return 0;
 	}
 
-#ifdef HAS_SENDFILE
-	if(sendfile(out_fd, in_fd, (off_t)0, st.st_size)==-1) {
+#ifdef HAVE_SENDFILE
+	if(sendfile(out_fd, in_fd, (off_t)0, st->st_size)==-1) {
 		perror_reply(550, "filecopy, sendfile failed");
 		return 0;
 	}
