@@ -27,6 +27,10 @@ Add your BUGS to be fixed here :
 Worth noting is, in step 4, that this is not the correct size of the file, this was a 15Mbyte file.
 ---SNIP---
 
+2. The wipe code follows symlinks and doesnt delete them, this should be changed imo. Imo the
+   behaviour should be that if someone does "site wipe -r dir1" and regardless of dir1 having symlinks 
+   it should just completely remove dir1 including everything in it. And it should not follow symlinks.
+   That is just my (Bloody_A) opinion. If you guys disagree let me know.
 
 Add your TODO stuff here :
 --------------------------

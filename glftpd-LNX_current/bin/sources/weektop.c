@@ -2,7 +2,7 @@
   Program:   Weekly Top Upload/Downloads
   Version:   .99 beta
   Date:      26th October 1997
-  Author:    raveman   iNCDoA / #WarezWarez
+  Author:    raveman   iNCDoA 
   Notes:     This is partially based on weekTop by pSi
              Written for use by GreyLine
 ***********************************/

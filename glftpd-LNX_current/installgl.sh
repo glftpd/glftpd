@@ -119,7 +119,7 @@ case $(uname -s) in
 esac
 
 # Important bins to have in the glftpd bin dir
-BINS="sh cat grep egrep unzip wc find ldconfig ls bash mkdir rmdir rm mv cp awk ln basename dirname head tail cut tr wc sed date sleep touch gzip zip"
+BINS="sh cat grep egrep unzip wc find ldconfig ls bash mkdir rmdir rm mv cp awk ln basename dirname head tail cut tr wc sed date sleep touch gzip zip kill echo chmod chown df diff du expr fgrep more expand"
 
 # Ensure we have all useful paths in our $PATH
 PATH="$PATH:/bin:/usr/bin:/usr/local/bin:/sbin:/usr/sbin:/usr/local/sbin:\
