@@ -102,6 +102,20 @@ struct dupefile {
 };
 
 
+5.   The onelinerslog.
+
+The onelinerslog contains all the oneliners added by the users.
+
+The format is as the below shown C struct.
+
+struct oneliner {
+	char uname[24];		/* The user that added the oneliner */
+	char gname[24];		/* The primary group of the user who added the oneliner */
+	char tagline[64];	/* The tagline of the user who added the oneliner */
+	time_t timestamp;	/* The time the message was added (epoch) */
+	char message[100];	/* The message (oneliner) */
+};
+
 
 .-----------------------------.
 |II.  passwd and group file.  |

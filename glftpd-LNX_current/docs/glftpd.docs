@@ -1100,16 +1100,19 @@ multiplier_max <#>
 	The highest multiplier a nuker can use.
 
 
-oneliners <path/filename> <#>
+oneliners <#> 
+	This tells the number of oneliners to show on the site onel command.
+	If this is set to 0 or this line does not exist glftpd will consider the
+	oneliners to be disabled.
+
 requests <path/filename> <#>
 	
 			Location			# of lines to store
 			--------			-------------------
-	oneliners	/ftp-data/misc/oneliners	10
 	requests	/ftp-data/misc/requests		10
 	
 
-	Tells glftpd where to look for the oneliner and request display
+	Tells glftpd where to look for the request display
 	file and how many lines to store.
 
 lastonline <0/1/2>

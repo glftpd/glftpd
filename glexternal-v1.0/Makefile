@@ -12,7 +12,7 @@ STATS_OBJ=stats/stats.o common/userfile.o common/acl.o common/compare.o common/u
 RESET_OBJ=reset/reset.o common/acl.o common/userfile.o common/compare.o common/util.o common/flags.o
 SPY_OBJ=spy/spy.o spy/menu.o common/acl.o common/compare.o common/util.o common/flags.o common/userfile.o
 
-all: $(BINDIR)/reset $(BINDIR)/spy $(BINDIR)/useredit $(BINDIR)/stats $(BINDIR)/nuker $(BINDIR)/glcompile $(BINDIR)/gldump $(BINDIR)/glstrings.bin
+all: $(BINDIR)/reset $(BINDIR)/gl_spy $(BINDIR)/useredit $(BINDIR)/stats $(BINDIR)/nuker $(BINDIR)/glcompile $(BINDIR)/gldump $(BINDIR)/glstrings.bin
 
 common/acl.o: common/acl.c include/acl.h
 	$(CC) $(CFLAGS) -c -o $@ common/acl.c
@@ -72,7 +72,7 @@ common/nukelog.o: common/nukelog.c
 $(BINDIR)/reset: $(RESET_OBJ) 
 	$(CC) $(LDFLAGS) -o $@ $(RESET_OBJ) ; $(STRIP) $@
 
-$(BINDIR)/spy: $(SPY_OBJ) 
+$(BINDIR)/gl_spy: $(SPY_OBJ) 
 	$(CC) $(LDFLAGS) -o $@ $(SPY_OBJ) -lncurses ; $(STRIP) $@
 
 $(BINDIR)/useredit:  $(USEREDIT_OBJ)

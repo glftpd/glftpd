@@ -1,4 +1,7 @@
 v2.00 ALPHA RELEASE !!!
+Change:	The complete oneliner system has been rewritten. The oneliners are now stored
+	in a binary form inside the log dir and kept for ever. The syntax of the oneliners
+	option in the config also changed.
 New:	Site take/give accepts -m to give/take mb's instead of kb's.
 Change: The hidden_files setting now takes path where it's active as first argument.
 Fix:	Fixed an undisclosed buffer overflow.

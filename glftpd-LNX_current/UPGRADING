@@ -39,6 +39,7 @@ RECOMMENDED:
   new ones.
 * Review your logging option in the inetd, the default for ip logging changed.
 * Add the -delownip rights setting to your configuration file.
+* Remove the old oneliners file from ftp-data/misc.
 
 
 1.31->1.32
