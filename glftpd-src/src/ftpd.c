@@ -1692,7 +1692,9 @@ int store(char *name, char *mode, int unique)
     }
 
     /* Do file check */
-    testfile(1);
+    if (receiveres != -2)
+	testfile(1);		/* when -2 an ABOR was issue'd and the zipscript should have already ran */
+
     added_dupe = 0;
     if (receiveres >= 0)
 	show_stats(0);		/* if it's -1, there was an error
@@ -2493,7 +2495,7 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
     if (sigsetjmp(urgcatch, 1)) {
 	alarm(timeout);
 /*		transflag = 0; */
-	return -1;
+	return -2;
     }
     transflag = 2;
     switch (type) {
@@ -3739,8 +3741,15 @@ void myoob(int sig)
     upper(cp);
     if (strcmp(cp, "ABOR\r\n") == 0) {
 	tmpline[0] = '\0';
+
 	stringreply(426, 565, 1);
 	/*reply( 426, "Transfer aborted. Data connection closed." ); */
+
+	/* Since we are aborting, run the zipscript on the file if we are uploading */
+	if (transflag == 2) {
+	    testfile(0);
+	}
+
 	stringreply(226, 566, 0);
 	/*lreply( 226, "Abort successful" ); */
 	if (!transflag && pdata > 0) {
@@ -4136,7 +4145,7 @@ int main(int argc, char **argv, char **envp)
 #else
     size_t addrlen;
 #endif
-    int on = 1;	 /* Only used for SO_OOBINLINE */
+    int on = 1;			/* Only used for SO_OOBINLINE */
     int ct, c, argct, bfound;
     int cnt = 0;
     int get_ident = 1;
@@ -4439,8 +4448,8 @@ int main(int argc, char **argv, char **envp)
 /* This makes SIGURG chars being passed into the 
    control connection which looks bad, but also looks needed  */
 #ifdef SO_OOBINLINE
-    if (setsockopt(0, SOL_SOCKET, SO_OOBINLINE, (char *)&on, sizeof(int)) < 0)
-        syslog(LOG_ERR, "setsockopt (SO_OOBINLINE): %m");
+    if (setsockopt(0, SOL_SOCKET, SO_OOBINLINE, (char *) &on, sizeof(int)) < 0)
+	syslog(LOG_ERR, "setsockopt (SO_OOBINLINE): %m");
 #endif
 
 #ifdef  F_SETOWN
@@ -4507,7 +4516,7 @@ int main(int argc, char **argv, char **envp)
 	dologout(0);
     }
 
-    cnt=0;
+    cnt = 0;
     while (getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {
 	cnt++;
     }

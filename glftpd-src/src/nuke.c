@@ -32,6 +32,7 @@ extern void log_wtmp(char *line, ...);
 extern char *gl_real_path(char *pathname, char *result, int sresolv);
 extern int check_gpath(const char *checkpath);
 extern int check_home(const char *dirpath);
+extern void botscript_exec(const char *type, const char *arg);
 
 struct nuke_queue {
     char nukee[24];
@@ -47,7 +48,6 @@ static struct nuke_queue *nuke_queue, *nuke_queue_head = NULL;
 
 void free_nuke_queue(void);
 char *nuke_cookie_fmt(char *inbuf, char *outbuf);
-
 
 int delete_files(char *dirname);
 
@@ -530,7 +530,6 @@ int output_result(void)
 {
     struct aclmember *entry = NULL;
     struct nuke_queue *q_ptr;
-    struct stat st;
     char bytesbuf[24];
     float cred = 0;
 
