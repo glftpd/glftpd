@@ -1,0 +1,1313 @@
+#include <config.h>
+#include <pwd.h>
+#include <userfile.h>
+#include <groupfile.h>
+#include <extensions.h>
+#include <online.h>
+
+#include <stdio.h> 
+#include <errno.h>
+#include <string.h>
+#include <sys/time.h>
+#include <time.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <sys/file.h>
+#include <sys/param.h>
+#include <arpa/ftp.h>
+#include <stdarg.h>
+#include <ctype.h>
+#ifdef TLS
+#include "tlsutil.h"
+#endif
+
+extern char dhmbuf[];
+extern uid_t userid; 
+extern float free_space;
+extern char datapath[MAXPATHLEN];
+extern char currentdir[MAXPATHLEN];
+extern int zonecorr;
+extern char hostname[];
+extern char remotehost[];
+extern char authuser[];
+extern time_t online_login;
+extern time_t online_idle;
+extern int PID;
+extern int dl_this_call;
+extern int ul_this_call;
+extern long dlbytes_this_call;
+extern long ulbytes_this_call;
+extern char hmsbuf[];
+extern time_t logintime;
+extern struct UF uf, ug;
+extern struct GF gf;
+struct ONLINE *online;
+extern int SECTION, CSECTION;
+extern int max_users;
+
+extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
+extern int users_online(int hide);
+extern struct passwd * pw_locate (char *name);
+extern int compare(char* wildcard, char* filename, int csens);
+extern int comparedir(char* wildcard, char* filename, int csens);
+extern int show_requests (int msgcode);
+extern void reply( int n, char *fmt, ... );
+extern int show_lastonline (int msgcode);
+extern int msg_waiting(int inbox);
+extern void errorlog( char *fmt, ... );
+extern int readcookies(char *aclpath);
+extern void hms_format (time_t testtime);
+extern void site_stats(int code, int stat, char *args);
+extern void list_nukes( int msgcode, char *numtimes );
+extern void list_unnukes( int msgcode, char *numtimes );
+extern int get_sect_name(char *cwd,char *name);
+extern void dologout( int status );
+extern void who(int msgcode, int mode);
+extern void lreply( int n, char *fmt, ... );
+extern int howmanytimes( char *which );
+extern int isuser (char *checkname);
+extern int ftpd_pclose(FILE * iop);
+extern void show_newx( int msgcode, char *reqdir, char *numtimes );
+extern int show_oneliners (int msgcode);
+extern void pid_hms_format( time_t testtime );
+extern char *trim( char *str );
+extern float calc_time( int pid );
+
+struct cookie_struct cc;
+char lldhmbuf[ 40 ];
+
+int show_message( int msgcode, char *msgname );
+void exec_cookie(int msgcode, char *filename);
+void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st);
+
+void ll_hms_format( time_t dirtime ) {
+   time_t timenow = time( NULL ) + zonecorr;
+   time_t difftime;
+   int    days = 0;
+   int    hours = 0;
+   int    minutes = 0;
+   
+   difftime = timenow - dirtime;
+   
+   while ( difftime >= (time_t)86400 )
+   {
+      difftime -= (time_t)86400;
+      days++;
+   }
+   
+   while ( difftime >= (time_t)3600 )
+   {
+      difftime -= (time_t)3600;
+      hours++;
+   }          
+   
+   while ( difftime >= (time_t)60 )
+   {
+      difftime -= (time_t)60;
+      minutes++;
+   }
+   
+   if ( days != 0 )
+      sprintf( lldhmbuf, "%d day%s, %d hour%s, %d minute%s", 
+					days, (days==1)?"":"s",
+					hours, (hours==1)?"":"s",
+					minutes, (minutes==1)?"":"s" ); 
+   else if ( hours != 0 )
+      sprintf( lldhmbuf, "%d hour%s, %d minute%s", 
+					hours, (hours==1)?"":"s",
+					minutes, (minutes==1)?"":"s" );
+   else
+      sprintf( lldhmbuf, "%d minute%s", 
+					minutes, (minutes==1)?"":"s" );
+}
+
+void cookiefmt( int msgcode, char *inbuf, char *outbuf, struct stat *st) {
+   char	 *inptr = inbuf;
+   char  *outptr = outbuf;
+   time_t  curtime;
+   int ct; 
+   char format[255];
+   char tmps[20];
+   char tempbuf[MAXPATHLEN];
+   struct  aclmember *entry = NULL;
+   struct  passwd *p;
+   int aratio;
+   float tmpvar;
+
+   (void)time( &curtime );
+
+   while ( *inptr ) {
+	if (!memcmp(inptr, "%LOGOUT", 7)) {
+	  if (*outbuf && outptr != outbuf) { /* there are processed cookies waiting */
+	    *outptr = '\0';
+	    lreply(msgcode, "%s", outbuf);
+	  }
+	  stringreply(msgcode, 173, 0);
+	  /*reply(msgcode, "Good bye."); */
+	  dologout(0);
+	}
+	if ( *inptr != '%' )
+	  *outptr++ = *inptr;
+	else {
+	  if (*++inptr == '%') {      /* the % literal */
+             *outptr++ = '%';
+             *outptr = '\0';
+	  } else if (*inptr == '?') {  /* condition */
+	     char allowed = 0, onecookie[256], *ptr;
+	     onecookie[0] = '\0';
+	     inptr++;
+	     while ( *inptr && *inptr != ':') {
+	       if (isalnum(*inptr)) {
+                 if (strchr(uf.flags, *inptr))
+	           allowed = 1;
+	       } else if (*inptr == '=') {  /* group */
+	         inptr++;
+	         ptr = onecookie; /* temporarily using onecookie */
+	         while (*inptr != ',' && *inptr != ':' && *inptr != '\0')
+	           *ptr++ = *inptr++;
+	         *ptr = '\0';
+	         ug = uf;
+	         if (isingroup(onecookie) == 1)
+	           allowed = 1;
+	         onecookie[0] = '\0';
+	         --inptr;
+	       }
+	       inptr++;
+             } /* while */
+	     if (*inptr == ':') { /* end of condition field */
+	       inptr++;
+	       if (allowed) {
+	         strncpy(onecookie, inptr, sizeof(onecookie));
+	         if ((ptr = strchr(onecookie, ':')) != NULL)
+	           *ptr = '\0';
+                 while (*inptr && (*inptr != ':' || *(inptr+1) != '?'))
+	           inptr++; /* skip to end of condition cookie */
+	       } else { /* not allowed, get else cookie */
+	         while (*inptr && *inptr != ':') /* skip to else part */
+	           inptr++;
+	         strncpy(onecookie, ++inptr, sizeof(onecookie));
+	         if ((ptr = strchr(onecookie, ':')) != NULL)
+	           *ptr = '\0';
+                 while (*inptr && (*inptr != ':' || *(inptr+1) != '?'))
+	           inptr++; /* skip to end of condition cookie */
+	       }
+	       if (*inptr == ':')
+	         inptr++;
+	     }
+	     if (*onecookie) {  /* we got a cookie to print */
+	       cookiefmt(msgcode, onecookie, outptr, st);
+	       while (*outptr)
+	         outptr++;
+	     }
+	   /* end of conditional cookie block */
+           } else if ( *inptr == '[' ) {  /* format */
+		memset(format, '\0', sizeof(format));
+	     	ct = 0; 
+		inptr++;
+		while ( *inptr && *inptr != ']' ) 
+			format[ct++] = *inptr++;
+		 
+        switch ( *++inptr ) {
+	    case 'c':  /* Count */
+			sprintf(outptr, format, cc.cookie_count);
+			break;
+	
+	    case 'A':  /* Last rate */
+			sprintf(outptr, format, calc_time(PID));
+			break;
+					
+	    case 'E':	/* %E: Email address */
+	    		entry = NULL;
+			if (getaclentry("email", &entry) && ARG0)
+				sprintf( outptr, format, ARG0);
+			break;
+	    case 'P':	/* %P: SSL status */
+#ifdef TLS
+	    		if (tls_on_data) 
+				sprintf(outptr, format, "ctrl&data");
+			else if (tls_on_ctrl)
+				sprintf(outptr, format, "ctrl"); else  
+#endif /* !TLS */
+				sprintf(outptr, format, "none");
+			break;
+	
+	    case 'F':	/* Free Space in CWD */
+			sprintf(outptr, format, (float)free_space);
+			break;
+					
+	    case 'M': 	/* %M: Max # of users allowed online */
+	    		entry = NULL;
+			if (getaclentry("max_users", &entry) && ARG0)
+				sprintf( outptr, format, atoi(ARG0) );
+			else
+				sprintf(outptr, format, max_users);
+              		break;
+
+	    case 'B':	/* %B: Number of users currently logged in */
+		switch(*++inptr) {
+			case 'o':       /* show total users loggedin (excl. hidden ones) */
+				sprintf(outptr, format, users_online(1) );
+				break;
+			default:        /* show total users loggedin (incl. hidden ones) */
+				sprintf(outptr, format, users_online(0) );
+				break;		
+		}
+		break;		
+  
+	    case 'T':	/* %T: Current time/date */
+			sprintf( outptr, format, trim(ctime(&curtime)));
+			break;	 
+					
+	    case 'D': 	/* %D: Date/time current file was last modified */
+			if (st)
+			  sprintf( outptr, format, trim(ctime(&(st->st_mtime))) );
+			else
+			  sprintf( outptr, format, "n/a" );
+			break;
+					  
+	    case 'R':	/* %R: Remotehost */		
+			sprintf( outptr, format, remotehost );
+			break;
+
+	    case 'H':	/* %H: Hostname */
+			sprintf( outptr, format, hostname );
+            		break;
+
+	    case 'S':  /* SiteName long */
+			entry = NULL;
+			if (getaclentry("sitename_long", &entry) && ARG0)
+				sprintf( outptr, format, ARG0);
+			else
+				sprintf(outptr, format, "SITE");
+			break;
+
+	    case 's':  /* SiteName short */
+			entry = NULL;
+			if (getaclentry("sitename_short", &entry) && ARG0)
+				sprintf( outptr, format, ARG0);
+			else
+				sprintf(outptr, format, "SITE");
+			break;
+
+	    case 'b':   /* section name */
+			get_sect_name(currentdir, tempbuf);
+			sprintf( outptr, format, tempbuf );
+			break;
+                                        
+	    case 'd': /* Current Dir stripped */
+			if (strrchr(currentdir, '/') != NULL) {
+				strncpy(tempbuf, strrchr(currentdir, '/') + 1, sizeof(tempbuf));
+				sprintf(outptr, format, tempbuf);
+			} else
+				sprintf(outptr, format, online[PID].currentdir);
+			break;	
+		
+	    case 'Z':  /* show_totals */
+		switch(*++inptr) {
+			case 'u':	/* uploader */
+				sprintf(outptr, format, cc.cookie_temp4);
+				break;
+			case 'g':	/* group */
+				sprintf(outptr, format, cc.cookie_temp8);
+				break;
+			case 'b':	/* bytes */
+				sprintf(outptr, format, cc.cookie_temp6);
+				break;
+			case 'f':	/* files */
+				sprintf(outptr, format, cc.cookie_temp7);
+				break;
+       			case 'p':	/* percentage */
+				sprintf(outptr, format,
+				(float)(atof(cc.cookie_temp3) / atof(cc.cookie_temp5) * 100)); 
+				break;
+			case 'P':	/* Total percent */
+				sprintf(outptr, format,
+				(float)(atof(cc.cookie_temp9) / atof(cc.cookie_temp5) * 100));
+				break;
+			case 'B':	/* total bytes */
+				sprintf(outptr, format, cc.cookie_temp1);
+				break;
+		        case 'F':	/* total files */
+				sprintf(outptr, format, cc.cookie_temp2);
+				break;			
+	                default:
+				*outptr++ = '%';
+				*outptr++ = '?';
+				*outptr = '\0';
+				break;
+                        }
+                        break;
+	
+	    case 'G':  /* Process STATs cookies */
+		switch(*++inptr) {
+			case 'f':	/* files */
+				sprintf(outptr, format, cc.cookie_temp1);
+				break;
+			case 'b':	/* bytes */			
+			case 'N':	/* times nuked*/
+				sprintf(outptr, format, cc.cookie_temp6);
+				break;
+			case 's':	/* speed */
+			case 'n':	/* nuketop bytes nuked */
+				sprintf(outptr, format, cc.cookie_temp7);
+				break;
+			case 'd':	/* group description */
+			case 't':	/* tagline */
+				sprintf(outptr, format, cc.cookie_temp3);
+				break;
+			case 'm':	/* group members */
+			case 'u':	/* User */
+				sprintf(outptr, format, cc.cookie_temp4);
+				break;
+			case 'g':	/* Group */
+				sprintf(outptr, format, cc.cookie_temp5);
+				break;
+			case 'p':	/* procental of total */
+				sprintf(outptr, format, cc.cookie_temp8);
+				break;
+			default:
+				*outptr++ = '%';
+				*outptr++ = '?';
+				*outptr = '\0';
+				break;
+			}
+			break;
+			
+	    case 'K':  /* Process SITE NUKE/UNNUKE cookies */
+		switch(*++inptr) {
+			case 'D':	/*dirname unstripped */
+				sprintf(outptr, format, cc.cookie_temp2);
+				break;
+			case 'd':	/* dirname */
+				sprintf(outptr, format, cc.cookie_temp1);
+				break;
+			case 'a':	/* age */
+				sprintf(outptr, format, cc.cookie_temp6);
+				break;
+			case 'r':	/* reason */
+				sprintf(outptr, format, cc.cookie_temp5);
+				break;
+			case 'n':	/* nukee */
+				sprintf(outptr, format, cc.cookie_temp4);
+				break;
+			case 'N':	/* nuker */
+				sprintf(outptr, format, cc.cookie_temp7);
+				break;
+			case 's':	/* size */
+				sprintf(outptr, format, cc.cookie_temp3);
+				break;
+			default:
+				*outptr++ = '%';
+				*outptr++ = '?';
+				*outptr = '\0';
+				break;
+			}
+			break;
+										
+						
+	    case 'N':  /* Process SITE NEW cookies */
+		switch (*++inptr) {
+			case 'D':	/* dirname unstripped */
+				sprintf(outptr, format, cc.cookie_temp1);
+				break;
+			case 'd':	/* dirname stripped */
+				sprintf(outptr, format, cc.cookie_temp2);
+				break;
+			case 'm':	/* maker */
+				sprintf(outptr, format, cc.cookie_temp4);
+				break;
+			case 'a':	/* age */
+				sprintf(outptr, format, cc.cookie_temp5);		
+				break;
+			case 's':	/* sizes */
+				sprintf(outptr, format, cc.cookie_temp3);
+				break;
+			default:
+				*outptr++ = '%';
+				*outptr++ = '?';
+				*outptr = '\0';
+				break;		
+			}
+			break;
+
+	    case 'W':  /* Process Who Cookies */
+		switch (*++inptr) {
+			case 'a':	/* Action */
+				sprintf(outptr, format, cc.cookie_temp2);
+				break;
+			case 'd':	/* CWD */
+				sprintf(outptr, format, cc.cookie_temp1);
+				break;
+			case 'g':	/* group */
+				sprintf(outptr, format, cc.cookie_temp7);
+				break;
+			case 'h':	/* remote host */
+				sprintf(outptr, format, cc.cookie_temp3);
+				break;
+			case 'i': 	/* idle time */
+				hms_format(online_idle);
+				trim(dhmbuf);
+				sprintf(outptr, format, dhmbuf);
+				break;
+			case 'o':	/* time online */
+				hms_format(online_login);
+				trim(dhmbuf);
+				sprintf(outptr, format, dhmbuf);
+				break;
+			case 'p':	/* Pid */
+				sprintf(outptr, format, cc.cookie_temp6);
+				break;
+			case 't':	/* tagline */
+				sprintf(outptr, format, cc.cookie_temp4);
+				break;
+			case 'u':        /* username */
+			 	sprintf(outptr, format, cc.cookie_temp5);
+				break;
+			case 'x':	/* total upload speed */
+				sprintf(outptr, format, cc.cookie_temp8);
+				break;
+			case 'y':	/* total download speed */
+				sprintf(outptr, format, cc.cookie_temp9);
+				break;
+			default:
+				*outptr++ = '%';
+				*outptr++ = '?';
+				*outptr = '\0';
+				break;
+			}
+			break;
+
+
+	    case 'I':  /* Process Individual Cookies */
+		switch (*++inptr) {
+			case '@': /* Individual max idle time */
+				if ( uf.idle_time == -1 )
+					sprintf( outptr, format, "Disabled" );
+				else {
+					sprintf(tempbuf, "%d", uf.idle_time);
+					sprintf( outptr, format, tempbuf );
+				}
+				break;
+
+			case '#': /*  Max # of simultaneous logins for user from same IP */
+				if ( uf.num_logins_ip == 0 )
+					sprintf( outptr, format, "Unlimited" );
+				else {
+					sprintf(tempbuf, "%d", uf.num_logins_ip);
+					sprintf( outptr, format, tempbuf );
+				}
+				break;
+
+                        case '$':	/* User's comment */
+				sprintf( outptr, format, uf.custom );
+				break;
+
+			case '-':	/* User who added this user */
+				sprintf(outptr, format, uf.added_by);
+				break;
+
+			case '^': /*  Max # of simultaneous uploads for user */
+				if ( uf.max_uploads == -1 )
+					sprintf( outptr, format, "Unlimited" );
+				else {
+					sprintf(tempbuf, "%d", uf.max_uploads);
+					sprintf( outptr, format, tempbuf );
+				}
+				break;
+
+			case '*': /*  Max # of simultaneous downloads for user */
+				if ( uf.max_downloads == -1 )
+					sprintf( outptr, format, "Unlimited" );
+				else {
+					sprintf(tempbuf, "%d", uf.max_downloads);
+					sprintf( outptr, format, tempbuf );
+				}
+				break;
+			case '&':	/* Max upload speed */
+				tmpvar = (float)(uf.traffic_up/1024.0);
+				if (uf.traffic_up > 0 && tmpvar < 0.1) tmpvar = 0.1;
+				sprintf( outptr, format, tmpvar);
+				break;
+			case '+':   /* last time we saw the user */
+				sprintf( outptr, format, trim(ctime(&uf.last_on)));
+				break;		
+			case '0': case '1': case '2': case '3': case '4':
+			case '5': case '6': case '7': case '8': case '9':
+				sprintf(outptr, format, uf.ip[*inptr - 48]);
+				break;
+			case 'A':	/* # of files uploaded today */
+				sprintf( outptr, format, uf.statsection[SECTION].files_up_day );
+				break;
+			case 'B':	/* # of bytes uploadd today */
+				sprintf(outptr, format, (float)(uf.statsection[SECTION].bytes_up_day / 1024.0));
+				break;
+			case 'C':	/* Created Dated */
+				if ((p = (struct passwd *)pw_locate(uf.name)) == NULL)
+					sprintf(outptr, format, "UNKNOWN");
+				else
+					sprintf(outptr, format, p->pw_gecos);
+				break;
+	    		case 'D':	/* Avg k/sec (downloads only) */
+				if (!uf.statsection[SECTION].seconds_down)
+					sprintf(outptr, format, 0.0);
+				else
+					sprintf(outptr, format, (float)( uf.statsection[SECTION].bytes_down
+						/ uf.statsection[SECTION].seconds_down));
+				break;
+            		case 'E':	/* Timeframe */
+				sprintf(tempbuf, "%d %d", uf.inhour, uf.outhour);
+				sprintf(outptr, format, tempbuf);
+				break;
+	    		case 'F':	/* # of files uploaded this call */
+				sprintf( outptr, format, ul_this_call );
+				break;
+
+	    		case 'G': 	/* # of bytes uploaded */
+				sprintf(outptr, format, (float)(uf.statsection[SECTION].bytes_up / 1024.0));
+				break;
+					
+	    		case 'H': 	/* # of bytes uploaded this call */
+				sprintf(outptr, format, (float)(ulbytes_this_call / 1024000.0));
+				break;
+					
+	    		case 'I':	/*  # of files downloaded this week */
+				sprintf( outptr, format, uf.statsection[SECTION].files_down_wk );
+				break;		  
+					
+	    		case 'J':	/* # of bytes downloaded */
+				sprintf(outptr, format, (float)(uf.statsection[SECTION].bytes_down / 1024.0));
+				break;										
+					
+	    		case 'K':	/*  # of bytes downloaded this call */
+				sprintf(outptr, format, (float)(dlbytes_this_call / 1024000.0));
+				break;
+					
+			case 'L':   /* Total number of times logged in */
+				sprintf( outptr, format, uf.login_times );
+				break;
+
+            		case 'M':   /*  Max # of simultaneous logins for user */
+				if ( uf.num_logins == 0 )
+					sprintf( outptr, format, "Unlimited" );
+				else {
+					sprintf(tempbuf, "%d", uf.num_logins);
+					sprintf( outptr, format, tempbuf );
+				}
+				break;
+
+			case 'N':	/* # of files downloaded today */
+				sprintf(outptr, format, uf.statsection[SECTION].files_down_day);
+				break;
+
+			case 'O':	/* Times Nuked */
+				sprintf(outptr, format, uf.statsection[SECTION].times_nuked);
+				break;
+
+			case 'P':	/* # of bytes downloaded today */
+				sprintf(outptr, format,
+				  (float)(uf.statsection[SECTION].bytes_down_day / 1024.0));
+				break;
+
+			case 'Q':	/* Avg K/sec (uploads month) */
+				if (!uf.statsection[SECTION].seconds_up_month) 
+					sprintf(outptr, format, 0.0);
+				else
+					sprintf(outptr, format, (float)(uf.statsection[SECTION].bytes_up_month
+						/ uf.statsection[SECTION].seconds_up_month));
+				break;
+
+	    		case 'R':	/* Avg k/sec (overall) */
+				if (!uf.statsection[SECTION].seconds_up && !uf.statsection[SECTION].seconds_down)
+					sprintf(outptr, format, 0.0);
+				else
+					sprintf(outptr, format, (float)((uf.statsection[SECTION].bytes_up
+					 + uf.statsection[SECTION].bytes_down)
+					 / (uf.statsection[SECTION].seconds_up
+					 + uf.statsection[SECTION].seconds_down)));
+	       			break;
+					
+			case 'S':	/* Avg K/sec (download day ) */
+				if (!uf.statsection[SECTION].seconds_down_day)
+					sprintf(outptr, format, 0.0);
+				else
+					sprintf(outptr, format, (float)(uf.statsection[SECTION].bytes_down_day
+						/ uf.statsection[SECTION].seconds_down_day));
+				break;
+
+	    		case 'T':	/*  Last time/date online for user */
+				ll_hms_format( uf.last_on );
+				trim(lldhmbuf);
+				sprintf( outptr, format, lldhmbuf );
+				break;										
+							
+	    		case 'U':	/* Avg k/sec (uploads only) */
+				if (!uf.statsection[SECTION].seconds_up)
+					sprintf(outptr, format, 0.0);
+				else
+					sprintf(outptr, format, (float)(uf.statsection[SECTION].bytes_up
+						/ uf.statsection[SECTION].seconds_up));
+				break;
+					
+			case 'V':	/* Avg K/sec (download week) */
+				if (!uf.statsection[SECTION].seconds_down_wk)
+					sprintf(outptr, format, 0.0);
+				else
+					sprintf(outptr, format, (float)(uf.statsection[SECTION].bytes_down_wk
+						/ uf.statsection[SECTION].seconds_down_wk));
+				break;
+
+			case 'W':	/* Weekly Allotment */
+				sprintf( outptr, format, (float)(uf.weekly_allotment / 1024.0));
+				break;
+
+			case 'Y':	/* PRIVATE GROUPS */
+				memset(tempbuf, '\0', sizeof(tempbuf));
+				for (ct = 0; ct < 10; ct++)
+					if (uf.group_priv[ct][0] != '\0') {
+						strcat(tempbuf, " ");
+						strcat(tempbuf, uf.group_priv[ct]);
+					}
+				sprintf(outptr, format, tempbuf);
+				break;
+
+	    		case 'Z': 	/* Current user's FLAGS */
+				sprintf( outptr, format, uf.flags );
+				break;
+					
+			case 'a': 	/* # of files uploaded this month */
+				sprintf( outptr, format, uf.statsection[SECTION].files_up_month );
+				break;
+			
+			case 'b': 	/* # of bytes uploaded this month */
+				sprintf(outptr, format, (float)(uf.statsection[SECTION].bytes_up_month / 1024.0));
+				break;
+
+	    		case 'c': 	/* Amount of credit */
+				sprintf(outptr, format, (float)(uf.statsection[CSECTION].credits / 1024.0));
+				break;
+	
+			case 'd':	/* are messages waiting? */
+				if (msg_waiting(1))
+					sprintf(outptr, format, "Y");
+				else
+					sprintf(outptr, format, "N");
+				break;
+
+            		case 'e':   /* Time online today */
+				pid_hms_format( (time_t)( time(NULL) - uf.time_on_today + zonecorr) );
+				trim( hmsbuf );
+				sprintf( outptr, format, hmsbuf );
+				break;
+
+	    		case 'f':	/* # of files uploaded */
+				sprintf( outptr, format, uf.statsection[SECTION].files_up );
+				break;
+				
+	    		case 'g':	/* # of files uploaded this week */
+				sprintf( outptr, format, uf.statsection[SECTION].files_up_wk );
+				break;
+					
+	    		case 'h': 	/*  # of bytes uploaded this week */
+				sprintf(outptr, format, (float)(uf.statsection[SECTION].bytes_up_wk / 1024.0));
+				break;			
+					
+	    		case 'i': 	/* # of files downloaded */
+				sprintf( outptr, format, uf.statsection[SECTION].files_down );
+				break;
+					
+	    		case 'j':	/* # of files downloaded this call */
+				sprintf( outptr, format, dl_this_call );
+				break;
+					
+	    		case 'k':	/* # of bytes downloaded this week */
+				sprintf(outptr, format, (float)(uf.statsection[SECTION].bytes_down_wk / 1024.0));
+				break;
+													 
+			case 'l':	/* Last nuked */
+				if (!uf.statsection[SECTION].last_nuked)
+					sprintf(outptr, format, "---");
+				else {
+					ll_hms_format( uf.statsection[SECTION].last_nuked );
+					trim(lldhmbuf);
+					sprintf(outptr, format, lldhmbuf);
+				}
+				break;
+
+            		case 'm':   /* Number of times current user is logged in */
+                               	sprintf( outptr, format, howmanytimes( uf.name ) );
+				break;
+
+			case 'n':	/* # of files downloaded this month */
+				sprintf(outptr, format, uf.statsection[SECTION].files_down_month);
+				break;
+
+            		case 'o':   /* Time online this call */
+				pid_hms_format( logintime );
+				trim( hmsbuf );
+				sprintf( outptr, format, hmsbuf );
+				break;
+
+			case 'p':	/* # of bytes downloaded this month */
+				sprintf(outptr, format, (float)(uf.statsection[SECTION].bytes_down_month / 1024.0));
+				break;
+
+	    		case 'q':	/* Avg k/sec (uploads week) */
+				if (!uf.statsection[SECTION].seconds_up_wk)
+					sprintf(outptr, format, 0.0);
+				else
+					sprintf(outptr, format, (float)(uf.statsection[SECTION].bytes_up_wk 
+						/ uf.statsection[SECTION].seconds_up_wk));
+				break;
+
+	    		case 'r':	/* Ratio (in format 1:x or "unlimited") */
+				if (uf.statsection[SECTION].ratio != -1)
+				  aratio = uf.statsection[SECTION].ratio;
+				else
+				  aratio = uf.statsection[0].ratio;
+				entry = NULL;
+				while (aratio && getaclentry("creditcheck", &entry) && ARG1) {
+					if (ARG2 && !has_access("creditcheck", 1, 2, entry))
+						continue;
+					if (comparedir(ARG0, currentdir, 1)) {
+						aratio = atoi(ARG1);
+						break;
+					}
+				}
+/*
+				while (aratio && getaclentry("creditcheck", &entry) && ARG1) {
+					if (compare(ARG0, currentdir, 0))
+						aratio = atoi(ARG1);
+				}		
+*/
+				if ( aratio ) {
+					sprintf( tempbuf, "1:%d", aratio );
+					sprintf( outptr, format, tempbuf );
+				} else
+					sprintf( outptr, format, "Unlimited" );
+				break;
+					
+			case 's':	/* Avg K/sec (uploads today) */
+				if (!uf.statsection[SECTION].seconds_up_day)
+					sprintf(outptr, format, 0.0);
+				else
+					sprintf(outptr, format, (float)(uf.statsection[SECTION].bytes_up_day
+						/ uf.statsection[SECTION].seconds_up_day));
+				break;
+
+	    		case 't':	/* User's tagline */
+				sprintf( outptr, format, uf.tagline );
+				break;
+
+            		case 'u':	/* Username */
+				sprintf( outptr, format, uf.name );
+				break;
+					
+			case 'v':	/* Avg K/sec (download month) */
+				if (!uf.statsection[SECTION].seconds_down_month)
+					sprintf(outptr, format, 0.0);
+				else
+					sprintf(outptr, format, (float)(uf.statsection[SECTION].bytes_down_month
+						/ uf.statsection[SECTION].seconds_down_month));
+				break;
+
+			case 'w':   /* Time limit in minutes */
+				sprintf(outptr, format, uf.time_limit);
+				break;
+	
+			case 'x':	/* Bytes nuked */
+				sprintf(outptr, format, (float)uf.statsection[SECTION].bytes_nuked);
+				break;
+
+			case 'y':	/* GROUPS */
+				memset(tempbuf, '\0', sizeof(tempbuf));
+				for (ct = 0; ct < 10; ct++)
+					if (uf.group_user[ct][0] != '\0') {
+						strcat(tempbuf, " ");
+						strcat(tempbuf, uf.group_user[ct]);
+					}
+				sprintf(outptr, format, tempbuf);
+				break;
+
+			case 'z':	/* Max download speed */
+				tmpvar = (float)(uf.traffic_down/1024.0);
+				if (uf.traffic_down > 0 && tmpvar < 0.1) tmpvar = 0.1;
+				sprintf( outptr, format, tmpvar);
+				break;
+			default:
+				*outptr++ = '%';
+				*outptr++ = '?';
+				*outptr = '\0';
+				break;
+			}
+			break;
+
+		case 'f':  /* Processes flags cookies */
+			if (strrchr(uf.flags, *++inptr) != NULL) 
+				strcpy(tempbuf, "*");
+			else 
+				strcpy(tempbuf, " ");
+			sprintf(outptr, format, tempbuf);
+			break;
+	
+		case 'g':  /* Processes ginfo cookies */
+		switch (*++inptr) {
+			case 'a':   /* Users ratio */
+					sprintf(outptr, format, cc.cookie_temp6);
+					break;
+			case 'b':   /* Users bytes up */
+					sprintf(outptr, format, atof(cc.cookie_temp3));
+					break;
+			case 'c':   /* Users bytes down */
+					sprintf(outptr, format, atof(cc.cookie_temp5));
+					break;
+			case 'k':   /* Number of users in the group */
+					sprintf(outptr, format, atoi(cc.cookie_temp5));
+					break;
+			case 'l':   /* Number of leech users in the group */
+					sprintf(outptr, format, atoi(cc.cookie_temp6));
+					break;
+			case 'x':   /* Group files up */
+					sprintf(outptr, format, atoi(cc.cookie_temp3));
+					break;
+			case 'y':   /* Group files down */
+			case 'g':   /* Users files down */
+					sprintf(outptr, format, atoi(cc.cookie_temp4));
+					break;
+			case 'f':   /* Users files up */
+					sprintf(outptr, format, atoi(cc.cookie_temp2));
+					break;
+			case 'm':   /* Group megs up */
+					sprintf(outptr, format, atof(cc.cookie_temp1));
+					break;
+			case 'n':   /* Group megs down */
+					sprintf(outptr, format, atof(cc.cookie_temp2));
+					break;
+			case 'u':   /* Username and denote for gadmin/siteop */
+					sprintf(outptr, format, cc.cookie_temp1);
+					break;
+			case 't':    /* Users tagline */
+					sprintf(outptr, format, cc.cookie_temp7);
+					break;
+			case 'A':    /* Users allotment */
+					sprintf(outptr, format, cc.cookie_temp8);
+					break;
+			default:
+			        *outptr++ = '%';
+			        *outptr++ = '?';
+			        *outptr = '\0';
+			        break;
+			}
+			break;
+
+		case 'C':  /* Processes group info cookies */
+		switch (*++inptr) {
+			case 'g':  /* groupname */
+					sprintf(outptr, format, gf.name);
+					break;
+			case 'c':  /* group comments */
+					sprintf(outptr, format, gf.custom);
+					break;
+			case 's':  /* number of free slots */
+					if (gf.slots == -1)
+					  sprintf(outptr, format, "Unlimited");
+					else {
+					  sprintf(tempbuf, "%d", gf.slots);
+					  sprintf(outptr, format, tempbuf);
+					}
+					break;
+			case 'l':  /* number of free leech slots */
+					if (gf.leech_slots == -1)
+					  sprintf(outptr, format, "Disabled");
+					else {
+					  sprintf(tempbuf, "%d", gf.leech_slots);
+					  sprintf(outptr, format, tempbuf);
+					}
+					break;
+			case 'a':  /* number of free allot slots */
+					if (gf.allot_slots == -1)
+					  sprintf(outptr, format, "Disabled");
+					else {
+					  sprintf(tempbuf, "%d", gf.allot_slots);
+					  sprintf(outptr, format, tempbuf);
+					}
+					break;
+			case 'w':  /* max allot amount */
+					if (gf.allot_amount == -1)
+					  sprintf(outptr, format, "Unlimited");
+					else {
+					  sprintf(tempbuf, "%lu", gf.allot_amount);
+					  sprintf(outptr, format, tempbuf);
+					}
+					break;
+			case 's':  /* max simultanious logins */
+					if (gf.max_login == 0)
+					  sprintf(outptr, format, "Unlimited");
+					else {
+					  sprintf(tempbuf, "%d", gf.max_login);
+					  sprintf(outptr, format, tempbuf);
+					}
+					break;
+			case 'i':  /* group info */
+					sprintf(outptr, format, gf.groupinfo);
+					break;
+					
+
+			default:
+				*outptr++ = '%';
+				*outptr++ = '?';
+				*outptr = '\0';
+				break;
+			}
+			break;
+
+		default:
+			*outptr++ = '%';
+			*outptr++ = '?';
+			*outptr = '\0';
+			break;  
+           } /* case */ 
+	   while ( *outptr )
+	 	outptr++;
+        } /* else if */
+      }  /* else */
+      inptr++;
+   } /* while */
+   *outptr = (char)NULL;
+}
+
+int show_flag_equal( int msgcode, char *fname ) {
+        char showname[ 1024 ];
+	int  found = 0, ct;
+
+	for (ct = 0; fname[ct] != '/' && ct <= MAX_FLAGS; ct++) {
+		if (strchr(uf.flags, fname[ct]) != NULL)
+			found = 1;	
+	}
+	if ( !found )
+		return 0;
+	strncpy( showname, fname + ct, sizeof(showname) );
+
+	return (show_message(msgcode, showname));
+}
+
+int show_group_equal( int msgcode, char *fname ) {
+	char group[50];
+	char showname[ 1024 ];
+	int  found = 0, ct, cnt;
+
+	memset(group, '\0', sizeof(group));
+	for (ct = 0; fname[ct] != ' ' && ct < sizeof(group); ct++) {
+		group[ct] = fname[ct];
+	}
+
+	for (cnt = 0; cnt < 10; cnt++) {
+		if (uf.group_user[cnt][0] != '\0' &&
+			!strcmp(uf.group_user[cnt], group)) {
+			found++;
+			break;
+		}
+		if (uf.group_priv[cnt][0] != '\0' &&
+			!strcmp(uf.group_priv[cnt], group)) {
+			found++;
+			break;
+		}
+	}
+
+	if (!found) return 0;			
+	strncpy( showname, fname + ct, sizeof(showname) );
+	trim(showname);
+
+	return (show_message(msgcode, showname));
+}	
+
+							  
+int show_file( int msgcode, char *showname ) {
+   return (show_message(msgcode, showname));
+}   
+
+int display_file(int msgcode, char *showname) {
+  FILE *infile;
+  char linebuf[1024];
+  char *crptr;
+
+  infile = fopen( showname, "r" );
+  if ( infile ) {
+    while ( fgets( linebuf, sizeof(linebuf), infile ) != NULL ) {
+      if (linebuf[0] == 13)  /* convert ^M to spaces */
+        linebuf[0] = ' ';
+      if ( ( crptr = strchr( linebuf, '\n' ) ) != NULL ) /* Strip trailing newline, if any */
+        *crptr = '\0';
+      if ( ( crptr = strchr( linebuf, '\r' ) ) != NULL )
+        *crptr = '\0';
+      lreply(msgcode, "%s", linebuf);
+    }
+    fclose(infile);
+    return 1;
+  }
+  return 0;
+}
+
+int show_log(int msgcode, char *args, char *logname) {
+  FILE *infile;
+  char linebuf[1024], tmpbuf[1024], logpath[MAXPATHLEN];
+  char *log_day, *log_year, *log_month, *tokptr = NULL;
+  int i, daysold = 0;
+  time_t nowtime, logtime, difftime;
+  struct tm tmptime;
+  char *months[] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+
+  if (args)
+    while (*args == ' ')
+      args++;
+  if (args && *args) {
+	int allnums = 1;
+	tokptr = strtok(args, " ");
+	for (i=0; i<strlen(tokptr); i++)
+	  if (!isdigit(tokptr[i]))
+	    allnums = 0;
+	if (allnums) {
+	  daysold = atoi(tokptr);
+	  tokptr = strtok(NULL, " ");
+	}
+  }
+  nowtime = time(NULL);
+  snprintf(logpath, sizeof(logpath), "%s/logs/%s", datapath, logname);
+  infile = fopen( logpath, "r" );
+  if (!infile) {
+    stringreply(msgcode, 310, 1, logname);
+    /*lreply(msgcode, "%s is an empty file.", logname); */
+    return 0;
+  }
+  while (fgets(linebuf, sizeof(linebuf), infile) != NULL) {
+    linebuf[strlen(linebuf)-1] = '\0';
+    if (daysold == 0) {
+      if (tokptr && strstr(linebuf, tokptr) == NULL)
+        continue; /* skip lines that don't match string */
+      lreply(msgcode, "%s", linebuf);
+      continue;
+    }
+    strcpy(tmpbuf, linebuf);
+    log_month = strtok(tmpbuf, " ");
+    log_month = strtok(NULL, " ");
+    log_day = strtok(NULL, " ");
+    log_year = strtok(NULL, " ");
+    log_year = strtok(NULL, " ");
+    memset(&tmptime, 0, sizeof(tmptime));
+    if (log_day && log_month && log_year) {
+      tmptime.tm_mday = atoi(log_day);
+      for (i=0; i<12; i++)
+        if (strcmp(log_month, months[i]) == 0) {
+          tmptime.tm_mon = i;
+          break;
+        }
+      tmptime.tm_year = atoi(log_year) - 1900;
+    } else {
+      stringreply(msgcode, 309, 1, logname);
+      /*lreply(msgcode, "Error: %s log is corrupted", logname); */
+      reply(msgcode, "%s", linebuf);
+      fclose(infile);
+      errorlog("Error: %s log is corrupted: %s", logname, linebuf);
+      return 0;
+    }
+    logtime = mktime(&tmptime);
+    if (logtime < 0) {
+      fclose(infile);
+      stringreply(msgcode, 309, 0, logname);
+      /*reply(msgcode, "Error: %s log is corrupted", logname); */
+      errorlog("Error: %s log is corrupted: %s", logname, linebuf);
+      return 0;
+    }
+        
+    difftime = nowtime - logtime;
+
+    if ((difftime/3600/24) < daysold) {
+      if (tokptr && strstr(linebuf, tokptr) == NULL)
+        continue; /* skip lines that don't match string */
+      lreply(msgcode, "%s", linebuf);
+    }
+  }
+  fclose(infile);
+  stringreply(msgcode, 7, 0);
+  /*reply(msgcode, "Command Successful"); */
+  return 1;
+}
+       
+int show_message( int msgcode, char *msgname ) {
+	FILE *infile;
+	char linebuf[1024], outbuf[1024];
+	char numbuff[3], *crptr, seekmsg[MAXPATHLEN];
+	struct stat st;
+	int  lines_disp = 0, msgct = 0, rnum;
+												
+	if ( stat( msgname, &st ) < 0)
+		return 0;
+	do {
+		snprintf( seekmsg, MAXPATHLEN, "%s.%d", msgname, msgct+1 );
+		msgct++;
+	} while( !stat( seekmsg, &st ) );
+	
+	if ( msgct ) {			  
+		rnum = (time( NULL ) + zonecorr) % msgct;
+		if ( rnum == 0 )
+			strncpy( seekmsg, msgname, MAXPATHLEN );
+		else
+			snprintf( seekmsg, MAXPATHLEN, "%s.%d", msgname, rnum );	     
+	}
+						
+   	infile = fopen( seekmsg, "r" );
+   	if ( infile ) {
+		while ( fgets( linebuf, sizeof(linebuf), infile ) != NULL ) {	 
+			if (linebuf[0] == 13)  /* convert ^M to spaces */
+				linebuf[0] = ' ';
+			/*
+			 * Strip trailing newline, if any
+			 */
+			if ( ( crptr = strchr( linebuf, '\n' ) ) != NULL )
+				*crptr = '\0';
+			if ( ( crptr = strchr( linebuf, '\r' ) ) != NULL )
+				*crptr = '\0';
+				
+			/*
+			 * Replace these special cookies with entire files
+			 */				
+			if ( !memcmp( linebuf, "%REQS", 5 ) )
+	 			lines_disp += show_requests( msgcode );
+			else if ( !memcmp( linebuf, "%ONEL", 5 ) )
+				lines_disp += show_oneliners( msgcode );
+			else if ( !memcmp( linebuf, "%LASTON", 7 ) )
+				lines_disp += show_lastonline(msgcode);
+			else if ( !memcmp( linebuf, "%WEEKUP", 7 ) )
+			  	site_stats(msgcode, 1, linebuf+7);
+			else if ( !memcmp( linebuf, "%WEEKDN", 7 ) )
+			  	site_stats(msgcode, 2, linebuf+7);
+			else if ( !memcmp( linebuf, "%DAYUP", 6 ) )
+			  	site_stats(msgcode, 5, linebuf+6);
+			else if ( !memcmp( linebuf, "%DAYDN", 6 ) )
+			  	site_stats(msgcode, 6, linebuf+6);
+			else if ( !memcmp( linebuf, "%MONTHUP", 8 ) )
+				site_stats(msgcode, 7, linebuf+8);
+			else if ( !memcmp( linebuf, "%MONTHDN", 8 ) )
+				site_stats(msgcode, 8, linebuf+8);
+			else if ( !memcmp( linebuf, "%ALLUP", 6 ) )
+				site_stats(msgcode, 3, linebuf+6);
+			else if ( !memcmp( linebuf, "%ALLDN", 6 ) )
+				site_stats(msgcode, 4, linebuf+6);
+			else if ( !memcmp( linebuf, "%GALLTOP", 8 ) )
+				site_stats(msgcode, 9, linebuf+8);
+			else if ( !memcmp( linebuf, "%GWKTOP", 7 ) )
+				site_stats(msgcode, 10, linebuf+7);
+			else if ( !memcmp( linebuf, "%GWKDOWN", 8 ) )
+				site_stats(msgcode, 12, linebuf+8);
+			else if ( !memcmp( linebuf, "%GALLDOWN", 9 ) )
+				site_stats(msgcode, 13, linebuf+9);
+			else if ( !memcmp( linebuf, "%NUKETOP", 8 ) )
+				site_stats(msgcode, 11, linebuf+8);
+			else if ( !memcmp( linebuf, "%NUKES", 6 ) ) {
+	 			numbuff[0]=linebuf[6];
+				numbuff[1]=linebuf[7];
+				numbuff[2]='\0';
+	 			list_nukes(msgcode, numbuff);
+         		} else if ( !memcmp( linebuf, "%UNNUKES", 8 ) ) {
+				numbuff[0]=linebuf[8];
+				numbuff[1]=linebuf[9];
+				numbuff[2]='\0';
+				list_unnukes(msgcode, numbuff);
+			} else if ( !memcmp( linebuf, "%EXEC", 5 ) )
+				exec_cookie(msgcode, linebuf + 5);
+			else if ( !memcmp( linebuf, "%WHO", 4 ) )
+				who(msgcode, 2); /* display who without header or footer */
+			else if ( !memcmp( linebuf, "%NEW", 4 ) ) {
+				numbuff[0]=linebuf[4];
+				numbuff[1]=linebuf[5];
+				numbuff[2]='\0';
+			        for (rnum = 0; rnum < strlen(linebuf) &&
+				  linebuf[rnum] != '/' && linebuf[rnum] != '.'; rnum++);
+				show_newx( msgcode, linebuf + rnum, numbuff );
+         		} else if ( !memcmp( linebuf, "%=", 2 ) )
+                	        lines_disp += show_flag_equal( msgcode, linebuf + 2 );
+                        else if ( !memcmp( linebuf, "%!", 2 ) )
+                                lines_disp += show_file( msgcode, linebuf + 2 );
+			else if ( !memcmp( linebuf, "%@", 2 ) )
+				lines_disp += show_group_equal( msgcode, linebuf + 2 );
+			else {
+				cookiefmt( msgcode, linebuf, outbuf, &st );
+				lreply( msgcode, "%s", outbuf );
+				lines_disp++;
+			}
+		} /* while */
+		fclose( infile );
+   }								
+   return( lines_disp+1 );
+}
+
+void show_userfile(int msgcode, char *user) {
+	char filename[MAXPATHLEN];
+
+	if (!isuser(user)) {
+		stringreply(msgcode, 311, 0, user);
+		/*reply(msgcode, "User '%s' does not exist.", user); */
+		return;
+	}
+	snprintf(filename, sizeof(filename), "%s/users/%s", datapath, user);
+	show_file(msgcode, filename);
+	stringreply(msgcode, 7, 0);
+	/*reply(msgcode, "Command successful."); */
+}		
+
+			  
+void show_help( int msgcode, const char *fmt, ... ) {
+	char namebuf[ MAXPATHLEN ];
+	char outbuf[BUFSIZ];
+	va_list argp;
+	
+	va_start(argp, fmt);
+	vsnprintf(outbuf, sizeof(outbuf), fmt, argp);
+	va_end(argp);
+	snprintf( namebuf, sizeof(namebuf), "%s/help/%s", datapath, outbuf );
+	show_message( msgcode, namebuf );
+	
+	return;
+}
+
+int show_text( int msgcode, char *fmt, ... ) {
+	char namebuf[ MAXPATHLEN ];
+	va_list argp;
+	char outbuf[BUFSIZ];
+	
+	va_start(argp, fmt);
+	vsnprintf(outbuf, sizeof(outbuf), fmt, argp);
+	va_end(argp);
+	snprintf( namebuf, sizeof(namebuf), "%s/text/%s", datapath, outbuf );
+	return show_message( msgcode, namebuf );
+}
+
+void exec_cookie( int msgcode, char *filename) {
+	char buf[BUFSIZ];
+	FILE *cmdf, *ftpd_popen();
+	int lines = 0;
+	
+	trim (filename);
+	cmdf = ftpd_popen(filename, "r", 0);
+	if (!cmdf)
+		return;
+	while (fgets(buf, sizeof buf, cmdf)) {
+		int len = strlen(buf);
+		if (len > 0 && buf[len -1]=='\n')
+			buf[--len] = '\0';
+		lreply(msgcode, "%s", buf);
+		if (++lines >= 999) 
+			break;
+	}
+	ftpd_pclose(cmdf);
+	return;
+}
+
+void init_cookie(void) {
+ 	readcookies("statline.txt");
+    	readcookies("who.body");
+	readcookies("swho.body");
+ 	readcookies("new.body");	
+	readcookies("nukes.body");
+	readcookies("unnukes.body");
+	readcookies("show_totals.body");
+}

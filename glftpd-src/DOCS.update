@@ -1,0 +1,38 @@
+FAQ ENTRY: My botscript aint working -:- Do you have a /bin/sh that is working ?
+
+added 6 new files: group.txt, site.chgadmin, site.grp, site.grpchange, default.group and group.comment
+add to config:  -grpchange                      : site grpchange
+                -changeallot                    : site change <user> wkly_allot <num>
+                -groupcomment                   : site grp
+                -grp                            : site grp
+add commands:   site grpchange (change group stuff)
+                site grp (show group)
+                site chgadmin <user> <group> (change gadmin for a group)
+
+Cookies:
+	- Removed %IX cookie
+	- Added %C? cookies for the group info's
+
+site change flags [+/-]2 will not work anymore, use chgadmin.
+
+-showhiddenusers in the config will now determaine who will be able to
+see hidden users when doing site who etc
+
+new syntax: show_diz <file> [rights]
+
+The REQFILLED line in the glftpd.log wil now also include the person who requested it
+
+Added %Gp cookie for the procental that the user did
+
+You can now specify more then 1 master users in the config
+
+Added GPMONTHUP and GPMONTHDN commands (with gpmu.[foot/body/head] and gpmd.[foot/body/head] files)
+
+If no rootpath is specified in the config glftpd now assumes /glftpd
+
+Complete rewrite of lastonline.c, this makes the new syntax: site laston [num] [-user] [=group] [type]
+The logfile will no longer be human-readable and is now $datapath/logs/laston.log, this is binary and the
+struct used to store it is included in bin/sources/lastonline.c.
+
+The GRPLOG command has been removed and intergrated in the "site grp" and "site chgrp" commands
+

@@ -1,0 +1,10 @@
+struct lastonlog {
+	char uname[24];		/* username */
+	char gname[24];		/* groupname */
+	char tagline[64];	/* users tagline */
+	time_t logon;		/* users logon time */
+	time_t logoff;		/* users logoff time */
+	unsigned long upload;	/* bytes uploaded */
+	unsigned long download;	/* bytes downloaded */
+	char stats[6];		/* what did the user do ? */
+};

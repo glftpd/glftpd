@@ -1,0 +1,833 @@
+#include <config.h>
+#include <userfile.h>
+#include <groupfile.h>
+#include <extensions.h>
+#include <group.h>
+#include <pwd.h>
+#include <online.h>
+#include <flagdefs.h>
+
+#include <stdio.h>
+#include <sys/time.h>
+#include <time.h>
+#include <string.h>
+#include <unistd.h>
+#include <errno.h>
+#include <sys/file.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <sys/stat.h>
+#include <dirent.h>
+#include <signal.h>
+#include <fcntl.h>
+#include <ctype.h>
+
+extern struct gr_file_entry *__grf_head;
+extern int howmanygrp( gid_t which );
+extern int isuser( char *checkname );
+extern char *trim( char *str );
+extern int load_userfile( char *username );
+extern int lockload_userfile( char *username );
+
+extern int load_groupfile(char *groupname);
+extern int lockload_groupfile(char *groupname);
+extern int update_groupfile(struct GF group);
+
+extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
+extern int enable_signaling();
+extern int delay_signaling();
+extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
+extern void load_environ();
+extern void sysoplog( char *fmt, ... );
+extern int has_type(char *flags, int type);
+extern int gr_open(int mode);
+extern int gr_close();
+extern void unlock_userfile( char *username );
+extern int update_user(struct UF user);
+extern void reply( int n, char *fmt, ... );
+extern void lreply( int n, char *fmt, ... );
+extern int ch_usergrp( int msgcode, gid_t groupid, struct UF user);
+extern struct passwd *pw;
+extern struct cookie_struct cc;
+extern char datapath[MAXPATHLEN];
+extern gid_t groupid;
+extern int has_access(char *, int, int, struct aclmember *);
+
+extern int PID;
+extern struct UF uf;
+extern struct UF ug;
+struct ONLINE *online;
+extern int SECTION;
+
+/*char dividerline[80]; */
+void list_user_groups();
+void load_groups();
+
+
+void load_groups( void ) {
+/*
+	struct aclmember *entry = NULL;
+	if (getaclentry("dividerline", &entry) && ARG0)
+		strncpy(dividerline, ARG0, sizeof(dividerline));
+	else
+		strcpy(dividerline, "----------------------------------------------------------------------");
+*/
+	gr_open(O_RDONLY);
+	return;
+}
+
+void setgroup( int msgcode, char *args ) {
+	struct gr_file_entry *grf;
+	int cnt,ct, ok = 0, member = 0, added = 0;
+	char realgroup[24];
+	uid_t oldid = geteuid();
+
+    	trim( args );
+
+	lockload_userfile(uf.name);
+	
+	grf = __grf_head;
+	while( grf != NULL ) {
+		if (!strcasecmp( args, grf->grf_entry->gr_name ) ) {
+			ok++;
+			strncpy(realgroup, grf->grf_entry->gr_name, sizeof(realgroup));
+			break;
+		}
+		grf = grf->grf_next;
+	}
+	if (!ok) {
+		stringreply(msgcode, 339, 0, args);
+	 	/*reply(msgcode, "!H'!D%.15s!H' is not a valid group. SITE GROUPS for a list.!0",args); */
+		unlock_userfile (uf.name);
+		return;
+	}
+	/* Is the user currently a member of this group? */
+	for ( ct = 0; ct < 10 && uf.group_user[ct][0] != '\0'; ct++ )
+		if (!strcmp(realgroup, uf.group_user[ct]))
+			member = 1;
+	
+	/* Are they already in a group? */
+	for ( ct = 0; ct < 10 && uf.group_user[ct][0] != '\0'; ct++ )
+		;
+	if ( ct && !member ) {
+		stringreply(msgcode, 340, 0, uf.group_user[0], realgroup);
+		/*reply( msgcode, "!HYou must leave \"!D%.15s!H\" before you may join \"!D%.15s!H\".!0", uf.group_user[0], realgroup); */
+		unlock_userfile (uf.name);
+		return;
+	}	
+						 
+	/* Toggle group membership & update user */
+	if (!member) { /* Add new group */
+	  for ( ct = 0; ct < 10; ct++ ) {
+		if ( uf.group_user[ct][0] == '\0' ) {
+			strncpy( uf.group_user[ct], realgroup, sizeof( uf.group_user[ct] ) );
+			stringreply(msgcode, 341, 0, uf.group_user[ct]);
+    			/*reply( msgcode, "!HYou have been successfully added to '!D%.15s!H'!0",
+				 uf.group_user[ct] );  */
+			added = 1;
+			sysoplog("'%.23s': has joined group %.15s.", uf.name, uf.group_user[ct]);
+			break;
+		}
+	  }
+		
+	  if ( !added ) {
+		stringreply(msgcode, 342, 0);
+		/*reply( msgcode, "!HYou may only be a member in 10 groups.!0" ); */
+	        unlock_userfile (uf.name); 
+		return;
+	  }
+	} else { /* Remove from group */
+	  for ( ct = 0; ct < 10; ct++ ) {
+		if (!strcmp(uf.group_user[ct], realgroup)) {
+			bzero(uf.group_user[ct], sizeof(uf.group_user[ct]));
+			stringreply(msgcode, 343, 0, realgroup);
+			/*reply(msgcode, "!HYou have been successfully removed from '!D%s!H'!0",
+				realgroup); */
+			sysoplog("'%.23s': has been removed from group '%.15s'",
+				uf.name, realgroup);
+			break;
+		}
+	  }
+	}
+   for (ct = 0; ct < 9; ct++) {
+   	for (cnt = 0; cnt < 9; cnt++) {
+		if (uf.group_user[cnt][0] == '\0') {
+			strncpy(uf.group_user[cnt], uf.group_user[cnt + 1],
+				sizeof(uf.group_user[cnt + 1]));
+			bzero(uf.group_user[cnt + 1], sizeof(uf.group_user[cnt + 1]));
+		}
+	}
+   }
+   delay_signaling();
+   seteuid(0);
+   if (uf.group_user[0][0] == '\0') {
+   	ch_usergrp(msgcode, (gid_t)100, uf);
+	setegid( (gid_t)100 );
+	setgid ( (gid_t)100 );
+	groupid = (gid_t)100;
+   } else {
+   	grf = __grf_head;
+   	while (grf != NULL) {
+		if (!strcmp( uf.group_user[0], grf->grf_entry->gr_name )) {
+			groupid = (gid_t)grf->grf_entry->gr_gid;
+  			ch_usergrp(msgcode, (gid_t)groupid, uf);
+   			groupid = (gid_t)groupid;
+			setegid( (gid_t)groupid );
+			setgid ( (gid_t)groupid );
+			break;	 
+   		}     
+		grf = grf->grf_next;
+	}
+   }
+   seteuid(oldid);
+   enable_signaling();
+   update_user(uf);
+   online[PID].groupid = groupid;
+   load_environ();
+}
+
+void sgroup( int msgcode, char *argus ) {
+  struct gr_file_entry *grf;
+  struct aclmember *entry = NULL;
+  int  cnt, ct, ok = 0, member = 0;
+  int  added = 0, grpcnt = 4, tmpcnt;
+  char *tokptr, *tokptr2[grpcnt];
+  char user_name[24];
+  char args[24];			/* Really the group */
+  
+  trim( argus );
+  tokptr = strtok( argus, " " );	 
+  if ( tokptr == NULL ) {
+    stringreply(msgcode, 202, 0);
+    /*reply( msgcode, "!HYou must provide a username.!0" ); */
+    return;
+  }
+  strncpy( user_name, tokptr, 23 );
+  if (!isuser(user_name)) {
+    stringreply(msgcode, 344, 0, user_name);
+    /*reply(msgcode, "!H'!D%.23s!H': user not found.!0", user_name); */
+    return;
+  }
+  tokptr = strtok( NULL, " " );
+  if (!tokptr) {         	 		 
+    load_userfile( user_name );
+    list_user_groups( msgcode, 1 );
+    stringreply(msgcode, 345, 0);
+    /*reply( msgcode, "!HUSe SITE CHGRP <username> <group> to toggle groups.!0" ); */
+    return;
+  }
+
+  for (tmpcnt = 0; tmpcnt < grpcnt; tmpcnt++)
+    tokptr2[tmpcnt] = strtok(NULL, " ");
+
+  for (tmpcnt = 0; tmpcnt < grpcnt; tmpcnt++) {
+    ok = 0;
+    member = 0;
+    added = 0;
+    strncpy(args, tokptr, sizeof(args));
+
+	/* Is the requested group a legitimate group? */
+    grf = __grf_head;
+    while (!ok && grf != NULL) {
+      if (!strcasecmp(args, grf->grf_entry->gr_name)) {
+        ok = 1;		/* Add to user groups */
+        strncpy(args, grf->grf_entry->gr_name, sizeof(args));
+      } 
+      grf = grf->grf_next;
+    }
+    if (!ok && has_access("-chgrp-priv", 1, 0, NULL)) {
+      entry = NULL;
+      while (!ok && getaclentry("privgroup", &entry) && ARG0) 
+        if (!strcasecmp(args, ARG0)) {
+	  strncpy(args, ARG0, sizeof(args));
+	  ok = 2;		/* Add to priv groups */
+	}
+    }
+    if (!ok) {
+      stringreply(msgcode, 339, 0, args);
+      /*reply(msgcode, "!H'!D%.15s!H' is not a valid group.  SITE GROUPS for a list.!0", args); */
+      tokptr = strtok( NULL, " " ); /* put tokptr to next group */
+      if (!tokptr) {
+ 	 stringreply(msgcode, 7, 0);
+         return;
+      }
+      continue;
+    }
+    if (lockload_userfile( user_name )) {
+      stringreply(msgcode, 370, 0, user_name);
+      /*reply( msgcode, "!BUnable to load user data.!0"); */
+      unlock_userfile(user_name);
+      return;
+    }
+	/* Is the user currently a member of this group? */
+    if ( ok == 1 ) { /* regular group */
+      for ( ct = 0; ct < 10; ct++ )
+	if (!strcasecmp(args, ug.group_user[ct]))
+          member = 1;
+    } else /* private group */
+      for ( ct = 0; ct < 10; ct++ )
+	if (!strcasecmp( args, ug.group_priv[ct] ) )
+	  member = 1;
+	/* Toggle group membership & update user */
+
+    if ( ok == 1 ) {   /* If it's a regular group */
+      if ( !member ) {
+	/* Add new group */
+	for ( ct = 0; ct < 10; ct++ )
+	  if ( ug.group_user[ct][0] == '\0' ) {
+	    strncpy( ug.group_user[ct], args, sizeof( ug.group_user[ct] ) );
+            stringreply(msgcode, 346, 1, user_name, ug.group_user[ct]);
+            /*lreply( msgcode, "!H'!D%.23s!H' has been successfully added to '!D%.15s!H'!0", 
+	    user_name, ug.group_user[ct] ); */
+ 	    sysoplog("'%.23s': successfully added to '%.15s' by %.23s", user_name, ug.group_user[ct],
+            uf.name);
+	    added = 1;
+	    break;
+	  }
+	if ( !added ) {
+          stringreply(msgcode, 347, 0);
+	  /*reply( msgcode, "A user may only be a member in 10 groups." ); */
+	  unlock_userfile (uf.name);
+	  return;
+	}
+      } else  /* is a member - remove from group */
+	for ( ct = 0; ct < 10; ct++ ) 
+	  if ( !strcmp( ug.group_user[ct], args ) ) {
+	    sysoplog("'%.23s': successfully removed from '%.15s' by %.23s", user_name, ug.group_user[ct],
+            uf.name);
+            bzero( ug.group_user[ct], sizeof( ug.group_user[ct] ) );
+            stringreply(msgcode, 348, 1, user_name, args);
+	    /*lreply( msgcode, "!H'!D%.23s!H' has been successfully removed from '!D%.15s!H'!0", 
+	    user_name, args ); */
+	    break;
+	  }
+    } else {    /* if it's a private group */
+      if ( !member ) {
+	/* Add new group */
+        for ( ct = 0; ct < 10; ct++ )
+	  if ( ug.group_priv[ct][0] == '\0' ) {
+	    strncpy( ug.group_priv[ct], args, sizeof( ug.group_priv[ct] ) );
+            stringreply(msgcode, 346, 1, user_name, ug.group_priv[ct]);
+	    /*lreply( msgcode, "!H'!D%.23s!H' has been successfully added to '!D%.15s!H'!0", 
+	    user_name, ug.group_priv[ct] ); */
+	    sysoplog("'%.23s': successfully added to '%.15s' by %.23s", user_name, ug.group_priv[ct],
+            uf.name);
+	    added = 1;
+	    break;
+	 }
+	 if ( !added ) {
+	   stringreply(msgcode, 347, 1);
+	   /*reply( msgcode, "A user may only be a member in 10 priv groups." ); */
+	   unlock_userfile (uf.name);
+	   return;
+	 }
+      } else   /* is a member - Remove from group */
+	for ( ct = 0; ct < 10; ct++ )
+	  if ( !strcmp( ug.group_priv[ct], args ) ) {
+	    sysoplog("'%.23s': successfully removed from '%.15s' by %.23s", user_name, ug.group_priv[ct],
+            uf.name);
+	    bzero( ug.group_priv[ct], sizeof( ug.group_priv[ct] ) );
+	    stringreply(msgcode, 348, 1, user_name, args);
+	    /*lreply( msgcode, "!H'!D%.23s!H' has been successfully removed from '!D%.15s!H'!0", 
+	    user_name, args ); */
+	    break;
+	  }
+    } /* else */
+    for (ct = 0; ct < 9; ct++) 
+      for (cnt = 0; cnt < 9; cnt++) {
+        if (ug.group_user[cnt][0] == '\0') {
+ 	  strncpy(ug.group_user[cnt], ug.group_user[cnt + 1], sizeof(ug.group_user[cnt + 1]));
+	  bzero(ug.group_user[cnt + 1], sizeof(ug.group_user[cnt + 1]));
+        }
+        if (ug.group_priv[cnt][0] == '\0') {
+ 	  strncpy(ug.group_priv[cnt], ug.group_priv[cnt + 1], sizeof(ug.group_priv[cnt + 1]));
+	  bzero(ug.group_priv[cnt + 1], sizeof(ug.group_priv[cnt + 1]));
+	}
+      } /* second for */
+    if (ug.group_user[0][0] == '\0')
+      ch_usergrp(msgcode, (gid_t)100, ug); 
+    else {
+      grf = __grf_head;
+      while (grf != NULL) { 
+        if ( !strcmp( ug.group_user[0], grf->grf_entry->gr_name) ) { 
+     	  ch_usergrp(msgcode, grf->grf_entry->gr_gid, ug);
+ 	  break;
+        }
+        grf = grf->grf_next;
+      }
+    }
+    update_user(ug);   /* Update user */
+    load_environ();  /* Here incase we chgrp'd ourselves.  */
+    if (!tokptr2[tmpcnt])
+       break;
+    tokptr = tokptr2[tmpcnt];
+  }
+  stringreply(msgcode, 7, 0);
+  /*reply(msgcode,"Command successful."); */
+}
+
+void list_available_groups( int msgcode ) {
+	struct gr_file_entry *grf;
+	struct aclmember *entry = NULL;
+	int group_total = 0, priv_total = 0, ct;
+	char outbuf[100], temppath[MAXPATHLEN], username[24];
+        DIR *dirf;
+        struct stat st;
+        struct dirent *dn;
+
+	stringreply(msgcode, 349, 1);
+	stringreply(msgcode, 356, 1);
+/*        lreply(msgcode, "!C#users  !FGroup Abbr.      !dGroup Description!0");
+        lreply(msgcode, "%s", dividerline); */
+        bzero(outbuf, 100);
+        grf = __grf_head;
+
+	while (grf != NULL) {
+	  grf->grf_entry->gr_slots = 0;
+	  grf = grf->grf_next;
+	}
+        snprintf (temppath, MAXPATHLEN, "%s/users", datapath);
+        dirf = opendir (temppath);
+        if (!dirf) {
+	  stringreply(msgcode, 299, 0, temppath);
+          /*reply( msgcode, "Error reading userfiles.  Aborted." ); */
+          return;
+        }
+
+        while ((dn = readdir(dirf))) {
+                snprintf (temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
+                strncpy (username, dn->d_name, sizeof (username));
+    		if (stat(temppath, &st) != 0) continue;
+    		if (!S_ISREG(st.st_mode)) continue;
+                if (st.st_uid == 99 && st.st_gid == 99) continue; 
+    		if (strncasecmp("default.", username, 8) == 0) continue;
+    		if (load_userfile(username) != 0) continue;
+    		if (has_type(ug.flags, _DELETED_)) continue;
+
+		grf = __grf_head;
+		while (grf != NULL) {	
+        	  for ( ct = 0; ct < 10 && ug.group_user[ct][0] != '\0'; ct++ )
+                    if ( strcmp( grf->grf_entry->gr_name, ug.group_user[ct] ) ==0)
+                       grf->grf_entry->gr_slots++;
+	          grf = grf->grf_next;
+                }
+        }
+
+	grf = __grf_head;
+	while (grf != NULL) {
+	  stringreply(msgcode, 350, 1, grf->grf_entry->gr_slots, 
+                 grf->grf_entry->gr_name, grf->grf_entry->gr_passwd);
+          /*lreply(msgcode, "!G(!C%4d!G)  !F%-15.15s  !d%s", grf->grf_entry->gr_slots,
+                 grf->grf_entry->gr_name, grf->grf_entry->gr_passwd); */
+	  grf = grf->grf_next;
+	  group_total++;
+	}
+        (void) closedir (dirf);
+
+	lreply( msgcode, "" );
+
+	if (has_access("-chgrp-priv",1,0,NULL)) {
+		entry = NULL;	
+		while (getaclentry("privgroup", &entry) && ARG0) {
+			priv_total++;
+			stringreply(msgcode, 351, 1, ARG0, (ARG1 != NULL) ? ARG1 : "");
+			/*lreply( msgcode, " *%-15.15s %s", ARG0, (ARG1 != NULL) ? ARG1 : ""); */
+		}
+
+		stringreply(msgcode, 352, 0, group_total, priv_total);
+/*
+		lreply( msgcode, "" );
+		lreply( msgcode, "!EA '!g*!E' denotes a private group.  Type SITE CHGRP to add !0" );
+		lreply( msgcode, "!Eor remove users from these groups.  !0" );
+		lreply( msgcode, "" );
+		reply( msgcode, "!G%d !guser groups, !G%d !gprivileged groups.!0", group_total, priv_total );
+*/
+	} else
+		stringreply(msgcode, 353, 0, group_total);
+		/*reply( msgcode, "!G%d !ggroups listed.!0", group_total ); */
+	gr_close();
+	load_groups();
+}
+
+void list_user_groups( int msgcode, int sysop) {
+	int shown = 0, ct, total = 0;
+	char outbuf[BUFSIZ], namebuf[ 20 ];
+													 
+	if (sysop)
+		stringreply(msgcode, 354, 1, ug.name);
+		/*lreply( msgcode, "!D%.23s !gis a member of the following groups!G:!0", ug.name ); */
+	else
+		stringreply(msgcode, 355, 1);
+		/*lreply( msgcode, "!gYou are a member of the following groups!G:!0" ); */
+	stringreply(msgcode, 356, 1);
+/*	lreply( 200, "%s", dividerline ); */
+	bzero( outbuf, sizeof(outbuf) );
+
+	for ( ct = 0; ct < 10 && ug.group_user[ct][0] != '\0'; ct++ ) {
+		shown++;
+		total++;
+
+		if ( shown > 4 ) {
+			lreply( msgcode, "%s", outbuf );
+			bzero( outbuf, sizeof(outbuf) );
+			shown = 0;
+		}
+		if (ug.group_admin[ct])
+		  sprintf( namebuf, " @%-15.15s ", ug.group_user[ct] );
+		else
+		  sprintf( namebuf, " %-15.15s ", ug.group_user[ct] );
+		strcat( outbuf, namebuf );
+	}
+	if ( outbuf[ 0 ] != '\0' )
+		lreply( msgcode, "%s", outbuf );
+	if ( sysop ) {		   
+		stringreply(msgcode, 357, 1, ug.name);
+/*
+		lreply( msgcode, "");
+		lreply( msgcode, "!D%.23s !gis a member of the following private groups!G:!0", ug.name );
+*/
+		stringreply(msgcode, 356, 1);
+	/*	lreply( msgcode, "%s", dividerline ); */
+	}
+	shown = 0;
+	bzero( outbuf, sizeof(outbuf) );
+
+	for ( ct = 0; ct < 10 && ug.group_priv[ct][0] != '\0'; ct++) {
+		shown++;
+		total++;
+
+		if ( shown > 4 ) {
+			lreply( msgcode, "%s", outbuf );
+			bzero( outbuf, sizeof(outbuf) );
+			shown = 0;
+		}
+
+		sprintf( namebuf, " *%-15.15s ", ug.group_priv[ct] );
+		strcat( outbuf, namebuf );
+	}
+	if ( outbuf[ 0 ] != '\0' )
+		lreply( msgcode, "%s", outbuf );
+
+	lreply( msgcode, "" );
+}
+
+void list_groups( int msgcode ) {
+	ug = uf;
+	list_user_groups( msgcode, 0 );
+	return;
+}
+
+int isingroup( char *whichgrp ) {
+	char ct;
+	
+	for ( ct = 0; ct < 10 && ug.group_user[ct][0] != '\0'; ct++ )
+		if ( strcmp( whichgrp, ug.group_user[ct] ) ==0)
+			return 1;
+			
+	for ( ct = 0; ct < 10 && ug.group_priv[ct][0] != '\0'; ct++ )
+		if ( strcmp( whichgrp, ug.group_priv[ct] ) ==0)
+			return 1;
+			
+	return 0;
+}
+
+int maxingroup( int whichgrp ) {
+	struct gr_file_entry *grf;
+	int num = 0;
+
+	grf = __grf_head;
+	while (grf) {
+	    if (whichgrp == grf->grf_entry->gr_gid) {
+	       if (grf->grf_entry->gr_slots) {
+	       	   num = howmanygrp(grf->grf_entry->gr_gid);
+	           if ((num - 1) >= grf->grf_entry->gr_slots)  
+	       		return (grf->grf_entry->gr_slots);
+	       }
+	    }
+	    grf = grf->grf_next;
+	}
+	return 0;
+}	    	 
+
+int isgroup(char *whichgrp, char check_private, char check_priv_restrict) {
+	struct gr_file_entry *grf;
+	struct aclmember *entry = NULL;
+					
+	grf = __grf_head;
+	while (grf != NULL) {
+		if ( !strcasecmp( whichgrp, grf->grf_entry->gr_name ) ) {
+			strcpy(whichgrp, grf->grf_entry->gr_name);
+			/* replace group name in case capitalization differed */
+			return 1;
+		}
+		grf = grf->grf_next;
+	}
+			
+	if (!check_private)
+		return 0;
+
+	if (check_priv_restrict && !has_access("-chgrp-priv", 1, 0, NULL))
+		return 0;
+	
+	entry = NULL;
+	while (getaclentry("privgroup", &entry) && ARG0) {
+		if ( !strcasecmp( whichgrp, ARG0 ) ) {
+			strcpy(whichgrp, ARG0);
+			return 1;
+		}
+	}
+	
+	return 0;
+}
+
+void groupinfo( int msgcode, char *args ) {							  
+  	DIR *dirf;
+	struct dirent *dn;
+  	struct stat st;
+  	char temppath[ MAXPATHLEN ], whichgrp[ BUFSIZ ];
+	unsigned long total_bytes_dn = 0UL, total_bytes_up = 0UL;
+	char tempbuf[ BUFSIZ ], username[24];
+	int numusers = 0, leeches = 0;
+	int total_files_up = 0, total_files_dn = 0, ratio;
+	
+	strncpy( whichgrp, args, sizeof( whichgrp ) );
+	trim( whichgrp );
+
+	if ( !isgroup( whichgrp, 1, 0 ) ) {
+	 	/* Not a valid group */
+		stringreply(msgcode, 339, 0, whichgrp);
+	 	/*reply( msgcode, "'%.15s' is not a valid group.  SITE GROUP for a list.", whichgrp ); */
+		return;
+	}
+	if (!show_text(msgcode, "ginfo.head"))
+		stringreply(msgcode, 358, 1, "ginfo.head");
+		/*lreply(msgcode, "Couldn't find ginfo.head!"); */
+
+
+  	snprintf (temppath, MAXPATHLEN, "%s/users", datapath);
+  	dirf = opendir (temppath);
+	if (!dirf) {
+	  stringreply(msgcode, 299, 0, temppath);
+	  /*reply( msgcode, "Error reading userfiles.  Aborted." ); */
+	  return;
+	}
+	
+  while (1) {
+      dn = readdir (dirf);
+      if (!dn)
+	break;
+
+      snprintf (temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
+      strncpy (username, dn->d_name, sizeof (username));
+      stat (temppath, &st);
+
+      if ( S_ISREG (st.st_mode) && st.st_uid != 99 && st.st_gid != 99 ) {
+	if (strncasecmp(username, "default.", 8) == 0)
+	  continue;
+									 
+	if (load_userfile( username ))
+		continue; 
+				  
+	if ((ratio = ug.statsection[SECTION].ratio) == -1)
+	  ratio = ug.statsection[0].ratio;
+	if ( ratio )
+  		sprintf( tempbuf, " 1:%1d ", ratio );
+	else
+		strcpy( tempbuf, "leech" );
+
+	if ( isingroup( whichgrp ) ) {
+		char tagline[80];
+		char uname[26];
+
+		if ( ratio == 0 )
+		   leeches++;
+	  	numusers++;
+
+		if (has_type(ug.flags, _DELETED_)) 
+			strcpy(tagline, "   ***DELETED***\0");
+		else
+			strncpy(tagline, ug.tagline, sizeof(tagline));
+
+		sprintf(uname, " %s", ug.name);
+		if (has_type(ug.flags, _SITEOP_))
+			uname[0] = '*';
+		else if (has_type(ug.flags, _GADMIN_) &&
+			(strcmp(whichgrp, ug.group_user[0])==0))
+			uname[0] = '+';
+
+		strcpy(cc.cookie_temp1, uname);
+		sprintf(cc.cookie_temp2, "%d", ug.statsection[SECTION].files_up);  
+		sprintf(cc.cookie_temp3, "%f", ug.statsection[SECTION].bytes_up / 1024.0);
+		sprintf(cc.cookie_temp4, "%d", ug.statsection[SECTION].files_down);
+		sprintf(cc.cookie_temp5, "%f", ug.statsection[SECTION].bytes_down / 1024.0);
+		strcpy(cc.cookie_temp6, tempbuf);
+		strcpy(cc.cookie_temp7, tagline);
+		if (ug.wkly_sec == SECTION)
+			sprintf(cc.cookie_temp8, "%f", (float)(ug.weekly_allotment / 1024.0);
+		else
+			sprintf(cc.cookie_temp8, "%f", (float)0);
+
+		if (!show_text(msgcode, "ginfo.body"))
+			stringreply(msgcode, 358, 1, "ginfo.body");
+        		/*lreply(msgcode, "Couldn't find ginfo.body!"); */
+			
+		total_bytes_dn += ug.statsection[SECTION].bytes_down;
+		total_bytes_up += ug.statsection[SECTION].bytes_up;
+		total_files_dn += ug.statsection[SECTION].files_down;
+		total_files_up += ug.statsection[SECTION].files_up;
+	}
+      }
+  }
+
+	sprintf(cc.cookie_temp1, "%f", total_bytes_up / 1024.0); 
+	sprintf(cc.cookie_temp2, "%f", total_bytes_dn / 1024.0); 
+	sprintf(cc.cookie_temp3, "%d", total_files_up);
+	sprintf(cc.cookie_temp4, "%d", total_files_dn);
+	sprintf(cc.cookie_temp5, "%d", numusers);
+	sprintf(cc.cookie_temp6, "%d", leeches);
+
+	if (!show_text(msgcode, "ginfo.foot"))
+		stringreply(msgcode, 358, 1, "ginfo.foot");
+		/*lreply(msgcode, "Couldn't find ginfo.foot!"); */
+	
+  	(void) closedir (dirf);
+
+	stringreply(msgcode, 7, 0);
+	/*reply( msgcode, "Command successful." ); */
+
+	return;
+}
+
+int check_gpath(const char *checkpath) {
+	struct aclmember *entry = NULL;
+
+	while (getaclentry("privpath", &entry) && ARG1)
+      		if (strncmp(ARG0, checkpath, strlen(ARG0)) == 0) {
+		  char c=checkpath[strlen(ARG0)];
+		  if (c=='/' || c=='\0')
+		    return has_access("privpath", 1, 1, entry);
+		}
+
+	return 1; /* access to all by default */
+}
+
+int isgadmin(struct UF user, char *whichgrp) {
+	char ct;
+
+	for (ct = 0; ct < 10 && user.group_user[ct][0] != '\0'; ct++) {
+	  if (strcmp(whichgrp, user.group_user[ct]) == 0) {
+	    if (user.group_admin[ct] == 1)
+		return 1;
+	    else
+		return 0;
+	  }
+	}
+
+        return 0;
+}
+
+void changegroupadmin( int msgcode, char *argus ) {
+        char user_name[24], group_name[24];
+        char ct, ct2 = 0;
+	char *tokptr;
+
+        trim( argus );
+        tokptr = strtok( argus, " " );
+        if (!tokptr) {
+          stringreply(msgcode, 202, 0);
+          /*reply( msgcode, "!HYou must provide a username.!0" ); */
+          return;
+        } else
+          strncpy(user_name, tokptr, 23);
+
+        if (!isuser(user_name)) {
+          stringreply(msgcode, 344, 0, user_name);
+          /*reply(msgcode, "!H'!D%.23s!H': user not found.!0", user_name); */
+          return;
+        }
+
+        tokptr = strtok( NULL, " " );
+        if (!tokptr) {
+          load_userfile( user_name );
+          list_user_groups( msgcode, 1 );
+          stringreply(msgcode, 481, 0);
+          /* reply( msgcode, "!HUse SITE CHGRPADMIN <username> <group> to toggle group admin for a group.!0" );*/
+          return;
+        } else
+          strncpy(group_name, tokptr, 23);
+
+        load_userfile(user_name);
+        if (!isingroup(group_name)) {
+	  stringreply(msgcode, 482, 0);
+          /* reply( msgcode, "!HUser is not a member of the group.!0"); */
+          return;
+        }
+
+        for (ct = 0; ct < 10 && ug.group_user[ct][0] != '\0'; ct++) {
+          if (strcmp(group_name, ug.group_user[ct]) == 0) {
+            if (ug.group_admin[ct]) {
+                ug.group_admin[ct] = 0;
+		stringreply(msgcode, 483, 0, user_name, group_name);
+                /* lreply(msgcode, "!H'!D%.23s!H' has been successfully removed as gadmin for '!D%.15s!H'!0",
+                        user_name, group_name); */
+		sysoplog("'%.23s' removed gadmin rights of %.23s for group %.23s", uf.name, user_name, group_name);
+            } else {
+                ug.group_admin[ct] = 1;
+		stringreply(msgcode, 484, 0, user_name, group_name);
+                /* lreply(msgcode, "!H'!D%.23s!H' has been successfully added as gadmin for '!D%.15s!H'!0",
+                        user_name, group_name); */
+		sysoplog("'%.23s' added gadmin rights to %.23s for group %.23s", uf.name, user_name, group_name);
+                ct2++;
+            }
+          } else
+	    if (ug.group_admin[ct])
+                ct2++;
+	}
+
+        if (!ct2) {
+          if (has_type(ug.flags, _GADMIN_))
+            change_flags(ug.flags, "-2");
+        } else {
+          if (!has_type(ug.flags, _GADMIN_))
+            change_flags(ug.flags, "+2");
+        }
+        update_user(ug);
+        stringreply(msgcode, 7, 0);
+}
+
+/* returns -1 if not gadmin, 0 if not gadmin of the user, 
+ * 1 if gadmin of the user, 2 if gadmin of the user but lockload
+ * of the groupfile failed */
+int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group) {
+  char ct, ct2;
+
+  if (!has_type(gadmin.flags, _GADMIN_))
+    return -1; /* he's not a gadmin */
+
+  for (ct = 0; ct < 10; ct++) {
+    if (gadmin.group_admin[ct] == 1) {
+      for (ct2 = 0; ct2 < 10; ct2++) {
+	if (strcmp(gadmin.group_user[ct], user.group_user[ct2]) == 0) {
+	  if (lockload_group)
+	    if (lockload_groupfile(gadmin.group_user[ct]))
+		return 2; /* found a match but lockload of groupfile failed */
+	  return 1; /* found a match */
+	}
+      }
+    }
+  }
+  return 0; /* no match found */
+}
+
+int first_gadmin_group(char *groupname) {
+  char ct;
+  
+  for (ct = 0; ct < 10 && uf.group_user[ct][0] != '\0'; ct++) {
+    if (uf.group_admin[ct] == 1) {
+	strcpy(groupname, uf.group_user[ct]); /* replace groupname with the first gadmin group */
+	return 1; /* found the first match */
+    }
+  }
+
+  return 0; /* no match, guess he aint a gadmin afterall */
+}
