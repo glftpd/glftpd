@@ -4,10 +4,10 @@ SSLCFLAG   = -DTLS
 SSLLIBES   = -lssl -lcrypto
 SSLOBJS    = tlsutil.o x509_to_user.o
 CC 	= gcc
-IFLAGS 	= -I../include ${SSLINCLUDE}
+IFLAGS 	= -I../include ${SSLINCLUDE} -DOPENSSL_NO_KRB5
 LFLAGS 	= ${SSLLIBS}
 CFLAGS 	= -O2 -static -fomit-frame-pointer -fno-strength-reduce ${SSLCFLAG} ${IFLAGS} ${LFLAGS}   
-LIBES 	= -lcrypt ${SSLLIBES} -ldl
+LIBES 	= -lcrypt  ${SSLLIBES}  -L/usr/kerberos/lib -lkrb5 -lk5crypto -lcom_err  -ldl
 LINTFLAGS	=
 LIBC	= 
 LKERB 	=
@@ -25,7 +25,7 @@ OBJS = 	  ftpd.o realpath.o dirlog.o nukelog.o strings.o dupelog.o \
 
 glftpd:	${OBJS} ${LIBC}
 	${CC} ${CFLAGS} -o $@ ${OBJS} ${LIBES}
-	strip glftpd
+#	strip glftpd
 #	cp -f glftpd /glftpd/bin
 
 clean:
