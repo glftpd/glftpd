@@ -30,6 +30,8 @@ Add your TODO stuff here :
 14. Make it possible to set wheather or not an allotment should replace the users stats if he
     already has more than the allotment or should then skip like it is now. And maybe also
     add an option to let an allotment add the credits instead of replace.
+15. Make a pre_fxp script function with vars, see the board
+    http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&p=1524#1524
  
   
 Known Bugs :
@@ -59,4 +61,4 @@ Known Bugs :
    behind the group in the userfile.
 9. Unconfirmed but: it seems the HOMEDIR setting in the default.user is ignored when a gadmin adds
    a user. See http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&t=421.
-
+10. It seems the reset bin does not reset correctly with euroweeks http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&t=453
