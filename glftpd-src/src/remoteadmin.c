@@ -1727,7 +1727,7 @@ int gfchange(int msgcode, char *args, int quiet) {
 	}
 
 	/* check if group exists, otherwise there is no need to continue */
-	if (!isgroup(group_name, 0, 0, 1)) {
+	if (!isgroup(group_name, 0, 0, 0)) {
 	  if (!quiet)
 	     stringreply(msgcode, 323, 0, group_name);
 	     /*reply(msgcode, "!HGroup %s does not exist.!0", groupname); */
