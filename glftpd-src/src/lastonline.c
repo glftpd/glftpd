@@ -119,7 +119,7 @@ int show_lastonline(int msgcode, char *args)
     char lastonlogpath[MAXPATHLEN];
     char timeon[20], timeoff[20];
     char tmpargs[MAXPATHLEN], *tmpptr = NULL, *gname = NULL, *uname = NULL, *type = NULL;
-    int show_num = 0, shown = 0;
+    int show_num = 0, shown = 1;
 
     if (!getaclentry("lastonline", &entry) || !ARG0) {
 	stringreply(msgcode, 570, 1);
@@ -171,9 +171,9 @@ int show_lastonline(int msgcode, char *args)
 	    fseek(file, -(sizeof(struct lastonlog)), SEEK_CUR);
 
 	/* match diff options if needed */
-	if (uname != NULL && !strcmp(log.uname, uname))
+	if (uname != NULL && strcmp(log.uname, uname))
 	    continue;
-	if (gname != NULL && !strcmp(log.gname, gname))
+	if (gname != NULL && strcmp(log.gname, gname))
 	    continue;
 	if (type != NULL && strchr(log.stats, (int) type) == NULL)
 	    continue;
