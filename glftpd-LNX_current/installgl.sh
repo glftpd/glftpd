@@ -1,19 +1,23 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="1.2.2"
+  VERSION="1.2.3"
  
 # REPORT ANY BUGS TO dn (#glftpd@efnet)
 
 # CHANGELOG
 #
+# v1.2.3:  Fixed a bug affecting FreeBSD 5.0 and 5.1 owners (elf interpreter
+#          did not change dir until 5.2).
+#          Added "real" support for multiple instances of glftpd.
+#          Fixed a minor bug when openssl is not found.
+#
+#------------------------------------------------------------------------------
 # v1.2.2:
 # new:     Support for OpenBSD.
 # new:     Support for FreeBSD 5.x. (and 4.x)
 # new:     Support for multiple instances of glftpd.
 # fix:     Fixed a bug in the creation of jailgroup under FreeBSD.
 # change:  If bash does not exist on system, the script will now cry for help.
-#
-#------------------------------------------------------------------------------
 # v1.2.1:
 # change:  Changed the text for TLS certificate creation since its no longer
 #          required for the installation.
@@ -117,7 +121,7 @@ case $(uname -s) in
         ;;
     *[fF][rR][eE][eE][bB][sS][dD]*)
         case $(uname -r) in
-           5.*)
+           5.[234567]*)
                os=freebsd5
                ;;
            *)
@@ -436,6 +440,80 @@ esac
 echo "Done."
 echo ""
 
+servicename=""
+while [ -z "$servicename" ]; do
+    echo ""
+    echo "Enter a service name for glftpd. This name will be used as the"
+    echo "service name mapped to port $port in /etc/services, the name"
+    echo "used in your (x)inetd settings, and the name of your config-file."
+    echo -n "Press <enter> for the default (glftpd)> "
+    read servicename
+    if [ -z "$servicename" ]; then
+        servicename="glftpd"
+    else
+        if [ ! -z "`echo "$servicename" | tr -d '[a-zA-Z0-9]'`" ]; then
+            echo "Invalid chars in name. Please use numbers and letters only."
+            echo ""
+            servicename=""
+        fi
+    fi
+    if [ ! -z "$servicename" ]; then
+        servicename="`echo $servicename | tr 'A-Z' 'a-z'`"
+        if [ ! -z "`grep -e ^${servicename} /etc/services`" ]; then
+            echo "The service \"$servicename\" already exists in /etc/services."
+            echo -n "Replace it? (y/n)> "
+            read keystroke
+            keystroke="`echo $keystroke | cut -b 1-1 | tr 'A-Z' 'a-z'`"
+            if [ ! "$keystroke" = "y" ]; then
+                servicename=""
+            fi
+        fi
+    fi
+done
+
+if [ ! "${servicename}" = "glftpd" ]; then
+  keystroke = ""
+  ipckey="0x0000DEAD"
+  echo ""
+  echo "You did not choose the default servicename for glftpd. If you plan on"
+  echo "having more than one instance of glftpd, you should change the ipc_key."
+  echo "The ipc_key can be anything you want, but it must be unique. To make"
+  echo "things easy in this installer, you will be provided with choices."
+  while [ "$ipckey" = "0x0000DEAD" ]; do
+    echo "1: 0x0000BABE   2: 0xDEADBABE   3: 0x00C0FFEE  4: 0x12345678"
+    echo "5: 0x87654321   6: 0xBEEFBABE   7: 0xBADCOFEE  8: 0x0000BEEF"
+    echo "9: 0xDEADBEEF   0: 0x0000DEAD (default)"
+    echo -n "Choose a number (0-9) > "
+    read keystroke
+    case $keystroke in
+      1) ipckey=0x0000BABE ;;
+      2) ipckey=0xDEADBABE ;;
+      3) ipckey=0x00C0FFEE ;;
+      4) ipckey=0x12345678 ;;
+      5) ipckey=0x87654321 ;;
+      6) ipckey=0xBEEFBABE ;;
+      7) ipckey=0xBADC0FEE ;;
+      8) ipckey=0x0000BEEF ;;
+      9) ipckey=0xDEADBEEF ;;
+      0) ipckey="" ;;
+    esac
+  done
+fi
+
+# Let's change the ipc key in the sources. Maybe next time add a .h?
+if [ ! -z "$ipckey" ]; then
+  ipcsources="bin/sources/ftpwho.c"
+  for ipcsource in $ipcsources; do
+    echo -n "Changing ipc key in $ipcsource ... "
+    if [ -e ${ipcsource}.orig ]; then
+      ipcsource="${ipcsource}.orig"
+    fi
+    cat $ipcsource | sed "s/0x0000DEAD/$ipckey/g" >${ipcsource}.new &&
+    mv $ipcsource ${ipcsource}.orig && mv ${ipcsource}.new $ipcsource
+    [ $? -eq 0 ] && echo "Done." || echo "FAILED!"
+  done
+fi
+
 echo "Compiling source files in $jaildir$glroot/bin/sources to $jaildir$glroot/bin:" 
 echo "(NOTE: Compiling can take a couple of minutes, please be patient.)"
 if [ -n "$(which gcc)" ]; then
@@ -458,7 +536,7 @@ fi
     if [ -z "$failedc" ]; then
         echo "All source files successfully compiled."
     else
-        echo -e "$failedc"
+        echo -e "$failed"
     fi
 }
 
@@ -505,7 +583,7 @@ case $os in *bsd*)
     echo "(NOTE: Searches can take a couple of minutes, please be patient.)"
     case $os in
         freebsd4)
-            bsdlibs="/usr/libexec/ld-elf.so.1 /usr/compat/linux/lib/ld-linux.so.1"
+            bsdlibs="/usr/libexec/ld-elf.so.1"
             bsdlibdir=/usr/libexec
             ;;
         freebsd5)
@@ -574,37 +652,8 @@ chmod 755 "$jaildir$glroot/ftp-data/users"
 chmod 644 "$jaildir$glroot/ftp-data/users/"*
 echo "Done."
 
-while [ -z "$servicename" ]; do
-    echo ""
-    echo "Enter a service name for glftpd. This name will be used as the"
-    echo "service name mapped to port $port in /etc/services, the name"
-    echo "used in your (x)inetd settings, and the name of your config-file."
-    echo -n "Press <enter> for the default (glftpd)> "
-    read servicename
-    if [ -z "$servicename" ]; then
-        servicename="glftpd"
-    else
-        if [ ! -z "`echo "$servicename" | tr -d '[a-zA-Z0-9]'`" ]; then
-            echo "Invalid chars in name. Please use numbers and letters only."
-            echo ""
-            servicename=""
-        fi
-    fi
-    if [ ! -z "$servicename" ]; then
-        servicename="`echo $servicename | tr 'A-Z' 'a-z'`"
-        if [ ! -z "`grep -e ^${servicename} /etc/services`" ]; then
-            echo "The service \"$servicename\" already exists in /etc/services."
-            echo -n "Replace it? (y/n)> "
-            read keystroke
-            keystroke="`echo $keystroke | cut -b 1-1 | tr 'A-Z' 'a-z'`"
-            if [ ! "$keystroke" = "y" ]; then
-                servicename=""
-            fi
-        fi
-    fi
-done
 echo ""
-echo -n "Adding glftpd service to /etc/services . . . "
+echo -n "Adding glftpd service to /etc/services (as ${servicename}) . . . "
 
 { grep -v ^${servicename} /etc/services;
   echo "$servicename   $port/tcp"
@@ -626,12 +675,18 @@ fi
 
 [ -n "$conffile" ] && {
     [ -f "$confdir/${servicename}.conf" ] && {
-        echo -n "Backup up old ${servicename}.conf . . . "
-        mv "$confdir/${servicename}.conf" "$confdir/${servicename}.conf.bak"
+        echo -en "Found old conf\nBacking up up old ${servicename}.conf first . . . "
+        mv "$confdir/${servicename}.conf" "$confdir/${servicename}.conf.bak" &&
+          echo -en "Done.\nCopying new glftpd.conf to $confdir/${servicename}.conf . . . "
     }
-    sed "s:^\([         ]*rootpath[     ]*\).*$:\1$jaildir$glroot:" $conffile > "$confdir/${servicename}.conf" 
+    sed "s:^\([         ]*rootpath[     ]*\).*$:\1$jaildir$glroot:" $conffile > "$confdir/${servicename}.conf" &&
+      echo "Done."
+    if [ ! -z "$ipckey" ]; then
+      echo -e "\n#ipc_key - please read docs on this one\nipc_key         $ipckey" >> "$confdir/${servicename}.conf"
+      [ $? -gt 0 ] && echo "Failed to copy ip_key to your conf. You need to do this manually."
+    fi
     [ -f glftpd.conf ] && mv glftpd.conf glftpd.conf.dist
-    echo "Done."
+#    echo "Done."
 }
 echo ""
 
@@ -866,9 +921,9 @@ EOF
     if killall -USR2 xinetd; then
         echo "Success."
         echo ""
-        echo -e '\033[1;31mIf your system is using RH 7.3, you MUST restart xinetd MANUALLY!'
+        echo -e '\033[1;31mIf your system is using RH 7.3, you MUST restart xinetd MANUALLY!\033[0m'
     else
-        echo -e '\033[1;31mFailed!\033[0m You must start xinetd before using glftpd.'
+        echo -e '\033[1;31mFailed!\033[0m You must start xinetd before using glftpd.\033[0m'
     fi
 fi
 
