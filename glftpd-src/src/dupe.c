@@ -14,6 +14,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <dirent.h>
+#include <fcntl.h>
 
 extern void reply( int n, char *fmt, ... );
 extern void lreply( int n, char *fmt, ... );
@@ -83,6 +84,29 @@ struct dupefile *df_buffer = NULL;
 int df_cache_size = (512 * 1024) / sizeof(struct dupefile);
 int df_cache_num_entries = 0;
 time_t cache_time;
+
+/* 
+ * We use fcntl for locking. As we require only one lock per glftpd
+ * process, use a global variable for it. 
+ * 
+ */
+struct flock fl;
+
+void lock_dupefile(FILE *fd) {
+    fl.l_type   = F_WRLCK;  /* F_RDLCK, F_WRLCK, F_UNLCK    */
+    fl.l_whence = SEEK_SET; /* SEEK_SET, SEEK_CUR, SEEK_END */
+    fl.l_start  = 0;        /* Offset from l_whence         */
+    fl.l_len    = 0;        /* length, 0 = to EOF           */
+    fl.l_pid    = getpid(); /* our PID                      */
+
+    fcntl(fileno(fd), F_SETLKW, &fl);  /* set the lock, waiting if necessary */
+}
+
+void unlock_dupefile(FILE *fd) {
+    fl.l_type   = F_UNLCK;   /* tell it to unlock the region */
+    fcntl(fileno(fd), F_SETLK, &fl); /* set the region to unlocked */
+}
+
 
 int add_dupe(char *filename_to_add) {
    int	  days = 0;
@@ -175,12 +199,16 @@ int add_dupe(char *filename_to_add) {
         return 0;
    }    
    
+   lock_dupefile(file); /* acquire lock */
+   
    log.timeup = time(NULL) + zonecorr;
    memset(log.uploader, '\0', sizeof(log.uploader));
    memset(log.filename, '\0', sizeof(log.filename));
    strncpy(log.uploader, uf.name, 23);
    strncpy(log.filename, actname, 254);				  					 		
    fwrite( &log, sizeof(struct dupefile), 1, file);
+
+   unlock_dupefile(file); /* release lock */
 
    fflush(file);
    fclose(file);
@@ -202,6 +230,8 @@ int add_dupe(char *filename_to_add) {
         newfile = fopen(newfilename, "wb");
         if (newfile == NULL) { fclose(oldfile); goto jumpout; }
         
+        lock_dupefile(oldfile); /* acquire lock */
+
         while (1) {
             
             have_read = fread(inbuf, sizeof(struct dupefile),
@@ -224,12 +254,12 @@ int add_dupe(char *filename_to_add) {
 
         }
 
+        unlock_dupefile(oldfile); /* release lock */
         
         fclose(oldfile);
-        fclose(newfile);
+        fclose(newfile);       
         unlink(dupefile);
-        rename(newfilename, dupefile);
-        
+        rename(newfilename, dupefile);        
    }
    
 jumpout: 
@@ -556,7 +586,9 @@ int dupedel(char *dupename, time_t datenfo, int report) {
 	seteuid(0);
 	if ((fp = fopen(dupefile, "r+b")) == NULL) 
 		goto end;
-    
+ 
+    lock_dupefile(fp); /* get lock */
+ 
 	while (!feof(fp)) {
 		if (fread(&log, sizeof(struct dupefile), 1, fp) < 1)
 			continue;
@@ -573,6 +605,9 @@ int dupedel(char *dupename, time_t datenfo, int report) {
 			found++;
         }
 	}
+
+    unlock_dupefile(fp); /* release lock */
+
 	fclose(fp);
 end:
 	seteuid(oldid);
