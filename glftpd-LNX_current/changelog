@@ -4,7 +4,7 @@ New:	2 new config options (max_ustats and max_gstats) have been added which
 	Please see the glftpd.docs for more information.
 Fix:	The error about the groupfile in the error.log when adding a new user
 	has been removed.
-Fix:	Resume will now also work with file larger than 2gb.
+Fix:	Resume will now also work with files larger than 2gb.
 Fix:	When using the stats bin the -x option did not work in combination with
 	the -n option, also the -T and -M options where not working correctly.
 Fix:	The unnuke log entry was missing 2 quotation-marks (").

@@ -3,14 +3,17 @@ Add your BUGS to be fixed here :
 
 1. Make the passwd file stuff not so sensitive for when a user doesnt have a gid or when there is 
    an empty line in the file.
-2. Fix the group problems (see the forum->2.0_bug_reports)
+2. Check the problems people have with the fbsd bins (they claim they wont run when they dont have
+   the linux compat libs installed).
 
 Add your TODO stuff here :
 --------------------------
 
 1. Change dupefile/dirlog etc to faster file format.
 2. The site laston outputs should be made to use cookie files.
-3. Audit the code for strcpy() calls. We should check them all to see if we need to change
+3. The laston option should have a default (and maybe max) number of users to show, and the code should
+   show those number, atm its fucked so it shows 1 if no number was specified.
+4. Audit the code for strcpy() calls. We should check them all to see if we need to change
    a number of them into gl_strncpy().
-4. Cleanup double includes (like unistd.h which is in all config.h files but also in a lot of the
+5. Cleanup double includes (like unistd.h which is in all config.h files but also in a lot of the
    source files which all include config.h).
