@@ -5,8 +5,8 @@
 
 static inline char *gl_strncpy(char *dest, const char *src, size_t n)
 {
-    if (n==0) {
-     return dest;
+    if (n == 0) {
+	return dest;
     }
     strncpy(dest, src, n - 1);
     dest[n - 1] = '\0';

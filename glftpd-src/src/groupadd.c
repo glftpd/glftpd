@@ -444,8 +444,10 @@ int group_rename(int msgcode, char *args)
 	goto bad;
     }
     /* If we are only changing case we should check for the new groupname with case sensitivity */
-    if (strcasecmp(oldname, group_name) == 0) i = 1;
-    else i = 0;
+    if (strcasecmp(oldname, group_name) == 0)
+	i = 1;
+    else
+	i = 0;
     if (isgroup(group_name, 1, 0, i)) {
 	stringreply(msgcode, 319, 0, group_name);
 	/*reply(msgcode, "!HGroup (!B%.15s!H) exists.!0", group_name); */
