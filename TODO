@@ -15,13 +15,7 @@ Few bugs reported by Nicon:
    <Nicon> 200 Group (*) does not exists.
    <Nicon> should be implemented
 
-4. <Nicon> seems like when you upload enough
-   <Nicon> you get a fixed value
-   <Nicon> 200- [01] Nicon        Connix Operator          1,962 4,194,30MB  57113K/s
-   <Nicon> 200- [02] morgoth      cough                    1,005 4,194,30MB  39282K/s
-   <Nicon> 200- [03] nailik       Madrid is mourning       2,283 4,194,30MB  43573K/s
-
-5. <Nicon> stats binary bug
+4. <Nicon> stats binary bug
    <Nicon> when using -s <section> it uses correct ammount (MB) but rankings from DEFAULT section (0)
 
 Add your TODO stuff here :
