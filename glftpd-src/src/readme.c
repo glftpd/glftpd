@@ -1410,7 +1410,7 @@ char *hrsize(char *string, int replacestring) {
 
 	size = strtoull(string, &p, 10);
 
-	if (size > 2147483648LL) { /* More than 2gb */
+	if (size > 2147483648ULL) { /* More than 2gb */
 		tmpsize = size / 1073741824;
 		snprintf(tempbuf, sizeof(tempbuf), "%.1f", tmpsize);
 		strncat(tempbuf, "GB", sizeof(tempbuf));
