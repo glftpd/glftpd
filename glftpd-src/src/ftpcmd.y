@@ -2845,7 +2845,7 @@ static void toolong() {
 }
 
 int yylex() {
-	static int cpos, state, n, cscriptret = 0;
+	static int cpos, state=CMD, n, cscriptret = 0;
 	register char *cp, *cp2;
 	register struct tab *p;
 	struct aclmember *entry = NULL;
@@ -3120,7 +3120,10 @@ int yylex() {
    		dostr1:
 	   		if ( cbuf[ cpos ] == ' ' ) {
 		   		cpos++;
-   				state = state == OSTR ? STR2 : ++state;
+   				if (state == OSTR)
+					state=STR2;
+				else
+					state++;
 	   			return( SP );
 		   	}
    			break;
