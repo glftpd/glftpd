@@ -223,6 +223,7 @@ int min_freespace, calc_crc = 0, authenticated = 0;
 int dl_this_call = 0, ul_this_call = 0, deltay = 0;
 int usecolor = 0, ghostuser = 0, nocolorformat = 0;
 unsigned int pasv_port_index = -1;
+unsigned int active_port_index = -1;
 int total_sim_downloads = -1, total_sim_uploads = -1;
 int send_xdupe = 0;	/* Send extended dupe information? */
 static int diffsecs = 0, dlratio, freedl;
@@ -231,6 +232,7 @@ char testing_file = 0; /* to make sure we don't run zipscript twice */
 #define pasv_array_size 50
 #define max_pasv_binds 300
 unsigned int pasv_ports[pasv_array_size][2];
+unsigned int active_ports[pasv_array_size][2];
 
 struct UF uf;
 struct UF ug;
@@ -1731,6 +1733,8 @@ FILE * getdatasock( char *mode ) {
         int s;
         int on = 1;
         int tries;
+	int len = 0;
+	int ct = 0, i;
 
         if ( data >= 0 )
                 return( fdopen( data, mode ) );
@@ -1750,16 +1754,44 @@ FILE * getdatasock( char *mode ) {
 	if (active_addr->name[0] != '\0')
 	    data_source.sin_addr.s_addr = inet_addr(active_addr->name);
 
-        for ( tries = 1; ; tries++ )
-        {
-                if ( bind( s, (struct sockaddr *)&data_source,
-                    sizeof( data_source ) ) >= 0 )
-                        break;
+	do {
+          unsigned int portnum, thisrange = 0;
+          if (active_port_index >= 0) { /* if active_ports enabled, pick ports from a range */
+            if (active_ports[active_port_index][1] == 0) /* not a range */
+              portnum = active_ports[active_port_index][0];
+            else { /* range */
+              ct++;
+              thisrange = active_ports[active_port_index][1] - active_ports[active_port_index][0];
+              portnum = active_ports[active_port_index][0] + (rand() % thisrange);
+            }
+          } else portnum = 0; /* let system choose */
+          
+	  data_source.sin_port = htons(portnum);
+          errno = 0;
+          i = bind(s, (struct sockaddr *)&data_source, sizeof(data_source));
+          len++;  /* loop counter */
+          if (active_port_index >= 0) { /* pick a new port range for next time */
+            if (!thisrange || (ct > max_pasv_binds/4) || (ct > thisrange/4)) {
+            /* this wasn't a range or we already failed on more than a quarter
+               of (total retries using this range or ports in this range) */
+              active_port_index++;
+              if (active_port_index > (pasv_array_size-1) ||
+                  active_ports[active_port_index][0] == 0) /* end of array, restart */
+                active_port_index = 0;
+              ct = 0;
+            }
+          }
+        } while (i < 0 && errno == EADDRINUSE && len < max_pasv_binds);
+	/* using len to count attempts at binding, if no success after max_pasv_binds attempts,
+   	we're giving up so that we don't get stuck in an infinite loop */
 
-                if ( errno != EADDRINUSE || tries > 10 )
-                        goto bad;
-                sleep( tries );
+        if (len >= max_pasv_binds) {
+          errorlog("%s: aborting after %d unsuccessful active bind retries.%s",
+            uf.name, max_pasv_binds, (active_port_index < 0) ? "" :
+            " You may have too few ports in active_ports.");
         }
+	if ( i < 0 )
+                goto bad;
 
         (void)seteuid( userid );
         enable_signaling();
@@ -4231,6 +4263,34 @@ sigemptyset(&block_sigmask);
 	      pasv_ports[ct][1] = atoi(ptr);
 	  }
 	  pasv_port_index = 0;
+	}
+
+	entry = NULL;
+	if (getaclentry("active_ports", &entry) && ARG0 != NULL) {
+	  for (ct = 0; ct < pasv_array_size; ct++) {
+	    if (!(entry->arg[ct])) {
+	      active_ports[ct][0] = active_ports[ct][1] = 0;
+	      continue;
+	    }
+	    ptr = strchr(entry->arg[ct], '-');
+	    if (!ptr) { /* not a range */
+	      active_ports[ct][0] = atoi(entry->arg[ct]);
+	      active_ports[ct][1] = 0;
+	      continue;
+	    }
+	    *ptr++ = '\0';
+	    active_ports[ct][0] = atoi(entry->arg[ct]);
+	    if (atoi(ptr) < active_ports[ct][0]) {
+	      errorlog("Incorrect active_ports range %s-%s: reversing",
+	        entry->arg[ct], ptr);
+	      active_ports[ct][1] = active_ports[ct][0];
+	      active_ports[ct][0] = atoi(ptr);
+	    } else if (atoi(ptr) == active_ports[ct][0])
+	      active_ports[ct][1] = 0; /* not a range */
+	    else
+	      active_ports[ct][1] = atoi(ptr);
+	  }
+	  active_port_index = 0;
 	}
 
 	entry = NULL;
