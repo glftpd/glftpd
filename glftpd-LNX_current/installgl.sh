@@ -1,20 +1,24 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="2.0.RC5"
+  VERSION="2.0.RC6"
  
 # REPORT ANY BUGS TO: psxc (#glftpd@efnet)
 
 # CHANGELOG
 #
-# v2.0.RC5 (2004.10.30)
-# new:     Added support for fixing (potential) localtime problems.
+# v2.0.RC6 (28.11.2004)
+# new:     Added cpying of some necessary libs for osx/darwin.
+# fixed:   If the bin 'dig' didn't exists, it would not check the content of
+#          resolv.conf - added support for nslookup as well.
 #
 #------------------------------------------------------------------------------
+#
+# v2.0.RC5
+# new:     Added support for fixing (potential) localtime problems.
 #
 # v2.0.RC3:
 # fix:     Script checked ip's within commented lines in resolv.conf.
 # change:  The routine to create device nodes have changed.
-#
 # v2.0.RC2:
 # new:     Now copies resolv.conf into glftpd's etc/ dir (so bnc's etc work).
 # change:  SSL-cert is now valid for 1024 days (was 365).
@@ -705,7 +709,7 @@ case $os in
         done
 esac
 
-case $os in *bsd*)
+case $os in darwin|*bsd*)
     echo -e "\nCopying your system's run-time library linker(s):"
     echo "(NOTE: Searches can take a couple of minutes, please be patient.)"
     case $os in
@@ -720,6 +724,9 @@ case $os in *bsd*)
             ;;
         netbsd)
             bsdlibs="/usr/libexec/ld.so /usr/libexec/ld.elf_so"
+            ;;
+        darwin)
+            bsdlibs="/usr/lib/dyld /usr/lib/dylib1.o /usr/lib/system/libmathCommon.A.dylib"
             ;;
         esac
         libfailed=0
@@ -888,13 +895,17 @@ fi
 if [ ! -z "$ltime" ]; then
   if [ -e $ltime ]; then
     echo ""
-    echo -n "Fixing (potential) localtime problems ... "
+    echo "Fixing (potential) localtime problems ..."
+    echo "  Creating $glroot/etc/localtime"
     cp /etc/localtime $glroot/etc/
     mkdir -p $glroot/usr/lib
+    echo "  Creating $glroot/usr/lib/zoneinfo"
     cp /etc/localtime $glroot/usr/lib/zoneinfo
     mkdir -p $glroot/usr/share
     cp /etc/localtime $glroot/usr/share/zoneinfo
+    echo "  Creating $glroot/usr/share/zoneinfo"
     if [ ! -e /usr/lib/zoneinfo ]; then
+      echo "  Creating /usr/lib/localtime"
       cp /etc/localtime /usr/lib/
     fi
     echo "Done."
@@ -1058,12 +1069,13 @@ echo -e "\n\n\033[1m8. STARTING GLFTPD:\033[0m\n\033[1m-------------------\033[0
 
 if [ -e /etc/resolv.conf ]; then
   mydig=`which dig`
+  mynslookup=`which nslookup`
   unset resfail
   echo -n "Copying /etc/resolv.conf to $jaildir$glroot/etc/resolv.conf . . . "
   cp -f /etc/resolv.conf $jaildir$glroot/etc/ >/dev/null 2>&1
   if [ $? -eq 0 ]; then
     echo "Done."
-    if [ ! -z "mydig" ]; then
+    if [ ! -z "$mydig" ]; then
       echo "Testing entries in resolv.conf (can take time):"
       for myres in `grep -v "^#" $jaildir$glroot/etc/resolv.conf | tr ' ' '\n' | grep -e "[0-9]*\.[0-9]*\.[0-9]*\.[0-9]*"`; do
         echo -n "   Testing $myres . . . "
@@ -1075,11 +1087,23 @@ if [ -e /etc/resolv.conf ]; then
           resfail=1
         fi
       done
-      if [ $resfail ]; then
-        echo "Some or all of the entries in the resolv.conf failed to look up glftpd.com."
-        echo "It is reccommended to fix this problem if you rely on dns lookups."
-        echo
-      fi
+    elif [ ! -z "$mynslookup" ]; then
+      echo "Testing entries in resolv.conf (can take time):"
+      for myres in `grep -v "^#" $jaildir$glroot/etc/resolv.conf | tr ' ' '\n' | grep -e "[0-9]*\.[0-9]*\.[0-9]*\.[0-9]*"`; do
+        echo -n "   Testing $myres . . . "
+        resultip=`${mynslookup} glftpd.com ${myres} 2>/dev/null | grep -ie "^Address:" | awk '{print $2}' | tail -n 1`
+        if [ ! "$resultip" = "$myres" ]; then
+          echo "OK."
+        else
+          echo "FAILED!"
+          resfail=1
+        fi
+      done
+    fi
+    if [ $resfail ]; then
+      echo "Some or all of the entries in the resolv.conf failed to look up glftpd.com."
+      echo "It is reccommended to fix this problem if you rely on dns lookups."
+      echo
     fi
   else
     echo "FAILED!"
