@@ -1,0 +1,15 @@
+#include ncurses.h instead in menu.c
+CC = gcc
+CFLAGS= -O3 
+LDFLAGS= -static -L/usr/local/lib -I/usr/local/include
+LIBES= 
+OBJS 	= spy.o \
+	acl.o \
+	menu.o \
+	/usr/local/lib/libncurses.a
+
+gl_spy:  ${OBJS} 
+	${CC} ${CFLAGS} -static ${LDFLAGS} -o $@ ${OBJS} ${LIBES}
+
+clean:
+	rm -f *.o gl_spy

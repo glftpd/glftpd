@@ -1,0 +1,150 @@
+v1.15c - Usurper March 2002
+
+- changed creditcheck to the new, better format; added comparedir() to glob.c
+
+v1.15b - Usurper Feb 2002
+
+- added the 0-byte fix to unnuke.c too
+- moved the 0-byte fix up a few lines in nuke.c
+
+v1.15a - Bloody_A Dec 2001
+
+- added the 0-byte bug fix
+- merged the nuker cleanups from chankster 
+- a few more minor 'cleanups' by Usurper
+
+v1.15 - Usurper Dec 2001
+
+- changed second field of GENERAL line in userfiles to be idle_time
+
+v1.14i - Usurper Oct 2001
+
+- changed update_user() in userfile.c to use bigger buffer (4*userfilesize)
+
+v1.14h
+
+- changed nuked_byt from long to unsigned long, since file size can't be
+  negative (it was overflowing at (2^32)/2 bytes, causing negative stats
+  to be substracted , resulting in increased stats and credits)
+
+v1.14g
+
+- change the get_total_dir_size stuff andso to float
+  so it cant overflow 
+
+v1.14f
+
+- just changed // comments to /* */ to work with C-only compilers
+
+v1.14e
+
+- fixed a bug in the get_total_dirsize wich caused files
+  starting with a . or .. not to be counted
+- fixed a bug in the delete_files wich caused files
+  starting with a . or .. not to be deleted
+
+v1.14d
+
+- fixed a bug where ratio was getting set to 3.. dumb bug in userfile.c
+
+v1.14c for glftpd 1.23
+
+- changed the default nukedir_style from 0 to 2
+- the nuker now supports up to 20 nukees 
+
+v1.14b for glftpd 1.23
+
+- if there aint no botscript the nuker wont try to execute it anymore
+- fixed the last bugz i could find after long testing  
+
+v1.14a for glftpd 1.23
+
+- A lot of the source is redone 
+- fixed some bugz  
+
+v1.13c for glftpd 1.23
+
+- fixed a bug with monthly stats checking uf instead of ug
+
+v1.13b for glftpd 1.23
+
+- fixed a bug with executing botscript, special shell characters in dirs were causing problem, like () 
+v1.13 for glftpd 1.23
+
+- added support for num_logins_ip, max_downloads and max_uploads
+
+v1.12f for glftpd 1.22+
+
+- another fix for deleting files or some shit like that
+
+v1.12e for glftpd 1.22+
+
+- fixed a problem with reading GENERAL line of userfiles
+- fixed a bug - crashing if empty_nuke isn't in config file
+- fixed a bug that caused files on ignore_type list to be deleted under certain conditions if nuke style is 2
+
+v1.12d for glftpd .22+
+
+- fixed problem with dirlog.c, the dirlog struct was outdated, causing dirlog corruption
+
+v1.12c for glftpd 1.21+
+
+- fixed nuke.c and unnuke.c to report '0 credits lost' if user had leech and nuking more than 1x
+
+v1.12b for glftpd 1.21+
+
+- added the -r option to the help screen
+
+v1.12a for glftpd 1.21+
+
+- fixed problem with lock_username not checking if user exists first
+
+v1.12 for glftpd 1.21+
+
+- fixed a bug in unnuke and substracting from bytes_nuked
+
+v1.11 for glftpd 1.21+
+
+- changed UNFO into TAGLINE in userfiles (UNFO will still be read)
+- added support for DIR in userfiles
+- fixed the chroot() bug (it would crash if you weren't root)
+- fixed a few other problems in userfile.c
+
+v1.10 for glftpd 1.20+
+
+- another bug in nuking empty dirs, aratio wasn't initialized
+
+v1.9b for glftpd 1.20
+
+- nuke/unnuke reason increased from 30 to 60 characters
+
+v1.9 for glftpd 1.20
+
+- nuked subdirectories will now be chmodded to 555, and unnuke will
+  chmod them back to 777
+
+v1.8 for glftpd 1.19
+
+- fixed a LOT of bugs with both nuke and unnuke.  Added support for
+  section ratio, changed unnuke to take the bare directory instead of
+  NUKED-directory, changed it so that transer stats didn't lose more
+  than 1x bytes no matter what the multiplier, fixed a lot of credit
+  bugs.
+
+v1.7b for glftpd 1.18
+
+- added support for stat sections in weekly_allotment
+
+v1.7 for glftpd 1.17.2
+
+- changed acl.c to check rights frop top to bottom (I changed this in glftpd
+  in v1.17.2 but forgot to do this in nuker)
+
+v1.6 for glftpd 1.17.2
+
+- fixed unnuke (ROMRacer)
+- added support for new userfile format (version 1.17.x) by ROMRacer
+- added support for userfile.lock (Hoopy & ROMRacer)
+- fixed credit bug (credits were not being substracted!)
+- cosmetic fixes/changes by Usurper
+
