@@ -126,7 +126,7 @@ foreach $groupline (@grouplines) {
   }
   open GROUP, ">$groupdir/$group" or die "Can't create $groupdir/$group: $!\n";
   if (not length($groupslots)) {
-    $groupslots = -1;
+    $groupslots = 0;
   }
   print GROUP "SIMULT $groupslots\n";
   print GROUP "GROUPNFO $groupnfo\n";

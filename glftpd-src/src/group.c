@@ -573,7 +573,7 @@ int maxingroup(int grpid, char *whichgroup)
 	return 0;
 
     /* If there is no limit, return 0 */
-    if (gf.max_login == 0)
+    if (gf.max_login <= 0)
 	return 0;
 
     /* Get the number of logged in people from this group */
