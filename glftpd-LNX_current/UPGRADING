@@ -16,36 +16,36 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 --------------------------------------------------------------------------------
 1.32->2.00
 REQUIRED:
-* Replace all the binaries, including glstrings.bin
+* You will need to do this upgrade with users logged off !
+* Replace all the binaries (glftpd, nuker, reset, stats, etc), including glstrings.bin
 * Make a $glftpd-root/ftp-data/groups directory.
 * Copy the default.group file to the $glftpd-root/ftp-data/groups directory.
 * Run the convert_to_2.0.pl script to convert all userfiles to the new format
   and create the groupfiles.
 * Change the show_diz setting in the config to the new format.
+* Change all your hidden_files settings to the new format.
+* Change your oneliners settings to new format.
 * Add the new -grpchange, -changeallot, -groupcomment, -grp and -chgadmin rights
   settings to your configuration file.
 * Empty your dirlog, the dirlog format changed a bit and it needs to completely
   be in the new format.
-* Change all your hidden_files settings to the new format.
 * Copy the onel.body, laston.body and laston.head file to the 
   $glftpd-root/ftp-data/text/ directory.
-* Change your oneliners settings to new format.
 
 RECOMMENDED:
-* Add dl_sendfile 1 to your config if you dont use speed limits.
+* Add dl_sendfile 1 to your config if you dont use speed limits and your system supports it.
 * Copy site.chgadmin, site.grp, site.grpchange, site.laston and site.purge
   files from the ftp-data/help dir in this package to your ftp-data/help dir.
 * Copy swho.body, swho.head, swho.foot, gpmd.body, gpmd.foot, gpmd.head, 
   gpmu.body, gpmu.foot, gpmu.head, group.comment and group.txt from the
   ftp-data/text dir in this package to your ftp-data/text dir.
 * Replace your ftp-data/text/user.txt file with the one from this package.
-* Replace the olddirclean2, glupdate, dirlogscanner and ftpwho binaries with 
-  new ones.
-* Review your logging option in the inetd, the default for ip logging changed.
+* Review your logging option in the inetd, the default for ip logging changed. (-x)
 * Add the -delownip rights setting to your configuration file.
 * Remove the old oneliners file from ftp-data/misc.
 * Review all your group slots afer running convert_to_2.0.pl.
-
+* Shared memory structure changed, check if your scripts that use it are updated.
+* NUKE/UNNUKE logging format has changed, upgrade your scripts that read this.
 
 1.31->1.32
 REQUIRED:
