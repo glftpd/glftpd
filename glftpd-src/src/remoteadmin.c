@@ -727,8 +727,9 @@ int ip_warning(int msgcode, int ipcheck)
 
 void addip(int msgcode, char *args)
 {
+    struct IPS *ip_ptr;
     char *tokptr, username[24], *ip_to_add[10], notaddedyet = 1;
-    int ct, ct2, ct3, numips;
+    int ct, ct2, numips, badip;
 
     /* Get username to change */
     tokptr = strtok(args, " ");
@@ -771,77 +772,54 @@ void addip(int msgcode, char *args)
     for (ct2 = 0; ct2 < numips; ct2++) {
 	if (ip_warning(msgcode, check_ip(ip_to_add[ct2])))
 	    continue;
-	for (ct = 0; ct < 10; ct++) {
-	    if (ug.ip[ct][0] == '\0') {
-		if (notaddedyet)
-		    strncpy(ug.ip[ct], ip_to_add[ct2], sizeof(ug.ip[ct]));
-		break;
-	    } else if (match(ip_to_add[ct2], ug.ip[ct])) {
+	ip_ptr = ug.ip;
+	notaddedyet = 1;
+	badip = 0;
+	while (ip_ptr != NULL) {
+	    if (match(ip_to_add[ct2], ip_ptr->host)) {
 		stringreply(msgcode, 103, 1, ip_to_add[ct2]);
 		/*lreply(msgcode, "IP '%s' not added: an equal or broader mask already exists.",
 		   ip_to_add[ct2]); */
-		ct = 99;	/* works better than break in this case */
-	    } else if (match(ug.ip[ct], ip_to_add[ct2])) {
-		stringreply(msgcode, 334, 1, ug.ip[ct]);
+		badip = 1;
+		break;
+	    } else if (match(ip_ptr->host, ip_to_add[ct2])) {
+		stringreply(msgcode, 334, 1, ip_ptr->host);
 		/*lreply(msgcode, "auto-removing %s", ug.ip[ct]); */
-		sysoplog("'%.23s' auto-removed ip '%s' from '%.23s'", uf.name, ug.ip[ct], username);
-		ug.ip[ct][0] = '\0';
-		if (notaddedyet) {
-		    strncpy(ug.ip[ct], ip_to_add[ct2], sizeof(ug.ip[ct]));
-		    notaddedyet = 0;
-		}
+		sysoplog("'%.23s' auto-removed ip '%s' from '%.23s'", uf.name, ip_ptr->host, username);
+		ip_ptr->host[0] = '\0';
 	    }
+	    ip_ptr = ip_ptr->next;
 	}
-	if (ct == 100)
-	    continue;		/* special case above, see ct = 99 */
+	if (badip)
+	    continue;		/* bad ip, skip adding */
 
-	if (ct == 10 && notaddedyet) {
-	    stringreply(msgcode, 400, 1);
-	    /*lreply( msgcode, "!GUser has maximum number of IPS currently (!g10!G)!0"); */
-	    break;
-	}
-	notaddedyet = 1;
+	/* Add the ip */
+	ip_ptr = ug.ip;
+	while (ip_ptr->next != NULL)
+	    ip_ptr = ip_ptr->next;
+	ip_ptr->next = (struct IPS *) malloc(sizeof(struct IPS));
+	ip_ptr = ip_ptr->next;
+	strncpy(ip_ptr->host, ip_to_add[ct2], sizeof(ip_ptr->host));
+	ip_ptr->next = NULL;
+	trim(ip_ptr->host);
+
 	sysoplog("'%.23s' added ip '%s' to '%.23s'", uf.name, ip_to_add[ct2], username);
 	stringreply(msgcode, 401, 1, ip_to_add[ct2], username);
 	/*lreply( msgcode, "!GIP (!H%s!G) successfully added to !H%.23s.!0", ip_to_add[ct2], username); */
-
-	for (ct = 0; ct < 9; ct++) {	/* get rid empty slots in the middle */
-	    if (ug.ip[ct][0] != '\0')
-		continue;
-	    for (ct3 = ct + 1; ct3 < 10; ct3++) {
-		if (ug.ip[ct3][0] != '\0') {
-		    strncpy(ug.ip[ct], ug.ip[ct3], sizeof(ug.ip[ct]));
-		    ug.ip[ct3][0] = '\0';
-		    break;
-		}
-	    }			/* inner for */
-	}			/* for */
-
     }				/* for */
     update_user(ug);
 }
 
-int findip(char *iptofind, int *whichip)
-{
-    int i;
-
-    for (i = 0; i < 10; i++)
-	if (strcmp(ug.ip[i], iptofind) == 0) {
-	    *whichip = i;
-	    return 1;
-	}
-    return 0;
-}
-
 void delip(int msgcode, char *args)
 {
+    struct IPS *ip_ptr;
     char *tokptr;
     char username[24];
     char *ip_to_del[10];
     int whichip = 999;
     char old_ip[BUFSIZ];
     int numips = 1;
-    int ct, cnt, i;
+    int i, j, found;
 
     tokptr = strtok(args, " ");
     if (!tokptr) {
@@ -892,40 +870,49 @@ void delip(int msgcode, char *args)
     }
 
     for (i = 0; i < numips; i++) {	/* main loop starts here */
-	if (strlen(ip_to_del[i]) > 1 || !isdigit(ip_to_del[i][0]))	/* if it's not an ip number */
-	    if (!findip(ip_to_del[i], &whichip)) {
+	ip_ptr = ug.ip;
+	found = 0;
+	if (strlen(ip_to_del[i]) > 1 || !isdigit(ip_to_del[i][0])) {	/* It is a host */
+	    while (ip_ptr != NULL) {
+		if (strcmp(ip_ptr->host, ip_to_del[i]) == 0) {	/* Found the host */
+		    strncpy(old_ip, ip_ptr->host, sizeof(old_ip));
+		    ip_ptr->host[0] = '\0';
+		    found = 1;
+		    break;
+		}
+		ip_ptr = ip_ptr->next;
+	    }
+	    if (!found) {
 		stringreply(msgcode, 403, 1, ip_to_del[i]);
 		/*lreply(msgcode, "!GIP %s not found.!0",ip_to_del[i]);  */
 		continue;
 	    }
-	if (whichip == 999)	/* if the ip was not found by findip() */
+	} else {		/* It is a pos. number */
+	    j = 0;
 	    whichip = atoi(ip_to_del[i]);
+	    while (ip_ptr != NULL) {
+		if (j == whichip) {	/* Found the ip */
+		    strncpy(old_ip, ip_ptr->host, sizeof(old_ip));
+		    ip_ptr->host[0] = '\0';
+		    found = 1;
+		    break;
+		}
+		j++;
+		ip_ptr = ip_ptr->next;
+	    }
+	    if (!found) {
+		stringreply(msgcode, 404, 1, whichip);
+		/*lreply( msgcode, "!GUser does not have that IP (%i)!0",whichip); */
+		continue;
+	    }
+	}
 
-	strncpy(old_ip, ug.ip[whichip], sizeof(old_ip));
-
-	ug.ip[whichip][0] = '\0';
-	if (old_ip[0] == '\0') {
-	    stringreply(msgcode, 404, 1, whichip);
-	    /*lreply( msgcode, "!GUser does not have that IP (%i)!0",whichip); */
-	    continue;
-	} else {
+	if (found) {
 	    sysoplog("'%.23s' removed ip '%s' from '%.23s'", uf.name, old_ip, username);
 	    stringreply(msgcode, 405, 1, old_ip, username);
 	    /*lreply( msgcode, "!GIP (!H%s!G) removed from !H%.23s!G.!0", old_ip, username); */
 	}
-	whichip = 999;
     }				/* end of main loop (for)  */
-    for (ct = 0; ct < 9; ct++) {
-	if (ug.ip[ct][0] != '\0')	/* skip anything that's not an empty slot */
-	    continue;
-	for (cnt = ct + 1; cnt < 10; cnt++) {
-	    if (ug.ip[cnt][0] != '\0') {	/* found a used slot, so we swap them */
-		strncpy(ug.ip[ct], ug.ip[cnt], sizeof(ug.ip[ct]));
-		ug.ip[cnt][0] = '\0';
-		break;
-	    }
-	}			/* for */
-    }				/* for */
     update_user(ug);
     stringreply(msgcode, 406, 0);
     /*reply(msgcode,"!GDone!0"); */

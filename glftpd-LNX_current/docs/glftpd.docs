@@ -1589,6 +1589,7 @@ USAGE: site addip <user> <ident@ip#1 ... ident@ip#10>
 	at a power of 10 or don't end at 9 are not possible unless you add
 	more than 1 mask.
 
+	UPDATE :: No more limits
 	NOTE: There is a maximum of 10 IPs that can go into the userfile.
 	If you need more than 10, you need to add them to a text file, each one
 	on a line by itself, in the format ident@ip.  To make glftpd use this

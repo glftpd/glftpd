@@ -81,6 +81,7 @@ extern float calc_time(int pid);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 extern int has_access(char *, int, int, struct aclmember *);
 extern int isingroup(char *whichgrp);
+extern int get_user_ip(char *num, char *result);
 
 struct cookie_struct cc;
 char lldhmbuf[40];
@@ -620,7 +621,11 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 		    case '7':
 		    case '8':
 		    case '9':
-			sprintf(outptr, format, uf.ip[*inptr - 48]);
+			ct = get_user_ip(inptr, tempbuf);
+			if (ct > 0)
+			    inptr += ct;
+			sprintf(outptr, format, tempbuf);
+			/* sprintf(outptr, format, uf.ip[*inptr - 48]); */
 			break;
 		    case 'A':	/* # of files uploaded today */
 			sprintf(outptr, format, uf.statsection[SECTION].files_up_day);

@@ -31,11 +31,13 @@ extern int has_access(char *command, int quiet, int argstart, struct aclmember *
 extern int load_userfile(char *username);
 
 extern char datapath[MAXPATHLEN];
+extern struct UF uf;
 extern struct UF ug;
 
 int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush);
 int check_user_ip_list(char *host_name, char *host_ip, char *auth_user);
 int check_num_ip(char *theip);
+int get_user_ip(char *num, char *result);
 
 int validip(char *host_name, char *host_ip, char *auth_user)
 {
@@ -66,17 +68,18 @@ int validip(char *host_name, char *host_ip, char *auth_user)
 
 int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 {
+    struct IPS *ip_ptr;
     int ct = 0, i;
     char usermask[95], hostmask[95], inputline[100], *ipptr;
     char host_name_ci[MAXHOSTNAMELEN], hostmask_ci[95];
 
-    if (ug.ip[0][0] == '!') {	/* read file with ips in it */
+    if (ug.ip->host != NULL && ug.ip->host[0] == '!') {	/* read file with ips in it */
 	char filename[MAXPATHLEN];
 	int exitcode = 1;	/* 1 means ip is good */
 	FILE *ipfile;
 	struct stat st;
 	ct = 1;			/* skip first ip if we leave this block */
-	strncpy(filename, ug.ip[0] + 1, sizeof(filename));
+	strncpy(filename, ug.ip->host + 1, sizeof(filename));
 	if (stat(filename, &st) < 0)	/* bad filename */
 	    goto breakout;
 	ipfile = fopen(filename, "r");
@@ -98,9 +101,6 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	    }
 	    bzero(usermask, sizeof(usermask));
 	    bzero(hostmask, sizeof(hostmask));
-/*		bzero(host_name_ci, sizeof(host_name_ci));
-		bzero(hostmask_ci, sizeof(hostmask_ci));
-*/
 
 	    if ((ipptr = strrchr(inputline, '@')) == NULL) {	/* no ident */
 		strcpy(usermask, "*\0");
@@ -111,16 +111,6 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 		strncpy(hostmask, ipptr + 1, sizeof(hostmask));
 	    }
 	    if (match(auth_user, usermask)) {
-/*		  h = gethostbyname(hostmask);
-		  if (h) {
-		    if (match(host_name, hostmask) || match(host_ip, hostmask)
-			|| match(host_ip, inet_ntoa(*(struct in_addr *)
-			(h->h_addr_list[0])))) {
-			fclose(ipfile);
-			return exitcode;
-		    }
-		  } else {
-*/
 		for (i = 0; i < (int) sizeof(hostmask); i++)
 		    hostmask_ci[i] = tolower(hostmask[i]);
 		for (i = 0; i <= (int) strlen(host_name); i++)
@@ -134,7 +124,6 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 		    fclose(ipfile);
 		    return exitcode;
 		}
-/*		  } */
 	    }
 	    bzero(inputline, sizeof(inputline));
 	    exitcode = 1;
@@ -142,14 +131,12 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	fclose(ipfile);
     }
   breakout:
-    for (; ct < 10 && ug.ip[ct][0] != '\0'; ct++) {
+    ip_ptr = ug.ip;
+    for (; ip_ptr != NULL; ip_ptr = ip_ptr->next) {
 	bzero(usermask, sizeof(usermask));
 	bzero(hostmask, sizeof(hostmask));
-/*		bzero(host_name_ci, sizeof(host_name_ci));
-		bzero(hostmask_ci, sizeof(hostmask_ci));
-*/
 
-	strncpy(inputline, ug.ip[ct], sizeof(inputline));
+	strncpy(inputline, ip_ptr->host, sizeof(inputline));
 	if ((ipptr = strrchr(inputline, '@')) == NULL) {	/* no ident */
 	    strcpy(usermask, "*");
 	    strncpy(hostmask, inputline, sizeof(hostmask));
@@ -158,15 +145,8 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	    strncpy(usermask, inputline, sizeof(usermask));
 	    strncpy(hostmask, ipptr + 1, sizeof(hostmask));
 	}
+
 	if (match(auth_user, usermask)) {
-/*		  h = gethostbyname(hostmask);
-		  if (h) {
-		    if (match(host_name, hostmask) || match(host_ip, hostmask)
-			|| match(host_ip, inet_ntoa(*(struct in_addr *)
-			(h->h_addr_list[0]))))
-				return 1;
-		  } else {
-*/
 	    for (i = 0; i < (int) sizeof(hostmask); i++)
 		hostmask_ci[i] = tolower(hostmask[i]);
 	    for (i = 0; i <= (int) strlen(host_name); i++)
@@ -178,7 +158,6 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 
 	    if (match(host_name_ci, hostmask_ci) || match(host_ip, hostmask_ci))
 		return 1;
-/*		  } */
 	}
     }
     return 0;			/* No matches */
@@ -279,6 +258,39 @@ int ipatoi(char *str)
     if (i > 255)
 	return -1;
     return (i);
+}
+
+/* Returns number of places to move forward, even if not found */
+int get_user_ip(char *num, char *result)
+{
+    struct IPS *ip_ptr;
+    char *tempptr, tempbuf[100];
+    int i = 0, find, move;
+
+    tempptr = num;
+    while (isdigit(*tempptr) && i < 999) {
+	tempbuf[i] = *tempptr;
+	*tempptr++;
+	i++;
+    }
+    tempbuf[i] = '\0';
+
+    find = atoi(tempbuf);
+    move = strlen(tempbuf);
+    move--;
+
+    i = 0;
+    ip_ptr = uf.ip;
+    while (ip_ptr != NULL) {
+	if (i == find) {
+	    strcpy(result, ip_ptr->host);
+	    return (move);
+	}
+	ip_ptr = ip_ptr->next;
+	i++;
+    }
+    *result = '\0';
+    return (move);
 }
 
 int check_num_ip(char *theip)

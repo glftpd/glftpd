@@ -1,4 +1,6 @@
 glFTPd v2.01 ():
+Change:	The internal handling of the user ip's has been changed. The max limit of ip's a user
+	can have has been removed.
 Fix:	Sometimes glftpd could crash during a CWD command, this has been fixed.
 Fix:	ftpd_open -> glftpd_popen with variable arguments.
 Fix:	Fixed the site laston arguments to work as they should.
