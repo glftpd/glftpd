@@ -1,7 +1,7 @@
 struct gl_group {
 	char *gr_name;
 	char *gr_passwd;
-	int gr_gid;
+	gid_t gr_gid;
 	int gr_slots;
 };
 

@@ -220,11 +220,13 @@ ABORT:
 
    *ptr-- = '\0';
    --bufsize;
-	
+
+/* This can never be true, so why have it? 	
    if ( 0L > N ) {
    	sign = -1;
       N = -N;
    }
+*/
 
    for ( ; len <= bufsize; ++len, ++posn ) {
    	*ptr-- = (char)( ( N % 10L ) + '0' );
@@ -459,7 +461,7 @@ int update_user(struct UF user) {
 	}
 	
         lseek(fdes, 0, L_SET);
-	if (write(fdes, p, strlen(p)) != strlen(p) || close(fdes) != 0) {
+	if (write(fdes, p, strlen(p)) != (ssize_t)strlen(p) || close(fdes) != 0) {
 		if (unlink(userlock) != 0)
 		  errorlog("Unable to remove temp userfile %s: %d", userlock, errno);
 		errorlog("Creation of userfile for %s failed.", userfile);

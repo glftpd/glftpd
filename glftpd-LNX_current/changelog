@@ -1,4 +1,5 @@
 glFTPd v2.0RC3 ():
+Fix:	The behaviour of the group allotment slots was not as expected.
 Fix:	The cookie files for the monthly group stats where false.
 Change:	When a groupadmin adds a user the users homedir will now be set 
 	according to the default.user or default.<groupname> files and no

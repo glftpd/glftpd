@@ -162,7 +162,7 @@ int has_access(char *command, int quiet, int argstart, struct aclmember *altentr
 int has_type(char *flags, int type) {
   register int i = 0, flag_result = 0;
 
-  while ( (i < strlen(flags)) && (flag_result == 0) ) {
+  while ( (i < (int)strlen(flags)) && (flag_result == 0) ) {
       if ( flag_type(flags[i]) == type)
 	flag_result++;
       i++;
@@ -175,8 +175,8 @@ static void sort_flags(char *flags) {
   register int i, j;
   char tmp;
 
-  for ( i = 0; i < strlen(flags); i++ )
-    for ( j = i+1; j < strlen(flags); j++ )
+  for ( i = 0; i < (int)strlen(flags); i++ )
+    for ( j = i+1; j < (int)strlen(flags); j++ )
       if ( flags[j] < flags[i] ) {
 	  tmp = flags[i];
 	  flags[i] = flags[j];
@@ -187,7 +187,7 @@ static void sort_flags(char *flags) {
 static int flag_exists(char *flags, char flag) {
   register int result = 0, i = 0;
 
-  while ( i < strlen(flags) && (!result) ) {
+  while ( i < (int)strlen(flags) && (!result) ) {
       result = (flags[i] == flag);
       i++;
   }
@@ -220,7 +220,7 @@ int remove_flag(char *flags, char flag) {
   strcpy(tmpflags,"");
 
   if ( flag_exists(flags,flag) ) {
-      for (i = 0; i < strlen(flags); i++)
+      for (i = 0; i < (int)strlen(flags); i++)
 	if ( flags[i] != flag )
 	  sprintf(tmpflags,"%s%c",tmpflags,flags[i]);
       strcpy(flags,tmpflags);
@@ -232,7 +232,7 @@ int remove_flag(char *flags, char flag) {
 int change_flags(char *flags, char *new_flags) {
   register int i = 0, adding = -1, status = 0;
 
-  for ( i = 0; i < strlen(new_flags); i++ ) {
+  for ( i = 0; i < (int)strlen(new_flags); i++ ) {
       switch (toupper(new_flags[i])) {
 	case '+':
 	  adding = 1;

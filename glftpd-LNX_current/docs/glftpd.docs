@@ -2014,7 +2014,7 @@ USAGE: site grpchange <group> <field> <value> - change a field for one group
 	leech_slots		Change the available number of leech slots for this group. -1 is unlimited, -2 is disabled.
 	allot_slots		Change the available number of allotment slots for this group. -1 is unlimited, -2 is disabled.
 	max_allot_size		Change the max allotment size that a gadmin can give
-				for this group.
+				for this group. 0 is unlimited.
 	max_logins		Change the maximum number of users from this group that 
 				can simultanious login.
 	comment			Change the comment for this group.

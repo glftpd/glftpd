@@ -664,7 +664,7 @@ void readd( int msgcode, char *args ) {
 }
 
 
-int ip_warning(int msgcode, int ipcheck, char *username, char *ip_to_add) {
+int ip_warning(int msgcode, int ipcheck) {
    switch (ipcheck) {
         case 1:  /* IP OK */
                 break;
@@ -739,7 +739,7 @@ void addip( int msgcode, char *args ) {
    }
  
    for (ct2 = 0; ct2 < numips; ct2++) {
-     if (ip_warning(msgcode, check_ip(ip_to_add[ct2]), username, ip_to_add[ct2]))
+     if (ip_warning(msgcode, check_ip(ip_to_add[ct2])))
        continue;
      for ( ct = 0; ct < 10; ct++ )  {
        if ( ug.ip[ ct ][ 0 ] == '\0' ) {
@@ -1597,7 +1597,7 @@ int ufchange(int msgcode, char *args, int quiet) {
 		    unlock_groupfile(gf.name);
 		    return 1;
 		  }
-		  if (ultmp > 1) {
+		  if (ultmp > 0 && gf.allot_slots == 0) {
 		    if (!quiet)
 		      stringreply(msgcode, 492, 0);
 		      /* reply(msgcode, "!GError: you can't add any more allotments.!0"); */
@@ -1605,7 +1605,7 @@ int ufchange(int msgcode, char *args, int quiet) {
 		    unlock_groupfile(gf.name);
 		    return 1;
 		  }
-		  if (ultmp > gf.allot_amount) {
+		  if (ultmp > gf.allot_amount && gf.allot_amount != 0) {
 		    if (!quiet)
 		       stringreply(msgcode, 493, 0, gf.allot_amount);
 		       /* reply(msgcode, "!GError: Allotment size is bigger then allowed max (%lu KB)", gf.allot_amount); */
@@ -1613,11 +1613,11 @@ int ufchange(int msgcode, char *args, int quiet) {
 		    unlock_groupfile(gf.name);
 		    return 1;
 		  }
-		  if (ultmp == 0 && ug.weekly_allotment != 0 && gf.allot_slots > 0 && gf.allot_slots != -1) {
-		    gf.allot_slots--;
-		    update_groupfile(gf);
-		  } else if (ultmp != 0 && ug.weekly_allotment == 0 && gf.allot_slots >= 0) {
+		  if (ultmp == 0 && ug.weekly_allotment != 0 && gf.allot_slots >= 0 && gf.allot_slots != -1) {
 		    gf.allot_slots++;
+		    update_groupfile(gf);
+		  } else if (ultmp > 0 && ug.weekly_allotment == 0 && gf.allot_slots > 0) {
+		    gf.allot_slots--;
 		    update_groupfile(gf);
 		  } else 
 		    unlock_groupfile(gf.name);

@@ -110,7 +110,7 @@ struct gl_group *getgroupid (int gid) {
          * entry when a match is found.
          */
         while ((grp = (struct gl_group *)getgrent ())) {
-                if (grp->gr_gid == gid)
+                if (grp->gr_gid == (gid_t)gid)
                         break;
         } 
         return grp;

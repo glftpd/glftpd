@@ -801,12 +801,12 @@ void give_credits (int msgcode, char *args) {
   bzero(message2, BUFSIZ);
   tokptr = strtok (args, " ");
   if (!tokptr) {
-      stringreply(200, 202, 0);
+      stringreply(msgcode, 202, 0);
       /*reply (200, "!BYou must specify a username to give credits!!!0"); */
       return;
     }
   if (!isuser (tokptr)) {
-      stringreply(200, 311, 0, tokptr);
+      stringreply(msgcode, 311, 0, tokptr);
       /*reply (200, "!BNo such user!0"); */
       return;
     }
@@ -818,7 +818,7 @@ void give_credits (int msgcode, char *args) {
 	tokptr = strtok ('\0', " ");
 	if(!tokptr)
 	{
-		stringreply(200,442,0);
+		stringreply(msgcode,442,0);
 		return;
 	} else if(strncmp(tokptr,"-m",2)==0)
 	{
@@ -827,14 +827,14 @@ void give_credits (int msgcode, char *args) {
 	}
 
   if (!tokptr) {
-	stringreply(200, 442, 0);
+	stringreply(msgcode, 442, 0);
 	/*reply( 200, "!BYou must specify the amount of credits to give!!!0"); */
 	return;   
   }
   strncpy (numcredits, tokptr, sizeof (numcredits));
-  for (ct = 0; ct < strlen (numcredits); ct++)
+  for (ct = 0; ct < (int)strlen (numcredits); ct++)
     if (!isdigit (numcredits[ct])) {
-	stringreply(200, 443, 0);
+	stringreply(msgcode, 443, 0);
 	/*reply (200, "!BCredits must be numeric.!0"); */
 	return;
       }
@@ -853,13 +853,13 @@ void give_credits (int msgcode, char *args) {
   /* uf = ug; */
   givecreds = strtol (numcredits, (char **) NULL, 0) * multiplier;
   if (errno == ERANGE) {
-      stringreply(200, 444, 0);
+      stringreply(msgcode, 444, 0);
       /*reply (200, "!BNumber too big!0"); */
       unlock_userfile(uf.name);
       return;
   }
   if (uf.statsection[CSECTION].credits < givecreds && !has_type(uf.flags, _SITEOP_)) {
-      stringreply(200, 445, 0);
+      stringreply(msgcode, 445, 0);
       /*reply (200, "!BYou don't have enough credits to do that!!!0"); */
       unlock_userfile(uf.name);
       return;
@@ -869,7 +869,7 @@ void give_credits (int msgcode, char *args) {
    * Perform the GIVE!
    */
   if (lockload_userfile (touser)) {
-	stringreply(200, 370, 0, touser);
+	stringreply(msgcode, 370, 0, touser);
 	/*reply( 200, "!BUnable to load user data.!0"); */
         unlock_userfile (touser);
 	unlock_userfile(uf.name);
@@ -879,7 +879,7 @@ void give_credits (int msgcode, char *args) {
   if (tmp > 0) {
     tmp += givecreds;
     if (tmp < 0) {  /* overflow */
-      stringreply(200, 446, 0, ug.name);
+      stringreply(msgcode, 446, 0, ug.name);
       /*reply(200, "Error: giving %s this many credits results in overflow.", ug.name); */
       unlock_userfile (touser);
       unlock_userfile(uf.name);
@@ -910,12 +910,12 @@ void give_credits (int msgcode, char *args) {
   strcat(message2, ".");
   send_msg(200, message2, 2);
 
-  stringreply(200, 447, 0, givecreds, touser);
+  stringreply(msgcode, 447, 0, givecreds, touser);
   /*reply (200, "!HSuccessfully transferred !C%u!HK to !C%.23s!H.!0",
 	 givecreds, touser); */
 }
 
-void take_credits (int msgcode, char *args) {
+void take_credits(int msgcode, char *args) {
   char *tokptr;
   unsigned long takecreds;
   char numcredits[10];
@@ -931,12 +931,12 @@ void take_credits (int msgcode, char *args) {
    */
   tokptr = strtok (args, " ");
   if (!tokptr) {
-      stringreply(200, 202, 0);
+      stringreply(msgcode, 202, 0);
       /*reply (200, "!BYou must specify a username to take credits from!!!0"); */
       return;
     }
   if (!isuser (tokptr)) {
-      stringreply(200, 311, 0, tokptr);
+      stringreply(msgcode, 311, 0, tokptr);
       /*reply (200, "!BNo such user.!0"); */
       return;
     }
@@ -948,7 +948,7 @@ void take_credits (int msgcode, char *args) {
 	tokptr = strtok ('\0', " ");
 	if(!tokptr)
 	{
-		stringreply(200,442,0);
+		stringreply(msgcode,442,0);
 		return;
 	} else if(strncmp(tokptr,"-m",2)==0)
 	{
@@ -956,14 +956,14 @@ void take_credits (int msgcode, char *args) {
 		tokptr = strtok('\0'," ");
 	}
   if (!tokptr) {
-	stringreply(200, 441, 0);
+	stringreply(msgcode, 441, 0);
 	/*reply( 200, "!BYou must specify the amount of credits to take!!!0"); */
 	return;
   }
   strncpy (numcredits, tokptr, sizeof (numcredits));
-  for (ct = 0; ct < strlen (numcredits); ct++) {
+  for (ct = 0; ct < (int)strlen(numcredits); ct++) {
     if (!isdigit (numcredits[ct])) {
-	stringreply(200, 443, 0);
+	stringreply(msgcode, 443, 0);
 	/*reply (200, "!BCredits must be numeric.!0"); */
         return;
       }
@@ -983,7 +983,7 @@ void take_credits (int msgcode, char *args) {
    * Perform the TAKE!
    */
   if (lockload_userfile (touser)) {
-	stringreply(200, 370, 0, touser);
+	stringreply(msgcode, 370, 0, touser);
 	/*reply(200, "!BUnable to load user data.!0"); */
         unlock_userfile(touser);
 	return;
@@ -1004,7 +1004,7 @@ void take_credits (int msgcode, char *args) {
   strcat(message2, ".");
   send_msg(200, message2, 2);
 
-  stringreply(200, 448, 0, takecreds, touser);
+  stringreply(msgcode, 448, 0, takecreds, touser);
   /*reply(200, "!HSuccessfully took !C%luK !Hfrom !C%.23s!H.!0",
          takecreds, touser); */
 }

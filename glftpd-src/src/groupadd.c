@@ -308,7 +308,7 @@ int groupdesc (int msgcode, char *args) {
   bzero(group_name, sizeof(group_name));
   bzero(group_passwd, sizeof(group_passwd));
   y = 0;
-  for (x = 0; x < strlen(args) && args[x] != ' '; x++)
+  for (x = 0; x < (int)strlen(args) && args[x] != ' '; x++)
 	if (isprint(args[x]) && args[x] != ':') 
  		tempbuf[y++] = args[x];
 	else
@@ -323,7 +323,7 @@ int groupdesc (int msgcode, char *args) {
 	bzero(tempbuf, sizeof(tempbuf));
 	y = 0;	
  	x++;
- 	for (; x < strlen(args) && args[x] != '\0'; x++)
+ 	for (; x < (int)strlen(args) && args[x] != '\0'; x++)
  		if (isprint(args[x]) && args[x] != ':')
  			tempbuf[y++] = args[x];
 	if (tempbuf[0] != '\0')

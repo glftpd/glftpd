@@ -152,7 +152,7 @@ int pw_lock () {
 		return 0;
 
 	sprintf (buf, "%d", lock_pid);
-	if (write (fd, buf, strlen (buf) + 1) != strlen (buf) + 1) {
+	if (write (fd, buf, strlen (buf) + 1) != (ssize_t)strlen (buf) + 1) {
 		(void) close (fd);
 		(void) unlink (file);
 		return 0;

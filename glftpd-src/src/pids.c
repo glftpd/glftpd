@@ -205,7 +205,7 @@ int howmanygrp (gid_t which) {
 
   for (num=0, i=0; i<max_users; i++) {
 	if (online[i].procid == 0) continue;
-	if (online[i].groupid == which)
+	if (online[i].groupid == (int)which)
 	   num++;
   }
   return (num);
@@ -341,7 +341,7 @@ void pid_hms_format( time_t testtime ) {
       sprintf( hmsbuf, "   %02d:%02d", minutes, (int)difftime );
 }
 
-unsigned long inline get_global_rate(char *path, int direction) {
+inline unsigned long get_global_rate(char *path, int direction) {
 	struct aclmember *entry=NULL;
 
 	/* Check for a global rate */
@@ -359,7 +359,7 @@ unsigned long inline get_global_rate(char *path, int direction) {
 	return 0;
 }
 
-void inline check_rate(char *path, unsigned long user_rate, int direction) {
+inline void check_rate(char *path, unsigned long user_rate, int direction) {
 	unsigned long global_rate = 0U;
 	struct aclmember *entry = NULL;
 	struct timeval tstop;

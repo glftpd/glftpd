@@ -994,8 +994,8 @@ void site_traffic (int msgcode) {
   }
   if (total_kbytes_up < 0) total_kbytes_up = 0;
   if (total_kbytes_dn < 0) total_kbytes_dn = 0;
-  if (total_files_up < 0) total_files_up = 0;
-  if (total_files_dn < 0) total_files_dn = 0;
+/*  if (total_files_up < 0) total_files_up = 0;
+  if (total_files_dn < 0) total_files_dn = 0; */
   if (total_seconds_up < 0) total_seconds_up = 1L;
   if (total_seconds_dn < 0) total_seconds_dn = 1L;
   show_text(msgcode, "traffic.head");

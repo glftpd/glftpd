@@ -60,7 +60,7 @@ int pbkdf2(const unsigned char *pw, unsigned int pwlen, char *salt,
       hix = lhix;
       lhix = swap;
     }
-    for(k=0;k<r;k++) {
+    for(k=0;k<(short)r;k++) {
       *p++ = tmp[k];
     }
   }

@@ -32,7 +32,7 @@ Add your TODO stuff here :
     add an option to let an allotment add the credits instead of replace.
 15. Make a pre_fxp script function with vars, see the board
     http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&p=1524#1524
-16. Clean all compile warnings that come about when compiling with -g
+16. Clean all compile warnings that come about when compiling with -W
  
   
 Known Bugs :
@@ -49,5 +49,4 @@ Known Bugs :
    and maybe we should change it. Please check ...
 4. The global speed limit kinda freaks out sometimes when there are X users accessing it, and then
    1 transfer stops, it catches up to the good time/byte rate i think (unconfirmed but plausible)
-5. glFTPd seems to crash when deleting a dir on OSX 10.3.4
-6. It seems the reset bin does not reset correctly with euroweeks http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&t=453
+5. There might possibly be a problem with ident lookups, http://www.glftpd.com/index.php?name=PNphpBB2&file=viewtopic&t=473
