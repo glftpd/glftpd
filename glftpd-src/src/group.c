@@ -344,7 +344,9 @@ void sgroup(int msgcode, char *argus)
 	    for (cnt = 0; cnt < 9; cnt++) {
 		if (ug.group_user[cnt][0] == '\0') {
 		    strncpy(ug.group_user[cnt], ug.group_user[cnt + 1], sizeof(ug.group_user[cnt + 1]));
+		    ug.group_admin[cnt] = ug.group_admin[cnt + 1];
 		    bzero(ug.group_user[cnt + 1], sizeof(ug.group_user[cnt + 1]));
+		    ug.group_admin[cnt + 1] = 0;
 		}
 		if (ug.group_priv[cnt][0] == '\0') {
 		    strncpy(ug.group_priv[cnt], ug.group_priv[cnt + 1], sizeof(ug.group_priv[cnt + 1]));

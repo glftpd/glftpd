@@ -1,5 +1,6 @@
 glFTPd v2.01 ():
-Fix:	Fix move's across disks on *BSD
+Fix:	Make sure the correct gadmin flags are kept when removing/adding users from/to groups.
+Fix:	Fix move's across disks on *BSD.
 Change:	The internal handling of the user ip's has been changed. The max limit of ip's a user
 	can have has been removed.
 Fix:	Sometimes glftpd could crash during a CWD command, this has been fixed.
