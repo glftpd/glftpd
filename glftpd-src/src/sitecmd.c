@@ -1614,7 +1614,7 @@ int sitewipe(int msgcode, char *name)
 	if (!strcmp(dp->d_name, ".") || !strcmp(dp->d_name, ".."))
 	    continue;
 	snprintf(tempbuff, MAXPATHLEN, "%s/%s", namebuff, dp->d_name);
-	stat(tempbuff, &st);
+	lstat(tempbuff, &st);
 	if (!S_ISDIR(st.st_mode)) {	/* try to delete the file */
 	    if (unlink(tempbuff) != 0) {
 		stringreply(msgcode, 472, 0, dp->d_name);

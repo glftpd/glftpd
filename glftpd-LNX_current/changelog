@@ -1,4 +1,5 @@
 glFTPd v2.01 ():
+Change:	The site wipe command will now wipe symlinks (only the link, not the destination).
 Fix:	The speed limiting has been fixed again, it should be working 100% now for both user
 	and global limits. Please test this! Unfortunately the SHMEM format had to be changed
 	to make this work.
