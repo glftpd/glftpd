@@ -14,6 +14,7 @@ struct ONLINE
   struct timeval tstart;          /* replacement for last_update. */
   struct timeval txfer;
   unsigned long long bytes_xfer;  /* bytes transferred so far. */
+  unsigned long long bytes_txfer; /* bytes since the last reset of txfer (speed calc) */
   pid_t	 procid;
 };
 
