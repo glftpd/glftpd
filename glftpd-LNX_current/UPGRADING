@@ -104,6 +104,10 @@ RECOMMENDED:
 * Replace your old ftp-data/help/site.change, site.grpren, site.help.all, site.help.siteop,
   site.take, site.give and ftp-data/text/onel.body files with the ones from the package.
 * Replace your ginfo.foot from the ftp-data/text/ directory with the one from the package.
+* Recompile all extra tools from the bin/sources/ after updating the config path in 
+  the glconf.h file. To compile you can use the compile.sh script.
+* Update all external scripts that use the passwd file, userfiles and SHMEM.
+  Note: for password checking you can use the example code in bin/sources/PassChk/.
 
 
 1.31->1.32
