@@ -3567,6 +3567,7 @@ int main( int argc, char **argv, char **envp ) {
 	extern int optopt;
 	extern char *optarg;
 	char *ptr;
+    int log_non_bnc_access = 0;
 
 	addrlen = sizeof( his_addr );
 	
@@ -3940,8 +3941,13 @@ sigemptyset(&block_sigmask);
               syslog(LOG_ERR, "Can't resolve '%s' from the bouncer_ip line", entry->arg[argct]);
 	  } /* for */
 	}
-        if (!bfound && port_bouncer == 1)    /* If -b and connection not from bouncer */
+    
+        if (!bfound && port_bouncer == 1) {    /* If -b and connection not from bouncer */
           port_bouncer = 0;    /* Allow user to login normally */
+            
+          /* log non-bnc access */
+          log_non_bnc_access = 1;
+        }
           
 	if (!port_bouncer || ctrl_addr.sin_addr.s_addr == inet_addr("127.0.0.1")) {
 		if (get_ident) {
@@ -4038,6 +4044,14 @@ sigemptyset(&block_sigmask);
 		use_cache = atoi(ARG0);
 	if (use_cache) load_users();
 
+    /* check whether we should write a log entry about someone connecting
+     * from a non-bnc when -b is set. 
+     */
+    if (log_non_bnc_access == 1) {
+      loginlog("Connection attempt from non-bouncer: %s@%s (%s)",
+	            authuser, remotehost, remoteip);
+    }
+        
 	if ( !validip(remotehost, remoteip, authuser)) {
 		loginlog("%s@%s (%s): connection refused: ident@ip not added to any users.",
 			authuser, remotehost, remoteip);
