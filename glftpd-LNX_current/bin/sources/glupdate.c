@@ -76,7 +76,7 @@ main (int argc, char **argv)
 	struct dirlog log;
 	char temppath[MAXPATHLEN];
 	char nambuf[MAXPATHLEN];
-	long bytes;
+	unsigned long long bytes;
 	int files;
 	int i, c;
 	char *config_file = GLCONF;
@@ -159,7 +159,7 @@ main (int argc, char **argv)
 			    log.uploader = (unsigned short int) st.st_uid;
 			    log.group = (unsigned short int) st.st_gid;
 			    strncpy (log.dirname, temppath, sizeof(log.dirname) - 1);
-			    bytes = 0L;
+			    bytes = 0ULL;
 			    files = 0;
 			    get_dir_size(temppath, &files, &bytes);
 			    log.files = files;
@@ -175,7 +175,7 @@ main (int argc, char **argv)
 
 
 void
-get_dir_size (char *dirname, int *files, long *bytes)
+get_dir_size (char *dirname, int *files, unsigned long long *bytes)
 {
 	DIR *dirg;
 	struct dirent *dp;
@@ -198,7 +198,7 @@ get_dir_size (char *dirname, int *files, long *bytes)
 			stat (temppath, &st);
 			if (S_ISREG (st.st_mode)) {
 				*(files) += 1;
-				*(bytes) += st.st_size;
+				*(bytes) += (unsigned long long)st.st_size;
 			} else if (S_ISDIR (st.st_mode)) {
 				get_dir_size (temppath, files, bytes);
 			}
