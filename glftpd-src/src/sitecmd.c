@@ -102,17 +102,17 @@ void display_flags(char *username)
 	/*reply(200, "User is not in group %s", uf.group_user[0]); */
 	return;
     }
-    user = uf;
+    copy_user(&user, &uf);
     if (strcmp(username, uf.name) == 0)
 	isme = 1;
-    uf = ug;
+    copy_user(&uf, &ug);
 
     show_text(200, "flags.txt");
     stringreply(200, 7, 0);
     /*reply(200, "!HCommand successful.!0"); */
 
     if (!isme)
-	uf = user;
+	copy_user(&uf, &user);
 
 }
 
@@ -353,11 +353,11 @@ void list_detail(int msgcode, char *args)
 	    continue;
 
 	gp = 0, found = 0, hidden = 0;
-	uftemp = uf;
-	uf = ug;		/* this is to trick has_access, which looks at uf, not ug */
+	copy_user(&uftemp, &uf);
+	copy_user(&uf, &ug);	/* this is to trick has_access, which looks at uf, not ug */
 	if (has_access("hideuser", 1, 0, NULL))
 	    hidden++;
-	uf = uftemp;
+	copy_user(&uf, &uftemp);
 	if (hidden && !has_type(uf.flags, _SITEOP_))
 	    continue;
 	if (groupname) {
@@ -576,11 +576,11 @@ int userlist(int msgcode)
 	if (has_type(ug.flags, _DELETED_))
 	    continue;
 	hidden = 0;
-	uftemp = uf;
-	uf = ug;
+	copy_user(&uftemp, &uf);
+	copy_user(&uf, &ug);
 	if (has_access("hideuser", 1, 0, NULL))
 	    hidden++;
-	uf = uftemp;
+	copy_user(&uf, &uftemp);
 	if (!hidden || (hidden && has_type(uf.flags, _SITEOP_))) {
 	    numusers++;
 	    sprintf(tempbuf, "%-11.11s ", ug.name);
@@ -633,7 +633,7 @@ void show_xferstats(int msgcode, char *args)
 	/*reply(msgcode, "!GInvalid User.!0"); */
 	return;
     }
-    user = uf;
+    copy_user(&user, &uf);
     if (load_userfile(tokptr)) {
 	stringreply(msgcode, 370, 0, tokptr);
 	/*reply(msgcode, "!GUnable to load user data.!0"); */
@@ -656,7 +656,7 @@ void show_xferstats(int msgcode, char *args)
 	return;
     }
 
-    uf = ug;
+    copy_user(&uf, &ug);
     while (count < 10 && getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {
 	SECTION = count;
 	if (ARG2 && strcasecmp(ARG2, "yes") == 0)
@@ -668,7 +668,7 @@ void show_xferstats(int msgcode, char *args)
     }
     SECTION = oldsection;
     CSECTION = oldcsection;
-    uf = user;
+    copy_user(&uf, &user);
     stringreply(msgcode, 7, 0);
     /*reply(msgcode, "!HCommand successful.!0"); */
 }
@@ -727,8 +727,8 @@ void showuser(int msgcode, char *args)
 	return;
     }
 
-    user = uf;			/* Save current User data  */
-    uf = ug;			/* load user data */
+    copy_user(&user, &uf);	/* Save current User data  */
+    copy_user(&uf, &ug);	/* load user data */
 
     if (showcomment)
 	show_text(msgcode, "user.comment");
@@ -740,7 +740,7 @@ void showuser(int msgcode, char *args)
     stringreply(msgcode, 7, 0);
     /*reply(msgcode, "!HCommand successful.!0"); */
 
-    uf = user;			/* reload our own data */
+    copy_user(&uf, &user);	/* reload our own data */
 
     return;
 }
@@ -877,7 +877,7 @@ void give_credits(int msgcode, char *args)
     } while (1);
 
     lockload_userfile(uf.name);
-    /* uf = ug; */
+    /* copy_user(&uf, &ug); */
     givecreds = strtoll(numcredits, (char **) NULL, 0) * multiplier;
     if (errno == ERANGE) {
 	stringreply(msgcode, 444, 0);
@@ -1446,7 +1446,7 @@ void seen_user(int msgcode, char *user)
 	return;
     }
     if (!strcmp(user, uf.name)) {
-	ug = uf;
+	copy_user(&ug, &uf);
 	isme = 1;
     } else {
 	if (load_userfile(user)) {

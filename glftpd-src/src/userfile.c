@@ -529,7 +529,7 @@ int update_user(struct UF user)
     }
   end:
     if (strcmp(user.name, pw->pw_name) == 0)
-	uf = user;		/* Update our own struct */
+	copy_user(&uf, &user);	/* Update our own struct */
     unlock_userfile(user.name);
     seteuid(oldid);
     enable_signaling();
@@ -1005,7 +1005,7 @@ int load_userfile(char *username)
     /* don't load anonymous users' userfiles because their stats
        would reset, and we don't want that */
     if (!strcmp(username, uf.name) && !has_type(uf.flags, _ANONYMOUS_))
-	uf = ug;
+	copy_user(&uf, &ug);
     free(aclbuf);
     return 0;
 }

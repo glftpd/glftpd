@@ -210,7 +210,7 @@ int fn_check(char *name)
     int j;
     char *sp, *path;
 
-    ug = uf;			/* so isingroup works */
+    copy_user(&ug, &uf);	/* so isingroup works */
     while (getaclentry("path-filter", &entry) && ARG0 != NULL) {
 /*	    if (compare(ARG0, uf.group_user[i], 0) && ARG1 && ARG2) { */
 	if (ARG1 && ARG2 && (strcmp(ARG0, "*") == 0 || isingroup(ARG0))) {
