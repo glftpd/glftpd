@@ -789,7 +789,7 @@ cmd:		USER SP username CRLF
 				  emulator = 1;
 				  sysoplog("User '%s' is now emulating '%s'",
 					uf.name, ug.name);
-				  uf = ug;
+				  copy_user(&uf, &ug);
 				  load_environ(1);
 				  reply(200, "You are now %s.", $6);
 				}

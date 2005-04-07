@@ -163,11 +163,11 @@ int users_online(int hide)
 		continue;
 	    if (!me && isuser(online[i].username) && !load_userfile(online[i].username)) {
 		struct UF uftemp;
-		uftemp = uf;	/* has_access only works on yourself */
-		uf = ug;	/* so we become that user for a second */
+		copy_user(&uftemp, &uf);	/* has_access only works on yourself */
+		copy_user(&uf, &ug);	/* so we become that user for a second */
 		if (has_access("hideuser", 1, 0, NULL))
 		    hidden = 1;
-		uf = uftemp;	/* now we become ourselves again */
+		copy_user(&uf, &uftemp);	/* now we become ourselves again */
 	    }
 	    if (hidden && !showhidden)
 		continue;
@@ -523,11 +523,11 @@ void who(int msgcode, int mode)
 	    continue;
 	if (isuser(online[i].username) && !load_userfile(online[i].username)) {
 	    struct UF uftemp;
-	    uftemp = uf;	/* has_access only works on yourself */
-	    uf = ug;		/* so we become that user for a second */
+	    copy_user(&uftemp, &uf);	/* has_access only works on yourself */
+	    copy_user(&uf, &ug);	/* so we become that user for a second */
 	    if (has_access("hideuser", 1, 0, NULL) && !showhidden)
 		hidden++;
-	    uf = uftemp;	/* now we become ourselves again */
+	    copy_user(&uf, &uftemp);	/* now we become ourselves again */
 	}
 	snprintf(actionbuf, 18, "\%s", online[i].status);
 	trim(actionbuf);

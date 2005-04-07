@@ -544,7 +544,7 @@ void list_user_groups(int msgcode, int sysop)
 
 void list_groups(int msgcode)
 {
-    ug = uf;
+    copy_user(&ug, &uf);
     list_user_groups(msgcode, 0);
     return;
 }

@@ -945,7 +945,7 @@ void pass(char *passwd)
 	goto bad;
     }
 
-    copy_user(&uf,&ug);			/* Initial UF struct */
+    copy_user(&uf, &ug);	/* Initial UF struct */
 
 #ifdef TLS_AND_USE_THIS
 /* this .conf parameter can be enabled, but i believe its unusable

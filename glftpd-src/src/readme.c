@@ -167,7 +167,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 			while (*inptr != ',' && *inptr != ':' && *inptr != '\0')
 			    *ptr++ = *inptr++;
 			*ptr = '\0';
-			ug = uf;
+			copy_user(&ug, &uf);
 			if (isingroup(onecookie) == 1)
 			    allowed = 1;
 			onecookie[0] = '\0';
