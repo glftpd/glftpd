@@ -30,7 +30,6 @@ void wait_for_unlock(char *username);
 void unlock_userfile(char *username);
 int lock_userfile(char *username);
 int lockload_userfile(char *username);
-void clear_user_struct(struct UF *user);
 
 char defhomedir[255];
 

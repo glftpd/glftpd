@@ -6,6 +6,7 @@
 #define MAX_ARGS	30
 #define MAX_KYLEN	20
 
+
 struct USERSTATS {
     long long credits;		/* User credits */
     short int ratio;
@@ -44,6 +45,10 @@ struct IPS {
 };
 
 struct UF {
+//make sure we cannot copy this struct
+#ifdef DEBUG
+    const int _mark_read_only;
+#endif
     char name[24];		/* Username */
     short int wkly_sec;
     unsigned long weekly_allotment;
@@ -78,3 +83,6 @@ struct USERRECORD {
     char keyword[MAX_KYLEN];
     char *arg[MAX_ARGS];
 };
+
+int copy_user(struct UF *dst, struct UF *src);
+void clear_user_struct(struct UF *user);
