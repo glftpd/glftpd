@@ -30,6 +30,7 @@ void wait_for_unlock(char *username);
 void unlock_userfile(char *username);
 int lock_userfile(char *username);
 int lockload_userfile(char *username);
+void clear_user_struct(struct UF *user);
 
 char defhomedir[255];
 
@@ -537,78 +538,78 @@ int update_user(struct UF user)
     return result;
 }
 
-static void clear_ug_struct(void)
+void clear_user_struct(struct UF *user)
 {
     struct IPS *ip_ptr;
     register int ct;
 
-    memset(ug.name, '\0', sizeof(ug.name));
-    memset(ug.flags, '\0', sizeof(ug.flags));
-    memset(ug.custom, '\0', sizeof(ug.custom));
-    ug.traffic_down = 0L;
-    ug.traffic_up = 0L;
-    ug.weekly_allotment = 0L;
-    ug.wkly_sec = 0;
-    ug.idle_time = -1;
-    strcpy(ug.tagline, "No TagLine Set");
-    strcpy(ug.startup_dir, "/\0");
-    memset(ug.added_by, '\0', sizeof(ug.added_by));
-    ug.expires_on = 0;
-    ug.num_logins = 1;
-    ug.num_logins_ip = 0;
-    ug.max_downloads = -1;
-    ug.max_uploads = -1;
-    ug.inhour = 0;
-    ug.outhour = 0;
+    memset(user->name, '\0', sizeof(user->name));
+    memset(user->flags, '\0', sizeof(user->flags));
+    memset(user->custom, '\0', sizeof(user->custom));
+    user->traffic_down = 0L;
+    user->traffic_up = 0L;
+    user->weekly_allotment = 0L;
+    user->wkly_sec = 0;
+    user->idle_time = -1;
+    strcpy(user->tagline, "No TagLine Set");
+    strcpy(user->startup_dir, "/\0");
+    memset(user->added_by, '\0', sizeof(user->added_by));
+    user->expires_on = 0;
+    user->num_logins = 1;
+    user->num_logins_ip = 0;
+    user->max_downloads = -1;
+    user->max_uploads = -1;
+    user->inhour = 0;
+    user->outhour = 0;
 
     for (ct = 0; ct < 10; ct++) {
-	ug.statsection[ct].credits = 0L;
-	ug.statsection[ct].ratio = -1;
-	ug.statsection[ct].files_up = 0;
-	ug.statsection[ct].bytes_up = 0U;
-	ug.statsection[ct].seconds_up = 0L;
-	ug.statsection[ct].files_down = 0;
-	ug.statsection[ct].bytes_down = 0U;
-	ug.statsection[ct].seconds_down = 0L;
-	ug.statsection[ct].files_up_wk = 0;
-	ug.statsection[ct].bytes_up_wk = 0U;
-	ug.statsection[ct].seconds_up_wk = 0L;
-	ug.statsection[ct].files_down_wk = 0;
-	ug.statsection[ct].bytes_down_wk = 0U;
-	ug.statsection[ct].seconds_down_wk = 0L;
-	ug.statsection[ct].files_up_day = 0;
-	ug.statsection[ct].bytes_up_day = 0U;
-	ug.statsection[ct].seconds_up_day = 0L;
-	ug.statsection[ct].files_down_day = 0;
-	ug.statsection[ct].bytes_down_day = 0U;
-	ug.statsection[ct].seconds_down_day = 0L;
-	ug.statsection[ct].files_up_month = 0;
-	ug.statsection[ct].bytes_up_month = 0U;
-	ug.statsection[ct].seconds_up_month = 0L;
-	ug.statsection[ct].files_down_month = 0;
-	ug.statsection[ct].bytes_down_month = 0U;
-	ug.statsection[ct].seconds_down_month = 0L;
-	ug.statsection[ct].last_nuked = (time_t) 0;
-	ug.statsection[ct].times_nuked = 0;
-	ug.statsection[ct].bytes_nuked = 0U;
-	ug.group_admin[ct] = 0;
-	memset(ug.group_user[ct], '\0', sizeof(ug.group_user[ct]));
-	memset(ug.group_priv[ct], '\0', sizeof(ug.group_priv[ct]));
+	user->statsection[ct].credits = 0L;
+	user->statsection[ct].ratio = -1;
+	user->statsection[ct].files_up = 0;
+	user->statsection[ct].bytes_up = 0U;
+	user->statsection[ct].seconds_up = 0L;
+	user->statsection[ct].files_down = 0;
+	user->statsection[ct].bytes_down = 0U;
+	user->statsection[ct].seconds_down = 0L;
+	user->statsection[ct].files_up_wk = 0;
+	user->statsection[ct].bytes_up_wk = 0U;
+	user->statsection[ct].seconds_up_wk = 0L;
+	user->statsection[ct].files_down_wk = 0;
+	user->statsection[ct].bytes_down_wk = 0U;
+	user->statsection[ct].seconds_down_wk = 0L;
+	user->statsection[ct].files_up_day = 0;
+	user->statsection[ct].bytes_up_day = 0U;
+	user->statsection[ct].seconds_up_day = 0L;
+	user->statsection[ct].files_down_day = 0;
+	user->statsection[ct].bytes_down_day = 0U;
+	user->statsection[ct].seconds_down_day = 0L;
+	user->statsection[ct].files_up_month = 0;
+	user->statsection[ct].bytes_up_month = 0U;
+	user->statsection[ct].seconds_up_month = 0L;
+	user->statsection[ct].files_down_month = 0;
+	user->statsection[ct].bytes_down_month = 0U;
+	user->statsection[ct].seconds_down_month = 0L;
+	user->statsection[ct].last_nuked = (time_t) 0;
+	user->statsection[ct].times_nuked = 0;
+	user->statsection[ct].bytes_nuked = 0U;
+	user->group_admin[ct] = 0;
+	memset(user->group_user[ct], '\0', sizeof(user->group_user[ct]));
+	memset(user->group_priv[ct], '\0', sizeof(user->group_priv[ct]));
     }
 
-    ip_ptr = ug.ip;
-    while (ug.ip != NULL) {
-	ug.ip = ip_ptr->next;
+    ip_ptr = user->ip;
+    while (user->ip != NULL) {
+	user->ip = ip_ptr->next;
 	free(ip_ptr);
-	ip_ptr = ug.ip;
+	ip_ptr = user->ip;
     }
-    ug.ip = NULL;
+    user->ip = NULL;
 
-    ug.statsection[0].ratio = 3;
-    ug.login_times = 0;
-    ug.last_on = (time_t) 0;
-    ug.time_limit = 0;
-    ug.time_on_today = 0L;
+    user->statsection[0].ratio = 3;
+    user->login_times = 0;
+    user->last_on = (time_t) 0;
+    user->time_limit = 0;
+    user->time_on_today = 0L;
 }
 
 void userfile_parseval(struct USERRECORD lvalue)
@@ -902,7 +903,7 @@ void userfile_parseval(struct USERRECORD lvalue)
 	    ip_ptr->next = (struct IPS *) malloc(sizeof(struct IPS));
 	    ip_ptr = ip_ptr->next;
 	}
-	strncpy(ip_ptr->host, lvalue.arg[0], sizeof(ip_ptr->host));
+	gl_strncpy(ip_ptr->host, lvalue.arg[0], sizeof(ip_ptr->host));
 	ip_ptr->next = NULL;
 	trim(ip_ptr->host);
 	return;
@@ -935,7 +936,7 @@ int load_userfile(char *username)
     char fname_buff[MAXPATHLEN + 1];
     struct USERRECORD record;
 
-    clear_ug_struct();
+    clear_user_struct(&ug);
     strncpy(ug.name, username, sizeof(ug.name));
 
     snprintf(fname_buff, sizeof(fname_buff), "%s/users/%s", datapath, ug.name);
@@ -1007,6 +1008,40 @@ int load_userfile(char *username)
     if (!strcmp(username, uf.name) && !has_type(uf.flags, _ANONYMOUS_))
 	uf = ug;
     free(aclbuf);
+    return 0;
+}
+
+int copy_user(struct UF *dst, struct UF *src)
+{
+    struct IPS *ip_ptr, *ip_ptr2;
+
+    /* clear the dest struct */
+    clear_user_struct(dst);
+
+    *dst = *src;
+
+    if (src->ip != NULL) {
+	ip_ptr = src->ip;
+	dst->ip = NULL;
+	while (ip_ptr != NULL) {
+	    if (ip_ptr->host[0] != '\0') {	/* Skip empty entries */
+		if (dst->ip == NULL) {
+		    dst->ip = (struct IPS *) malloc(sizeof(struct IPS));
+		    ip_ptr2 = dst->ip;
+		} else {
+		    ip_ptr2 = dst->ip;
+		    while (ip_ptr2->next != NULL)
+			ip_ptr2 = ip_ptr2->next;
+		    ip_ptr2->next = (struct IPS *) malloc(sizeof(struct IPS));
+		    ip_ptr2 = ip_ptr2->next;
+		}
+		gl_strncpy(ip_ptr2->host, ip_ptr->host, sizeof(ip_ptr2->host));
+		ip_ptr2->next = NULL;
+	    }
+	    ip_ptr = ip_ptr->next;
+	}
+    }
+
     return 0;
 }
 

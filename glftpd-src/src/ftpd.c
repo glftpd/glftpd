@@ -3860,6 +3860,8 @@ void dologout(int status)
 
     cleanup_acl();
     clear_pid();
+    clear_user_struct(&ug);
+    clear_user_struct(&uf);
     CLOSE(data);
     CLOSE(pdata);
 

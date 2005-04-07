@@ -832,7 +832,7 @@ void give_credits(int msgcode, char *args)
 	/*reply (200, "!BNo such user!0"); */
 	return;
     }
-    strncpy(touser, tokptr, 23);
+    gl_strncpy(touser, tokptr, sizeof(touser));
 
     /*
      * Get # of credits to xfer
