@@ -3,6 +3,7 @@
 #include <extensions.h>
 #include <flagdefs.h>
 #include <pwd.h>
+#include <group.h>
 
 #include <sys/types.h>
 #include <string.h>
@@ -19,7 +20,6 @@ extern int has_type(char *flags, int type);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern int has_access(char *command, int quiet, int argstart, struct aclmember *altentry);
 extern int load_userfile(char *username);
-extern int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group);
 extern void reply(int n, char *fmt, ...);
 extern void lreply(int n, char *fmt, ...);
 extern int pw_lock();
@@ -34,8 +34,6 @@ extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 extern char defhomedir[];
 extern struct passwd *pw;
-extern struct UF uf;
-extern struct UF ug;
 
 int pw_adduser(int msgcode, char *username, char *pass);
 static void new_pwent(struct passwd *pwent);
@@ -301,7 +299,7 @@ int userpass(int msgcode, int chpass, char *args)
 	/*lreply(msgcode, "!HUnable to load user file.!0"); */
 	return 1;
     }
-    if (is_gadmin_of(uf, ug, 0) == 0) {
+    if (is_gadmin_of(&uf, &ug, 0) == 0) {
 	stringreply(msgcode, 308, 1, user);
 	/*lreply(msgcode, "!HUser not in your group.!0"); */
 	return 1;
@@ -353,8 +351,9 @@ int userpass(int msgcode, int chpass, char *args)
     return 1;
 }
 
-int ch_usergrp(int msgcode, gid_t grpid, struct UF user)
+int ch_usergrp(int msgcode, gid_t grpid, struct UF *user)
 {
+    assert(user);
     struct passwd *p;
     uid_t oldid = geteuid();
 
@@ -372,7 +371,7 @@ int ch_usergrp(int msgcode, gid_t grpid, struct UF user)
 	pw_unlock();
 	goto bad;
     }
-    if ((p = (struct passwd *) pw_locate(user.name)) == NULL) {
+    if ((p = (struct passwd *) pw_locate(user->name)) == NULL) {
 	stringreply(msgcode, 99, 1);
 	/*lreply(msgcode, "!HUser Unknown.!0"); */
 	pw_close();

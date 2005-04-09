@@ -27,7 +27,6 @@ extern int zonecorr;
 extern int logging;
 extern char datapath[MAXPATHLEN];
 extern uid_t userid;
-extern struct UF uf;
 
 
 int show_requests(int msgcode)

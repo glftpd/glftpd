@@ -5,6 +5,7 @@
 #include <online.h>
 #include <pwd.h>
 #include <flagdefs.h>
+#include <group.h>
 
 #include <sys/file.h>
 #include <sys/types.h>
@@ -71,8 +72,6 @@ extern int pdata;
 extern FILE *glftpd_popen(const char *command,int count,...);
 extern char hostname[], remotehost[], authuser[], remoteip[];
 extern char proctitle[];
-extern struct UF uf;
-extern struct UF ug;
 extern struct ONLINE *online;
 extern int logging,loglogins;
 extern int sscn_on;
@@ -146,7 +145,6 @@ extern int ufchange_grp (char *incoming);
 extern void list_available_groups( int msgcode );
 extern int lockload_userfile( char *username );
 extern int change_flags(char *flags, char *new_flags);
-extern int update_user(struct UF user);
 extern void groupinfo( int msgcode, char *args );
 extern void delete_dupe( char *file_to_delete, int report );
 extern int sitewipe(int msgcode, char *name);
@@ -214,7 +212,6 @@ extern void extract_ident( char *ident );
 extern char datapath[MAXPATHLEN];
 extern struct aclmember *entry;
 extern int check_simul_xfers(char *name, int num, char type);
-extern int isgadmin(struct UF user, char *whichgrp);
 extern int first_gadmin_group(char *groupname);
 extern int gfchange(int msgcode, char *args, int quiet);
 extern int gfchange_mult(char *incoming);
@@ -1994,7 +1991,7 @@ cmd:		USER SP username CRLF
 			  char tempbuf[24];
 			  gl_strncpy(tempbuf, $6, sizeof(tempbuf));
 			  if (has_type(uf.flags, _GADMIN_) && isgroup(tempbuf, 0, 0, 0)) {
-			    if (isgadmin(uf, tempbuf))
+			    if (isgadmin(&uf, tempbuf))
 		  	      groupinfo(200, tempbuf);
 			    else
 			      stringreply(200, 207, 0, $6);

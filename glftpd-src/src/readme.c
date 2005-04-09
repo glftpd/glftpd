@@ -41,7 +41,6 @@ extern long dlbytes_this_call;
 extern long ulbytes_this_call;
 extern char hmsbuf[];
 extern time_t logintime;
-extern struct UF uf, ug;
 extern struct GF gf;
 struct ONLINE *online;
 extern int SECTION, CSECTION;

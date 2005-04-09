@@ -2,6 +2,7 @@
 #define GLSECURITY_H
 
 #include <string.h>
+#include <assert.h>
 
 static inline char *gl_strncpy(char *dest, const char *src, size_t n)
 {

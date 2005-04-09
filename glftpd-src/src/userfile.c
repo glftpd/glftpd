@@ -18,18 +18,6 @@
 #include <fcntl.h>
 #include <ctype.h>
 
-int load_userfile(char *username);
-int update_user(struct UF user);
-char *trim(char *str);
-time_t daystart(void);
-time_t weekstart(void);
-time_t monthstart(void);
-int isuser(char *checkname);
-size_t commafmt(char *buf, int bufsize, unsigned long N);
-void wait_for_unlock(char *username);
-void unlock_userfile(char *username);
-int lock_userfile(char *username);
-int lockload_userfile(char *username);
 
 char defhomedir[255];
 
@@ -43,8 +31,6 @@ extern struct passwd *pw;
 extern int euro;
 extern int usecolor;
 extern int logged_in;
-extern struct UF uf;
-extern struct UF ug;
 
 extern int enable_signaling();
 extern int delay_signaling();
@@ -222,7 +208,7 @@ time_t daystart(void)
     return (midnight);
 }
 
-size_t commafmt(char *buf, int bufsize, unsigned long N)
+size_t commafmt(char *buf, int bufsize, unsigned long n)
 {
     int len = 1, posn = 1, sign = 1;
     char *ptr = buf + bufsize - 1;
@@ -244,8 +230,8 @@ size_t commafmt(char *buf, int bufsize, unsigned long N)
 */
 
     for (; len <= bufsize; ++len, ++posn) {
-	*ptr-- = (char) ((N % 10L) + '0');
-	if (0L == (N /= 10L))
+	*ptr-- = (char) ((n % 10L) + '0');
+	if (0L == (n /= 10L))
 	    break;
 	if (0 == (posn % 3)) {
 	    *ptr-- = ',';
@@ -301,7 +287,7 @@ int update_user(struct UF user)
     gid_t group = (gid_t) 0;
     off_t fsize = (off_t) 4096;
     mode_t fmode;
-
+    struct UF user_temp;
 
     /* Don't update userfile if user is flagged ANONYMOUS */
     if (logged_in && has_type(uf.flags, _ANONYMOUS_)) {
@@ -528,8 +514,12 @@ int update_user(struct UF user)
 	    errorlog("Chmod on userfile %s failed", userfile);
     }
   end:
-    if (strcmp(user.name, pw->pw_name) == 0)
-	copy_user(&uf, &user);	/* Update our own struct */
+    if (strcmp(user.name, pw->pw_name) == 0) {
+	init_user(&user_temp);
+	copy_user(&user_temp, &user);
+	copy_user(&uf, &user_temp);	/* Update our own struct */
+	clear_user_struct(&user_temp);
+    }
     unlock_userfile(user.name);
     seteuid(oldid);
     enable_signaling();
@@ -1009,10 +999,19 @@ int load_userfile(char *username)
     free(aclbuf);
     return 0;
 }
+void init_user(struct UF *user)
+{
+    user->ip = NULL;
+    clear_user_struct(user);
+}
 
 int copy_user(struct UF *dst, struct UF *src)
 {
     struct IPS *ip_ptr, *ip_ptr2;
+
+    assert(dst);
+    assert(src);
+    assert(src != dst);
 
     /* clear the dest struct */
     clear_user_struct(dst);
@@ -1124,7 +1123,7 @@ int lock_userfile(char *username)
     delay_signaling();
     seteuid(0);
 
-    /* now, let´s lock it ourselves */
+    /* now, lets lock it ourselves */
     for (i = 0; i < 5; i++) {	/* loop here, in case someone locked it again */
 	lockfile = fopen(lockfilename, "wt");
 	if (lockfile != NULL)

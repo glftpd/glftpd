@@ -52,8 +52,6 @@ extern time_t logintime;
 extern char datapath[];
 extern int PID;
 extern int zonecorr;
-extern struct UF uf;
-extern struct UF ug;
 struct ONLINE *online;
 
 char hmsbuf[20];
@@ -163,11 +161,13 @@ int users_online(int hide)
 		continue;
 	    if (!me && isuser(online[i].username) && !load_userfile(online[i].username)) {
 		struct UF uftemp;
+		init_user(&uftemp);
 		copy_user(&uftemp, &uf);	/* has_access only works on yourself */
 		copy_user(&uf, &ug);	/* so we become that user for a second */
 		if (has_access("hideuser", 1, 0, NULL))
 		    hidden = 1;
 		copy_user(&uf, &uftemp);	/* now we become ourselves again */
+		clear_user_struct(&uftemp);
 	    }
 	    if (hidden && !showhidden)
 		continue;
@@ -523,11 +523,13 @@ void who(int msgcode, int mode)
 	    continue;
 	if (isuser(online[i].username) && !load_userfile(online[i].username)) {
 	    struct UF uftemp;
+	    init_user(&uftemp);
 	    copy_user(&uftemp, &uf);	/* has_access only works on yourself */
 	    copy_user(&uf, &ug);	/* so we become that user for a second */
 	    if (has_access("hideuser", 1, 0, NULL) && !showhidden)
 		hidden++;
 	    copy_user(&uf, &uftemp);	/* now we become ourselves again */
+	    clear_user_struct(&uftemp);
 	}
 	snprintf(actionbuf, 18, "\%s", online[i].status);
 	trim(actionbuf);

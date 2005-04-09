@@ -34,6 +34,9 @@
 /* x509_to_user() returns 0 if valid userid in 'userid', else 1 */
 int x509_to_user(X509 * peer_cert, char *userid, int len)
 {
+    //warning remover
+    int _tmp;
+    _tmp = len;
 
     if (!(peer_cert && userid))
 	return 1;

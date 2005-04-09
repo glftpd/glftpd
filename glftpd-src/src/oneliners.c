@@ -22,7 +22,6 @@ extern struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
 extern int readcookies(char *aclpath);
 
 extern uid_t userid;
-extern struct UF uf;
 extern char datapath[MAXPATHLEN];
 extern struct cookie_struct cc;
 

@@ -14,8 +14,6 @@ extern int has_type(char *flags, int type);
 extern char datapath[MAXPATHLEN];
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
-extern struct UF uf;
-
 static struct levels_struct levels[TOTAL_FLAGS] = {
     {_SITEOP_, '1'},
     {_GADMIN_, '2'},

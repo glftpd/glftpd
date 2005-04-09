@@ -25,7 +25,6 @@ extern int ul_this_call;
 extern int dl_this_call;
 extern long dlbytes_this_call;
 extern long ulbytes_this_call;
-extern struct UF uf;
 extern char datapath[MAXPATHLEN];
 
 int connection_lost = 0;

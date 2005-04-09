@@ -15,7 +15,6 @@
 
 extern int zonecorr;
 extern struct cookie_struct cc;
-extern struct UF uf;
 
 extern char datapath[MAXPATHLEN];
 extern void errorlog(char *fmt, ...);
@@ -80,6 +79,10 @@ int cwdx(char *reqdir, char *numtimes)
     int howmany;
     FILE *file;
     char dirlog[MAXPATHLEN];
+
+    //warning remover
+    char *_tmp;
+    _tmp = reqdir;
 
     howmany = atoi(numtimes);
     snprintf(dirlog, sizeof(dirlog), "%s/logs/dirlog", datapath);

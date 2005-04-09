@@ -1,6 +1,5 @@
 #include <sys/param.h>
 #include <time.h>
-
 #define MAX_CUSTOM	50
 #define MAX_FLAGS	50
 #define MAX_ARGS	30
@@ -84,5 +83,22 @@ struct USERRECORD {
     char *arg[MAX_ARGS];
 };
 
+extern struct UF uf;
+extern struct UF ug;
+
 int copy_user(struct UF *dst, struct UF *src);
 void clear_user_struct(struct UF *user);
+
+int load_userfile(char *username);
+int update_user(struct UF user);
+char *trim(char *str);
+time_t daystart(void);
+time_t weekstart(void);
+time_t monthstart(void);
+int isuser(char *checkname);
+size_t commafmt(char *buf, int bufsize, unsigned long n);
+void wait_for_unlock(char *username);
+void unlock_userfile(char *username);
+int lock_userfile(char *username);
+int lockload_userfile(char *username);
+void init_user(struct UF *user);

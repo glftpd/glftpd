@@ -26,8 +26,6 @@ extern time_t monthstart(void);
 extern time_t daystart(void);
 extern int load_userfile(char *username);
 extern int lockload_userfile(char *username);
-extern void update_user(struct UF user);
-extern size_t commafmt(char *buf, int bufsize, unsigned long long N);
 extern void log_wtmp(char *line, ...);
 extern char *gl_real_path(char *pathname, char *result, int sresolv);
 extern int check_gpath(const char *checkpath);
@@ -74,8 +72,6 @@ extern int logging;
 extern int zonecorr;
 extern char *home;
 extern char botscript_path[MAXPATHLEN];
-extern struct UF uf;
-extern struct UF ug;
 
 static int multiplier = 1;
 static int numnukees;

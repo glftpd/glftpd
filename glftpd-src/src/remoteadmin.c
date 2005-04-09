@@ -40,7 +40,6 @@ extern int homedir(int msgcode, int quiet, char *user, char *value);
 extern int lockload_userfile(char *username);
 extern void unlock_userfile(char *username);
 extern int lock_userfile(char *username);
-extern int update_user(struct UF user);
 extern char *trim(char *str);
 extern int check_ip(char *testip);
 extern int enable_signaling();
@@ -57,7 +56,6 @@ extern int total_users(void);
 extern void show_help(int msgcode, char *fmt, ...);
 extern int pw_adduser(int msgcode, char *username, char *pass);
 extern int change_flags(char *flags, char *new_flags);
-extern int ch_usergrp(int msgcode, gid_t groupid, struct UF user);
 /* extern void showuser (int msgcode, char *args); */
 extern struct gl_group *gr_locate(char *name);
 extern int open_files(void);
@@ -67,9 +65,7 @@ extern int has_access(char *, int, int, struct aclmember *);
 extern char *secure_pass(char *, struct aclmember *);
 extern void sysoplog(char *fmt, ...);
 extern void dologout(int status);
-extern int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group);
 extern int first_gadmin_group(char *groupname);
-extern int isgadmin(struct UF user, char *whichgrp);
 extern void showgroup(int msgcode, char *args);
 extern int update_groupfile(struct GF group);
 extern void unlock_groupfile(char *groupname);
@@ -82,8 +78,6 @@ extern uid_t userid;
 extern struct passwd *pw;
 extern int connection_adduser;
 extern int max_users;
-extern struct UF uf;
-extern struct UF ug;
 extern struct GF gf;
 struct ONLINE *online;
 extern int CSECTION;
@@ -235,7 +229,7 @@ int adduser(int msgcode, char *grpname, char *args)
 		return 1;
 	    }
 	} else {
-	    if (!isgadmin(uf, groupname)) {
+	    if (!isgadmin(&uf, groupname)) {
 		stringreply(msgcode, 485, 0, groupname);
 		/* reply(msgcode, "!HYou are not allowed to add users to group %s.!0", groupname); */
 		return 1;
@@ -409,9 +403,9 @@ int adduser(int msgcode, char *grpname, char *args)
     close_files();
     open_files();
     if ((grp = gr_locate(ug.group_user[0])))
-	ch_usergrp(msgcode, (gid_t) grp->gr_gid, ug);
+	ch_usergrp(msgcode, (gid_t) grp->gr_gid, &ug);
     else
-	ch_usergrp(msgcode, (gid_t) 100, ug);
+	ch_usergrp(msgcode, (gid_t) 100, &ug);
     close_files();
     seteuid(oldid);
     enable_signaling();
@@ -511,7 +505,7 @@ int deluser(int msgcode, char *args)
 	return 1;
     }
     /* gadmin check , lockload the groupfile is true */
-    if ((i = is_gadmin_of(uf, ug, 2)) == 0) {
+    if ((i = is_gadmin_of(&uf, &ug, 2)) == 0) {
 	reply(msgcode, "!DInvalid Access. !GUsers primary group is not your gadmin group.!0");
 	return 1;
     } else if (i == 2) {
@@ -617,7 +611,7 @@ void readd(int msgcode, char *args)
 	return;
     }
 
-    if ((i = is_gadmin_of(uf, ug, 2)) == 0) {
+    if ((i = is_gadmin_of(&uf, &ug, 2)) == 0) {
 	reply(msgcode, "!DInvalid Access. !GUsers primary group is not your gadmin group.!0");
 	unlock_userfile(username);
 	return;
@@ -762,7 +756,7 @@ void addip(int msgcode, char *args)
 	unlock_userfile(username);
 	return;
     }
-    if (is_gadmin_of(uf, ug, 0) == 0) {
+    if (is_gadmin_of(&uf, &ug, 0) == 0) {
 	stringreply(msgcode, 386, 1, uf.group_user[0]);
 	/*lreply( msgcode, "!DInvalid Access. !GUser is not in group (!D%.15s!G).", uf.group_user[0]); */
 	unlock_userfile(username);
@@ -867,7 +861,7 @@ void delip(int msgcode, char *args)
 	unlock_userfile(username);
 	return;
     }
-    if (is_gadmin_of(uf, ug, 0) == 0) {
+    if (is_gadmin_of(&uf, &ug, 0) == 0) {
 	stringreply(msgcode, 386, 0, uf.group_user[0]);
 /*	lreply( msgcode, "!DInvalid Access. !GUser is not in group (!D%.15s!G).!0", uf.group_user[0]); */
 	unlock_userfile(username);
@@ -1368,7 +1362,7 @@ int ufchange(int msgcode, char *args, int quiet)
 		unlock_userfile(user_name);
 		return 1;
 	    }
-	    if ((ct = is_gadmin_of(uf, ug, 1)) == 0) {
+	    if ((ct = is_gadmin_of(&uf, &ug, 1)) == 0) {
 		if (!quiet)
 		    stringreply(msgcode, 308, 0, user_name);
 		unlock_userfile(user_name);
@@ -1602,7 +1596,7 @@ int ufchange(int msgcode, char *args, int quiet)
 		unlock_userfile(user_name);
 		return 1;
 	    }
-	    if ((ct = is_gadmin_of(uf, ug, 1)) == 0) {
+	    if ((ct = is_gadmin_of(&uf, &ug, 1)) == 0) {
 		if (!quiet)
 		    stringreply(msgcode, 308, 0, user_name);
 		unlock_userfile(user_name);

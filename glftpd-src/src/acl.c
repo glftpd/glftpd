@@ -18,8 +18,6 @@ static struct aclmember *acltail = NULL;
 int readacl(char *aclpath);
 void cleanup_acl(void);
 
-extern struct UF uf;
-extern struct UF ug;
 extern char remoteip[];
 
 /*extern char *real_path(const char *pathname, char *result); */

@@ -31,8 +31,6 @@ extern int has_access(char *command, int quiet, int argstart, struct aclmember *
 extern int load_userfile(char *username);
 
 extern char datapath[MAXPATHLEN];
-extern struct UF uf;
-extern struct UF ug;
 
 int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush);
 int check_user_ip_list(char *host_name, char *host_ip, char *auth_user);
@@ -383,6 +381,8 @@ int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush)
 	if (setsockopt(sock, tcp_level, TCP_NOPUSH, (void *) &nopush, sizeof(nopush)) < 0)
 	    syslog(LOG_WARNING, "error setting TCP_NOPUSH: %s", strerror(errno));
     }
+#else
+    nopush = 1;			//warning remover
 #endif				/* TCP_NOPUSH */
 
     return 0;

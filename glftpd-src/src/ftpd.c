@@ -161,7 +161,6 @@ extern int show_text(int msgcode, char *fmt, ...);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 extern char *strip_homedir(const char *);
 extern void unlock_userfile(char *username);
-extern int update_user(struct UF user);
 extern int upper(register char *s);
 extern int users_online(int hide);
 extern int validip(char *host_name, char *host_ip, char *auth_user);
@@ -4327,6 +4326,9 @@ int main(int argc, char **argv, char **envp)
     extern int optopt;
     extern char *optarg;
     char *ptr;
+
+    init_user(&uf);
+    init_user(&ug);
 
     addrlen = sizeof(his_addr);
 

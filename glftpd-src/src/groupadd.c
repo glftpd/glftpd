@@ -36,7 +36,6 @@ extern struct passwd *getpwent();
 extern int endpwent();
 extern int enable_signaling();
 extern int delay_signaling();
-extern int update_user(struct UF user);
 extern void unlock_userfile(char *username);
 extern int lockload_userfile(char *username);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
@@ -52,8 +51,6 @@ extern void unlock_groupfile(char *groupname);
 extern int lockload_groupfile(char *groupname);
 
 extern char datapath[MAXPATHLEN];
-extern struct UF uf;
-extern struct UF ug;
 extern struct GF gf;
 
 int grp_update()

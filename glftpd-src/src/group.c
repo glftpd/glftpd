@@ -43,10 +43,8 @@ extern int has_type(char *flags, int type);
 extern int gr_open(int mode);
 extern int gr_close();
 extern void unlock_userfile(char *username);
-extern int update_user(struct UF user);
 extern void reply(int n, char *fmt, ...);
 extern void lreply(int n, char *fmt, ...);
-extern int ch_usergrp(int msgcode, gid_t groupid, struct UF user);
 extern struct passwd *pw;
 extern struct cookie_struct cc;
 extern char datapath[MAXPATHLEN];
@@ -55,12 +53,7 @@ extern int has_access(char *, int, int, struct aclmember *);
 extern int show_text(int msgcode, char *fmt, ...);
 extern int change_flags(char *flags, char *new_flags);
 
-int isgadmin(struct UF user, char *whichgrp);
-int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int check_case);
-
 extern int PID;
-extern struct UF uf;
-extern struct UF ug;
 extern struct GF gf;
 struct ONLINE *online;
 extern int SECTION;
@@ -159,7 +152,7 @@ void setgroup(int msgcode, char *args)
     delay_signaling();
     seteuid(0);
     if (uf.group_user[0][0] == '\0') {
-	ch_usergrp(msgcode, (gid_t) 100, uf);
+	ch_usergrp(msgcode, (gid_t) 100, &uf);
 	setegid((gid_t) 100);
 	setgid((gid_t) 100);
 	groupid = (gid_t) 100;
@@ -168,7 +161,7 @@ void setgroup(int msgcode, char *args)
 	while (grf != NULL) {
 	    if (!strcmp(uf.group_user[0], grf->grf_entry->gr_name)) {
 		groupid = (gid_t) grf->grf_entry->gr_gid;
-		ch_usergrp(msgcode, (gid_t) groupid, uf);
+		ch_usergrp(msgcode, (gid_t) groupid, &uf);
 		groupid = (gid_t) groupid;
 		setegid((gid_t) groupid);
 		setgid((gid_t) groupid);
@@ -354,12 +347,12 @@ void sgroup(int msgcode, char *argus)
 		}
 	    }			/* second for */
 	if (ug.group_user[0][0] == '\0')
-	    ch_usergrp(msgcode, (gid_t) 100, ug);
+	    ch_usergrp(msgcode, (gid_t) 100, &ug);
 	else {
 	    grf = __grf_head;
 	    while (grf != NULL) {
 		if (!strcmp(ug.group_user[0], grf->grf_entry->gr_name)) {
-		    ch_usergrp(msgcode, grf->grf_entry->gr_gid, ug);
+		    ch_usergrp(msgcode, grf->grf_entry->gr_gid, &ug);
 		    break;
 		}
 		grf = grf->grf_next;
@@ -703,7 +696,7 @@ void groupinfo(int msgcode, char *args)
 		sprintf(uname, " %s", ug.name);
 		if (has_type(ug.flags, _SITEOP_))
 		    uname[0] = '*';
-		else if (isgadmin(ug, whichgrp))
+		else if (isgadmin(&ug, whichgrp))
 		    uname[0] = '+';
 
 		strcpy(cc.cookie_temp1, uname);
@@ -766,13 +759,14 @@ int check_gpath(const char *checkpath)
     return 1;			/* access to all by default */
 }
 
-int isgadmin(struct UF user, char *whichgrp)
+int isgadmin(struct UF *user, char *whichgrp)
 {
+    assert(user);
     char ct;
 
-    for (ct = 0; ct < 10 && user.group_user[(int) ct][0] != '\0'; ct++) {
-	if (strcmp(whichgrp, user.group_user[(int) ct]) == 0) {
-	    if (user.group_admin[(int) ct] == 1)
+    for (ct = 0; ct < 10 && user->group_user[(int) ct][0] != '\0'; ct++) {
+	if (strcmp(whichgrp, user->group_user[(int) ct]) == 0) {
+	    if (user->group_admin[(int) ct] == 1)
 		return 1;
 	    else
 		return 0;
@@ -861,7 +855,7 @@ void changegroupadmin(int msgcode, char *argus)
  * 1 if gadmin of the user, 2 if gadmin of the user but lockload
  * of the groupfile failed 
  * special case returns: 3 not gadmin, lockload failed */
-int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group)
+int is_gadmin_of(struct UF *gadmin, struct UF *user, int lockload_group)
 {
     char ct, ct2;
 
@@ -871,19 +865,19 @@ int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group)
        update the right slots of the user */
     if (lockload_group == 2) {
 	//if he is not gadmin but had access to this command
-	if (!has_type(gadmin.flags, _GADMIN_)) {
+	if (!has_type(gadmin->flags, _GADMIN_)) {
 	    //just load the groupfile of first group
-	    if (lockload_groupfile(user.group_user[0]))
+	    if (lockload_groupfile(user->group_user[0]))
 		return 3;	/* found a match but lockload of groupfile failed */
 	    return 1;
 
 	}
 	//if he is gadmin, go thru his gadmin groups and check if one is user primary group
 	for (ct = 0; ct < 10; ct++) {
-	    if (gadmin.group_admin[(int) ct] == 1) {
-		if (strcmp(gadmin.group_user[(int) ct], user.group_user[0]) == 0) {
+	    if (gadmin->group_admin[(int) ct] == 1) {
+		if (strcmp(gadmin->group_user[(int) ct], user->group_user[0]) == 0) {
 		    if (lockload_group) {
-			if (lockload_groupfile(gadmin.group_user[(int) ct]))
+			if (lockload_groupfile(gadmin->group_user[(int) ct]))
 			    return 3;	/* found a match but lockload of groupfile failed */
 		    }
 		    return 1;	/* found a match */
@@ -894,15 +888,15 @@ int is_gadmin_of(struct UF gadmin, struct UF user, int lockload_group)
     }
 
 
-    if (!has_type(gadmin.flags, _GADMIN_))
+    if (!has_type(gadmin->flags, _GADMIN_))
 	return -1;		/* he's not a gadmin */
 
     for (ct = 0; ct < 10; ct++) {
-	if (gadmin.group_admin[(int) ct] == 1) {
+	if (gadmin->group_admin[(int) ct] == 1) {
 	    for (ct2 = 0; ct2 < 10; ct2++) {
-		if (strcmp(gadmin.group_user[(int) ct], user.group_user[(int) ct2]) == 0) {
+		if (strcmp(gadmin->group_user[(int) ct], user->group_user[(int) ct2]) == 0) {
 		    if (lockload_group) {
-			if (lockload_groupfile(gadmin.group_user[(int) ct]))
+			if (lockload_groupfile(gadmin->group_user[(int) ct]))
 			    return 2;	/* found a match but lockload of groupfile failed */
 		    }
 		    return 1;	/* found a match */

@@ -32,7 +32,6 @@ extern void errorlog(char *fmt, ...);
 extern void log_wtmp(char *line, ...);
 extern int is_numeric(char *str);
 
-extern struct UF uf;
 extern int zonecorr;
 extern char dhmbuf[20];
 extern char datapath[MAXPATHLEN];

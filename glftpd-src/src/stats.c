@@ -22,8 +22,6 @@ extern struct gr_file_entry *__grf_head;
 extern char datapath[MAXPATHLEN];
 extern int PID;
 extern struct cookie_struct cc;
-extern struct UF uf;
-extern struct UF ug;
 struct ONLINE *online;
 
 extern void lreply(int n, char *fmt, ...);
@@ -39,7 +37,6 @@ extern int readcookies(char *aclpath);
 extern int show_text(int msgcode, char *fmt, ...);
 extern char *trim(char *str);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern int isgadmin(struct UF user, char *whichgrp);
 extern int has_access(char *, int, int, struct aclmember *);
 extern int has_type(char *flags, int type);
 extern int isingroup(char *whichgrp);
@@ -680,7 +677,7 @@ void site_stats(int code, int stat, char *args)
     if (grpname) {
 	if (!has_access("-grpstats", 1, 0, NULL) &&	/* no access to grpstats and */
 	    (!has_type(uf.flags, _GADMIN_) ||	/* not a gadmin or */
-	     !isgadmin(uf, grpname)))	/* gadmin but of another group */
+	     !isgadmin(&uf, grpname)))	/* gadmin but of another group */
 	    grpname = NULL;	/* don't show */
     }
 
