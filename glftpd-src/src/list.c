@@ -52,6 +52,8 @@ struct ONLINE *online;
 extern char ascii_sendbuffer[];
 extern off_t ascii_sendoffset;
 
+
+extern void lreply_always(int n, char *fmt, ...);
 extern FILE *dataconn(char *name, off_t size, char *mode, char direction);
 extern ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
 extern ssize_t flush_write_buffer(void *buffer, size_t bufsize, off_t * offset, int netfd);
@@ -264,8 +266,8 @@ void statfilecmd(char *filename)
 
     (void) snprintf(line, sizeof(line), "%s", filename);
     usecolor = 0;		/* Colors not allowed */
-    stringreply(213, 255, 1, filename);
-    /*lreply( 213, "status of %s:", filename ); */
+    //stringreply(213, 255, 1, filename);
+    lreply_always(213, "status of %s:", filename);
     FFLUSH(stdout);
     ls_fd = fileno(stdout);
 //   out = stdout;

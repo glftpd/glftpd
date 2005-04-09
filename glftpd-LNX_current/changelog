@@ -3,6 +3,7 @@ Fix:    fixed crash in RC1 when xdupe wasnt defined
 Fix:    fixed upload resuming crc codes, zipscript will now get 0 as CRC if the file is resumed
 Fix:    fixed ugly problem related to max ip limit changes in RC1, site addip/site give should not
         damage peoples ips anymore
+Fix:    fix stat -l dirlists with -password loggins
 
 glFTPd v2.01 RC1 (2005-04-01):
 Change:	The site wipe command will now wipe symlinks (only the link, not the destination).
