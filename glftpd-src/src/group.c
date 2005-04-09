@@ -761,9 +761,9 @@ int check_gpath(const char *checkpath)
 
 int isgadmin(struct UF *user, char *whichgrp)
 {
-    assert(user);
     char ct;
 
+    assert(user);
     for (ct = 0; ct < 10 && user->group_user[(int) ct][0] != '\0'; ct++) {
 	if (strcmp(whichgrp, user->group_user[(int) ct]) == 0) {
 	    if (user->group_admin[(int) ct] == 1)

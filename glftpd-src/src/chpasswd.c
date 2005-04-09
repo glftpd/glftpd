@@ -353,10 +353,10 @@ int userpass(int msgcode, int chpass, char *args)
 
 int ch_usergrp(int msgcode, gid_t grpid, struct UF *user)
 {
-    assert(user);
     struct passwd *p;
     uid_t oldid = geteuid();
 
+    assert(user);
     delay_signaling();
     seteuid(0);
     if (!pw_lock()) {
