@@ -823,18 +823,18 @@ int check_xdupe(char *storepath)
     char *filename;
     struct aclmember *entry;
     char *defaults[] = { "*.zip", "*.[Rr][0-9][0-9]", "*.[Rr][Aa][Rr]", "*.[mM][pP][3]", NULL };
-    char **patterns;
+    char **patterns = defaults;
     int i;
 
     entry = NULL;
-    if (!getaclentry("xdupe", &entry) || ARG0 == NULL) {
+    if (!getaclentry("xdupe", &entry)) {
+	//no xdupe line in config, use defaults
+	patterns = defaults;
+    } else {
 	if (ARG0 == NULL) {
 	    //lets guess that user want no xdupe
 	    return 0;
 	}
-	//no xdupe line in config, use defaults
-	patterns = defaults;
-    } else {
 	patterns = entry->arg;
     }
 

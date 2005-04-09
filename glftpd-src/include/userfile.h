@@ -46,7 +46,7 @@ struct IPS {
 
 struct UF {
 //make sure we cannot copy this struct
-#ifdef DEBUG
+#ifdef DEBUG_SPECIAL
     const int _mark_read_only;
 #endif
     char name[24];		/* Username */
