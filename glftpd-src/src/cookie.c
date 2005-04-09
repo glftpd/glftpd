@@ -80,34 +80,36 @@ int readcookies(char *aclpath)
 {
     FILE *aclfile;
     struct stat finfo;
-    char *aclbuf;
+    char *aclbuf = NULL;
     char buf[MAXPATHLEN];
+    char *cantr = "Can't read ";
 
     strncpy(acl_keyword, aclpath, sizeof(acl_keyword));
     snprintf(buf, MAXPATHLEN, "%s/text/%s", datapath, aclpath);	/* keyword = filename */
-    if ((aclfile = fopen(buf, "r")) == NULL) {
-	return (0);
-    }
-    if (fstat(fileno(aclfile), &finfo) != 0) {
+    if ((aclfile = fopen(buf, "r")) != NULL) {
+	if (fstat(fileno(aclfile), &finfo) == 0) {
+	    if (finfo.st_size != 0) {
+		if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
+		    (void) fclose(aclfile);
+		    return (0);
+		}
+		if (!fread(aclbuf, (size_t) finfo.st_size, 1, aclfile)) {
+		    free(aclbuf);
+		    aclbuf = NULL;
+		    (void) fclose(aclfile);
+		    return (0);
+		}
+		*(aclbuf + finfo.st_size) = '\0';
+	    }
+	}
 	(void) fclose(aclfile);
-	return (0);
     }
-    if (finfo.st_size == 0) {
-	aclbuf = (char *) calloc(1, 1);
-    } else {
-	if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
-	    (void) fclose(aclfile);
-	    return (0);
-	}
-	if (!fread(aclbuf, (size_t) finfo.st_size, 1, aclfile)) {
-	    free(aclbuf);
-	    aclbuf = NULL;
-	    (void) fclose(aclfile);
-	    return (0);
-	}
-	*(aclbuf + finfo.st_size) = '\0';
+    if (aclbuf == NULL) {
+	aclbuf = malloc(strlen(cantr) + strlen(aclpath) + 1);
+	if (aclbuf == NULL)
+	    return 0;
+	sprintf(aclbuf, "%s%s", cantr, aclpath);
     }
-    (void) fclose(aclfile);
     if (parseacl(aclbuf)) {
 	free(aclbuf);
 	return (1);
