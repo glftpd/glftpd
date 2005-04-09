@@ -1448,6 +1448,10 @@ int check_crc(char *storepath)
     char path[MAXPATHLEN], *filename;
     int i;
 
+    //when appending dont bother with this, we would compute bad crc anyway
+    if (restart_point)
+	return 0;
+
     entry = NULL;
     if (!getaclentry("calc_crc", &entry) || ARG0 == NULL)
 	return 0;
@@ -3908,6 +3912,8 @@ void myoob(int sig)
 
 	/* Since we are aborting, run the zipscript on the file if we are uploading */
 	if (transflag == 2) {
+	    filecrc = 0;	//we cant be sure if the really written stuff is what we computed
+	    //fclose on the file is done much later :(
 	    testfile(0);
 	}
 
