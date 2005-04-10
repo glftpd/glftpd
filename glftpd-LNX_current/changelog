@@ -4,7 +4,10 @@ Fix:    fixed upload resuming crc codes, zipscript will now get 0 as CRC if the 
 Fix:    fixed ugly problem related to max ip limit changes in RC1, site addip/site give should not
         damage peoples ips anymore
 Fix:    fix stat -l dirlists with -password loggins
-
+Change: optimized behviour when download a file which is being uploaded
+Change: rename ul_buffered to ul_buffered_force, please DO NOT use this feature
+        unless you really need it, see the docs for more info
+  
 glFTPd v2.01 RC1 (2005-04-01):
 Change:	The site wipe command will now wipe symlinks (only the link, not the destination).
 Fix:	The speed limiting has been fixed again, it should be working 100% now for both user

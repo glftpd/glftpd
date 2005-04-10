@@ -1615,7 +1615,7 @@ int store(char *name, char *mode, int unique)
 	fdout = open(storepath, open_flags, 0755);
 
     entry = NULL;
-    if (getaclentry("ul_buffered", &entry) && ARG0 != NULL) {
+    if (getaclentry("ul_buffered_force", &entry) && ARG0 != NULL) {
 	buffered_size = atoi(ARG0);
 	if (buffered_size < 0 || buffered_size > 50)
 	    buffered_size = 4;

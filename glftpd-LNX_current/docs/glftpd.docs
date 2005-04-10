@@ -577,12 +577,16 @@ dl_sendfile <#>
 	this are Linux, FreeBSD, Solaris and AIX. Also, this is only available on plain
 	binary file transfers (no TLS/SSL).
 
-ul_buffered <#>
+ul_buffered_force <#>
 	# can be a number from 0 to 50. It represents the size (in MB's) of the upload buffer
 	where the data read from the network is buffered to decrese disk writes. This option
 	should make uploads a little faster. 
 	When set to 0 or when no line is present this option is disabled and the data will
 	not be buffered.
+
+	WARNING: this feature should only be used on special file systems (and i dont even know any)
+        that for some weird reason need it, it wont make your uploads faster, buffering done by
+        operating system is always faster and doesnt create such system load
 
 min_homedir <path>
 	You need this set to allow siteops to change users' home directories with "site change".

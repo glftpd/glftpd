@@ -21,6 +21,7 @@ REQUIRED:
 * If you use any external tools that use the SHMEM update them with the new SHMEM format
 RECOMMENDED:
 * Remember its is NOT recommented to enable ul_buffered feature, it will make your site SLOWER
+  (refer to glftpd.docs for more info)
 * Replace the glconf.h file in glftpd/bin/sources/ with the one from the package and update the 
   path inside the file, then recompile the tools using compile.sh.
 
