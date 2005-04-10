@@ -344,6 +344,7 @@ int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush)
 {
     int tos = 0;
 
+
 #ifdef SOL_IP
     int ip_level = SOL_IP;
 #else
@@ -384,6 +385,15 @@ int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush)
 #else
     nopush = 1;			//warning remover
 #endif				/* TCP_NOPUSH */
+
+//turn on KEEPALIVE for all sockets
+#ifdef SO_KEEPALIVE
+    {
+	int keepalive = 1;
+	if (setsockopt(sock, ip_level, SO_KEEPALIVE, (void *) &keepalive, sizeof(keepalive)) < 0)
+	    syslog(LOG_WARNING, "error setting SO_KEEPALIVE: %s", strerror(errno));
+    }
+#endif
 
     return 0;
 }
