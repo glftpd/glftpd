@@ -2454,7 +2454,8 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
 {
     int cnt;
     struct stat st;
-
+    off_t old_filesize = -1;
+    int last_try = 0;
     if ((buf = (char *) malloc((u_int) blksize)) == NULL) {
 /*       	    transflag = 0; */
 	perror_reply(451, "Local resource failure: malloc");
@@ -2473,10 +2474,25 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
 	if (cnt <= 0) {
 	    break;
 	}
-	if ((fstat(filefd, &st) >= 0) && (st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30)))
-	    sleep(1);		/* if file is still being uploaded, keep downloading */
-	else
-	    break;
+	if (fstat(filefd, &st) >= 0) {
+	    //file still exists
+
+	    //see if it is still being uploaded
+	    if ((st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30))) {
+		//only sleep if file size didnt change
+		if (old_filesize == st.st_size) {
+		    sleep(1);	/* if file is still being uploaded, keep downloading */
+		}
+		old_filesize = st.st_size;
+	    } else {
+		//or it was finished in the meantime, give it one last go
+		if (last_try == 0) {
+		    last_try = 1;
+		} else {
+		    break;
+		}
+	    }
+	}
     }
     (void) free(buf);
     strncpy(online[PID].currentdir, tempbuf, 255);
@@ -2539,6 +2555,8 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
     ssize_t sendfile_size;
     struct timeval tv;
     int error;
+    int last_try = 0;
+    off_t old_filesize = -1;
 
     /* in kbbytes -> bytes */
     /* first check for bad config */
@@ -2580,9 +2598,25 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
 	if (cnt < 0) {
 	    break;
 	}
-	if ((fstat(infd, &st) >= 0) && (st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30)))
-	    sleep(1);		/* if file is still being uploaded, keep downloading */
-	else
+	if (fstat(infd, &st) >= 0) {
+	    //file still exists
+
+	    //see if it is still being uploaded
+	    if ((st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30))) {
+		//only sleep if file size didnt change
+		if (old_filesize == st.st_size) {
+		    sleep(1);	/* if file is still being uploaded, keep downloading */
+		}
+		old_filesize = st.st_size;
+	    } else {
+		//or it was finished in the meantime, give it one last go
+		if (last_try == 0) {
+		    last_try = 1;
+		} else {
+		    break;
+		}
+	    }
+	} else
 	    break;
     }
 
@@ -2599,7 +2633,7 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
     if (fstat(infd, &st) >= 0) {
 	if (st.st_size != offset) {
 	    //we didnt send the whole file, timeout occured and stuff
-	    reply(426, "Timeout while writing data");
+	    reply(426, "Timeout while sending data");
 	    return -1;
 	}
     }
