@@ -1151,7 +1151,7 @@ void pass(char *passwd)
     umask(0000);
     uf.last_on = logintime;
     uf.login_times++;
-    if (update_user(uf) != 0) {
+    if (update_user(&uf) != 0) {
 	stringreply(550, 59, 0, uf.name);
 	goto bad;
     }
@@ -1439,7 +1439,7 @@ void substract_creds()
 	cnt = get_credit_section(receivepath);
 	uf.statsection[cnt].credits -= substr_creds;
     }
-    update_user(uf);
+    update_user(&uf);
 }
 
 int check_crc(char *storepath)
@@ -1857,7 +1857,7 @@ void testfile(int interactive)
 	    uf.statsection[cnt].credits += (((long) byte_count * (long) ratio) / 1024U);
 	}
 /*		} */
-	if (update_user(uf) != 0)
+	if (update_user(&uf) != 0)
 	    stringreply(226, 59, 1, uf.name);
 
 	/*only count uploads in non dirlog paths */
@@ -3284,7 +3284,7 @@ int delcmd(char *name)
 	/*reply(250, "DELE command successful. (!H%s!0 credits removed from !H%.23s!0)", numbuff, ug.name); */
 	reply_sent++;
     }
-    if (update_user(ug) != 0) {
+    if (update_user(&ug) != 0) {
 	stringreply(550, 59, 0, ug.name);
 	reply_sent++;
     }
@@ -3890,7 +3890,7 @@ void dologout(int status)
 	    uf.time_on_today = (timenow - midnight);
 	}
 
-	update_user(uf);
+	update_user(&uf);
 	if (!has_access("hideuser", 1, 0, NULL))	/* if we're not a hidden user */
 	    add_lastonline();
     }

@@ -90,7 +90,7 @@ int copy_user(struct UF *dst, struct UF *src);
 void clear_user_struct(struct UF *user);
 
 int load_userfile(char *username);
-int update_user(struct UF user);
+int update_user(struct UF *user);
 char *trim(char *str);
 time_t daystart(void);
 time_t weekstart(void);

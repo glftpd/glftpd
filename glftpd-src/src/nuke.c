@@ -136,7 +136,7 @@ void nuke_empty_dir(char *dirname, char *message)
 	ug.statsection[section].last_nuked = time(NULL);
 	ug.statsection[section].times_nuked++;
 	ug.statsection[section].bytes_nuked += (unsigned long long) (nukedbyt / 1048576U);
-	update_user(ug);
+	update_user(&ug);
     }
 
     /* add the info to the nukelog  */
@@ -159,7 +159,7 @@ void nuke_empty_dir(char *dirname, char *message)
 	if (!lockload_userfile(nukee)) {
 	    ct = get_credit_section(dirname);
 	    ug.statsection[ct].credits -= (long long) (nuke_credits);
-	    update_user(ug);
+	    update_user(&ug);
 	}
     }
     stringreply(msgcode, 266, 1, nukee, (float) (amnt / 1024.0), (float) (amnt / 1024.0) * multiplier);
@@ -1075,7 +1075,7 @@ int update_nukees(void)
 		    ug.statsection[ct2].seconds_up_month = 0L;
 	    }			/* month if */
 	}			/* ct2 if */
-	update_user(ug);
+	update_user(&ug);
     }				/* for loop */
     return 0;
 /* End of update_nukees() */

@@ -928,10 +928,10 @@ void give_credits(int msgcode, char *args)
 	}
     }
     ug.statsection[CSECTION].credits += givecreds;
-    update_user(ug);
+    update_user(&ug);
     if (!has_type(uf.flags, _SITEOP_)) {
 	uf.statsection[CSECTION].credits -= givecreds;
-	update_user(uf);
+	update_user(&uf);
     }
     unlock_userfile(uf.name);
 
@@ -1050,7 +1050,7 @@ void take_credits(int msgcode, char *args)
     }
 
     ug.statsection[CSECTION].credits -= takecreds;
-    update_user(ug);
+    update_user(&ug);
     sysoplog("'%.23s' %s took %lldK from %.23s", uf.name, (has_type(uf.flags, _SITEOP_)) ? "(sysop)" : "(non-sysop)", takecreds, touser);
 
     message[sizeof(message) - 85] = '\0';	/* making sure we can strcat it safely */

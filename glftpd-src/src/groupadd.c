@@ -516,7 +516,7 @@ int group_rename(int msgcode, char *args)
 	    }
 
 	    if (y)
-		update_user(ug);
+		update_user(&ug);
 	    else
 		unlock_userfile(ug.name);
 	}

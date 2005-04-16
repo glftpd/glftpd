@@ -175,7 +175,7 @@ int renuser(int msgcode, char *args)
     pw_close();
     pw_unlock();
     close_files();
-    update_user(ug);
+    update_user(&ug);
     load_groups();
     snprintf(sysbuff, sizeof(sysbuff), "%s/users/%s", datapath, oldusername);
     unlink(sysbuff);
@@ -411,7 +411,7 @@ int adduser(int msgcode, char *grpname, char *args)
     enable_signaling();
     load_groups();
 
-    update_user(ug);		/* create new user, no lock needed */
+    update_user(&ug);		/* create new user, no lock needed */
 
     snprintf(sysbuff, sizeof(sysbuff), "%s/users/%s", datapath, newusername);
     chmod(sysbuff, S_IROTH | S_IWOTH | S_IRGRP | S_IWGRP | S_IRUSR | S_IWUSR);
@@ -519,7 +519,7 @@ int deluser(int msgcode, char *args)
 
     lock_userfile(ug.name);
     change_flags(ug.flags, "+6");
-    if (update_user(ug) == 1) {	/* couldn't update the user */
+    if (update_user(&ug) == 1) {	/* couldn't update the user */
 	stringreply(550, 59, 0, ug.name);
 	unlock_userfile(ug.name);
 	unlock_groupfile(gf.name);
@@ -670,7 +670,7 @@ void readd(int msgcode, char *args)
 
     change_flags(ug.flags, "-6");
 
-    update_user(ug);
+    update_user(&ug);
     delay_signaling();
     seteuid(0);
     snprintf(workbuf, sizeof(workbuf), "%s/byefiles/%s.bye", datapath, ug.name);
@@ -806,7 +806,7 @@ void addip(int msgcode, char *args)
 	stringreply(msgcode, 401, 1, ip_to_add[ct2], username);
 	/*lreply( msgcode, "!GIP (!H%s!G) successfully added to !H%.23s.!0", ip_to_add[ct2], username); */
     }				/* for */
-    update_user(ug);
+    update_user(&ug);
 }
 
 void delip(int msgcode, char *args)
@@ -912,7 +912,7 @@ void delip(int msgcode, char *args)
 	    /*lreply( msgcode, "!GIP (!H%s!G) removed from !H%.23s!G.!0", old_ip, username); */
 	}
     }				/* end of main loop (for)  */
-    update_user(ug);
+    update_user(&ug);
     stringreply(msgcode, 406, 0);
     /*reply(msgcode,"!GDone!0"); */
 }
@@ -1694,7 +1694,7 @@ int ufchange(int msgcode, char *args, int quiet)
 
     }
     /* save the updates */
-    update_user(ug);
+    update_user(&ug);
     if (!quiet)
 	stringreply(msgcode, 7, 0);
     /*reply(msgcode, "!GCommand Successful.!0"); */

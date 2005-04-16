@@ -271,7 +271,7 @@ char *trim(char *str)
     return (str);
 }
 
-int update_user(struct UF user)
+int update_user(struct UF *user)
 {
     register int ct, len;
     struct IPS *ip_ptr;
@@ -291,88 +291,88 @@ int update_user(struct UF user)
 
     /* Don't update userfile if user is flagged ANONYMOUS */
     if (logged_in && has_type(uf.flags, _ANONYMOUS_)) {
-	unlock_userfile(user.name);
+	unlock_userfile(user->name);
 	return 0;
     }
 #define LINEBUFF 512
 
     CREDITS = (char *) alloca(LINEBUFF);
     if (!CREDITS) {
-	unlock_userfile(user.name);
+	unlock_userfile(user->name);
 	return 1;
     }
     strcpy(CREDITS, "CREDITS ");
     RATIO = (char *) alloca(LINEBUFF);
     if (!RATIO) {
-	unlock_userfile(user.name);
+	unlock_userfile(user->name);
 	return 1;
     }
     strcpy(RATIO, "RATIO ");
     ALLUP = (char *) alloca(LINEBUFF);
     if (!ALLUP) {
-	unlock_userfile(user.name);
+	unlock_userfile(user->name);
 	return 1;
     }
     strcpy(ALLUP, "ALLUP ");
     ALLDN = (char *) alloca(LINEBUFF);
     if (!ALLDN) {
-	unlock_userfile(user.name);
+	unlock_userfile(user->name);
 	return 1;
     }
     strcpy(ALLDN, "ALLDN ");
     WKUP = (char *) alloca(LINEBUFF);
     if (!WKUP) {
-	unlock_userfile(user.name);
+	unlock_userfile(user->name);
 	return 1;
     }
     strcpy(WKUP, "WKUP ");
     WKDN = (char *) alloca(LINEBUFF);
     if (!WKDN) {
-	unlock_userfile(user.name);
+	unlock_userfile(user->name);
 	return 1;
     }
     strcpy(WKDN, "WKDN ");
     DAYUP = (char *) alloca(LINEBUFF);
     if (!DAYUP) {
-	unlock_userfile(user.name);
+	unlock_userfile(user->name);
 	return 1;
     }
     strcpy(DAYUP, "DAYUP ");
     DAYDN = (char *) alloca(LINEBUFF);
     if (!DAYDN) {
-	unlock_userfile(user.name);
+	unlock_userfile(user->name);
 	return 1;
     }
     strcpy(DAYDN, "DAYDN ");
     MONTHUP = (char *) alloca(LINEBUFF);
     if (!MONTHUP) {
-	unlock_userfile(user.name);
+	unlock_userfile(user->name);
 	return 1;
     }
     strcpy(MONTHUP, "MONTHUP ");
     MONTHDN = (char *) alloca(LINEBUFF);
     if (!MONTHDN) {
-	unlock_userfile(user.name);
+	unlock_userfile(user->name);
 	return 1;
     }
     strcpy(MONTHDN, "MONTHDN ");
     NUKE = (char *) alloca(LINEBUFF);
     if (!NUKE) {
-	unlock_userfile(user.name);
+	unlock_userfile(user->name);
 	return 1;
     }
     strcpy(NUKE, "NUKE ");
 
 #undef LINEBUFF
 
-    snprintf(userfile, sizeof(userfile), "%s/users/%s", datapath, user.name);
+    snprintf(userfile, sizeof(userfile), "%s/users/%s", datapath, user->name);
     snprintf(userlock, sizeof(userlock), "%s.%u", userfile, getpid());
     if (stat(userfile, &st) < 0) {
 	fmode = (S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
     } else {
 	if (!S_ISREG(st.st_mode)) {
 	    errorlog("Error: userfile %s is not a regular file", userfile);
-	    unlock_userfile(user.name);
+	    unlock_userfile(user->name);
 	    return 1;
 	}
 	fsize = st.st_size * 4;
@@ -387,8 +387,8 @@ int update_user(struct UF user)
 
     file_buff = (char *) alloca(fsize);
     if (file_buff == NULL) {
-	errorlog("Couldn't allocate %d bytes while updating userfile %s", fsize, user.name);
-	unlock_userfile(user.name);
+	errorlog("Couldn't allocate %d bytes while updating userfile %s", fsize, user->name);
+	unlock_userfile(user->name);
 	return 1;
     }
     memset(file_buff, '\0', fsize);
@@ -397,23 +397,23 @@ int update_user(struct UF user)
      * General information fields:
      */
 
-    len = sprintf(file_buff, "USER %s\n", (user.custom[0] != '\0') ? user.custom : user.name);
+    len = sprintf(file_buff, "USER %s\n", (user->custom[0] != '\0') ? user->custom : user->name);
     file_buff += len;
-    len = sprintf(file_buff, "GENERAL %d,%lu %d %lu %lu\n", user.wkly_sec, user.weekly_allotment, user.idle_time, user.traffic_down, user.traffic_up);
+    len = sprintf(file_buff, "GENERAL %d,%lu %d %lu %lu\n", user->wkly_sec, user->weekly_allotment, user->idle_time, user->traffic_down, user->traffic_up);
     file_buff += len;
-    len = sprintf(file_buff, "LOGINS %d %d %d %d\n", user.num_logins, user.num_logins_ip, user.max_downloads, user.max_uploads);
+    len = sprintf(file_buff, "LOGINS %d %d %d %d\n", user->num_logins, user->num_logins_ip, user->max_downloads, user->max_uploads);
     file_buff += len;
-    len = sprintf(file_buff, "TIMEFRAME %d %d\n", user.inhour, user.outhour);
+    len = sprintf(file_buff, "TIMEFRAME %d %d\n", user->inhour, user->outhour);
     file_buff += len;
-    len = sprintf(file_buff, "FLAGS %.100s\n", user.flags);
+    len = sprintf(file_buff, "FLAGS %.100s\n", user->flags);
     file_buff += len;
-    len = sprintf(file_buff, "TAGLINE %.64s\n", user.tagline);
+    len = sprintf(file_buff, "TAGLINE %.64s\n", user->tagline);
     file_buff += len;
-    len = sprintf(file_buff, "DIR %.64s\n", user.startup_dir);
+    len = sprintf(file_buff, "DIR %.64s\n", user->startup_dir);
     file_buff += len;
-    len = sprintf(file_buff, "ADDED %ld %s\n", user.added_on, user.added_by);
+    len = sprintf(file_buff, "ADDED %ld %s\n", user->added_on, user->added_by);
     file_buff += len;
-    len = sprintf(file_buff, "EXPIRES %ld\n", user.expires_on);
+    len = sprintf(file_buff, "EXPIRES %ld\n", user->expires_on);
     file_buff += len;
 
     /*
@@ -422,28 +422,28 @@ int update_user(struct UF user)
     ct = 0;
     entry = NULL;
     while (ct < 10 && getaclentry("stat_section", &entry) && ARG1 != NULL) {
-	sprintf(work_buff, "%lld ", user.statsection[ct].credits);
+	sprintf(work_buff, "%lld ", user->statsection[ct].credits);
 	strcat(CREDITS, work_buff);
-	sprintf(work_buff, "%d ", user.statsection[ct].ratio);
+	sprintf(work_buff, "%d ", user->statsection[ct].ratio);
 	strcat(RATIO, work_buff);
-	sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up, user.statsection[ct].bytes_up, user.statsection[ct].seconds_up);
+	sprintf(work_buff, "%u %llu %lu ", user->statsection[ct].files_up, user->statsection[ct].bytes_up, user->statsection[ct].seconds_up);
 	strcat(ALLUP, work_buff);
-	sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down, user.statsection[ct].bytes_down, user.statsection[ct].seconds_down);
+	sprintf(work_buff, "%u %llu %lu ", user->statsection[ct].files_down, user->statsection[ct].bytes_down, user->statsection[ct].seconds_down);
 	strcat(ALLDN, work_buff);
-	sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up_wk, user.statsection[ct].bytes_up_wk, user.statsection[ct].seconds_up_wk);
+	sprintf(work_buff, "%u %llu %lu ", user->statsection[ct].files_up_wk, user->statsection[ct].bytes_up_wk, user->statsection[ct].seconds_up_wk);
 	strcat(WKUP, work_buff);
-	sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down_wk, user.statsection[ct].bytes_down_wk, user.statsection[ct].seconds_down_wk);
+	sprintf(work_buff, "%u %llu %lu ", user->statsection[ct].files_down_wk, user->statsection[ct].bytes_down_wk, user->statsection[ct].seconds_down_wk);
 	strcat(WKDN, work_buff);
-	sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up_day, user.statsection[ct].bytes_up_day, user.statsection[ct].seconds_up_day);
+	sprintf(work_buff, "%u %llu %lu ", user->statsection[ct].files_up_day, user->statsection[ct].bytes_up_day, user->statsection[ct].seconds_up_day);
 	strcat(DAYUP, work_buff);
-	sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down_day, user.statsection[ct].bytes_down_day, user.statsection[ct].seconds_down_day);
+	sprintf(work_buff, "%u %llu %lu ", user->statsection[ct].files_down_day, user->statsection[ct].bytes_down_day, user->statsection[ct].seconds_down_day);
 	strcat(DAYDN, work_buff);
-	sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up_month, user.statsection[ct].bytes_up_month, user.statsection[ct].seconds_up_month);
+	sprintf(work_buff, "%u %llu %lu ", user->statsection[ct].files_up_month, user->statsection[ct].bytes_up_month, user->statsection[ct].seconds_up_month);
 	strcat(MONTHUP, work_buff);
-	sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down_month, user.statsection[ct].bytes_down_month,
-		user.statsection[ct].seconds_down_month);
+	sprintf(work_buff, "%u %llu %lu ", user->statsection[ct].files_down_month, user->statsection[ct].bytes_down_month,
+		user->statsection[ct].seconds_down_month);
 	strcat(MONTHDN, work_buff);
-	sprintf(work_buff, "%lu %u %llu ", user.statsection[ct].last_nuked, user.statsection[ct].times_nuked, user.statsection[ct].bytes_nuked);
+	sprintf(work_buff, "%lu %u %llu ", user->statsection[ct].last_nuked, user->statsection[ct].times_nuked, user->statsection[ct].bytes_nuked);
 	strcat(NUKE, work_buff);
 	ct++;
     }
@@ -469,20 +469,20 @@ int update_user(struct UF user)
     file_buff += len;
     len = sprintf(file_buff, "%s\n", NUKE);
     file_buff += len;
-    len = sprintf(file_buff, "TIME %d %ld %d %ld\n", user.login_times, user.last_on, user.time_limit, user.time_on_today);
+    len = sprintf(file_buff, "TIME %d %ld %d %ld\n", user->login_times, user->last_on, user->time_limit, user->time_on_today);
     file_buff += len;
     /*
      * GROUPS:
      */
-    for (ct = 0; ct < 10 && user.group_user[ct][0] != '\0'; ct++) {
-	len = sprintf(file_buff, "GROUP %.15s %d\n", user.group_user[ct], user.group_admin[ct]);
+    for (ct = 0; ct < 10 && user->group_user[ct][0] != '\0'; ct++) {
+	len = sprintf(file_buff, "GROUP %.15s %d\n", user->group_user[ct], user->group_admin[ct]);
 	file_buff += len;
     }
-    for (ct = 0; ct < 10 && user.group_priv[ct][0] != '\0'; ct++) {
-	len = sprintf(file_buff, "PRIVATE %.100s\n", user.group_priv[ct]);
+    for (ct = 0; ct < 10 && user->group_priv[ct][0] != '\0'; ct++) {
+	len = sprintf(file_buff, "PRIVATE %.100s\n", user->group_priv[ct]);
 	file_buff += len;
     }
-    ip_ptr = user.ip;
+    ip_ptr = user->ip;
     while (ip_ptr != NULL) {
 	if (ip_ptr->host[0] != '\0') {	/* Skip empty entries */
 	    len = sprintf(file_buff, "IP %.100s\n", ip_ptr->host);
@@ -514,13 +514,13 @@ int update_user(struct UF user)
 	    errorlog("Chmod on userfile %s failed", userfile);
     }
   end:
-    if (strcmp(user.name, pw->pw_name) == 0) {
+    if (strcmp(user->name, pw->pw_name) == 0) {
 	init_user(&user_temp);
-	copy_user(&user_temp, &user);
+	copy_user(&user_temp, user);
 	copy_user(&uf, &user_temp);	/* Update our own struct */
 	clear_user_struct(&user_temp);
     }
-    unlock_userfile(user.name);
+    unlock_userfile(user->name);
     seteuid(oldid);
     enable_signaling();
 

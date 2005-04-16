@@ -172,7 +172,7 @@ void setgroup(int msgcode, char *args)
     }
     seteuid(oldid);
     enable_signaling();
-    update_user(uf);
+    update_user(&uf);
     online[PID].groupid = groupid;
     load_environ(1);
 }
@@ -375,7 +375,7 @@ void sgroup(int msgcode, char *argus)
 		change_flags(ug.flags, "+2");
 	}
 
-	update_user(ug);	/* Update user */
+	update_user(&ug);	/* Update user */
 	if (!strcmp(user_name, uf.name))
 	    load_environ(1);	/* Reload the env if we chgrp'd ourselves */
     } while ((tokptr = strtok_r(argus, " ", &saveptr)));
@@ -847,7 +847,7 @@ void changegroupadmin(int msgcode, char *argus)
 	if (!has_type(ug.flags, _GADMIN_))
 	    change_flags(ug.flags, "+2");
     }
-    update_user(ug);
+    update_user(&ug);
     stringreply(msgcode, 7, 0);
 }
 

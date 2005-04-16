@@ -1940,7 +1940,7 @@ cmd:		USER SP username CRLF
 				     /*reply(200, "Color Mode On.");*/
 					change_flags(uf.flags, "+5");
 				}
-			   	update_user(uf);
+			   	update_user(&uf);
 			}
 		}
 
@@ -1966,7 +1966,7 @@ cmd:		USER SP username CRLF
 						stringreply(200, 206, 0);
 						/*reply(200, "Color Mode On.");*/
 				}
-			   	update_user(uf);
+			   	update_user(&uf);
 			}
 			free( $6 );
 		}
@@ -3505,7 +3505,7 @@ void tagline(char *five) {
 		strncpy( uf.tagline, five, sizeof(uf.tagline) );
 		uf.tagline[sizeof(uf.tagline)-1] = '\0';
 		strcpy(online[PID].tagline, uf.tagline);
-		update_user(uf);
+		update_user(&uf);
 		stringreply(200, 235, 0, uf.tagline);
 		/* reply(200, "!GNew Tagline: !D%s!0", uf.tagline); */
 		log_wtmp("TAGLINE: \"%.23s\" \"%s\" \"%s\"",uf.name, uf.group_user[0], uf.tagline);
