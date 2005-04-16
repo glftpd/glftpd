@@ -1091,6 +1091,21 @@ int ufchange_mult(char *incoming)
     return exitcode;
 }
 
+void ufchange_help(int msgcode)
+{
+    int ct;
+
+    stringreply(msgcode, 413, 1);
+    /*lreply(msgcode, "Valid fields & descriptions:");
+       lreply(msgcode, ""); */
+    for (ct = 0; ct < NUM_FIELDS; ct++)
+	stringreply(msgcode, 414, 1, fields[ct], field_help[ct]);
+    /*lreply(msgcode, "!G%-17.17s !g%s!0", fields[ct], field_help[ct]); 
+       lreply(msgcode, ""); */
+    stringreply(msgcode, 7, 0);
+    /*reply(msgcode, "Command successful."); */
+}
+
 int ufchange(int msgcode, char *args, int quiet)
 {
     char *tokptr, user_name[24];
@@ -1108,15 +1123,7 @@ int ufchange(int msgcode, char *args, int quiet)
 
     if (strncasecmp(user_name, "HELP", 4) == 0) {
 	if (!quiet) {
-	    stringreply(msgcode, 413, 1);
-	    /*lreply(msgcode, "Valid fields & descriptions:");
-	       lreply(msgcode, ""); */
-	    for (ct = 0; ct < NUM_FIELDS; ct++)
-		stringreply(msgcode, 414, 1, fields[ct], field_help[ct]);
-	    /*lreply(msgcode, "!G%-17.17s !g%s!0", fields[ct], field_help[ct]); 
-	       lreply(msgcode, ""); */
-	    stringreply(msgcode, 7, 0);
-	    /*reply(msgcode, "Command successful."); */
+	    ufchange_help(msgcode);
 	}
 	return 1;
     }
@@ -1137,10 +1144,9 @@ int ufchange(int msgcode, char *args, int quiet)
 
     /* Get <field> value or show user info */
     if ((tokptr = strtok(NULL, " ")) == NULL) {
-	reply(msgcode, "Disabled feature...");
-	/* No <field>, show user information 
-	   if (!quiet)
-	   showuser(msgcode, user_name); */
+	//no parameter=show help
+	if (!quiet)
+	    ufchange_help(msgcode);
 	return 1;
     }
     strncpy(field, tokptr, sizeof(field));
