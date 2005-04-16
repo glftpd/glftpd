@@ -20,7 +20,7 @@
 #include <sys/file.h>
 #include <sys/types.h>
 #include <sys/mman.h>
-
+#include <utime.h>
 #include <extensions.h>
 
 #ifndef AIX
@@ -2581,7 +2581,9 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
 /*	while((cnt = glsendfile(outfd, infd, &offset, SENDFILE_BUFSIZE)) > 0) { */
     while (1) {
 	do {
+
 	    cnt = glsendfile(outfd, infd, &offset, sendfile_size);
+
 	    if (cnt <= 0) {
 		//dont update anything in this case
 		break;
@@ -2600,7 +2602,6 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
 	}
 	if (fstat(infd, &st) >= 0) {
 	    //file still exists
-
 	    //see if it is still being uploaded
 	    if ((st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30))) {
 		//only sleep if file size didnt change
@@ -2619,7 +2620,6 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
 	} else
 	    break;
     }
-
     alarm(timeout);
 
     strncpy(online[PID].currentdir, temppath, 255);
@@ -2782,6 +2782,14 @@ int ul_buffered(char *temppath, int netfd, int filefd, size_t bufsize)
 
     alarm(120);
     while ((cnt = READ(netfd, buf, BIN_TRANSFER_BUFSIZE)) > 0 && buffered_write(buffer, bufsize, &offset, buf, cnt, filefd) == cnt) {
+	//because we dont write to file that much we need to update its mtime for reader which checks it
+	//so it doesnt think the file is timeouted
+	struct utimbuf utim;
+	time_t now;
+	time(&now);
+	utim.actime = now;
+	utim.modtime = now;
+	utime(storepath, &utim);
 	byte_count += cnt;
 	check_for_cmd();
 	if (calc_crc)
