@@ -1329,10 +1329,7 @@ int retrieve(char *name)
     gettimeofday(&online[PID].tstart, (struct timezone *) 0);
     gettimeofday(&online[PID].txfer, (struct timezone *) 0);
 
-    if (st.st_size > 0)
-	send_status = send_data(fin, dout, st.st_blksize * 2, st.st_size, (!restart_point && S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0644));
-    else
-	show_stats(0);
+    send_status = send_data(fin, dout, st.st_blksize * 2, st.st_size, (!restart_point && S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0644));
     (void) FCLOSE(dout);
 
     gettimeofday(&tstop, (struct timezone *) 0);
@@ -1365,7 +1362,7 @@ int retrieve(char *name)
 	if (byte_count > 1023)
 	    substract_creds();
     }
-    if (st.st_size > 0 && send_status != -1)	/* no stat_line if size =< 0 and if the transfer failed */
+    if (send_status != -1)	/* no stat_line if the transfer failed */
 	show_stats(0);
     online[PID].tstart = tstop;	/* Reset update counter */
     gettimeofday(&online[PID].txfer, (struct timezone *) 0);
