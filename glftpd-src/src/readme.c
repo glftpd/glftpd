@@ -73,7 +73,6 @@ extern int isuser(char *checkname);
 extern int ftpd_pclose(FILE * iop);
 extern void show_newx(int msgcode, char *reqdir, char *numtimes);
 extern int show_oneliners(int msgcode);
-extern void pid_hms_format(time_t testtime);
 extern char *trim(char *str);
 extern float calc_time(int pid);
 extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);

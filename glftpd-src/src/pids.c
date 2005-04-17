@@ -15,9 +15,12 @@
 #include <fcntl.h>
 #include <sys/ipc.h>
 #include <sys/shm.h>
+#include <sys/sem.h>
 #include <ctype.h>
 #include <sys/stat.h>
 
+
+extern void errorlog(char *fmt, ...);
 extern struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 extern void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st);
@@ -58,13 +61,78 @@ char hmsbuf[20];
 time_t online_login;
 time_t online_idle;
 time_t online_xfer;
-void pid_hms_format(time_t testtime);
-int init_shpid(void);
 
 static int shmid;
+static int semid;		//id to our semaphore
+
 extern int max_users;		/* Max number of users allowed on + exempt */
 int non_exempt = 1;		/* Max number of users allowed on - exempt */
 
+
+union semun {
+    int val;			/* Value for SETVAL */
+    struct semid_ds *buf;	/* Buffer for IPC_STAT, IPC_SET */
+    unsigned short *array;	/* Array for GETALL, SETALL */
+    struct seminfo *__buf;	/* Buffer for IPC_INFO
+				   (Linux specific) */
+};
+
+static void init_semlock(key_t key)
+{
+    union semun arg;
+
+    //first see if it already exists
+    semid = semget(key, 1, 0);
+    if (semid == -1) {
+	//create it 
+	semid = semget(key, 1, IPC_CREAT | IPC_EXCL | 0644);
+	if (semid == -1) {
+	    errorlog("semget() failed");
+	    reply(550, "semget() failed");
+	    dologout(0);
+	}
+	//and initialize it
+	arg.val = 1;
+	if (semctl(semid, 0, SETVAL, arg) == -1) {
+	    errorlog("semctl() failed");
+	    reply(550, "semctl() failed");
+	    dologout(0);
+	}
+    }
+    //done
+}
+
+//should be done when last instance of glftpd closes
+static void destroy_semlock()
+{
+    union semun dummy;
+    semctl(semid, 0, IPC_RMID, dummy);
+}
+
+//big glftpd lock,can be used to lock section of code where you only want one glftpd
+//process to get in the same moment
+void glftpd_lock()
+{
+    struct sembuf sb = { 0, -1, SEM_UNDO };
+
+    if (semop(semid, &sb, 1) == -1) {
+	errorlog("semop() failed");
+	reply(550, "semop() failed");
+	dologout(0);
+    }
+}
+
+//unlock when done
+void glftpd_unlock()
+{
+    struct sembuf sb = { 0, 1, 0 };
+
+    if (semop(semid, &sb, 1) == -1) {
+	errorlog("semop() failed");
+	reply(550, "semop() failed");
+	dologout(0);
+    }
+}
 
 int init_shpid(void)
 {
@@ -87,6 +155,8 @@ int init_shpid(void)
 	if (ARG1 != NULL)
 	    max_users += atoi(ARG1);
     }
+    //init our semaphore, will use key from shm
+    init_semlock(key);
 
     strcpy(ptr.username, "-NEW-");
     strcpy(ptr.status, "Connecting...");
@@ -102,7 +172,9 @@ int init_shpid(void)
     gettimeofday(&ptr.tstart, (struct timezone *) 0);
     gettimeofday(&ptr.txfer, (struct timezone *) 0);
 
-    if ((shmid = shmget((key_t) key, (int) (sizeof(struct ONLINE) * max_users), IPC_CREAT | 0644)) == -1) {
+    glftpd_lock();
+
+    if ((shmid = shmget(key, (int) (sizeof(struct ONLINE) * max_users), IPC_CREAT | 0644)) == -1) {
 	stringreply(550, 285, 0);
 	/*reply(220, "Server Error: (SHMGET) Failed!"); */
 	dologout(0);
@@ -115,6 +187,9 @@ int init_shpid(void)
 	/*reply(220, "Server Error: (SHMAT) Failed!"); */
 	dologout(0);
     }
+
+    glftpd_unlock();
+
     for (i = 0; i < max_users; i++) {
 	if (online[i].procid != 0 && kill(online[i].procid, 0) == 0)
 	    continue;
@@ -130,17 +205,19 @@ int init_shpid(void)
 
 void clear_pid(void)
 {
-    struct shmid_ds *ipcbuf = NULL;
+    struct shmid_ds ipcbuf;
 
     if (PID < 0)
 	return;
     memset(&online[PID], 0, sizeof(struct ONLINE));
-    shmdt(online);
-    if (!shmctl(shmid, IPC_STAT, ipcbuf)) {
-	if (ipcbuf->shm_nattch < 1) {
-	    shmctl(shmid, IPC_RMID, 0);
+    if (!shmctl(shmid, IPC_STAT, &ipcbuf)) {
+	if (ipcbuf.shm_nattch == 1) {
+	    int res;
+	    res = shmctl(shmid, IPC_RMID, 0);
+	    destroy_semlock();
 	}
     }
+    shmdt(online);
 }
 
 int users_online(int hide)

@@ -23,3 +23,25 @@ struct ONLINE {
     unsigned long long bytes_txfer;	/* bytes since the last reset of txfer (speed calc) */
     pid_t procid;		/* Process ID */
 };
+
+
+//pids.c
+extern int PID;
+
+int init_shpid(void);
+void pid_hms_format(time_t testtime);
+void glftpd_lock();
+void glftpd_unlock();
+void clear_pid(void);
+int users_online(int hide);
+int dokill(int msgcode, char *args);
+int howmanygrp(gid_t which);
+int howmanytimes(char *which);
+int check_simul(char *name, int num);
+int check_simul_xfers(char *name, int num, char type);
+void display_time(void);
+unsigned long get_global_rate(char *path, int direction);
+void who(int msgcode, int mode);
+int killuser(int msgcode, char *args);
+void killghost(int msgcode, char *usertokill);
+void check_rate(char *path, unsigned long user_rate, int direction);
