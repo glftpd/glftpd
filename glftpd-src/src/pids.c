@@ -135,12 +135,12 @@ void clear_pid(void)
     if (PID < 0)
 	return;
     memset(&online[PID], 0, sizeof(struct ONLINE));
+    shmdt(online);
     if (!shmctl(shmid, IPC_STAT, ipcbuf)) {
-	if (ipcbuf->shm_nattch <= 1) {
+	if (ipcbuf->shm_nattch < 1) {
 	    shmctl(shmid, IPC_RMID, 0);
 	}
     }
-    shmdt(0);
 }
 
 int users_online(int hide)
