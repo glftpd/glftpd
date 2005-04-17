@@ -9,3 +9,13 @@ struct dirlog {
     struct dirlog *nxt;
     struct dirlog *prv;
 };
+
+void init_dirlog_cache();
+void destroy_dirlog_cache();
+void botscript_exec(const char *type, const char *arg);
+void logdir(char *logdir);
+void dirlog_update(char *dirpath, unsigned long long bytes, int mode);
+void dirlog_edit(char *dirpath, char *newpath, int update);
+
+
+//#define DEBUG_DIRLOG_CACHE

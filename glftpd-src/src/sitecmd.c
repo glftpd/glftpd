@@ -4,6 +4,7 @@
 #include <pwd.h>
 #include <group.h>
 #include <flagdefs.h>
+#include <dirlog.h>
 
 #include <stdio.h>
 #include <errno.h>
@@ -51,8 +52,6 @@ extern int enable_signaling();
 extern void perror_reply(int code, char *string);
 extern char *gl_real_path(char *pathname, char *result, int sresolv);
 extern int rights_check(char *right, char *name, int strip);
-extern void dirlog_update(char *dirpath, unsigned long long bytes, int mode);
-extern void dirlog_edit(char *dirpath, char *newpath, int update);
 extern void log_wtmp(char *line, ...);
 extern int show_file(int msgcode, char *showname);
 extern struct gl_group *getgroupid(int gid);

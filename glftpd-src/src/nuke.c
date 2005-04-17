@@ -3,6 +3,7 @@
 #include <userfile.h>
 #include <extensions.h>
 #include <flagdefs.h>
+#include <dirlog.h>
 
 #include <stdio.h>
 #include <dirent.h>
@@ -55,7 +56,6 @@ int add_nukelog(char *message);
 int output_result(void);
 
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern void dirlog_edit(char *dirpath, char *newpath, int update);
 extern void nukelog_update(char *nuker, char *nukee, int mult, float bytes, char *nukedir, char *reason);
 extern void nukelog_edit(char *dirpath, char *unnuker, char *reason);
 extern int get_credit_section(char *cwd);

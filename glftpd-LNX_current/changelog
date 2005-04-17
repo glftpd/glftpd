@@ -7,6 +7,9 @@ Fix:    fix stat -l dirlists with -password loggins
 Change: optimized behviour when download a file which is being uploaded
 Change: rename ul_buffered to ul_buffered_force, please DO NOT use this feature
         unless you really need it, see the docs for more info
+New:    optimized dirlog access, glftpd will now remember positions to dirlog
+        when accessing the entries so it wont have to seek the whole file
+        over and over
   
 glFTPd v2.01 RC1 (2005-04-01):
 Change:	The site wipe command will now wipe symlinks (only the link, not the destination).

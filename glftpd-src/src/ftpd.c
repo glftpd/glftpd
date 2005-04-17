@@ -6,6 +6,7 @@
 #include <groupfile.h>
 #include <online.h>
 #include <flagdefs.h>
+#include <dirlog.h>
 
 #include <stdarg.h>
 #include <sys/param.h>
@@ -110,8 +111,6 @@ extern time_t daystart(void);
 extern int delay_signaling();
 extern void delete_dupe(char *file_to_delete, int report);
 extern int display_file(int msgcode, char *showname);
-extern void dirlog_edit(char *dirpath, char *newpath, int update);
-extern void dirlog_update(char *dirpath, unsigned long long bytes, int mode);
 extern void dupelog(char *name);
 extern int enable_signaling();
 extern void errorlog(char *fmt, ...);
@@ -140,7 +139,6 @@ extern int load_userfile(char *username);
 extern void load_users(void);
 extern int lockload_userfile(char *username);
 extern void log_wtmp(char *line, ...);
-extern int logdir(char *name, int script);
 extern void loginlog(char *fmt, ...);
 extern void sysoplog(char *fmt, ...);
 extern int match(char *s, char *p);
@@ -1802,7 +1800,9 @@ void testfile(int interactive)
 /*		if ((actname = strrchr(storepath, '/')) != NULL) 
 			*actname = '\0';
 */
-	dirlog_update(dirpath, byte_count, 0);
+	if (rights_check("dirlog", receivepath, 2)) {
+	    dirlog_update(dirpath, byte_count, 0);
+	}
 	if (diffsecs < 1)
 	    diffsecs = 1;
 	else if (diffsecs > 100000)	/* more than 27 hours of upload? */
@@ -3200,7 +3200,9 @@ int delcmd(char *name)
     strcpy(tempbuff, namebuff);
     actname = strrchr(tempbuff, '/');
     *actname = '\0';
-    dirlog_update(tempbuff, st.st_size, 1);
+    if (rights_check("dirlog", receivepath, 2)) {
+	dirlog_update(tempbuff, st.st_size, 1);
+    }
     if (lockload_userfile((char *) getuser(st.st_uid)))
 	goto contin;
     if (has_type(ug.flags, _ANONYMOUS_)) {
@@ -3562,7 +3564,7 @@ int makedir(char *name)
 	return 1;
     }
     if (rights_check("dirlog", tempbuf, 2)) {
-	logdir(tempbuf, 1);
+	logdir(tempbuf);
 	dupelog(tempbuf);
 	if (logging)
 	    log_wtmp("NEWDIR: \"%s\" \"%.23s\" \"%.15s\" \"%.64s\"", tempbuf, uf.name, uf.group_user[0], uf.tagline);
@@ -3902,12 +3904,14 @@ void dologout(int status)
 
     cleanup_acl();
     clear_pid();
-    clear_user_struct(&ug);
-    clear_user_struct(&uf);
     CLOSE(data);
     CLOSE(pdata);
 
     unlock_userfile(uf.name);
+
+    clear_user_struct(&ug);
+    clear_user_struct(&uf);
+    destroy_dirlog_cache();
 
 #ifdef TLS
     tls_cleanup();
@@ -4368,6 +4372,8 @@ int main(int argc, char **argv, char **envp)
 
     init_user(&uf);
     init_user(&ug);
+
+    init_dirlog_cache();
 
     addrlen = sizeof(his_addr);
 
