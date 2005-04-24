@@ -1798,9 +1798,10 @@ void testfile(int interactive)
 /*		if ((actname = strrchr(storepath, '/')) != NULL) 
 			*actname = '\0';
 */
-//	if (rights_check("dirlog", dirpath, 2)) {
-	    dirlog_update(dirpath, byte_count, 0);
-//	}
+
+	//always update, the function will update whats needed
+	dirlog_update(dirpath, byte_count, 0);
+
 	if (diffsecs < 1)
 	    diffsecs = 1;
 	else if (diffsecs > 100000)	/* more than 27 hours of upload? */
@@ -3198,9 +3199,9 @@ int delcmd(char *name)
     strcpy(tempbuff, namebuff);
     actname = strrchr(tempbuff, '/');
     *actname = '\0';
-//    if (rights_check("dirlog", tempbuff, 2)) {
-	dirlog_update(tempbuff, st.st_size, 1);
- //   }
+
+    dirlog_update(tempbuff, st.st_size, 1);
+
     if (lockload_userfile((char *) getuser(st.st_uid)))
 	goto contin;
     if (has_type(ug.flags, _ANONYMOUS_)) {
@@ -4738,15 +4739,22 @@ int main(int argc, char **argv, char **envp)
 	dologout(0);
     }
 
+
     /* Verify IP */
+    bfound = 0;
     entry = NULL;
     if (getaclentry("valid_ip", &entry) && ARG0) {
 	for (argct = 0; entry->arg[argct] != NULL; argct++) {
-	    if (ctrl_addr.sin_addr.s_addr != inet_addr(entry->arg[argct])) {
-		errorlog("Invalid site IP (valid_ip set to another interface)");
-		dologout(0);
+	    if (ctrl_addr.sin_addr.s_addr == inet_addr(entry->arg[argct])) {
+		bfound = 1;
+		break;
 	    }
 	}
+    }
+    if (bfound == 0) {
+	errorlog("Invalid site IP (valid_ip set to another interface)");
+	dologout(0);
+
     }
 
     /* Check if connection is from a bouncer */
