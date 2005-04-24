@@ -130,8 +130,6 @@ extern int has_type(char *flags, int type);
 extern int howmanytimes(char *which);
 extern int in_timeframe(short int, short int);
 extern void init_cookie();
-extern int init_shpid(void);
-extern void killghost(int msgcode, char *usertokill);
 extern void load_environ(int complete);
 extern void load_groups(void);
 extern void load_sysconfig(void);
@@ -1800,9 +1798,9 @@ void testfile(int interactive)
 /*		if ((actname = strrchr(storepath, '/')) != NULL) 
 			*actname = '\0';
 */
-	if (rights_check("dirlog", receivepath, 2)) {
+//	if (rights_check("dirlog", dirpath, 2)) {
 	    dirlog_update(dirpath, byte_count, 0);
-	}
+//	}
 	if (diffsecs < 1)
 	    diffsecs = 1;
 	else if (diffsecs > 100000)	/* more than 27 hours of upload? */
@@ -3200,9 +3198,9 @@ int delcmd(char *name)
     strcpy(tempbuff, namebuff);
     actname = strrchr(tempbuff, '/');
     *actname = '\0';
-    if (rights_check("dirlog", receivepath, 2)) {
+//    if (rights_check("dirlog", tempbuff, 2)) {
 	dirlog_update(tempbuff, st.st_size, 1);
-    }
+ //   }
     if (lockload_userfile((char *) getuser(st.st_uid)))
 	goto contin;
     if (has_type(ug.flags, _ANONYMOUS_)) {
@@ -3911,7 +3909,6 @@ void dologout(int status)
 
     clear_user_struct(&ug);
     clear_user_struct(&uf);
-    destroy_dirlog_cache();
 
 #ifdef TLS
     tls_cleanup();
@@ -4372,8 +4369,6 @@ int main(int argc, char **argv, char **envp)
 
     init_user(&uf);
     init_user(&ug);
-
-    init_dirlog_cache();
 
     addrlen = sizeof(his_addr);
 
@@ -4894,7 +4889,7 @@ int main(int argc, char **argv, char **envp)
 	dologout(0);
     }
 
-    init_shpid();		/* Initialize shared memory area */
+    init_shm();			/* Initialize shared memory area */
     entry = NULL;
     if (!getaclentry("botscript_path", &entry) || ARG0 == NULL)
 	strcpy(botscript_path, "/bin/botscript");

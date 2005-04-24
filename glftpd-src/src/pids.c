@@ -63,11 +63,13 @@ time_t online_idle;
 time_t online_xfer;
 
 static int shmid;
+static int shmid_dirlog;
 static int semid;		//id to our semaphore
 
 extern int max_users;		/* Max number of users allowed on + exempt */
 int non_exempt = 1;		/* Max number of users allowed on - exempt */
 
+dirlog_cache *shm_dirlog_cache = NULL;
 
 union semun {
     int val;			/* Value for SETVAL */
@@ -109,44 +111,61 @@ static void destroy_semlock()
     semctl(semid, 0, IPC_RMID, dummy);
 }
 
+static int gl_locked = 0;
+
+int is_glftpd_locked()
+{
+    return gl_locked;
+}
+
 //big glftpd lock,can be used to lock section of code where you only want one glftpd
 //process to get in the same moment
 void glftpd_lock()
 {
     struct sembuf sb = { 0, -1, SEM_UNDO };
+    assert(!is_glftpd_locked());
 
     if (semop(semid, &sb, 1) == -1) {
 	errorlog("semop() failed");
 	reply(550, "semop() failed");
 	dologout(0);
     }
+    gl_locked = 1;
 }
 
 //unlock when done
 void glftpd_unlock()
 {
     struct sembuf sb = { 0, 1, 0 };
-
+    assert(is_glftpd_locked());
     if (semop(semid, &sb, 1) == -1) {
 	errorlog("semop() failed");
 	reply(550, "semop() failed");
 	dologout(0);
     }
+    gl_locked = 0;
 }
 
-int init_shpid(void)
+int init_shm(void)
 {
 #define KEY	0x0000DEAD
     struct aclmember *entry;
     struct ONLINE ptr;
     register int i;
     key_t key;
+    key_t dirlog_key;
 
     entry = NULL;
     if (getaclentry("ipc_key", &entry) && ARG0)
 	key = strtoul(ARG0, (char **) NULL, 16);
     else
 	key = KEY;
+
+    entry = NULL;
+    if (getaclentry("ipc_key_dirlog", &entry) && ARG0)
+	dirlog_key = strtoul(ARG0, (char **) NULL, 16);
+    else
+	dirlog_key = key + 1;
 
     entry = NULL;
     if (getaclentry("max_users", &entry) && ARG0) {
@@ -187,6 +206,33 @@ int init_shpid(void)
 	/*reply(220, "Server Error: (SHMAT) Failed!"); */
 	dologout(0);
     }
+    //init shm for dirlog_cache
+    //1. see if it exists
+    shmid_dirlog = shmget(dirlog_key, sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE, 0);
+    if (shmid_dirlog == -1) {
+	//doesnt exist, create it
+	shmid_dirlog = shmget(dirlog_key, sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE, IPC_CREAT | IPC_EXCL | 0644);
+	if (shmid_dirlog == -1) {
+	    stringreply(550, 285, 0);
+	    /*reply(220, "Server Error: (SHMGET) Failed!"); */
+	    dologout(0);
+	}
+
+	if ((shm_dirlog_cache = (dirlog_cache *) shmat(shmid_dirlog, NULL, 0)) == (dirlog_cache *) - 1) {
+	    stringreply(550, 286, 0);
+	    /*reply(220, "Server Error: (SHMAT) Failed!"); */
+	    dologout(0);
+	}
+	init_dirlog_cache(shm_dirlog_cache);
+    } else {
+
+	if ((shm_dirlog_cache = (dirlog_cache *) shmat(shmid_dirlog, NULL, 0)) == (dirlog_cache *) - 1) {
+	    stringreply(550, 286, 0);
+	    /*reply(220, "Server Error: (SHMAT) Failed!"); */
+	    dologout(0);
+	}
+    }
+
 
     glftpd_unlock();
 

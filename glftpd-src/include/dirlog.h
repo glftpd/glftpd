@@ -1,3 +1,7 @@
+#ifndef DIRLOG_H
+#define DIRLOG_H
+#include <sys/param.h>
+
 struct dirlog {
     ushort status;		/* 0 = NEWDIR, 1 = NUKE, 2 = UNNUKE, 3 = DELETED */
     time_t uptime;
@@ -10,6 +14,16 @@ struct dirlog {
     struct dirlog *prv;
 };
 
+#define DIRLOG_CACHE_SIZE 512
+
+struct dirlog_cache_entry {
+    char name[MAXPATHLEN];
+    long fpos;
+};
+
+typedef struct dirlog_cache_entry dirlog_cache;
+
+
 void init_dirlog_cache();
 void destroy_dirlog_cache();
 void botscript_exec(const char *type, const char *arg);
@@ -18,4 +32,6 @@ void dirlog_update(char *dirpath, unsigned long long bytes, int mode);
 void dirlog_edit(char *dirpath, char *newpath, int update);
 
 
-//#define DEBUG_DIRLOG_CACHE
+#define DEBUG_DIRLOG_CACHE
+
+#endif

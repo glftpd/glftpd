@@ -1,5 +1,9 @@
+#ifndef ONLINE_H
+#define ONLINE_H
+
 /*#include <sys/param.h> */
 #include <sys/time.h>
+#include <dirlog.h>
 
 struct custscript {
     char name[21];
@@ -28,10 +32,13 @@ struct ONLINE {
 //pids.c
 extern int PID;
 
-int init_shpid(void);
+extern dirlog_cache *shm_dirlog_cache;	//shm mapped dirlog cache
+
+int init_shm(void);
 void pid_hms_format(time_t testtime);
 void glftpd_lock();
 void glftpd_unlock();
+int is_glftpd_locked();
 void clear_pid(void);
 int users_online(int hide);
 int dokill(int msgcode, char *args);
@@ -45,3 +52,4 @@ void who(int msgcode, int mode);
 int killuser(int msgcode, char *args);
 void killghost(int msgcode, char *usertokill);
 void check_rate(char *path, unsigned long user_rate, int direction);
+#endif
