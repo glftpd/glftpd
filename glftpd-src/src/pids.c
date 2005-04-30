@@ -196,6 +196,7 @@ int init_shm(void)
     if ((shmid = shmget(key, (int) (sizeof(struct ONLINE) * max_users), IPC_CREAT | 0644)) == -1) {
 	stringreply(550, 285, 0);
 	/*reply(220, "Server Error: (SHMGET) Failed!"); */
+	assert(0);
 	dologout(0);
     }
 #ifdef LINUX
@@ -204,6 +205,7 @@ int init_shm(void)
     if ((online = (struct ONLINE *) shmat(shmid, NULL, 0)) == (struct ONLINE *) -1) {
 	stringreply(550, 286, 0);
 	/*reply(220, "Server Error: (SHMAT) Failed!"); */
+	assert(0);
 	dologout(0);
     }
     //init shm for dirlog_cache
@@ -215,12 +217,14 @@ int init_shm(void)
 	if (shmid_dirlog == -1) {
 	    stringreply(550, 285, 0);
 	    /*reply(220, "Server Error: (SHMGET) Failed!"); */
+	    assert(0);
 	    dologout(0);
 	}
 
 	if ((shm_dirlog_cache = (dirlog_cache *) shmat(shmid_dirlog, NULL, 0)) == (dirlog_cache *) - 1) {
 	    stringreply(550, 286, 0);
 	    /*reply(220, "Server Error: (SHMAT) Failed!"); */
+	    assert(0);
 	    dologout(0);
 	}
 	init_dirlog_cache(shm_dirlog_cache);

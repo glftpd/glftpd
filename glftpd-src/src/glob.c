@@ -4,7 +4,6 @@
 #include <userfile.h>
 #include <sys/param.h>
 #include <sys/stat.h>
-#include <assert.h>
 
 #include <dirent.h>
 #include <errno.h>
