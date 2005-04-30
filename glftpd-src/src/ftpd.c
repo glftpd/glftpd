@@ -188,7 +188,7 @@ struct data_addr *active_addr = NULL;
 
 struct aclmember *entry = NULL;
 
-char datapath[MAXPATHLEN], storepath[MAXPATHLEN], dirpath[MAXPATHLEN];
+char datapath[MAXPATHLEN] = "/glftpd/ftp-data", storepath[MAXPATHLEN], dirpath[MAXPATHLEN];
 char receivepath[MAXPATHLEN], pwd_path[MAXPATHLEN];
 char grp_path[MAXPATHLEN], botscript_path[MAXPATHLEN];
 char tmpline[7], remoteip[17], bnchost[MAXHOSTNAMELEN];
@@ -1856,7 +1856,7 @@ void testfile(int interactive)
 	if (update_user(&uf) != 0)
 	    stringreply(226, 59, 1, uf.name);
 
-	/*only count uploads in non dirlog paths */
+	/*only count uploads in dirlog paths */
 	if (rights_check("dirlog", storepath, 2)) {
 	    if (!restart_point)
 		ul_this_call++;
@@ -4741,22 +4741,21 @@ int main(int argc, char **argv, char **envp)
 
 
     /* Verify IP */
-    bfound = 0;
     entry = NULL;
     if (getaclentry("valid_ip", &entry) && ARG0) {
+	bfound = 1;
 	for (argct = 0; entry->arg[argct] != NULL; argct++) {
 	    if (ctrl_addr.sin_addr.s_addr == inet_addr(entry->arg[argct])) {
 		bfound = 1;
 		break;
 	    }
 	}
-    }
-    if (bfound == 0) {
-	errorlog("Invalid site IP (valid_ip set to another interface)");
-	dologout(0);
+	if (bfound == 0) {
+	    errorlog("Invalid site IP (valid_ip set to another interface)");
+	    dologout(0);
 
+	}
     }
-
     /* Check if connection is from a bouncer */
     entry = NULL;
     bfound = 0;
