@@ -489,7 +489,7 @@ int ls(char *cmd, int nls)
     }
     if (files) {
 	clear_files();
-	free((char *) files);
+	free(files);
     }
     return (exit_status);
 }

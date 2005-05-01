@@ -20,9 +20,9 @@ static inline char *gl_strncat(char *dest, const char *src, size_t n)
     return dest;
 }
 
-/* It breaks popen.c for sure, external scripts wont work normally anymore
-#undef free
+// It breaks popen.c for sure, external scripts wont work normally anymore
 #include <stdlib.h>
-#define free(x) ({free(x);x=NULL;})
-*/
+#undef free
+#define free(x) ({assert(x);free(x);x=NULL;})
+
 #endif

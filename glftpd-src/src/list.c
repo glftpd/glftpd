@@ -255,7 +255,7 @@ void list(char *path, int nls)
   globfree:
     if (sdirlist) {
 	blkfree(sdirlist);
-	free((char *) sdirlist);
+	free(sdirlist);
     }
 }
 

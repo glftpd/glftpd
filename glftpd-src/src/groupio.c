@@ -351,12 +351,12 @@ int gr_close()
 
 	if (grf->grf_entry) {
 	    gr_free(grf->grf_entry);
-	    free((char *) grf->grf_entry);
+	    free(grf->grf_entry);
 	}
 	if (grf->grf_line)
 	    free(grf->grf_line);
 
-	free((char *) grf);
+	free(grf);
     }
     grf_tail = 0;
     isopen = 0;
