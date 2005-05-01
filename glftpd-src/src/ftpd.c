@@ -5119,5 +5119,6 @@ void my_assert_fail(const char *__assertion, const char *__file, unsigned int __
     print_trace();
 #endif
 #endif
+    reply(550,"ASSERT: (%s) in file %s line %d inside function %s", __assertion, __file, __line, __func);
     dologout(0);
 }
