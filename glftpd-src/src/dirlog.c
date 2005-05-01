@@ -470,7 +470,10 @@ void dirlog_update(char *dirpath, unsigned long long bytes, int mode)
     //go thru all dirs and always remove last /
     //so /a/b/c -> /a/b ...
     while (strcmp(tmp_path, "") != 0) {
-	errorlog("%s", tmp_path);
+
+#ifdef DEBUG_DIRLOG_CACHE
+	errorlog("updating %s", tmp_path);
+#endif
 	//is the path dirlogged ?
 	if (rights_check("dirlog", tmp_path, 2)) {
 
