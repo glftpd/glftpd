@@ -63,38 +63,79 @@ void botscript_exec(const char *type, const char *arg)
 //get dirlog cache from shm, we must be locked !!!
 dirlog_cache *get_dirlog_cache()
 {
+    char dirlogpath[MAXPATHLEN];
+    long fs = -1;
+    struct stat st;
+
     assert(is_glftpd_locked());
     assert(shm_dirlog_cache);
+    assert(last_dirlog_filesize);
+
+    //we check if our remembered filesize is actual filesize
+    snprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
+    if (stat(dirlogpath, &st) == -1) {
+	errorlog("dirlog file could not be stated (dirlogpath) %s (errno) %d", dirlogpath, errno);
+	fs = -1;
+    } else {
+	fs = st.st_size;
+    }
+
+    if (fs != *last_dirlog_filesize) {
+	errorlog("remembered filesize %ld is not actual %ld, cleaning cache", *last_dirlog_filesize, fs);
+	init_dirlog_cache(shm_dirlog_cache);
+    }
+
     return shm_dirlog_cache;
+}
+
+void update_dirlog_filesize()
+{
+    char dirlogpath[MAXPATHLEN];
+    long fs = -1;
+    struct stat st;
+
+    assert(last_dirlog_filesize);
+
+    //store actual dirlog size
+    snprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
+    if (stat(dirlogpath, &st) == -1) {
+	errorlog("in return_dirlog_cache dirlog file could not be stated (dirlogpath) %s (errno) %d", dirlogpath, errno);
+	fs = -1;
+    } else {
+	fs = st.st_size;
+    }
+
+    *last_dirlog_filesize = fs;
 }
 
 //smart function :P
 void return_dirlog_cache(dirlog_cache * cache)
 {
+
     assert(cache);
     assert(is_glftpd_locked());
     assert(cache == shm_dirlog_cache);
     assert(shm_dirlog_cache);
+
+    update_dirlog_filesize();
     cache = NULL;
     return;
 }
-
-
-//char *names_cache[DIRLOG_CACHE_SIZE];
-//long fpos_cache[DIRLOG_CACHE_SIZE];
 
 void init_dirlog_cache()
 {
     int i;
     dirlog_cache *cache;
 
-    cache = get_dirlog_cache();
+    assert(shm_dirlog_cache);
+    cache = shm_dirlog_cache;
     for (i = 0; i < DIRLOG_CACHE_SIZE; i++) {
 	cache[i].name[0] = '\0';
 	cache[i].fpos = -1;
 	cache[i].status = 0;
     }
-    return_dirlog_cache(cache);
+
+    update_dirlog_filesize();
 }
 
 void destroy_dirlog_cache()
@@ -376,6 +417,8 @@ void logdir(char *logdir)
     FILE *fpout;
     uid_t oldid = geteuid();
     struct dirlog log;
+    dirlog_cache *cache;
+
 
     assert(logdir);
 
@@ -407,27 +450,27 @@ void logdir(char *logdir)
     log.uploader = (uid_t) userid;
     log.group = (gid_t) groupid;
 
+    cache = get_dirlog_cache();
 
     if (fpout == NULL) {
-	dirlog_cache *cache;
-
 	//not found, add to end
 	snprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
 	fpout = fopen(dirlogpath, "ab");
 
-	cache = get_dirlog_cache();
 	remove_dir_from_cache(cache, logdir);
 	add_dir_to_cache(cache, logdir, ftell(fpout));
-	return_dirlog_cache(cache);
     }
 
-    if (fpout == NULL)
-	goto end;
-    fwrite(&log, sizeof(struct dirlog), 1, fpout);
-    fflush(fpout);
-    fclose(fpout);
+    if (fpout != NULL) {
+	fwrite(&log, sizeof(struct dirlog), 1, fpout);
+	fflush(fpout);
+	fclose(fpout);
+    }
+    //update filesize
+    return_dirlog_cache(cache);
+
     botscript_exec("NEWDIR", log.dirname);
-  end:
+
     glftpd_unlock();
     seteuid(oldid);
     enable_signaling();

@@ -23,7 +23,7 @@ struct dirlog_cache_entry {
 };
 
 typedef struct dirlog_cache_entry dirlog_cache;
-
+extern long *last_dirlog_filesize;
 
 void init_dirlog_cache();
 void destroy_dirlog_cache();

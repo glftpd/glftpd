@@ -62,6 +62,9 @@ time_t online_login;
 time_t online_idle;
 time_t online_xfer;
 
+//pointer to shm of dirlog cache where we hold the last filesize of dirlog
+long *last_dirlog_filesize = NULL;
+
 static int shmid;
 static int shmid_dirlog;
 static int semid;		//id to our semaphore
@@ -210,10 +213,10 @@ int init_shm(void)
     }
     //init shm for dirlog_cache
     //1. see if it exists
-    shmid_dirlog = shmget(dirlog_key, sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE, 0);
+    shmid_dirlog = shmget(dirlog_key, sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE + sizeof(long), 0);
     if (shmid_dirlog == -1) {
 	//doesnt exist, create it
-	shmid_dirlog = shmget(dirlog_key, sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE, IPC_CREAT | IPC_EXCL | 0644);
+	shmid_dirlog = shmget(dirlog_key, sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE + sizeof(long), IPC_CREAT | IPC_EXCL | 0644);
 	if (shmid_dirlog == -1) {
 	    stringreply(550, 285, 0);
 	    /*reply(220, "Server Error: (SHMGET) Failed!"); */
@@ -227,14 +230,15 @@ int init_shm(void)
 	    assert(0);
 	    dologout(0);
 	}
+	last_dirlog_filesize = (long *) ((void *) (shm_dirlog_cache) + sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE);
 	init_dirlog_cache(shm_dirlog_cache);
     } else {
-
 	if ((shm_dirlog_cache = (dirlog_cache *) shmat(shmid_dirlog, NULL, 0)) == (dirlog_cache *) - 1) {
 	    stringreply(550, 286, 0);
 	    /*reply(220, "Server Error: (SHMAT) Failed!"); */
 	    dologout(0);
 	}
+	last_dirlog_filesize = (long *) ((void *) (shm_dirlog_cache) + sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE);
     }
 
 
