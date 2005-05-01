@@ -172,7 +172,7 @@ static void add_dir_to_cache(dirlog_cache * cache, char *dirpath, long filepos)
 
     assert(dirpath);
     assert(cache);
-    assert(filepos >= 0);
+    assert(filepos >= -1);
 
 #ifdef DEBUG_DIRLOG_CACHE
     {

@@ -5113,5 +5113,11 @@ int is_numeric(char *str)
 void my_assert_fail(const char *__assertion, const char *__file, unsigned int __line, const char *__func)
 {
     errorlog("ASSERT: (%s) in file %s line %d inside function %s", __assertion, __file, __line, __func);
+#ifdef LINUX
+#ifdef DEBUG
+    //print stacktrace to errlog
+    print_trace();
+#endif
+#endif
     dologout(0);
 }
