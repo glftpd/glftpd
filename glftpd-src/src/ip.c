@@ -31,6 +31,7 @@ extern int has_access(char *command, int quiet, int argstart, struct aclmember *
 extern int load_userfile(char *username);
 
 extern char datapath[MAXPATHLEN];
+extern void errorlog(char *fmt, ...);
 
 int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush);
 int check_user_ip_list(char *host_name, char *host_ip, char *auth_user);
@@ -374,7 +375,7 @@ int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush)
 #ifdef IP_TOS
     if (tos) {
 	if (setsockopt(sock, ip_level, IP_TOS, (void *) &tos, sizeof(tos)) < 0)
-	    syslog(LOG_WARNING, "error setting IP_TOS: %s", strerror(errno));
+	    errorlog("error setting IP_TOS: %s", strerror(errno));
     }
 #endif				/* IP_TOS */
 
@@ -382,7 +383,7 @@ int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush)
     /* NOTE: TCP_NOPUSH is a BSDism. */
     if (nopush) {
 	if (setsockopt(sock, tcp_level, TCP_NOPUSH, (void *) &nopush, sizeof(nopush)) < 0)
-	    syslog(LOG_WARNING, "error setting TCP_NOPUSH: %s", strerror(errno));
+	    errorlog("error setting TCP_NOPUSH: %s", strerror(errno));
     }
 #else
     nopush = 1;			//warning remover
@@ -393,7 +394,7 @@ int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush)
     {
 	int keepalive = 1;
 	if (setsockopt(sock, sock_level, SO_KEEPALIVE, (void *) &keepalive, sizeof(keepalive)) < 0)
-	    syslog(LOG_WARNING, "error setting SO_KEEPALIVE: %s", strerror(errno));
+	    errorlog("error setting SO_KEEPALIVE: %s", strerror(errno));
     }
 #endif
 
