@@ -38,6 +38,10 @@ int enable_signaling()
     //if we are still root it means this was nested call
     if (userid != 0) {
 	if (oldid == 0) {
+	    if (!delaying) {
+		errorlog("enable_signaling was called with euid=0, but delaying wasnt turned on !!!");
+		assert(0);
+	    }
 	    return 0;
 	}
     }
@@ -65,6 +69,10 @@ int delay_signaling()
     //if we are already root its a nested call
     if (userid != 0) {
 	if (oldid == 0) {
+	    if (!delaying) {
+		errorlog("delay_signaling was called with euid=0, but delaying wasnt turned on !!!");
+		assert(0);
+	    }
 	    return 0;
 	}
     }
