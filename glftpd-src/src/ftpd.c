@@ -81,6 +81,7 @@
 extern struct tab cmdtab[];
 extern struct tab sitetab[];
 
+extern int delaying;
 extern sigset_t block_sigmask;	/* defined in sigfix.c */
 extern int connection_lost;	/* Lastonline identifier */
 extern int yyerrorcalled, non_exempt, errno;
@@ -566,12 +567,16 @@ void print_trace(void)
     size = backtrace(array, STACK_SIZE);
     strings = backtrace_symbols(array, size);
 
+    errorlog("Last command was %s", online[PID].status);
+
     errorlog("Obtained %zd stack frames.", size);
 
     for (i = 0; i < size; i++)
 	errorlog("%s", strings[i]);
 
     free(strings);
+    errorlog("end of trace");
+
 }
 #endif
 #endif
@@ -580,6 +585,7 @@ void randomsig(int sig)
 {
     sigset_t mask_set;		/* used to set a signal masking set. */
     sigset_t old_set;		/* used to store the old mask set.   */
+    uid_t oldid = geteuid();
 
     /* mask any further signals while we're inside the handler. */
     sigfillset(&mask_set);
@@ -600,6 +606,12 @@ void randomsig(int sig)
 #endif
 #endif
 
+    if (delaying || oldid == 0) {
+	//we crashed while we were blocking signals (segv is not blocked but we shouldnt do anything with segv while
+	//we are uid 0, which is when we are delaying
+	errorlog("ERROR:signal was received while we were blocking signals or while we were uid 0 -> skipping logout procedures and stoping glftpd");
+	_exit(33);
+    }
 
     chdir("/");
 #ifdef SIGIOT
@@ -1683,14 +1695,14 @@ int store(char *name, char *mode, int unique)
 	fclose(fout);
 	if (added_dupe)
 	    delete_dupe(storepath, 0);
-	if (!restart_point && mode && *mode != 'a')	/* if we're not resuming/appending */
+	if (!restart_point && mode && *mode != 'a') {	/* if we're not resuming/appending */
 	    unlink(storepath);
+	}
 	transflag = 0;
 	/* reply is already issuged by dataconn()...
 	   reply(550, "Connection not established - deleting empty file..."); */
 	return 1;
     }
-
     calc_crc = 0;
     filecrc = 0l;
     calc_crc = check_crc(storepath);
@@ -2006,11 +2018,7 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 #endif
 
     if (size != (off_t) - 1)
-#ifdef _FILE_OFFSET_BITS
-	(void) sprintf(sizebuf, " (%llu bytes)", size);
-#else
-	(void) sprintf(sizebuf, " (%lu bytes)", size);
-#endif
+	(void) sprintf(sizebuf, " (%llu bytes)", (unsigned long long) size);
     else
 	(void) strcpy(sizebuf, "");
 
@@ -4553,9 +4561,11 @@ int main(int argc, char **argv, char **envp)
 #endif
 #ifdef SIGSEGV
     (void) signal(SIGSEGV, randomsig);
-#ifdef NEED_SIGFIX
-    sigaddset(&block_sigmask, SIGSEGV);
-#endif
+//dont block sigsegv, instead handle it correctly
+//in our handler
+//#ifdef NEED_SIGFIX
+//    sigaddset(&block_sigmask, SIGSEGV);
+//#endif
 #endif
 #ifdef SIGSYS
     (void) signal(SIGSYS, randomsig);
