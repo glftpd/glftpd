@@ -359,6 +359,8 @@ int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush)
 #endif				/* SOL_TCP */
 #endif				/* TCP_NOPUSH */
 
+    int sock_level = SOL_SOCKET;
+
 #ifdef IPTOS_LOWDELAY
     if (lowdelay)
 	tos = IPTOS_LOWDELAY;
@@ -390,7 +392,7 @@ int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush)
 #ifdef SO_KEEPALIVE
     {
 	int keepalive = 1;
-	if (setsockopt(sock, ip_level, SO_KEEPALIVE, (void *) &keepalive, sizeof(keepalive)) < 0)
+	if (setsockopt(sock, sock_level, SO_KEEPALIVE, (void *) &keepalive, sizeof(keepalive)) < 0)
 	    syslog(LOG_WARNING, "error setting SO_KEEPALIVE: %s", strerror(errno));
     }
 #endif
