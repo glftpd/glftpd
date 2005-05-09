@@ -567,7 +567,9 @@ void print_trace(void)
     size = backtrace(array, STACK_SIZE);
     strings = backtrace_symbols(array, size);
 
-    errorlog("Last command was %s", online[PID].status);
+    if (online) {
+	errorlog("Last command was %s", online[PID].status);
+    }
 
     errorlog("Obtained %zd stack frames.", size);
 
@@ -592,7 +594,11 @@ void randomsig(int sig)
     sigprocmask(SIG_SETMASK, &mask_set, &old_set);
 
     if (sig == SIGSEGV) {
-	errorlog("ERROR : glftpd crashed while processing %s !!! please report this to the developers ASAP", online[PID].status);
+	if (online) {
+	    errorlog("ERROR : glftpd crashed while processing %s !!! please report this to the developers ASAP", online[PID].status);
+	} else {
+	    errorlog("ERROR : glftpd crashed while initializing");
+	}
     } else if (sig == SIGTERM) {
 	errorlog("WARNING : glftpd was terminated from outside by other process");
     } else {
@@ -2648,9 +2654,15 @@ int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksi
 
 int receive_data(FILE * instr, FILE * outstr, int buffered_size)
 {
-    register int c, bare_lfs = 0;
+    register int c;
+    int bare_lfs = 0;
     char temppath[256];		/* Temp buf to store CWD */
     int netfd, filefd;
+
+#ifdef __GNUC__
+    /* Avoid vfork clobbering */
+    (void) &bare_lfs;
+#endif
 
     if (sigsetjmp(urgcatch, 1)) {
 	alarm(timeout);
@@ -4380,7 +4392,6 @@ int main(int argc, char **argv, char **envp)
     init_user(&ug);
 
     addrlen = sizeof(his_addr);
-
     if (getpeername(0, (struct sockaddr *) &his_addr, &addrlen) < 0) {
 	//errorlog("getpeername (%s): %m", argv[0]);
 	printf("%s\n\n", version);

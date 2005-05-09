@@ -55,7 +55,7 @@ extern time_t logintime;
 extern char datapath[];
 extern int PID;
 extern int zonecorr;
-struct ONLINE *online;
+struct ONLINE *online = NULL;
 
 char hmsbuf[20];
 time_t online_login;
