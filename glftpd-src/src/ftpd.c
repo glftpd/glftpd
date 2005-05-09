@@ -275,8 +275,9 @@ off_t file_size, byte_count;
 float free_space;
 double deltax;
 
-uid_t userid;
-gid_t groupid;
+//dont leave uninitialized !!!!
+uid_t userid = 0;
+gid_t groupid = 0;
 
 /*
  * Timeout intervals for retrying connections
