@@ -4765,7 +4765,7 @@ int main(int argc, char **argv, char **envp)
     /* Verify IP */
     entry = NULL;
     if (getaclentry("valid_ip", &entry) && ARG0) {
-	bfound = 1;
+	bfound = 0;
 	for (argct = 0; entry->arg[argct] != NULL; argct++) {
 	    if (ctrl_addr.sin_addr.s_addr == inet_addr(entry->arg[argct])) {
 		bfound = 1;
