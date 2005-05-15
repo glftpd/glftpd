@@ -18,6 +18,7 @@
  * command. 
  */
 
+extern void errorlog(char *fmt, ...);
 extern void load_environ(int complete);
 extern int delay_signaling();
 extern int enable_signaling();
@@ -129,7 +130,9 @@ FILE *glftpd_popen(const char *command, int count, ...)
     return glftpd_args_popen(command, args);
 }
 
-//first of params is arg1, arg0 is command
+//even command is parsed, count can be 0
+//glftpd_tokenize_popen("/bin/sh -c /bin/test.sh 1 2 3",0); is ok
+//all params are tokenized
 FILE *glftpd_tokenize_popen(char *command, int count, ...)
 {
     FILE *ret;
@@ -139,13 +142,20 @@ FILE *glftpd_tokenize_popen(char *command, int count, ...)
     char tmpline[2000];
     char *line;
     va_list ap;
-    int i, cnt = 1;
+    int i, cnt = 0;
+    char *actscript = NULL;
 
-    args[0] = command;
+    if (count > 0) {
+	va_start(ap, count);
+    }
+    for (i = -1; i < count; i++) {
+	if (i == -1) {
+	    line = command;
+	} else {
+	    line = va_arg(ap, char *);
+	}
 
-    va_start(ap, count);
-    for (i = 0; i < count; i++) {
-	line = va_arg(ap, char *);
+//errorlog("line %s",line);
 
 	gl_strncpy(tmpline, line, sizeof(tmpline));
 	st = tmpline;
@@ -154,16 +164,32 @@ FILE *glftpd_tokenize_popen(char *command, int count, ...)
 	    if (cnt == MAX_ARGV - 1) {
 		break;
 	    }
+//errorlog("ptr %s",ptr);
+
 	    args[cnt] = malloc(strlen(ptr) + 1);
 	    strcpy(args[cnt], ptr);
 	    cnt++;
 	}
     }
     args[cnt] = NULL;
-    va_end(ap);
-    ret = glftpd_args_popen(command, args);
 
-    for (i = 1; i < cnt; i++) {
+    if (count > 0) {
+	va_end(ap);
+    }
+    //arg0 must be filename of executed command
+    ptr = args[0];
+    gl_strncpy(tmpline, ptr, sizeof(tmpline));
+    actscript = strrchr(tmpline, '/') + 1;
+
+    args[0] = malloc(strlen(actscript) + 1);
+    strcpy(args[0], actscript);
+
+//errorlog("%s %s",ptr,actscript);
+
+    ret = glftpd_args_popen(ptr, args);
+
+    free(ptr);
+    for (i = 0; i < cnt; i++) {
 	free(args[i]);
     }
     return ret;

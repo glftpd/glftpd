@@ -1423,7 +1423,7 @@ void exec_cookie(int msgcode, char *filename)
     int lines = 0;
 
     trim(filename);
-    cmdf = glftpd_tokenize_popen("/bin/sh", 2, "-c", filename);
+    cmdf = glftpd_tokenize_popen(filename, 0);
     if (!cmdf)
 	return;
     while (fgets(buf, sizeof buf, cmdf)) {
