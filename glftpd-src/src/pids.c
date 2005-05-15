@@ -20,6 +20,9 @@
 #include <sys/stat.h>
 
 
+extern int delay_signaling();
+extern int enable_signaling();
+
 extern void errorlog(char *fmt, ...);
 extern struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
 extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
@@ -322,6 +325,7 @@ int dokill(int msgcode, char *args)
 	if (online[i].procid == 0)
 	    continue;
 	if (online[i].procid == pidtokill) {
+	    delay_signaling();
 	    seteuid(0);
 	    stringreply(msgcode, 287, 0, online[i].procid, online[i].username);
 	    /*reply(msgcode, "!HPID !C%ld !H(!C%.23s!H) killed.!0", online[i].procid, online[i].username); */
@@ -329,6 +333,7 @@ int dokill(int msgcode, char *args)
 	    kill(online[i].procid, SIGTERM);
 	    memset(&online[i], 0, sizeof(struct ONLINE));
 	    seteuid(oldid);
+	    enable_signaling();
 	    break;
 	}
     }
@@ -802,11 +807,13 @@ int killuser(int msgcode, char *args)
 	    me = 1;
 	if (!strcmp(online[i].username, usertokill) && !me) {
 	    found++;
+	    delay_signaling();
 	    seteuid(0);
 	    sysoplog("'%.23s' killed PID %ld (%.23s).", uf.name, online[i].procid, online[i].username);
 	    kill(online[i].procid, SIGTERM);
 	    memset(&online[i], 0, sizeof(struct ONLINE));
 	    seteuid(oldid);
+	    enable_signaling();
 	}
     }
     if (found > 0)
@@ -840,11 +847,13 @@ void killghost(int msgcode, char *usertokill)
 	}
     }
     if (ghost >= 0) {
+	delay_signaling();
 	seteuid(0);
 	kill(online[ghost].procid, SIGTERM);
 	loginlog("'%.23s' killed a ghost with PID %ld.", uf.name, online[ghost].procid);
 	memset(&online[ghost], 0, sizeof(struct ONLINE));
 	seteuid(oldid);
+	enable_signaling();
 	stringreply(msgcode, 297, 1, time(NULL) - idle, found, (found > 1) ? "s" : "");
 /*
 	  lreply(msgcode, "!GKilled 1 (idle %d sec) out of %d connection%s.!0",
