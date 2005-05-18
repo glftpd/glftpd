@@ -735,8 +735,8 @@ int nuke(int msgc, char *args)
     if (!dirf) {
 	stringreply(msgcode, 279, 0, nukedir);
 	/*reply(msgcode, "!C%s!H: failed to open directory.!0", nukedir); */
-	enable_signaling();
 	seteuid(oldid);
+	enable_signaling();
 	return 1;
     }
 
@@ -745,8 +745,8 @@ int nuke(int msgc, char *args)
 	/* The total nuke size was less than the min nuke_dir amount 
 	 * so we will do an empty nuke */
 	nuke_empty_dir(namebuf, message);
-	enable_signaling();
 	seteuid(oldid);
+	enable_signaling();
 	stringreply(msgcode, 7, 0);
 	/*reply(msgcode, "Command successful."); */
 	return 0;
@@ -760,8 +760,8 @@ int nuke(int msgc, char *args)
     if (style == 2)		/* 2 = keep files and directories */
 	nuke_style2(namebuf, message);
 
-    enable_signaling();
     seteuid(oldid);
+    enable_signaling();
     connection_nuked = 1;
     stringreply(msgcode, 7, 0);
     /*reply(msgcode, "Command successful."); */
@@ -894,8 +894,8 @@ int unnuke(int msgc, char *args)
     /* free the mem. space taken by the nuke_queue struct */
     free_nuke_queue();
 
-    enable_signaling();
     seteuid(oldid);
+    enable_signaling();
     connection_nuked = 1;
     stringreply(msgcode, 7, 0);
     /*reply(msgcode, "Command successful."); */
