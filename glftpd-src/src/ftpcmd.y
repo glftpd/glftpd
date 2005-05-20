@@ -602,9 +602,9 @@ cmd:		USER SP username CRLF
      |  FEAT CRLF
 		{
 #ifdef TLS
-		    lreply(211, "Extensions supported:\r\n AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n SYST");
+		    lreply(211, "Extensions supported:\r\n AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST");
 #else
-		    lreply(211, "Extensions supported:\r\n MDTM\r\n SIZE\r\n SYST");
+		    lreply(211, "Extensions supported:\r\n MDTM\r\n SIZE\r\n SYST\r\n REST STREAM");
 #endif /*TLS*/
 		    reply(211,"END");
 		}
