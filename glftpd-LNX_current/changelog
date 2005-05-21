@@ -1,15 +1,26 @@
 glFTPd v2.01 RC2 ():
-Fix:    fixed crash in RC1 when xdupe wasnt defined
-Fix:    fixed upload resuming crc codes, zipscript will now get 0 as CRC if the file is resumed
+Fix:    fixed various IDNT parsing errors (hoe)
+Change: added REST STREAM into FEAT list (hoe)
+Fix:    Fixed EXEC cookie parameters (hoe)
+Fix:    valid_ip wasnt working properly with more parameters (hoe)
+Change: added more verbose error reporting if crash is detected (hoe)
+Change: all sockets will now have KEEPALIVE enabled to detect timeouts (hoe)
+New:    added dirlog caching (hoe)
+	-around 2mb of new shm (shared memory) is now used to store positions of directories from dirlog file
+        -this makes dirlog updates much faster and should speed up massive uploads and lower machine load
+	-the cache is invalidated if external change is detected
+	-the shared memory is not removed when you close glftpd, you can delete it manually if needed
+	 with ipc utils
+	-the ipc key for shm can be changed by using "ipc_key_dirlog" in config file, by default it takes
+	 "ipc_key"+1 value
+Fix:    fixed crash in RC1 when xdupe wasnt defined (hoe)
+Fix:    fixed upload resuming crc codes, zipscript will now get 0 as CRC if the file is resumed (hoe)
 Fix:    fixed ugly problem related to max ip limit changes in RC1, site addip/site give should not
-        damage peoples ips anymore
-Fix:    fix stat -l dirlists with -password loggins
-Change: optimized behviour when download a file which is being uploaded
+        damage peoples ips anymore (hoe,bloody_a)
+Fix:    fix "stat -l" dirlists with -password loggins (hoe)
+Change: optimized behaviour when download a file which is being uploaded (hoe)
 Change: rename ul_buffered to ul_buffered_force, please DO NOT use this feature
-        unless you really need it, see the docs for more info
-New:    optimized dirlog access, glftpd will now remember positions to dirlog
-        when accessing the entries so it wont have to seek the whole file
-        over and over
+        unless you really need it, see the docs for more info (hoe)
   
 glFTPd v2.01 RC1 (2005-04-01):
 Change:	The site wipe command will now wipe symlinks (only the link, not the destination).
