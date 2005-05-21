@@ -579,8 +579,7 @@ dl_sendfile <#>
 
 ul_buffered_force <#>
 	# can be a number from 0 to 50. It represents the size (in MB's) of the upload buffer
-	where the data read from the network is buffered to decrese disk writes. This option
-	should make uploads a little faster. 
+	where the data read from the network is buffered to decrese disk writes.
 	When set to 0 or when no line is present this option is disabled and the data will
 	not be buffered.
 
@@ -1747,7 +1746,6 @@ USAGE: site change <user> <field> <value> - change a field for a user
 			(-1 = unlimited, 0 = zero [user can't upload])
 	sratio		<SECTIONNAME> <#>
 			This is to change the ratio of a section (other than default).
-	expires		yyyyddmm : Date after which a user expires (0 = Never).
 
 	Flags available:
 
