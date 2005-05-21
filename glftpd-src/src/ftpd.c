@@ -566,10 +566,15 @@ int match_dir(char *path)
 #ifdef LINUX
 #ifdef DEBUG
 #include <execinfo.h>
+#endif
+#endif
 
 /* Obtain a backtrace and print it to stdout. */
 void print_trace(void)
 {
+#ifdef LINUX
+#ifdef DEBUG
+
 #define STACK_SIZE 64
     void *array[STACK_SIZE];
     size_t size;
@@ -590,10 +595,9 @@ void print_trace(void)
 
     free(strings);
     errorlog("end of trace");
-
+#endif
+#endif
 }
-#endif
-#endif
 
 void randomsig(int sig)
 {
@@ -617,12 +621,8 @@ void randomsig(int sig)
 	errorlog("WARNING : glftpd received signal %d", sig);
     }
 
-#ifdef LINUX
-#ifdef DEBUG
     //print stacktrace to errlog
     print_trace();
-#endif
-#endif
 
     if (delaying || oldid == 0) {
 	//we crashed while we were blocking signals (segv is not blocked but we shouldnt do anything with segv while
@@ -5173,12 +5173,10 @@ int is_numeric(char *str)
 void my_assert_fail(const char *__assertion, const char *__file, unsigned int __line, const char *__func)
 {
     errorlog("ASSERT: (%s) in file %s line %d inside function %s", __assertion, __file, __line, __func);
-#ifdef LINUX
-#ifdef DEBUG
+
     //print stacktrace to errlog
     print_trace();
-#endif
-#endif
+
     reply(550, "ASSERT: (%s) in file %s line %d inside function %s", __assertion, __file, __line, __func);
     dologout(0);
 }
