@@ -28,7 +28,7 @@ sigset_t block_sigmask;		/* used in ftpd.c */
 extern uid_t userid;
 #endif
 
-int delaying=0;
+int delaying = 0;
 
 /* enable_signaling - deliver delayed signals and disable signal delay */
 int enable_signaling()
