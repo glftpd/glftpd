@@ -77,7 +77,7 @@ int non_exempt = 1;		/* Max number of users allowed on - exempt */
 
 dirlog_cache *shm_dirlog_cache = NULL;
 
-#if defined(__GNU_LIBRARY__) && !defined(_SEM_SEMUN_UNDEFINED)
+#if defined(__GNU_LIBRARY__) && defined(_SEM_SEMUN_UNDEFINED)
 union semun {
     int val;			/* Value for SETVAL */
     struct semid_ds *buf;	/* Buffer for IPC_STAT, IPC_SET */
