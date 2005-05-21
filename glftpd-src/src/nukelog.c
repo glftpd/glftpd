@@ -52,11 +52,7 @@ void nukelog_update(char *nuker, char *nukee, int mult, float bytes, char *nuked
     /* Clear out structure */
     nukelog.status = 0;
     nukelog.nuketime = (time_t) 0;
-    bzero(nukelog.dirname, sizeof(nukelog.dirname));
-    bzero(nukelog.reason, sizeof(nukelog.reason));
-    bzero(nukelog.nuker, sizeof(nukelog.nuker));
-    bzero(nukelog.unnuker, sizeof(nukelog.unnuker));
-    bzero(nukelog.nukee, sizeof(nukelog.nukee));
+    bzero(&nukelog, sizeof(struct nukelog));
     nukelog.bytes = 0;
     nukelog.mult = 0;
     nukelog.nxt = NULL;
