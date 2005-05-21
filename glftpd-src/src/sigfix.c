@@ -26,8 +26,9 @@ extern void print_trace(void);
 static sigset_t saved_sigmask;
 sigset_t block_sigmask;		/* used in ftpd.c */
 extern uid_t userid;
-int delaying;
 #endif
+
+int delaying=0;
 
 /* enable_signaling - deliver delayed signals and disable signal delay */
 int enable_signaling()
