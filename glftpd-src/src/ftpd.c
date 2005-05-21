@@ -417,12 +417,23 @@ void extract_ident(char *ident)
     char *tmptr;
     int hostok = 0;
 
+    if (bncused) {
+	errorlog("SECURITY : attempt to reissue IDNT command : %s", ident);
+	return;
+    }
+
+    strncpy(authuser, ident, sizeof(authuser));
+
+    tmptr = strrchr(authuser, '@');
+
+    if (tmptr == NULL)
+	return;
+    *tmptr = '\0';
+
     //backup what bnc was used
     bncused = 1;
     strncpy(bnchost, remoteip, sizeof(bnchost));
 
-    strncpy(authuser, ident, sizeof(authuser));
-    *(strrchr(authuser, '@')) = '\0';
     strncpy(remoteip, strrchr(ident, '@') + 1, sizeof(remoteip));
     if (strrchr(remoteip, ':'))
 	*(strrchr(remoteip, ':')) = '\0';
@@ -4370,6 +4381,50 @@ void show_stats(int use_lreply)
     /* Turned off to signify transfer is complete. */
 }
 
+//returns 0 if not success, 1 if idnt was ok
+int get_idnt_from_bnc()
+{
+    char *tmptr;
+
+    //get one line
+    if (gl_getline(cbuf, 511, stdin) == NULL) {
+	return 0;
+    }
+    //make sure there is something useful    
+    if (strlen(cbuf) <= 5) {
+	return 0;
+    }
+    //check for "IDNT "
+    if (strncmp(cbuf, "IDNT ", 5) != 0) {
+	return 0;
+    }
+
+    if (cbuf[strlen(cbuf) - 2] == '\r')
+	cbuf[strlen(cbuf) - 2] = '\0';
+    else
+	cbuf[strlen(cbuf) - 1] = '\0';
+
+    tmptr = strchr(cbuf + 5, '@');
+    if (tmptr == NULL) {
+	errorlog("IDNT contains no @ (%s)", cbuf + 5);
+	dologout(0);
+    }
+
+    if (tmptr && strchr(tmptr + 1, '@')) {	/* hack? */
+	errorlog("IDNT contains more than one @ (%s)", cbuf + 5);
+	dologout(0);
+    }
+
+    tmptr = strchr(cbuf + 5, ':');
+    if (tmptr && strchr(tmptr + 1, ':')) {	/* hack? */
+	errorlog("IDNT contains more than one : (%s)", cbuf + 5);
+	dologout(0);
+    }
+
+    extract_ident(cbuf + 5);
+    return 1;
+}
+
 int main(int argc, char **argv, char **envp)
 {
 #ifdef OSX
@@ -4814,7 +4869,6 @@ int main(int argc, char **argv, char **envp)
 
     } else if (port_bouncer) {
 
-	char *tmptr;
 	if (!bfound && port_bouncer == 2) {	/* If -B and connection not from bouncer */
 	    errorlog("Connection from non-bouncer (%s): rejecting.", remoteip);
 	    if (loglogins != 2) {
@@ -4825,27 +4879,11 @@ int main(int argc, char **argv, char **envp)
 	    dologout(0);	/* Reject connection */
 	}
 
-	if (gl_getline(cbuf, 511, stdin) == NULL) {
+	if (!get_idnt_from_bnc()) {
 	    errorlog("Bouncer did not specify IDNT user@host, rejecting.");
 	    dologout(0);
 	}
-	if (cbuf[strlen(cbuf) - 2] == '\r')
-	    cbuf[strlen(cbuf) - 2] = '\0';
-	else
-	    cbuf[strlen(cbuf) - 1] = '\0';
 
-	tmptr = strchr(cbuf + 5, '@');
-	if (tmptr && strchr(tmptr + 1, '@')) {	/* hack? */
-	    errorlog("IDNT contains more than one @ (%s)", cbuf + 5);
-	    dologout(0);
-	}
-	tmptr = strchr(cbuf + 5, ':');
-	if (tmptr && strchr(tmptr + 1, ':')) {	/* hack? */
-	    errorlog("IDNT contains more than one : (%s)", cbuf + 5);
-	    dologout(0);
-	}
-
-	extract_ident(cbuf + 5);
     }
 
     entry = NULL;

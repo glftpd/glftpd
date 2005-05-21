@@ -323,8 +323,9 @@ cmd:		USER SP username CRLF
 
      |	IDNT SP pathstring CRLF
 		{
-			if (port_bouncer)
-				extract_ident((char *) $3);
+			errorlog("SECURITY : attempt to reissue IDNT command : %s",(char *)$3);
+			//if (port_bouncer)
+			//	extract_ident((char *) $3);
 			free((char *) $3);
 		}
      |	PORT check_login SP host_port CRLF
