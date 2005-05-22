@@ -1,22 +1,27 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="2.0"
+  VERSION="2.0.1RC2"
  
 # REPORT ANY BUGS TO: psxc (#glftpd@efnet)
 
 # CHANGELOG
 #
-# v2.0.RC8 (Dec. 2004)
+# v2.0.1RC2 (May 2005)
+# fixed:   The sequence grabbing the necessary libs did not work on newer linux
+#          versions.
+#          
+#------------------------------------------------------------------------------
+#
+# v2.0.1RC1 (Jan. 2005)
+# fixed:   Small bug on osx install 
+# v2.0.0
 # fixed:   Fixed missing jailpart in timezone area.
 # new:     Made sure the linux run-time linker is copied.
 # fix:     In case 'which' doesn't exists or is not in the PATH variable, an
 #          alternate method has been added.
 # change:  RC8 does no longer support non-tls - changed the installer to
 #          reflect that change.
-#          
-#------------------------------------------------------------------------------
-#
-# v2.0.RC6 (28.11.2004)
+# v2.0.RC6
 # new:     Added cpying of some necessary libs for osx/darwin.
 # fixed:   If the bin 'dig' didn't exists, it would not check the content of
 #          resolv.conf - added support for nslookup as well.
@@ -188,14 +193,6 @@ mywhich() {
   unset binname; for p in `echo $PATH | tr -s ':' '\n'`; do test -x $p/$searchbin && { binname=$p/$searchbin; break; }; done;
 }
 
-# Important bins to have in the glftpd bin dir
-BINS="sh cat grep egrep unzip wc find ls bash mkdir rmdir rm mv cp awk ln basename dirname head tail cut tr wc sed date sleep touch gzip zip"
-if [ "$os" = "darwin" ]; then
-  BINS="$BINS tcsh"
-else
-  BINS="$BINS ldconfig"
-fi
-
 searchbin="which"
 mywhich
 mywhichbin=$binname
@@ -220,6 +217,15 @@ case $(uname -s) in
         exit 1
         ;;
 esac
+
+# Important bins to have in the glftpd bin dir
+BINS="sh cat grep egrep unzip wc find ls bash mkdir rmdir rm mv cp awk ln basename dirname head tail cut tr wc sed date sleep touch gzip zip"
+if [ "$os" = "darwin" ]; then
+  BINS="$BINS tcsh"
+else
+  BINS="$BINS ldconfig"
+fi
+
 
 clear 2>/dev/null
 echo -e "\n\033[1m             ###  #     ##### ##### ####  ####        ###   \033[0m"
@@ -751,7 +757,8 @@ case $os in
         done
     ;;
     *)
-        ldd $jaildir$glroot/bin/* 2>/dev/null | awk '{print $3}' | grep -e "^/" | 
+        bindir="`echo $jaildir$glroot/bin | tr -s '/'`"
+        ldd $bindir/* 2>/dev/null | grep -v "^$bindir" | tr ' \t' '\n' | grep -e "^/" |
         sort | uniq | while read lib; do
             lddsequence
         done
