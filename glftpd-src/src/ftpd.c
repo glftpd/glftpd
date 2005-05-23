@@ -1150,7 +1150,7 @@ void pass(char *passwd)
 	}
     }				/* while */
 
-    snprintf(proctitle, sizeof(proctitle), "%s: %s", remotehost, pw->pw_name);
+    snprintf(proctitle, sizeof(proctitle), "%s", pw->pw_name);
     glsetproctitle("%s", proctitle);
 
     if (logging) {
