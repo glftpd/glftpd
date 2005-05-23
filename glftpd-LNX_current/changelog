@@ -21,6 +21,7 @@ Fix:    fix "stat -l" dirlists with -password loggins (hoe)
 Change: optimized behaviour when download a file which is being uploaded (hoe)
 Change: rename ul_buffered to ul_buffered_force, please DO NOT use this feature
         unless you really need it, see the docs for more info (hoe)
+New:    added utility libcopy.sh which can be used to copy needed libraries into glftpd chroot (psxc)
   
 glFTPd v2.01 RC1 (2005-04-01):
 Change:	The site wipe command will now wipe symlinks (only the link, not the destination).
