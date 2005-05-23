@@ -1,6 +1,12 @@
 #include <config.h>
 
-#define GLVER "glFTPd 2.01rc2"
+#ifdef DEBUG
+#define IS_DEBUG "_DEBUG"
+#else
+#define IS_DEBUG ""
+#endif
+
+#define GLVER "glFTPd 2.01rc3" IS_DEBUG
 
 #ifdef TLS
 #ifdef LINUX
