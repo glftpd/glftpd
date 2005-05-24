@@ -1587,12 +1587,14 @@ int sitewipe(int msgcode, char *name)
 	/*reply(msgcode, "Parent directory's permissions do not allow deleting."); */
 	return 1;
     }
+    delay_signaling();
     seteuid(0);
     if (S_ISREG(st.st_mode)) {	/* plain file */
 	if (unlink(namebuff) != 0) {
 	    stringreply(msgcode, 472, 0, name);
 	    /*reply(msgcode, "Error: couldn't remove file %s", name); */
 	    seteuid(myuid);
+	    enable_signaling();
 	    return 1;
 	} else {
 	    stringreply(msgcode, 473, 0, name);
@@ -1606,6 +1608,7 @@ int sitewipe(int msgcode, char *name)
 	stringreply(msgcode, 474, 0);
 	/*reply(msgcode, "Error: couldn't open directory"); */
 	seteuid(myuid);
+	enable_signaling();
 	return 1;
     }
     while (1) {
@@ -1621,6 +1624,7 @@ int sitewipe(int msgcode, char *name)
 	    stringreply(msgcode, 476, 0, name, errno);
 	    /*reply(msgcode, "Error: couldn't remove directory %s, error %d", name, errno); */
 	    seteuid(myuid);
+	    enable_signaling();
 	    return 1;
 	}
 	if (!strcmp(dp->d_name, ".") || !strcmp(dp->d_name, ".."))
@@ -1633,6 +1637,7 @@ int sitewipe(int msgcode, char *name)
 		/*reply(msgcode, "Error: couldn't remove file %s", dp->d_name); */
 		closedir(dirg);
 		seteuid(myuid);
+		enable_signaling();
 		return 1;
 	    }
 	} else {		/* it's a directory, check for recursive */
@@ -1641,6 +1646,7 @@ int sitewipe(int msgcode, char *name)
 		/*reply(msgcode, "Error: subdirectories found, can't wipe."); */
 		closedir(dirg);
 		seteuid(myuid);
+		enable_signaling();
 		return 1;
 	    }
 	    if (wipedir(recurse, tempbuff) == 0)
@@ -1650,6 +1656,7 @@ int sitewipe(int msgcode, char *name)
 		/*reply(msgcode, "Error: can't wipe directory %s", dp->d_name); */
 		closedir(dirg);
 		seteuid(myuid);
+		enable_signaling();
 		return 1;
 	    }
 	}			/* else */
@@ -1670,6 +1677,7 @@ int sitewipe(int msgcode, char *name)
 */
     }
     seteuid(myuid);
+    enable_signaling();
     return 0;
 }
 
