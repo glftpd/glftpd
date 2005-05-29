@@ -393,13 +393,20 @@ FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath)
   damaged:
     //this is ugly but this is the only way to avoid damaged dirlog files
     //as soon as detected, delete it
-    errorlog("your dirlog seems to be damaged, moving to .damaged !!!");
+    errorlog("your dirlog seems to be damaged, moving to .damaged and creating new one !!!");
     snprintf(dirlogpath_damaged, sizeof(dirlogpath), "%s/logs/dirlog.damaged", datapath);
 
     init_dirlog_cache(cache);
 
     unlink(dirlogpath_damaged);
     rename(dirlogpath, dirlogpath_damaged);
+
+    if (file)
+	fclose(file);
+    file = fopen(dirlogpath, "ab+");
+    if (file)
+	fclose(file);
+
   end:
     return_dirlog_cache(cache);
     if (file)
