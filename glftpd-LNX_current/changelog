@@ -1,3 +1,6 @@
+glFTPd v2.01 RC3 ():
+Change: remove old algos from Passchk.c
+
 glFTPd v2.01 RC2 ():
 Fix:    fixed various IDNT parsing errors (hoe)
 Change: added REST STREAM into FEAT list (hoe)

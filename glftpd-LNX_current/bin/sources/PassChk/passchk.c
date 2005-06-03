@@ -12,8 +12,6 @@
 #include <openssl/sha.h>
 #include <openssl/hmac.h>
 
-extern char *crypt(const char *key, const char *salt);
-
 #define SHA_SALT_LEN 4
 
 #ifndef  __USE_SVID
@@ -61,88 +59,6 @@ struct passwd *fgetpwent(FILE * fp)
     return &pwd;
 }
 #endif
-
-/* see http://lists.jammed.com/secprog/2002/11/0008.html for info */
-#define HLEN (20)		/*Using SHA-1 */
-
-int
-pbkdf2(const unsigned char *pw, unsigned int pwlen,
-       unsigned int ic, unsigned char *dk, unsigned long long dklen)
-{
-    unsigned long l, r, i, j;
-    unsigned char txt[4], hash[HLEN * 2], tmp[HLEN], *p =
-	dk, *lhix, *hix, *swap;
-    unsigned short k;
-    unsigned int outlen;
-
-    if (dklen > ((((unsigned long long) 1) << 32) - 1) * HLEN) {
-	/* TODO: Call an error handler. */
-	return 1;
-    }
-    l = dklen / HLEN;
-    r = dklen % HLEN;
-
-    for (i = 1; i <= l; i++) {
-	sprintf((char *) txt, "%04u", (unsigned int) i);
-	HMAC(EVP_sha1(), pw, pwlen, txt, 4, hash, &outlen);
-	lhix = hash;
-	hix = hash + HLEN;
-	for (k = 0; k < HLEN; k++) {
-	    tmp[k] = hash[k];
-	}
-	for (j = 1; j < ic; j++) {
-	    HMAC(EVP_sha1(), pw, pwlen, lhix, HLEN, hix, &outlen);
-	    for (k = 0; k < HLEN; k++) {
-		tmp[k] ^= hix[k];
-	    }
-	    swap = hix;
-	    hix = lhix;
-	    lhix = swap;
-	}
-	for (k = 0; k < HLEN; k++) {
-	    *p++ = tmp[k];
-	}
-    }
-    if (r) {
-	sprintf((char *) txt, "%04u", (unsigned int) i);
-	HMAC(EVP_sha1(), pw, pwlen, txt, 4, hash, &outlen);
-	lhix = hash;
-	hix = hash + HLEN;
-	for (k = 0; k < HLEN; k++) {
-	    tmp[k] = hash[k];
-	}
-	for (j = 1; j < ic; j++) {
-	    HMAC(EVP_sha1(), pw, pwlen, lhix, HLEN, hix, &outlen);
-	    for (k = 0; k < HLEN; k++) {
-		tmp[k] ^= hix[k];
-	    }
-	    swap = hix;
-	    hix = lhix;
-	    lhix = swap;
-	}
-	for (k = 0; k < r; k++) {
-	    *p++ = tmp[k];
-	}
-    }
-    return 0;
-}
-
-int pw_encrypt(const unsigned char *pwd, char *digest)
-{
-    unsigned char md[SHA_DIGEST_LENGTH];
-    int mdlen = SHA_DIGEST_LENGTH, i;
-
-    //see pbe.c for info, 100x multihash
-    pbkdf2(pwd, strlen((char *) pwd), 100, md, SHA_DIGEST_LENGTH);
-
-    for (i = 0; i < mdlen; i++) {
-	sprintf(digest, "%02x", md[i]);
-	digest += 2;
-    }
-    //fix the last /0 !!!
-    *digest = '\0';
-    return 1;
-}
 
 int pw_encrypt_new(const unsigned char *pwd, unsigned char *encryp, char *digest)
 {
@@ -207,19 +123,7 @@ int main(int argc, char *argv[])
 	if (strcmp(buf->pw_name, argv[1]))
 	    continue;
 
-	if (strlen(buf->pw_passwd) == 13) {
-	    strncpy(salt, buf->pw_passwd, 2);
-	    crypted = crypt(argv[2], salt);
-	} else if (strlen(buf->pw_passwd) == SHA_DIGEST_LENGTH * 2) {
-	    crypted = malloc(SHA_DIGEST_LENGTH * 2 + 1);
-	    if (!crypted) {
-		printf
-		    ("Ooops, couldn't allocate %d bytes of memory for hash.\n",
-		     (SHA_DIGEST_LENGTH * 2 + 1));
-		return 1;
-	    }
-	    pw_encrypt((unsigned char *) argv[2], crypted);
-	} else if (strlen(buf->pw_passwd) == 50) {
+	if (strlen(buf->pw_passwd) == 50) {
 	    crypted = malloc(51);
 	    if (!crypted) {
 		printf
