@@ -589,6 +589,7 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 		/* Only calc the should_be if there is a user_rate (division by zero) */
 		if (user_rate)
 		    should_usecs = (online[PID].bytes_txfer / user_rate) * 1000000;
+		found++;
 	    }
 	    /* Check if the path matches, ifso, add to the total */
 	    if (compare(ARG0, online[i].currentdir, 0)) {

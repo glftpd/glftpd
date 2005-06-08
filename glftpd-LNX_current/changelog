@@ -1,7 +1,8 @@
 glFTPd v2.01 RC3 ():
 Change: remove old algos from Passchk.c
+Fix:	fixed the crash in the global speed limits when only 1 user was being limited. (bloody)
 
-glFTPd v2.01 RC2 ():
+glFTPd v2.01 RC2 (2005-05-22):
 Fix:    fixed various IDNT parsing errors (hoe)
 Change: added REST STREAM into FEAT list (hoe)
 Fix:    Fixed EXEC cookie parameters (hoe)
