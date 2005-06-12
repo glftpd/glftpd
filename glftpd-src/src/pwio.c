@@ -264,11 +264,16 @@ int pw_open(int mode)
 	    goto fail;
 
 	pwf->pwf_changed = 0;
-	if (!(pwf->pwf_line = strdup(buf)))
+	if (!(pwf->pwf_line = strdup(buf))) {
+	    free(pwf);
 	    goto fail;
+	}
 
-	if ((pwent = sgetpwent(buf)) && !(pwent = __pw_dup(pwent)))
-	    goto fail;
+	if (((pwent = sgetpwent(buf)) == NULL) || ((pwent = __pw_dup(pwent)) == NULL)) {
+	    free(pwf->pwf_line);
+	    free(pwf);
+	    continue;
+	}
 
 	pwf->pwf_entry = pwent;
 

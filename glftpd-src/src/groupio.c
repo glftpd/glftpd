@@ -220,12 +220,16 @@ int gr_open(int mode)
 	    goto fail;
 
 	grf->grf_changed = 0;
-	if (!(grf->grf_line = strdup(buf)))
+	if (!(grf->grf_line = strdup(buf))) {
+	    free(grf);
 	    goto fail;
+	}
 
-	if ((grent = sgetgrent(buf)) && !(grent = gr_dup(grent)))
-	    goto fail;
-
+	if (((grent = sgetgrent(buf)) == 0) || ((grent = gr_dup(grent)) == 0)) {
+	    free(grf->grf_line);
+	    free(grf);
+	    continue;
+	}
 	grf->grf_entry = grent;
 
 	if (__grf_head == 0) {
