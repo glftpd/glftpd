@@ -2,7 +2,8 @@ glFTPd v2.01 RC3 ():
 Change:	changed the default conf to allow gadmins to use gadduser since they can be admin of multiple
 	groups. (bloody)
 Change: remove old algos from Passchk.c
-Fix:	fixed the crash in the global speed limits when only 1 user was being limited. (bloody)
+Fix:	Fixed a number of problems with the speed limiting, it should be accurate and finaly be
+	working 100%. (bloody)
 
 glFTPd v2.01 RC2 (2005-05-22):
 Fix:    fixed various IDNT parsing errors (hoe)

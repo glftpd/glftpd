@@ -550,7 +550,7 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 	used_usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].txfer.tv_sec * 1000000) + online[PID].txfer.tv_usec);
 	if (used_usecs < 1000)
 	    used_usecs = 1000;
-	should_usecs = (online[PID].bytes_txfer / user_rate) * 1000000;
+	should_usecs = (unsigned long) (((float) online[PID].bytes_txfer / (float) user_rate) * 1000000.0);
 
 	/* Check if we took less time than we should of, ifso sleep the remainer */
 	if (should_usecs > used_usecs)
@@ -588,8 +588,7 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 		    used_usecs = 1000;
 		/* Only calc the should_be if there is a user_rate (division by zero) */
 		if (user_rate)
-		    should_usecs = (online[PID].bytes_txfer / user_rate) * 1000000;
-		found++;
+		    should_usecs = (unsigned long) (((float) online[PID].bytes_txfer / (float) user_rate) * 1000000.0);
 	    }
 	    /* Check if the path matches, ifso, add to the total */
 	    if (compare(ARG0, online[i].currentdir, 0)) {
@@ -600,7 +599,7 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 		found++;
 	    }
 	}
-	should_global_usecs = (total_bytes / global_rate) * 1000000;
+	should_global_usecs = (unsigned long) (((float) total_bytes / (float) global_rate) * 1000000.0);
 
 	if (user_rate) {	/* A user limit has been set */
 	    /* Check for a personal limit, ifso sleep to fix it and count it to the done usecs */
@@ -612,21 +611,20 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 	}
 
 	/* Calc the number of usecs for the curret user on a global rate base */
-	should_usecs = (online[PID].bytes_txfer / (global_rate / found)) * 1000000;
+	should_usecs = (unsigned long) (((float) online[PID].bytes_txfer / ((float) global_rate / (float) found)) * 1000000.0);
+
+	/* Did we use less time than required globally? */
+	if (total_usecs <= should_global_usecs) {
+	    /* Are we using less usecs than we should? */
+	    if (should_usecs > used_usecs)
+		usleep(should_usecs - used_usecs);
+	}
 
 	/* Check if the temp speed buf is more than a second, ifso reset */
 	if (used_usecs > 1000000) {
 	    gettimeofday(&online[PID].txfer, (struct timezone *) 0);
 	    online[PID].bytes_txfer = (unsigned long long) 0;
 	}
-
-	/* Did we use more time than required? */
-	if (total_usecs >= should_global_usecs)
-	    return;
-
-	/* Are we using less usecs than we should? */
-	if (should_usecs > used_usecs)
-	    usleep(should_usecs - used_usecs);
     }
     return;
 }
