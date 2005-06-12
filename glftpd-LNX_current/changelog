@@ -1,9 +1,12 @@
 glFTPd v2.01 RC3 ():
 Change:	changed the default conf to allow gadmins to use gadduser since they can be admin of multiple
 	groups. (bloody)
-Change: remove old algos from Passchk.c
+Change: remove old algos from Passchk.c (hoe)
 Fix:	Fixed a number of problems with the speed limiting, it should be accurate and finaly be
 	working 100%. (bloody)
+Fix:    Fixed bug in reading damaged lines in passwd/group files. (hoe&bloody)
+Change: If dirlog is detected as damaged glftpd will now create new empty one. (hoe)
+Change: Users IP will now not be visible in process title (ps output). (hoe)
 
 glFTPd v2.01 RC2 (2005-05-22):
 Fix:    fixed various IDNT parsing errors (hoe)
