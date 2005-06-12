@@ -14,10 +14,16 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
         use: cp -f glftpd /glftpd/bin
 
 --------------------------------------------------------------------------------
-2.01rc1->2.01rc2
+2.01RC2->2.0RC3
+REQUIRED:
+* Replace all the binaries (glftpd, nuker, reset, stats, etc), including glstrings.bin
+RECOMMENDED:
+* Change the -gadduser acces line in the glftpd.conf to allow gadmins access (add flag 2).
+
+2.01RC1->2.01RC2
 * Replace all the binaries (glftpd, nuker, reset, stats, etc), including glstrings.bin
 
-2.00->2.01rc1
+2.00->2.01RC1
 REQUIRED:
 * Replace all the binaries (glftpd, nuker, reset, stats, etc), including glstrings.bin
 * Replace site*.sh with new versions of the scripts
