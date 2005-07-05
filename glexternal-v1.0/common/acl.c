@@ -168,7 +168,7 @@ readacl(char *aclpath)
             _exit(0);
         }
         if (!fread(aclbuf, (size_t) finfo.st_size, 1, aclfile)) {
-            fprintf(stderr, "error reading config file: %s", strerror(errno));
+            fprintf(stderr, "error reading config file: %s\n", strerror(errno));
             aclbuf = NULL;
             (void) fclose(aclfile);
             _exit(0);
