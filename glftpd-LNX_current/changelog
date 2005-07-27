@@ -7,6 +7,7 @@ Fix:	Fixed a number of problems with the speed limiting, it should be accurate a
 Fix:    Fixed bug in reading damaged lines in passwd/group files. (hoe&bloody)
 Change: If dirlog is detected as damaged glftpd will now create new empty one. (hoe)
 Change: Users IP will now not be visible in process title (ps output). (hoe)
+Fix:    fixed ftpwho.c and killghost.c to support big ipc keys (daxxar)
 
 glFTPd v2.01 RC2 (2005-05-22):
 Fix:    fixed various IDNT parsing errors (hoe)

@@ -204,7 +204,7 @@ main( int argc, char **argv )
   if (!readconf(confpath))
     printf("Couldn't read config file. Using defaults. Use option -r/path/config.file to override.\n");
 
-  if ((shmid = shmget( (key_t)strtol(ipckey, NULL, 16), 0, 0)) == -1) {
+  if ((shmid = shmget( (key_t)strtoul(ipckey, NULL, 16), 0, 0)) == -1) {
       fprintf(stdout, "No Users Currently On Site!\n");
       exit(1);
     }
