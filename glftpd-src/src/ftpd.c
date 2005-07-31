@@ -4002,7 +4002,7 @@ void myoob(int sig)
 	    siglongjmp(urgcatch_list, 1);
 	else
 	    siglongjmp(urgcatch, 1);
-        return;
+	return;
     }
 
     if (strcmp(cp, "STAT\r\n") == 0) {
@@ -4016,13 +4016,13 @@ void myoob(int sig)
 	/*reply( 213, "Status: %lu bytes transferred", byte_count ); */
 	return;
     }
-    if (strcmp(cp,"NOOP\r\n") == 0) {
-      tmpline[0] = '\0';
-      stringreply(200, 9, 0, "NOOP");
-      return;
+    if (strcmp(cp, "NOOP\r\n") == 0) {
+	tmpline[0] = '\0';
+	stringreply(200, 9, 0, "NOOP");
+	return;
     }
     //else unknown command
-    reply(500,"Unsupported command during transfer.");
+    reply(500, "Unsupported command during transfer.");
 }
 
 void getpasvname(void)
