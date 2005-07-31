@@ -5,5 +5,10 @@ extern void my_assert_fail(const char *__assertion, const char *__file, unsigned
 
 #define assert(expr) ((void) ((expr) ? 0 : (my_assert_fail (__STRING(expr), __FILE__, __LINE__, __func__),0)))
 
+#ifdef DEBUG
+#define DBG(f) (f)
+#else
+#define DBG(f) ((void)0)
+#endif
 
 #endif

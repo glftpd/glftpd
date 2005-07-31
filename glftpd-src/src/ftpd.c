@@ -572,8 +572,12 @@ int match_dir(char *path)
 /* Obtain a backtrace and print it to stdout. */
 void print_trace(void)
 {
-#ifdef LINUX
 #ifdef DEBUG
+
+    if (online) {
+	errorlog("Last command was %s", online[PID].status);
+    }
+#ifdef LINUX
 
 #define STACK_SIZE 64
     void *array[STACK_SIZE];
@@ -584,9 +588,6 @@ void print_trace(void)
     size = backtrace(array, STACK_SIZE);
     strings = backtrace_symbols(array, size);
 
-    if (online) {
-	errorlog("Last command was %s", online[PID].status);
-    }
 
     errorlog("Obtained %zd stack frames.", size);
 
@@ -595,8 +596,11 @@ void print_trace(void)
 
     free(strings);
     errorlog("end of trace");
-#endif
-#endif
+#else				//LINUX
+    errorlog("stack trace not supported on this system");
+#endif				//LINUX
+
+#endif				//DEBUG
 }
 
 void randomsig(int sig)
@@ -699,13 +703,11 @@ void lostconn(int sig)
 	//sigpipe during logout, we dont give a fuck
 	return;
     }
-#ifdef LINUX
 #ifdef DEBUG
     //errorlog("received SIGPIPE");
 
     //print stacktrace to errlog
     //print_trace();
-#endif
 #endif
 
     /* This is not 100% safe but should do most of it
@@ -3876,14 +3878,24 @@ void dologout(int status)
     struct tm *timebuf;		/* "struct tm" time buffer */
     time_t midnight, timenow = time(NULL);
 
-
-    if (logging_out) {
-#ifdef LINUX
+    //unlock if needed
+    if (is_glftpd_locked()) {
+	glftpd_unlock();
+	//and report the problem
+	//we should never logout when we are locked
 #ifdef DEBUG
 	//print stacktrace to errlog
 	errorlog("got dologout(%d) logged_in %d logging_out %d", status, logged_in, logging_out);
 	print_trace();
 #endif
+	errorlog("we were locked in logout... please report this if you can replicate");
+    }
+
+    if (logging_out) {
+#ifdef DEBUG
+	//print stacktrace to errlog
+	errorlog("got dologout(%d) logged_in %d logging_out %d", status, logged_in, logging_out);
+	print_trace();
 #endif
 	errorlog("we crashed during logout, avoiding loop... please report this if you can replicate");
 	_exit(status);

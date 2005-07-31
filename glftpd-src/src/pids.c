@@ -87,14 +87,33 @@ union semun {
 };
 #endif
 
+
+#ifdef DEBUG
+static void print_val_sem()
+{
+    union semun arg;
+
+    int rv;
+    rv = semctl(semid, 0, GETVAL, arg);
+    if (rv == -1) {
+	errorlog("semctl() failed");
+	reply(550, "semctl() failed");
+	dologout(0);
+    }
+    errorlog("semval is %d", rv);
+}
+#endif
+
 static void init_semlock(key_t key)
 {
     union semun arg;
 
     //first see if it already exists
     semid = semget(key, 1, 0);
+    DBG(errorlog("semid %d", semid));
     if (semid == -1) {
 	//create it 
+	DBG(errorlog("creating semid"));
 	semid = semget(key, 1, IPC_CREAT | IPC_EXCL | 0644);
 	if (semid == -1) {
 	    errorlog("semget() failed");
@@ -103,14 +122,37 @@ static void init_semlock(key_t key)
 	}
 	//and initialize it
 	arg.val = 1;
+	DBG(errorlog("initializing semid"));
 	if (semctl(semid, 0, SETVAL, arg) == -1) {
 	    errorlog("semctl() failed");
 	    reply(550, "semctl() failed");
 	    dologout(0);
 	}
+    } else {
+	//reusing existing semaphore
+	//to fix 2.01rc2 bug set the val to 1 if its bigger
+	int rv;
+	rv = semctl(semid, 0, GETVAL, arg);
+	if (rv == -1) {
+	    errorlog("semctl() failed");
+	    reply(550, "semctl() failed");
+	    dologout(0);
+	}
+	if (rv > 1) {
+	    errorlog("fixing semop() value for glftpd 2.01rc2 bug, val was %d now is 1", rv);
+	    arg.val = 1;
+	    if (semctl(semid, 0, SETVAL, arg) == -1) {
+		errorlog("semctl() failed");
+		reply(550, "semctl() failed");
+		dologout(0);
+	    }
+	}
     }
+
     //done
+    DBG(print_val_sem());
 }
+
 
 //should be done when last instance of glftpd closes
 static void destroy_semlock()
@@ -131,12 +173,24 @@ int is_glftpd_locked()
 void glftpd_lock()
 {
     struct sembuf sb = { 0, -1, SEM_UNDO };
+
     assert(!is_glftpd_locked());
 
-    if (semop(semid, &sb, 1) == -1) {
-	errorlog("semop() failed");
-	reply(550, "semop() failed");
-	dologout(0);
+    DBG(errorlog("locking glftpd"));
+    DBG(print_val_sem());
+
+    while (1) {
+	int rv;
+	rv = semop(semid, &sb, 1);
+	if (rv == -1) {
+	    if (errno == EINTR)
+		continue;
+	    errorlog("semop() failed with errno %d", errno);
+	    reply(550, "semop() failed with errno %d", errno);
+	    dologout(0);
+	} else {
+	    break;
+	}
     }
     gl_locked = 1;
 }
@@ -144,12 +198,24 @@ void glftpd_lock()
 //unlock when done
 void glftpd_unlock()
 {
-    struct sembuf sb = { 0, 1, 0 };
+    struct sembuf sb = { 0, 1, SEM_UNDO };
     assert(is_glftpd_locked());
-    if (semop(semid, &sb, 1) == -1) {
-	errorlog("semop() failed");
-	reply(550, "semop() failed");
-	dologout(0);
+
+    DBG(errorlog("unlocking glftpd"));
+    DBG(print_val_sem());
+
+    while (1) {
+	int rv;
+	rv = semop(semid, &sb, 1);
+	if (rv == -1) {
+	    if (errno == EINTR)
+		continue;
+	    errorlog("semop() failed with errno %d", errno);
+	    reply(550, "semop() failed with errno %d", errno);
+	    dologout(0);
+	} else {
+	    break;
+	}
     }
     gl_locked = 0;
 }

@@ -19,6 +19,7 @@ REQUIRED:
 * Replace all the binaries (glftpd, nuker, reset, stats, etc), including glstrings.bin
 RECOMMENDED:
 * Change the -gadduser acces line in the glftpd.conf to allow gadmins access (add flag 2).
+* add missing R letter to "GROUPNFO" in default groupfiles (/ftp-data/groups/glftpd and NoGroup)
 
 2.01RC1->2.01RC2
 * Replace all the binaries (glftpd, nuker, reset, stats, etc), including glstrings.bin
