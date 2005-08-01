@@ -9,8 +9,9 @@ Change: If dirlog is detected as damaged glftpd will now create new empty one. (
 Change: Users IP will now not be visible in process title (ps output). (hoe)
 Fix:    fixed ftpwho.c and killghost.c to support big ipc keys (daxxar)
 Fix     added missing R letter to "GROUPNFO" in default groupfiles
-New:    support NOOP during transfer and handle uknown commands too
-Fix:    fixed semaphore locking from RC2, you shouldnt get semop() bug anymore
+New:    support NOOP during transfer and handle uknown commands too (hoe)
+Fix:    fixed semaphore locking from RC2, you shouldnt get semop() bug anymore (hoe, thx to ofCOURSE and Ceps for help)
+Change: when user is not logged in unknown commands will send "please login first" error
 
 glFTPd v2.01 RC2 (2005-05-22):
 Fix:    fixed various IDNT parsing errors (hoe)

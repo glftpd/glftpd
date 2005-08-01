@@ -3361,7 +3361,7 @@ int yylex() {
 			fatal( "Unknown state." );
 		}
 	  	if (yyerrorcalled == 0)
-		     {
+		{
 		     if ((cp = strchr(cbuf, '\n')) != NULL)
 		     	*cp = '\0';
 
@@ -3372,13 +3372,16 @@ int yylex() {
 			alarm(oldalarm);
 			oldalarm = 0;
 		     }
-
-		     stringreply(500, 5, 0, cbuf);
-		     /*reply(500,"'%s': command not understood.", cbuf);*/
-
+		     
+                     if (!logged_in)
+                     	stringreply(530, 8, 0);
+                     	/*reply(530, "Please Login First.");*/
+		     } else {                                                                                                                                                                   
+		     	stringreply(500, 5, 0, cbuf);
+		     	/*reply(500,"'%s': command not understood.", cbuf);*/
 		     }
-		state = CMD;
-      	        longjmp(errcatch, 0);
+		     state = CMD;
+      	             longjmp(errcatch, 0);
 		}
 }
 
