@@ -268,6 +268,7 @@ int init_shm(void)
     glftpd_lock();
 
     if ((shmid = shmget(key, (int) (sizeof(struct ONLINE) * max_users), IPC_CREAT | 0644)) == -1) {
+	glftpd_unlock();
 	stringreply(550, 285, 0);
 	/*reply(220, "Server Error: (SHMGET) Failed!"); */
 	assert(0);
@@ -277,6 +278,7 @@ int init_shm(void)
     shmctl(shmid, SHM_LOCK, NULL);
 #endif
     if ((online = (struct ONLINE *) shmat(shmid, NULL, 0)) == (struct ONLINE *) -1) {
+	glftpd_unlock();
 	stringreply(550, 286, 0);
 	/*reply(220, "Server Error: (SHMAT) Failed!"); */
 	assert(0);
@@ -289,6 +291,7 @@ int init_shm(void)
 	//doesnt exist, create it
 	shmid_dirlog = shmget(dirlog_key, sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE + sizeof(long), IPC_CREAT | IPC_EXCL | 0644);
 	if (shmid_dirlog == -1) {
+	    glftpd_unlock();
 	    stringreply(550, 285, 0);
 	    /*reply(220, "Server Error: (SHMGET) Failed!"); */
 	    assert(0);
@@ -296,6 +299,7 @@ int init_shm(void)
 	}
 
 	if ((shm_dirlog_cache = (dirlog_cache *) shmat(shmid_dirlog, NULL, 0)) == (dirlog_cache *) - 1) {
+	    glftpd_unlock();
 	    stringreply(550, 286, 0);
 	    /*reply(220, "Server Error: (SHMAT) Failed!"); */
 	    assert(0);
@@ -305,8 +309,10 @@ int init_shm(void)
 	init_dirlog_cache(shm_dirlog_cache);
     } else {
 	if ((shm_dirlog_cache = (dirlog_cache *) shmat(shmid_dirlog, NULL, 0)) == (dirlog_cache *) - 1) {
+	    glftpd_unlock();
 	    stringreply(550, 286, 0);
 	    /*reply(220, "Server Error: (SHMAT) Failed!"); */
+	    assert(0);
 	    dologout(0);
 	}
 	last_dirlog_filesize = (long *) ((void *) (shm_dirlog_cache) + sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE);
