@@ -3373,16 +3373,17 @@ int yylex() {
 			oldalarm = 0;
 		     }
 		     
-                     if (!logged_in)
+                     if (!logged_in) {
                      	stringreply(530, 8, 0);
                      	/*reply(530, "Please Login First.");*/
-		     } else {                                                                                                                                                                   
+		     } else {
 		     	stringreply(500, 5, 0, cbuf);
 		     	/*reply(500,"'%s': command not understood.", cbuf);*/
 		     }
 		     state = CMD;
       	             longjmp(errcatch, 0);
 		}
+	}
 }
 
 
