@@ -1,4 +1,4 @@
-glFTPd v2.01 RC3 ():
+glFTPd v2.01 RC3 (2005-08-10):
 Change:	changed the default conf to allow gadmins to use gadduser since they can be admin of multiple
 	groups. (bloody)
 Change: remove old algos from Passchk.c (hoe)
