@@ -1710,7 +1710,7 @@ int store(char *name, char *mode, int unique)
     }
     /* else if !restart_point, new file upload: */
     transflag = 2;
-    DBG(errorlog("store() before dataconn %s",storepath));
+    DBG(errorlog("store() before dataconn %s", storepath));
     din = dataconn(name, (off_t) - 1, "r", 0);
     if (din == NULL) {		/* data connection wasn't established... */
 	fclose(fout);
@@ -1735,7 +1735,7 @@ int store(char *name, char *mode, int unique)
     gettimeofday(&online[PID].txfer, (struct timezone *) 0);
 
     receiveres = receive_data(din, fout, buffered_size);
-    DBG(errorlog("store() after receive_data %s and %s",storepath,receiveres));
+    DBG(errorlog("store() after receive_data %s and %s", storepath, receiveres));
 
     gettimeofday(&tstop, (struct timezone *) 0);
 
@@ -1747,8 +1747,8 @@ int store(char *name, char *mode, int unique)
     pdata = -1;
 
   done:
-    
-    DBG(errorlog("store() done: %s",storepath));
+
+    DBG(errorlog("store() done: %s", storepath));
     {
 	int res;
 
