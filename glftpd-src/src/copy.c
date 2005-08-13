@@ -129,7 +129,8 @@ int glcopy(char *source, char *dest)
 	if ((dp = opendir(source)) == NULL)
 	    return 0;
 	while ((dir = readdir(dp))) {
-	    if (strncmp(dir->d_name, ".", 1) == 0 || strncmp(dir->d_name, "..", 2) == 0)
+	    //strncmp was here, this caused skipping .files
+	    if (strcmp(dir->d_name, ".") == 0 || strcmp(dir->d_name, "..") == 0)
 		continue;
 	    snprintf(filebuf, MAXPATHLEN, "%s/%s", source, dir->d_name);
 	    if (stat(filebuf, &st) != 0)	/* this should not happen, but quit with error if it does */
@@ -193,15 +194,20 @@ int glrename(char *source, char *dest)
 	    }
 	}
 
-	if ((dp = opendir(source)) == NULL)
+	if ((dp = opendir(source)) == NULL) {
+	    reply(550, "error with opendir(%s) : %s", source, strerror(errno));
+	    errorlog("opendir(%s): %s", filebuf, strerror(errno));
 	    return 0;
+	}
 	while ((dir = readdir(dp))) {
-	    if (strncmp(dir->d_name, ".", 1) == 0 || strncmp(dir->d_name, "..", 2) == 0)
+	    if (strcmp(dir->d_name, ".") == 0 || strcmp(dir->d_name, "..") == 0)
 		continue;
 	    snprintf(filebuf, MAXPATHLEN, "%s/%s", source, dir->d_name);
-	    if (stat(filebuf, &st) != 0)
+	    if (stat(filebuf, &st) != 0) {
+		reply(550, "error with stat(%s) : %s", filebuf, strerror(errno));
+		errorlog("stat(%s): %s", filebuf, strerror(errno));
 		return 0;
-
+	    }
 	    if (S_ISDIR(st.st_mode)) {
 		snprintf(destbuf, MAXPATHLEN, "%s/%s", dest, dir->d_name);
 		if (glrename(filebuf, destbuf) == 0)
@@ -214,6 +220,7 @@ int glrename(char *source, char *dest)
 		if (filecopy(filebuf, destbuf, &st) == 0)
 		    return 0;
 		if (unlink(filebuf) < 0) {
+		    reply(550, "error with unlink(%s) : %s", filebuf, strerror(errno));
 		    errorlog("unlink(%s): %s", filebuf, strerror(errno));
 		    return 0;
 		}
@@ -222,7 +229,8 @@ int glrename(char *source, char *dest)
 	delay_signaling();
 	seteuid(0);
 	if (rmdir(source) < 0) {
-	    errorlog("unlink(%s): %s", filebuf, strerror(errno));
+	    reply(550, "error with unlink(%s) : %s", source, strerror(errno));
+	    errorlog("unlink(%s): %s", source, strerror(errno));
 	    seteuid(oldid);
 	    enable_signaling();
 	    return 0;
@@ -234,7 +242,7 @@ int glrename(char *source, char *dest)
 	if (filecopy(source, dest, &st) == 0)
 	    return 0;
 	if (unlink(source) < 0) {
-	    reply(550, "Deletion of the source failed!!");
+	    reply(550, "error with unlink(%s) : %s", source, strerror(errno));
 	    return 0;
 	}
     }
