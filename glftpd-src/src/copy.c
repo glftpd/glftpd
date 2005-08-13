@@ -10,6 +10,7 @@
 #include <sys/sendfile.h>
 #endif
 #endif				/* HAVE_SENDFILE */
+#include "extensions.h"
 #include <sys/param.h>
 #include <string.h>
 #include <dirent.h>
@@ -32,6 +33,7 @@ ssize_t glsendfile(int out_fd, int in_fd, off_t * offset, size_t count);
 
 int filecopy(char *source, char *dest, struct stat *st)
 {
+    int retval = 0;
     int in_fd, out_fd;
     uid_t oldid = geteuid();
 
@@ -44,31 +46,39 @@ int filecopy(char *source, char *dest, struct stat *st)
     out_fd = open(dest, O_CREAT | O_WRONLY | O_APPEND);
     if (out_fd < 0) {
 	perror_reply(550, "filecopy, write failed");
+	close(in_fd);
 	return 0;
     }
 #if defined(HAVE_SENDFILE) && !defined(BSD)
-    if (glsendfile(out_fd, in_fd, (off_t *) 0, (size_t) st->st_size) == -1) {
-	perror_reply(550, "filecopy, sendfile failed");
-	return 0;
+    int res;
+    res = glsendfile(out_fd, in_fd, (off_t *) 0, (size_t) st->st_size);
+    if ((res >= 0) && (res != st->st_size)) {
+	reply(550, "filecopy with sendfile failed, written %lld, size should be %lld", res, st->st_size);
+	goto end;
     }
+    if (res < 0) {
+	lseek(in_fd, 0, SEEK_SET);
+	lseek(out_fd, 0, SEEK_SET);
 #else
     {
-	int bytes;
-	char buf[4096];
+#endif
+	{
+	    int bytes;
+	    char buf[COPY_BUFSIZE];
 
-	while ((bytes = read(in_fd, buf, 4096)) > 0) {
-	    if (write(out_fd, buf, bytes) != bytes) {
-		perror_reply(550, "filecopy, short write");
-		errorlog("short write copying %s: %s", source, strerror(errno));
-		return 0;
+	    while ((bytes = read(in_fd, buf, COPY_BUFSIZE)) > 0) {
+		if (write(out_fd, buf, bytes) != bytes) {
+		    perror_reply(550, "filecopy, short write");
+		    //errorlog("short write copying %s: %s", source, strerror(errno));
+		    goto end;
+		}
+	    }
+	    if (bytes < 0) {
+		perror_reply(550, "filecopy, error reading");
+		goto end;
 	    }
 	}
-	if (bytes < 0) {
-	    perror_reply(550, "filecopy, error reading");
-	    return 0;
-	}
     }
-#endif
     if (chmod(dest, st->st_mode) != 0)
 	perror_reply(550, "CHMOD failed!!");
     delay_signaling();
@@ -77,11 +87,12 @@ int filecopy(char *source, char *dest, struct stat *st)
 	perror_reply(550, "CHOWN failed!!");
     seteuid(oldid);
     enable_signaling();
-
+    retval = 1;
+  end:
     (void) close(out_fd);
     (void) close(in_fd);
 
-    return 1;
+    return retval;
 }
 
 /* glcopy() will copy the file or dir with files and subdirs 
