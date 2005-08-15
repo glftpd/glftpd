@@ -3,6 +3,7 @@
 #define BANNER  2
 #define ASCII_TRANSFER_BUFSIZE 4096*2
 #define BIN_TRANSFER_BUFSIZE BUFSIZ
+#define COPY_BUFSIZE BUFSIZ
 
 #ifndef ALIGN
 #define ALIGN(x)        ((x) + (sizeof(long) - (x) % sizeof(long)))
