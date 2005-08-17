@@ -2834,9 +2834,9 @@ char *gl_getline(char *s, int n, register FILE *iop) {
 			*cs++ = '\0';
 			if (debug) {
 				if (strncasecmp(passtext, s, 5) == 0)
-					syslog(LOG_DEBUG, "command: %s", passtext);
+					errorlog("command: %s", passtext);
 				else
-					syslog(LOG_DEBUG, "command: %s", s);
+					errorlog("command: %s", s);
 			}
 			tmpline[0] = '\0';
 			return(s);
@@ -2882,9 +2882,9 @@ retry:
 	*cs++ = '\0';
 	if (debug) {
 		if (strncasecmp(passtext, s, 5) == 0)
-			syslog(LOG_DEBUG, "command: %s", passtext);
+			errorlog("command: %s", passtext);
 		else
-			syslog(LOG_DEBUG, "command: %s", s);
+			errorlog("command: %s", s);
 	}
 	return (s);
 }
