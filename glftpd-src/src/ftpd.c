@@ -1735,7 +1735,7 @@ int store(char *name, char *mode, int unique)
     gettimeofday(&online[PID].txfer, (struct timezone *) 0);
 
     receiveres = receive_data(din, fout, buffered_size);
-    DBG(errorlog("store() after receive_data %s and %s", storepath, receiveres));
+    DBG(errorlog("store() after receive_data %s and %d", storepath, receiveres));
 
     gettimeofday(&tstop, (struct timezone *) 0);
 
