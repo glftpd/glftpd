@@ -13,8 +13,8 @@
 
 extern char *trim(char *str);
 extern int show_message(int msgcode, char *msgname);
-extern int delay_signaling();
-extern int enable_signaling();
+extern int delay_signaling(void);
+extern int enable_signaling(void);
 
 extern int rights_check(char *right, char *name, int strip);
 extern uid_t userid;
@@ -61,7 +61,7 @@ void botscript_exec(const char *type, const char *arg)
 
 
 //get dirlog cache from shm, we must be locked !!!
-dirlog_cache *get_dirlog_cache()
+dirlog_cache *get_dirlog_cache(void)
 {
     char dirlogpath[MAXPATHLEN];
     long fs = -1;
@@ -82,13 +82,13 @@ dirlog_cache *get_dirlog_cache()
 
     if (fs != *last_dirlog_filesize) {
 	errorlog("remembered filesize %ld is not actual %ld, cleaning cache", *last_dirlog_filesize, fs);
-	init_dirlog_cache(shm_dirlog_cache);
+	init_dirlog_cache();
     }
 
     return shm_dirlog_cache;
 }
 
-void update_dirlog_filesize()
+void update_dirlog_filesize(void)
 {
     char dirlogpath[MAXPATHLEN];
     long fs = -1;
@@ -122,7 +122,7 @@ void return_dirlog_cache(dirlog_cache * cache)
     return;
 }
 
-void init_dirlog_cache()
+void init_dirlog_cache(void)
 {
     int i;
     dirlog_cache *cache;
@@ -138,7 +138,7 @@ void init_dirlog_cache()
     update_dirlog_filesize();
 }
 
-void destroy_dirlog_cache()
+void destroy_dirlog_cache(void)
 {
     init_dirlog_cache();
 }
@@ -394,19 +394,20 @@ FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath)
     //this is ugly but this is the only way to avoid damaged dirlog files
     //as soon as detected, delete it
     errorlog("your dirlog seems to be damaged, moving to .damaged and creating new one !!!");
-    snprintf(dirlogpath_damaged, sizeof(dirlogpath), "%s/logs/dirlog.damaged", datapath);
+    snprintf(dirlogpath_damaged, sizeof(dirlogpath_damaged), "%s/logs/dirlog.damaged", datapath);
 
-    init_dirlog_cache(cache);
+    init_dirlog_cache();
 
     unlink(dirlogpath_damaged);
     rename(dirlogpath, dirlogpath_damaged);
 
     if (file)
 	fclose(file);
+    file=NULL;	
     file = fopen(dirlogpath, "ab+");
     if (file)
 	fclose(file);
-
+    file=NULL;
   end:
     return_dirlog_cache(cache);
     if (file)

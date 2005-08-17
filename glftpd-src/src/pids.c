@@ -306,7 +306,7 @@ int init_shm(void)
 	    dologout(0);
 	}
 	last_dirlog_filesize = (long *) ((void *) (shm_dirlog_cache) + sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE);
-	init_dirlog_cache(shm_dirlog_cache);
+	init_dirlog_cache();
     } else {
 	if ((shm_dirlog_cache = (dirlog_cache *) shmat(shmid_dirlog, NULL, 0)) == (dirlog_cache *) - 1) {
 	    glftpd_unlock();

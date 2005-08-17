@@ -36,9 +36,9 @@ extern dirlog_cache *shm_dirlog_cache;	//shm mapped dirlog cache
 
 int init_shm(void);
 void pid_hms_format(time_t testtime);
-void glftpd_lock();
-void glftpd_unlock();
-int is_glftpd_locked();
+void glftpd_lock(void);
+void glftpd_unlock(void);
+int is_glftpd_locked(void);
 void clear_pid(void);
 int users_online(int hide);
 int dokill(int msgcode, char *args);

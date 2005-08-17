@@ -25,8 +25,8 @@ struct dirlog_cache_entry {
 typedef struct dirlog_cache_entry dirlog_cache;
 extern long *last_dirlog_filesize;
 
-void init_dirlog_cache();
-void destroy_dirlog_cache();
+void init_dirlog_cache(void);
+void destroy_dirlog_cache(void);
 void botscript_exec(const char *type, const char *arg);
 void logdir(char *logdir);
 void dirlog_update(char *dirpath, unsigned long long bytes, int mode);
