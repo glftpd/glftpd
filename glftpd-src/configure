@@ -11,6 +11,8 @@ LFS=1
 DEBUG=0
 STACKP=0
 OPTIMIZE686=0
+CUSTOM_GCC=0
+GCC=gcc
 
 # Check the arguments
 for opt in $@; do
@@ -20,11 +22,19 @@ for opt in $@; do
       OPTIMIZE686=1
    elif [ "$opt" = "--with-stack-prot" ]; then
       STACKP=1
+   elif [ "$opt" = "--with-gcc" ]; then
+      CUSTOM_GCC=1   
    elif [ "$opt" = "--without-tls" ]; then
       TLS=0
    elif [ "$opt" = "--without-lfs" ]; then
       LFS=0
    else
+      if [ $CUSTOM_GCC -eq 1 ]; then
+	GCC="$opt"
+	CUSTOM_GCC=2
+	continue
+      fi
+      
       for sup in `echo $supported | tr '|' ' '`; do
          if [ "$sup" = "$opt" ]; then
             os="$sup"
@@ -32,7 +42,7 @@ for opt in $@; do
       done
       if [ -z "$os" ]; then
          echo "Error : $opt is not supported by this script"
-         echo "Usage : $0 [--with-debug] [--with-stack-prot] [--without-tls] [--without-lfs] [--with-march686] $supported"
+         echo "Usage : $0 [--with-gcc <gcc>] [--with-debug] [--with-stack-prot] [--without-tls] [--without-lfs] [--with-march686] $supported"
          exit 1
       fi
    fi
@@ -50,7 +60,7 @@ if [ -z "$os" ]; then
       *)
          echo
          echo "Sorry, the installer could not autodetect the platform."
-         echo "Usage : $0 [--with-debug] [--with-stack-prot] [--without-tls] [--without-lfs] $supported"
+         echo "Usage : $0 [--with-gcc <gcc>] [--with-debug] [--with-stack-prot] [--without-tls] [--without-lfs] $supported"
          exit 1
          ;;
    esac
@@ -97,7 +107,7 @@ int  main(void) {
 }
 EOF
 
-gcc -fstack-protector -o tmp.out tmp.c >/dev/null 2>/dev/null
+$GCC -fstack-protector -o tmp.out tmp.c >/dev/null 2>/dev/null
 res=$?
 rm -f tmp.out tmp.c 2>/dev/null
 
@@ -153,8 +163,8 @@ else
 fi
 
 # Find and set the compiler with its flags
-if [ -n "$(which gcc)" ]; then
-    usegcc="$(which gcc)"
+if [ -n "$(which $GCC)" ]; then
+    usegcc="$(which $GCC)"
     gccflags="-pipe"
 elif [ -n "$(which cc)" ]; then
     usegcc="$(which cc)"
@@ -163,6 +173,8 @@ else
    echo "Error : Can't find a compiler to use.  Please install one and rerun this script"
    exit 1
 fi
+echo "Using compiler : $usegcc"
+
 if [ $DEBUG -eq 1 ]; then
    gccflags=`echo $gccflags -g -DDEBUG -rdynamic`
 else
