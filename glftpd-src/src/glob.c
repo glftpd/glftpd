@@ -11,8 +11,6 @@
 #include <string.h>
 
 extern struct passwd *pw_locate();
-extern struct tab cmdtab[];
-extern struct tab sitetab[];
 
 #define	QUOTE 0200
 #define	TRIM 0177
@@ -567,9 +565,12 @@ char **blkcpy(char **oav, register char **bv)
 int blkfree(char **av0)
 {
     register char **av = av0;
-
-    while (*av)
-	free(*av++);
+    register char *del_av;
+    while (*av) {
+	del_av = *av;
+	av++;
+	free(del_av);
+    }
     return 0;
 }
 
@@ -670,7 +671,7 @@ int compare(char *wildcard, char *filename, int csens)
 		c2 = 255;
 		break;
 	    case '[':
-		if ((strlen(wc) < 5) || (*(wc + 2) != '-') || (*(wc + 4) != ']'))
+		if ((strlen((char *) wc) < 5) || (*(wc + 2) != '-') || (*(wc + 4) != ']'))
 		    return 0;
 		c1 = *(wc + 1);
 		c2 = *(wc + 3);
@@ -701,7 +702,7 @@ int compare(char *wildcard, char *filename, int csens)
 		return 0;
 	    break;
 	case '[':
-	    if ((strlen(wc) < 5) || (*(wc + 2) != '-') || (*(wc + 4) != ']') || (*name < *(wc + 1)) || (*name > *(wc + 3)))
+	    if ((strlen((char *) wc) < 5) || (*(wc + 2) != '-') || (*(wc + 4) != ']') || (*name < *(wc + 1)) || (*name > *(wc + 3)))
 		return 0;
 	    wc += 4;
 	    break;
@@ -710,7 +711,7 @@ int compare(char *wildcard, char *filename, int csens)
 		if (*wc != *name)
 		    return 0;
 	    } else {
-		if (tolower(*wc) != tolower(*name))
+		if (tolower((char) *wc) != tolower((char) *name))
 		    return 0;
 	    }
 	}
