@@ -110,7 +110,7 @@ static void init_semlock(key_t key)
 
     //first see if it already exists
     semid = semget(key, 1, 0);
-    DBG(errorlog("semid %d", semid));
+    //DBG(errorlog("semid %d", semid));
     if (semid == -1) {
 	//create it 
 	DBG(errorlog("creating semid"));
@@ -150,7 +150,7 @@ static void init_semlock(key_t key)
     }
 
     //done
-    DBG(print_val_sem());
+    //DBG(print_val_sem());
 }
 
 
@@ -177,7 +177,7 @@ void glftpd_lock()
     assert(!is_glftpd_locked());
 
     DBG(errorlog("locking glftpd"));
-    DBG(print_val_sem());
+    //DBG(print_val_sem());
 
     while (1) {
 	int rv;
@@ -202,7 +202,7 @@ void glftpd_unlock()
     assert(is_glftpd_locked());
 
     DBG(errorlog("unlocking glftpd"));
-    DBG(print_val_sem());
+    //DBG(print_val_sem());
 
     while (1) {
 	int rv;
