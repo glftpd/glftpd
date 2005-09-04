@@ -527,7 +527,7 @@ as there is no authentification using client certificate
 
     /* set up session caching  */
     SSL_CTX_set_session_cache_mode(ssl_ctx, SSL_SESS_CACHE_BOTH);
-    SSL_CTX_set_session_id_context(ssl_ctx, id, strlen(id));
+    SSL_CTX_set_session_id_context(ssl_ctx, (unsigned char *) id, strlen(id));
 
     /* let's find out which files are available */
     check_file_tls(&tls_rsa_cert_file);

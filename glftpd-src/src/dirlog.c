@@ -403,11 +403,11 @@ FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath)
 
     if (file)
 	fclose(file);
-    file=NULL;	
+    file = NULL;
     file = fopen(dirlogpath, "ab+");
     if (file)
 	fclose(file);
-    file=NULL;
+    file = NULL;
   end:
     return_dirlog_cache(cache);
     if (file)

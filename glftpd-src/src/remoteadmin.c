@@ -346,11 +346,11 @@ int adduser(int msgcode, char *grpname, char *args)
 	stringreply(msgcode, 101, 1);
 	/*lreply(msgcode, "Password not secure enough. It has to have at least:"); */
 	lreply(msgcode, "%s", errmsgs[0]);
-	free((char *) errmsgs[0]);
+	free(errmsgs[0]);
 	for (i = 1; i < 20; i++)
 	    if (errmsgs[i]) {
 		lreply(msgcode, "OR %s", errmsgs[i]);
-		free((char *) errmsgs[i]);
+		free(errmsgs[i]);
 	    }
 	stringreply(msgcode, 379, 0);
 	/*reply(msgcode, "User not added."); */

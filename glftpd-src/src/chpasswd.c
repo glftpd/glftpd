@@ -284,11 +284,11 @@ int userpass(int msgcode, int chpass, char *args)
 	    stringreply(msgcode, 101, 1);
 	    /*lreply(msgcode, "ERR. Password not secure enough. It has to have at least:"); */
 	    lreply(msgcode, "%s", errmsgs[0]);
-	    free((char *) errmsgs[0]);
+	    free(errmsgs[0]);
 	    for (i = 1; i < 20; i++)
 		if (errmsgs[i]) {
 		    lreply(msgcode, "OR %s", errmsgs[i]);
-		    free((char *) errmsgs[i]);
+		    free(errmsgs[i]);
 		}
 	    return 1;
 	}
