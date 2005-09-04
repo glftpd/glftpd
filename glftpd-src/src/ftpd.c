@@ -77,10 +77,6 @@
 #define VPRINTF	vprintf
 #endif				/* !TLS */
 
-/* external */
-extern struct tab cmdtab[];
-extern struct tab sitetab[];
-
 extern int delaying;
 extern sigset_t block_sigmask;	/* defined in sigfix.c */
 extern int connection_lost;	/* Lastonline identifier */
@@ -3973,6 +3969,7 @@ void myoob(int sig)
     char *cp;
     sigset_t mask_set;		/* used to set a signal masking set. */
     sigset_t old_set;		/* used to store the old mask set.   */
+    unsigned int oldalarm;
 
     /* was this real signal ? */
     if (sig > 0) {
@@ -3987,8 +3984,13 @@ void myoob(int sig)
     }
 
     cp = tmpline;
+
+    //set timeout for reading this command
+    oldalarm = alarm(timeout);
+
     if (gl_getline(cp, sizeof(tmpline) - 1, stdin) == NULL)
 	dologout(0);
+
 
     upper(cp);
     if (strcmp(cp, "ABOR\r\n") == 0) {
@@ -4013,12 +4015,19 @@ void myoob(int sig)
 	    (void) CLOSE(data);
 	    data = -1;
 	}
+
+	{
+	    //fix up alarm when returning to main loop
+	    alarm(timeout);
+	}
 	if (transflag == 3)
 	    siglongjmp(urgcatch_list, 1);
 	else
 	    siglongjmp(urgcatch, 1);
 	return;
     }
+    //set it back if it wasnt ABOR
+    alarm(oldalarm);
 
     if (strcmp(cp, "STAT\r\n") == 0) {
 	tmpline[0] = '\0';
@@ -4038,6 +4047,7 @@ void myoob(int sig)
     }
     //else unknown command
     reply(500, "Unsupported command during transfer.");
+    tmpline[0] = '\0';
 }
 
 void getpasvname(void)
