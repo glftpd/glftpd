@@ -86,6 +86,14 @@ extern char tmpline[];
 
 char **ftpglob();
 
+struct tab {
+     char      *name;
+     short     token;
+     short     state;
+     short     implemented;
+	char      *help;
+};
+
 struct tab cmdtab[];
 struct tab sitetab[];
 
@@ -234,7 +242,6 @@ int *i;
 int yyerrorcalled;
 int commandret = 0; /* 0 means success */
 
-static void toolong();
 int sizecmd(char *filename);
 int yylex();
 int upper(register char *s);
@@ -243,13 +250,6 @@ void tagline(char *);
 int help(struct tab *ctab, char *s);
 void alias (char *);
 
-struct tab {
-     char      *name;
-     short     token;
-     short     state;
-     short     implemented;
-	char      *help;
-};
 
 %}
 
@@ -313,12 +313,12 @@ cmd_list:	/* empty */
 cmd:		USER SP username CRLF
       {
          user((char *) $3);
-         free((char *) $3);
+         free( $3);
       }
      |	PASS SP password CRLF
 		{
 			pass((char *) $3);
-			free((char *) $3);
+			free( $3);
 		}
 
      |	IDNT SP pathstring CRLF
@@ -326,7 +326,7 @@ cmd:		USER SP username CRLF
 			errorlog("SECURITY : attempt to reissue IDNT command : %s",(char *)$3);
 			//if (port_bouncer)
 			//	extract_ident((char *) $3);
-			free((char *) $3);
+			free( $3);
 		}
      |	PORT check_login SP host_port CRLF
 		{
@@ -497,7 +497,7 @@ cmd:		USER SP username CRLF
 				commandret = retrieve((char *) $4);
 			}
 			if ($4 != NULL)
-				free((char *) $4);
+				free( $4);
 		}
      |	STOR check_login SP pathname CRLF
 		{
@@ -515,7 +515,7 @@ cmd:		USER SP username CRLF
 				commandret = store((char *) $4, "w", 0);
 			}
 			if ($4 != NULL)
-				free((char *) $4);
+				free( $4);
 		}
      |	APPE check_login SP pathname CRLF
 		{
@@ -533,7 +533,7 @@ cmd:		USER SP username CRLF
 				commandret = store((char *) $4, "a", 0);
 			}
 			if ($4 != NULL)
-				free((char *) $4);
+				free( $4);
 		}
      |	NLST check_login CRLF
 		{
@@ -545,7 +545,7 @@ cmd:		USER SP username CRLF
 			if ($2 && $4 != NULL)
 				list( $4, 1 );
 			if ($4 != NULL)
-				free((char *) $4);
+				free( $4);
 		}
      |  LIST check_login CRLF
 		{
@@ -559,14 +559,14 @@ cmd:		USER SP username CRLF
 			if ($2 && $4 != NULL)
      	   		    	list( $4, 0 );
 			if ($4 != NULL)
-				free((char *) $4);
+				free( $4);
                 }
      |	STAT check_login SP pathname CRLF
 		{
 			if ($2 && $4 != NULL)
 				statfilecmd((char *) $4);
 			if ($4 != NULL)
-				free((char *) $4);
+				free( $4);
 		}
      |	STAT check_login CRLF
 		{
@@ -579,7 +579,7 @@ cmd:		USER SP username CRLF
 			if ($2 && $4 != NULL)
 				commandret = delcmd((char *) $4);
 			if ($4 != NULL)
-				free((char *) $4);
+				free( $4);
 		}
      |	RNTO check_login SP pathname CRLF
 		{
@@ -593,7 +593,7 @@ cmd:		USER SP username CRLF
 				stringreply(503, 184, 0);
 			     /*reply(503, "Bad sequence of commands.");*/
 		    }
-			free((char *) $4);
+			free( $4);
 		}
      |	ABOR CRLF
 		{
@@ -810,7 +810,7 @@ cmd:		USER SP username CRLF
 		{
 			if ($4 && has_access("-grpdel", 0, 0, NULL))
 				groupdel(200, $6);
-			free((char *)$6);
+			free($6);
 		}
 
      |  SITE SP GRPREN check_login CRLF
@@ -2181,7 +2181,7 @@ cmd:		USER SP username CRLF
 				seteuid(oldid);
 				enable_signaling();
 			}
-			free((char *) $8);
+			free( $8);
 		}
 
      |  SITE SP IDLE check_login CRLF
@@ -2195,13 +2195,28 @@ cmd:		USER SP username CRLF
      |  SITE SP IDLE check_login SP NUMBER CRLF
 		{
 			if ($4 && has_access("-misc", 0, 0, NULL)) {
-			  if (!has_type(uf.flags, _EXEMPT_) && !has_type(uf.flags, _IDLER_) &&
-			     uf.idle_time != 0 && (($6 <= 0) || ($6 > maxtimeout))) {
+			  int check_ok=1;
+			  
+			  if ($6 == 0) {
+				if ((uf.idle_time!=0) && (!has_type(uf.flags, _IDLER_))) {
+			    		//trying to set zero idle time and is not idler
+			    		check_ok=0;
+			  	}
+			  }
+
+			  if (($6 <= 0) || ($6 > maxtimeout)) {
+			    //trying to set totally wrong timeout
+		            check_ok=0;
+		          }
+		          
+		          if (check_ok==0) {
 		            stringreply(501, 211, 0, maxtimeout);
 		            /*reply(501, "Maximum IDLE time must be between 1 and %d seconds", maxtimeout);*/
-			  } else {
+			  }
+			  else
+			  {	
 			    timeout = $6;
-			    (void) alarm((unsigned) timeout);
+			    alarm((unsigned) timeout);
 		            stringreply(200, 212, 0, timeout);
 		            /*reply(200, "Maximum IDLE time set to %d seconds", timeout);*/
 			  }
@@ -2218,7 +2233,7 @@ cmd:		USER SP username CRLF
 			if ($4)
 			  set_xdupemode ((char *) $6);
 
-			free((char *) $6);
+			free( $6);
 		}
      |  STOU check_login SP pathname CRLF
 		{
@@ -2226,7 +2241,7 @@ cmd:		USER SP username CRLF
 			if ($2 && $4 != NULL)
 				commandret = store((char *) $4, "w", 1);
 			if ($4 != NULL)
-				free((char *) $4);
+				free( $4);
 		}
      |  SYST CRLF
 		{
@@ -2246,7 +2261,7 @@ cmd:		USER SP username CRLF
 			if ($2 && $4 != NULL)
 				sizecmd((char *) $4);
 			if ($4 != NULL)
-				free((char *) $4);
+				free( $4);
 		}
 
      /* TLS stuff */
@@ -2390,7 +2405,7 @@ cmd:		USER SP username CRLF
 				}
 			}
 			if ($4 != NULL)
-				free((char *) $4);
+				free( $4);
 		}
      |  QUIT CRLF {
 		struct aclmember *entry = NULL;
@@ -2423,7 +2438,7 @@ rcmd:   RNFR check_login SP pathname CRLF
 			if (fromname == NULL)
 				commandret = 1;
 			if (fromname == (char *) 0 && $4)
-				free((char *) $4);
+				free( $4);
 		}
      |  REST SP STRING CRLF
 		{
@@ -2571,13 +2586,13 @@ pathname:	pathstring
                 $$ = NULL;
                 if (globlist) {
                     blkfree(globlist);
-                    free((char *) globlist);
+                    free( globlist);
                 }
             }
             else if (globlist) {
                 $$ = *globlist;
                 blkfree(&globlist[1]);
-                free((char *) globlist);
+                free( globlist);
             }
             else {
                 errno = ENOENT;
@@ -2816,6 +2831,19 @@ struct tab *lookup(register struct tab *p, char *cmd) {
 	return (0);
 }
 
+void check_sigalrm(void) {
+	//make sure ALRM isnt set
+	sigset_t sigset;
+	sigset_t sigset_tmp;
+	sigemptyset(&sigset_tmp);
+	sigprocmask(SIG_BLOCK,&sigset_tmp,&sigset);
+	if (sigismember(&sigset,SIGALRM)==1) {
+		errorlog("ALRM is BLOCKED !!! fixing... maybe we should clean all blocks on glftpd start, report this to gl devs");
+		sigemptyset(&sigset_tmp);
+ 		sigaddset(&sigset_tmp,SIGALRM);
+		sigprocmask(SIG_UNBLOCK,&sigset_tmp,&sigset);
+	}
+}
 #include <arpa/telnet.h>
 
 /*
@@ -2827,16 +2855,21 @@ char *gl_getline(char *s, int n, register FILE *iop) {
 	char *passtext = "PASS password\r\n";
 
 	cs = s;
-/* tmpline may contain saved command from urgent mode interruption */
+	
+	/* tmpline may contain saved command from urgent mode interruption */
 	for (c = 0; tmpline[c] != '\0' && --n > 0; ++c) {
 		*cs++ = tmpline[c];
 		if (tmpline[c] == '\n') {
 			*cs++ = '\0';
 			if (debug) {
 				if (strncasecmp(passtext, s, 5) == 0)
-					errorlog("command: %s", passtext);
+				{
+					errorlog("after urg command: %s", passtext);
+				}
 				else
-					errorlog("command: %s", s);
+				{
+					errorlog("after urg command: %s", s);
+				}
 			}
 			tmpline[0] = '\0';
 			return(s);
@@ -2844,6 +2877,16 @@ char *gl_getline(char *s, int n, register FILE *iop) {
 		if (c == 0)
 			tmpline[0] = '\0';
 	}
+	
+#ifdef DEBUG
+	{
+		check_sigalrm();
+		int oldalarm=alarm(timeout);
+		errorlog("getline, oldlarm is %d",oldalarm,timeout);
+		alarm(oldalarm);
+	}
+#endif
+	
 retry:
 	while ((c = GETC(iop)) != EOF) {
 		c &= 0377;
@@ -2875,11 +2918,15 @@ retry:
 			break;
 	}
 	if (c == EOF && cs == s) {
-		if (ferror(iop) && (errno == EINTR))
+		if (ferror(iop) && (errno == EINTR)) {
 			goto retry;
-	return (NULL);
+		}
+
+		return (NULL);
 	}
+
 	*cs++ = '\0';
+
 	if (debug) {
 		if (strncasecmp(passtext, s, 5) == 0)
 			errorlog("command: %s", passtext);
@@ -2889,18 +2936,20 @@ retry:
 	return (s);
 }
 
-static void toolong() {
+//this is signal handler for ALARM
+void toolong(int sig) {
 	time_t now;
+	
+	DBG(errorlog("toolong() with timeout of %d",timeout));
+	
 	stringreply(421, 185, 0, timeout);
 	/* reply(421, "Timeout (%d seconds): closing control connection.", timeout); */
 	(void)time( &now );
 	now += zonecorr;
-	if ( debug )
-		syslog( LOG_INFO, "User %s timed out after %d seconds at %.24s",
-			(pw ? pw -> pw_name : "unknown"), timeout, ctime( &now ) );
+
 	if (logging) {
 		if (loglogins==0) {
-		  log_wtmp("TIMEOUT: %s (%s@%s) timed out after being idle %d seconds.",
+		  loginlog("TIMEOUT: %s (%s@%s) timed out after being idle %d seconds.",
 		    (pw ? pw -> pw_name : "unknown"), authuser, remoteip, timeout);
 		} else {
 		  loginlog("TIMEOUT: %s (disabled@disabled) timed out after being idle %d seconds.",
@@ -2968,6 +3017,7 @@ int yylex() {
 		yyerrorcalled = 0;
 		signal( SIGALRM, toolong );
 
+		check_sigalrm();
 
 		/* this changes tstart, so gl_spy, site who show current command */
 		gettimeofday(&online[PID].tstart, (struct timezone *)0 );
@@ -3008,11 +3058,22 @@ int yylex() {
 #endif
 		}
 		
+		{
+			//the alarm was set after last command was read, but maybe something changed it
+			//make sure its in correct state by now (>0 if the user has timeout set)
+			//if not reset to timeout and notify error.log
+	       		oldalarm = alarm((unsigned)timeout);
+        	        if (oldalarm == 0 && timeout > 0) { /* should never happen, but it does */
+        	        	alarm(timeout);
+        	        	errorlog("WARNING: after (%s) alarm() was left with 0, reseting...",cbuf);
+	                }
+	                //and continue with the old alarm if it passed the check
+	                alarm(oldalarm);
+		}
 
-	/* beginning of processing of a new command here (probably) */
+		//read next command from the client
+		/* beginning of processing of a new command here (probably) */
                 if ( gl_getline( cbuf, sizeof( cbuf ) - 1, stdin ) == NULL ) {
-			if (debug)
-                          syslog(LOG_DEBUG, "gl_getline error - lost connection?");
                         dologout( 0 );
 		}
 
@@ -3035,7 +3096,7 @@ int yylex() {
 		}
 		oldalarm = alarm((unsigned)timeout);
 		if (oldalarm == 0 && timeout > 0) { /* should never happen, but it does */
-			toolong(); /* disconnect user */
+			toolong(SIGALRM); /* disconnect user */
 		}
 		if (idlecommand > 0) { /* this is an idle command, like noop */
 			alarm(oldalarm); /* set alarm back to what it was */
