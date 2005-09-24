@@ -40,6 +40,7 @@ int enable_signaling()
     if (userid == 0) {
 	return 0;
     }
+
     if (oldid == 0) {
 	if (!delaying) {
 	    //avoid endless loop
@@ -74,6 +75,7 @@ int delay_signaling()
     if (userid == 0) {
 	return 0;
     }
+
     if (oldid == 0) {
 	if (!delaying) {
 	    delaying = 1;
