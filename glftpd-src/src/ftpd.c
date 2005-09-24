@@ -3971,6 +3971,8 @@ void myoob(int sig)
     sigset_t old_set;		/* used to store the old mask set.   */
     unsigned int oldalarm;
 
+    DBG(errorlog("myoob %d", sig));
+    
     /* was this real signal ? */
     if (sig > 0) {
 	/* mask any further signals while we're inside the handler. */
@@ -3988,10 +3990,10 @@ void myoob(int sig)
     //set timeout for reading this command
     oldalarm = alarm(timeout);
 
-    if (gl_getline(cp, sizeof(tmpline) - 1, stdin) == NULL)
+    if (gl_getline(tmpline, sizeof(tmpline) - 1, stdin) == NULL)
 	dologout(0);
 
-
+    DBG(errorlog("myoob %d %s", sig, cp));
     upper(cp);
     if (strcmp(cp, "ABOR\r\n") == 0) {
 	tmpline[0] = '\0';
@@ -4026,6 +4028,7 @@ void myoob(int sig)
 	    siglongjmp(urgcatch, 1);
 	return;
     }
+    
     //set it back if it wasnt ABOR
     alarm(oldalarm);
 
@@ -4771,6 +4774,7 @@ int main(int argc, char **argv, char **envp)
     sigaddset(&block_sigmask, SIGURG);
 #endif
 #endif
+
 /* This makes SIGURG chars being passed into the 
    control connection which looks bad, but also looks needed  */
 #ifdef SO_OOBINLINE
