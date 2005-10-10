@@ -23,7 +23,7 @@ char defhomedir[255];
 
 extern char *home;
 extern char newusername[24];
-extern char envsection[];
+extern char envsection[60];
 extern int zonecorr;
 extern char authuser[];
 extern char remoteip[];
@@ -582,17 +582,20 @@ void clear_user_struct(struct UF *user)
 	user->statsection[ct].times_nuked = 0;
 	user->statsection[ct].bytes_nuked = 0U;
 	user->group_admin[ct] = 0;
+
+//      user->group_user[ct][0]='\0';
+//      user->group_priv[ct][0]='\0';
+
 	memset(user->group_user[ct], '\0', sizeof(user->group_user[ct]));
 	memset(user->group_priv[ct], '\0', sizeof(user->group_priv[ct]));
     }
 
-    ip_ptr = user->ip;
     while (user->ip != NULL) {
+	ip_ptr = user->ip;
 	user->ip = ip_ptr->next;
 	free(ip_ptr);
-	ip_ptr = user->ip;
     }
-    user->ip = NULL;
+//    user->ip = NULL;
 
     user->statsection[0].ratio = 3;
     user->login_times = 0;
@@ -939,7 +942,9 @@ int load_userfile(char *username)
 	return 1;
     }
     if (finfo.st_size == 0) {
-	aclbuf = (char *) calloc(1, 1);
+	fclose(userfile);
+	return 1;
+	//aclbuf = (char *) calloc(1, 1);
     } else {
 	if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
 	    (void) fclose(userfile);
@@ -950,8 +955,8 @@ int load_userfile(char *username)
 	    free(aclbuf);
 	    return 1;
 	}
-	*(aclbuf + finfo.st_size) = '\0';
     }
+    aclbuf[finfo.st_size] = '\0';
     (void) fclose(userfile);
 
     if (!aclbuf || !(*aclbuf)) {
@@ -963,7 +968,11 @@ int load_userfile(char *username)
 	line = aclptr;
 	while (*aclptr && *aclptr != '\n')
 	    aclptr++;
-	*aclptr++ = (char) NULL;
+
+	//if not at the end of file mark end of line and go to next char
+	if (aclptr[0] != '\0') {
+	    *aclptr++ = '\0';
+	}
 
 	if ((ptr = strchr(line, '#')) != NULL)
 	    *ptr = '\0';
