@@ -107,7 +107,8 @@ static void print_val_sem()
 static void init_semlock(key_t key)
 {
     union semun arg;
-
+    memset(&arg,0,sizeof(arg));
+    
     //first see if it already exists
     semid = semget(key, 1, 0);
     //DBG(errorlog("semid %d", semid));
