@@ -31,6 +31,9 @@ struct passwd *sgetpwent(char *buf)
 	buffer = pwdbuf;
 	pwd = &pwent;
     }
+
+    memset(pwdfields,0,sizeof(pwdfields));
+    
     strncpy(buffer, buf, BUFSIZ);
     pwdbuf[BUFSIZ - 1] = '\0';
     for (cp = buffer, i = 0; i < NFIELDS && cp; i++) {
