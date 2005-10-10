@@ -72,14 +72,14 @@ struct gl_group *sgetgrent(char *buf)
     if ((cp = (void *) strrchr(grpbuf, '\n')))
 	*cp = '\0';
 
-    memset(grpfields,0,sizeof(grpfields));
-    
+    memset(grpfields, 0, sizeof(grpfields));
+
     for (cp = grpbuf, i = 0; i < NFIELDS && cp; i++) {
 	grpfields[i] = cp;
 	if ((cp = (void *) strchr(cp, ':')))
 	    *cp++ = 0;
     }
-    if (i !=NFIELDS || *grpfields[2] == '\0')
+    if (i != NFIELDS || *grpfields[2] == '\0')
 	return 0;
     grent.gr_name = grpfields[0];
     grent.gr_passwd = grpfields[1];
