@@ -201,7 +201,7 @@ char switches[30];		/* switches for lslong */
 char maxstars = 2;		/* maximum asterisks in ls arguments */
 char file_dl_count = 1;		/* by default, change files' GID by +1 each time
 				   a file is downloaded */
-char envsection[60];
+char envsection[60] = "\0";
 
 /* static char ttyline[ 20 ]; */
 
@@ -215,7 +215,7 @@ int zonecorr = 0, max_users = 1, mmap_amount;
 int dolreplies = 1, resolve_dns = 1;
 int seen_welcome = 0, numchk = 0, euro = 0;
 int logging_out = 0;		//set to 1 during logout, for signals etc
-int port_bouncer = 0, data, logged_in = 0, debug = 0, color_mode = 0;
+int port_bouncer = 0, data = -1, logged_in = 0, debug = 0, color_mode = 0;
 int log_incoming_xfers = 0, log_outbound_xfers = 0;
 int logging = 0, type, form, mode, transflag = 0;
 int loglogins = 0;		/* 0 log all,1 log errors,2 log nothing */
@@ -846,7 +846,7 @@ void user(char *name)
 
 
     snprintf(envbuf, sizeof(envbuf), "USER=%s", name);
-    envbuf[sizeof(envbuf) - 1] = '\0';
+    //envbuf[sizeof(envbuf) - 1] = '\0';
     putenv(envbuf);
 
     /*reply(331, "Password required for %.23s.", name); */
@@ -1354,7 +1354,10 @@ int retrieve(char *name)
     gettimeofday(&online[PID].txfer, (struct timezone *) 0);
 
     send_status = send_data(fin, dout, st.st_blksize * 2, st.st_size, (!restart_point && S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0644));
-    (void) FCLOSE(dout);
+    if (dout != NULL) {
+	FCLOSE(dout);
+	dout = NULL;
+    }
 
     gettimeofday(&tstop, (struct timezone *) 0);
     diffsecs = tstop.tv_sec - online[PID].tstart.tv_sec;
@@ -1737,8 +1740,11 @@ int store(char *name, char *mode, int unique)
 
     if (calc_crc)
 	filecrc = filecrc ^ 0xffffffff;	/* Finalize SFV */
+    if (din != NULL) {
+	FCLOSE(din);
+	din = NULL;
+    }
 
-    (void) FCLOSE(din);
     data = -1;
     pdata = -1;
 
@@ -2053,8 +2059,10 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 
 	if (sigsetjmp(urgcatch, 1)) {
 	    alarm(timeout);
-	    (void) CLOSE(pdata);
-	    pdata = -1;
+	    if (pdata != -1) {
+		CLOSE(pdata);
+		pdata = -1;
+	    }
 	    transflag = 0;
 	    return (NULL);
 	}
@@ -2086,18 +2094,25 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	if (s < 0) {
 	    stringreply(425, 519, 0);
 	    /*reply( 425, "Can't open data connection." ); */
-	    (void) CLOSE(pdata);
-	    pdata = -1;
+	    if (pdata != -1) {
+		CLOSE(pdata);
+		pdata = -1;
+	    }
 	    return (NULL);
 	}
 	if (check_fxp(425, from, direction)) {
-	    (void) CLOSE(pdata);
-	    pdata = -1;
+	    if (pdata != -1) {
+		CLOSE(pdata);
+		pdata = -1;
+	    }
 	    return (NULL);
 	}
 	fcntl(s, F_SETFL, sflags);	/* put it back into blocking mode */
 
-	(void) CLOSE(pdata);
+	if (pdata != -1) {
+	    CLOSE(pdata);
+	    pdata = -1;
+	}
 	pdata = s;
 
 #ifdef TLS
@@ -2122,8 +2137,10 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 		/* disconnect if tls_accept_data() fails */
 		if (tls_accept_data(pdata, direction)) {
 		    perror_reply(435, "Failed TLS negotiation on data channel (using SSL_accept()), disconnected");
-		    (void) CLOSE(pdata);
-		    pdata = -1;
+		    if (pdata != -1) {
+			CLOSE(pdata);
+			pdata = -1;
+		    }
 		    return (NULL);
 		}
 	    }
@@ -2137,8 +2154,10 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 		if (has_access("denydiruncrypted", 1, 0, NULL)) {
 		    stringreply(522, 583, 0);
 		    /* reply(522, "You have to turn on secure data connection"); */
-		    (void) CLOSE(pdata);
-		    pdata = -1;
+		    if (pdata != -1) {
+			CLOSE(pdata);
+			pdata = -1;
+		    }
 		    return (NULL);
 		}
 	    } else {
@@ -2146,8 +2165,10 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 		if (has_access("denydatauncrypted", 1, 0, NULL)) {
 		    stringreply(522, 583, 0);
 		    /* reply(522, "You have to turn on secure data connection"); */
-		    (void) CLOSE(pdata);
-		    pdata = -1;
+		    if (pdata != -1) {
+			CLOSE(pdata);
+			pdata = -1;
+		    }
 		    return (NULL);
 		}
 	    }
@@ -2254,8 +2275,10 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	    if (has_access("denydiruncrypted", 1, 0, NULL)) {
 		stringreply(522, 583, 0);
 		/* reply(522, "You have to turn on secure data connection"); */
-		(void) CLOSE(pdata);
-		pdata = -1;
+		if (pdata != -1) {
+		    CLOSE(pdata);
+		    pdata = -1;
+		}
 		return (NULL);
 	    }
 	} else {
@@ -2263,8 +2286,10 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	    if (has_access("denydatauncrypted", 1, 0, NULL)) {
 		stringreply(522, 583, 0);
 		/* reply(522, "You have to turn on secure data connection"); */
-		(void) CLOSE(pdata);
-		pdata = -1;
+		if (pdata != -1) {
+		    CLOSE(pdata);
+		    pdata = -1;
+		}
 		return (NULL);
 	    }
 	}
@@ -3946,8 +3971,14 @@ void dologout(int status)
 
     cleanup_acl();
     clear_pid();
-    CLOSE(data);
-    CLOSE(pdata);
+    if (data != -1) {
+	CLOSE(data);
+	data = -1;
+    }
+    if (pdata != -1) {
+	CLOSE(pdata);
+	pdata = -1;
+    }
 
     unlock_userfile(uf.name);
 
@@ -3972,7 +4003,7 @@ void myoob(int sig)
     unsigned int oldalarm;
 
     DBG(errorlog("myoob %d", sig));
-    
+
     /* was this real signal ? */
     if (sig > 0) {
 	/* mask any further signals while we're inside the handler. */
@@ -4011,11 +4042,15 @@ void myoob(int sig)
 	stringreply(226, 566, 0);
 	/*lreply( 226, "Abort successful" ); */
 	if (!transflag && pdata > 0) {
-	    (void) CLOSE(pdata);
-	    pdata = -1;
+	    if (pdata != -1) {
+		CLOSE(pdata);
+		pdata = -1;
+	    }
 	} else if (!transflag && data > 0) {
-	    (void) CLOSE(data);
-	    data = -1;
+	    if (data != -1) {
+		CLOSE(data);
+		data = -1;
+	    }
 	}
 
 	{
@@ -4028,7 +4063,6 @@ void myoob(int sig)
 	    siglongjmp(urgcatch, 1);
 	return;
     }
-    
     //set it back if it wasnt ABOR
     alarm(oldalarm);
 
@@ -4164,8 +4198,10 @@ int passive(int tls_mode)
     register char *a;
     uid_t oldid = geteuid();
 
-    if (pdata > 0)
+    if (pdata != -1) {
 	CLOSE(pdata);
+	pdata = -1;
+    }
     if (!logged_in) {
 	stringreply(530, 4, 0);
 /*		reply(530, "Login with USER first."); */
@@ -4271,7 +4307,10 @@ int passive(int tls_mode)
     return 0;
 
   pasv_error:
-    (void) CLOSE(pdata);
+    if (pdata != -1) {
+	CLOSE(pdata);
+	pdata = -1;
+    }
     pdata = -1;
     perror_reply(425, "Can't open passive connection");
     return 1;
