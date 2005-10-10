@@ -4631,6 +4631,12 @@ int main(int argc, char **argv, char **envp)
 
     (void) freopen("/dev/null", "w", stderr);
 
+    //unblock all signals
+    sigset_t sigset;
+    sigset_t sigset_tmp;
+    sigemptyset(&sigset_tmp);
+    sigprocmask(SIG_SETMASK, &sigset_tmp, &sigset);
+
     /* Checking for random signals ... */
 #ifdef NEED_SIGFIX
     sigemptyset(&block_sigmask);

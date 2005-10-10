@@ -2844,6 +2844,7 @@ void check_sigalrm(void) {
 		sigprocmask(SIG_UNBLOCK,&sigset_tmp,&sigset);
 	}
 }
+
 #include <arpa/telnet.h>
 
 /*
@@ -2880,7 +2881,7 @@ char *gl_getline(char *s, int n, register FILE *iop) {
 	
 #ifdef DEBUG
 	{
-		check_sigalrm();
+		//check_sigalrm();
 		int oldalarm=alarm(timeout);
 		errorlog("getline, oldlarm is %d",oldalarm,timeout);
 		alarm(oldalarm);

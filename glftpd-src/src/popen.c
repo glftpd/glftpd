@@ -124,6 +124,7 @@ FILE *glftpd_popen(const char *command, int count, ...)
 
     for (i = count, argp = args; i--; argp++)
 	*argp = va_arg(ap, char *);
+
     *argp = NULL;
     va_end(ap);
 
