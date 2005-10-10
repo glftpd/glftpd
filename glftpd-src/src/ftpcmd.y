@@ -2985,7 +2985,7 @@ int yylex() {
 		switch( state ) {
 
    		case CMD:
-
+		
 		/* custom post-command script  */
 		if (cscript_head && commandret == 0 && cscriptret == 0) {
 		   /* if there are custom scripts defined, and both the glftpd function and
@@ -2997,6 +2997,7 @@ int yylex() {
 		    cbuf2[strlen(cbuf)-1] = '\0';
 		  else
 		    cbuf2[sizeof(cbuf2)-1] = '\0';
+
 		  while (cscript) {
 		    int len=0;
 		    len=strlen(cscript->name);
@@ -3242,6 +3243,7 @@ int yylex() {
 					    ARG0[i] = tolower(ARG0[i]);
 					  snprintf(buf, sizeof(buf), "custom-%s", ARG0);
 					  if (!has_access(buf,0,0,NULL)) {
+						cbuf[ cpos ] = c;
 						yyerrorcalled = 1;
 						state = CMD;
 						return (CRLF);
@@ -3251,6 +3253,7 @@ int yylex() {
 					  break;
 					}
                        	                custom_cmd(200, mystatus+cpos, entry);
+                       	                cbuf[ cpos ] = c;
                        	                yyerrorcalled = 1;
                        	                state = CMD;
 				  	return (CRLF);
