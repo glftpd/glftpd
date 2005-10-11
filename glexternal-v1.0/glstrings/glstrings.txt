@@ -483,7 +483,7 @@ Skipping %s: mode is not 7xx
 %318
 !HUnable to open group file.!0
 %319
-!HGroup (!B%.15s!H) exists.!0
+!HGroup (!B%.15s!H) already exists.!0
 %320
 !HError updating group file.!0
 %321
@@ -491,7 +491,7 @@ Skipping %s: mode is not 7xx
 %322
 !HGroup (!B%.15s!H) successfully added.!0
 %323
-!HGroup (!B%.15s!H) does not exists.!0
+!HGroup (!B%.15s!H) does not exist.!0
 %324
 !HGroup delete failed. (!B%.15s!H) linked to one or more users.!0
 %325
