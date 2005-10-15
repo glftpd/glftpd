@@ -1,3 +1,23 @@
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+!!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+glFTPd v2.01 RC4 (pre4):
+Change: glftpd on linux will now be linked dynamically to libc/libdl and statically to other libs,
+        (this fixes crashes with libc loading libnss dynamic libs on some systems and also allows
+	users to use optimized libc libraries), also we will provide fully dynamic build which links
+	all libs dynamically so you can use optimized openssl, this binary should be prefered on
+	up-to-date systems (and dont forget to update your /glftpd/lib dirs after system updates)
+Fix:    fixed post-cscript scripts never being executed for custom "site commands" (hoe)
+Fix:    fix more ghosts problems caused by inetd setting alarm signal to block (hoe)
+Fix:    fix random crashes on site wkdn/daydn and other stats commands (hoe)
+Fix:    fix ghost problem after ABORting a transfer (hoe)
+Fix:    fix crash after glob()ing, (NLST *.zip) (hoe)
+Fix:    fix file renaming/moving when sendfile() fails (hoe)
+Fix:    fix some crashes :) (hoe)
+Fix:    crash after unknown command from RC3 (hoe)
+Fix:    in some cases TIMEOUT was logged to glftpd.log instead of login.log (hoe)
+
 glFTPd v2.01 RC3 (2005-08-10):
 Change:	changed the default conf to allow gadmins to use gadduser since they can be admin of multiple
 	groups. (bloody)
@@ -11,7 +31,7 @@ Fix:    fixed ftpwho.c and killghost.c to support big ipc keys (daxxar)
 Fix     added missing R letter to "GROUPNFO" in default groupfiles
 New:    support NOOP during transfer and handle uknown commands too (hoe)
 Fix:    fixed semaphore locking from RC2, you shouldnt get semop() bug anymore (hoe, thx to ofCOURSE and Ceps for help)
-Change: when user is not logged in unknown commands will send "please login first" error
+Change: when user is not logged in unknown commands will send "please login first" error (hoe)
 
 glFTPd v2.01 RC2 (2005-05-22):
 Fix:    fixed various IDNT parsing errors (hoe)
