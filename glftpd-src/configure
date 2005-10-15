@@ -177,8 +177,14 @@ echo "Using compiler : $usegcc"
 
 if [ $DEBUG -eq 1 ]; then
    gccflags=`echo $gccflags -g -DDEBUG -rdynamic`
+   echo "BUILD_BINARIES = glftpd" >>src/Makefile
+   echo "LSTARTFLAGS =" >>src/Makefile
+   echo "LENDFLAGS   =" >>src/Makefile
 else
-   gccflags=`echo $gccflags -O2 -static`
+   gccflags=`echo $gccflags -O2`
+   echo "BUILD_BINARIES = glftpd glftpd-full-dynamic" >>src/Makefile
+   echo "LSTARTFLAGS = -Wl,-Bstatic" >>src/Makefile
+   echo "LENDFLAGS   = -Wl,-Bdynamic" >>src/Makefile
 fi
 
 if [ $OPTIMIZE686 -eq 1 ]; then
