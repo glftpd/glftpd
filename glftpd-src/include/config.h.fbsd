@@ -1,8 +1,18 @@
 #ifndef _CONFIG_H
 #define _CONFIG_H
 
+#include <limits.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/param.h>
+
+#ifndef FREEBSD
 #define FREEBSD
+#endif
+
+#ifndef BSD
 #define BSD
+#endif
 
 #define HAVE_GETDTABLESIZE
 #define HAVE_SYSCONF
@@ -19,8 +29,5 @@ typedef void SIGNAL_TYPE;
 
 #include "glsecurity.h"		//must be included first
 
-#include <limits.h>
-#include <stdlib.h>
-#include <unistd.h>
 
 #endif

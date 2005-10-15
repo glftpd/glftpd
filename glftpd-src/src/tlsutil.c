@@ -8,7 +8,7 @@
 #include <string.h>
 #include <errno.h>
 #include <syslog.h>
-#include "pwd.h"
+#include "gl_pwd.h"
 #include <sys/time.h>
 #include <sys/types.h>
 #include <sys/socket.h>

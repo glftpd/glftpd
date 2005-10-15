@@ -5,13 +5,13 @@
 #include "gl_grp.h"
 #include "gl_pwd.h"
 #include "groupfile.h"
-#include <netinet/ip.h>
 #include <setjmp.h>
-#include <signal.h>
 #include <stdio.h>
+#include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
-#include <sys/types.h>
+#include <signal.h>
+//#include <netinet/ip.h>
 
 extern char *errmsgs[20];
 extern char *home;		//from glob.c

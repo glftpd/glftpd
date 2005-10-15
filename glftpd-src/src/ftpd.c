@@ -4433,6 +4433,8 @@ int main(int argc, char **argv, char **envp)
     char *rootpath = NULL;
     char *ptr;
     struct aclmember *entry = NULL;
+    sigset_t sigset_get;
+    sigset_t sigset_set;
 
     init_user(&uf);
     init_user(&ug);
@@ -4543,13 +4545,11 @@ int main(int argc, char **argv, char **envp)
 	}
     }				/* while */
 
-    (void) freopen("/dev/null", "w", stderr);
+    freopen("/dev/null", "w", stderr);
 
     //unblock all signals
-    sigset_t sigset;
-    sigset_t sigset_tmp;
-    sigemptyset(&sigset_tmp);
-    sigprocmask(SIG_SETMASK, &sigset_tmp, &sigset);
+    sigemptyset(&sigset_set);
+    sigprocmask(SIG_SETMASK, &sigset_set, &sigset_get);
 
     /* Checking for random signals ... */
 #ifdef NEED_SIGFIX

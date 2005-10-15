@@ -38,6 +38,8 @@ int pw_check(char *uname, char *clear, char *encryp);
 
 int seed_PRNG(void);
 
+#ifdef LINUX
 int initgroups(const char *user, gid_t group);
+#endif
 
 #endif

@@ -1281,9 +1281,10 @@ static void print_long_format(const struct fileinfo *f, const char *where)
 
 static void print_name_with_quoting(const char *p, unsigned int mode, int linkok)
 {
+    char *str;
+
     if (print_colors)
 	print_color_indicator(p, mode, linkok);
-    char *str;
     str = strdup(p);
     assert(str);
     ascii_buffered_printf(ls_fd, "%s", strip_homedir(str));
