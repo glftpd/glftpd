@@ -1,11 +1,10 @@
 %{
 #include <config.h>
+#include "headers.h"
 #include <userfile.h>
 #include <extensions.h>
 #include <online.h>
-#include <pwd.h>
 #include <flagdefs.h>
-#include <group.h>
 
 #include <sys/file.h>
 #include <sys/types.h>
@@ -24,6 +23,7 @@
 #include <string.h>
 #include <errno.h>
 #include <stdarg.h>
+
 
 #ifndef NBBY
  #define NBBY 8
@@ -46,43 +46,6 @@
 #define PRINTF	printf
 #endif /* !TLS */
 
-extern int delaying;
-extern void errorlog(char *fmt, ...);
-extern int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int check_case);
-extern void del_msgs();
-extern void save_msgs(int);
-extern int msgs_read;
-extern char version[];
-extern struct sockaddr_in data_dest;
-extern int logged_in;
-extern time_t logintime;
-extern struct passwd *pw;
-extern char *home;
-extern int PID;
-extern int type;
-extern int form;
-extern int debug;
-extern int timeout;
-extern int defaulttimeout;
-extern int maxtimeout;
-extern int total_sim_downloads;
-extern int total_sim_uploads;
-extern int port_bouncer;
-extern int pdata;
-extern FILE *glftpd_popen(const char *command,int count,...);
-extern char hostname[], remotehost[], authuser[], remoteip[];
-extern char proctitle[];
-extern struct ONLINE *online;
-extern int logging,loglogins;
-extern int sscn_on;
-
-extern struct custscript *cscript_head;
-
-extern char *globerr;
-extern int usedefault;
-extern int connection_timeout;      /* Lastonline identifier */
-extern sigset_t	block_sigmask;
-extern char tmpline[];
 
 char **ftpglob();
 
@@ -96,138 +59,6 @@ struct tab {
 
 struct tab cmdtab[];
 struct tab sitetab[];
-
-extern void nareply(char *command);
-extern void sysoplog( char *fmt, ... );
-extern char *secure_pass(char *);
-extern int add_dupe( char *addfilename);
-extern char *renamefrom(char *);
-extern void send_mult_msg(char *incoming);
-extern void log_wtmp( char *line, ... );
-extern void yyerror(char *s);
-extern int compare(char* wildcard, char* filename, int csens);
-extern void user(char *name);
-extern void statfilecmd( char *filename );
-extern void statcmd( void );
-extern int delcmd(char *name);
-extern int renamecmd( char *from, char *to );
-extern int cwd( char *path );
-extern int has_access(char *command, int quiet, int argstart, struct aclmember *altentry);
-extern void pass(char *passwd);
-extern void reply( int n, char *fmt, ... );
-extern int passive( int );
-extern int has_type(char *flags, int type);
-extern int retrieve(char *name );
-extern int store( char *name, char *mode, int unique );
-extern int group_rename(int msgcode, char *args);
-extern void custom_cmd(int msgcode, char *cbuf, struct aclmember *entry);
-extern void site_stats(int code, int stat, char *num);
-extern void show_newx( int msgcode, char *reqdir, char *numtimes );
-extern void show_xferstats( int msgcode, char *args );
-extern void show_stats( int use_lreply);
-extern void who( int msgcode, int mode );
-extern void read_msgs( int msgcode, int inbox );
-extern int send_msg( int msgcode, char *msgstr, int send_reply );
-extern int msg_waiting( void );
-extern int blkfree(char **av0);
-extern void nack( char *s);
-extern void give_credits( int msgcode, char *args );
-extern void display_flags(char *username);
-extern int dokill (int msgcode, char *args);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern void load_groups( void );
-extern int adduser( int msgcode, char *groupname, char *args );
-extern int renuser( int msgcode, char *args );
-extern void lreply( int n, char *fmt, ... );
-extern void purge_users(int msgcode, char *username);
-extern int show_log(int msgcode, char *args, char *logname);
-extern void site_traffic (int msgcode);
-extern void send_glob_msg (char *incoming);
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern int show_message( int msgcode, char *msgname );
-extern int userpass(int msgcode, int chpass, char *args);
-extern void send_grp_msg (char *incoming);
-extern int nuke(int msg, char *args);
-extern int unnuke (int msgcode, char *args);
-extern int ufchange_grp (char *incoming);
-extern void list_available_groups( int msgcode );
-extern int lockload_userfile( char *username );
-extern int change_flags(char *flags, char *new_flags);
-extern void groupinfo( int msgcode, char *args );
-extern void delete_dupe( char *file_to_delete, int report );
-extern int sitewipe(int msgcode, char *name);
-extern void fatal( char *s );
-extern void unlock_userfile (char *username );
-extern int load_userfile( char *username );
-extern int check_home(const char *dirpath);
-extern char *gl_real_path(const char *pathname, char *result, int sresolv);
-extern int enable_signaling();
-extern int delay_signaling();
-extern void load_environ(int complete);
-extern void perror_reply( int code, char *string );
-extern void loginlog( char *fmt, ... );
-extern int ufchange_all (char *incoming);
-extern int ufchange_mult (char *incoming);
-extern void take_credits( int msgcode, char *args );
-extern int userlist( int msgcode );
-extern void list_detail (int msgcode, char *args);
-extern void showuser( int msgcode, char *username );
-extern void showgroup(int msgcode, char *args);
-extern void show_userfile(int msgcode, char *user);
-extern int show_lastonline (int msgcode, char *args);
-extern void dologout( int status );
-extern void myoob(int sig);
-extern void sitedupe( int msgcode, char *search_str );
-extern void sitefdupe(int msgcode, char *dupename);
-extern void addip( int msgcode, char *args );
-extern void delip( int msgcode, char *args );
-extern int groupdesc (int msgcode, char *args);
-extern int ufchange( int msgcode, char *args, int quiet );
-extern int check_users( int msgcode );
-extern int deluser( int msgcode, char *args );
-extern int show_oneliners( int msgcode );
-extern int add_oneliner( char *oneliner );
-extern int show_requests( int msgcode);
-extern int add_request( char *request );
-extern void request_filled( char *arg );
-extern int ftpd_pclose(FILE * iop);
-extern void display_time( void );
-extern int zonecorr;
-extern int list_deleted_users (int msgcode);
-extern void readd( int msgcode, char *args );
-extern void list_nukes( int msgcode, char *numtimes );
-extern void list_unnukes(int msgcode, char *numtimes);
-extern void setgroup( int msgcode, char *args );
-extern void list_groups( int msgcode );
-extern void sgroup( int msgcode, char *argus );
-extern void slocate( int msgcode, char *string );
-extern void show_help( int msgcode, char *fmt, ... );
-extern int show_text( int msgcode, char *fmt, ... );
-extern void ls( char *parms, int nls );
-extern void seen_user( int msgcode, char *user );
-extern int killuser( int msgcode, char *user );
-extern int usecolor;
-extern void update( char *dir );
-extern int chpass( int msgcode, char *args);
-extern int groupadd(int msgcode, char *args);
-extern int makedir( char *name );
-extern int removedir( char *name ) ;
-extern void pwd( void );
-extern int groupdel(int msgcode, char *args);
-extern void list(char *path, int nls);
-extern uid_t userid;
-extern void extract_ident( char *ident );
-extern char datapath[MAXPATHLEN];
-extern struct aclmember *entry;
-extern int check_simul_xfers(char *name, int num, char type);
-extern int first_gadmin_group(char *groupname);
-extern int gfchange(int msgcode, char *args, int quiet);
-extern int gfchange_mult(char *incoming);
-extern int gfchange_all(char *incoming);
-extern void changegroupadmin( int msgcode, char *argus );
-
-extern void get_xdupemode (void);
-extern void set_xdupemode (char *mode);
 
 unsigned long long restart_point;
 static int cmd_type;
@@ -407,7 +238,6 @@ cmd:		USER SP username CRLF
 					stringreply(200, 16, 0, 'A');
 					/*reply(200, "Type set to A.");*/
 					type = cmd_type;
-					form = cmd_form;
 					commandret = 0;
 				} else
 					stringreply(504, 174, 0);
@@ -1561,7 +1391,7 @@ cmd:		USER SP username CRLF
      |  SITE SP WELCOME check_login CRLF
 		{
 			if ($4 && has_access("-info", 0, 0, NULL)) {
-				entry = NULL;
+				struct aclmember *entry=NULL;
 				while (getaclentry("welcome_msg", &entry) && ARG1) {
 				  if (has_access("welcome_msg", 1, 1, entry)) {
 				    if (!show_message( 200, ARG0 ))
@@ -2434,7 +2264,7 @@ rcmd:   RNFR check_login SP pathname CRLF
 		{
 			restart_point = (unsigned long long) 0;
 			if ($2 && $4)
-				fromname = renamefrom((char *) $4);
+				fromname = renamefrom($4);
 			if (fromname == NULL)
 				commandret = 1;
 			if (fromname == (char *) 0 && $4)
@@ -3243,6 +3073,7 @@ int yylex() {
 					    ARG0[i] = tolower(ARG0[i]);
 					  snprintf(buf, sizeof(buf), "custom-%s", ARG0);
 					  if (!has_access(buf,0,0,NULL)) {
+					  	commandret=1;
 						cbuf[ cpos ] = c;
 						yyerrorcalled = 1;
 						state = CMD;
@@ -3252,7 +3083,7 @@ int yylex() {
 					  upper(cp);
 					  break;
 					}
-                       	                custom_cmd(200, mystatus+cpos, entry);
+                       	                commandret=custom_cmd(200, mystatus+cpos, entry);
                        	                cbuf[ cpos ] = c;
                        	                yyerrorcalled = 1;
                        	                state = CMD;
@@ -3492,6 +3323,7 @@ int help(struct tab *ctab, char *s) {
 	}
 	width = (width + 8) &~ 7;
 	if (s == 0) {
+		struct aclmember *entry;
 		int columns, lines;
 		stringreply(214, 228, 1, type);
 		/* lreply(214, "The following %scommands are recognized %s.",
