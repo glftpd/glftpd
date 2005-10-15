@@ -1,8 +1,7 @@
 #include <config.h>
 #include <userfile.h>
-#include <extensions.h>
-#include <pwd.h>
-#include <group.h>
+#include "headers.h"
+
 #include <flagdefs.h>
 #include <dirlog.h>
 
@@ -27,49 +26,7 @@ struct Symbol {
     int files;
 };
 
-extern FILE *glftpd_tokenize_popen(const char *command, int count, ...);
-extern int ftpd_pclose(FILE * iop);
-extern void reply(int n, char *fmt, ...);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern char *getuser(uid_t uid);
-extern int match(char *s, char *p);
-extern struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
-extern void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st);
-extern char *getgroup(gid_t gid);
-extern void lreply(int n, char *fmt, ...);
-extern int isuser(char *checkname);
-extern size_t commafmt(char *buf, int bufsize, unsigned long N);
-extern int load_userfile(char *username);
-extern int lockload_userfile(char *username);
-extern void unlock_userfile(char *username);
-extern char *trim(char *str);
-extern int has_type(char *flags, int type);
-extern void sysoplog(char *fmt, ...);
-extern int show_text(int msgcode, char *fmt, ...);
-extern int delay_signaling();
-extern int enable_signaling();
-extern void perror_reply(int code, char *string);
-extern char *gl_real_path(char *pathname, char *result, int sresolv);
-extern int rights_check(char *right, char *name, int strip);
-extern void log_wtmp(char *line, ...);
-extern int show_file(int msgcode, char *showname);
-extern struct gl_group *getgroupid(int gid);
-extern int flag_type(char x);
-extern int has_access(char *, int, int, struct aclmember *);
-extern int isingroup(char *whichgrp);
-extern int load_groupfile(char *groupname);
-extern int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int check_case);
-extern void show_help(int msgcode, char *fmt, ...);
 
-extern struct gr_file_entry *__grf_head;
-extern struct cookie_struct cc;
-extern char datapath[MAXPATHLEN];
-extern uid_t userid;
-extern int logged_in;
-extern struct cookie_struct cc;
-extern int logging;
-extern int SECTION, CSECTION;
 
 int send_msg(int msgcode, char *msgstr, int send_reply);
 int wipedir(int recurse, char *dirname);
@@ -1475,7 +1432,8 @@ void seen_user(int msgcode, char *user)
     return;
 }
 
-void custom_cmd(int msgcode, char *cbuf, struct aclmember *entry)
+//return 0=ok 1=bad
+int custom_cmd(int msgcode, char *cbuf, struct aclmember *entry)
 {
     char buf[BUFSIZ];
     FILE *cmdf;
@@ -1484,53 +1442,60 @@ void custom_cmd(int msgcode, char *cbuf, struct aclmember *entry)
     for (i = 0; ARG0[i] != '\0'; i++)
 	ARG0[i] = tolower(ARG0[i]);
     snprintf(buf, sizeof(buf), "custom-%s", ARG0);
-    if (!has_access(buf, 0, 0, NULL))
-	return;
+    if (has_access(buf, 0, 0, NULL)) {
 
-    if (strcasecmp("TEXT", ARG1) == 0) {
-	show_file(msgcode, ARG2);
-	stringreply(msgcode, 7, 0);
-	/*reply(msgcode, "Command sucessful."); */
-	return;
-    }
-    if (strcasecmp("EXEC", ARG1) == 0) {
-	trim(cbuf);
-	cmdf = glftpd_tokenize_popen(ARG2, 2, ARG3 != NULL ? ARG3 : "", cbuf != NULL ? cbuf : "");
-	if (!cmdf)
-	    perror_reply(550, ARG0);
-	else {
-	    int lines = 0, retval;
-	    entry = NULL;
-	    if (getaclentry("max_sitecmd_lines", &entry) && ARG0)
-		i = atoi(ARG0);
-	    else
-		i = 9999;
-	    while (fgets(buf, sizeof buf, cmdf)) {
-		int len = strlen(buf);
-		if (len > 0 && buf[len - 1] == '\n')
-		    buf[--len] = '\0';
-		lreply(msgcode, "%s", buf);
-		if (++lines >= i) {
-		    lreply(msgcode, "*** Truncated ***");
-		    break;
-		}
-	    }
-	    retval = ftpd_pclose(cmdf);
-	    if (retval == 0)
-		stringreply(msgcode, 7, 0);
-	    /*reply(msgcode, "!HCommand successful.!0"); */
-	    else
-		stringreply(lines ? msgcode : 530, 467, 0);
-	    /*reply(530, "Error executing command."); */
-	    load_userfile(uf.name);
+	if (strcasecmp("TEXT", ARG1) == 0) {
+	    show_file(msgcode, ARG2);
+	    stringreply(msgcode, 7, 0);
+	    /*reply(msgcode, "Command sucessful."); */
+	    return 0;
 	}
-	return;
-    } else if (logged_in)
-	stringreply(msgcode, 22, 0);
-    /*reply(msgcode, "You do not have access to this command."); */
-    else
-	stringreply(530, 8, 0);
-    /*reply(530, "Please Login First."); */
+	if (strcasecmp("EXEC", ARG1) == 0) {
+	    int ret = 1;
+	    trim(cbuf);
+	    cmdf = glftpd_tokenize_popen(ARG2, 2, ARG3 != NULL ? ARG3 : "", cbuf != NULL ? cbuf : "");
+	    if (!cmdf)
+		perror_reply(550, ARG0);
+	    else {
+		int lines = 0, retval;
+		entry = NULL;
+		if (getaclentry("max_sitecmd_lines", &entry) && ARG0)
+		    i = atoi(ARG0);
+		else
+		    i = 9999;
+		while (fgets(buf, sizeof buf, cmdf)) {
+		    int len = strlen(buf);
+		    if (len > 0 && buf[len - 1] == '\n')
+			buf[--len] = '\0';
+		    lreply(msgcode, "%s", buf);
+		    if (++lines >= i) {
+			lreply(msgcode, "*** Truncated ***");
+			break;
+		    }
+		}
+		retval = ftpd_pclose(cmdf);
+		if (retval == 0) {
+		    ret = 0;
+		    stringreply(msgcode, 7, 0);
+		    /*reply(msgcode, "!HCommand successful.!0"); */
+		} else {
+		    stringreply(lines ? msgcode : 530, 467, 0);
+		    /*reply(530, "Error executing command."); */
+		}
+		load_userfile(uf.name);
+	    }
+	    return ret;
+	}
+	return 1;
+    } else {
+	if (logged_in)
+	    stringreply(msgcode, 22, 0);
+	/*reply(msgcode, "You do not have access to this command."); */
+	else
+	    stringreply(530, 8, 0);
+	/*reply(530, "Please Login First."); */
+    }
+    return 1;
 }
 
 int sitewipe(int msgcode, char *name)

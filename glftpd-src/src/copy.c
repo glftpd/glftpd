@@ -1,4 +1,5 @@
 #include <config.h>
+#include "headers.h"
 #include <fcntl.h>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -19,12 +20,6 @@
 #include <errno.h>
 #include <unistd.h>
 
-extern int enable_signaling();
-extern int delay_signaling();
-extern void errorlog(char *fmt, ...);
-extern void perror_reply(int code, char *string);
-extern void lreply(int n, char *fmt, ...);
-extern void reply(int n, char *fmt, ...);
 
 int filecopy(char *source, char *dest, struct stat *st);
 int glcopy(char *source, char *dest);

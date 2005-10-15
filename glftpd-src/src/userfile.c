@@ -1,5 +1,5 @@
 #include <config.h>
-#include <pwd.h>
+#include "headers.h"
 #include <userfile.h>
 #include <extensions.h>
 #include <flagdefs.h>
@@ -21,26 +21,6 @@
 
 char defhomedir[255];
 
-extern char *home;
-extern char newusername[24];
-extern char envsection[60];
-extern int zonecorr;
-extern char authuser[];
-extern char remoteip[];
-extern struct passwd *pw;
-extern int euro;
-extern int usecolor;
-extern int logged_in;
-
-extern int enable_signaling();
-extern int delay_signaling();
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern int has_type(char *flags, int type);
-extern void reply(int n, char *fmt, ...);
-extern void lreply(int n, char *fmt, ...);
-extern void sysoplog(char *fmt, ...);
-extern void errorlog(char *fmt, ...);
-extern char datapath[MAXPATHLEN];
 void load_environ(int complete);
 
 int in_timeframe(short int inh, short int outh)

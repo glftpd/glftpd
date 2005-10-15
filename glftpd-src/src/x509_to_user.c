@@ -28,7 +28,7 @@
  * THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 #include <config.h>
-
+#include "headers.h"
 #include <openssl/ssl.h>
 
 /* x509_to_user() returns 0 if valid userid in 'userid', else 1 */

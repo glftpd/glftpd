@@ -1,5 +1,5 @@
 #include <config.h>
-#include <group.h>
+#include "headers.h"
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -20,16 +20,7 @@ int __gr_changed;
 static int lock_pid;
 static char num_string[10];
 
-extern char grp_path[];
 
-extern char *fgetsx(char *buf, int cnt, FILE * f);
-extern int fputsx(char *s, FILE * stream);
-extern struct gl_group *sgetgrent(char *buf);
-extern int gr_open(int mode);
-extern int gr_close();
-extern int enable_signaling();
-extern int delay_signaling();
-extern int putgrent(struct gl_group *g, FILE * f);
 
 static struct gl_group *get_grp_gid(gid_t gid);
 

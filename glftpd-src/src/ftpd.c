@@ -1,7 +1,7 @@
 #define _GNU_SOURCE		/*vasprintf */
 #include <config.h>
-#include <pwd.h>
-#include <grp.h>
+#include <gl_pwd.h>
+#include <gl_grp.h>
 #include <userfile.h>
 #include <groupfile.h>
 #include <online.h>
@@ -77,96 +77,7 @@
 #define VPRINTF	vprintf
 #endif				/* !TLS */
 
-extern int delaying;
-extern sigset_t block_sigmask;	/* defined in sigfix.c */
-extern int connection_lost;	/* Lastonline identifier */
-extern int yyerrorcalled, non_exempt, errno;
-extern unsigned long long restart_point;
-extern char *home, version[], cbuf[], defhomedir[];
-extern char icandositestat;
-
-extern int add_dupe(char *addfilename);
-extern void add_lastonline(void);
-extern int check_dupe(char *file_to_check);
-extern int check_gpath(const char *checkpath);
-extern int check_home(const char *dirpath);
-extern int check_noretrieve(char *name);
-extern unsigned long get_global_rate(char *path, int direction);
-extern void check_rate(char *path, unsigned long user_rate, int direction);
-extern int check_simul(char *name, int num);
-extern int check_tagline(void);
-extern int check_user_ip_list(char *host_name, char *host_ip, char *auth_user);
-extern int check_file(const char *name, unsigned long filecrc);
-extern void clear_pid();
-extern void colorformat(void *buffer, size_t bufsize, off_t * offset, int netfd, char *outbuf);
-extern size_t commafmt(char *buf, int bufsize, unsigned long N);
-extern int compare(char *wildcard, char *filename, int csens);
-extern int comparedir(char *wildcard, char *filename, int csens);
-extern void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st);
-extern int cwdx(char *reqdir, char *numtimes);
-extern time_t daystart(void);
-extern int delay_signaling();
-extern void delete_dupe(char *file_to_delete, int report);
-extern int display_file(int msgcode, char *showname);
-extern void dupelog(char *name);
-extern int enable_signaling();
-extern void errorlog(char *fmt, ...);
-extern int fn_check(char *name);
-/*extern FILE *fopen(), *freopen();
-extern int fclose();*/
-extern int ftpd_pclose(FILE * iop);
-extern FILE *glftpd_popen(const char *command, int count, ...);
-extern int get_credit_section(char *cwd);
-extern int get_section(char *cwd);
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
-extern char *gl_getline();
-extern char *getuser(uid_t uid);
-extern int has_access(char *command, int quiet, int argstart, struct aclmember *altentry);
-extern int has_type(char *flags, int type);
-extern int howmanytimes(char *which);
-extern int in_timeframe(short int, short int);
-extern void init_cookie();
-extern void load_environ(int complete);
-extern void load_groups(void);
-extern void load_sysconfig(void);
-extern int load_userfile(char *username);
-extern void load_users(void);
-extern int lockload_userfile(char *username);
-extern void log_wtmp(char *line, ...);
-extern void loginlog(char *fmt, ...);
-extern void sysoplog(char *fmt, ...);
-extern int match(char *s, char *p);
-extern int maxingroup(int grpid, const char *whichgroup);
-extern time_t monthstart(void);
-extern int msg_waiting(int inbox);
-extern struct passwd *pw_locate(char *name);
-extern int readacl(char *aclpath);
-extern void cleanup_acl(void);
-/*extern char *real_path(const char *pathname, char *result); */
-extern char *rfc931(struct sockaddr_in *rmt_sin, struct sockaddr_in *our_sin);
-extern int read_stringfile(char *filename);
-extern int rights_check(char *right, char *name, int strip);
-extern void show_bytes(int msgcode, int maxlines);
-extern int show_file(int msgcode, char *showname);
-extern int show_message(int msgcode, char *msgname);
-extern int show_text(int msgcode, char *fmt, ...);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern char *strip_homedir(const char *);
-extern void unlock_userfile(char *username);
-extern int upper(register char *s);
-extern int users_online(int hide);
-extern int validip(char *host_name, char *host_ip, char *auth_user);
-extern time_t weekstart(void);
-/*extern char *wu_real_path(const char *pathname, char *result); */
-extern char *gl_real_path(char *pathname, char *result, int sresolv);
-extern int glrename(char *source, char *dest);
-extern void yyparse();
-extern int is_numeric(char *str);
-extern void show_xdupe(char *fullname, int replymode);
-extern int get_sect_name(char *cwd, char *name);
-extern ssize_t glsendfile(int out_fd, int in_fd, off_t * offset, size_t count);
-extern int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush);
+#include "headers.h"
 
 /* internal */
 struct custscript *cscript_head;
@@ -183,12 +94,12 @@ struct data_addr {
 struct data_addr *pasv_addr = NULL;
 struct data_addr *active_addr = NULL;
 
-struct aclmember *entry = NULL;
+//struct aclmember *entry = NULL;
 
 char datapath[MAXPATHLEN] = "/glftpd/ftp-data", storepath[MAXPATHLEN], dirpath[MAXPATHLEN];
 char receivepath[MAXPATHLEN], pwd_path[MAXPATHLEN];
 char grp_path[MAXPATHLEN], botscript_path[MAXPATHLEN];
-char tmpline[7], remoteip[17], bnchost[MAXHOSTNAMELEN];
+char tmpline[512], remoteip[17], bnchost[MAXHOSTNAMELEN];
 int bncused = 0;
 char hostname[MAXHOSTNAMELEN], remotehost[MAXHOSTNAMELEN];
 char matchdir[MAXPATHLEN], currentdir[MAXPATHLEN];
@@ -217,7 +128,7 @@ int seen_welcome = 0, numchk = 0, euro = 0;
 int logging_out = 0;		//set to 1 during logout, for signals etc
 int port_bouncer = 0, data = -1, logged_in = 0, debug = 0, color_mode = 0;
 int log_incoming_xfers = 0, log_outbound_xfers = 0;
-int logging = 0, type, form, mode, transflag = 0;
+int logging = 0, type, mode, transflag = 0;
 int loglogins = 0;		/* 0 log all,1 log errors,2 log nothing */
 int min_freespace, calc_crc = 0, authenticated = 0;
 int dl_this_call = 0, ul_this_call = 0, deltay = 0;
@@ -312,7 +223,6 @@ int removedir(char *name);
 void change_file_name(char *filetype, char *name);
 void pwd(void);
 void extract_ident(char *ident);
-char *renamefrom(char *name);
 int renamecmd(char *from, char *to);
 void dolog(struct sockaddr_in *sin);
 void dologout(int status);
@@ -323,7 +233,7 @@ void glsetproctitle(char *fmt, ...);
 void show_stats(int use_lreply);
 void xferlog_write(int xfertime, unsigned long long byte_count, char namebuf[], char direction);
 void testfile(int interactive);
-void substract_creds();
+void substract_creds(void);
 ssize_t buffered_vprintf(void *buffer, size_t bufsize, off_t * offset, int netfd, const char *fmt, va_list ap);
 ssize_t buffered_printf(void *buffer, size_t bufsize, off_t * offset, int netfd, const char *fmt, ...);
 ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
@@ -642,6 +552,7 @@ void randomsig(int sig)
 
 void sigreloadconfig(int sig)
 {
+    struct aclmember *entry = NULL;
     sigset_t mask_set;		/* used to set a signal masking set. */
     sigset_t old_set;		/* used to store the old mask set.   */
 
@@ -879,9 +790,11 @@ int check_email(char *pass)
 
 void pass(char *passwd)
 {
+    struct aclmember *entry = NULL;
     int nu;
     short int emailpassok = 0;
     char tempname[MAXPATHLEN];
+
 
 #ifdef TLS
     if (tls_pass_passthrough) {
@@ -951,7 +864,7 @@ void pass(char *passwd)
     }
 
     groupid = online[PID].groupid = (gid_t) pw->pw_gid;
-    (void) initgroups(pw->pw_name, groupid);
+    initgroups(pw->pw_name, groupid);
 
     userid = (uid_t) pw->pw_uid;
 
@@ -1124,6 +1037,7 @@ void pass(char *passwd)
 	gl_real_path(uf.startup_dir, tempname, 1);
 	if (chdir(tempname) != 0) {
 	    errorlog("Error: can't start user %s in directory %s: %s", uf.name, uf.startup_dir, strerror(errno));
+	    goto bad;
 	}			/*  else
 				   strncpy(online[PID].currentdir, tempname,
 				   sizeof(online[PID].currentdir));
@@ -1208,7 +1122,7 @@ int retrieve(char *name)
     char xferbuf[MAXPATHLEN], *fname, envbuf[20];
     gid_t grpowner;
     uid_t oldid = geteuid();
-
+    struct aclmember *entry = NULL;
 
     /* reset xfer status to 0 */
     online[PID].bytes_xfer = (unsigned long long) 0;
@@ -1407,6 +1321,7 @@ int retrieve(char *name)
 void substract_creds()
 {
     unsigned long long substr_creds;
+    struct aclmember *entry = NULL;
     int stats, cnt;
 
     if (diffsecs < 1)
@@ -1469,6 +1384,7 @@ void substract_creds()
 int check_crc(char *storepath)
 {
     char path[MAXPATHLEN], *filename;
+    struct aclmember *entry = NULL;
     int i;
 
     //when appending dont bother with this, we would compute bad crc anyway
@@ -1502,14 +1418,12 @@ int store(char *name, char *mode, int unique)
     char nodupechk = 0, overwrite = 0;
     signed char receiveres = -1;
     int open_flags, resume = 0, fdout, buffered_size = 0;
+    struct aclmember *entry = NULL;
 #ifndef LINUX
     uid_t oldid;
 #endif
     time_t now, dupetime;	/* for fast dupe-info on file overwrite attempt */
     struct stat dupestats;
-    extern void hms_format(time_t testtime);
-    extern char dhmbuf[20];
-    extern char *getuser(uid_t uid);
 
     /* reset xfer status to 0 */
     online[PID].bytes_xfer = (unsigned long long) 0;
@@ -1580,7 +1494,7 @@ int store(char *name, char *mode, int unique)
 	}
     }
 
-    entry = (struct aclmember *) NULL;
+    entry = NULL;
     while (getaclentry("nodupecheck", &entry) && ARG0)
 	if (compare(ARG0, storepath, 1)) {
 	    nodupechk++;
@@ -1800,6 +1714,7 @@ int store(char *name, char *mode, int unique)
 void testfile(int interactive)
 {
     int succ, stats, cnt = 0, ratio;
+    struct aclmember *entry = NULL;
 
     if (testing_file == 1) {
 	/* probably got a signal while zipscript was running, so we're here
@@ -2399,6 +2314,7 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
     char pchar = '\0', rchar = '\r', c;
     char *buf = NULL;
     char tempbuf[256];
+    struct aclmember *entry = NULL;
 
     ascii_sendoffset = 0;
 
@@ -3659,6 +3575,7 @@ int removedir(char *name)
     char dirpath[MAXPATHLEN], *scriptname, *dirname;
     char responseline[BUFSIZ];
     int cnt = 0;
+    struct aclmember *entry = NULL;
 
     /*wu_real_path(name, namebuff); */
     gl_real_path(name, namebuff, 0);
@@ -3866,7 +3783,6 @@ void dolog(struct sockaddr_in *sin)
 {
 #define herrno h_errno
     struct hostent *hp = NULL;	/* =NULL added 052599 */
-    extern int h_errno;
     time_t t;
     int tries = 0;
 
@@ -4093,7 +4009,6 @@ void getpasvname(void)
     struct aclmember *entry = NULL;
     struct hostent *hp;
     struct data_addr *addr_head;
-    extern int h_errno;
     int tries = 0, pasv_count = 0, active_count = 0, rnd_count;
 
 /* pasv_addr part */
@@ -4516,9 +4431,8 @@ int main(int argc, char **argv, char **envp)
     char *config_file = NULL;
     char *strings_file = NULL;
     char *rootpath = NULL;
-    extern int optopt;
-    extern char *optarg;
     char *ptr;
+    struct aclmember *entry = NULL;
 
     init_user(&uf);
     init_user(&ug);
@@ -4843,7 +4757,6 @@ int main(int argc, char **argv, char **envp)
      */
     data = -1;
     type = TYPE_I;
-    form = FORM_N;
     stru = STRU_F;
     mode = MODE_S;
     SECTION = 0;
@@ -5204,7 +5117,7 @@ int main(int argc, char **argv, char **envp)
     defhomedir[0] = '\0';
     (void) setjmp(errcatch);
     for (;;)
-	(void) yyparse();
+	yyparse();
  /*NOTREACHED*/}
 
 unsigned long update_crc(unsigned long crc, const char *buffer, int count)

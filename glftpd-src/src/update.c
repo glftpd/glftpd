@@ -1,6 +1,6 @@
 #include 	<config.h>
 #include 	<dirlog.h>
-
+#include "headers.h"
 #include 	<sys/stat.h>
 #include	<string.h>
 #include 	<sys/file.h>
@@ -24,14 +24,7 @@ void free_dirlog();
 int update_log(struct dirlog log);
 void get_dir_size(char *dirname, int *files, long *bytes);
 
-extern char datapath[MAXPATHLEN];
 
-extern int compare(char *wildcard, char *filename, int csens);
-extern int delay_signaling();
-extern int enable_signaling();
-extern void reply(int n, char *fmt, ...);
-extern void lreply(int n, char *fmt, ...);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 void update(char *dir)
 {

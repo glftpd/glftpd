@@ -1,9 +1,8 @@
 #include <config.h>
+#include "headers.h"
 #include <userfile.h>
 #include <extensions.h>
 #include <flagdefs.h>
-#include <pwd.h>
-#include <group.h>
 
 #include <sys/types.h>
 #include <string.h>
@@ -13,27 +12,7 @@
 #include <time.h>
 #include <ctype.h>
 
-extern struct passwd *pw_locate();
-extern int delay_signaling();
-extern int enable_signaling();
-extern int has_type(char *flags, int type);
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern int has_access(char *command, int quiet, int argstart, struct aclmember *altentry);
-extern int load_userfile(char *username);
-extern void reply(int n, char *fmt, ...);
-extern void lreply(int n, char *fmt, ...);
-extern int pw_lock();
-extern int pw_unlock();
-extern int pw_rewind();
-extern int pw_close();
-extern int endpwent();
-extern int pw_update(struct passwd *pwent);
-extern int pw_open(int mode);
-extern struct passwd *pw_next();
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
-extern char defhomedir[];
-extern struct passwd *pw;
 
 int pw_adduser(int msgcode, char *username, char *pass);
 static void new_pwent(struct passwd *pwent);

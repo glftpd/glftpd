@@ -11,12 +11,7 @@
 #define MAXSYMLINKS 10
 #endif
 
-extern char *home;
-extern char currentdir[];
-
-extern void attach(char *dest, const char *dirname, const char *name);
-extern int delay_signaling();
-extern int enable_signaling();
+#include "headers.h"
 
 /*char *real_path(const char *path, char *resolved); */
 int symlinkcount = 0;

@@ -1,4 +1,5 @@
 #include <config.h>
+#include "headers.h"
 #include <userfile.h>
 #include <extensions.h>
 
@@ -11,22 +12,7 @@
 
 #include <stdarg.h>
 
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern void reply(int n, char *fmt, ...);
-extern void lreply(int n, char *fmt, ...);
-extern int enable_signaling();
-extern int delay_signaling();
-extern char *trim(char *str);
-extern int show_message(int msgcode, char *msgname);
-extern int send_msg(int msgcode, char *msgstr, int send_reply);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern void log_wtmp(char *line, ...);
-extern void errorlog(char *fmt, ...);
 
-extern int zonecorr;
-extern int logging;
-extern char datapath[MAXPATHLEN];
-extern uid_t userid;
 
 
 int show_requests(int msgcode)

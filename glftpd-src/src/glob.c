@@ -1,6 +1,6 @@
 #include <config.h>
 #include <ctype.h>
-#include <pwd.h>
+//#include <pwd.h>
 #include <userfile.h>
 #include <sys/param.h>
 #include <sys/stat.h>
@@ -10,7 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
-extern struct passwd *pw_locate();
+#include "headers.h"
 
 #define	QUOTE 0200
 #define	TRIM 0177
@@ -26,16 +26,12 @@ static short gflag;
 static int tglob(register char c);
 char **ftpglob();
 char *globerr;
-char *home;
-extern int errno;
+char *home = NULL;
 char *strspl();
 /*static	char *strend();
 */
 char **copyblk();
 
-extern int show_message(int msgcode, char *msgname);
-extern int blkfree(char **av0);
-extern void fatal(char *s);
 
 static void acollect(), addpath(char), collect(), expand(), Gcat();
 static void ginit(), rscan(), sort();

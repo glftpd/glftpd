@@ -1,5 +1,4 @@
 #include <config.h>
-#include <pwd.h>
 #include <userfile.h>
 #include <extensions.h>
 #include <flagdefs.h>
@@ -16,22 +15,7 @@
 #include <sys/types.h>
 #include <ctype.h>
 
-extern int enable_signaling();
-extern int delay_signaling();
-extern struct passwd *get_pw_uid(uid_t uid);
-extern void reply(int n, char *fmt, ...);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern char *trim(char *str);
-extern time_t weekstart(void);
-extern time_t monthstart(void);
-extern time_t daystart(void);
-extern int load_userfile(char *username);
-extern int lockload_userfile(char *username);
-extern void log_wtmp(char *line, ...);
-extern char *gl_real_path(char *pathname, char *result, int sresolv);
-extern int check_gpath(const char *checkpath);
-extern int check_home(const char *dirpath);
-extern void botscript_exec(const char *type, const char *arg);
+#include "headers.h"
 
 struct nuke_queue {
     char nukee[24];
@@ -55,23 +39,7 @@ int update_nukees(void);
 int add_nukelog(char *message);
 int output_result(void);
 
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern void nukelog_update(char *nuker, char *nukee, int mult, float bytes, char *nukedir, char *reason);
-extern void nukelog_edit(char *dirpath, char *unnuker, char *reason);
-extern int get_credit_section(char *cwd);
-extern int rights_check(char *right, char *name, int strip);
-extern int has_type(char *flags, int type);
-extern void unlock_userfile(char *username);
-extern int get_section(char *cwd);
-extern int has_access(char *command, int quiet, int argstart, struct aclmember *altentry);
-extern int compare(char *wildcard, char *filename, int csens);
-extern int comparedir(char *wildcard, char *filename, int csens);
 
-extern int connection_nuked;
-extern int logging;
-extern int zonecorr;
-extern char *home;
-extern char botscript_path[MAXPATHLEN];
 
 static int multiplier = 1;
 static int numnukees;

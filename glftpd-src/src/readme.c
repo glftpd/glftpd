@@ -1,5 +1,4 @@
 #include <config.h>
-#include <pwd.h>
 #include <userfile.h>
 #include <groupfile.h>
 #include <online.h>
@@ -20,66 +19,10 @@
 #include "tlsutil.h"
 #endif
 
-extern FILE *glftpd_popen(const char *command, int count, ...);
-extern FILE *glftpd_tokenize_popen(const char *command, int count, ...);
+#include "headers.h"
 
-extern char dhmbuf[];
-extern uid_t userid;
-extern float free_space;
-extern char datapath[MAXPATHLEN];
-extern char currentdir[MAXPATHLEN];
-extern int zonecorr;
-extern char hostname[];
-extern char remotehost[];
-extern char authuser[];
-extern time_t online_login;
-extern time_t online_idle;
-extern time_t online_xfer;
-extern int PID;
-extern int dl_this_call;
-extern int ul_this_call;
-extern long dlbytes_this_call;
-extern long ulbytes_this_call;
-extern char hmsbuf[];
-extern time_t logintime;
-extern struct GF gf;
 struct ONLINE *online;
-extern int SECTION, CSECTION;
-extern int max_users;
 
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern int users_online(int hide);
-extern struct passwd *pw_locate(char *name);
-extern int compare(char *wildcard, char *filename, int csens);
-extern int comparedir(char *wildcard, char *filename, int csens);
-extern int show_requests(int msgcode);
-extern void reply(int n, char *fmt, ...);
-extern void lreply(int n, char *fmt, ...);
-extern void reply_flush(void);
-extern void reply_noflush(int n, char *fmt, ...);
-extern void lreply_noflush(int n, char *fmt, ...);
-extern int show_lastonline(int msgcode, char *args);
-extern int msg_waiting(int inbox);
-extern void errorlog(char *fmt, ...);
-extern int readcookies(char *aclpath);
-extern void hms_format(time_t testtime);
-extern void site_stats(int code, int stat, char *args);
-extern void list_nukes(int msgcode, char *numtimes);
-extern void list_unnukes(int msgcode, char *numtimes);
-extern int get_sect_name(char *cwd, char *name);
-extern void dologout(int status);
-extern void who(int msgcode, int mode);
-extern int howmanytimes(char *which);
-extern int isuser(char *checkname);
-extern int ftpd_pclose(FILE * iop);
-extern void show_newx(int msgcode, char *reqdir, char *numtimes);
-extern int show_oneliners(int msgcode);
-extern char *trim(char *str);
-extern float calc_time(int pid);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern int has_access(char *, int, int, struct aclmember *);
-extern int isingroup(char *whichgrp);
-extern int get_user_ip(char *num, char *result);
 
 struct cookie_struct cc;
 char lldhmbuf[40];

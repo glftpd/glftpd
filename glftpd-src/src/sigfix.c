@@ -20,12 +20,10 @@
 #include <sys/signal.h>
 #include <syslog.h>
 
-extern void errorlog(char *fmt, ...);
-extern void print_trace(void);
+#include "headers.h"
 
 static sigset_t saved_sigmask;
 sigset_t block_sigmask;		/* used in ftpd.c */
-extern uid_t userid;
 #endif
 
 int delaying = 0;

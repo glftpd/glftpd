@@ -1,4 +1,5 @@
 #include <config.h>
+#include "headers.h"
 #include <sys/types.h>
 #include <sys/time.h>
 #include <time.h>
@@ -12,12 +13,7 @@
 #include <sys/param.h>
 #include <stdio.h>
 
-extern char datapath[MAXPATHLEN];
-extern int zonecorr;
 
-extern char *trim(char *str);
-extern int delay_signaling();
-extern int enable_signaling();
 
 void log_wtmp(char *line, ...)
 {

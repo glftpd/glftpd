@@ -1,5 +1,5 @@
 #include <config.h>
-#include <pwd.h>
+#include "headers.h"
 #include <sys/types.h>
 #include <stdio.h>
 #include <string.h>
@@ -8,9 +8,7 @@
 #define	SBUFSIZ	64
 #define	NFIELDS	7
 
-extern int setpwent();
 
-extern char pwd_path[];
 
 static FILE *pwdfp;
 static char pwdbuf[BUFSIZ];

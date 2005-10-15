@@ -1,7 +1,6 @@
 #include <config.h>
 #include <userfile.h>
 #include <extensions.h>
-#include <pwd.h>
 
 #include <syslog.h>
 #include <stdio.h>
@@ -25,13 +24,7 @@
 #include <arpa/inet.h>
 #include <netinet/ip.h>
 
-extern int match(char *s, char *p);
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern int has_access(char *command, int quiet, int argstart, struct aclmember *altentry);
-extern int load_userfile(char *username);
-
-extern char datapath[MAXPATHLEN];
-extern void errorlog(char *fmt, ...);
+#include "headers.h"
 
 int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush);
 int check_user_ip_list(char *host_name, char *host_ip, char *auth_user);

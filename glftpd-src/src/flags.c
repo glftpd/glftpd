@@ -1,4 +1,5 @@
 #include <config.h>
+#include "headers.h"
 #include <userfile.h>
 #include <extensions.h>
 
@@ -7,12 +8,6 @@
 #include <flagdefs.h>
 #include <ctype.h>
 
-extern void reply(int n, char *fmt, ...);
-extern int show_message(int msgcode, char *msgname);
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern int has_type(char *flags, int type);
-extern char datapath[MAXPATHLEN];
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 static struct levels_struct levels[TOTAL_FLAGS] = {
     {_SITEOP_, '1'},

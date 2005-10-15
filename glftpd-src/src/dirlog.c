@@ -10,21 +10,8 @@
 #include <sys/file.h>
 /*#include <sys/fcntl.h>*/
 #include <sys/stat.h>
+#include "headers.h"
 
-extern char *trim(char *str);
-extern int show_message(int msgcode, char *msgname);
-extern int delay_signaling(void);
-extern int enable_signaling(void);
-
-extern int rights_check(char *right, char *name, int strip);
-extern uid_t userid;
-extern gid_t groupid;
-extern char datapath[MAXPATHLEN];
-extern char botscript_path[MAXPATHLEN];
-extern int zonecorr;
-extern void errorlog(char *fmt, ...);
-extern FILE *glftpd_popen(const char *command, int count, ...);
-extern int ftpd_pclose(FILE * iop);
 
 //static struct dirlog log;
 

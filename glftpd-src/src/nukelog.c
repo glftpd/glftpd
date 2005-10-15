@@ -13,19 +13,7 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 
-extern void reply(int n, char *fmt, ...);
-extern void lreply(int n, char *fmt, ...);
-extern char *trim(char *str);
-extern void hms_format(time_t dirtime);
-extern struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
-extern void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st);
-extern int delay_signaling();
-extern int enable_signaling();
-
-extern char datapath[MAXPATHLEN];
-extern int zonecorr;
-extern struct cookie_struct cc;
-extern char dhmbuf[20];
+#include "headers.h"
 
 
 struct nukelog {

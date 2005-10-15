@@ -1,8 +1,7 @@
 #include <config.h>
-#include <pwd.h>
+#include "headers.h"
 #include <userfile.h>
 #include <flagdefs.h>
-#include <group.h>
 
 #include <string.h>
 #include <stdio.h>
@@ -13,26 +12,8 @@
 #include <errno.h>
 #include <online.h>
 
-extern char datapath[MAXPATHLEN];
-extern int max_users;
 struct ONLINE *online;
 
-extern void reply(int n, char *fmt, ...);
-extern int has_type(char *flags, int type);
-extern void lreply(int n, char *fmt, ...);
-extern int delay_signaling();
-extern int enable_signaling();
-extern int load_userfile(char *username);
-extern int pw_lock();
-extern int pw_unlock();
-extern int pw_open(int mode);
-extern int pw_remove(char *name);
-extern int endpwent();
-extern int pw_close();
-extern void sysoplog(char *fmt, ...);
-extern struct passwd *getpwnam(const char *name);
-extern void errorlog(char *fmt, ...);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 
 static int delete_user(char *username);
 

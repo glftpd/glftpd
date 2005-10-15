@@ -16,27 +16,9 @@
 #include <fcntl.h>
 #include <ctype.h>
 
-extern FILE *glftpd_popen(const char *command, int count, ...);
-extern void reply(int n, char *fmt, ...);
-extern void lreply(int n, char *fmt, ...);
-extern void lreply_always(int n, char *fmt, ...);
-extern void hms_format(time_t testtime);
-extern int enable_signaling();
-extern int delay_signaling();
-extern int match(char *s, char *p);
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern int compare(char *wildcard, char *filename, int csens);
-extern int ftpd_pclose(FILE * iop);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern void errorlog(char *fmt, ...);
-extern void log_wtmp(char *line, ...);
-extern int is_numeric(char *str);
+#include "headers.h"
 
-extern int zonecorr;
-extern char dhmbuf[20];
-extern char datapath[MAXPATHLEN];
 
-extern int send_xdupe;
 
 struct dupefile {
     char filename[256];

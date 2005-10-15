@@ -1,6 +1,5 @@
 #include <config.h>
-#include <pwd.h>
-#include <group.h>
+#include "headers.h"
 #include <userfile.h>
 #include <groupfile.h>
 #include <extensions.h>
@@ -20,38 +19,7 @@ static gid_t group_id;
 static int group_slots = 0;
 static char tempbuf[BUFSIZ];
 
-extern struct gl_group *gr_locate(char *name);
-extern struct gl_group *gr_next();
-extern int gr_lock();
-extern int gr_unlock();
-extern int gr_rewind();
-extern int gr_open(int mode);
-extern int has_type(char *flags, int type);
-extern void sysoplog(char *fmt, ...);
-extern int gr_update(struct gl_group *grent);
-extern int gr_close();
-extern int gr_remove(char *name);
-extern int setpwent();
-extern struct passwd *getpwent();
-extern int endpwent();
-extern int enable_signaling();
-extern int delay_signaling();
-extern void unlock_userfile(char *username);
-extern int lockload_userfile(char *username);
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern void lreply(int n, char *fmt, ...);
-extern void reply(int n, char *fmt, ...);
-extern void load_groups(void);
-extern int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int check_case);
-extern void errorlog(char *fmt, ...);
-extern int load_groupfile(char *groupname);
-extern int update_groupfile(struct GF group);
-extern void unlock_groupfile(char *groupname);
-extern int lockload_groupfile(char *groupname);
 
-extern char datapath[MAXPATHLEN];
-extern struct GF gf;
 
 int grp_update()
 {

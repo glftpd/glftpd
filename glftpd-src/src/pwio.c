@@ -1,5 +1,5 @@
 #include <config.h>
-#include <pwd.h>
+#include "headers.h"
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -8,14 +8,9 @@
 #include <signal.h>
 #include <string.h>
 
-extern int delay_signaling();
-extern int enable_signaling();
-extern struct passwd *sgetpwent(char *buf);
-extern int putpwent(struct passwd *p, FILE * f);
 int pw_open(int mode);
 int pw_close();
 
-extern char pwd_path[];
 
 static int islocked;
 static int isopen;

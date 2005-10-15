@@ -12,25 +12,14 @@
 #include <sys/file.h>
 #include <extensions.h>
 #include <userfile.h>
+#include "headers.h"
 
 static struct aclmember *aclmembers = NULL;
 static struct aclmember *acltail = NULL;
 int readacl(char *aclpath);
 void cleanup_acl(void);
 
-extern char remoteip[];
 
-/*extern char *real_path(const char *pathname, char *result); */
-extern void errorlog(char *fmt, ...);
-extern void perror_reply(int code, char *string);
-extern void reply(int n, char *fmt, ...);
-extern int show_message(int msgcode, char *msgname);
-extern int compare(char *wildcard, char *filename, int csens);
-extern int has_access(char *command, int quiet, int argstart, struct aclmember *altentry);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern int statsection_match(char *wildcard, char *path);
-extern int isingroup(char *whichgrp);
-extern int match(char *s, char *p);
 
 struct aclmember *getaclentry(char *keyword, struct aclmember **next)
 {

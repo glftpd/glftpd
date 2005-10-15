@@ -1,14 +1,14 @@
 /* hacked out of ftpd-tls, you can find it on ftp.runestig.com */
+
 #define _GNU_SOURCE		/*vasprintf */
 
 #include <config.h>
+#include "headers.h"
 
-//#include <pwd.h>
 #include <string.h>
 #include <errno.h>
 #include <syslog.h>
 #include "pwd.h"
-//#include <pwd.h>
 #include <sys/time.h>
 #include <sys/types.h>
 #include <sys/socket.h>
@@ -48,15 +48,11 @@
 /* define if you want to check for OpenSSL-related memory leaks */
 /*#define DEBUG_OPENSSL_MEM*/
 
-extern struct passwd *getpwnam(const char *name);
-
 typedef struct {
     SSL *ssl;
     int sock;
 } CONN;
 
-void reply(int, const char *, ...);
-void dologout(int status);
 
 static char *file_fullpath(char *fn);
 int x509_to_user(X509 * peer_cert, char *userid, int len);
@@ -68,7 +64,6 @@ int tls_pass_passthrough = 0;
 SSL_CTX *ssl_ctx = NULL;
 X509_STORE *crl_store = NULL;
 
-extern void errorlog(char *fmt, ...);
 
 char *tls_rsa_key_file = NULL;
 char *tls_rsa_cert_file = NULL;

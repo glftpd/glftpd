@@ -1,4 +1,5 @@
 #include <config.h>
+#include "headers.h"
 #include <sys/param.h>
 #include <extensions.h>
 #include <stdio.h>
@@ -8,7 +9,6 @@
 #include <sys/stat.h>
 #include <sys/file.h>
 
-extern char datapath[MAXPATHLEN];
 
 static struct aclcookie *aclmembers = NULL;
 static struct aclcookie *acltail = NULL;

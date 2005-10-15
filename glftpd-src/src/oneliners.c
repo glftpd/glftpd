@@ -9,21 +9,7 @@
 #include <time.h>
 #include <oneliners.h>
 
-extern void reply(int n, char *fmt, ...);
-extern void lreply(int n, char *fmt, ...);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern char *trim(char *str);
-extern int show_message(int msgcode, char *msgname);
-extern int delay_signaling();
-extern int enable_signaling();
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st);
-extern struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
-extern int readcookies(char *aclpath);
-
-extern uid_t userid;
-extern char datapath[MAXPATHLEN];
-extern struct cookie_struct cc;
+#include "headers.h"
 
 int show_oneliners(int msgcode)
 {

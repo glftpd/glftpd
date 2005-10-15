@@ -1,5 +1,5 @@
 #include <config.h>
-#include <pwd.h>
+#include "headers.h"
 #include <userfile.h>
 #include <extensions.h>
 
@@ -15,17 +15,7 @@
 #include <ctype.h>
 
 
-extern void reply(int n, char *fmt, ...);
-extern void lreply(int n, char *fmt, ...);
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern int compare(char *wildcard, char *filename, int csens);
-extern FILE *glftpd_popen(const char *command, int count, ...);
-extern int ftpd_pclose(FILE * iop);
-extern void perror_reply(int code, char *string);
-extern void errorlog(char *fmt, ...);
 
-extern uid_t userid;
-extern gid_t groupid;
 
 int check_file(char *name, unsigned long lcrc)
 {

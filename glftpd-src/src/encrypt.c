@@ -1,5 +1,5 @@
 #include <config.h>
-#include <pwd.h>
+#include "headers.h"
 #include <stdio.h>
 #include <sys/param.h>
 #include <fcntl.h>
@@ -7,21 +7,14 @@
 #include <utmp.h>
 #include <time.h>
 
+#include <openssl/ssl.h>
+
 #ifndef BSD			/* bsd apparently doesn't need it */
 #ifndef OSX			/* neither does osx */
 #include <crypt.h>
 #endif
 #endif
 
-extern int pw_lock();
-extern int pw_unlock();
-extern int pw_close();
-extern int endpwent();
-extern int pw_update(struct passwd *pwent);
-extern int pw_open(int mode);
-extern void reply(int n, char *fmt, ...);
-extern struct passwd *pw_locate();
-extern void errorlog(char *fmt, ...);
 void pw_autoconvert(char *uname, char *sha_digest);
 
 /* Return 0 on OK, 1 on BAD */
@@ -29,7 +22,7 @@ int pw_check(char *uname, char *clear, char *encryp)
 {
     char sha_digest[SHA_HEX_DIGEST];
     char *salt;
-    char real_salt[SHA_SALT_LEN];
+    unsigned char real_salt[SHA_SALT_LEN];
     char hexconvert[3];
     int i;
 
@@ -62,7 +55,7 @@ int pw_check(char *uname, char *clear, char *encryp)
     return 0;
 }
 
-int pw_encrypt(const unsigned char *pwd, char *digest, unsigned char *salt)
+int pw_encrypt(const char *pwd, char *digest, unsigned char *salt)
 {
     unsigned char md[SHA_DIGEST_LENGTH];
     int mdlen = SHA_DIGEST_LENGTH, i;

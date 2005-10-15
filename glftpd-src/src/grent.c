@@ -1,14 +1,12 @@
 #include <config.h>
+#include "headers.h"
 #include <stdio.h>
-#include <group.h>
 #include <string.h>
 
 #define	NFIELDS	4
 #define	MAXMEM	1024
 
-extern char grp_path[];
 
-extern void errorlog(char *fmt, ...);
 
 static char grpbuf[4 * BUFSIZ];
 static char *grpfields[NFIELDS];

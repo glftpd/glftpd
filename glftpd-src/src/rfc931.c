@@ -19,9 +19,7 @@
 #include <setjmp.h>
 #include <signal.h>
 
-//extern char *strchr();
-//extern char *inet_ntoa();
-extern int timeout;
+#include "headers.h"
 
 /* Local stuff. */
 

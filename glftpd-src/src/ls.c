@@ -1,5 +1,4 @@
 #include <config.h>
-#include <pwd.h>
 #include <sys/param.h>
 #include <extensions.h>
 #include <online.h>
@@ -18,6 +17,7 @@
 #include <string.h>
 #include <stdarg.h>
 
+#include "headers.h"
 #ifdef TLS
 #include "tlsutil.h"
 #define READ	tls_read
@@ -41,25 +41,7 @@
 #define VPRINTF	vprintf
 #endif				/* !TLS */
 
-extern int ls_fd;
-extern struct passwd *pw;
-extern int usecolor;
-extern off_t byte_count;
-extern char *home;
-extern char switches[];
-extern char use_dir_size;
-extern int color_mode;
-extern char file_dl_count;
 
-extern void mode_string(unsigned short mode, char *str);
-extern char *getuser(uid_t uid);
-extern char *getgroup(gid_t gid);
-extern char *restrict_home(const char *file, char *dest);
-extern int check_gpath(const char *checkpath);
-extern char *strip_homedir(const char *);
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern int match(char *s, char *p);
-extern ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
 
 /* Get or fake the disk device blocksize.
    Usually defined by sys/param.h (if at all).  */
@@ -200,7 +182,7 @@ static int gobble_file(const char *name, int explicit_arg, const char *dirname);
 static int is_not_dot_or_dotdot(const char *name);
 static void print_color_indicator(const char *name, unsigned int mode, int linkok);
 static void put_indicator(const struct bin_str *ind);
-void attach(char *dest, const char *dirname, const char *name);
+//void attach(char *dest, const char *dirname, const char *name);
 static void clear_files(void);
 static void print_many_per_line(void);
 static void extract_dirs_from_files(const char *dirname, int recursive);
@@ -215,8 +197,9 @@ static void prep_non_filename_text(void);
 static void print_type_indicator(unsigned int mode);
 static void queue_directory(const char *name, const char *realname);
 static void sort_files(void);
-int check_lfile(const char *checkfile, const char *dirname);
 static int use_dir_size_here(const char *currentdir);
+
+
 /*
 static int lsCache(const char *name, time_t mtime);
 static void lsCacheAdd(const char *path, time_t mtime, int blocks);
@@ -673,12 +656,14 @@ table.  */
 	extract_dirs_from_files(name, 1);
 
     if (print_dir_name) {
-	const char *dir;
+	char *dir;
 
-	dir = (realname ? realname : name);
+	dir = strdup(realname ? realname : name);
+	assert(dir);
 	ascii_buffered_printf(ls_fd, "%s:\r\n", strip_homedir(dir));
 /*      FPRINTF (out,":\r\n"); */
 	byte_count += strlen(dir + 3);
+	free(dir);
     }
 
     if (format == long_format || print_block_size)
@@ -1298,8 +1283,11 @@ static void print_name_with_quoting(const char *p, unsigned int mode, int linkok
 {
     if (print_colors)
 	print_color_indicator(p, mode, linkok);
-
-    ascii_buffered_printf(ls_fd, "%s", strip_homedir(p));
+    char *str;
+    str = strdup(p);
+    assert(str);
+    ascii_buffered_printf(ls_fd, "%s", strip_homedir(str));
+    free(str);
 
     if (print_colors)
 	prep_non_filename_text();

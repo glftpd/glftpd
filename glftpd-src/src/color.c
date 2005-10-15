@@ -5,12 +5,7 @@
 #include <string.h>
 #include <stdarg.h>
 
-extern int strncasecmp(const char *s1, const char *s2, size_t n);
-extern char *trim(char *str);
-extern int load_userfile(char *username);
-extern int usecolor;
-extern int nocolorformat;
-extern ssize_t buffered_printf(void *buffer, size_t bufsize, off_t * offset, int netfd, const char *fmt, ...);
+#include "headers.h"
 
 #ifdef TLS
 #include "tlsutil.h"

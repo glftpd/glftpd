@@ -12,15 +12,7 @@
 /*#include <getopt.h>*/
 #include <ctype.h>
 
-extern int enable_signaling();
-extern int delay_signaling();
-extern void reply(int n, char *fmt, ...);
-extern void lreply(int n, char *fmt, ...);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern char *trim(char *str);
-
-extern int zonecorr;
-extern char datapath[MAXPATHLEN];
+#include "headers.h"
 
 void dupelog(char *logdir)
 {

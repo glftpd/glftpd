@@ -1,4 +1,5 @@
 #include <config.h>
+#include "headers.h"
 #include <userfile.h>
 #include <laston.h>
 #include <readme.h>
@@ -9,23 +10,7 @@
 #include <sys/file.h>
 #include <sys/stat.h>
 
-extern char *trim(char *str);
-extern void lreply(int n, char *fmt, ...);
-extern int delay_signaling();
-extern int enable_signaling();
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern int is_numeric(char *str);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
-extern int readcookies(char *aclpath);
 
-extern int zonecorr;
-extern time_t logintime;
-extern int ul_this_call;
-extern int dl_this_call;
-extern long dlbytes_this_call;
-extern long ulbytes_this_call;
-extern char datapath[MAXPATHLEN];
 
 int connection_lost = 0;
 int connection_timeout = 0;

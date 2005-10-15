@@ -1,5 +1,5 @@
 #include <config.h>
-
+#include "headers.h"
 #include <stdio.h>
 #include <string.h>
 #include <sys/time.h>
@@ -12,35 +12,13 @@
 #include <errno.h>
 
 #include <userfile.h>
-#include <group.h>
 #include <extensions.h>
 #include <flagdefs.h>
 #include <online.h>
 #include <stats.h>
 
-extern struct gr_file_entry *__grf_head;
-extern char datapath[MAXPATHLEN];
-extern int PID;
-extern struct cookie_struct cc;
 struct ONLINE *online;
 
-extern void lreply(int n, char *fmt, ...);
-extern struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
-extern void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st);
-extern size_t commafmt(char *buf, int bufsize, unsigned long N);
-extern int load_userfile(char *username);
-extern void reply(int n, char *fmt, ...);
-extern int is_numeric(char *str);
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern int get_sect_name(char *cwd, char *name);
-extern int readcookies(char *aclpath);
-extern int show_text(int msgcode, char *fmt, ...);
-extern char *trim(char *str);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern int has_access(char *, int, int, struct aclmember *);
-extern int has_type(char *flags, int type);
-extern int isingroup(char *whichgrp);
-/*extern char *strrev(char *str); */
 
 void uf_into_user_nuke(void);
 

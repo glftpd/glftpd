@@ -1,4 +1,5 @@
 #include <config.h>
+#include "headers.h"
 #include <sys/param.h>
 #include <extensions.h>
 #include <online.h>
@@ -37,41 +38,10 @@
 #define VPRINTF	vprintf
 #endif				/* !TLS */
 
-extern int PID;
-extern off_t byte_count;
-extern int transflag;
-extern sigjmp_buf urgcatch_list;
-extern int data;
-extern int pdata;
-extern int type;
-extern int usecolor;
-extern char *home;
-extern char maxstars;
 struct ONLINE *online;
 
-extern char ascii_sendbuffer[];
-extern off_t ascii_sendoffset;
 
 
-extern void lreply_always(int n, char *fmt, ...);
-extern FILE *dataconn(char *name, off_t size, char *mode, char direction);
-extern ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
-extern ssize_t flush_write_buffer(void *buffer, size_t bufsize, off_t * offset, int netfd);
-extern void reply(int n, char *fmt, ...);
-extern void lreply(int n, char *fmt, ...);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern int check_lfile(const char *checkfile);
-extern int check_gpath(const char *checkpath);
-extern void attach(char *dest, const char *dirname, const char *name);
-extern void show_stats(int use_lreply);
-extern int blkfree(char **av0);
-extern void perror_reply(int code, char *string);
-extern int ls(char *cmd, int nls);
-/* extern char *real_path(const char *path, const char *resolved); */
-extern char *gl_real_path(char *pathname, char *result, int sresolv);
-
-char *restrict_home(char *file, char *dest);
 
 int ls_fd;
 static char *onefile[] = { "", 0 };
@@ -112,7 +82,6 @@ void list(char *path, int nls)
     out = NULL;
     sdirlist = NULL;
     if (strpbrk(path, "~{[*?") != NULL) {
-	extern char **ftpglob(register char *v), *globerr;
 
 	globerr = NULL;
 	dirlist = ftpglob(path);
@@ -204,7 +173,7 @@ void list(char *path, int nls)
 		    continue;
 
 		attach(nbuf, file, dir->d_name);
-		if (!check_lfile(dir->d_name))
+		if (!check_lfile(file, dir->d_name))
 		    continue;
 
 		if (simple || (stat(nbuf, &st) == 0 && (st.st_mode & S_IFMT) == S_IFREG)) {

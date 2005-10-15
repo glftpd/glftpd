@@ -11,6 +11,8 @@
 #include <time.h>
 #include <sys/resource.h>
 
+#include "headers.h"
+
 #define _PATH_DEVNULL  "/dev/null"
 /* 
  * Special version of popen which avoids call to shell.  This insures noone
@@ -18,11 +20,6 @@
  * command. 
  */
 
-extern void errorlog(char *fmt, ...);
-extern void load_environ(int complete);
-extern int delay_signaling();
-extern int enable_signaling();
-extern int blkfree(char **av0);
 
 static int *pids;
 static int fds;

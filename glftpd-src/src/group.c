@@ -2,8 +2,6 @@
 #include <userfile.h>
 #include <groupfile.h>
 #include <extensions.h>
-#include <group.h>
-#include <pwd.h>
 #include <online.h>
 #include <flagdefs.h>
 
@@ -21,42 +19,10 @@
 #include <fcntl.h>
 #include <ctype.h>
 
-extern struct gr_file_entry *__grf_head;
-extern int howmanygrp(gid_t which);
-extern int isuser(char *checkname);
-extern char *trim(char *str);
-extern int load_userfile(char *username);
-extern int lockload_userfile(char *username);
+#include "headers.h"
 
-extern int load_groupfile(char *groupname);
-extern int lockload_groupfile(char *groupname);
-extern int update_groupfile(struct GF group);
-extern void unlock_groupfile(char *groupname);
 
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern int enable_signaling();
-extern int delay_signaling();
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern void load_environ(int complete);
-extern void sysoplog(char *fmt, ...);
-extern int has_type(char *flags, int type);
-extern int gr_open(int mode);
-extern int gr_close();
-extern void unlock_userfile(char *username);
-extern void reply(int n, char *fmt, ...);
-extern void lreply(int n, char *fmt, ...);
-extern struct passwd *pw;
-extern struct cookie_struct cc;
-extern char datapath[MAXPATHLEN];
-extern gid_t groupid;
-extern int has_access(char *, int, int, struct aclmember *);
-extern int show_text(int msgcode, char *fmt, ...);
-extern int change_flags(char *flags, char *new_flags);
-
-extern int PID;
-extern struct GF gf;
 struct ONLINE *online;
-extern int SECTION;
 
 /*char dividerline[80]; */
 void list_user_groups();

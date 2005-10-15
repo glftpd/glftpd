@@ -1,5 +1,4 @@
 #include <config.h>
-#include <pwd.h>
 #include <userfile.h>
 #include <extensions.h>
 #include <dirlog.h>
@@ -13,28 +12,11 @@
 #include <fcntl.h>
 #include <ctype.h>
 
-extern int zonecorr;
-extern struct cookie_struct cc;
+#include "headers.h"
 
-extern char datapath[MAXPATHLEN];
-extern void errorlog(char *fmt, ...);
-extern int check_gpath(const char *checkpath);
-extern int check_home(const char *dirpath);
-extern int cwd(char *path);
-extern struct passwd *pw_locate(char *name);
-extern char *getuser(uid_t uid);
-extern struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
-extern void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st);
-extern char *trim(char *str);
-extern void reply(int n, char *fmt, ...);
-extern void lreply(int n, char *fmt, ...);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-
-extern char currentdir[MAXPATHLEN];
 
 char dhmbuf[20];
 
-char *strip_homedir(char *path);
 void slocate(int msgcode, char *string);
 
 void hms_format(time_t dirtime)

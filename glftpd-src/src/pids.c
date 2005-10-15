@@ -2,7 +2,6 @@
 #include <userfile.h>
 #include <extensions.h>
 #include <online.h>
-#include <group.h>
 #include <flagdefs.h>
 
 #include <sys/param.h>
@@ -19,45 +18,10 @@
 #include <ctype.h>
 #include <sys/stat.h>
 
+#include "headers.h"
 
-extern int delay_signaling();
-extern int enable_signaling();
 
-extern void errorlog(char *fmt, ...);
-extern struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st);
-extern void loginlog(char *fmt, ...);
-extern void sysoplog(char *fmt, ...);
-extern void reply(int n, char *fmt, ...);
-extern void lreply(int n, char *fmt, ...);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern int load_userfile(char *username);
-extern char *trim(char *str);
-extern int show_text(int msgcode, char *fmt, ...);
-extern double calc_time(int pid);
-extern void ll_hms_format(time_t dirtime);
-extern void hms_format(time_t dirtime);
-extern void dologout(int status);
-extern int rights_check(char *right, char *name, int strip);
-extern int isuser(char *checkname);
-extern int compare(char *wildcard, char *filename, int csens);
-extern int has_type(char *flags, int type);
-extern int has_access(char *command, int quiet, int argstart, struct aclmember *altentry);
-extern struct gl_group *getgroupid(int gid);
-extern time_t weekstart(void);
 
-extern char lldhmbuf[];
-extern char dhmbuf[];
-extern struct cookie_struct cc;
-extern char authuser[];
-extern char remotehost[];	/* Remote hostname */
-extern gid_t groupid;
-extern uid_t userid;
-extern time_t logintime;
-extern char datapath[];
-extern int PID;
-extern int zonecorr;
 struct ONLINE *online = NULL;
 
 char hmsbuf[20];
@@ -72,7 +36,6 @@ static int shmid;
 static int shmid_dirlog;
 static int semid;		//id to our semaphore
 
-extern int max_users;		/* Max number of users allowed on + exempt */
 int non_exempt = 1;		/* Max number of users allowed on - exempt */
 
 dirlog_cache *shm_dirlog_cache = NULL;

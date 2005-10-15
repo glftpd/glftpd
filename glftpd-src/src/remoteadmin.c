@@ -1,6 +1,5 @@
 #include <config.h>
-#include <pwd.h>
-#include <group.h>
+#include "headers.h"
 #include <userfile.h>
 #include <groupfile.h>
 #include <extensions.h>
@@ -28,59 +27,8 @@ void addip(int msgcode, char *args);
 int ufchange(int msgcode, char *args, int quiet);
 int gfchange(int msgcode, char *args, int quiet);
 
-extern void nareply(char *command);
-extern void reply(int n, char *fmt, ...);
-extern void lreply(int n, char *fmt, ...);
-extern void stringreply(int msgcode, int stringnum, char lreply_only, ...);
-extern int isuser(char *checkname);
-extern int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int check_case);
-extern int load_userfile(char *username);
-extern int load_groupfile(char *groupname);
-extern int homedir(int msgcode, int quiet, char *user, char *value);
-extern int lockload_userfile(char *username);
-extern void unlock_userfile(char *username);
-extern int lock_userfile(char *username);
-extern char *trim(char *str);
-extern int check_ip(char *testip);
-extern int enable_signaling();
-extern int delay_signaling();
-extern int pw_lock();
-extern int pw_unlock();
-extern int pw_open(int mode);
-extern int pw_close();
-extern int pw_update(struct passwd *pwent);
-extern void load_groups(void);
-extern int has_type(char *flags, int type);
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern int total_users(void);
-extern void show_help(int msgcode, char *fmt, ...);
-extern int pw_adduser(int msgcode, char *username, char *pass);
-extern int change_flags(char *flags, char *new_flags);
-/* extern void showuser (int msgcode, char *args); */
-extern struct gl_group *gr_locate(char *name);
-extern int open_files(void);
-extern int close_files(void);
-extern struct passwd *pw_locate();
-extern int has_access(char *, int, int, struct aclmember *);
-extern char *secure_pass(char *, struct aclmember *);
-extern void sysoplog(char *fmt, ...);
-extern void dologout(int status);
-extern int first_gadmin_group(char *groupname);
-extern void showgroup(int msgcode, char *args);
-extern int update_groupfile(struct GF group);
-extern void unlock_groupfile(char *groupname);
-extern int lockload_groupfile(char *groupname);
-extern int match(char *s, char *p);
 
-extern char datapath[MAXPATHLEN];
-extern int zonecorr;
-extern uid_t userid;
-extern struct passwd *pw;
-extern int connection_adduser;
-extern int max_users;
-extern struct GF gf;
 struct ONLINE *online;
-extern int CSECTION;
 
 char newusername[24];
 
@@ -204,7 +152,6 @@ int adduser(int msgcode, char *grpname, char *args)
     char groupname[24];
     int cnt, groupadd = 0, i;
     uid_t oldid = geteuid();
-    extern char *errmsgs[];
 
     memset(groupname, 0, sizeof(groupname));
 

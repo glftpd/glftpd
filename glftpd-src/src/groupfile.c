@@ -1,5 +1,5 @@
 #include <config.h>
-#include <pwd.h>
+#include "headers.h"
 #include <groupfile.h>
 #include <extensions.h>
 
@@ -25,19 +25,8 @@ void unlock_groupfile(char *groupname);
 int lock_groupfile(char *groupname);
 int lockload_groupfile(char *groupname);
 
-extern struct GF gf;
 
-extern char *trim(char *str);
 
-extern int enable_signaling();
-extern int delay_signaling();
-extern struct aclmember *getaclentry(char *keyword, struct aclmember **next);
-extern void reply(int n, char *fmt, ...);
-extern void lreply(int n, char *fmt, ...);
-extern void sysoplog(char *fmt, ...);
-extern void errorlog(char *fmt, ...);
-extern char datapath[MAXPATHLEN];
-extern int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int check_case);
 
 int isgroupfile(char *checkname)
 {
