@@ -2,11 +2,14 @@
 #define _PWD_H
 
 //#include <openssl/evp.h>
+//#include <openssl/bn.h>
+//#include <openssl/ssl.h>
 #include <openssl/sha.h>
 #include <openssl/rand.h>
 
+
 //so we dont have to include evp.h  
-int PKCS5_PBKDF2_HMAC_SHA1(const char *pass, int passlen, unsigned char *salt, int saltlen, int iter, int keylen, unsigned char *out);
+//int PKCS5_PBKDF2_HMAC_SHA1(const char *pass, int passlen, unsigned char *salt, int saltlen, int iter, int keylen, unsigned char *out);
 
 #ifndef BSD			/* bsd apparently doesn't need it */
 #ifndef OSX			/* neither does osx */
@@ -30,8 +33,11 @@ struct passwd {
 };
 
 
-int pw_encrypt(const unsigned char *pwd, char *digest, unsigned char *salt);
+int pw_encrypt(const char *pwd, char *digest, unsigned char *salt);
 int pw_check(char *uname, char *clear, char *encryp);
 
 int seed_PRNG(void);
+
+int initgroups(const char *user, gid_t group);
+
 #endif

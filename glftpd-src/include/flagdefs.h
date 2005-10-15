@@ -1,3 +1,6 @@
+#ifndef FLAGDEFS_H
+#define FLAGDEFS_H
+
 enum {
     _SITEOP_,
     _GADMIN_,
@@ -30,3 +33,5 @@ struct levels_struct {
 };
 
 #define TOTAL_FLAGS 22
+
+#endif

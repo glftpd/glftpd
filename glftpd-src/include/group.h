@@ -1,3 +1,6 @@
+#ifndef _GROUP_H
+#define _GROUP_H
+
 struct UF;
 
 struct gl_group {
@@ -18,3 +21,4 @@ int isgadmin(struct UF *user, char *whichgrp);
 int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int check_case);
 int ch_usergrp(int msgcode, gid_t grpid, struct UF *user);
 int is_gadmin_of(struct UF *gadmin, struct UF *user, int lockload_group);
+#endif

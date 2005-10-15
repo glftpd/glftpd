@@ -1,3 +1,6 @@
+#ifndef EXTENSIONS_H
+#define EXTENSIONS_H
+
 #define LOG_IN  0
 #define C_WD    1
 #define BANNER  2
@@ -51,3 +54,4 @@ struct cookie_struct {
     char cookie_temp9[255];
     char cookie_temp10[255];
 };
+#endif

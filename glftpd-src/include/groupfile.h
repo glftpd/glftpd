@@ -1,3 +1,6 @@
+#ifndef GROUPFILE_H
+#define GROUPFILE_H
+
 #include <sys/param.h>
 
 #define MAX_GARGS        6
@@ -18,3 +21,4 @@ struct GROUPRECORD {
     char keyword[MAX_GKYLEN];
     char *arg[MAX_GARGS];
 };
+#endif
