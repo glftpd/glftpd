@@ -52,6 +52,7 @@ union semun {
 
 
 #ifdef DEBUG
+#ifdef DEBUG_SEM
 static void print_val_sem()
 {
     union semun arg;
@@ -65,6 +66,11 @@ static void print_val_sem()
     }
     errorlog("semval is %d", rv);
 }
+#else
+static void print_val_sem()
+{
+}
+#endif
 #endif
 
 static void init_semlock(key_t key)
@@ -114,7 +120,7 @@ static void init_semlock(key_t key)
     }
 
     //done
-    //DBG(print_val_sem());
+    DBG(print_val_sem());
 }
 
 
@@ -141,7 +147,7 @@ void glftpd_lock()
     assert(!is_glftpd_locked());
 
     DBG(errorlog("locking glftpd"));
-    //DBG(print_val_sem());
+    DBG(print_val_sem());
 
     while (1) {
 	int rv;
@@ -166,7 +172,7 @@ void glftpd_unlock()
     assert(is_glftpd_locked());
 
     DBG(errorlog("unlocking glftpd"));
-    //DBG(print_val_sem());
+    DBG(print_val_sem());
 
     while (1) {
 	int rv;

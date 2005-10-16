@@ -176,12 +176,19 @@ fi
 echo "Using compiler : $usegcc"
 
 if [ $DEBUG -eq 1 ]; then
-   gccflags=`echo $gccflags -g -DDEBUG -rdynamic`
+   gccflags=`echo $gccflags -g -DDEBUG -rdynamic -shared-libgcc`
    echo "BUILD_BINARIES = glftpd" >>src/Makefile
    echo "LSTARTFLAGS =" >>src/Makefile
    echo "LENDFLAGS   =" >>src/Makefile
 else
-   gccflags=`echo $gccflags -O2`
+   #-s is for stripping
+   if [ $os == "lnx" ]; then
+   	#linux bin is partially dynamic
+	gccflags=`echo $gccflags -O2 -rdynamic -s`
+   else
+	gccflags=`echo $gccflags -O2 -static -s`
+   fi
+
    echo "BUILD_BINARIES = glftpd glftpd-full-dynamic" >>src/Makefile
    echo "LSTARTFLAGS = -Wl,-Bstatic" >>src/Makefile
    echo "LENDFLAGS   = -Wl,-Bdynamic" >>src/Makefile
@@ -194,6 +201,7 @@ fi
 if [ $STACKP -eq 1 ]; then
    gccflags=`echo $gccflags -fstack-protector`
 fi
+
 echo "CC      = $usegcc $gccflags" >>src/Makefile
 if [ $DEBUG -eq 1 ]; then
    cat src/Makefile.$os.in | grep -v strip >>src/Makefile
