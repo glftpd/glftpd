@@ -1671,7 +1671,7 @@ char *grp_field_help[NUM_GRP_FIELDS] = { "[Num] Group's max slots",
     "[Num] Group's max leech slots",
     "[Num] Group's max allotments",
     "[Kb]  Max size for the allotments given by gadmins to users from the group",
-    "[Num] Group's max simultanious logins",
+    "[Num] Group's max simultaneous logins",
     "[String] The groups comment"
 };
 

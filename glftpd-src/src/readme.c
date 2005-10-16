@@ -991,7 +991,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 			    sprintf(outptr, format, tempbuf);
 			}
 			break;
-		    case 's':	/* max simultanious logins */
+		    case 's':	/* max simultaneous logins */
 			if (gf.max_login == 0)
 			    sprintf(outptr, format, "Unlimited");
 			else {

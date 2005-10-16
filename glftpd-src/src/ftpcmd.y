@@ -2709,7 +2709,7 @@ char *gl_getline(char *s, int n, register FILE *iop) {
 			tmpline[0] = '\0';
 	}
 	
-#ifdef DEBUG
+#ifdef DEBUG_ALARM
 	{
 		//check_sigalrm();
 		int oldalarm=alarm(timeout);
