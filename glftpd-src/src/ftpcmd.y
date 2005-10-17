@@ -2687,28 +2687,6 @@ char *gl_getline(char *s, int n, register FILE *iop) {
 
 	cs = s;
 	
-	/* tmpline may contain saved command from urgent mode interruption */
-	for (c = 0; tmpline[c] != '\0' && --n > 0; ++c) {
-		*cs++ = tmpline[c];
-		if (tmpline[c] == '\n') {
-			*cs++ = '\0';
-			if (debug) {
-				if (strncasecmp(passtext, s, 5) == 0)
-				{
-					errorlog("after urg command: %s", passtext);
-				}
-				else
-				{
-					errorlog("after urg command: %s", s);
-				}
-			}
-			tmpline[0] = '\0';
-			return(s);
-		}
-		if (c == 0)
-			tmpline[0] = '\0';
-	}
-	
 #ifdef DEBUG_ALARM
 	{
 		//check_sigalrm();

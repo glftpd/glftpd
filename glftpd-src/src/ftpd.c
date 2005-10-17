@@ -99,7 +99,7 @@ struct data_addr *active_addr = NULL;
 char datapath[MAXPATHLEN] = "/glftpd/ftp-data", storepath[MAXPATHLEN], dirpath[MAXPATHLEN];
 char receivepath[MAXPATHLEN], pwd_path[MAXPATHLEN];
 char grp_path[MAXPATHLEN], botscript_path[MAXPATHLEN];
-char tmpline[512], remoteip[17], bnchost[MAXHOSTNAMELEN];
+char remoteip[17], bnchost[MAXHOSTNAMELEN];
 int bncused = 0;
 char hostname[MAXHOSTNAMELEN], remotehost[MAXHOSTNAMELEN];
 char matchdir[MAXPATHLEN], currentdir[MAXPATHLEN];
@@ -1724,7 +1724,7 @@ void testfile(int interactive)
     testing_file = 1;
     signal(SIGPIPE, SIG_IGN);	/* we don't want sigpipe (generated when connection is lost)
 				   to take us to dologout() until all this is done. */
-    succ = check_file(storepath, filecrc);
+    succ = check_file(storepath, filecrc, interactive);
     if (succ) {			/* error from zipscript */
 	if (succ == 127)
 	    succ = 1;		/* 127 = can't execute? */
@@ -1805,8 +1805,11 @@ void testfile(int interactive)
 	    uf.statsection[cnt].credits += (((long) byte_count * (long) ratio) / 1024U);
 	}
 /*		} */
-	if (update_user(&uf) != 0)
-	    stringreply(226, 59, 1, uf.name);
+	if (update_user(&uf) != 0) {
+	    if (interactive) {
+		stringreply(226, 59, 1, uf.name);
+	    }
+	}
 
 	/*only count uploads in dirlog paths */
 	if (rights_check("dirlog", storepath, 2)) {
@@ -1973,6 +1976,7 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 #endif
 
 	if (sigsetjmp(urgcatch, 1)) {
+	    //catch for passive mode
 	    alarm(timeout);
 	    if (pdata != -1) {
 		CLOSE(pdata);
@@ -2044,8 +2048,10 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 		 * disconnect if tls_connect_data() fails */
 		if (tls_connect_data(pdata)) {
 		    perror_reply(435, "Failed TLS negotiation on data channel (using SSL_connect()), disconnected");
-		    (void) fclose(file);
-		    data = -1;
+		    if (pdata != -1) {
+			CLOSE(pdata);
+			pdata = -1;
+		    }
 		    return (NULL);
 		}
 	    } else {
@@ -2122,8 +2128,12 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
     }
 
     if (sigsetjmp(urgcatch, 1)) {
+	//catch for port mode
 	alarm(timeout);
-	(void) fclose(file);
+	if (file) {
+	    fclose(file);
+	    file = NULL;
+	}
 	data = -1;
 	transflag = 0;
 	return (NULL);
@@ -2141,7 +2151,10 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	    continue;
 	}
 	perror_reply(425, "Can't build data connection");
-	(void) fclose(file);
+	if (file) {
+	    fclose(file);
+	    file = NULL;
+	}
 	data = -1;
 	transflag = 0;
 	return (NULL);
@@ -2167,7 +2180,10 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	if ((sscn_on) && (direction != -1)) {
 	    if (tls_connect_data(fileno(file))) {
 		perror_reply(435, "Failed TLS negotiation on data channel (using SSL_connect()), disconnected");
-		(void) fclose(file);
+		if (file) {
+		    fclose(file);
+		    file = NULL;
+		}
 		data = -1;
 		return (NULL);
 	    }
@@ -2175,7 +2191,10 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	    /* disconnect if tls_accept_data() fails */
 	    if (tls_accept_data(fileno(file), direction)) {
 		perror_reply(435, "Failed TLS negotiation on data channel (using SSL_accept()), disconnected");
-		(void) fclose(file);
+		if (file) {
+		    fclose(file);
+		    file = NULL;
+		}
 		data = -1;
 		return (NULL);
 	    }
@@ -2189,11 +2208,12 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	    /* dirlist */
 	    if (has_access("denydiruncrypted", 1, 0, NULL)) {
 		stringreply(522, 583, 0);
-		/* reply(522, "You have to turn on secure data connection"); */
-		if (pdata != -1) {
-		    CLOSE(pdata);
-		    pdata = -1;
+		if (file) {
+		    fclose(file);
+		    file = NULL;
 		}
+		data = -1;
+		/* reply(522, "You have to turn on secure data connection"); */
 		return (NULL);
 	    }
 	} else {
@@ -2201,10 +2221,11 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	    if (has_access("denydatauncrypted", 1, 0, NULL)) {
 		stringreply(522, 583, 0);
 		/* reply(522, "You have to turn on secure data connection"); */
-		if (pdata != -1) {
-		    CLOSE(pdata);
-		    pdata = -1;
+		if (file) {
+		    fclose(file);
+		    file = NULL;
 		}
+		data = -1;
 		return (NULL);
 	    }
 	}
@@ -3913,12 +3934,12 @@ void dologout(int status)
 
 void myoob(int sig)
 {
-    char *cp;
+    char tmpline[512] = "\0";
     sigset_t mask_set;		/* used to set a signal masking set. */
     sigset_t old_set;		/* used to store the old mask set.   */
     unsigned int oldalarm;
 
-    DBG(errorlog("myoob %d", sig));
+    //DBG(errorlog("myoob %d", sig));
 
     /* was this real signal ? */
     if (sig > 0) {
@@ -3931,18 +3952,16 @@ void myoob(int sig)
     if (!transflag && pdata <= 0 && data <= 0) {
 	return;
     }
-
-    cp = tmpline;
-
     //set timeout for reading this command
     oldalarm = alarm(timeout);
 
     if (gl_getline(tmpline, sizeof(tmpline) - 1, stdin) == NULL)
 	dologout(0);
 
-    DBG(errorlog("myoob %d %s", sig, cp));
-    upper(cp);
-    if (strcmp(cp, "ABOR\r\n") == 0) {
+    DBG(errorlog("myoob %d %s", sig, tmpline));
+
+    upper(tmpline);
+    if (strcmp(tmpline, "ABOR\r\n") == 0) {
 	tmpline[0] = '\0';
 
 	stringreply(426, 565, 0);
@@ -3982,7 +4001,7 @@ void myoob(int sig)
     //set it back if it wasnt ABOR
     alarm(oldalarm);
 
-    if (strcmp(cp, "STAT\r\n") == 0) {
+    if (strcmp(tmpline, "STAT\r\n") == 0) {
 	tmpline[0] = '\0';
 	if (file_size != (off_t) - 1)
 	    stringreply(213, 567, 0, byte_count, file_size);
@@ -3993,7 +4012,7 @@ void myoob(int sig)
 	/*reply( 213, "Status: %lu bytes transferred", byte_count ); */
 	return;
     }
-    if (strcmp(cp, "NOOP\r\n") == 0) {
+    if (strcmp(tmpline, "NOOP\r\n") == 0) {
 	tmpline[0] = '\0';
 	stringreply(200, 9, 0, "NOOP");
 	return;
@@ -4761,7 +4780,6 @@ int main(int argc, char **argv, char **envp)
     mode = MODE_S;
     SECTION = 0;
     CSECTION = 0;
-    memset(tmpline, '\0', sizeof(tmpline));
     yyerrorcalled = 0;
 
     (void) gethostname(hostname, sizeof(hostname));

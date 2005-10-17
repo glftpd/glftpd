@@ -17,7 +17,7 @@
 
 
 
-int check_file(char *name, unsigned long lcrc)
+int check_file(char *name, unsigned long lcrc, int interactive)
 {
     struct aclmember *entry = NULL;
     struct stat st;
@@ -56,7 +56,9 @@ int check_file(char *name, unsigned long lcrc)
 	    int len = strlen(buf);
 	    if (len > 0 && buf[len - 1] == '\n')
 		buf[--len] = '\0';
-	    lreply(226, "%s", buf);
+	    if (interactive) {
+		lreply(226, "%s", buf);
+	    }
 	}
 	sys_retval = ftpd_pclose(cmdf);
     }
