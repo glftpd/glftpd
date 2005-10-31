@@ -28,7 +28,7 @@ struct aclmember *getaclentry(char *keyword, struct aclmember **next)
 	    *next = aclmembers;
 	} else
 	    *next = (*next)->next;
-    } while ((*next && strcmp((*next)->keyword, keyword)));
+    } while ((*next && strcasecmp((*next)->keyword, keyword)));
     return (*next);
 }
 
