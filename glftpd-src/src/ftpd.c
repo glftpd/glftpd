@@ -2456,7 +2456,7 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
 	    online[PID].bytes_xfer = (unsigned long long) byte_count;
 	    check_rate(receivepath, uf.traffic_down, 1);
 	}
-	if (cnt <= 0) {
+	if (cnt < 0) {
 	    break;
 	}
 	if (fstat(filefd, &st) >= 0) {
