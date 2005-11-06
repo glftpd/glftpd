@@ -43,6 +43,7 @@ struct USERSTATS {
 
 struct IPS {
     char host[100];		/* Hostname / IP */
+    int is_dns;
     struct IPS *next;
 };
 

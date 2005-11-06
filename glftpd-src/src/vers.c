@@ -7,7 +7,7 @@
 #define IS_DEBUG ""
 #endif
 
-#define GLVER "glFTPd 2.01RC4" IS_DEBUG
+#define GLVER "glFTPd 2.01RC5" IS_DEBUG
 
 #ifdef TLS
 #ifdef LINUX

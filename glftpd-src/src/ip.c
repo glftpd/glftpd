@@ -29,7 +29,7 @@
 int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush);
 int check_user_ip_list(char *host_name, char *host_ip, char *auth_user);
 int check_num_ip(char *theip);
-int get_user_ip(char *num, char *result);
+//int get_user_ip(char *num, char *result);
 
 int validip(char *host_name, char *host_ip, char *auth_user)
 {
@@ -90,7 +90,10 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	    if (inputline[0] == '!') {	/* banned ip */
 		exitcode = -1;	/* a match returns denial */
 		strcpy(inputline, inputline + 1);
+	    } else {
+		exitcode = 1;
 	    }
+
 	    bzero(usermask, sizeof(usermask));
 	    bzero(hostmask, sizeof(hostmask));
 
@@ -111,8 +114,8 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 		/* if the last char of the ip is a . we add a '*' */
 		if (hostmask_ci[strlen(hostmask_ci) - 1] == '.')
 		    hostmask_ci[strlen(hostmask_ci)] = '*';
-
-		if (match(host_name_ci, hostmask_ci) || match(host_ip, hostmask_ci)) {
+		//removed for security breach possibilty, can be fixed if requested
+		if ( /*match(host_name_ci, hostmask_ci) || */ match(host_ip, hostmask_ci)) {
 		    fclose(ipfile);
 		    return exitcode;
 		}
@@ -147,9 +150,17 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	    /* if the last char of the ip is a . we add a '*' */
 	    if (hostmask_ci[strlen(hostmask_ci) - 1] == '.')
 		hostmask_ci[strlen(hostmask_ci)] = '*';
+	    if (ip_ptr->is_dns) {
+		if (match(host_name_ci, hostmask_ci)) {
+		    return 1;
+		}
+	    } else {
+		if (match(host_ip, hostmask_ci)) {
+		    return 1;
+		}
 
-	    if (match(host_name_ci, hostmask_ci) || match(host_ip, hostmask_ci))
-		return 1;
+	    }
+
 	}
     }
     return 0;			/* No matches */
@@ -166,13 +177,15 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 		  6 = Numeric hostmask too vague
 ***************************************************************************/
 
-int check_ip(char *testip)
+int check_ip(char *testip, int *dns_ip)
 {
     struct aclmember *entry = NULL;
     char usermask[95];
     char hostmask[95];
     char *ptr;
     int i, numfields, nnhostmask, needident, rcode = 1;
+
+    *dns_ip = 0;
 
     bzero(usermask, sizeof(usermask));
     bzero(hostmask, sizeof(hostmask));
@@ -194,6 +207,10 @@ int check_ip(char *testip)
        return 5;                             Risky hostmask */
     i = check_num_ip(hostmask);
 
+    if (i < 1) {
+	*dns_ip = 1;
+    }
+
     entry = NULL;
     while (getaclentry("secure_ip", &entry) && ARG3)
 	if (has_access("secure_ip", 1, 3, entry)) {
@@ -212,7 +229,7 @@ int check_ip(char *testip)
 	    }
 
 	    /* hoping no one uses this usermask */
-	    if (needident && match("AbCdEfGhIHgFeDcBa", usermask)) {
+	    if (needident && match("AbCdEfGhIHgFeDcBa", usermask)) {	//wtf is this ?
 		rcode = 4;	/* Risky usermask */
 		continue;
 	    }
@@ -258,6 +275,7 @@ int get_user_ip(char *num, char *result)
     struct IPS *ip_ptr;
     char *tempptr, tempbuf[100];
     int i = 0, find, move;
+    char *dns_str = "(DNS)";
 
     tempptr = num;
     while (isdigit(*tempptr) && i < 999) {
@@ -275,7 +293,12 @@ int get_user_ip(char *num, char *result)
     ip_ptr = uf.ip;
     while (ip_ptr != NULL) {
 	if (i == find) {
-	    strcpy(result, ip_ptr->host);
+	    if (ip_ptr->is_dns) {
+		strcpy(result, dns_str);
+		strcpy(result + strlen(dns_str), ip_ptr->host);
+	    } else {
+		strcpy(result, ip_ptr->host);
+	    }
 	    return (move);
 	}
 	ip_ptr = ip_ptr->next;

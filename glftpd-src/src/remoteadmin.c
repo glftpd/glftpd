@@ -711,7 +711,8 @@ void addip(int msgcode, char *args)
     }
 
     for (ct2 = 0; ct2 < numips; ct2++) {
-	if (ip_warning(msgcode, check_ip(ip_to_add[ct2])))
+	int dns_ip;
+	if (ip_warning(msgcode, check_ip(ip_to_add[ct2], &dns_ip)))
 	    continue;
 	ip_ptr = ug.ip;
 	notaddedyet = 1;
@@ -745,6 +746,7 @@ void addip(int msgcode, char *args)
 	    ip_ptr->next = (struct IPS *) malloc(sizeof(struct IPS));
 	    ip_ptr = ip_ptr->next;
 	}
+	ip_ptr->is_dns = dns_ip;
 	strncpy(ip_ptr->host, ip_to_add[ct2], sizeof(ip_ptr->host));
 	ip_ptr->next = NULL;
 	trim(ip_ptr->host);

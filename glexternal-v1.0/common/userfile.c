@@ -400,7 +400,11 @@ int update_user(struct UF user) {
 	ip_ptr = user.ip;
 	while (ip_ptr != NULL) {
 	    if (ip_ptr->host[0] != '\0') {  /* Skip empty entries */
-		len = sprintf(file_buff, "IP %.100s\n", ip_ptr->host);
+		if (ip_ptr->is_dns) {
+		    len = sprintf(file_buff, "DNS %.100s\n", ip_ptr->host);
+		} else {
+    		    len = sprintf(file_buff, "IP %.100s\n", ip_ptr->host);
+		}
 		file_buff += len;
 	    }
 	    ip_ptr = ip_ptr->next;
@@ -777,7 +781,7 @@ void userfile_parseval( struct USERRECORD lvalue ) {
 			}
 	}
 	
-   if ( strcmp( lvalue.keyword, "IP" ) == 0 ) {
+   if ( strcmp( lvalue.keyword, "IP" ) == 0 || strcmp( lvalue.keyword, "DNS" ) == 0) {
 	if (ug.ip == NULL) {
 	    ug.ip = (struct IPS *) malloc(sizeof(struct IPS));
 	    ip_ptr = ug.ip;
@@ -788,6 +792,12 @@ void userfile_parseval( struct USERRECORD lvalue ) {
 	    ip_ptr->next = (struct IPS *) malloc(sizeof(struct IPS));
 	    ip_ptr = ip_ptr->next;
 	}
+	
+	ip_ptr->is_dns=0;
+	if (strcmp( lvalue.keyword, "DNS" ) == 0) {
+	    ip_ptr->is_dns=1;
+	}
+	
 	strncpy(ip_ptr->host, lvalue.arg[0], sizeof(ip_ptr->host));
 	ip_ptr->next = NULL;
 	trim(ip_ptr->host);

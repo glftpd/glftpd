@@ -370,11 +370,13 @@ unsigned long long get_total_dir_size(char *dirname)
 		closedir(dirp);	/* this should never happen */
 		return total;
 	    }
-	    if (S_ISDIR(st->st_mode))	/* recurse subdirectories */
-		total += get_total_dir_size(filebuf);
-	    else {		/* files */
-		total += st->st_size;
-		add_file_info(st);
+	    if (!S_ISLNK(st->st_mode)) {
+		if (S_ISDIR(st->st_mode))	/* recurse subdirectories */
+		    total += get_total_dir_size(filebuf);
+		else {		/* files */
+		    total += st->st_size;
+		    add_file_info(st);
+		}
 	    }
 	}
     }
@@ -476,13 +478,15 @@ int delete_files(char *dirname)
 		closedir(dirp);	/* this should never happen */
 		return 1;
 	    }
-	    if (S_ISDIR(st.st_mode)) {	/* recurse subdirectories */
-		delete_files(filebuf);
-		if (rmdir(filebuf) != 0)
-		    return 1;
-	    } else {		/* files */
-		if (unlink(filebuf) != 0)
-		    return 1;
+	    if (!S_ISLNK(st.st_mode)) {
+		if (S_ISDIR(st.st_mode)) {	/* recurse subdirectories */
+		    delete_files(filebuf);
+		    if (rmdir(filebuf) != 0)
+			return 1;
+		} else {	/* files */
+		    if (unlink(filebuf) != 0)
+			return 1;
+		}
 	    }
 	}
     }
@@ -830,7 +834,8 @@ int unnuke(int msgc, char *args)
 	    break;
 	sprintf(filebuf, "%s/%s", namebuf, dn->d_name);
 	stat(filebuf, &st);
-	if (S_ISDIR(st.st_mode) && strcmp(dn->d_name, ".") && strcmp(dn->d_name, "..")) {
+
+	if ((!S_ISLNK(st.st_mode)) && S_ISDIR(st.st_mode) && strcmp(dn->d_name, ".") && strcmp(dn->d_name, "..")) {
 	    if (strstr(dn->d_name, "NUKED") != NULL) {
 		tokptr = strchr(dn->d_name, ' ');
 		tokptr++;

@@ -41,12 +41,10 @@ extern char *tls_rsa_key_file;
 extern char *tls_rsa_cert_file;
 extern char *tls_dsa_key_file;
 extern char *tls_dsa_cert_file;
-extern char *tls_crl_file;
-extern char *tls_dhparam_file;
-extern char *tls_cipher_list;
 
 int tls_init(void);
-int tls_optarg(char *optarg);
+//int tls_optarg(char *optarg);
+void tls_set_config(void);
 int tls_accept_ctrl(int s);
 int tls_accept_data(int s, int type);
 int tls_connect_data(int s);
