@@ -2,7 +2,20 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-glFTPd v2.01 RC4 (pre4):
+glFTPd v2.01 RC5 (2005-11-6):
+Fix:    SECURITY ISSUE
+	a user could cheat ip check with specially crafted DNS hostname, now dns hosts
+	have DNS prefix in userfile instead of IP so glftpd knows which to use to do ip check,
+	please edit your userfiles if you have DNS hostnames (hoe)
+Change: when a script is executed from glftpd the arg0 will now specify full path the script file (hoe)
+Change: moved all tls settings glftpd inetd commandline to glftpd.conf, see upgrading file for info (hoe)
+Change: ssl ciphers are now more configurable, each connection type has its own ssl context (if you are
+	a ftp client developer you can support ssl session reuse for data connections if you copy the
+	session id from old data session to new one for speed boost) (hoe)
+Fix:    fixed dl_incomplete for some cases
+Fix:    keywords in glftpd.conf are now case-independant
+
+glFTPd v2.01 RC4 (never):
 Change: glftpd on linux will now be linked dynamically to libc/libdl and statically to other libs,
         (this fixes crashes with libc loading libnss dynamic libs on some systems and also allows
 	users to use optimized libc libraries), also we will provide fully dynamic build which links
