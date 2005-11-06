@@ -578,7 +578,6 @@ int check_dupe(char *file_to_check)
 {
     time_t curtime = time(NULL);	/* Current time */
     char dnbuff[255];		/* File_to_check stripped off dir */
-    char *parg;
     static int cnt = 0;		/* Counter */
     int days = 0;
     char work_buff[BUFSIZ], ignore_case = 0;	/* act like UNIX by default */
@@ -595,7 +594,6 @@ int check_dupe(char *file_to_check)
 	    continue;
 	if (stat(ARG0, &st) != 0)
 	    break;		/* if script doesn't exist, move on to dupecheck */
-	parg = strrchr(ARG0, '/') + 1;
 	strncpy(pathname, file_to_check, sizeof(pathname));
 	strptr = strrchr(pathname, '/');
 	if (strptr) {
@@ -606,7 +604,7 @@ int check_dupe(char *file_to_check)
 	    pathname[0] = '/';
 	    pathname[1] = '\0';
 	}
-	cmdf = glftpd_popen(ARG0, 3, parg, strptr, pathname);
+	cmdf = glftpd_popen(ARG0, 2, strptr, pathname);
 	if (!cmdf) {
 	    errorlog("Unable to execute pre_check script '%s'", ARG0);
 	    return 0;

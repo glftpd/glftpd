@@ -29,21 +29,17 @@
 
 #include <stdio.h>		/*vasprintf */
 
-#if OPENSSL_VERSION_NUMBER < 0x00905100
-/* ASN1_BIT_STRING_cmp was renamed in 0.9.5 */
-#define M_ASN1_BIT_STRING_cmp ASN1_BIT_STRING_cmp
-#endif
+#define DEFCERTFILE		"/glftpd/ftpd.pem"
+//#define DEFRSAKEYFILE         "ftpd-rsa-key.pem"
+//#define DEFDSACERTFILE                "ftpd-dsa.pem"
+//#define DEFDSAKEYFILE         "ftpd-dsa-key.pem"
+//#define DEFCRLFILE            "ftpd-crl.pem"
+//#define DEFDHPARAMFILE                "ftpd-dhparam.pem"
 
-#define DEFRSACERTFILE		"ftpd-rsa.pem"
-#define DEFRSAKEYFILE		"ftpd-rsa-key.pem"
-#define DEFDSACERTFILE		"ftpd-dsa.pem"
-#define DEFDSAKEYFILE		"ftpd-dsa-key.pem"
-#define DEFCRLFILE		"ftpd-crl.pem"
-#define DEFDHPARAMFILE		"ftpd-dhparam.pem"
 #define DEFAULTCIPHERLIST       "HIGH:MEDIUM"
-#define DEFAULTCIPHERDATALIST   "ALL"
-#define DEFAULTCIPHERDIRLIST    "HIGH:MEDIUM"
-#define DEFAULTCIPHERDATACONNLIST "LOW:MEDIUM:HIGH"
+#define DEFAULTCIPHERDATALIST   "LOW:MEDIUM:HIGH"
+#define DEFAULTCIPHERDIRLIST    "MEDIUM:HIGH"
+//#define DEFAULTCIPHERDATACONNLIST "LOW:MEDIUM:HIGH"
 
 /* define if you want to check for OpenSSL-related memory leaks */
 /*#define DEBUG_OPENSSL_MEM*/
@@ -62,22 +58,20 @@ int tls_on_ctrl = 0, tls_on_data = 0, tls_no_verify = 0;
 int verify_error_flag = 0;
 int tls_pass_passthrough = 0;
 SSL_CTX *ssl_ctx = NULL;
+SSL_CTX *ssl_dirlist_ctx = NULL;
+SSL_CTX *ssl_data_ctx = NULL;
+SSL_SESSION *ssl_session = NULL;
 X509_STORE *crl_store = NULL;
 
 
-char *tls_rsa_key_file = NULL;
-char *tls_rsa_cert_file = NULL;
-char *tls_dsa_key_file = NULL;
-char *tls_dsa_cert_file = NULL;
-char *tls_crl_file = NULL;
-char *tls_crl_dir = NULL;
-char *tls_dhparam_file = NULL;
+char *tls_cert_file = NULL;
+char *tls_key_file = NULL;
 char *tls_cipher_list = NULL;
 char *tls_cipher_dir_list = NULL;
 char *tls_cipher_data_list = NULL;
-char *tls_cipher_data_conn_list = NULL;
-CONN data_conn = { NULL, -1 }, ctrl_conn = {
-NULL, -1};
+
+CONN data_conn = { NULL, -1 };
+CONN ctrl_conn = { NULL, -1 };
 DH *tmp_dh = NULL;
 RSA *tmp_rsa = NULL;
 
@@ -97,94 +91,44 @@ static SSL *SOCK_TO_SSL(int s)
 	return s == data_conn.sock ? data_conn.ssl : (s == ctrl_conn.sock ? ctrl_conn.ssl : NULL);
 }
 
-/* we need this so we don't mix static and malloc'ed strings */
-void tls_set_defaults(void)
+char *get_from_acl(char *setting, const char *default_setting)
 {
-    if (!tls_rsa_key_file && (tls_rsa_key_file = malloc(strlen(DEFRSAKEYFILE) + 1)))
-	strcpy(tls_rsa_key_file, DEFRSAKEYFILE);
-    if (!tls_rsa_cert_file && (tls_rsa_cert_file = malloc(strlen(DEFRSACERTFILE) + 1)))
-	strcpy(tls_rsa_cert_file, DEFRSACERTFILE);
-    if (!tls_dsa_key_file && (tls_dsa_key_file = malloc(strlen(DEFDSAKEYFILE) + 1)))
-	strcpy(tls_dsa_key_file, DEFDSAKEYFILE);
-    if (!tls_dsa_cert_file && (tls_dsa_cert_file = malloc(strlen(DEFDSACERTFILE) + 1)))
-	strcpy(tls_dsa_cert_file, DEFDSACERTFILE);
-    if (!tls_crl_file && (tls_crl_file = malloc(strlen(DEFCRLFILE) + 1)))
-	strcpy(tls_crl_file, DEFCRLFILE);
-    if (!tls_crl_dir && (tls_crl_dir = malloc(strlen(X509_get_default_cert_area()) + 5)))
-	sprintf(tls_crl_dir, "%s/crl", X509_get_default_cert_area());
-    if (!tls_dhparam_file && (tls_dhparam_file = malloc(strlen(DEFDHPARAMFILE) + 1)))
-	strcpy(tls_dhparam_file, DEFDHPARAMFILE);
-    if (!tls_cipher_list && (tls_cipher_list = malloc(strlen(DEFAULTCIPHERLIST) + 1)))
-	strcpy(tls_cipher_list, DEFAULTCIPHERLIST);
-    if (!tls_cipher_dir_list && (tls_cipher_dir_list = malloc(strlen(DEFAULTCIPHERDIRLIST) + 1)))
-	strcpy(tls_cipher_dir_list, DEFAULTCIPHERDIRLIST);
-    if (!tls_cipher_data_list && (tls_cipher_data_list = malloc(strlen(DEFAULTCIPHERDATALIST) + 1)))
-	strcpy(tls_cipher_data_list, DEFAULTCIPHERDATALIST);
-    if (!tls_cipher_data_conn_list && (tls_cipher_data_conn_list = malloc(strlen(DEFAULTCIPHERDATACONNLIST) + 1)))
-	strcpy(tls_cipher_data_conn_list, DEFAULTCIPHERDATACONNLIST);
+    struct aclmember *entry = NULL;
+    if (getaclentry(setting, &entry) && ARG0) {
+	return strdup(ARG0);
+    }
+
+    if (default_setting == NULL)
+	return NULL;
+
+    return strdup(default_setting);
 }
 
-/* On ok return 1, else return 0 */
-int tls_optarg(char *optarg)
+int get_from_acl_numeric(char *setting, int default_setting)
 {
-    char *p;
+    char *res = get_from_acl(setting, NULL);
+    if (res) {
+	return atoi(res);
+    }
+    return default_setting;
+}
 
-    if ((p = strchr(optarg, '='))) {
-	*p++ = 0;
-	if (!strcmp(optarg, "cert") || !strcmp(optarg, "rsacert")) {
-	    if (tls_rsa_cert_file)
-		free(tls_rsa_cert_file);
-	    tls_rsa_cert_file = strdup(p);
-	} else if (!strcmp(optarg, "key") || !strcmp(optarg, "rsakey")) {
-	    if (tls_rsa_key_file)
-		free(tls_rsa_key_file);
-	    tls_rsa_key_file = strdup(p);
-	} else if (!strcmp(optarg, "dsacert")) {
-	    if (tls_dsa_cert_file)
-		free(tls_dsa_cert_file);
-	    tls_dsa_cert_file = strdup(p);
-	} else if (!strcmp(optarg, "dsakey")) {
-	    if (tls_dsa_key_file)
-		free(tls_dsa_key_file);
-	    tls_dsa_key_file = strdup(p);
-	} else if (!strcmp(optarg, "dhparam")) {
-	    if (tls_dhparam_file)
-		free(tls_dhparam_file);
-	    tls_dhparam_file = strdup(p);
-	} else if (!strcmp(optarg, "crlfile")) {
-	    if (tls_crl_file)
-		free(tls_crl_file);
-	    tls_crl_file = strdup(p);
-	} else if (!strcmp(optarg, "crldir")) {
-	    if (tls_crl_dir)
-		free(tls_crl_dir);
-	    tls_crl_dir = strdup(p);
-	} else if (!strcmp(optarg, "cipher")) {
-	    if (tls_cipher_list)
-		free(tls_cipher_list);
-	    tls_cipher_list = strdup(p);
-	} else if (!strcmp(optarg, "cipherdir")) {
-	    if (tls_cipher_dir_list)
-		free(tls_cipher_dir_list);
-	    tls_cipher_dir_list = strdup(p);
-	} else if (!strcmp(optarg, "cipherdata")) {
-	    if (tls_cipher_data_list)
-		free(tls_cipher_data_list);
-	    tls_cipher_data_list = strdup(p);
-	} else if (!strcmp(optarg, "cipherdataconn")) {
-	    if (tls_cipher_data_conn_list)
-		free(tls_cipher_data_conn_list);
-	    tls_cipher_data_conn_list = strdup(p);
-	} else
-	    return 0;
-    } else if (!strcmp(optarg, "certsok"))
-	tls_no_verify = 1;
-    else if (!strcmp(optarg, "ftps"))
-	ftps = 1;
-    else
-	return 0;
+/* we need this so we don't mix static and malloc'ed strings */
+void tls_set_config(void)
+{
+    tls_cert_file = get_from_acl("RSA_CERT_FILE", NULL);
+    if (tls_cert_file == NULL) {
+	tls_cert_file = get_from_acl("DSA_CERT_FILE", NULL);
+    }
+    if (tls_cert_file == NULL) {
+	tls_cert_file = strdup(DEFCERTFILE);
+    }
 
-    return 1;
+    tls_cipher_dir_list = get_from_acl("CIPHERS_FOR_DIR", DEFAULTCIPHERDIRLIST);
+    tls_cipher_data_list = get_from_acl("CIPHERS_FOR_DATA", DEFAULTCIPHERDATALIST);
+    tls_cipher_list = get_from_acl("CIPHERS_FOR_CTRL", DEFAULTCIPHERLIST);
+
+    ftps = get_from_acl_numeric("TLS_FTPS", 0);
 }
 
 int tls_active(int s)
@@ -248,16 +192,16 @@ char *tls_get_subject_name(SSL * ssl)
 
 static DH *tmp_dh_cb(SSL * ssl, int is_export, int keylength)
 {
-    FILE *fp;
+    // FILE *fp;
 
     if (!tmp_dh) {
 	/* first try any 'tls_dhparam_file', else use built-in dh params */
-	if (tls_dhparam_file && (fp = fopen(tls_dhparam_file, "r"))) {
+/*	if (tls_dhparam_file && (fp = fopen(tls_dhparam_file, "r"))) {
 	    tmp_dh = PEM_read_DHparams(fp, NULL, NULL, NULL);
 	    fclose(fp);
 	    if (tmp_dh)
 		return tmp_dh;
-	}
+	}*/
 	switch (keylength) {
 	case 512:
 	    return tmp_dh = get_dh512();
@@ -486,33 +430,20 @@ static int verify_callback(int ok, X509_STORE_CTX * ctx)
 #endif
 
 
-int tls_init(void)
+
+
+int tls_init_ctx(const char *id, SSL_CTX ** ssl_ctx_res, char *tls_cipher_list)
 {
     int err;
-    const char id[] = "glftpd-tls";
-
-#ifdef DEBUG_OPENSSL_MEM
-    lalal CRYPTO_malloc_debug_init();
-    CRYPTO_mem_ctrl(CRYPTO_MEM_CHECK_ON);
-#endif				/* DEBUG_OPENSSL_MEM */
-    SSL_load_error_strings();
-    SSL_library_init();
-#ifdef ZLIB
-    aaa {
-	COMP_METHOD *cm = COMP_zlib();
-	if (cm != NULL && cm->type != NID_undef) {
-	    SSL_COMP_add_compression_method(0xe0, cm);	/* Eric Young's ZLIB ID */
-	}
-    }
-#endif				/* ZLIB */
+    SSL_CTX *ssl_ctx = NULL;
 
     ssl_ctx = SSL_CTX_new(SSLv23_method());
     if (!ssl_ctx) {
-	//errorlog("SSL_CTX_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+	errorlog("SSL_CTX_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	return 1;
     }
-    /*enable all workarounds */
-    SSL_CTX_set_options(ssl_ctx, SSL_OP_ALL | SSL_OP_NO_SSLv2 | SSL_OP_SINGLE_DH_USE);
+
+    SSL_CTX_set_options(ssl_ctx, SSL_OP_SINGLE_DH_USE | SSL_OP_CIPHER_SERVER_PREFERENCE);
 
 /*was causing some problems and glftpd doesnt support certs verify yet
 as there is no authentification using client certificate
@@ -521,71 +452,85 @@ as there is no authentification using client certificate
       SSL_CTX_set_default_verify_paths(ssl_ctx);*/
 
     /* set up session caching  */
-    SSL_CTX_set_session_cache_mode(ssl_ctx, SSL_SESS_CACHE_BOTH);
+    SSL_CTX_set_session_cache_mode(ssl_ctx, SSL_SESS_CACHE_SERVER);
     SSL_CTX_set_session_id_context(ssl_ctx, (unsigned char *) id, strlen(id));
 
-    /* let's find out which files are available */
-    check_file_tls(&tls_rsa_cert_file);
-    check_file_tls(&tls_rsa_key_file);
-    check_file_tls(&tls_dsa_cert_file);
-    check_file_tls(&tls_dsa_key_file);
-    check_file_tls(&tls_crl_file);
-    check_file_tls(&tls_dhparam_file);
-    if (!tls_rsa_cert_file && !tls_dsa_cert_file) {
-	errorlog("No certificate files found!");
-	syslog(LOG_ERR, "No certificate files found!");
-	return 2;
-    }
-    if (!tls_rsa_key_file)
-	tls_rsa_key_file = tls_rsa_cert_file;
-    if (!tls_dsa_key_file)
-	tls_dsa_key_file = tls_dsa_cert_file;
-
-    if (tls_rsa_cert_file) {
-	err = SSL_CTX_use_certificate_file(ssl_ctx, tls_rsa_cert_file, X509_FILETYPE_PEM);
+    if (tls_cert_file) {
+	err = SSL_CTX_use_certificate_file(ssl_ctx, tls_cert_file, X509_FILETYPE_PEM);
 	if (err <= 0) {
-	    errorlog("SSL_CTX_use_certificate_file(%s) %s", tls_rsa_cert_file, (char *) ERR_error_string(ERR_get_error(), NULL));
+	    errorlog("RSA SSL_CTX_use_certificate_file(%s) %s", tls_cert_file, (char *) ERR_error_string(ERR_get_error(), NULL));
 	    return 3;
 	}
-	SSL_CTX_set_tmp_rsa_callback(ssl_ctx, tmp_rsa_cb);
     }
-    if (tls_rsa_key_file) {
-	err = SSL_CTX_use_PrivateKey_file(ssl_ctx, tls_rsa_key_file, X509_FILETYPE_PEM);
+
+    if (tls_key_file) {
+	err = SSL_CTX_use_PrivateKey_file(ssl_ctx, tls_key_file, X509_FILETYPE_PEM);
 	if (err <= 0) {
-	    errorlog("SSL_CTX_use_PrivateKey_file(%s) %s", tls_rsa_key_file, (char *) ERR_error_string(ERR_get_error(), NULL));
+	    errorlog("RSA SSL_CTX_use_PrivateKey_file(%s) %s", tls_key_file, (char *) ERR_error_string(ERR_get_error(), NULL));
 	    return 4;
 	}
     }
-    if (tls_dsa_cert_file) {
-	err = SSL_CTX_use_certificate_file(ssl_ctx, tls_dsa_cert_file, X509_FILETYPE_PEM);
-	if (err <= 0) {
-	    errorlog("SSL_CTX_use_certificate_file(%s) %s", tls_dsa_cert_file, (char *) ERR_error_string(ERR_get_error(), NULL));
-	    return 5;
-	}
-    }
-    if (tls_dsa_key_file) {
-	err = SSL_CTX_use_PrivateKey_file(ssl_ctx, tls_dsa_key_file, X509_FILETYPE_PEM);
-	if (err <= 0) {
-	    errorlog("SSL_CTX_use_PrivateKey_file(%s) %s", tls_dsa_key_file, (char *) ERR_error_string(ERR_get_error(), NULL));
-	    return 6;
-	}
-    }
+
+    SSL_CTX_set_tmp_rsa_callback(ssl_ctx, tmp_rsa_cb);
     SSL_CTX_set_tmp_dh_callback(ssl_ctx, tmp_dh_cb);
 
-    /* set up the CRL */
-    if ((tls_crl_file || tls_crl_dir) && (crl_store = X509_STORE_new()))
-	X509_STORE_load_locations(crl_store, tls_crl_file, tls_crl_dir);
-
-/*    if (tls_cipher_list)
+    if (tls_cipher_list)
 	SSL_CTX_set_cipher_list(ssl_ctx, tls_cipher_list);
     else
-	syslog(LOG_NOTICE, "NULL tls_cipher_list!");
-*/
-/*    if (seed_PRNG()) {
-	syslog(LOG_NOTICE, "Wasn't able to properly seed the PRNG!");
-	return 7;
+	errorlog("NULL tls_cipher_list!");
+
+    (*ssl_ctx_res) = ssl_ctx;
+    return 0;
+}
+
+int tls_init(void)
+{
+    int err;
+    const char id[] = "glftpd-tls";
+    const char id_data[] = "glftpd-tls-data";
+    const char id_dirlist[] = "glftpd-tls-dirlist";
+
+#ifdef DEBUG_OPENSSL_MEM
+    lalal CRYPTO_malloc_debug_init();
+    CRYPTO_mem_ctrl(CRYPTO_MEM_CHECK_ON);
+#endif				/* DEBUG_OPENSSL_MEM */
+
+
+    /* let's find out which files are available */
+    check_file_tls(&tls_cert_file);
+    check_file_tls(&tls_key_file);
+
+    if (!tls_cert_file) {
+	errorlog("No certificate files found!");
+//      syslog(LOG_ERR, "No certificate files found!");
+	return 2;
     }
-*/ return 0;
+
+    if (!tls_key_file)
+	tls_key_file = strdup(tls_cert_file);
+
+    DBG(errorlog("TLS using cert file %s and key file %s", tls_cert_file, tls_key_file));
+    DBG(errorlog("ciphers %s dirlist ciphers %s data ciphers %s", tls_cipher_list, tls_cipher_dir_list, tls_cipher_data_list));
+
+    err = tls_init_ctx(id, &ssl_ctx, tls_cipher_list);
+    if (err != 0) {
+	errorlog("error creating main ssl ctx %d", err);
+	return err;
+    }
+
+
+    err = tls_init_ctx(id_data, &ssl_data_ctx, tls_cipher_data_list);
+    if (err != 0) {
+	errorlog("error creating data ssl ctx %d", err);
+	return err;
+    }
+
+    err = tls_init_ctx(id_dirlist, &ssl_dirlist_ctx, tls_cipher_dir_list);
+    if (err != 0) {
+	errorlog("error creating dirlist ssl ctx %d", err);
+	return err;
+    }
+    return 0;
 }
 
 void tls_close_session(CONN * conn)
@@ -598,10 +543,52 @@ void tls_close_session(CONN * conn)
     conn->sock = -1;
 }
 
+inline void tls_dump_info(SSL * ssl, char *type)
+{
+#ifdef DEBUG
+    char *subject = NULL;
+    subject = tls_get_subject_name(ssl);
+    errorlog("%s TLS connection using cipher %s (%d bits)", type, SSL_get_cipher(ssl), SSL_get_cipher_bits(ssl, NULL));
+    /* this is nice to know, reused means lots cpu usage saved */
+    errorlog("%s TLS data connection reused status : %s", type, SSL_session_reused(ssl) ? "yes" : "no");
+    if (subject)
+	errorlog("Client: %s", subject);
+
+#ifdef OPENSSL_VERSION_NUMBER
+#if (OPENSSL_VERSION_NUMBER >= 0x00908000)
+    {
+	char *result = "NULL";
+	SSL_SESSION *pSession = SSL_get_session(ssl);
+	if (pSession) {
+	    switch (pSession->compress_meth) {
+	    case 0:
+		/* default "NULL" already set */
+		break;
+		/* Defined by RFC 3749, deflate is coded by "1" */
+	    case 1:
+		result = "DEFLATE";
+		break;
+		/* IANA assigned compression number for LZS */
+	    case 0x40:
+		result = "LZS";
+		break;
+
+	    default:
+		result = "UNKNOWN";
+		break;
+	    }
+
+	}
+	errorlog("%s TLS compression status %s", type, result);
+    }
+#endif
+#endif
+#endif				//debug
+}
+
 int tls_accept_ctrl(int s)
 {
     int err;
-    char *subject;
 
     if (ctrl_conn.ssl) {
 	return 1;
@@ -612,11 +599,11 @@ int tls_accept_ctrl(int s)
 	return 2;
     }
 
-    if (tls_cipher_list)
+/*    if (tls_cipher_list)
 	SSL_set_cipher_list(ctrl_conn.ssl, tls_cipher_list);
     else
 	errorlog("NULL tls_cipher_list!");
-
+*/
     SSL_set_fd(ctrl_conn.ssl, s);
     ctrl_conn.sock = s;
 
@@ -631,28 +618,30 @@ int tls_accept_ctrl(int s)
 	return 3;
     }
 
-    subject = tls_get_subject_name(ctrl_conn.ssl);
-    syslog(LOG_NOTICE, "TLS connection using cipher %s (%d bits)", SSL_get_cipher(ctrl_conn.ssl), SSL_get_cipher_bits(ctrl_conn.ssl, NULL));
-    if (subject)
-	syslog(LOG_NOTICE, "Client: %s", subject);
-
+    tls_dump_info(ctrl_conn.ssl, "ctrl");
     return 0;
 }
+
 
 int tls_accept_data(int s, int direction)
 {
     int err;
-    static int logged_data_connection = 0;
 
     if (data_conn.ssl) {
 	//errorlog("Already TLS connected!");
 	return 1;
     }
-    data_conn.ssl = SSL_new(ssl_ctx);
+    if (direction == -1) {
+	//dirlist
+	data_conn.ssl = SSL_new(ssl_dirlist_ctx);
+    } else {
+	data_conn.ssl = SSL_new(ssl_data_ctx);
+    }
     if (!data_conn.ssl) {
 	//errorlog("SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	return 2;
     }
+/*
     if (direction == -1) {
 	//dirlist
 	if (tls_cipher_dir_list)
@@ -666,6 +655,7 @@ int tls_accept_data(int s, int direction)
 	else
 	    syslog(LOG_NOTICE, "NULL tls_cipher_data_list!");
     }
+*/
     SSL_set_fd(data_conn.ssl, s);
     data_conn.sock = s;
 
@@ -680,13 +670,12 @@ int tls_accept_data(int s, int direction)
 	return 3;
     }
 
-    /* only log first TLS data connection, otherwise there might be lots of logging */
-    if (!logged_data_connection) {
-	syslog(LOG_NOTICE, "TLS data connection using cipher %s (%d bits)", SSL_get_cipher(data_conn.ssl), SSL_get_cipher_bits(data_conn.ssl, NULL));
-	/* this is nice to know, reused means lots cpu usage saved */
-	syslog(LOG_NOTICE, "TLS data connection reused status : %s", SSL_session_reused(data_conn.ssl) ? "yes" : "no");
-	logged_data_connection = 1;
+    if (direction == -1) {
+	tls_dump_info(data_conn.ssl, "dirlist");
+    } else {
+	tls_dump_info(data_conn.ssl, "data");
     }
+
     return 0;
 }
 
@@ -699,16 +688,23 @@ int tls_connect_data(int s)
 	//errorlog("Already TLS connected!");
 	return 1;
     }
-    data_conn.ssl = SSL_new(ssl_ctx);
+    data_conn.ssl = SSL_new(ssl_data_ctx);
     if (!data_conn.ssl) {
 	//errorlog("SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	return 2;
     }
 
-    if (tls_cipher_data_conn_list)
-	SSL_set_cipher_list(data_conn.ssl, tls_cipher_data_conn_list);
+/*
+    if (tls_cipher_data_list)
+	SSL_set_cipher_list(data_conn.ssl, tls_cipher_data_list);
     else
 	syslog(LOG_NOTICE, "NULL tls_cipher_data_conn_list!");
+*/
+
+    //try to reuse last session
+    if (ssl_session) {
+	SSL_set_session(data_conn.ssl, ssl_session);
+    }
 
     SSL_set_fd(data_conn.ssl, s);
     data_conn.sock = s;
@@ -719,14 +715,16 @@ int tls_connect_data(int s)
 	int ssl_err = SSL_get_error(data_conn.ssl, err);
 	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
 	    goto retry;
-	//errorlog("SSL_connect(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+	errorlog("SSL_connect(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
 	tls_close_session(&data_conn);
 	return 3;
     }
+    if (ssl_session) {
+	SSL_SESSION_free(ssl_session);
+    }
+    ssl_session = SSL_get1_session(data_conn.ssl);
 
-    syslog(LOG_NOTICE, "TLS data connection using cipher %s (%d bits)", SSL_get_cipher(data_conn.ssl), SSL_get_cipher_bits(data_conn.ssl, NULL));
-    /* this is nice to know, reused means lots cpu usage saved */
-    syslog(LOG_NOTICE, "TLS data connection reused status : %s", SSL_session_reused(data_conn.ssl) ? "yes" : "no");
+    tls_dump_info(data_conn.ssl, "data conn");
     return 0;
 }
 
@@ -757,6 +755,14 @@ void tls_cleanup(void)
 	SSL_CTX_free(ssl_ctx);
 	ssl_ctx = NULL;
     }
+    if (ssl_data_ctx) {
+	SSL_CTX_free(ssl_data_ctx);
+	ssl_data_ctx = NULL;
+    }
+    if (ssl_dirlist_ctx) {
+	SSL_CTX_free(ssl_dirlist_ctx);
+	ssl_dirlist_ctx = NULL;
+    }
 
     if (tmp_dh) {
 	DH_free(tmp_dh);
@@ -766,38 +772,19 @@ void tls_cleanup(void)
 	RSA_free(tmp_rsa);
 	tmp_rsa = NULL;
     }
+    if (ssl_session) {
+	SSL_SESSION_free(ssl_session);
+    }
     ERR_free_strings();
     ERR_remove_state(0);
     EVP_cleanup();		/* release the stuff allocated by SSL_library_init() */
-    if (tls_rsa_key_file) {
-	if (tls_rsa_key_file != tls_rsa_cert_file)
-	    free(tls_rsa_key_file);
-	tls_rsa_key_file = NULL;
+    if (tls_key_file) {
+	free(tls_key_file);
+	tls_key_file = NULL;
     }
-    if (tls_rsa_cert_file) {
-	free(tls_rsa_cert_file);
-	tls_rsa_cert_file = NULL;
-    }
-    if (tls_dsa_key_file) {
-	if (tls_dsa_key_file != tls_dsa_cert_file)
-	    free(tls_dsa_key_file);
-	tls_dsa_key_file = NULL;
-    }
-    if (tls_dsa_cert_file) {
-	free(tls_dsa_cert_file);
-	tls_dsa_cert_file = NULL;
-    }
-    if (tls_dhparam_file) {
-	free(tls_dhparam_file);
-	tls_dhparam_file = NULL;
-    }
-    if (tls_crl_file) {
-	free(tls_crl_file);
-	tls_crl_file = NULL;
-    }
-    if (tls_crl_dir) {
-	free(tls_crl_dir);
-	tls_crl_dir = NULL;
+    if (tls_cert_file) {
+	free(tls_cert_file);
+	tls_cert_file = NULL;
     }
     if (tls_cipher_list) {
 	free(tls_cipher_list);
@@ -810,10 +797,6 @@ void tls_cleanup(void)
     if (tls_cipher_data_list) {
 	free(tls_cipher_data_list);
 	tls_cipher_data_list = NULL;
-    }
-    if (tls_cipher_data_conn_list) {
-	free(tls_cipher_data_conn_list);
-	tls_cipher_data_conn_list = NULL;
     }
 #ifdef DEBUG_OPENSSL_MEM
     {

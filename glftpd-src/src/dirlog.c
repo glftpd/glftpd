@@ -30,7 +30,7 @@ void botscript_exec(const char *type, const char *arg)
 		return;
 	    }
 	script = strrchr(botscript_path, '/') + 1;
-	fp = glftpd_popen(botscript_path, 3, (char *) script, (char *) type, (char *) arg);
+	fp = glftpd_popen(botscript_path, 2, (char *) type, (char *) arg);
 	if (fp != NULL) {
 	    while (fgets(buf, sizeof(buf), fp) != NULL);
 	    ftpd_pclose(fp);

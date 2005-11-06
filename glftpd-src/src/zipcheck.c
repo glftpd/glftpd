@@ -47,7 +47,7 @@ int check_file(char *name, unsigned long lcrc, int interactive)
 	strptr[0] = '\0';
 
     sprintf(scrc, "%08lX", lcrc);
-    cmdf = glftpd_popen(ARG0, 4, actscript, actfilename, pathname, scrc);
+    cmdf = glftpd_popen(ARG0, 3, actfilename, pathname, scrc);
     if (!cmdf) {
 	errorlog("Unable to execute post_check script '%s'", ARG0);
 	return 0;

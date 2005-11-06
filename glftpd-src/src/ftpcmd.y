@@ -2812,10 +2812,8 @@ int yylex() {
 		    if (cscript->when == 2 && strncasecmp(cbuf, cscript->name, len)
 			 == 0 && (cbuf[len] == '\n' || cbuf[len] == ' ')) {
 		      FILE *cmdf;
-		      char *parg;
 
-		      parg = strrchr(cscript->path, '/') + 1;
-		      cmdf = glftpd_popen(cscript->path, 4, parg, cbuf2, uf.name, uf.group_user[0]);
+		      cmdf = glftpd_popen(cscript->path, 3, cbuf2, uf.name, uf.group_user[0]);
 		      ftpd_pclose(cmdf);
 		      break;
 		    }
@@ -2970,12 +2968,11 @@ int yylex() {
 		    if (cscript->when == 1 && strncasecmp(cbuf, cscript->name, len)
 			 == 0 && (cbuf[len] == '\n' || cbuf[len] == ' ')) {
 		      FILE *cmdf;
-		      char *parg, work_buff[BUFSIZ], smsgcode[4], tmp[BUFSIZ];
+		      char work_buff[BUFSIZ], smsgcode[4], tmp[BUFSIZ];
 		      int msgcode = 0;
 
 		      tmp[0] = '\0';
-		      parg = strrchr(cscript->path, '/') + 1;
-		      cmdf = glftpd_popen(cscript->path, 4, parg, cbuf2, uf.name, uf.group_user[0]);
+		      cmdf = glftpd_popen(cscript->path, 3, cbuf2, uf.name, uf.group_user[0]);
 		      if (!cmdf)
 			break;
 		      while (fgets(work_buff, sizeof work_buff, cmdf)) {

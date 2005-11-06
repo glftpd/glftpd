@@ -77,6 +77,12 @@
 #define VPRINTF	vprintf
 #endif				/* !TLS */
 
+//for loading ssl lib
+#include <openssl/ssl.h>
+#include <openssl/x509v3.h>
+#include <openssl/err.h>
+#include <openssl/rand.h>
+
 #include "headers.h"
 
 /* internal */
@@ -2441,6 +2447,7 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
     struct stat st;
     off_t old_filesize = -1;
     int last_try = 0;
+
     if ((buf = (char *) malloc((u_int) blksize)) == NULL) {
 /*       	    transflag = 0; */
 	perror_reply(451, "Local resource failure: malloc");
@@ -2456,9 +2463,11 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
 	    online[PID].bytes_xfer = (unsigned long long) byte_count;
 	    check_rate(receivepath, uf.traffic_down, 1);
 	}
+
 	if (cnt < 0) {
 	    break;
 	}
+
 	if (fstat(filefd, &st) >= 0) {
 	    //file still exists
 
@@ -3138,7 +3147,7 @@ int delcmd(char *name)
 	if (stat(ARG0, &st) != 0)
 	    break;		/* no script = we skip it */
 	scriptname = strrchr(ARG0, '/') + 1;
-	cmdf = glftpd_popen(ARG0, 3, scriptname, dirname, dirpath);
+	cmdf = glftpd_popen(ARG0, 2, dirname, dirpath);
 	if (!cmdf) {
 	    stringreply(550, 480, 0, scriptname);
 	    /*reply(550, "Unable to execute script '%s'", scriptname); */
@@ -3519,7 +3528,7 @@ int makedir(char *name)
 	if (stat(ARG0, &st) != 0)
 	    break;		/* no script = we skip it */
 	scriptname = strrchr(ARG0, '/') + 1;
-	cmdf = glftpd_popen(ARG0, 3, scriptname, dirname, dirpath);
+	cmdf = glftpd_popen(ARG0, 2, dirname, dirpath);
 	if (!cmdf) {
 	    stringreply(550, 480, 0, scriptname);
 	    /*reply(550, "Unable to execute script '%s'", scriptname); */
@@ -3639,7 +3648,7 @@ int removedir(char *name)
 	if (stat(ARG0, &st) != 0)
 	    break;		/* no script = we skip it */
 	scriptname = strrchr(ARG0, '/') + 1;
-	cmdf = glftpd_popen(ARG0, 3, scriptname, dirname, dirpath);
+	cmdf = glftpd_popen(ARG0, 2, dirname, dirpath);
 	if (!cmdf) {
 	    stringreply(550, 480, 0, scriptname);
 	    /*reply(550, "Unable to execute script '%s'", scriptname); */
@@ -4455,6 +4464,10 @@ int main(int argc, char **argv, char **envp)
     sigset_t sigset_get;
     sigset_t sigset_set;
 
+
+    SSL_load_error_strings();
+    SSL_library_init();
+
     init_user(&uf);
     init_user(&ug);
 
@@ -4476,9 +4489,6 @@ int main(int argc, char **argv, char **envp)
 
     data_source.sin_port = htons(ntohs(ctrl_addr.sin_port) - 1);
 
-#ifdef TLS
-    tls_set_defaults();
-#endif
 
     /*
      *  Save start and extent of argv for glsetproctitle.
@@ -4550,11 +4560,6 @@ int main(int argc, char **argv, char **envp)
 	    config_file = malloc(strlen(optarg) + 1);
 	    strcpy(config_file, optarg);
 	    break;
-#ifdef TLS
-	case 'z':
-	    tls_optarg(optarg);
-	    break;
-#endif				/* TLS */
 	case ':':
 	    errorlog("option -%c requires an argument", optopt);
 	    break;
@@ -4800,17 +4805,6 @@ int main(int argc, char **argv, char **envp)
 
 */
 
-    if (seed_PRNG()) {
-	reply(530, "Wasn't able to properly seed the PRNG! Please report this problem...");
-	syslog(LOG_NOTICE, "Wasn't able to properly seed the PRNG! Please report this problem...");
-	dologout(0);
-    }
-#ifdef TLS
-    if (tls_init()) {
-	reply(530, "TLS subsystem failed. Check /var/log (syslog) for details...");
-	dologout(0);
-    }
-#endif				/* TLS */
 
     if (!config_file)
 	config_file = "/etc/glftpd.conf";
@@ -4819,6 +4813,24 @@ int main(int argc, char **argv, char **envp)
 	errorlog("Error reading config file");
 	dologout(0);
     }
+#ifdef TLS
+    tls_set_config();
+#endif
+
+    SSL_load_error_strings();
+    SSL_library_init();
+
+    if (seed_PRNG()) {
+	reply(530, "Wasn't able to properly seed the PRNG! Please report this problem...");
+	syslog(LOG_NOTICE, "Wasn't able to properly seed the PRNG! Please report this problem...");
+	dologout(0);
+    }
+#ifdef TLS
+    if (tls_init()) {
+	reply(530, "TLS subsystem failed. Check ftp-data/logs/error.log for details...");
+	dologout(0);
+    }
+#endif				/* TLS */
 
     cnt = 0;
     while (getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {

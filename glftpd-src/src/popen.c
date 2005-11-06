@@ -46,7 +46,7 @@ FILE *glftpd_args_popen(const char *command, char **args)
     struct rlimit rlp;
 
 
-    /* Update the section envoirement for scripts */
+    /* Update the section environement for scripts */
     load_environ(0);
 
 #ifdef __GNUC__
@@ -111,21 +111,31 @@ FILE *glftpd_args_popen(const char *command, char **args)
     return (iop);
 }
 
-//FIXME:first of va params must be scriptname (arg0)
+//arg0 is autofixed
 FILE *glftpd_popen(const char *command, int count, ...)
 {
-    char *args[count + 1], **argp;	// count + NULL termination
+    char *args[count + 2], **argp;	// arg0 + count + NULL termination
     va_list ap;
     int i;
+
+    argp = args;
+    args[0] = strdup(command);
+    argp++;
+
     va_start(ap, count);
 
-    for (i = count, argp = args; i--; argp++)
+    for (i = count; i--; argp++)
 	*argp = va_arg(ap, char *);
 
     *argp = NULL;
     va_end(ap);
 
-    return glftpd_args_popen(command, args);
+    FILE *res = NULL;
+    res = glftpd_args_popen(command, args);
+
+    free(args[0]);
+
+    return res;
 }
 
 //even command is parsed, count can be 0
@@ -141,11 +151,11 @@ FILE *glftpd_tokenize_popen(char *command, int count, ...)
     char *line;
     va_list ap;
     int i, cnt = 0;
-    char *actscript = NULL;
 
     if (count > 0) {
 	va_start(ap, count);
     }
+
     for (i = -1; i < count; i++) {
 	if (i == -1) {
 	    line = command;
@@ -164,8 +174,7 @@ FILE *glftpd_tokenize_popen(char *command, int count, ...)
 	    }
 //errorlog("ptr %s",ptr);
 
-	    args[cnt] = malloc(strlen(ptr) + 1);
-	    strcpy(args[cnt], ptr);
+	    args[cnt] = strdup(ptr);
 	    cnt++;
 	}
     }
@@ -174,19 +183,9 @@ FILE *glftpd_tokenize_popen(char *command, int count, ...)
     if (count > 0) {
 	va_end(ap);
     }
-    //arg0 must be filename of executed command
-    ptr = args[0];
-    gl_strncpy(tmpline, ptr, sizeof(tmpline));
-    actscript = strrchr(tmpline, '/') + 1;
 
-    args[0] = malloc(strlen(actscript) + 1);
-    strcpy(args[0], actscript);
+    ret = glftpd_args_popen(args[0], args);
 
-//errorlog("%s %s",ptr,actscript);
-
-    ret = glftpd_args_popen(ptr, args);
-
-    free(ptr);
     for (i = 0; i < cnt; i++) {
 	free(args[i]);
     }
