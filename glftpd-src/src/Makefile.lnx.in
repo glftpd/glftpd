@@ -1,8 +1,8 @@
 IFLAGS 	= -I../include ${SSLINCLUDE}
 LFLAGS 	= ${SSLLIBS}
 CFLAGS 	= ${LFSFLAGS} -D_REGEX_RE_COMP -W -Wall -Wno-format-y2k -fno-omit-frame-pointer -fno-strength-reduce ${SSLCFLAG} ${IFLAGS} ${LFLAGS}
-LIBES 	= ${LSTARTFLAGS} -lcrypt ${SSLLIBES} -lcrypto ${LENDFLAGS} -ldl
-DYN-LIBES = -rdynamic -lcrypt ${SSLLIBES} -lcrypto -ldl
+LIBES 	= ${LSTARTFLAGS} -lcrypt ${SSLLIBES} -lcrypto -lz ${LENDFLAGS} -ldl
+DYN-LIBES = -rdynamic -lcrypt ${SSLLIBES} -lcrypto -lz -ldl
 LINTFLAGS =
 LIBC	= 
 LKERB 	=
