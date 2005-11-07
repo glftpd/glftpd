@@ -400,7 +400,7 @@ End of Status
 !gUser: !G%-13.13s !gBytes: !G%5.1fMB     !gCredit Gain: !G%5.1fMB!0
 #
 %285
-Server Error: (SHMGET) Failed!
+Server Error: (SHMGET) Failed (check FAQ in docs for more info)
 %286
 Server Error: (SHMAT) Failed!
 %287
