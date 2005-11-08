@@ -1,17 +1,21 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="2.0.1RC2"
+  VERSION="2.0.1RC5"
  
 # REPORT ANY BUGS TO: psxc (#glftpd@efnet)
 
 # CHANGELOG
 #
+# v2.0.1RC5 (Nov. 2005)
+# change:  Changed default port from 21 to 1337 - no port should be <1024.
+# fixed:   Did a few minor fixes with the resolv sequence.
+# change:  The cert is now read from the conf and not the (x)inetd.
+#
+#------------------------------------------------------------------------------
+#
 # v2.0.1RC2 (May 2005)
 # fixed:   The sequence grabbing the necessary libs did not work on newer linux
 #          versions.
-#          
-#------------------------------------------------------------------------------
-#
 # v2.0.1RC1 (Jan. 2005)
 # fixed:   Small bug on osx install 
 # v2.0.0
@@ -829,9 +833,9 @@ echo "Done."
 echo -e "\n\n\033[1m6. PORT AND SYSTEM SETUP:\033[0m\n\033[1m-------------------------\033[0m\n"
 
 until echo "$port" | grep -E "^[0-9]+$" > /dev/null && [ "$port" -lt 65535 ]; do
-    echo -en "Enter the port you would like glftpd to listen on [21]: "
+    echo -en "Enter the port you would like glftpd to listen on [1337]: "
     read port
-    [ -z "$port" ] && port=21
+    [ -z "$port" ] && port=1337
 done
 
 echo -ne "Setting userfile permissions . . . "
@@ -962,7 +966,7 @@ if [ ! -z "$ltime" ]; then
     mkdir -p $jaildir$glroot/usr/share
     cp /etc/localtime $jaildir$glroot/usr/share/zoneinfo
     echo "  Creating $jaildir$glroot/usr/share/zoneinfo"
-    if [ ! -e /usr/lib/zoneinfo ]; then
+    if [ ! -e /usr/lib/localtime ]; then
       echo "  Creating /usr/lib/localtime"
       cp /etc/localtime /usr/lib/
     fi
@@ -1047,7 +1051,13 @@ EOF
     chmod 600 $base.pem
     mv -f $base.pem $tls/
     echo "Moving $base.pem to $tls . . . Done"
-    tlsfull="-z cert=$tls/$base.pem"
+    tlsfull="$tls/$base.pem"
+    if [ `cat $confdir/${servicename}.conf | grep "DSA_CERT_FILE /glftpd/ftpd-dsa.pem" | wc -l` -ne 0 ]; then
+      cat $confdir/${servicename}.conf | sed "s|DSA_CERT_FILE /glftpd/ftpd-dsa.pem|DSA_CERT_FILE $tls/$base.pem|" >$confdir/${servicename}.conf.tmp && mv $confdir/${servicename}.conf.tmp $confdir/${servicename}.conf
+    else
+      echo "# Location of TLS certificate" >>$confdir/${servicename}.conf
+      echo "DSA_CERT_FILE $tls/$base.pem" >>$confdir/${servicename}.conf
+    fi
   else
     if [ "$TLSERROR" != "TRUE" ]; then
       echo "Error. Could not copy $base.pem to $tls. Have a look at README.TLS and set this up manually."
@@ -1158,7 +1168,7 @@ if [ -e /etc/resolv.conf ]; then
     echo "Done."
     if [ ! -z "$mydig" ]; then
       echo "Testing entries in resolv.conf (can take time):"
-      for myres in `grep -v "^#" $jaildir$glroot/etc/resolv.conf | tr ' ' '\n' | grep -e "[0-9]*\.[0-9]*\.[0-9]*\.[0-9]*"`; do
+      for myres in `grep -v "^#" $jaildir$glroot/etc/resolv.conf | tr ' \t' '\n' | grep -e "^[0-9]*\.[0-9]*\.[0-9]*\.[0-9]*"`; do
         echo -n "   Testing $myres . . . "
         $mydig @${myres} in ANY glftpd.com >/dev/null 2>&1
         if [ $? = 0 ]; then
@@ -1170,7 +1180,7 @@ if [ -e /etc/resolv.conf ]; then
       done
     elif [ ! -z "$mynslookup" ]; then
       echo "Testing entries in resolv.conf (can take time):"
-      for myres in `grep -v "^#" $jaildir$glroot/etc/resolv.conf | tr ' ' '\n' | grep -e "[0-9]*\.[0-9]*\.[0-9]*\.[0-9]*"`; do
+      for myres in `grep -v "^#" $jaildir$glroot/etc/resolv.conf | tr ' \t' '\n' | grep -e "^[0-9]*\.[0-9]*\.[0-9]*\.[0-9]*"`; do
         echo -n "   Testing $myres . . . "
         resultip=`${mynslookup} glftpd.com ${myres} 2>/dev/null | grep -ie "^Address:" | awk '{print $2}' | tail -n 1`
         if [ ! "$resultip" = "$myres" ]; then
@@ -1194,7 +1204,7 @@ fi
 if [ "$netd" = "i" ]; then
     echo -n "Configuring inetd for glftpd . . . "
     { grep -v ^${servicename} /etc/inetd.conf
-        echo "$servicename stream tcp nowait root $tcpd $jaildir$glroot/bin/glftpd $dummyflag -l -o $tlsfull -i $confpath \
+        echo "$servicename stream tcp nowait root $tcpd $jaildir$glroot/bin/glftpd $dummyflag -l -o -i $confpath \
         $glstrings" | tr -s ' ' 
     } > /etc/inetd.conf.new
     mv -f /etc/inetd.conf.new /etc/inetd.conf
@@ -1240,7 +1250,7 @@ service $servicename
     wait            = no
     user            = root
     server          = ${tcpd:-$jaildir$glroot/bin/glftpd}
-    server_args     = ${tcpd:+$jaildir$glroot/bin/glftpd} -l -i -o $confpath $glstrings $tlsfull 
+    server_args     = ${tcpd:+$jaildir$glroot/bin/glftpd} -l -i -o $confpath $glstrings 
 }
 EOF
     echo "Done."
