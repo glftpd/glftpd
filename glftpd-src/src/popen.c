@@ -42,7 +42,7 @@ static void sigchld_handler(int val) {
 FILE *glftpd_args_popen(const char *command, char **args)
 {
     FILE *iop;
-    int pdes[2], pid, i, devnullfd;
+    int pdes[2], pid, i;
     struct rlimit rlp;
 
 
@@ -79,22 +79,23 @@ FILE *glftpd_args_popen(const char *command, char **args)
 	/* NOTREACHED */
     case 0:			/* child */
 	if (pdes[1] != 1) {
-	    dup2(pdes[1], 1);
+
+	    close(1);
 	    close(2);
-	    /* stderr output is written to fd 2, so make sure it isn't
-	     * available to be assigned to another file */
-	    if ((devnullfd = open(_PATH_DEVNULL, O_RDWR)) != -1) {
-		if (devnullfd != 2) {
-		    dup2(devnullfd, 2);
-		    close(devnullfd);
-		}
-	    }
+
+	    dup2(pdes[1], 1);
+	    dup2(pdes[1], 2);	//output stderr into normal output
+
+	    //now that we duped it we can close it
 	    close(pdes[1]);
 	}
 	close(pdes[0]);
+
+	//close all but 1,2
 	for (i = 3; i < fds; i++)
 	    close(i);
 	close(0);
+
 	i = geteuid();
 	delay_signaling();	/* we can't allow any signals while euid==0: kinch */
 	seteuid(0);
