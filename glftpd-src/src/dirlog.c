@@ -68,7 +68,8 @@ dirlog_cache *get_dirlog_cache(void)
     }
 
     if (fs != *last_dirlog_filesize) {
-	errorlog("remembered filesize %ld is not actual %ld, cleaning cache", *last_dirlog_filesize, fs);
+	errorlog("external utility modified dirlog, remembered filesize %ld is not actual %ld, this is not an error, cleaning cache...", *last_dirlog_filesize,
+		 fs);
 	init_dirlog_cache();
     }
 
