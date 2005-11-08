@@ -1,7 +1,7 @@
 #CFLAGS=-Iinclude -O2 -Wall -ggdb
 #CC=gcc -fstack-protector
 CC=gcc
-CFLAGS=-Iinclude -O2 -fomit-frame-pointer -fstrength-reduce -Wall
+CFLAGS=-Iinclude -O2 -Wall
 LDFLAGS=-static
 BINDIR=bin
 

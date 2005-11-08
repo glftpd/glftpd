@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 os="$1"
 
 if [ -z $os ]; then
@@ -19,9 +19,9 @@ fi
 #if [ $2 = b ]; then
 cd glftpd-src
 if [ "$os" = "lnx" ]; then
- param="--with-gcc gcc-3.4"
+ param="$os --with-gcc gcc-3.4"
 else
- param=""
+ param="$os"
 fi
 ./configure $param
 make
