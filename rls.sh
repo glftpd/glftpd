@@ -1,0 +1,53 @@
+#!/bin/bash
+os="$1"
+
+if [ -z $os ]; then
+ echo blah
+ exit
+fi
+
+if [ -z $2 ]; then
+ echo blah2
+ exit
+fi
+
+if [ -d $2 ]; then
+ echo already exist
+ exit
+fi
+
+#if [ $2 = b ]; then
+cd glftpd-src
+if [ "$os" = "lnx" ]; then
+ param="--with-gcc gcc-3.4"
+else
+ param=""
+fi
+./configure $param
+make
+if [ $? != 0 ]; then
+ exit
+fi
+cd ..
+
+cd glexternal-v1.0
+make clean
+make
+if [ $? != 0 ]; then
+ exit
+fi
+cd ..
+
+#fi
+
+echo compiled ok, packing...
+cp -R glftpd-LNX_current $2
+cp glexternal-v1.0/bin/* $2/bin
+cp glftpd-src/src/glftpd* $2/bin
+cd $2
+echo cleaning svn tags
+find . -name '.svn' | xargs rm -rf
+cd ..
+echo targz
+tar -czf $2.tgz $2
+echo $2.tgz is done
