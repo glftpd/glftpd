@@ -12,9 +12,9 @@ Change: moved all tls settings glftpd inetd commandline to glftpd.conf, see upgr
 Change: ssl ciphers are now more configurable, each connection type has its own ssl context (if you are
 	a ftp client developer you can support ssl session reuse for data connections if you copy the
 	session id from old data session to new one for speed boost) (hoe)
-Fix:    fixed dl_incomplete for some cases
-Fix:    keywords in glftpd.conf are now case-independant
-Change: when script is executed stderr is redirected to stdout so its easier to see errors in scripts
+Fix:    fixed dl_incomplete for some cases (hoe)
+Fix:    keywords in glftpd.conf are now case-independant (hoe)
+Change: when script is executed stderr is redirected to stdout so its easier to see errors in scripts (hoe)
 
 glFTPd v2.01 RC4 (only internal):
 Change: glftpd on linux will now be linked dynamically to libc/libdl and statically to other libs,

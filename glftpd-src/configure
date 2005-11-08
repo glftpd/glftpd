@@ -176,7 +176,7 @@ fi
 echo "Using compiler : $usegcc"
 
 
-if [ $os == "lnx" ]; then
+if [ "$os" = "lnx" ]; then
    echo "LSTARTFLAGS = -Wl,-Bstatic" >>src/Makefile
    echo "LENDFLAGS   = -Wl,-Bdynamic" >>src/Makefile
    echo "BUILD_BINARIES = glftpd glftpd-full-dynamic" >>src/Makefile
@@ -191,7 +191,7 @@ if [ $DEBUG -eq 1 ]; then
    
 else
    #-s is for stripping
-   if [ $os == "lnx" ]; then
+   if [ "$os" = "lnx" ]; then
    	#linux bin is partially dynamic
 	gccflags=`echo $gccflags -O2 -rdynamic -s`
    else
