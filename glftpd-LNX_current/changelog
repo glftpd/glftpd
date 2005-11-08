@@ -14,8 +14,9 @@ Change: ssl ciphers are now more configurable, each connection type has its own 
 	session id from old data session to new one for speed boost) (hoe)
 Fix:    fixed dl_incomplete for some cases
 Fix:    keywords in glftpd.conf are now case-independant
+Change: when script is executed stderr is redirected to stdout so its easier to see errors in scripts
 
-glFTPd v2.01 RC4 (never):
+glFTPd v2.01 RC4 (only internal):
 Change: glftpd on linux will now be linked dynamically to libc/libdl and statically to other libs,
         (this fixes crashes with libc loading libnss dynamic libs on some systems and also allows
 	users to use optimized libc libraries), also we will provide fully dynamic build which links

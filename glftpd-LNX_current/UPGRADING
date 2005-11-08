@@ -14,7 +14,32 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
         use: cp -f glftpd /glftpd/bin
 
 --------------------------------------------------------------------------------
-2.01RC2->2.0RC3
+
+2.01RC4->2.01RC5:
+REQUIRED:
+* Replace all the binaries (glftpd, nuker, reset, stats, etc), including glstrings.bin
+* If any of your users had DNS ip mask added change the relevant lines in userfiles
+  from "IP *@some.dns.com" to "DNS *@some.dns.com"
+* Edit your glftpd line in /etc/inetd.conf or /etc/xinetd.* and remove ssl -z setting
+  parameters and add the path to certificate to glftpd.conf like this :
+     original inetd line :
+     glftpd stream tcp nowait root /glftpd/bin/glftpd glftpd -l -o -i -n 1 -b -x -t 120 -T 240 -z cert=/glftpd/ftpd-dsa.pem -r /etc/glftpd.conf
+     new inetd line :
+     glftpd stream tcp nowait root /glftpd/bin/glftpd glftpd -l -o -i -n 1 -b -x -t 120 -T 240 -r /etc/glftpd.conf
+     and added to glftpd.conf
+     DSA_CERT_FILE /glftpd/ftpd-dsa.pem
+     or 
+     RSA_CERT_FILE /glftpd/ftpd-rsa.pem 
+     if you used rsa certificate
+     
+  and dont forget to restart inetd/xinetd
+  (see readme.tls for the rest of supported options)
+  
+2.01RC3->2.01RC4:
+REQUIRED:
+* Replace all the binaries (glftpd, nuker, reset, stats, etc), including glstrings.bin
+
+2.01RC2->2.01RC3
 REQUIRED:
 * Replace all the binaries (glftpd, nuker, reset, stats, etc), including glstrings.bin
 RECOMMENDED:
