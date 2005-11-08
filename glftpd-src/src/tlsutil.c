@@ -37,8 +37,8 @@
 //#define DEFDHPARAMFILE                "ftpd-dhparam.pem"
 
 #define DEFAULTCIPHERLIST       "HIGH:MEDIUM"
-#define DEFAULTCIPHERDATALIST   "LOW:MEDIUM:HIGH"
-#define DEFAULTCIPHERDIRLIST    "MEDIUM:HIGH"
+#define DEFAULTCIPHERDATALIST   "MEDIUM:HIGH:LOW"
+#define DEFAULTCIPHERDIRLIST    "MEDIUM:HIGH:LOW"
 //#define DEFAULTCIPHERDATACONNLIST "LOW:MEDIUM:HIGH"
 
 /* define if you want to check for OpenSSL-related memory leaks */
