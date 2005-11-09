@@ -20,6 +20,9 @@ REQUIRED:
 * Replace all the binaries (glftpd, nuker, reset, stats, gl_spy, useredit, etc), including glstrings.bin
 * If any of your users had DNS ip mask added change the relevant lines in userfiles
   from "IP *@some.dns.com" to "DNS *@some.dns.com"
+
+  to list DNS ips you can use for example "grep -i "^IP" /glftpd/ftp-data/users/* | grep @[A-Za-z]" (thx to bp_
+
 * Edit your glftpd line in /etc/inetd.conf or /etc/xinetd.* and remove ssl -z setting
   parameters and add the path to certificate to glftpd.conf like this :
      original inetd line :

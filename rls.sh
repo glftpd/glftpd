@@ -41,9 +41,9 @@ cd ..
 #fi
 
 echo compiled ok, packing...
-cp -R glftpd-LNX_current $2
-cp glexternal-v1.0/bin/* $2/bin
-cp glftpd-src/src/glftpd glftpd-src/src/glftpd-full-dynamic $2/bin
+cp -R -p glftpd-LNX_current $2
+cp -p glexternal-v1.0/bin/* $2/bin
+cp -p glftpd-src/src/glftpd glftpd-src/src/glftpd-full-dynamic $2/bin
 cd $2
 echo cleaning svn tags
 find . -name '.svn' | xargs rm -rf
