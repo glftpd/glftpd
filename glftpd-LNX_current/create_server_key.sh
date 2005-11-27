@@ -22,7 +22,7 @@ if [ -z "$1" ] ; then
         echo "info - can be any word, and it should inform the client"
         echo "       about the server he is logging in (for example servername)"
         echo "rsa - if you dont specify this then DSA key will be created"
-        echo "certificate is for 365 days and is self-signed"
+        echo "certificate is for 900 days and is self-signed"
         exit 1
 fi
 
@@ -43,7 +43,7 @@ else
 fi
 
 $opensslbin gen$type -out $base.key $option
-$opensslbin req -new -x509 -days 365 -key $base.key -out $base.crt 2>/dev/null << EOF
+$opensslbin req -new -x509 -days 900 -key $base.key -out $base.crt 2>/dev/null << EOF
 .
 .
 .
@@ -62,6 +62,6 @@ fi
 rm -f $base.key $base.crt $base.dh $base.dsaparam
 echo 
 echo $base.pem created.
-echo Copy the file to /usr/local/ssl/certs or use -z options in glftpd
-echo to point to the .pem file
+echo "Copy the file to some safe place and tell glftpd where to find it with *_CERT_FILE glftpd.conf option."
+
 

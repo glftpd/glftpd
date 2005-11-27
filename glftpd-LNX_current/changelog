@@ -2,6 +2,8 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
+Change: updated script for keys generation and changed expire date to 900 days
+
 glFTPd v2.01 RC5 (2005-11-6):
 Fix:    SECURITY ISSUE
 	a user could cheat ip check with specially crafted DNS hostname, now dns hosts
