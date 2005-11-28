@@ -66,8 +66,8 @@
 	static int cmd_form;
 	static int cmd_bytesz;
 	char cbuf[1024];
-	char mystatus[512];
-	char tempbuf[512];
+	char mystatus[1024];
+	char tempbuf[1024];
 	char *fromname;
 	char emulator = 0, icandositestat = 0;
 	int *i;
@@ -3019,6 +3019,8 @@ void toolong(int sig)
 	/*dologout( 1 ); */
 }
 
+unsigned int oldalarm = 0L;
+
 int yylex()
 {
 	static int cpos, state=CMD, n, cscriptret = 0;
@@ -3028,19 +3030,26 @@ int yylex()
 	char cbuf2[sizeof(cbuf)];
 	time_t now;
 	char c = '\0', *copy(), idlecommand = 0;
-	unsigned int oldalarm = 0L;
 
+	oldalarm=0;
 #ifdef __GNUC__
 	/* Avoid vfork clobbering */
 	(void) &c;
-	(void) &oldalarm;
 #endif
 
 	for (;;)
 	{
 		/* Return point for ABOR on connection open */
 		(void)sigsetjmp(urgcatch, 1);
+		
+		//back to default state after yyerror
+		if (yyerrorcalled==1) {
+			state=CMD;
+			yyerrorcalled=0;
+			longjmp(errcatch, 0);
 
+		}
+		
 		switch( state )
 		{
 
@@ -3177,13 +3186,18 @@ int yylex()
 					oldalarm = 0;
 				}
 
-				strncpy(mystatus, cbuf, sizeof(mystatus));
-
 				if ((cp = strchr(cbuf, '\r')))
 				{
 					*cp++ = '\n';
 					*cp = '\0';
 				}
+
+				strncpy(mystatus, cbuf, sizeof(mystatus));
+
+                                if ((cp = strchr(mystatus, '\n'))) {
+                                 *cp=0;
+                                }
+                                                                                                                                                                                
 				if ((cp = strpbrk(cbuf, " \n")))
 					cpos = cp - cbuf;
 				if (cpos == 0)
@@ -3313,11 +3327,15 @@ int yylex()
 				return( SP );
 			}
 			cp = &cbuf[ cpos ];
-			if ( ( cp2 = strpbrk( cp, " \n" ) ) )
+			cp2 = strpbrk( cp, " \n" );
+			assert(cp2);
+			if (cp2) {
 				cpos = cp2 - cbuf;
+			}
 			c = cbuf[ cpos ];
 			cbuf[ cpos ] = '\0';
 			upper( cp );
+
 			if (logged_in )
 			{
 				entry = NULL;
@@ -3354,6 +3372,7 @@ int yylex()
 					}
 				}
 			}
+
 			p = lookup( sitetab, cp );
 			cbuf[ cpos ] = c;
 			if ( p != 0 )
@@ -3544,30 +3563,7 @@ dostr1:
 		}
 		if (yyerrorcalled == 0)
 		{
-			if ((cp = strchr(cbuf, '\n')) != NULL)
-				*cp = '\0';
-
-			/* if we have re-set alarm for this command, we will
-			set it back to old value, so people can't idle
-			forever by issuing bogus commands. */
-			if (oldalarm)
-			{
-				alarm(oldalarm);
-				oldalarm = 0;
-			}
-
-			if (!logged_in)
-			{
-				stringreply(530, 8, 0);
-				/*reply(530, "Please Login First.");*/
-			}
-			else
-			{
-				stringreply(500, 5, 0, cbuf);
-				/*reply(500,"'%s': command not understood.", cbuf);*/
-			}
-			state = CMD;
-			longjmp(errcatch, 0);
+			yyerror("gl error");
 		}
 	}
 }
@@ -3814,3 +3810,34 @@ void alias (char *s)
 	reply(214, "");
 	return;
 }
+
+void yyerror(char *s)  
+{
+ 
+    if (s == NULL || yyerrorcalled != 0)
+        return;
+
+			/* if we have re-set alarm for this command, we will
+			set it back to old value, so people can't idle
+			forever by issuing bogus commands. */
+			if (oldalarm)
+			{
+				alarm(oldalarm);
+				oldalarm = 0;
+			}
+
+			if (!logged_in)
+			{
+				stringreply(530, 8, 0);
+				/*reply(530, "Please Login First.");*/
+			}
+			else
+			{
+				stringreply(500, 5, 0, mystatus);
+				/*reply(500,"'%s': command not understood.", mystatus);*/
+			}
+    commandret=1;
+    yyerrorcalled = 1;    
+    return;
+}
+

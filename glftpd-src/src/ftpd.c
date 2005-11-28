@@ -309,20 +309,6 @@ void xferlog_write(int xfertime, unsigned long long byte_count, char namebuf[], 
     return;
 }
 
-void yyerror(char *s)
-{
-    char *cp;
-
-    if (s == NULL || yyerrorcalled != 0)
-	return;
-    if ((cp = strchr(cbuf, '\n')) != NULL)
-	*cp = '\0';
-/*	reply(500,"'%s': command not understood.",cbuf); */
-    stringreply(500, 5, 0, cbuf);
-    yyerrorcalled = 1;
-    return;
-}
-
 
 void extract_ident(char *ident)
 {
