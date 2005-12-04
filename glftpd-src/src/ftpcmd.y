@@ -3042,18 +3042,11 @@ int yylex()
 		/* Return point for ABOR on connection open */
 		(void)sigsetjmp(urgcatch, 1);
 		
-		//back to default state after yyerror
-		if (yyerrorcalled==1) {
-			state=CMD;
-			yyerrorcalled=0;
-			longjmp(errcatch, 0);
-
-		}
-		
 		switch( state )
 		{
 
 		case CMD:
+			yyerrorcalled=0;
 
 			/* custom post-command script  */
 			if (cscript_head && commandret == 0 && cscriptret == 0)
@@ -3565,6 +3558,8 @@ dostr1:
 		{
 			yyerror("gl error");
 		}
+		state = CMD;
+		longjmp(errcatch, 0);
 	}
 }
 
@@ -3812,32 +3807,32 @@ void alias (char *s)
 }
 
 void yyerror(char *s)  
-{
- 
-    if (s == NULL || yyerrorcalled != 0)
-        return;
+{ 
+	//maybe this is wrong
+	if (s == NULL || yyerrorcalled != 0) {
+		return;
+	}
 
-			/* if we have re-set alarm for this command, we will
-			set it back to old value, so people can't idle
-			forever by issuing bogus commands. */
-			if (oldalarm)
-			{
-				alarm(oldalarm);
-				oldalarm = 0;
-			}
+	/* if we have re-set alarm for this command, we will
+	set it back to old value, so people can't idle
+	forever by issuing bogus commands. */
 
-			if (!logged_in)
-			{
-				stringreply(530, 8, 0);
-				/*reply(530, "Please Login First.");*/
-			}
-			else
-			{
-				stringreply(500, 5, 0, mystatus);
-				/*reply(500,"'%s': command not understood.", mystatus);*/
-			}
-    commandret=1;
-    yyerrorcalled = 1;    
-    return;
+	if (oldalarm)
+	{
+		alarm(oldalarm);
+		oldalarm = 0;
+	}
+	if (!logged_in)
+	{
+		stringreply(530, 8, 0);
+		/*reply(530, "Please Login First.");*/
+	}
+	else
+	{
+		stringreply(500, 5, 0, mystatus);
+		/*reply(500,"'%s': command not understood.", mystatus);*/
+	}
+	commandret=1;
+	yyerrorcalled = 1;    
 }
 
