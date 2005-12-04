@@ -1374,8 +1374,10 @@ int ufchange(int msgcode, char *args, int quiet)
 	sysoplog("'%.23s' changed ratio for '%.23s' from '%d' to '%d'", uf.name, user_name, ug.statsection[0].ratio, itmp);
 	ug.statsection[0].ratio = itmp;
     } else if (strcmp(field, "max_dlspeed") == 0) {
-	long ultmp = strtol(value, NULL, 0);
-	if (errno == ERANGE) {
+	char *e;
+	errno = 0;
+	unsigned long ultmp = strtoul(value, &e, 0);
+	if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
 	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
@@ -1389,8 +1391,10 @@ int ufchange(int msgcode, char *args, int quiet)
 	sysoplog("'%.23s' changed max_dlspeed for '%.23s' from '%lu' to '%lu'", uf.name, user_name, ug.traffic_down, ultmp);
 	ug.traffic_down = ultmp;
     } else if (strcmp(field, "max_ulspeed") == 0) {
-	long ultmp = strtol(value, NULL, 0);
-	if (errno == ERANGE) {
+	char *e;
+	errno = 0;
+	unsigned long ultmp = strtoul(value, &e, 0);
+	if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
 	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
@@ -1522,6 +1526,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	int sec = 0;
 	char *val = value;
 	unsigned long ultmp;
+	char *e;
 
 	if (!has_access("-changeallot", quiet, 0, NULL)) {
 	    unlock_userfile(user_name);
@@ -1533,8 +1538,9 @@ int ufchange(int msgcode, char *args, int quiet)
 		sec = val[0] - 48;
 	    val += 2;
 	}
-	ultmp = strtoul(val, NULL, 0);
-	if (errno == ERANGE) {
+	errno = 0;
+	ultmp = strtoul(val, &e, 0);
+	if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
 	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
@@ -1617,8 +1623,10 @@ int ufchange(int msgcode, char *args, int quiet)
 	sysoplog("'%.23s' changed idle_time for '%.23s' from '%d' to '%d'", uf.name, user_name, ug.idle_time, newidletime);
 	ug.idle_time = newidletime;
     } else if (strcmp(field, "credits") == 0) {
-	long long lltmp = strtoll(value, NULL, 0);
-	if (errno == ERANGE) {
+	char *e;
+	errno = 0;
+	long long lltmp = strtoll(value, &e, 0);
+	if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
 	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
@@ -1866,8 +1874,10 @@ int gfchange(int msgcode, char *args, int quiet)
 	sysoplog("'%.23s' changed comment for '%.23s' from '%.50s' to '%.50s'", uf.name, group_name, gf.custom, value);
 	strncpy(gf.custom, value, sizeof(gf.custom));
     } else if (strcmp(field, "slots") == 0) {
-	short int itmp = strtol(value, NULL, 0);
-	if (errno == ERANGE) {
+	char *e;
+	errno = 0;
+	short int itmp = strtol(value, &e, 0);
+	if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
 	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
@@ -1877,8 +1887,10 @@ int gfchange(int msgcode, char *args, int quiet)
 	sysoplog("'%.23s' changed group slots for '%.23s' from '%d' to '%d'", uf.name, group_name, gf.slots, itmp);
 	gf.slots = itmp;
     } else if (strcmp(field, "leech_slots") == 0) {
-	short int itmp = strtol(value, NULL, 0);
-	if (errno == ERANGE) {
+	char *e;
+	errno = 0;
+	short int itmp = strtol(value, &e, 0);
+	if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
 	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
@@ -1888,8 +1900,10 @@ int gfchange(int msgcode, char *args, int quiet)
 	sysoplog("'%.23s' changed group leech_slots for '%.23s' from '%d' to '%d'", uf.name, group_name, gf.leech_slots, itmp);
 	gf.leech_slots = itmp;
     } else if (strcmp(field, "allot_slots") == 0) {
-	short int itmp = strtol(value, NULL, 0);
-	if (errno == ERANGE) {
+	char *e;
+	errno = 0;
+	short int itmp = strtol(value, &e, 0);
+	if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
 	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
@@ -1899,8 +1913,10 @@ int gfchange(int msgcode, char *args, int quiet)
 	sysoplog("'%.23s' changed group allot_slots for '%.23s' from '%d' to '%d'", uf.name, group_name, gf.allot_slots, itmp);
 	gf.allot_slots = itmp;
     } else if (strcmp(field, "max_allot_size") == 0) {
-	unsigned long ultmp = strtol(value, NULL, 0);
-	if (errno == ERANGE) {
+	char *e;
+	errno = 0;
+	unsigned long ultmp = strtoul(value, &e, 0);
+	if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
 	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
@@ -1913,8 +1929,10 @@ int gfchange(int msgcode, char *args, int quiet)
 	sysoplog("'%.23s' changed group comment for '%.23s' from '%.50s' to '%.50s'", uf.name, group_name, gf.custom, value);
 	strncpy(gf.custom, value, sizeof(ug.custom));
     } else if (strcmp(field, "max_logins") == 0) {
-	short int itmp = strtol(value, NULL, 0);
-	if (errno == ERANGE) {
+	char *e;
+	errno = 0;
+	short int itmp = strtol(value, &e, 0);
+	if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
 	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
