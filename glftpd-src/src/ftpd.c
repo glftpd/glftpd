@@ -1753,9 +1753,7 @@ void testfile(int interactive)
 
 	/* don't load userfile if anonymous */
 	if (lockload_userfile(uf.name) != 0) {	/* failed */
-	    transflag = 0;
-	    signal(SIGPIPE, lostconn);
-	    return;
+	    goto bad;
 	}
 	cnt = get_section(dirpath);
 	if (stats == 0) {
@@ -1811,6 +1809,7 @@ void testfile(int interactive)
 
 	ulbytes_this_call += (long) (byte_count);
     }
+  bad:
     transflag = 0;
     signal(SIGPIPE, lostconn);
     testing_file = 0;
@@ -3861,7 +3860,7 @@ void dologout(int status)
 
     FFLUSH(stdout);
     timenow += zonecorr;
-    if (transflag == 2) {	/*was uploding when some signal brought us here */
+    if (transflag == 2) {	/*was uploading when some signal brought us here */
 	filecrc = 0l;
 	testfile(0);
     } else if (transflag == 1)	/* user was downloading */
