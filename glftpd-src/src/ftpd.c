@@ -598,6 +598,11 @@ void lostconn(int sig)
     sigfillset(&mask_set);
     sigprocmask(SIG_SETMASK, &mask_set, &old_set);
 
+    //ignore the signal if we are inside
+    if (testing_file) {
+	return;
+    }
+
     if (logging_out) {
 	//sigpipe during logout, we dont give a fuck
 	return;
@@ -1708,9 +1713,16 @@ void testfile(int interactive)
     int succ, stats, cnt = 0, ratio;
     struct aclmember *entry = NULL;
 
+    if (transflag != 2) {
+	errorlog("testfile() was called but transflag wasnt set to 2, transflag was %d", transflag);
+    }
+
     if (testing_file == 1) {
 	/* probably got a signal while zipscript was running, so we're here
 	   again by way of dologout() */
+	errorlog("it seems that testfile() was called while we were testing file");
+	transflag = 0;
+	unlink(storepath);
 	return;			/* is this the best solution? */
     }
     testing_file = 1;
@@ -2338,7 +2350,6 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 
     if (sigsetjmp(urgcatch, 1)) {
 	alarm(timeout);
-/*		transflag = 0; */
 	if (buf && usemmap != 2)
 	    (void) free(buf);
 	online[PID].bytes_xfer = (unsigned long long) 0;
@@ -2372,7 +2383,6 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 	}
 	alarm(timeout);
 	flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, netfd);
-/*		transflag = 0; */
 	if (ferror(instr)) {
 	    perror_reply(551, "Error on input file");
 	    return (-1);
@@ -2418,7 +2428,6 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 	}
 	return dl_oldway(tempbuf, netfd, filefd, blksize, buf);
     default:
-/*		transflag = 0; */
 	stringreply(550, 523, 0, type, "send_data");
 	/*reply( 550, "Unimplemented TYPE %d in send_data", type ); */
 	return (-1);
@@ -2434,7 +2443,6 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
     int last_try = 0;
 
     if ((buf = (char *) malloc((u_int) blksize)) == NULL) {
-/*       	    transflag = 0; */
 	perror_reply(451, "Local resource failure: malloc");
 	return (-1);
     }
@@ -2475,7 +2483,6 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
     }
     (void) free(buf);
     strncpy(online[PID].currentdir, tempbuf, 255);
-/*	transflag = 0; */
     if (cnt != 0) {
 	if (cnt < 0) {
 	    perror_reply(551, "Error on input file");
@@ -2516,7 +2523,6 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_
     munmap(buf, (size_t) filesize);
     usemmap = 1;
     strncpy(online[PID].currentdir, tempbuf, 255);
-/*	transflag = 0; */
     alarm(timeout);
     if (cnt < 0) {
 	perror_reply(426, "Data connection");
@@ -2635,7 +2641,6 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
 
     if (sigsetjmp(urgcatch, 1)) {
 	alarm(timeout);
-/*		transflag = 0; */
 	return -2;
     }
     transflag = 2;
@@ -2657,7 +2662,6 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
     case TYPE_E:
 	stringreply(553, 175, 0);
 	/*reply( 553, "TYPE E not implemented." ); */
-/*		transflag = 0; */
 	return (-1);
 
     case TYPE_A:
@@ -2695,7 +2699,6 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
 	    goto data_err;
 	if (ferror(outstr))
 	    goto file_err;
-/*		transflag = 0; */
 	if (bare_lfs) {
 	    stringreply(230, 524, 1, bare_lfs);
 	    stringreply(230, 525, 1);
@@ -2706,18 +2709,15 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
     default:
 	stringreply(550, 523, 0, type, "receive_data");
 	/*reply( 550, "Unimplemented TYPE %d in receive_data", type ); */
-/*		transflag = 0; */
 	return -1;
     }
 
   data_err:
-/*	transflag = 0; */
     perror_reply(426, "Data Connection");
     return (-1);
 
   file_err:
     alarm(timeout);
-/*	transflag = 0; */
     perror_reply(452, "Error writing file");
     return (-1);
 }
@@ -2742,12 +2742,10 @@ int ul_normal(char *temppath, int netfd, int filefd)
     strncpy(online[PID].currentdir, temppath, 255);
     if (cnt != 0) {
 	if (cnt < 0) {
-	    /* transflag = 0; */
 	    perror_reply(426, "Data Connection");
 	    return (-1);
 	}
 	alarm(timeout);
-	/* transflag = 0; */
 	perror_reply(452, "Error writing file");
 	return (-1);
     }
