@@ -146,7 +146,7 @@ void glftpd_lock()
 
     assert(!is_glftpd_locked());
 
-    DBG(errorlog("locking glftpd"));
+    //DBG(errorlog("locking glftpd"));
     DBG(print_val_sem());
 
     while (1) {
@@ -171,7 +171,7 @@ void glftpd_unlock()
     struct sembuf sb = { 0, 1, SEM_UNDO };
     assert(is_glftpd_locked());
 
-    DBG(errorlog("unlocking glftpd"));
+    //DBG(errorlog("unlocking glftpd"));
     DBG(print_val_sem());
 
     while (1) {

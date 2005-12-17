@@ -215,6 +215,7 @@ void list(char *path, int nls)
     else {
 	if (pdata >= 0)
 	    CLOSE(pdata);
+	pdata = -1;
     }
     if (dirp != NULL)
 	(void) closedir(dirp);

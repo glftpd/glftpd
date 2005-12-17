@@ -113,7 +113,7 @@ char authuser[255];
 char **Argv = NULL;		/* pointer to argument vector */
 char *LastArgv = NULL;		/* end of argv */
 char proctitle[BUFSIZ];		/* initial part of title */
-char added_dupe = 0;
+int added_dupe = 0;
 char switches[30];		/* switches for lslong */
 char maxstars = 2;		/* maximum asterisks in ls arguments */
 char file_dl_count = 1;		/* by default, change files' GID by +1 each time
@@ -1405,7 +1405,7 @@ int check_crc(char *storepath)
     return 0;
 }
 
-int store(char *name, char *mode, int unique)
+int store(char *name, char *mode_ptr, int unique)
 {
     char *gunique(char *local), xferbuf[MAXPATHLEN], envbuf[20];
     FILE *fout, *din;
@@ -1416,11 +1416,16 @@ int store(char *name, char *mode, int unique)
     signed char receiveres = -1;
     int open_flags, resume = 0, fdout, buffered_size = 0;
     struct aclmember *entry = NULL;
+    char *mode = "w";
 #ifndef LINUX
     uid_t oldid;
 #endif
     time_t now, dupetime;	/* for fast dupe-info on file overwrite attempt */
     struct stat dupestats;
+
+    if (mode_ptr != NULL) {
+	mode = mode_ptr;
+    }
 
     /* reset xfer status to 0 */
     online[PID].bytes_xfer = (unsigned long long) 0;
@@ -1468,7 +1473,7 @@ int store(char *name, char *mode, int unique)
 	open_flags = O_RDWR | O_CREAT | O_EXCL;
     } else {			/* file exists */
 	open_flags = O_RDWR;
-	if (restart_point || (mode && *mode == 'a')) {	/* if we're resuming/appending */
+	if (restart_point || (*mode == 'a')) {	/* if we're resuming/appending */
 	    if (!rights_check("resume", storepath, 1)) {
 		stringreply(553, 513, 0);
 		/*reply(553, "Error: not allowed to resume/append in this directory."); */
@@ -1480,7 +1485,7 @@ int store(char *name, char *mode, int unique)
 		return 1;
 	    }
 	    resume = 1;
-	    if (mode && *mode == 'a')	/* APPE */
+	    if (*mode == 'a')	/* APPE */
 		open_flags |= O_APPEND;	/* appending file */
 	} else {		/* we're overwriting the file */
 	    open_flags |= O_TRUNC;	/* overwriting file */
@@ -1544,17 +1549,18 @@ int store(char *name, char *mode, int unique)
     }
 
     entry = NULL;
-    if (getaclentry("dl_incomplete", &entry) && ARG0 && (atoi(ARG0) < 1))
-	fdout = open(storepath, open_flags, 0600);
-    else
-	fdout = open(storepath, open_flags, 0755);
-
-    entry = NULL;
     if (getaclentry("ul_buffered_force", &entry) && ARG0 != NULL) {
 	buffered_size = atoi(ARG0);
 	if (buffered_size < 0 || buffered_size > 50)
 	    buffered_size = 4;
     }
+    //create or open the file
+    entry = NULL;
+    if (getaclentry("dl_incomplete", &entry) && ARG0 && (atoi(ARG0) < 1))
+	fdout = open(storepath, open_flags, 0600);
+    else
+	fdout = open(storepath, open_flags, 0755);
+
 
     if (fdout < 0) {
 	char errr[80] = "System Error- ";
@@ -1570,7 +1576,8 @@ int store(char *name, char *mode, int unique)
 	seteuid(oldid);
 	enable_signaling();
 	close(fdout);
-	unlink(storepath);
+	if (!resume)
+	    unlink(storepath);
 	perror_reply(550, "fchown");
 	return 1;
     }
@@ -1584,7 +1591,8 @@ int store(char *name, char *mode, int unique)
     if (fout == NULL) {
 	char errr[50] = "System Error- ";
 	strncat(errr, name, sizeof(errr) - 1);
-	unlink(storepath);
+	if (!resume)
+	    unlink(storepath);
 	perror_reply(550, errr);
 	return 1;
     }
@@ -1594,7 +1602,7 @@ int store(char *name, char *mode, int unique)
 	add_dupe(storepath);
 	added_dupe++;		/* for dologout() */
     }
-
+    //seek to right point
     if (restart_point) {
 	if (type == TYPE_A) {
 	    register int i, n, c;
@@ -1618,15 +1626,17 @@ int store(char *name, char *mode, int unique)
 	    goto done;
 	}
     }
-    /* else if !restart_point, new file upload: */
+
     transflag = 2;
     DBG(errorlog("store() before dataconn %s", storepath));
+    //connect to the uploader
     din = dataconn(name, (off_t) - 1, "r", 0);
     if (din == NULL) {		/* data connection wasn't established... */
 	fclose(fout);
 	if (added_dupe)
 	    delete_dupe(storepath, 0);
-	if (!restart_point && mode && *mode != 'a') {	/* if we're not resuming/appending */
+	added_dupe = 0;
+	if (!resume) {		/* if we're not resuming/appending */
 	    unlink(storepath);
 	}
 	transflag = 0;
@@ -1651,11 +1661,12 @@ int store(char *name, char *mode, int unique)
 
     if (calc_crc)
 	filecrc = filecrc ^ 0xffffffff;	/* Finalize SFV */
+
+    //all done, close connection        
     if (din != NULL) {
 	FCLOSE(din);
 	din = NULL;
     }
-
     data = -1;
     pdata = -1;
 
@@ -1712,6 +1723,14 @@ void testfile(int interactive)
 {
     int succ, stats, cnt = 0, ratio;
     struct aclmember *entry = NULL;
+    struct stat st;
+
+    //seems like bad idea, a smart zipscipt would cleanup its stuff
+    //and check the file existense anyway
+    /*if (stat(storepath, &st) < 0) {
+       //the file doesnt even exist, lets not bother checking
+       return;
+       } */
 
     if (transflag != 2) {
 	errorlog("testfile() was called but transflag wasnt set to 2, transflag was %d", transflag);
@@ -1741,6 +1760,7 @@ void testfile(int interactive)
 	    unlink(storepath);
 	    if (added_dupe)
 		delete_dupe(storepath, 0);
+	    added_dupe = 0;
 	}
 	if (interactive && (succ > 9) && (succ < 1011)) {
 	    stringreply(226, 518, 1, succ - 10);
@@ -1989,9 +2009,6 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	    return (NULL);
 	}
 
-	/* Set the transflag to connect mode for ABOR purposes */
-	transflag = 99;
-
 /*		alarm(120); */
 	/* set pdata to non-blocking mode, so it won't 'hang' trying to
 	   open the connection, it will time out in SWAITMAX seconds */
@@ -2008,9 +2025,6 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 		break;
 	    /* Maybe we should do a check_for_cmd() here ??? */
 	}			/* while */
-
-	/* Lets be sure the transflag is set back to 0 to prevent un-expected results */
-	transflag = 0;
 
 /*		alarm((unsigned)timeout);   reset timeout */
 	if (s < 0) {
@@ -2142,9 +2156,6 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	return (NULL);
     }
 
-    /* Set the transflag to connect mode for ABOR purposes */
-    transflag = 99;
-
     data = fileno(file);
     while (connect(data, (struct sockaddr *) &data_dest, sizeof(data_dest)) < 0) {
 	if (errno == EADDRINUSE || (errno == EINTR && retry < swaitmax)) {
@@ -2159,13 +2170,8 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	    file = NULL;
 	}
 	data = -1;
-	transflag = 0;
 	return (NULL);
     }
-
-    /* Lets be sure the transflag is set back to 0 to prevent un-expected results */
-    transflag = 0;
-
 
 #ifdef TLS
     if (tls_on_data) {
@@ -3858,7 +3864,7 @@ void dologout(int status)
 
     FFLUSH(stdout);
     timenow += zonecorr;
-    if (transflag == 2) {	/*was uploading when some signal brought us here */
+    if (transflag == 2) {	/* was uploading when some signal brought us here */
 	filecrc = 0l;
 	testfile(0);
     } else if (transflag == 1)	/* user was downloading */
@@ -3941,7 +3947,10 @@ void myoob(int sig)
     }
 
     /* Only process if transfer occurring  or an pasv or active connection is active */
+    //we can get here either from URG signal or command sent during transfer
+    //if its from urg lets ignore it unless in transfer (is this ok ? i dont know)
     if (!transflag && pdata <= 0 && data <= 0) {
+	//should we say something ?
 	return;
     }
     //set timeout for reading this command
@@ -3968,22 +3977,26 @@ void myoob(int sig)
 
 	stringreply(226, 566, 0);
 	/*lreply( 226, "Abort successful" ); */
-	if (!transflag && pdata > 0) {
-	    if (pdata != -1) {
-		CLOSE(pdata);
-		pdata = -1;
-	    }
-	} else if (!transflag && data > 0) {
-	    if (data != -1) {
-		CLOSE(data);
-		data = -1;
-	    }
-	}
+	//close connections
+
+	//the connection will normally be closed in the urgcatch
+	/*if (!transflag && pdata > 0) {
+	   if (pdata != -1) {
+	   CLOSE(pdata);
+	   pdata = -1;
+	   }
+	   } else if (!transflag && data > 0) {
+	   if (data != -1) {
+	   CLOSE(data);
+	   data = -1;
+	   }
+	   } */
 
 	{
 	    //fix up alarm when returning to main loop
 	    alarm(timeout);
 	}
+
 	if (transflag == 3)
 	    siglongjmp(urgcatch_list, 1);
 	else
