@@ -909,6 +909,10 @@ ssize_t tls_read(int fd, void *buf, size_t count)
 
 ssize_t tls_write(int fd, const void *buf, size_t count)
 {
+    //do not write empty buffer
+    if (count == 0)
+	return count;
+
     SSL *ssl = SOCK_TO_SSL(fd);
 
     if (ssl) {

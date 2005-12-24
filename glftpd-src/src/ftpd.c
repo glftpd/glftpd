@@ -3959,7 +3959,7 @@ void myoob(int sig)
     if (gl_getline(tmpline, sizeof(tmpline) - 1, stdin) == NULL)
 	dologout(0);
 
-    DBG(errorlog("myoob %d %s", sig, tmpline));
+    //DBG(errorlog("myoob %d %s", sig, tmpline));
 
     upper(tmpline);
     if (strcmp(tmpline, "ABOR\r\n") == 0) {
