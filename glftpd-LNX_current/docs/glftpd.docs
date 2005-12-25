@@ -83,6 +83,23 @@ You need the following to successfully install and use glftpd:
    (cd /glftpd/dev; mknod zero c 1 5; chmod 666 zero)
 * NOTE: This is the syntax for linux; other OSes may have different syntax. Do ls -l /dev/null on your box to see which numbers you need (exmp: fbsd uses "2 2" for null and "2 12" for zero, instead of "1 3" and "1 5")
 
+   FreeBSD 6.0 (and up) does no longer support the usage of mknod to create
+   devicenodes. Instead you have to use the devfs. Below is a quick howto to
+   make it work with glftpd.
+
+   Add the following line to /etc/rc.conf:
+      devfs_set_rulesets="/glftpd/dev/=devfsrules_glftpd"
+   Add the following line to /etc/fstab:
+      none /glftpd/dev devfs rw 0 0
+   Add the following lines to /etc/devfs.rules (create the file if necessary)
+      [devfsrules_glftpd=230]
+      add include $devfsrules_hide_all
+      add include $devfsrules_unhide_basic
+
+   To make the changes take effect w/o rebooting, type:
+      mount_devfs devfs /glftpd/dev
+      /etc/rc.d/devfs start
+
 4. Create 'ld.so.cache' in your ftp-structure.
    (chroot /glftpd /bin/ldconfig)
 
