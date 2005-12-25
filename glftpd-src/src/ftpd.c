@@ -1552,9 +1552,14 @@ int store(char *par_name, char *mode_ptr, int unique)
 	return 1;
     }
     //now we are sure file doesnt exist here, dupecheck if it wasnt uploaded before
-    if (!nodupechk && !overwrite && !resume) {
-	if (check_dupe(storepath) != 0)
+    if (!overwrite && !resume) {
+	if (run_pre_check(storepath) != 0) {
 	    return 1;
+	}
+	if (!nodupechk) {
+	    if (check_dupe(storepath) != 0)
+		return 1;
+	}
     }
 
     get_free_space(dirpath);

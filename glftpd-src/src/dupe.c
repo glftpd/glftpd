@@ -574,20 +574,17 @@ void sitefdupe(int msgcode, char *args)
     return;
 }
 
-int check_dupe(char *file_to_check)
+int run_pre_check(char *file_to_check)
 {
-    time_t curtime = time(NULL);	/* Current time */
-    char dnbuff[255];		/* File_to_check stripped off dir */
-    static int cnt = 0;		/* Counter */
-    int days = 0;
-    char work_buff[BUFSIZ], ignore_case = 0;	/* act like UNIX by default */
-    struct stat st;
     struct aclmember *entry;
+    struct stat st;
     FILE *cmdf;
     char pathname[MAXPATHLEN];
     char *strptr;
+    int cnt;
+    //static int cnt = 0;               /* Counter */
+    char work_buff[BUFSIZ];
 
-    curtime += zonecorr;
     entry = NULL;
     while (getaclentry("pre_check", &entry) && ARG0) {
 	if (ARG1 != NULL && !compare(ARG1, file_to_check, 1))
@@ -608,19 +605,19 @@ int check_dupe(char *file_to_check)
 	if (!cmdf) {
 	    errorlog("Unable to execute pre_check script '%s'", ARG0);
 	    return 0;
-	} else {
-	    while (fgets(work_buff, sizeof work_buff, cmdf)) {
-		int len = strlen(work_buff);
-		if (len > 0 && work_buff[len - 1] == '\n')
-		    work_buff[--len] = '\0';
-		if (work_buff[0] == '#' && work_buff[1] == '0')
-		    lreply(150, "%s", work_buff + 2);
-		else
-		    lreply(553, "%s", work_buff);
-		/*FFLUSH(stdout); */
-	    }
-	    cnt = ftpd_pclose(cmdf);
 	}
+	while (fgets(work_buff, sizeof work_buff, cmdf)) {
+	    int len = strlen(work_buff);
+	    if (len > 0 && work_buff[len - 1] == '\n')
+		work_buff[--len] = '\0';
+	    if (work_buff[0] == '#' && work_buff[1] == '0')
+		lreply(150, "%s", work_buff + 2);
+	    else
+		lreply(553, "%s", work_buff);
+	    /*FFLUSH(stdout); */
+	}
+	cnt = ftpd_pclose(cmdf);
+
 	if (cnt >= 2) {
 	    stringreply(553, 55, 0, strptr);
 	    /*reply(553, "!H%s!h: !BUpload denied by dupescript.!0", strptr); */
@@ -633,6 +630,19 @@ int check_dupe(char *file_to_check)
 	}
 	break;
     }
+    return 0;
+}
+
+int check_dupe(char *file_to_check)
+{
+    struct aclmember *entry;
+    time_t curtime = time(NULL);	/* Current time */
+    char dnbuff[255];		/* File_to_check stripped off dir */
+    int days = 0;
+    char ignore_case = 0;	/* act like UNIX by default */
+    int cnt;
+
+    curtime += zonecorr;
 
     entry = NULL;
     if (getaclentry("dupe_check", &entry) && ARG0)
