@@ -15,6 +15,40 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 
 --------------------------------------------------------------------------------
 
+2.00->2.01:
+REQUIRED:
+* Replace all the binaries (glftpd, nuker, reset, stats, gl_spy, useredit, etc), including glstrings.bin
+* If any of your users had DNS ip mask added change the relevant lines in userfiles
+  from "IP *@some.dns.com" to "DNS *@some.dns.com"
+* Edit your glftpd line in /etc/inetd.conf or /etc/xinetd.* and remove ssl -z setting
+  parameters and add the path to certificate to glftpd.conf like this :
+     original inetd line :
+     glftpd stream tcp nowait root /glftpd/bin/glftpd glftpd -l -o -i -n 1 -b -x -t 120 -T 240 -z cert=/glftpd/ftpd-dsa.pem -r /etc/glftpd.conf
+     new inetd line :
+     glftpd stream tcp nowait root /glftpd/bin/glftpd glftpd -l -o -i -n 1 -b -x -t 120 -T 240 -r /etc/glftpd.conf
+     add to glftpd.conf
+     DSA_CERT_FILE /glftpd/ftpd-dsa.pem
+     or 
+     RSA_CERT_FILE /glftpd/ftpd-rsa.pem 
+     if you used rsa certificate
+     
+  and dont forget to restart inetd/xinetd
+  (see readme.tls for the rest of supported options)
+* Replace site*.sh with new versions of the scripts
+* If you use any external tools that use the SHMEM update them with the new SHMEM format
+RECOMMENDED:
+* Remember its is NOT recommented to enable ul_buffered feature, it will make your site SLOWER
+  (refer to glftpd.docs for more info)
+* Replace the glconf.h file in glftpd/bin/sources/ with the one from the package and update the 
+  path inside the file, then recompile the tools using compile.sh.
+* Change the -gadduser access line in the glftpd.conf to allow gadmins access (add flag 2).
+* add missing R letter to "GROUPNFO" in default groupfiles (/ftp-data/groups/glftpd and NoGroup)
+
+
+2.01RC5->2.01:
+REQUIRED:
+* Replace all the binaries (glftpd, nuker, reset, stats, gl_spy, useredit, etc), including glstrings.bin
+
 2.01RC4->2.01RC5:
 REQUIRED:
 * Replace all the binaries (glftpd, nuker, reset, stats, gl_spy, useredit, etc), including glstrings.bin
@@ -46,7 +80,7 @@ REQUIRED:
 REQUIRED:
 * Replace all the binaries (glftpd, nuker, reset, stats, etc), including glstrings.bin
 RECOMMENDED:
-* Change the -gadduser acces line in the glftpd.conf to allow gadmins access (add flag 2).
+* Change the -gadduser access line in the glftpd.conf to allow gadmins access (add flag 2).
 * add missing R letter to "GROUPNFO" in default groupfiles (/ftp-data/groups/glftpd and NoGroup)
 
 2.01RC1->2.01RC2
