@@ -195,14 +195,16 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
     char tempbuf[20], tempbuf2[BUFSIZ];
     int howmany;
     FILE *file;
+    char currentfull[MAXPATHLEN];
     char dirlog[MAXPATHLEN], *direct;
     struct dirlog npath;
     struct passwd *p;
 
     if (reqdir) {
-	if (reqdir[0] == '.' && reqdir[1] == '\0')
-	    direct = currentdir;
-	else
+	if (reqdir[0] == '.' && reqdir[1] == '\0') {
+	    snprintf(currentfull, MAXPATHLEN, "%s/", currentdir);
+	    direct = currentfull;
+	} else
 	    direct = reqdir;
     } else {
 	p = (struct passwd *) pw_locate(uf.name);
