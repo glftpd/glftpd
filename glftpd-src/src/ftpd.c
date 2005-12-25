@@ -1585,7 +1585,7 @@ int store(char *par_name, char *mode_ptr, int unique)
 
     if (fdout < 0) {
 	char errr[80] = "System Error- ";
-	strncat(errr, storepath, sizeof(errr) - 1);
+	strncat(errr, filename, sizeof(errr) - 1);
 	perror_reply(550, errr);
 	return 1;
     }
@@ -1611,7 +1611,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     fout = fdopen(fdout, mode);
     if (fout == NULL) {
 	char errr[50] = "System Error- ";
-	strncat(errr, storepath, sizeof(errr) - 1);
+	strncat(errr, filename, sizeof(errr) - 1);
 	if (!resume)
 	    unlink(storepath);
 	perror_reply(550, errr);
@@ -1632,18 +1632,18 @@ int store(char *par_name, char *mode_ptr, int unique)
 	    i = 0;
 	    while (i++ < n) {
 		if ((c = getc(fout)) == EOF) {
-		    perror_reply(550, storepath);
+		    perror_reply(550, filename);
 		    goto done;
 		}
 		if (c == '\n')
 		    i++;
 	    }
 	    if (fseek(fout, 0L, L_INCR) < 0) {
-		perror_reply(550, storepath);
+		perror_reply(550, filename);
 		goto done;
 	    }
 	} else if (lseek(fileno(fout), restart_point, L_SET) < 0) {
-	    perror_reply(550, storepath);
+	    perror_reply(550, filename);
 	    goto done;
 	}
     }
@@ -1651,7 +1651,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     transflag = 2;
     DBG(errorlog("store() before dataconn %s", storepath));
     //connect to the uploader
-    din = dataconn(storepath, (off_t) - 1, "r", 0);
+    din = dataconn(filename, (off_t) - 1, "r", 0);
     if (din == NULL) {		/* data connection wasn't established... */
 	fclose(fout);
 	if (added_dupe)
