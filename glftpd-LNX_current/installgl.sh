@@ -1,22 +1,30 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="2.0.1RC5"
+  VERSION="2.0.1"
  
 # REPORT ANY BUGS TO: psxc (#glftpd@efnet)
 
 # CHANGELOG
 #
+# v2.0.1 (x-mas 2005)
+# fixed:   mknod is no longer supported on fbsd6 - added workaround.
+# fixed:   European week was added to crontab but not (x)inetd.
+# fixed:   Added chmod 777 site/ since this is a repeating Q in channel.
+# new:     Added a test to make sure there is no only_from line in xinetd.conf.
+# fixed:   Check that the 'bash' we found (and use) is actually a binary, and
+#          also make sure it's not a faked sh renamed to bash
+# change:  Changed the suggestion when choosing tcpd or not.
+#
+#------------------------------------------------------------------------------
+#
 # v2.0.1RC5 (Nov. 2005)
 # change:  Changed default port from 21 to 1337 - no port should be <1024.
 # fixed:   Did a few minor fixes with the resolv sequence.
 # change:  The cert is now read from the conf and not the (x)inetd.
-#
-#------------------------------------------------------------------------------
-#
 # v2.0.1RC2 (May 2005)
 # fixed:   The sequence grabbing the necessary libs did not work on newer linux
 #          versions.
-# v2.0.1RC1 (Jan. 2005)
+# v2.0.1RC1
 # fixed:   Small bug on osx install 
 # v2.0.0
 # fixed:   Fixed missing jailpart in timezone area.
@@ -175,6 +183,13 @@ PATH="$PATH:/bin:/usr/bin:/usr/local/bin:/sbin:/usr/sbin:/usr/local/sbin:\
   }
 }
 
+# Make sure the 'bash' we have is the real deal.
+[ -z "`exec $bashbin --version | grep -i "gnu bash"`" ] && {
+  echo "HELP!! NEED REAL BASH - NOT A FAKE ONE!"
+  exit 1
+}
+
+
 # Set null glob options
 allow_null_glob_expansion=1
 shopt -s nullglob
@@ -209,7 +224,9 @@ case $(uname -s) in
     *[Nn][Ee][Tt][Bb][Ss][Dd]*) os=netbsd ;;
     *[fF][rR][eE][eE][bB][sS][dD]*)
         bsdversion=`uname -r | tr -cd '0-9' | cut -b 1-2`
-        if [ $bsdversion -ge 52 ]; then
+        if [ $bsdversion -ge 60 ]; then
+           os=freebsd6
+        elif [ $bsdversion -ge 52 ]; then
            os=freebsd5
         else
            os=freebsd4
@@ -271,8 +288,8 @@ case $os in
     ;;
   *)
 
-  echo "Do you wish to use tcpd? If you are not sure then you should"
-  echo "use it.  If you decided to change this at a later time, please"
+  echo "Do you wish to use tcpd? If you are not sure then you should not"
+  echo "use it. If you decided to change this at a later time, please"
   echo "search for tcpd in glftpd.docs for the required changes."
   echo ""
 
@@ -578,22 +595,50 @@ else
 fi
 
 echo -ne "\nMaking glftpd's /dev/null , /dev/zero & /dev/urandom . . . "
-case $os in
+if [ ! "$os" = "freebsd6" ]; then
+  case $os in
     linux)     nods="null-1-3 zero-1-5 urandom-1-9" ;;
     *freebsd*) nods="null-2-2 zero-2-12 urandom-2-4" ;;
     *openbsd*) nods="null-2-2 zero-2-12 urandom-45-2" ;;
     *netbsd*)  nods="null-2-2 zero-2-12 urandom-46-1" ;;
     darwin)    nods="null-3-2 zero-3-3 urandom-7-1" ;;
-esac
+  esac
 
-for nod in $nods; do
-  nodname=`echo $nod | cut -d '-' -f 1-1`
-  noda=`echo $nod | cut -d '-' -f 2-2`
-  nodb=`echo $nod | cut -d '-' -f 3-3`
-  mknod "$jaildir$glroot/dev/$nodname" c $noda $nodb
-  chmod 666 "$jaildir$glroot/dev/$nodname"
-done
-
+  for nod in $nods; do
+    nodname=`echo $nod | cut -d '-' -f 1-1`
+    noda=`echo $nod | cut -d '-' -f 2-2`
+    nodb=`echo $nod | cut -d '-' -f 3-3`
+    mknod "$jaildir$glroot/dev/$nodname" c $noda $nodb
+    chmod 666 "$jaildir$glroot/dev/$nodname"
+  done
+else
+  echo "STOPPED."
+  echo "FreeBSD6.x does no longer support mknod - to make the neccessary"
+  echo "changes we have to add a couple of lines in your /etc/rc.conf,"
+  echo "/etc/fstab and /etc/devfs.rules."
+  echo -n "Add changes? [y/N]> "
+  read keystroke
+  case $keystroke in
+  [Yy])
+    echo -n "Adding the necessary lines . . . "
+    echo "devfs_set_rulesets=\"$jaildir$glroot/dev/=devfsrules_$servicename\"" >>/etc/rc.conf
+    echo "none $jaildir$glroot/dev devfs rw 0 0" >>/etc/fstab
+    echo "#glftpd ruleset start" >>/etc/devfs.rules
+    echo "[devfsrules_$servicename=$RANDOM]" >>/etc/devfs.rules
+    echo "add include \$devfsrules_hide_all" >>/etc/devfs.rules
+    echo "add include \$devfsrules_unhide_basic" >>/etc/devfs.rules
+    echo "#glftpd ruleset end" >>/etc/devfs.rules
+    echo "Done."
+    echo -n "Applying changes . . . "
+    mount_devfs devfs $jaildir$glroot/dev
+    /etc/rc.d/devfs start
+    ;;
+  *)
+    echo "Not changing config files - you must do this manually."
+    echo -n "Devicenode-changes not "
+    ;;
+  esac
+fi
 echo "Done."
 echo ""
 
@@ -778,6 +823,9 @@ case $os in darwin|*bsd*|linux)
         freebsd5)
             bsdlibs="/libexec/ld-elf.so.1"
             ;;
+        freebsd6)
+            bsdlibs="/libexec/ld-elf.so.1"
+            ;;
         openbsd)
             bsdlibs="/usr/libexec/ld.so"
             ;;
@@ -912,7 +960,8 @@ elif [ -f /etc/xinetd.conf ]; then
     netd="x"
 else
     echo "ERROR: Can't determine if you are using inetd or xinetd!"
-    echo "Please fix this problem and re-run the installation script"
+    echo "This is usually because neither is running at the moment -"
+    echo "install/start one of them and re-run this installer."
     exit 1
 fi
 
@@ -1204,8 +1253,7 @@ fi
 if [ "$netd" = "i" ]; then
     echo -n "Configuring inetd for glftpd . . . "
     { grep -v ^${servicename} /etc/inetd.conf
-        echo "$servicename stream tcp nowait root $tcpd $jaildir$glroot/bin/glftpd $dummyflag -l -o -i $confpath \
-        $glstrings" | tr -s ' ' 
+        echo "$servicename stream tcp nowait root $tcpd $jaildir$glroot/bin/glftpd $dummyflag -l -o -i $confpath $glstrings $euroweek" | tr -s ' ' 
     } > /etc/inetd.conf.new
     mv -f /etc/inetd.conf.new /etc/inetd.conf
     echo "Done."
@@ -1250,7 +1298,7 @@ service $servicename
     wait            = no
     user            = root
     server          = ${tcpd:-$jaildir$glroot/bin/glftpd}
-    server_args     = ${tcpd:+$jaildir$glroot/bin/glftpd} -l -i -o $confpath $glstrings 
+    server_args     = ${tcpd:+$jaildir$glroot/bin/glftpd} -l -i -o $confpath $glstrings $euroweek
 }
 EOF
     echo "Done."
@@ -1262,6 +1310,13 @@ EOF
     else
         echo -e '\033[1;31mFailed!\033[0m You must start xinetd before using glftpd.\033[0m'
     fi
+    [ ! -z "`grep -ie "only_from" /etc/xinetd.conf`" ] && {
+      echo -e '\033[1;31mWARNING!\033[0m'
+      echo "There is a 'only_from' line in your /etc/xinetd.conf - this should"
+      echo "probably be removed! If you cannot connect to your site after"
+      echo "installation - please remove this line and restart xinetd."
+      echo
+    }
 fi
 
 echo -ne "\nAdding crontab entry to tabulate site stats nightly . . . "
@@ -1270,6 +1325,10 @@ echo -ne "\nAdding crontab entry to tabulate site stats nightly . . . "
   echo "0  0 * * *      $jaildir$glroot/bin/reset ${euroweek}${confpath}"
 } | crontab - > /dev/null
 
+echo "Done."
+
+echo -ne "\nchmod'ing the site/ dir . . . "
+chmod 4777 $jaildir$glroot/site
 echo "Done."
 
 echo -e "\n\n\033[1m9. FINISH:\033[0m\n\033[1m----------\033[0m\n"
