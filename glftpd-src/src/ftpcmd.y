@@ -447,7 +447,7 @@ USER SP username CRLF
 		{
 			commandret = renamecmd(fromname, (char *) $4);
 			free(fromname);
-			fromname = (char *)NULL;
+			fromname = NULL;
 		}
 		else
 			stringreply(503, 184, 0);
@@ -2242,8 +2242,10 @@ USER SP username CRLF
 |  STOU check_login SP pathname CRLF
 {
 	commandret = 1;
-	if ($2 && $4 != NULL)
-		commandret = store((char *) $4, "w", 1);
+	//unique doesnt work properly anyway
+	reply(504,"STOU is not a supported command");
+	//if ($2 && $4 != NULL)
+		//commandret = store((char *) $4, "w", 1);
 	if ($4 != NULL)
 		free( $4);
 }

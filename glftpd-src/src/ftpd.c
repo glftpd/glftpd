@@ -233,7 +233,7 @@ int renamecmd(char *from, char *to);
 void dolog(struct sockaddr_in *sin);
 void dologout(int status);
 int passive(int);
-char *gunique(char *local);
+//char *gunique(char *local);
 void perror_reply(int code, char *string);
 void glsetproctitle(char *fmt, ...);
 void show_stats(int use_lreply);
@@ -1405,9 +1405,10 @@ int check_crc(char *storepath)
     return 0;
 }
 
-int store(char *name, char *mode_ptr, int unique)
+int store(char *par_name, char *mode_ptr, int unique)
 {
-    char *gunique(char *local), xferbuf[MAXPATHLEN], envbuf[20];
+//    char *gunique(char *local);
+    char xferbuf[MAXPATHLEN] = "", envbuf[20];
     FILE *fout, *din;
     struct stat st;
     struct timeval tstop;
@@ -1431,20 +1432,35 @@ int store(char *name, char *mode_ptr, int unique)
     online[PID].bytes_xfer = (unsigned long long) 0;
     online[PID].bytes_txfer = (unsigned long long) 0;
 
-    change_file_name("file_names", name);
-
-    if (unique && stat(name, &st) == 0 && (name = gunique(name)) == NULL)
-	return 1;
 
     /* wu_real_path(name, storepath); */
-    gl_real_path(name, storepath, 1);
+    gl_real_path(par_name, storepath, 1);
 
-    strncpy(dirpath, storepath, sizeof(dirpath));
+    change_file_name("file_names", storepath);
+
+    if (unique) {
+	errorlog("STOU not supported");
+	return 1;
+    }
+    //if (unique && stat(name, &st) == 0 && (name = gunique(name)) == NULL)
+    //return 1;
+
+    gl_strncpy(dirpath, storepath, sizeof(dirpath));
     filename = strrchr(dirpath, '/');
-    if (filename++)
-	*(filename - 1) = '\0';
-    else
-	filename = dirpath + 1;
+    if (filename) {
+	filename[0] = '\0';
+	filename++;
+    } else {
+	//if there was no /
+	reply(550, "Invalid filename");
+	return 1;
+    }
+
+    //user specified for example "///"
+    if (filename[0] == '\0') {
+	reply(550, "Invalid filename");
+	return 1;
+    }
 
     if (stat(dirpath, &st) < 0) {
 	change_file_name("dir_names", dirpath);
@@ -1564,7 +1580,7 @@ int store(char *name, char *mode_ptr, int unique)
 
     if (fdout < 0) {
 	char errr[80] = "System Error- ";
-	strncat(errr, name, sizeof(errr) - 1);
+	strncat(errr, storepath, sizeof(errr) - 1);
 	perror_reply(550, errr);
 	return 1;
     }
@@ -1590,7 +1606,7 @@ int store(char *name, char *mode_ptr, int unique)
     fout = fdopen(fdout, mode);
     if (fout == NULL) {
 	char errr[50] = "System Error- ";
-	strncat(errr, name, sizeof(errr) - 1);
+	strncat(errr, storepath, sizeof(errr) - 1);
 	if (!resume)
 	    unlink(storepath);
 	perror_reply(550, errr);
@@ -1611,18 +1627,18 @@ int store(char *name, char *mode_ptr, int unique)
 	    i = 0;
 	    while (i++ < n) {
 		if ((c = getc(fout)) == EOF) {
-		    perror_reply(550, name);
+		    perror_reply(550, storepath);
 		    goto done;
 		}
 		if (c == '\n')
 		    i++;
 	    }
 	    if (fseek(fout, 0L, L_INCR) < 0) {
-		perror_reply(550, name);
+		perror_reply(550, storepath);
 		goto done;
 	    }
 	} else if (lseek(fileno(fout), restart_point, L_SET) < 0) {
-	    perror_reply(550, name);
+	    perror_reply(550, storepath);
 	    goto done;
 	}
     }
@@ -1630,7 +1646,7 @@ int store(char *name, char *mode_ptr, int unique)
     transflag = 2;
     DBG(errorlog("store() before dataconn %s", storepath));
     //connect to the uploader
-    din = dataconn(name, (off_t) - 1, "r", 0);
+    din = dataconn(storepath, (off_t) - 1, "r", 0);
     if (din == NULL) {		/* data connection wasn't established... */
 	fclose(fout);
 	if (added_dupe)
@@ -1723,14 +1739,6 @@ void testfile(int interactive)
 {
     int succ, stats, cnt = 0, ratio;
     struct aclmember *entry = NULL;
-    struct stat st;
-
-    //seems like bad idea, a smart zipscipt would cleanup its stuff
-    //and check the file existense anyway
-    /*if (stat(storepath, &st) < 0) {
-       //the file doesnt even exist, lets not bother checking
-       return;
-       } */
 
     if (transflag != 2) {
 	errorlog("testfile() was called but transflag wasnt set to 2, transflag was %d", transflag);
@@ -3421,10 +3429,12 @@ void change_file_name(char *filetype, char *name)
 	if (!chng)		/* nothing was converted */
 	    work[pos++] = *ptr;
     }
-    if (pos == 0)
-	strcpy(work, "invalid_filename\0");
-    else
-	work[pos] = '\0';
+    //makes no sense to enlage the buffer, noone expects this and causes crash
+    //plus it should be handled other ways
+    //if (pos == 0)
+    //strcpy(work, "invalid_filename\0");
+    //else
+    work[pos] = '\0';
 
     cnt = 0;
     if (ARG1) {			/* convert to upper/lower case */
@@ -3741,16 +3751,19 @@ int renamecmd(char *from, char *to)
     char *ptr1, *ptr2;
     int num = 0, retval;
 
+    ASSERT(from);
+    ASSERT(to);
+
     /* wu_real_path(from, file1); */
     gl_real_path(from, file1, 0);
 
-    if (stat(file1, &st) == 0 && S_ISDIR(st.st_mode))	/* it's a dir */
-	change_file_name("dir_names", to);
-    else			/* it's a file */
-	change_file_name("file_names", to);
-
     /* wu_real_path(to, file2); */
     gl_real_path(to, file2, 0);
+
+    if (stat(file1, &st) == 0 && S_ISDIR(st.st_mode))	/* it's a dir */
+	change_file_name("dir_names", file2);
+    else			/* it's a file */
+	change_file_name("file_names", file2);
 
     if ((fn_check(file2)) == 0)
 	return 1;
@@ -3765,7 +3778,7 @@ int renamecmd(char *from, char *to)
     }
     if ((!ptr1 && ptr2) || (!ptr2 && ptr1) || strncmp(file1, file2, num) != 0) {
 	if (!rights_check("filemove", file1, 1)) {
-	    reply(550, "Not allowed to move %s", from);
+	    reply(550, "Not allowed to move from %s to %s", from, to);
 	    return 1;
 	}
     }
@@ -4255,8 +4268,8 @@ int passive(int tls_mode)
     return 1;
 }
 
-
-char *gunique(char *local)
+//bullshit
+/*char *gunique(char *local)
 {
     static char news[MAXPATHLEN];
     struct stat st;
@@ -4285,10 +4298,10 @@ char *gunique(char *local)
     }
 
     stringreply(452, 569, 0);
-    /*reply( 452, "Unique file name cannot be created." ); */
+    //reply( 452, "Unique file name cannot be created." ); 
     return ((char *) 0);
 }
-
+*/
 void perror_reply(int code, char *string)
 {
     reply(code, "%s: %s.", string, strerror(errno));
