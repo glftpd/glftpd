@@ -47,6 +47,8 @@ cp -p glftpd-src/src/glftpd glftpd-src/src/glftpd-full-dynamic $2/bin
 cd $2
 echo cleaning svn tags
 find . -name '.svn' | xargs rm -rf
+echo "cleaning *~ files"
+find . -name '*~'  | xargs rm
 cd ..
 echo targz
 tar -czf $2.tgz $2
