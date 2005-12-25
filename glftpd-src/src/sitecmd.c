@@ -1502,7 +1502,6 @@ int sitewipe(int msgcode, char *name)
 {
     struct stat st, st2;
     int recurse = 0;
-    int rightsnum = 1;
     char namebuff[MAXPATHLEN], tempbuff[MAXPATHLEN], *tmpptr;
     uid_t myuid = geteuid();
     DIR *dirg;
@@ -1519,7 +1518,7 @@ int sitewipe(int msgcode, char *name)
 	}
     }
     gl_real_path("/", tempbuff, 1);
-    gl_real_path(name, namebuff, 1);
+    gl_real_path(name, namebuff, 0);
 /*	wu_real_path("/", tempbuff);
 	wu_real_path(name, namebuff); */
     if (strcmp(tempbuff, namebuff) == 0) {
@@ -1527,18 +1526,23 @@ int sitewipe(int msgcode, char *name)
 	/*reply(msgcode, "Sorry, you can't wipe the whole site!"); */
 	return 1;
     }
-    if (stat(namebuff, &st) != 0 || (!S_ISDIR(st.st_mode) && !S_ISREG(st.st_mode))) {
+    if (lstat(namebuff, &st) != 0 || (!S_ISDIR(st.st_mode) && !S_ISLNK(st.st_mode) && !S_ISREG(st.st_mode))) {
 	stringreply(msgcode, 469, 0, name);
 	/*reply(msgcode, "Can't wipe: %s does not exist or it's not a plain file/directory", name); */
 	return 1;
     }
-    if (S_ISDIR(st.st_mode))
-	rightsnum = 2;
-    if (!rights_check("delete", namebuff, rightsnum)) {
-	stringreply(msgcode, 102, 0);
-	/*reply(msgcode, "Not allowed to delete here."); */
-	return 1;
+
+    {
+	int rightsnum = 1;
+	if (S_ISDIR(st.st_mode))
+	    rightsnum = 2;
+	if (!rights_check("delete", namebuff, rightsnum)) {
+	    stringreply(msgcode, 102, 0);
+	    /*reply(msgcode, "Not allowed to delete here."); */
+	    return 1;
+	}
     }
+
     strcpy(tempbuff, namebuff);	/* tempbuff will become parent directory */
     tmpptr = strrchr(tempbuff, '/');
     if (tmpptr == NULL) {	/* no parent directory?? */
@@ -1554,7 +1558,7 @@ int sitewipe(int msgcode, char *name)
     }
     delay_signaling();
     seteuid(0);
-    if (S_ISREG(st.st_mode)) {	/* plain file */
+    if (S_ISREG(st.st_mode) || S_ISLNK(st.st_mode)) {	/* plain file */
 	if (unlink(namebuff) != 0) {
 	    stringreply(msgcode, 472, 0, name);
 	    /*reply(msgcode, "Error: couldn't remove file %s", name); */
@@ -1564,7 +1568,10 @@ int sitewipe(int msgcode, char *name)
 	} else {
 	    stringreply(msgcode, 473, 0, name);
 	    /*reply(msgcode, "%s successfully removed.", name); */
-	    dirlog_update(tempbuff, st.st_size, 1);	/* substract size from parent */
+	    //was it link ?
+	    if (!S_ISLNK(st.st_mode)) {
+		dirlog_update(tempbuff, st.st_size, 1);	/* substract size from parent */
+	    }
 	    goto end;		/* don't return yet - we need to log this */
 	}
     }
@@ -1629,17 +1636,8 @@ int sitewipe(int msgcode, char *name)
     closedir(dirg);
   end:
     if (logging) {
-/*	  wu_real_path(name, namebuff); */
 	gl_real_path(name, namebuff, 1);
 	log_wtmp("WIPE%s: \"%s\" \"%.23s\" \"%s\" \"%s\"", recurse ? "-r" : "", namebuff, uf.name, uf.group_user[0], uf.tagline);
-/*
-	  if (recurse)
-	    log_wtmp("WIPE-r: \"%s\" \"%.23s\" \"%s\" \"%s\"", namebuff, uf.name,
-	    uf.group_user[0], uf.tagline);
-	  else
-	    log_wtmp("WIPE: \"%s\" \"%.23s\" \"%s\" \"%s\"", namebuff, uf.name,
-	    uf.group_user[0], uf.tagline);
-*/
     }
     seteuid(myuid);
     enable_signaling();
@@ -1655,7 +1653,6 @@ int wipedir(int recurse, char *path)
     DIR *d;
     struct dirent *entry;
     char tempbuff[MAXPATHLEN];
-
     d = opendir(path);
     if (d == NULL)
 	return 1;
@@ -1663,10 +1660,8 @@ int wipedir(int recurse, char *path)
 	struct stat st;
 	if (strcmp(entry->d_name, ".") == 0 || strcmp(entry->d_name, "..") == 0)
 	    continue;
-
 	snprintf(tempbuff, MAXPATHLEN, "%s/%s", path, entry->d_name);
 	lstat(tempbuff, &st);
-
 	if (S_ISDIR(st.st_mode)) {
 	    if (recurse) {
 		if (wipedir(recurse, tempbuff) != 0)	// recurse into dir
