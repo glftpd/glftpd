@@ -209,6 +209,7 @@ int renamecmd(char *from, char *to);
 int renuser(int msgcode, char *args);
 int retrieve(char *name);
 int rights_check(char *right, char *name, int strip);
+int run_pre_check(char *file_to_check);
 int send_msg(int msgcode, char *msgstr, int send_reply);
 int setpwent(void);
 int show_file(int msgcode, char *showname);

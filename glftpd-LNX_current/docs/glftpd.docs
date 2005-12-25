@@ -2495,16 +2495,13 @@ USAGE: site wipe [-r] <file/directory>
 	"site wipe -r /" will not work, but "site wipe -r /incoming" WILL, SO
 	BE CAREFUL.
 
-	This command will remove the deleted files/directories from the dirlog
-	and dupefile databases.
+	This command will remove the deleted directories from the dirlog
+	database.
 	
 	To give access to this command, add "-wipe -user flag =group" to the
 	config file (similar to other site commands).
 
-
-*NOTE*	The two commands below require unzip to reside in the /bin directory
-	(it's /bin in the chroot'ed environment, so /glftpd/bin in reality) 
-
+	site wipe does not follow symlinks but it can be used to delete links
 
 USAGE: site xdupe [mode]
 
