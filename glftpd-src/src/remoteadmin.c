@@ -1243,6 +1243,13 @@ int ufchange(int msgcode, char *args, int quiet)
 	    sysoplog("'%.23s' changed flags for '%.23s' from '%s' to '%s'", uf.name, user_name, oldflags, ug.flags);
 	if (!quiet && has_type(ug.flags, _SITEOP_) && has_type(ug.flags, _GADMIN_))
 	    stringreply(msgcode, 422, 1, ug.name);
+	if (has_type(ug.flags, _ANONYMOUS_) && (has_type(ug.flags, _SITEOP_) || has_type(ug.flags, _GADMIN_))) {
+	    if (!quiet)
+		lreply(msgcode, "!DError: cannot give both anonymous and admin flags.!0");
+	    strcpy(ug.flags, oldflags);
+	    unlock_userfile(user_name);
+	    return 1;
+	}
 	/*lreply(msgcode, "!DWARNING: %s is a SiteOp. Flag 2 will cripple a SiteOp, better remove it!!0", ug.name); */
     } else if (strcmp(field, "sratio") == 0) {
 	int rat = -2;
