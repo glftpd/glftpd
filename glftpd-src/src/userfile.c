@@ -992,6 +992,11 @@ int load_userfile(char *username)
 	    userfile_parseval(record);
 	}
     }
+    if (has_type(ug.flags, _ANONYMOUS_) && (has_type(ug.flags, _SITEOP_) || has_type(ug.flags, _GADMIN_))) {
+	errorlog("Err : tried to load userfile for \"%s\" with both anonymous and siteop or gadmin flag", username);
+	free(aclbuf);
+	return 1;
+    }
     /* don't load anonymous users' userfiles because their stats
        would reset, and we don't want that */
     if (!strcmp(username, uf.name) && !has_type(uf.flags, _ANONYMOUS_))
