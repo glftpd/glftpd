@@ -2,8 +2,8 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-Change: updated script for keys generation and changed expire date to 900 days
 glFTPd v2.01 FINAL (2005-12-25):
+Change: updated script for keys generation and changed expire date to 900 days
 Fix:    fixed documentation about site wipe, wipe doesnt remove files from dupefile db (hoe)
 Change: when uploading to nodupechk directory pre_check (dupescript) will still be executed (hoe)
 Fix:    site new . inside /site/test will not show dirlog of /site/test* anymore (hoe)
