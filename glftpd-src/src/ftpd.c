@@ -3323,7 +3323,7 @@ int cwd(char *dir)
 	    return 1;
 	}
 	entry = NULL;
-	while (getaclentry("alias", &entry) && ARG0 && ARG1 != NULL)
+	while (getaclentry("alias", &entry) && ARG0 && ARG1 != NULL) {
 	    if (strcasecmp(dir, ARG0) == 0) {
 		snprintf(wannabe_path, sizeof(wannabe_path), "%s/%s", home, ARG1);
 		if (chdir(wannabe_path) >= 0) {
@@ -3336,6 +3336,7 @@ int cwd(char *dir)
 		    return 0;
 		}
 	    }
+	}
 	entry = NULL;
 	while (getaclentry("cdpath", &entry) && ARG0 != NULL) {
 	    snprintf(wannabe_path, sizeof wannabe_path, "%s/%s/%s", home, ARG0, dir);
