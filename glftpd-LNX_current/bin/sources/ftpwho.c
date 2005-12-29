@@ -48,8 +48,9 @@ int readconf(char *configpath) {
       if (line[cnt] == '#' || line[cnt] == '\n' || line[cnt] == '\r')
         line[cnt] = '\0';
     }
-    if (strncmp(line, "ipc_key ", 8) == 0)
-      getarg(ipckey, line+8, sizeof(ipckey));
+    if (strncmp(line, "ipc_key", 7) == 0) {
+      getarg(ipckey, line+7, sizeof(ipckey));
+    }
   }
   fclose(configfile);
   return 1;
