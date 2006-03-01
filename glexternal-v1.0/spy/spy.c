@@ -15,7 +15,7 @@
 #include <util.h>
 #include <acl.h>
 
-char *version = "v2.0";
+char *version = "v2.01";
 
 int max_users = 10;
 char dhmbuf[20];

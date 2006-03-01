@@ -267,6 +267,21 @@ void mvparse(int pos) {
 			display_userdata(numlines+col, user);
 		}
 	}
+	while (user < max_users) {
+		if ((!strncasecmp(online[user].status, "STOR", 4) || !strncasecmp(online[user].status, "APPE", 4)) && 
+		     online[user].bytes_xfer != 0) {
+			upload_speed += (double) calc_time(user);
+			total_speed  += (double) calc_time(user);
+			upload_num++;
+			total_num++;
+		} else if (strncasecmp(online[user].status, "RETR", 4) == 0 && online[user].bytes_xfer != 0) {
+			download_speed += (double) calc_time(user);
+        		total_speed  += (double) calc_time(user);
+        		download_num++;
+        		total_num++;
+		}
+		user++;
+	}
  
 	length = sprintf(str_online, "Users Online [%02d/%02d]", num_online, max_users);
  	wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
