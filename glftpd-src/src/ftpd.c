@@ -1704,6 +1704,19 @@ int store(char *par_name, char *mode_ptr, int unique)
 	    receiveres = -1;
 	    perror_reply(226, "Error closing the file");
 	}
+	//also make sure the filesize is the one we expect, if not reset crc
+	if (stat(storepath, &st) < 0) {
+	    off_t expected = restart_point + byte_count;
+	    if (st.st_size != expected) {
+		DBG(errorlog("store() done: %s, filesize didnt match, expected %l, real %l", storepath, expected, st.st_size));
+		receiveres = -1;
+	    }
+	} else {
+	    //doesnt exist ?
+	    receiveres = -1;
+	}
+	//TODO maybe also check inode and if it differs dont delete the file
+	//it may be other uploader who deleted our file
     }
 
     diffsecs = tstop.tv_sec - online[PID].tstart.tv_sec;
