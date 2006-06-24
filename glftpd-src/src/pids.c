@@ -311,10 +311,11 @@ void clear_pid(void)
     if (PID < 0)
 	return;
     memset(&online[PID], 0, sizeof(struct ONLINE));
-    if (!shmctl(shmid, IPC_STAT, &ipcbuf)) {
+    if (shmctl(shmid, IPC_STAT, &ipcbuf)!=-1) {
 	if (ipcbuf.shm_nattch == 1) {
 	    int res;
 	    res = shmctl(shmid, IPC_RMID, 0);
+	    ASSERT(res!=-1);
 	    destroy_semlock();
 	}
     }
