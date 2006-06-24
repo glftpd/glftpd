@@ -4173,7 +4173,7 @@ int passive(int tls_mode)
 #ifdef OSX
     int len = 0;
 #else
-    size_t len = 0;
+    socklen_t len = 0;
 #endif
     int ct = 0, i;
     register char *p;
@@ -4488,7 +4488,7 @@ int main(int argc, char **argv, char **envp)
 #ifdef OSX
     int addrlen;
 #else
-    size_t addrlen;
+    socklen_t addrlen;
 #endif
     int on = 1;			/* Only used for SO_OOBINLINE */
     int ct, c, argct, bfound;
