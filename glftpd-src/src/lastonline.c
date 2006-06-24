@@ -159,7 +159,7 @@ int show_lastonline(int msgcode, char *args)
 	    continue;
 	if (gname != NULL && strcmp(log.gname, gname))
 	    continue;
-	if (type != NULL && strchr(log.stats, (int) type) == NULL)
+	if (type != NULL && strchr(log.stats, *type) == NULL)
 	    continue;
 
 	ptr = (struct tm *) localtime(&log.logon);
