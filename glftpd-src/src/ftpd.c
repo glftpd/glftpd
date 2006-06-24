@@ -1704,16 +1704,24 @@ int store(char *par_name, char *mode_ptr, int unique)
 	    receiveres = -1;
 	    perror_reply(226, "Error closing the file");
 	}
-	//also make sure the filesize is the one we expect, if not reset crc
-	if (stat(storepath, &st) < 0) {
-	    off_t expected = restart_point + byte_count;
-	    if (st.st_size != expected) {
-		DBG(errorlog("store() done: %s, filesize didnt match, expected %l, real %l", storepath, expected, st.st_size));
+
+	if (receiveres == 0) {
+	    //also make sure the filesize is the one we expect, if not reset crc
+	    int statres;
+	    statres = stat(storepath, &st);
+	    if (statres == 0) {
+		off_t expected = restart_point + byte_count;
+		if (st.st_size != expected) {
+		    DBG(errorlog("store() done: %s, filesize didnt match, expected %l, real %l", storepath, expected, st.st_size));
+		    filecrc = 0;
+		}
+	    } else {
+		//doesnt exist ?
+		DBG(errorlog("store() done but stat failed : %s err %d errno %d str %s", storepath, statres, errno, strerror(errno)));
+
+		perror_reply(226, "Error stating the file after close");
 		receiveres = -1;
 	    }
-	} else {
-	    //doesnt exist ?
-	    receiveres = -1;
 	}
 	//TODO maybe also check inode and if it differs dont delete the file
 	//it may be other uploader who deleted our file
@@ -1734,17 +1742,20 @@ int store(char *par_name, char *mode_ptr, int unique)
 		xferbuf[loop] = '_';
 	xferlog_write(diffsecs, byte_count, xferbuf, 'i');
     }
+    //only supported values
+    ASSERT((receiveres == 0) || (receiveres == -1));
 
+    DBG(errorlog("store() done will testfile() : %s, receiveres %d, filecrc %x ", storepath, receiveres, filecrc));
     /* Do file check */
     if (receiveres == 0)
 	testfile(1);		/* All was oke, do a normal zipscript run */
-    else if (receiveres == -1) {
+    else {
 	filecrc = 0;		/* Some error was found, reset the crc value and run the zipscript silent */
 	testfile(0);
     }
 
     added_dupe = 0;
-    if (receiveres >= 0)
+    if (receiveres != -1)
 	show_stats(0);		/* if it's -1, there was an error
 				   during receiving, so reply was already sent */
     deltay = 0;
@@ -4775,7 +4786,7 @@ int main(int argc, char **argv, char **envp)
 //#endif
 //#endif
 #ifdef SIGURG
-    if ((int) signal(SIGURG, myoob) < 0)
+    if (signal(SIGURG, myoob) == SIG_ERR)
 	errorlog("signal: %m");
 #ifdef NEED_SIGFIX
     sigaddset(&block_sigmask, SIGURG);
