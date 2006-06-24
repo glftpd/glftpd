@@ -512,7 +512,7 @@ int output_result(void)
 
     stringreply(msgcode, 265, 1);
     /* lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
-    commafmt(bytesbuf, 25, nukebytes);
+    commafmt(bytesbuf, 24, nukebytes);
     if (nuke_flag == 1) {
 	stringreply(msgcode, 269, 1, numnukees, nukefiles, bytesbuf);
 	/* lreply(msgcode, "!gNukee(s): !G%-3d       !gFiles: !G%-5d       !gTotal bytes: !G%-s!0", numnukees, nuked, bytesbuf); */
