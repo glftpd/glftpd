@@ -7,7 +7,13 @@
 #define IS_DEBUG ""
 #endif
 
-#define GLVER "glFTPd 2.02beta1" IS_DEBUG
+#ifdef __LP64__
+#define IS_64BIT " 64BiT"
+#else
+#define IS_64BIT " 32BiT"
+#endif
+
+#define GLVER "glFTPd 2.02beta1" IS_DEBUG IS_64BIT
 
 #ifdef TLS
 #ifdef LINUX
