@@ -935,9 +935,10 @@ USER SP username CRLF
 
 |  SITE SP UPDATE check_login SP STRING CRLF
 {
-	if ($4 && has_access("-update", 0, 0, NULL))
-		update($6);
-	free($6);
+//	if ($4 && has_access("-update", 0, 0, NULL))
+//		update($6);
+//	free($6);
+	reply(500,"Not supported anymore.");
 }
 
 |  SITE SP CHGRP check_login CRLF
@@ -3087,7 +3088,12 @@ int yylex()
 			check_sigalrm();
 
 			/* this changes tstart, so gl_spy, site who show current command */
-			gettimeofday(&online[PID].tstart, (struct timezone *)0 );
+			{
+			struct timeval tmp;
+			gettimeofday(&tmp, (struct timezone *)0 );
+			tmTO32(&online[PID].tstart,&tmp);
+			}
+
 
 			time(&now);
 			now += zonecorr;

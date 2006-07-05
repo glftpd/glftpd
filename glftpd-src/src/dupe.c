@@ -20,11 +20,6 @@
 
 
 
-struct dupefile {
-    char filename[256];
-    time_t timeup;
-    char uploader[25];
-};
 void show_xdupe(char *fullname, int replymode);
 
 /*
@@ -550,7 +545,10 @@ void sitefdupe(int msgcode, char *args)
 		list->next = (struct searches *) malloc(sizeof(struct searches));
 		list = list->next;
 	    }
-	    tmptr = localtime(&log.timeup);
+	    {
+	    time_t tmp=log.timeup;
+	    tmptr = localtime(&tmp);
+	    }
 	    strftime(frame_buf, 64, "%m%d%y", tmptr);
 	    snprintf(tempbuf, sizeof(tempbuf), "%s %s", frame_buf, log.filename);
 	    strncpy(list->word, tempbuf, sizeof(list->word));

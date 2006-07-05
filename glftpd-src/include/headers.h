@@ -1,6 +1,8 @@
 #ifndef HEADERS_H
 #define HEADERS_H
 
+#include "gl_globals.h"
+
 #include "extensions.h"
 #include "gl_grp.h"
 #include "gl_pwd.h"
@@ -12,6 +14,8 @@
 #include <sys/stat.h>
 #include <signal.h>
 //#include <netinet/ip.h>
+
+//#include "gl_globals.h"
 
 extern char *errmsgs[20];
 extern char *home;		//from glob.c

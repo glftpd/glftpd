@@ -1,7 +1,6 @@
 #include <config.h>
 #include "headers.h"
 #include <userfile.h>
-#include <laston.h>
 #include <readme.h>
 
 #include <errno.h>
@@ -161,10 +160,15 @@ int show_lastonline(int msgcode, char *args)
 	    continue;
 	if (type != NULL && strchr(log.stats, *type) == NULL)
 	    continue;
-
-	ptr = (struct tm *) localtime(&log.logon);
+        {
+        time_t tmp=log.logon;
+	ptr = (struct tm *) localtime(&tmp);
+	}
 	strftime(timeon, 10, "%H:%M", ptr);
-	ptr = (struct tm *) localtime(&log.logoff);
+	{
+	time_t tmp=log.logoff;
+	ptr = (struct tm *) localtime(&tmp);
+	}
 	strftime(timeoff, 10, "%H:%M", ptr);
 
 	strcpy(cc.cookie_temp1, log.uname);
@@ -172,8 +176,8 @@ int show_lastonline(int msgcode, char *args)
 	strcpy(cc.cookie_temp3, log.tagline);
 	strcpy(cc.cookie_temp4, timeon);
 	strcpy(cc.cookie_temp5, timeoff);
-	sprintf(cc.cookie_temp6, "%lld", log.upload);
-	sprintf(cc.cookie_temp7, "%lld", log.download);
+	sprintf(cc.cookie_temp6, "%u", log.upload);
+	sprintf(cc.cookie_temp7, "%u", log.download);
 	strcpy(cc.cookie_temp8, log.stats);
 
 	cookiefmt(msgcode, COOKIE, message, NULL);

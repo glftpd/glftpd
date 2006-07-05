@@ -232,8 +232,14 @@ int init_shm(void)
     ptr.login_time = time(NULL) + zonecorr;
     ptr.bytes_xfer = 0;
     ptr.bytes_txfer = 0;
-    gettimeofday(&ptr.tstart, (struct timezone *) 0);
-    gettimeofday(&ptr.txfer, (struct timezone *) 0);
+    
+     {
+         struct timeval tmp;
+             gettimeofday(&tmp, (struct timezone *) 0);
+                 tmTO32(&ptr.tstart,&tmp);
+                     gettimeofday(&tmp, (struct timezone *) 0);
+                         tmTO32(&ptr.txfer,&tmp);
+                             }
 
     glftpd_lock();
 
@@ -601,7 +607,12 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 
 	/* Check if the temp speed buf is more than a second, ifso reset */
 	if (used_usecs > 1000000) {
-	    gettimeofday(&online[PID].txfer, (struct timezone *) 0);
+	     {
+	         struct timeval tmp;
+	                     gettimeofday(&tmp, (struct timezone *) 0);
+	                         tmTO32(&online[PID].txfer,&tmp);
+	                             }
+	                             
 	    online[PID].bytes_txfer = (unsigned long long) 0;
 	}
 
@@ -665,7 +676,12 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 
 	/* Check if the temp speed buf is more than a second, ifso reset */
 	if (used_usecs > 1000000) {
-	    gettimeofday(&online[PID].txfer, (struct timezone *) 0);
+	     {
+	         struct timeval tmp;
+	                     gettimeofday(&tmp, (struct timezone *) 0);
+	                         tmTO32(&online[PID].txfer,&tmp);
+	                             }
+	                             
 	    online[PID].bytes_txfer = (unsigned long long) 0;
 	}
     }
@@ -723,7 +739,7 @@ void who(int msgcode, int mode)
 	    if ((grp = (struct gl_group *) getgroupid(online[i].groupid)))
 		strncpy(cc.cookie_temp7, grp->gr_name, sizeof(cc.cookie_temp7));
 	    else
-		sprintf(cc.cookie_temp7, "%lu", online[i].groupid);
+		sprintf(cc.cookie_temp7, "%d", online[i].groupid);
 
 	    strncpy(cc.cookie_temp5, online[i].username, sizeof(cc.cookie_temp5));
 	    strncpy(cc.cookie_temp3, online[i].host, sizeof(cc.cookie_temp3));

@@ -7,7 +7,6 @@
 #include <sys/file.h>
 #include <sys/stat.h>
 #include <time.h>
-#include <oneliners.h>
 
 #include "headers.h"
 
@@ -50,9 +49,14 @@ int show_oneliners(int msgcode)
 
     cc.cookie_count = 0;
     while (!feof(file)) {
-	if (fread(&onel, sizeof(struct oneliner), 1, file) < 1)
+	if (fread(&onel, sizeof(struct oneliner), 1, file) < 1) {
 	    break;
-	tmptr = localtime(&onel.timestamp);
+        }
+	
+        {
+        time_t tmp=onel.timestamp;
+	tmptr = localtime(&tmp);
+	}
 	cc.cookie_count++;
 
 	/* Fill the cookie_temp's for the output */

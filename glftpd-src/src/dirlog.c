@@ -436,8 +436,6 @@ void logdir(char *logdir)
     log.group = (gid_t) 0;
     log.files = 0;
     log.bytes = 0U;
-    log.nxt = NULL;
-    log.prv = NULL;
 
     /* File structure */
     log.uptime = time(NULL);
@@ -529,8 +527,6 @@ void dirlog_update(char *dirpath, unsigned long long bytes, int mode)
 		    log.group = (gid_t) 0;
 		    log.files = 0;
 		    log.bytes = 0U;
-		    log.nxt = NULL;
-		    log.prv = NULL;
 		}
 
 		if (mode == 1) {

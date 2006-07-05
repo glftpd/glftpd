@@ -1261,9 +1261,15 @@ int retrieve(char *name)
 	exitcode = 1;
 	goto done;
     }
-    gettimeofday(&online[PID].tstart, (struct timezone *) 0);
-    gettimeofday(&online[PID].txfer, (struct timezone *) 0);
-
+    
+    {
+    struct timeval tmp;
+    gettimeofday(&tmp, (struct timezone *) 0);
+    tmTO32(&online[PID].tstart,&tmp);
+    gettimeofday(&tmp, (struct timezone *) 0);
+    tmTO32(&online[PID].txfer,&tmp);
+    }
+    
     send_status = send_data(fin, dout, st.st_blksize * 2, st.st_size, (!restart_point && S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0644));
     if (dout != NULL) {
 	FCLOSE(dout);
@@ -1302,8 +1308,12 @@ int retrieve(char *name)
     }
     if (send_status != -1)	/* no stat_line if the transfer failed */
 	show_stats(0);
-    online[PID].tstart = tstop;	/* Reset update counter */
-    gettimeofday(&online[PID].txfer, (struct timezone *) 0);
+    tmTO32(&online[PID].tstart,&tstop);	/* Reset update counter */
+    {
+    struct timeval tmp;
+    gettimeofday(&tmp, (struct timezone *) 0);
+    tmTO32(&online[PID].txfer,&tmp);
+    }
     deltay = 0;
     data = -1;
     pdata = -1;
@@ -1672,8 +1682,14 @@ int store(char *par_name, char *mode_ptr, int unique)
     if (calc_crc)
 	filecrc = 0xffffffff;	/* Initialize SFV */
 
-    gettimeofday(&online[PID].tstart, (struct timezone *) 0);
-    gettimeofday(&online[PID].txfer, (struct timezone *) 0);
+{
+struct timeval tmp;
+    gettimeofday(&tmp, (struct timezone *) 0);
+        tmTO32(&online[PID].tstart,&tmp);
+            gettimeofday(&tmp, (struct timezone *) 0);
+                tmTO32(&online[PID].txfer,&tmp);
+ }               
+                
 
     receiveres = receive_data(din, fout, buffered_size);
     DBG(errorlog("store() after receive_data %s and %d", storepath, receiveres));
@@ -1759,8 +1775,14 @@ int store(char *par_name, char *mode_ptr, int unique)
 	show_stats(0);		/* if it's -1, there was an error
 				   during receiving, so reply was already sent */
     deltay = 0;
-    online[PID].tstart = tstop;	/* Reset last update counter. */
-    gettimeofday(&online[PID].txfer, (struct timezone *) 0);
+    tmTO32(&online[PID].tstart,&tstop);	/* Reset last update counter. */
+    
+
+{
+    struct timeval tmp;
+                gettimeofday(&tmp, (struct timezone *) 0);
+                    tmTO32(&online[PID].txfer,&tmp);
+}                    
     return 0;
 }
 

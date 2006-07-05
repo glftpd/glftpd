@@ -280,7 +280,7 @@ int get_user_ip(char *num, char *result)
     tempptr = num;
     while (isdigit(*tempptr) && i < 999) {
 	tempbuf[i] = *tempptr;
-	*tempptr++;
+	tempptr++;
 	i++;
     }
     tempbuf[i] = '\0';
