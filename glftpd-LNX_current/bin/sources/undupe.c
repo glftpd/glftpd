@@ -4,8 +4,18 @@
  ** 02-25-99
  **
  ** Fixed USAGE spelling error - Turranius 2004-01-04
+ **
+ ** psxc August 2006
+ ** Copied some better code from glupdate.c to read the variables in the
+ ** glftpd.conf - spaces and comments should now be parsed correctly.
+ ** Added '-f' as default - ie, 'undupe file.rar' should now work.
+ ** Added some debug output.
+ ** Added better (internal) handling when renaming the dupefile.
  **/
 
+#include <sys/param.h>
+
+#include <ctype.h>
 #include <strings.h>
 #include <stdio.h>
 #include <sys/time.h>
@@ -23,34 +33,96 @@
 #define PERGE_FILE 2
 #define OLDER_THAN 3
 
-/* read in the data from the config file. I dont know how this handles spaces.. */
+char *
+trim (char *str)
+{
+        char *ibuf;
+        char *obuf;
 
-char * read_conf_datapath ( char *rootpath, char *confpath ) {
-  FILE *fp;
-  char datapath[1024];
-  char temp[1024];
-  if((fp = fopen(confpath, "r")) == NULL)
-    return 0;
+        if (str)
+          {
+                  for (ibuf = obuf = str; *ibuf;)
+                    {
+                            while (*ibuf && (isspace (*ibuf)))
+                                    ibuf++;
+                            if (*ibuf && (obuf != str))
+                                    *(obuf++) = ' ';
+                            while (*ibuf && (!isspace (*ibuf)))
+                                    *(obuf++) = *(ibuf++);
+                    }
+                  *obuf = '\0';
+          }
+        return (str);
+}
 
-  while (fscanf(fp, "%s", temp) == 1) {
-    if (strcmp(temp, "rootpath") == 0) {
-      fscanf(fp, "%s", rootpath);
-    }
-    if (strcmp(temp, "datapath") == 0) {
-      fscanf(fp, "%s", datapath);
-      strcat(rootpath, datapath);
-      return rootpath;
-    }
-  }
-fclose(fp);
-return 0;
+/*
+   Loads data from system configuration file.
+*/
+char * read_conf_datapath ( char *fullpath, char *config_file ) {
+	FILE *configfile;
+	char lvalue[64];
+	char rvalue[MAXPATHLEN];
+	char rootpath[MAXPATHLEN];
+	char datapath[MAXPATHLEN];
+	int x, y;
+	char work_buff[MAXPATHLEN];
+
+	strncpy (work_buff, config_file, MAXPATHLEN);
+
+	if ((configfile = fopen (work_buff, "r")) == NULL) {
+		fprintf(stderr, "Bad or missing config file (%s), using defaults\n", config_file);
+		strcpy(fullpath, "/glftpd/ftp-data");
+		return fullpath;
+	}
+
+	for (;;) {
+		if (fgets(work_buff, sizeof(work_buff), configfile) == NULL) {
+			fclose(configfile);
+			strcat(fullpath, rootpath);
+			strcat(fullpath, datapath);
+			return fullpath;
+		}
+
+		/* Clip out comments */
+		for (x = 0; x < (int)strlen (work_buff); x++)
+			if (work_buff[x] == '#')
+				work_buff[x] = '\0';
+
+		/* Trim */
+		trim(work_buff);
+
+		/* Clear out old values */
+		memset (lvalue, '\0', sizeof (lvalue));
+		memset (rvalue, '\0', sizeof (rvalue));
+
+		/* Parse lvalue */
+		y = 0;
+		for (x = 0; x < (int)strlen (work_buff) && work_buff[x] != ' '; x++)
+			if (isprint (work_buff[x]))
+				lvalue[y++] = work_buff[x];
+
+		/* Parse rvalue */
+		y = 0;
+		x++;
+		for (; x < (int)strlen (work_buff); x++)
+			if (isprint (work_buff[x]))
+				rvalue[y++] = work_buff[x];
+
+		if (strcasecmp (lvalue, "datapath") == 0)
+			strncpy (datapath, rvalue, sizeof (datapath));
+		if (strcasecmp (lvalue, "rootpath") == 0)
+			strncpy (rootpath, rvalue, sizeof (rootpath));
+	}
+	strcat(fullpath, rootpath);
+	strcat(fullpath, datapath);
+	return fullpath;
 }
  
 int main (int argc, char *argv[]) {
   /* Variables */
   FILE *fp, *fp2;
-  char dupename[1024], datapath[1024], 
-       data2[1024], dupefile[1024];
+  char dupename[MAXPATHLEN], datapath[MAXPATHLEN], 
+       data2[MAXPATHLEN], data3[MAXPATHLEN], dupefile[MAXPATHLEN];
   
   int days = 0;
   time_t timeinfo = time( NULL );
@@ -58,7 +130,7 @@ int main (int argc, char *argv[]) {
   char config_file[255] = GLCONF;
   
   struct dupefile buffer;
-  int x, toDo=0;
+  int x, toDo=0, doneSomething=0;
   
   /* User better supply a few options */
   
@@ -75,7 +147,11 @@ int main (int argc, char *argv[]) {
   /* Command line parsing */
   while ( argc > x ) {
 
-    if (argv[x][0] != '-') { /* nothing here */ } else {
+    if (argv[x][0] != '-') { /* nothing here */
+	toDo = PERGE_FILE;
+	strcpy(dupename, argv[x]);
+	printf("Trying to clear %s \n", argv[x]);
+    } else {
       switch ( argv[x][1] ) {
         case 'r':
 	        strcpy(config_file, argv[x+1]);
@@ -95,21 +171,26 @@ int main (int argc, char *argv[]) {
 		days = atoi(argv[x+1]);
 		break;
 
+        default:
+	        toDo = PERGE_FILE;
+		strcpy(dupename, argv[x+1]);
+		printf("Trying to clear %s \n", argv[x+1]);
+	        break;
       }
     }
     x++;
   }
   
   /* Get data from the conf file                         */
-  /* this is VERY poor.. i think i will have to redo it. */
-  /* I dont think this handles spaces very well..        */
 
   read_conf_datapath(datapath, config_file);
   sprintf(dupefile, "%s/logs/dupefile", datapath);
+  printf("Using dupefile: %s\n", dupefile);
   
   /* This is my kludge to update the file. Just write a new one. Copy it over the old */
   
-  sprintf(data2, "%s2", dupefile);
+  sprintf(data2, "%s.bak", dupefile);
+  sprintf(data3, "%s.bak2", dupefile);
   
   
   /* Opening the data files */
@@ -117,9 +198,11 @@ int main (int argc, char *argv[]) {
     printf("Unable to open dupefile");
     return 0;
   }
-  if((fp2 = fopen(data2, "w+b")) == NULL)
+  if((fp2 = fopen(data2, "w+b")) == NULL) {
+    printf("Unable to open dupefile2");
     return 0;
-  
+  }
+
   /* If you wanna purge a file, do it here */
 
   if (toDo == PERGE_FILE) {  
@@ -132,6 +215,7 @@ int main (int argc, char *argv[]) {
       if (strcmp(buffer.filename, dupename) == 0) {
 	fflush(fp);
 	printf("Dupe! Clearing!!\n");
+	doneSomething=1;
       }
       /* if not, write it to the new file */
       if (strcmp(buffer.filename, dupename) != 0)
@@ -148,6 +232,7 @@ int main (int argc, char *argv[]) {
       if (strcmp(buffer.uploader, dupename) == 0) {
 	fflush(fp);
 	printf(".");
+	doneSomething=1;
       }
       if (strcmp(buffer.uploader, dupename) != 0) {
 	if (fwrite(&buffer, sizeof(struct dupefile), 1, fp2) < 1)
@@ -163,6 +248,7 @@ int main (int argc, char *argv[]) {
       if ( buffer.timeup <  (timeinfo - 86400*days) ) {
 	fflush(fp);
 	printf(".");
+	doneSomething=1;
       } else {
 	if (fwrite(&buffer, sizeof(struct dupefile), 1, fp2) < 1)
 	  break;
@@ -176,11 +262,25 @@ int main (int argc, char *argv[]) {
   /* Read in the old data file, write to a new data file.                        */
   /* After everything is done, and sucessful. Move the new one over the old one. */
   /* Hey, it works.                                                              */
- if (rename(data2, dupefile) != 0)
-   printf("Error renaming new dupefile\n");
+ if (doneSomething) {
+  if (rename(dupefile, data3) != 0) {
+   printf("Error backuping old dupefile! Returning FAILED\n");
+   return 1;
+  }
+  if (rename(data2, dupefile) != 0) {
+   printf("Error renaming new dupefile! Returning FAILED\n");
+   return 1;
+  }
+  chmod(dupefile,0666);
+  if (rename(data3, data2) != 0) {
+   printf("Error renaming old dupefile! Returning FAILED\n");
+   return 1;
+  }
+  chmod(data2,0666);
+ } else {
+  printf("Sorry, nothing found. Try, try again.\n");
+ }
  printf("\n");
- chmod(dupefile,0666);
  return 0;
 }
-
 
