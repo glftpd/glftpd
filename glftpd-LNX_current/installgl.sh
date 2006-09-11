@@ -1,10 +1,14 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="2.0.1"
+  VERSION="2.0.2"
  
 # REPORT ANY BUGS TO: psxc (#glftpd@efnet)
 
 # CHANGELOG
+#
+# v2.0.2 (???)
+# fixed:   made creation of x509 certificate work on NetBSD - NetBSD by default
+#          is missing the openssl.cnf file.
 #
 # v2.0.1 (x-mas 2005)
 # fixed:   mknod is no longer supported on fbsd6 - added workaround.
@@ -666,7 +670,7 @@ while [ -z "$servicename" ]; do
     fi
     if [ ! -z "$servicename" ]; then
         servicename="`echo $servicename | tr 'A-Z' 'a-z'`"
-        if [ ! -z "`grep -e ^${servicename} /etc/services`" ]; then
+        if [ ! -z "$(grep -e "^${servicename}$" /etc/services)" ]; then
             echo "The service \"$servicename\" already exists in /etc/services."
             echo -n "Replace it? (y/n)> "
             read keystroke
@@ -1126,8 +1130,6 @@ if [ -z "$opensslbin" ]; then
   echo "It would appear that you do not have openssl installed."
   echo "The installation will continue, but TLS support will not be installed."
   echo "To add SSL/TLS support (required), install openssl and read README.TLS."
-#  echo "If you want SSL/TLS support, install openssl and read README.TLS."
-#  echo "This is, however, not required for glftpd to operate."
   echo " " 
   echo "Hit <enter> to continue."
   echo " "
@@ -1135,62 +1137,66 @@ if [ -z "$opensslbin" ]; then
 
 else
 
-#  echo "You can add security to your site by including SSL/TLS support. As of"
-#  echo "version 2.00 of glftpd, this step is optional."
-#  echo " "
-#  echo "Do you wish to create a certificate now? It will take some time."
-#  echo "If you have no idea what this is, select No."
-#  echo " "
-#  echo -n "Create ftpd-dsa.pem now? [Y/N]: "
-   echo "We will now create a certificate for SSL/TLS support. This step is"
-   echo "required."
-   echo " "
-#  until [ -n "$tlsq" ]; do
-#    read tlsq
-#    case $tlsq in
-#      [yY]) continue ;;
-#      [nN]) tls="NOTNOW"; continue ;;
-#      *) unset tlsq; echo -n "[Y]es or [N]o : "; continue ;;
-#    esac
-#  done
-     
-  if [ "$tls" != "NOTNOW" ]; then
-    until [ -n "$tls" ]; do
-        echo " "
-        echo "Please specify location, inside $jaildir$glroot,"
-        echo -n "to install the cert (ftpd-dsa.pem) [/etc]: "
-        read tls
-        case $tls in
-            /)
-                echo "ftpd-dsa.pem should not reside in / - Try again."
-                echo ""
-                unset tls
-                continue
-            ;;
-            /*)
-                if [ ! -d "$jaildir$glroot/$tls" ]; then
-                  echo " "
-                  echo "$jaildir$glroot/$tls does not exist. Try again."
-                  unset tls
-                  continue
-                else
-                  tls="$jaildir$glroot/$tls"
-                fi
-            ;;
-            *) 
-                tls="$jaildir$glroot/etc"
-            ;;
-         esac
-    done
+  [[ "$os" == "netbsd" && ! -f /etc/openssl/openssl.cnf ]] && {
+    echo "It seems you do not have openssl.cnf installed. This file is needed"
+    echo "to generate a x509 certificate for glftpd. Do you want me to try and"
+    echo -n "find it and copy it to the correct location? [Y/n]> "
+    read line
+    echo ""
+    [[ "$line" == "" || "$line" == "y" || "$line" == "Y" ]] && {
+      [[ -f /usr/share/examples/openssl/openssl.cnf && -d /etc/openssl ]] && {
+        cp /usr/share/examples/openssl/openssl.cnf /etc/openssl/
+        echo "OK!"
+      } || {
+        echo "Failed to copy /usr/share/examples/openssl/openssl.cnf to /etc/openssl/ -"
+        echo "you need to do this manually and create a cert."
+      }
+    } || {
+      echo "Will not modify system. Beware that glftpd will not work unless a cert"
+      echo "is created."
+    }
+    echo ""
+  }
+  echo "We will now create a certificate for SSL/TLS support. This step is"
+  echo "required."
+  echo " "
 
-    ## Jump to cert creation phase.
-    proc_createcert
-    if [ "$tlsfull" ]; then
-      echo -e "\n-> \033[1mIMPORTANT\033[0m !!!!"
-      echo "-> If you get TLS errors of any kind, read instructions in README.TLS"
-      echo "-> included in this package!"
-    fi
-  fi
+  until [ -n "$tls" ]; do
+    echo " "
+    echo "Please specify location, inside $jaildir$glroot,"
+    echo -n "to install the cert (ftpd-dsa.pem) [/etc]: "
+    read tls
+    case $tls in
+      /)
+        echo "ftpd-dsa.pem should not reside in / - Try again."
+        echo ""
+        unset tls
+        continue
+        ;;
+      /*)
+        if [ ! -d "$jaildir$glroot/$tls" ]; then
+          echo " "
+          echo "$jaildir$glroot/$tls does not exist. Try again."
+          unset tls
+          continue
+        else
+          tls="$jaildir$glroot/$tls"
+        fi
+        ;;
+      *) 
+        tls="$jaildir$glroot/etc"
+        ;;
+    esac
+  done
+
+  ## Jump to cert creation phase.
+  proc_createcert
+  echo -e "\n-> \033[1mIMPORTANT\033[0m !!!!"
+  echo "-> If you get TLS errors of any kind, read instructions in README.TLS"
+  echo "-> included in this package!"
+  echo ""
+  echo "Press <ENTER> to continue"
+  read line
 fi
 unset opensslbin
 
@@ -1330,6 +1336,9 @@ echo "Done."
 echo -ne "\nchmod'ing the site/ dir . . . "
 chmod 4777 $jaildir$glroot/site
 echo "Done."
+echo ""
+echo "Press <ENTER> to continue."
+read line
 
 echo -e "\n\n\033[1m9. FINISH:\033[0m\n\033[1m----------\033[0m\n"
 
