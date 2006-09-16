@@ -7,8 +7,13 @@
 # CHANGELOG
 #
 # v2.0.2 (???)
-# fixed:   made creation of x509 certificate work on NetBSD - NetBSD by default
+# fixed:   Made creation of x509 certificate work on NetBSD - NetBSD by default
 #          is missing the openssl.cnf file.
+# change:  If an only_from line is found in xinetd.conf, it will be commented
+#          out automatically. (Too few actually read the output from the
+#          installer)
+# change:  Checked for xinetd or inetd before we started asking questions - this
+#          way people don't have to do almost a full install before it fails.
 #
 # v2.0.1 (x-mas 2005)
 # fixed:   mknod is no longer supported on fbsd6 - added workaround.
@@ -243,6 +248,12 @@ case $(uname -s) in
         ;;
 esac
 
+if [ ! -f /etc/inetd.conf -a ! -f /etc/xinetd.conf ]; then
+  echo "You do not have xinetd or inetd installed on your system. Please install"
+  echo "and start one of them, then re-run this installer."
+  exit 1
+fi
+
 # Important bins to have in the glftpd bin dir
 BINS="sh cat grep egrep unzip wc find ls bash mkdir rmdir rm mv cp awk ln basename dirname head tail cut tr wc sed date sleep touch gzip zip"
 if [ "$os" = "darwin" ]; then
@@ -316,10 +327,12 @@ until [ -n "$usetcpd" ]; do
             }
             [ -z "$tcpd" ] && {
                 echo ""
-                echo "It seems you don't have tcpd installed, install it and try"
-                echo "again, or select not to use it next time.  Aborting."
-                exit 1
-            }        
+                echo "It seems you don't have tcpd installed. Either exit this"
+                echo "installer, install tcpd and try again, or choose not to"
+                echo "use it."
+                unset usetcpd
+                continue
+            }
             echo "Installing glftpd with tcpd."
             usetcpd="y"
         ;;
@@ -1284,7 +1297,7 @@ if [ "$netd" = "i" ]; then
             if killall -HUP inetd; then
                 echo "Success."
             else
-                echo -e '\033[1;31mFailed!\033[0m You must restart inetd before using glftpd.'
+                echo -e '\033[1;31mFailed!\033[0m You must start inetd before using glftpd.'
             fi
         ;;
     esac
@@ -1308,21 +1321,20 @@ service $servicename
 }
 EOF
     echo "Done."
+    [ ! -z "`grep -ie "^\ *only_from" /etc/xinetd.conf`" ] && {
+      echo -e '\033[1;31mWARNING!\033[0m'
+      echo "Found a 'only_from' line in your /etc/xinetd.conf file - I will"
+      echo "comment this out - the original xinetd.conf will be renamed."
+      mv /etc/xinetd.conf /etc/xinetd.conf.orig && cat /etc/xinetd.conf.orig | sed "s/^ *only_from/#&/" >/etc/xinetd.conf
+      echo
+    }
     echo -n "Restarting xinetd . . . "
     if killall -USR2 xinetd; then
         echo "Success."
         echo ""
-        echo -e '\033[1;31mIf your system is using RH 7.3, you MUST restart xinetd MANUALLY!\033[0m'
     else
         echo -e '\033[1;31mFailed!\033[0m You must start xinetd before using glftpd.\033[0m'
     fi
-    [ ! -z "`grep -ie "only_from" /etc/xinetd.conf`" ] && {
-      echo -e '\033[1;31mWARNING!\033[0m'
-      echo "There is a 'only_from' line in your /etc/xinetd.conf - this should"
-      echo "probably be removed! If you cannot connect to your site after"
-      echo "installation - please remove this line and restart xinetd."
-      echo
-    }
 fi
 
 echo -ne "\nAdding crontab entry to tabulate site stats nightly . . . "
