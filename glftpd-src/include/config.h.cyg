@@ -11,8 +11,6 @@
 #define HAVE_SENDFILE
 #define HAVE_SETPROCTITLE
 
-#define ARG_MAX 4096
-
 typedef void SIGNAL_TYPE;
 #define ulong   unsigned long
 #define umode_t mode_t

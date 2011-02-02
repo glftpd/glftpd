@@ -23,12 +23,6 @@
 
 #define NEED_SIGFIX
 
-#ifndef NCARGS
-#ifdef _POSIX_ARG_MAX
-#define NCARGS _POSIX_ARG_MAX
-#endif
-#endif
-
 #include "glsecurity.h"		//must be included first
 
 #include <limits.h>

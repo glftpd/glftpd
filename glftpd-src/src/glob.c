@@ -9,13 +9,15 @@
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "headers.h"
 
+#define OUR_ARG_MAX sysconf(_SC_ARG_MAX)
 #define	QUOTE 0200
 #define	TRIM 0177
 #define	eq(a,b)		(strcmp(a, b)==0)
-#define	GAVSIZ		(ARG_MAX/6)
+#define	GAVSIZ		(OUR_ARG_MAX/6)
 #define	isdir(d)	((d.st_mode & S_IFMT) == S_IFDIR)
 
 
@@ -90,7 +92,7 @@ static void ginit(char **agargv)
     gargv = agargv;
     sortbas = agargv;
     gargc = 0;
-    gnleft = ARG_MAX - 4;
+    gnleft = OUR_ARG_MAX - 4;
 }
 
 static void collect(register char *as)

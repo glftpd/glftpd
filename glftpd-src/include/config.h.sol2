@@ -5,7 +5,6 @@
 
 #undef  BSD
 #define NBBY 8
-/*#define ARG_MAX	4096 */
 #define HAVE_PWD
 #undef VIRTUAL
 
@@ -18,11 +17,6 @@
 #define HAVE_SENDFILE
 #define HAVE_RE_EXEC
 #define HAVE_SETPROCTITLE
-#ifndef NCARGS
-#ifdef _POSIX_ARG_MAX
-#define NCARGS _POSIX_ARG_MAX
-#endif
-#endif
 
 #define NEED_SIGFIX
 
