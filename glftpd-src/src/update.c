@@ -12,8 +12,8 @@
 
 /*#define S_IRWXA		(S_IRWXU | S_IRWXG | S_IRWXO) */
 
-static struct dirlog *start = NULL;
-static struct dirlog *finish = NULL;
+static struct dirlog_list *start = NULL;
+static struct dirlog_list *finish = NULL;
 
 void dup_log();
 void update(char *dir);
@@ -21,7 +21,7 @@ int write_dirlog();
 int read_dirlog();
 void storelog();
 void free_dirlog();
-int update_log(struct dirlog log);
+int update_log(struct dirlog *log);
 void get_dir_size(char *dirname, int *files, long *bytes);
 
 
@@ -68,7 +68,7 @@ void update(char *dir)
 	    get_dir_size(temppath, &files, &bytes);
 	    log.files = files;
 	    log.bytes = bytes;
-	    if (update_log(log))
+	    if (update_log(&log))
 		goto error;
 	    stringreply(200, 314, 1, log.dirname);
 	    /*lreply(200, "!gUpdating!G: !g%s!0",log.dirname); */
@@ -124,9 +124,10 @@ void get_dir_size(char *dirname, int *files, long *bytes)
     }
 }
 
-int update_log(struct dirlog log)
+int update_log(struct dirlog *log)
 {
-    struct dirlog *p_log, *n_log;
+    struct dirlog_list *p_log;
+    struct dirlog *n_log;
 /*
 	char *actname;
 	
@@ -136,15 +137,15 @@ int update_log(struct dirlog log)
 		++actname;
 */
     for (p_log = start; p_log != NULL; p_log = p_log->nxt) {
-	if (strcmp(p_log->dirname, log.dirname) == 0) {	/* Compare dirname with log path */
+	if (strcmp(p_log->data->dirname, log->dirname) == 0) {	/* Compare dirname with log path */
 /*		if (strstr(p_log->dirname, actname)) {   Compare dirname with log path */
-	    dup_log(p_log, &log);
+	    dup_log(p_log->data, log);
 	    return 0;
 	}
     }
     if ((n_log = (struct dirlog *) malloc(sizeof(struct dirlog))) == NULL)
 	return 1;
-    dup_log(n_log, &log);
+    dup_log(n_log, log);
     storelog(n_log, &start, &finish);
     return 0;
 }
@@ -191,7 +192,7 @@ int write_dirlog(void)
     char lock_buf[MAXPATHLEN];
     FILE *file;
     struct stat st;
-    struct dirlog *log;
+    struct dirlog_list *log;
     int error = 0;
 
     snprintf(work_buf, sizeof(work_buf), "%s/logs/dirlog", datapath);
@@ -202,7 +203,7 @@ int write_dirlog(void)
 	return 1;
     }
     for (log = start; log != NULL; log = log->nxt)
-	if (fwrite(log, sizeof(struct dirlog), 1, file) < 1) {
+	if (fwrite(log->data, sizeof(struct dirlog), 1, file) < 1) {
 	    ++error;
 	    break;
 	}
@@ -217,54 +218,64 @@ int write_dirlog(void)
     return 0;
 }
 
-void storelog(struct dirlog *i, struct dirlog **start, struct dirlog **finish)
+void storelog(struct dirlog *new_elem, struct dirlog_list **start, struct dirlog_list **finish)
 {
-    struct dirlog *old = NULL;
-    struct dirlog *p;
-
+    struct dirlog_list *old = NULL;
+    struct dirlog_list *p;
+    struct dirlog_list* element = NULL;
+    
+    if ((element = (struct dirlog_list *) malloc(sizeof(struct dirlog_list))) == NULL) {
+        return;
+    }
+    
+    //store in our list
+    element->data=new_elem;
+                 
     if (*finish == NULL) {
-	i->nxt = NULL;
-	i->prv = NULL;
-	*finish = i;
-	*start = i;
+	element->nxt = NULL;
+	element->prv = NULL;
+	*finish = element;
+	*start = element;
 	return;
     }
+    
     p = *start;
     while (p) {
-	if (p->uptime < i->uptime) {
+	if (p->data->uptime < element->data->uptime) {
 	    old = p;
 	    p = p->nxt;
 	} else {
 	    if (p->prv) {
-		p->prv->nxt = i;
-		i->nxt = p;
-		i->prv = p->prv;
-		p->prv = i;
+		p->prv->nxt = element;
+		element->nxt = p;
+		element->prv = p->prv;
+		p->prv = element;
 		return;
 	    }
-	    i->nxt = p;
-	    i->prv = NULL;
-	    p->prv = i;
-	    *start = i;
+	    element->nxt = p;
+	    element->prv = NULL;
+	    p->prv = element;
+	    *start = element;
 	    return;
 	}
     }
-    old->nxt = i;
-    i->nxt = NULL;
-    i->prv = old;
-    *finish = i;
+    old->nxt = element;
+    element->nxt = NULL;
+    element->prv = old;
+    *finish = element;
 }
 
 
 void free_dirlog(void)
 {
-    struct dirlog *log, *ptr;
+    struct dirlog_list *log, *ptr;
 
     if (start == NULL)
 	return;
     log = finish;
     while (log != NULL) {
 	ptr = log->nxt;
+	free(log->data);
 	free(log);
 	log = ptr;
     }
