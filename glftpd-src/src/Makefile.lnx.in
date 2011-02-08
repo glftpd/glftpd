@@ -7,16 +7,31 @@ LINTFLAGS =
 LIBC	= 
 LKERB 	=
 
-OBJS = 	  ftpd.o realpath.o dirlog.o nukelog.o strings.o dupelog.o \
-	  rfc931.o color.o sigfix.o dupe.o ftpcmd.o glob.o \
-	  group.o ip.o ls.o newfive.o nuke.o oneliners.o pids.o \
-	  popen.o readme.o sitecmd.o acl.o cookie.o remoteadmin.o list.o \
-	  userfile.o logs.o zipcheck.o stats.o update.o vers.o\
-	  chpasswd.o pwio.o pwent.o encrypt.o grent.o \
-	  groupio.o groupadd.o purge.o request.o lastonline.o flags.o \
-	  filemode.o groupfile.o copy.o ${SSLOBJS}
+SRCS = 	  ftpd.c realpath.c dirlog.c nukelog.c strings.c dupelog.c \
+	  rfc931.c color.c sigfix.c dupe.c ftpcmd.c glob.c \
+	  group.c ip.c ls.c newfive.c nuke.c oneliners.c pids.c \
+	  popen.c readme.c sitecmd.c acl.c cookie.c remoteadmin.c list.c \
+	  userfile.c logs.c zipcheck.c stats.c update.c vers.c\
+	  chpasswd.c pwio.c pwent.c encrypt.c grent.c \
+	  groupio.c groupadd.c purge.c request.c lastonline.c flags.c \
+	  filemode.c groupfile.c copy.c ${SSLOBJS}
+
+OBJS = $(SRCS:.c=.o)
+
+%.o : %.c
+	$(CC) ${CFLAGS} -MD -c -o $@ $<
+	@cp $*.d $*.P; \
+	sed -e 's/#.*//' -e 's/^[^:]*: *//' -e 's/ *\\$$//' \
+	-e '/^$$/ d' -e 's/$$/ :/' < $*.d >> $*.P; \
+	rm -f $*.d
 
 all: ${BUILD_BINARIES}
+
+-include $(SRCS:.c=.P)
+
+#MAKEDEPEND = touch $*.d && makedepend $(CPPFLAGS) -f $*.d $<
+#MAKEDEPEND = gcc -M $(CPPFLAGS) -o $*.d $<
+ 
 
 glftpd-full-dynamic:	${OBJS} ${LIBC}
 	${CC} ${CFLAGS} -o $@ ${OBJS} ${DYN-LIBES}

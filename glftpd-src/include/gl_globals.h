@@ -25,8 +25,12 @@ struct dirlog {
     uint64_t bytes;         /* The number of bytes in the dir */
     char     dirname[255];  /* The name of the dir (fullpath) */
     char     dummy[8];      /* Unused, kept for compatibility reasons */
-    struct dirlog  *nxt;
-    struct dirlog  *prv;
+};
+
+struct dirlog_list {
+    struct dirlog *data;
+    struct dirlog_list  *nxt;
+    struct dirlog_list  *prv;
 };
 
 struct lastonlog {
