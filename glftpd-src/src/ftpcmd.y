@@ -935,10 +935,10 @@ USER SP username CRLF
 
 |  SITE SP UPDATE check_login SP STRING CRLF
 {
-//	if ($4 && has_access("-update", 0, 0, NULL))
-//		update($6);
-//	free($6);
-	reply(500,"Not supported anymore.");
+	if ($4 && has_access("-update", 0, 0, NULL))
+		update($6);
+	free($6);
+//	reply(500,"Not supported anymore.");
 }
 
 |  SITE SP CHGRP check_login CRLF
