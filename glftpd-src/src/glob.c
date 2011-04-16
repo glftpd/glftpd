@@ -39,7 +39,7 @@ static void acollect(), addpath(char), collect(), expand(), Gcat();
 static void ginit(), rscan(), sort();
 static int amatch(), execbrc();
 static void matchdir(char *pattern);
-static int Gmatch(register char *s, register char *p);
+//static int Gmatch(register char *s, register char *p);
 int any(register int c, register char *s);
 int letter(register char);
 int digit(register char);
@@ -400,7 +400,7 @@ static int amatch(register char *s, register char *p)
     }
 }
 
-static int Gmatch(register char *s, register char *p)
+/*static int Gmatch(register char *s, register char *p)
 {
     register int scc;
     int ok, lc;
@@ -456,7 +456,7 @@ static int Gmatch(register char *s, register char *p)
 
 	}
     }
-}
+}*/
 
 static void Gcat(register char *s1, register char *s2)
 {
@@ -647,7 +647,8 @@ int compare(char *wildcard, char *filename, int csens)
     unsigned char c1, c2, c3 = '\0', c4 = '\0';
     unsigned char *name = (unsigned char *) filename;
     unsigned char *wc = (unsigned char *) wildcard;
-
+    char *star_string = "*";
+    
     if (!*wc)
 	return 1;
     while (*name && *wc) {
@@ -717,9 +718,9 @@ int compare(char *wildcard, char *filename, int csens)
 	wc++;
     }
     if (csens)
-	return (*name == *wc) || (!strcmp(wc, "*"));
+	return (*name == *wc) || (!strcmp((char*)wc, star_string));
     else
-	return (tolower(*name) == tolower(*wc)) || (!strcmp(wc, "*"));
+	return (tolower(*name) == tolower(*wc)) || (!strcmp((char*)wc, star_string));
 }
 
 int statsection_match(char *wildcard, char *path)

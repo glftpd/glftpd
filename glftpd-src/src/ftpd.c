@@ -82,6 +82,7 @@
 #include <openssl/x509v3.h>
 #include <openssl/err.h>
 #include <openssl/rand.h>
+#include <openssl/engine.h>
 
 #include "headers.h"
 
@@ -4526,6 +4527,8 @@ int main(int argc, char **argv, char **envp)
     sigset_t sigset_set;
 
 
+    ENGINE_load_builtin_engines();
+    ENGINE_register_all_complete();
     SSL_load_error_strings();
     SSL_library_init();
 
