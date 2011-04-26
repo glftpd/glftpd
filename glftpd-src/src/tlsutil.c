@@ -190,7 +190,7 @@ char *tls_get_subject_name(SSL * ssl)
 	return NULL;
 }
 
-static DH *tmp_dh_cb(SSL * ssl, int is_export, int keylength)
+static DH *tmp_dh_cb(SSL* UNUSED(ssl), int UNUSED(is_export), int keylength)
 {
     // FILE *fp;
 
@@ -220,7 +220,7 @@ static DH *tmp_dh_cb(SSL * ssl, int is_export, int keylength)
 	return tmp_dh;
 }
 
-static RSA *tmp_rsa_cb(SSL * ssl, int is_export, int keylength)
+static RSA *tmp_rsa_cb(SSL* UNUSED(ssl), int UNUSED(is_export), int keylength)
 {
     if (!tmp_rsa)
 	tmp_rsa = RSA_generate_key(keylength, RSA_F4, NULL, NULL);

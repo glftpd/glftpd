@@ -130,7 +130,7 @@ void list(char *path, int nls)
 			transflag = 3;
 		    }
 		    ls(file, nls);
-		    flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, ls_fd);
+		    flush_write_buffer(ascii_sendbuffer, &ascii_sendoffset, ls_fd);
 		    online[PID].bytes_xfer = byte_count;
 		    show_stats(0);
 		    goto done;
@@ -206,7 +206,7 @@ void list(char *path, int nls)
 	    goto done;
 	}
     }
-    flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, ls_fd);
+    flush_write_buffer(ascii_sendbuffer, &ascii_sendoffset, ls_fd);
     online[PID].bytes_xfer = byte_count;
     show_stats(0);
   done:
@@ -242,7 +242,7 @@ void statfilecmd(char *filename)
     ls_fd = fileno(stdout);
 //   out = stdout;
     ls(line, 0);
-    flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, ls_fd);
+    flush_write_buffer(ascii_sendbuffer, &ascii_sendoffset, ls_fd);
     usecolor = color;
     stringreply(213, 256, 0);
     /*reply(213, "End of Status"); */

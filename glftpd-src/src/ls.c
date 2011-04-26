@@ -416,7 +416,8 @@ int ls(char *cmd, int nls)
     line_length = 80;
     tabsize = 8;
 
-    if (switches)
+    
+    if (switches[0]!=0)
 	decode_switches(switches);
 
     file = decode_switches(cmd);

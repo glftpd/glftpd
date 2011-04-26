@@ -2993,7 +2993,7 @@ retry:
 }
 
 //this is signal handler for ALARM
-void toolong(int sig)
+void toolong(int UNUSED(sig))
 {
 	time_t now;
 

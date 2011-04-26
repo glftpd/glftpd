@@ -187,21 +187,24 @@ else
 fi
 
 if [ $DEBUG -eq 1 ]; then
-   gccflags=`echo $gccflags -g -DDEBUG -rdynamic -shared-libgcc`
+   gccflags="$gccflags -g -DDEBUG -rdynamic -shared-libgcc"
    
 else
    #-s is for stripping
    if [ "$os" = "lnx" ]; then
    	#linux bin is partially dynamic
-	gccflags=`echo $gccflags -O2 -rdynamic -s`
+	gccflags="$gccflags -O2 -rdynamic -s"
    else
-	gccflags=`echo $gccflags -O2 -static -s`
+	gccflags="$gccflags -O2 -static -s"
    fi
 fi
 
 if [ $OPTIMIZE686 -eq 1 ]; then
-   gccflags=`echo $gccflags -mcpu=i686 -march=i686`
+   gccflags="$gccflags -march=i686"
 fi
+
+#gcc4.2 and higher only
+gccflags="$gccflags -mtune=generic"
 
 if [ $STACKP -eq 1 ]; then
    gccflags=`echo $gccflags -fstack-protector`

@@ -239,7 +239,7 @@ int yyparse(void);
 size_t commafmt(char *buf, int bufsize, unsigned long n);
 ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
 ssize_t buffered_printf(void *buffer, size_t bufsize, off_t * offset, int netfd, const char *fmt, ...);
-ssize_t flush_write_buffer(void *buffer, size_t bufsize, off_t * offset, int netfd);
+ssize_t flush_write_buffer(void *buffer, off_t * offset, int netfd);
 ssize_t glsendfile(int out_fd, int in_fd, off_t * offset, size_t count);
 struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
 struct aclmember *getaclentry(char *keyword, struct aclmember **next);

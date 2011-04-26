@@ -1024,7 +1024,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 	}			/* else */
 	inptr++;
     }				/* while */
-    *outptr = (char) NULL;
+    *outptr = (char)0;
 }
 
 int show_flag_equal(int msgcode, char *fname)

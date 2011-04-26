@@ -203,7 +203,7 @@ gid_t groupid = 0;
 int swaitmax = SWAITMAX, swaitint = SWAITINT;
 
 /* Function declarations: */
-void lostconn(int sig);
+//void lostconn(int sig);
 void myoob(int sig);
 void randomsig(int sig);
 unsigned long update_crc(unsigned long, const char *, int);
@@ -245,13 +245,13 @@ ssize_t buffered_vprintf(void *buffer, size_t bufsize, off_t * offset, int netfd
 ssize_t buffered_printf(void *buffer, size_t bufsize, off_t * offset, int netfd, const char *fmt, ...);
 ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
 ssize_t buffered_write(void *buffer, size_t bufsize, off_t * offset, void *input, off_t inputsize, int netfd);
-ssize_t flush_write_buffer(void *buffer, size_t bufsize, off_t * offset, int netfd);
-int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_t filesize);
+ssize_t flush_write_buffer(void *buffer, off_t * offset, int netfd);
+int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize);
 int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf);
 int ul_normal(char *temppath, int netfd, int filefd);
 int ul_buffered(char *temppath, int netfd, int filefd, size_t bufsize);
 #ifdef HAVE_SENDFILE
-int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksize);
+int dl_sendfile(char *temppath, int infd, int outfd, int blocksize);
 #endif
 
 /* end of declarations */
@@ -543,7 +543,7 @@ void randomsig(int sig)
     dologout(-1);
 }
 
-void sigreloadconfig(int sig)
+void sigreloadconfig(int UNUSED(sig))
 {
     struct aclmember *entry = NULL;
     sigset_t mask_set;		/* used to set a signal masking set. */
@@ -590,7 +590,7 @@ inline void check_for_cmd(void)
 	myoob(0);		/* 'sigval' isn't used in myoob(); */
 }
 
-void lostconn(int sig)
+void lostconn(int UNUSED(sig))
 {
     sigset_t mask_set;		/* used to set a signal masking set. */
     sigset_t old_set;		/* used to store the old mask set.   */
@@ -2362,7 +2362,7 @@ ssize_t buffered_write(void *buffer, size_t bufsize, off_t * offset, void *input
 	retval += inputsize;
 	if (over_buffer == 0) {
 	    tmpoffset = *offset;
-	    ret = flush_write_buffer(buffer, bufsize, offset, netfd);
+	    ret = flush_write_buffer(buffer, offset, netfd);
 	    if (ret != (ssize_t) tmpoffset)
 		return -1;
 	}
@@ -2371,7 +2371,7 @@ ssize_t buffered_write(void *buffer, size_t bufsize, off_t * offset, void *input
 	memcpy(buffer + *offset, input, to_write);
 	*offset += to_write;
 	tmpoffset = *offset;
-	ret = flush_write_buffer(buffer, bufsize, offset, netfd);
+	ret = flush_write_buffer(buffer, offset, netfd);
 	if (ret != (ssize_t) tmpoffset)
 	    return -1;
 	retval += to_write;
@@ -2382,7 +2382,7 @@ ssize_t buffered_write(void *buffer, size_t bufsize, off_t * offset, void *input
     return retval;
 }
 
-ssize_t flush_write_buffer(void *buffer, size_t bufsize, off_t * offset, int netfd)
+ssize_t flush_write_buffer(void *buffer, off_t * offset, int netfd)
 {
     ssize_t retval;
 
@@ -2448,7 +2448,7 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 	    buffered_write(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, &c, 1, netfd);
 	}
 	alarm(timeout);
-	flush_write_buffer(ascii_sendbuffer, ASCII_TRANSFER_BUFSIZE, &ascii_sendoffset, netfd);
+	flush_write_buffer(ascii_sendbuffer, &ascii_sendoffset, netfd);
 	if (ferror(instr)) {
 	    perror_reply(551, "Error on input file");
 	    return (-1);
@@ -2481,14 +2481,15 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 		}
 	    }
 	    if (sendfile_size > 0) {
-		return dl_sendfile(tempbuf, filefd, netfd, filesize, sendfile_size);
+		return dl_sendfile(tempbuf, filefd, netfd, sendfile_size);
 	    }
 	}
 #endif
 	if (usemmap && isreg && filesize < (off_t) mmap_amount * 1024 * 1024) {
 	    buf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t) 0);
-	    if (buf != MAP_FAILED)
-		return dl_mmap(tempbuf, buf, netfd, filefd, blksize, filesize);
+	    if (buf != MAP_FAILED) {
+		return dl_mmap(tempbuf, buf, netfd,  blksize, filesize);
+            }
 	    errorlog("mmap(%lu): %m", (unsigned long) filesize);
 	    usemmap = 0;	/* Global variable, disable use of mmap */
 	}
@@ -2562,7 +2563,7 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
     return 0;			/* Transfer Completed Successfully */
 }
 
-int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_t filesize)
+int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize)
 {
     char *bp;
     int cnt;
@@ -2598,7 +2599,7 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, int filefd, off_t blksize, off_
 }
 
 #ifdef HAVE_SENDFILE
-int dl_sendfile(char *temppath, int infd, int outfd, off_t filesize, int blocksize)
+int dl_sendfile(char *temppath, int infd, int outfd, int blocksize)
 {
     register ssize_t cnt = 0;
     off_t offset = lseek(infd, 0, SEEK_CUR);
@@ -2849,7 +2850,7 @@ int ul_buffered(char *temppath, int netfd, int filefd, size_t bufsize)
 	check_rate(storepath, uf.traffic_up, 0);
     }
     if (cnt >= 0) {
-	flush_write_buffer(buffer, bufsize, &offset, filefd);
+	flush_write_buffer(buffer, &offset, filefd);
     }
     (void) free(buffer);
 
@@ -2988,12 +2989,12 @@ void reply(int n, char *fmt, ...)
     vreply_noflush(n, fmt, argp);
     va_end(argp);
 
-    flush_write_buffer(cmdline_buffer, BUFSIZ, &cmdline_offset, fileno(stdout));
+    flush_write_buffer(cmdline_buffer, &cmdline_offset, fileno(stdout));
 }
 
 void reply_flush(void)
 {
-    flush_write_buffer(cmdline_buffer, BUFSIZ, &cmdline_offset, fileno(stdout));
+    flush_write_buffer(cmdline_buffer, &cmdline_offset, fileno(stdout));
 }
 
 void lreply(int n, char *fmt, ...)
@@ -3004,7 +3005,7 @@ void lreply(int n, char *fmt, ...)
     vlreply_noflush(n, fmt, argp, dolreplies);
     va_end(argp);
 
-    flush_write_buffer(cmdline_buffer, BUFSIZ, &cmdline_offset, fileno(stdout));
+    flush_write_buffer(cmdline_buffer, &cmdline_offset, fileno(stdout));
 }
 
 void reply_noflush(int n, char *fmt, ...)
@@ -3033,7 +3034,7 @@ void lreply_always(int n, char *fmt, ...)
     vlreply_noflush(n, fmt, argp, 1);
     va_end(argp);
 
-    flush_write_buffer(cmdline_buffer, BUFSIZ, &cmdline_offset, fileno(stdout));
+    flush_write_buffer(cmdline_buffer, &cmdline_offset, fileno(stdout));
 }
 
 void get_free_space(char *dirname)

@@ -7,6 +7,15 @@
 
 //#define GLCONF	"/etc/glftpd.conf"	/* Default config path */
 
+#ifdef UNUSED
+#elif defined(__GNUC__)
+# define UNUSED(x) UNUSED_ ## x __attribute__((unused))
+#elif defined(__LCLINT__)
+# define UNUSED(x) /*@unused@*/ x
+#else
+# define UNUSED(x) x
+#endif
+
 /* Force structure alignment to 4 bytes (for 64bit support). */
 #pragma pack(push, 4)
 
