@@ -100,7 +100,7 @@ parseacl(char *aclbuf)
         line = aclptr;
         while (*aclptr && *aclptr != '\n')
             aclptr++;
-        *aclptr++ = (char) NULL;
+        *aclptr++ = (char)0;
 
         /* deal with comments */
         if ((ptr = strchr(line, '#')) != NULL)

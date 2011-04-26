@@ -20,7 +20,7 @@ struct dirlog {
 	char dirname[255];
 	struct dirlog *nxt;
 	struct dirlog *prv;
-} log;
+};
 
 
 /***************************************************************************
@@ -31,6 +31,7 @@ dirlog_edit(char *dirpath, char *newpath, int update)
 {
         FILE *file;
 	struct stat st;
+	struct dirlog dlog;
 	long pos;
 	mode_t oldmask;
         char dirlogpath[MAXPATHLEN];
@@ -50,19 +51,19 @@ dirlog_edit(char *dirpath, char *newpath, int update)
         for (; pos; pos--)
 	{
 		fseek(file, -(sizeof(struct dirlog)), SEEK_CUR);
-	 	if (fread(&log, sizeof(struct dirlog), 1, file) < 1)
+	 	if (fread(&dlog, sizeof(struct dirlog), 1, file) < 1)
                         break;
                 fseek(file, -(sizeof(struct dirlog)), SEEK_CUR);
-		if (strcmp(log.dirname, dirpath) != 0)
+		if (strcmp(dlog.dirname, dirpath) != 0)
                         continue;
                 else {
 		  if (newpath)
-			strncpy(log.dirname, newpath, sizeof(log.dirname));
+			strncpy(dlog.dirname, newpath, sizeof(dlog.dirname));
 		  if (update) {
-			log.status = update;
-			log.uptime = time(NULL);
+			dlog.status = update;
+			dlog.uptime = time(NULL);
 		  }
-		  fwrite(&log, sizeof(struct dirlog), 1, file);
+		  fwrite(&dlog, sizeof(struct dirlog), 1, file);
 		  fflush(file);
                   break;
                 }

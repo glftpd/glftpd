@@ -50,7 +50,7 @@ int main (int argc, char **argv, char **envp ) {
 								
 			case 'N':
 				strncpy(nuker, optarg, sizeof(nuker));
-			 	nuker[sizeof(nuker)] = '\0';
+			 	nuker[sizeof(nuker)-1] = '\0';
 				break;
 
 			case 'n':

@@ -2,28 +2,27 @@
 os="$1"
 
 if [ -z $os ]; then
- echo blah
+ echo missing OS parameter
  exit
 fi
 
 if [ -z $2 ]; then
- echo blah2
+ echo missing output dir
  exit
 fi
 
 if [ -d $2 ]; then
- echo already exist
+ echo output dir already exists
  exit
 fi
 
-#if [ $2 = b ]; then
 cd glftpd-src
 if [ "$os" = "lnx" ]; then
- param="$os --with-gcc gcc-3.4"
+ param="$os"
 else
  param="$os"
 fi
-./configure $param
+./configure $para $3 $4
 make
 if [ $? != 0 ]; then
  exit
@@ -31,6 +30,12 @@ fi
 cd ..
 
 cd glexternal-v1.0
+if [ "$os" = "osx" ]; then
+ cp Makefile.osx.in Makefile
+else
+ cp Makefile.in Makefile
+fi
+
 make clean
 make
 if [ $? != 0 ]; then
@@ -38,7 +43,6 @@ if [ $? != 0 ]; then
 fi
 cd ..
 
-#fi
 
 echo compiled ok, packing...
 cp -R -p glftpd-LNX_current $2

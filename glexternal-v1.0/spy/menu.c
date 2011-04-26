@@ -409,7 +409,8 @@ display_userinfo(void)
 	mvwprintw(infowin, 3, 3, "PiD: %ld", online[currentuser].procid);
 	mvwprintw(infowin, 4, 3, "CWD: %-51.51s", online[currentuser].currentdir);
 	mvwprintw(infowin, 5, 3, "RHost: %-49.49s", online[currentuser].host);
-	mvwprintw(infowin, 6, 3, "Login: %-49.49s", trim(ctime(&online[currentuser].login_time)));
+	time_t tm=(time_t)online[currentuser].login_time;
+	mvwprintw(infowin, 6, 3, "Login: %-49.49s", trim(ctime(&tm)));
 	update_ssl(online[currentuser].ssl_flag);
 	mvwprintw(infowin, 7, 3, "SSL: %s", ssl_status);
 	hms_format(online[currentuser].login_time);

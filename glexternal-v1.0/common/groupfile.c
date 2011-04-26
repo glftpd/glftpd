@@ -208,7 +208,7 @@ int load_groupfile(char *groupname) { /* returns: 1 on failure, 0 on success */
 		line = aclptr;
 		while (*aclptr && *aclptr != '\n')
 			aclptr++;
-		*aclptr++ = (char) NULL;
+		*aclptr++ = (char)0;
 		
 		if ((ptr = strchr(line, '#')) != NULL)
 			*ptr = '\0';

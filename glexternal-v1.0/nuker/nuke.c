@@ -977,7 +977,7 @@ char * nuke_cookie_fmt(char *inbuf, char *outbuf) {
        }
    x++;
    }
-   *outptr = (char)NULL;
+   *outptr = (char)0;
   }
   return outbuf;
 }

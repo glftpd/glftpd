@@ -40,7 +40,7 @@ compare (char *wildcard, char *filename, int csens)
 	      c2 = 255;
 	      break;
 	    case '[':
-	      if ((strlen (wc) < 5) || (*(wc + 2) != '-')
+	      if ((strlen ((char*)wc) < 5) || (*(wc + 2) != '-')
 		  || (*(wc + 4) != ']'))
 		return 0;
 	      c1 = *(wc + 1);
@@ -77,7 +77,7 @@ compare (char *wildcard, char *filename, int csens)
 	    return 0;
 	  break;
 	case '[':
-	  if ((strlen (wc) < 5) || (*(wc + 2) != '-') || (*(wc + 4) != ']') ||
+	  if ((strlen ((char*)wc) < 5) || (*(wc + 2) != '-') || (*(wc + 4) != ']') ||
 	      (*name < *(wc + 1)) || (*name > *(wc + 3)))
 	    return 0;
 	  wc += 4;
@@ -98,7 +98,7 @@ compare (char *wildcard, char *filename, int csens)
       wc++;
     }
   if (csens)
-    return (*name == *wc) || (!strcmp (wc, "*"));
+    return (*name == *wc) || (!strcmp ((char*)wc, "*"));
   else
-    return (tolower (*name) == tolower (*wc)) || (!strcmp (wc, "*"));
+    return (tolower (*name) == tolower (*wc)) || (!strcmp ((char*)wc, "*"));
 }
