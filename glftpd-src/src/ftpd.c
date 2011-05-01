@@ -1225,7 +1225,7 @@ int retrieve(char *name)
 /*	if (freedl || st.st_size < (size_t)50 || dlratio == 0)
 		goto contin;
 */
-    if (!freedl && st.st_size >= (size_t) 50 && dlratio) {
+    if ((!freedl) && (st.st_size >= 50) && dlratio) {
 	csection = get_credit_section(receivepath);
 	if ((long long) ((st.st_size - restart_point) / 1024) > uf.statsection[csection].credits) {
 	    stringreply(550, 166, 0);
@@ -1583,7 +1583,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     entry = NULL;
     if (getaclentry("ul_buffered_force", &entry) && ARG0 != NULL) {
 	buffered_size = atoi(ARG0);
-	if (buffered_size < 0 || buffered_size > 50)
+	if ((buffered_size < 0) || (buffered_size > 50))
 	    buffered_size = 4;
     }
     //create or open the file
@@ -2050,13 +2050,8 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 
     if (pdata >= 0) {		/* if we're in passive mode */
 	struct sockaddr_in from;
-	int s = -1;
+	volatile int s = -1;
 	socklen_t fromlen = sizeof(from);
-
-#ifdef __GNUC__
-	/* Avoid vfork clobbering */
-	(void) &s;
-#endif
 
 	if (sigsetjmp(urgcatch, 1)) {
 	    //catch for passive mode
@@ -2401,18 +2396,13 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
     int netfd, filefd;
     int sendfile_size = 0;
     int tchar;
-    char pchar = '\0', rchar = '\r', c;
+    char pchar = '\0';
+    char rchar = '\r', c;
     char *buf = NULL;
     char tempbuf[256];
     struct aclmember *entry = NULL;
 
     ascii_sendoffset = 0;
-
-#ifdef __GNUC__
-    /* Avoid vfork clobbering */
-    (void) &pchar;
-    (void) &buf;
-#endif
 
     if (sigsetjmp(urgcatch, 1)) {
 	alarm(timeout);
@@ -2568,7 +2558,8 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize)
     char *bp;
     int cnt;
 /*	struct stat st; */
-    size_t len;
+    
+    off_t len;
 
     usemmap = 2;		/* MMAP transfer in PROGRESS  */
     bp = buf;
@@ -2581,10 +2572,11 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize)
 	    byte_count += cnt;
 	    check_for_cmd();
 	    online[PID].bytes_txfer += cnt;
-	    online[PID].bytes_xfer = (unsigned long long) byte_count;
+	    online[PID].bytes_xfer = (uint64_t) byte_count;
 	    check_rate(receivepath, uf.traffic_down, 1);
-	    if (byte_count + len > filesize)
+	    if ((byte_count + len) > filesize) {
 		len = filesize - byte_count;
+            }
 	}
     } while (cnt > 0 && len > 0);
     munmap(buf, (size_t) filesize);
@@ -2700,11 +2692,6 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
     int bare_lfs = 0;
     char temppath[256];		/* Temp buf to store CWD */
     int netfd, filefd;
-
-#ifdef __GNUC__
-    /* Avoid vfork clobbering */
-    (void) &bare_lfs;
-#endif
 
     if (sigsetjmp(urgcatch, 1)) {
 	alarm(timeout);

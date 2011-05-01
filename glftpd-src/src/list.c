@@ -50,20 +50,15 @@ void list(char *path, int nls)
 {
 /*  char *strpbrk(const char *, const char *); */
     static char **sdirlist;
-    char **dirlist, *file;
+    char **volatile dirlist;
+    char *file;
     DIR *dirp;
     FILE *out;
     struct stat st;
     struct dirent *dir;
-    int simple = 0, stars = 0;
+    volatile int simple = 0;
+    int stars = 0;
     char *dos;
-
-#ifdef __GNUC__
-    /* Avoid vfork clobbering */
-    (void) &dirp;
-    (void) &out;
-    (void) &simple;
-#endif
 
     dos = path;
     if (maxstars) {

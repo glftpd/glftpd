@@ -6,7 +6,7 @@
 #define DIRLOG_CACHE_SIZE 512
 
 typedef struct dirlog_cache_entry dirlog_cache;
-extern long *last_dirlog_filesize;
+extern int32_t *last_dirlog_filesize;
 
 void init_dirlog_cache(void);
 void destroy_dirlog_cache(void);

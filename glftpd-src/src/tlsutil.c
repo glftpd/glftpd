@@ -543,9 +543,9 @@ void tls_close_session(CONN * conn)
     conn->sock = -1;
 }
 
+#ifdef DEBUG
 inline void tls_dump_info(SSL * ssl, char *type)
 {
-#ifdef DEBUG
     char *subject = NULL;
     subject = tls_get_subject_name(ssl);
     errorlog("%s TLS connection using cipher %s (%d bits)", type, SSL_get_cipher(ssl), SSL_get_cipher_bits(ssl, NULL));
@@ -583,8 +583,12 @@ inline void tls_dump_info(SSL * ssl, char *type)
     }
 #endif
 #endif
-#endif				//debug
 }
+#else
+inline void tls_dump_info(SSL* UNUSED(ssl), char* UNUSED(type))
+{
+}
+#endif				//debug
 
 int tls_accept_ctrl(int s)
 {

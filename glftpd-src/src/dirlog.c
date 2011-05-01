@@ -51,7 +51,7 @@ void botscript_exec(const char *type, const char *arg)
 dirlog_cache *get_dirlog_cache(void)
 {
     char dirlogpath[MAXPATHLEN];
-    long fs = -1;
+    int32_t fs = -1;
     struct stat st;
 
     assert(is_glftpd_locked());
@@ -68,7 +68,7 @@ dirlog_cache *get_dirlog_cache(void)
     }
 
     if (fs != *last_dirlog_filesize) {
-	errorlog("external utility modified dirlog, remembered filesize %ld is not actual %ld, this is not an error, cleaning cache...", *last_dirlog_filesize,
+	errorlog("external utility modified dirlog, remembered filesize %"PRId32" is not actual %"PRId32", this is not an error, cleaning cache...", *last_dirlog_filesize,
 		 fs);
 	init_dirlog_cache();
     }
@@ -79,7 +79,7 @@ dirlog_cache *get_dirlog_cache(void)
 void update_dirlog_filesize(void)
 {
     char dirlogpath[MAXPATHLEN];
-    long fs = -1;
+    int32_t fs = -1;
     struct stat st;
 
     assert(last_dirlog_filesize);

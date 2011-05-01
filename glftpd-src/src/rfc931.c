@@ -80,10 +80,6 @@ char *rfc931(struct sockaddr_in *rmt_sin, struct sockaddr_in *our_sin)
     char *result = "UNKNOWN";	/* XXX */
     FILE *fp;
 
-#ifdef __GNUC__
-    /* Avoid vfork clobbering */
-    (void) &result;
-#endif
 
     /*
      * Use one unbuffered stdio stream for writing to and for reading from

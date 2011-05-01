@@ -99,7 +99,7 @@ struct ONLINE {
 struct dirlog_cache_entry {
     char name[MAXPATHLEN];
     int32_t fpos;
-    int status;                 //0-unused, -1-not found in dirlog, 1-found in dirlog
+    int32_t status;                 //0-unused, -1-not found in dirlog, 1-found in dirlog
 };
 
 /* Restore default structure alignment for non-critical structures. */

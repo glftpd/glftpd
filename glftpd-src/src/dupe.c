@@ -62,7 +62,7 @@ struct dupefile *df_buffer = NULL;
  * updating and invalidation on site undupe/file deletion easier. 
  * 
  * */
-int df_cache_size = (512 * 1024) / sizeof(struct dupefile);
+size_t df_cache_size = (512 * 1024) / sizeof(struct dupefile);
 int df_cache_num_entries = 0;
 time_t cache_time;
 
@@ -421,7 +421,7 @@ int dupechk(char *dupename, time_t timenfo, char ignore_case, char *fullname)
     // while (!feof(fp)) {
     while (left_to_check > 0) {
 
-	if (left_to_check < df_cache_size) {
+	if (((size_t)left_to_check) < df_cache_size) {
 	    /* we can read the whole thing */
 	    fseek(fp, 0, SEEK_SET);
 	    num_read = fread(df_buffer, sizeof(struct dupefile), left_to_check, fp);
