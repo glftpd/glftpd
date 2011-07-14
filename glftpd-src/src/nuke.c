@@ -711,6 +711,7 @@ int nuke(int msgc, char *args)
 	enable_signaling();
 	return 1;
     }
+    closedir(dirf);
 
     /* We will be filling the nukee queue now...  */
     if (get_total_dir_size(namebuf) <= size_limit) {
