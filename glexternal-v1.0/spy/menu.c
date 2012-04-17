@@ -321,7 +321,7 @@ void display_userdata(int row, int user) {
 		strncpy(filename, strrchr(action+5, '/') + 1, sizeof(filename));
 	else
 		strncpy(filename, action+5, sizeof(filename));
-      	snprintf(action, max_x - 15 , "UL: %lluKB @ %.1fK/s, %-s", (online[user].bytes_xfer / 1024L), (double)calc_time(user), filename);
+      	snprintf(action, max_x - 15 , "UL: %luKB @ %.1fK/s, %-s", (online[user].bytes_xfer / 1024L), (double)calc_time(user), filename);
 	//snprintf(action,max_x - 15, "UL: %lluKB @ x %s",(online[user].bytes_xfer / 1024L), filename);
 	
 	trim(action);
@@ -348,7 +348,7 @@ void display_userdata(int row, int user) {
 		strncpy(filename, action+5, sizeof(filename));
 	filename[sizeof(filename)-1] = '\0';
 	bzero(action, sizeof(action));
-   	snprintf(action, max_x - 15, "DL: %lluKB @ %.1fK/s, %s", (online[user].bytes_xfer / 1024L), (double)calc_time(user), filename);
+   	snprintf(action, max_x - 15, "DL: %luKB @ %.1fK/s, %s", (online[user].bytes_xfer / 1024L), (double)calc_time(user), filename);
 	trim(action);
 
         download_speed += (double) calc_time(user);

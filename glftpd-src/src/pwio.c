@@ -124,13 +124,14 @@ void pw_free_all(void)
     isopen = 0;
 }
 
+#define PWBUFSIZ 32
 int pw_lock()
 {
     int fd;
     int pid;
     int len;
     char *file, *lock;
-    char buf[32];
+    char buf[PWBUFSIZ];
     struct stat sb;
 
 
@@ -172,7 +173,7 @@ int pw_lock()
 	return 1;
     }
 
-    if ((fd = open(lock, O_RDWR)) == -1 || (len = read(fd, buf, BUFSIZ)) <= 0) {
+    if ((fd = open(lock, O_RDWR)) == -1 || (len = read(fd, buf, PWBUFSIZ)) <= 0) {
 	errno = EINVAL;
 	return 0;
     }
@@ -251,7 +252,7 @@ int pw_open(int mode)
     __pwf_head = pwf_tail = pwf_cursor = 0;
     __pw_changed = 0;
 
-    while (fgets(buf, sizeof buf, pwfp) != (char *) 0) {
+    while (fgets(buf, sizeof(buf), pwfp) != (char *) 0) {
 	if ((cp = (void *) strrchr(buf, '\n')))
 	    *cp = '\0';
 

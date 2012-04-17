@@ -71,7 +71,7 @@ int check_tagline(void)
 void load_environ(int complete)
 {
     if (complete) {
-	static char putbuf[7][60];
+	static char putbuf[8][60];
 
 	snprintf(putbuf[0], 60, "USER=%s", uf.name);
 	putenv(putbuf[0]);

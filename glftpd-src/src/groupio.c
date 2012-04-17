@@ -76,13 +76,14 @@ static void gr_free(struct gl_group *grent)
     free(grent->gr_passwd);
 }
 
+#define GRBUFSIZ 32
 int gr_lock()
 {
     int fd;
     int pid;
     int len;
     char *file, *lock;
-    char buf[32];
+    char buf[GRBUFSIZ];
 /*	mode_t	oldmask; */
     struct stat sb;
 
@@ -123,7 +124,7 @@ int gr_lock()
     }
 
 
-    if ((fd = open(lock, O_RDWR)) == -1 || (len = read(fd, buf, BUFSIZ)) <= 0) {
+    if ((fd = open(lock, O_RDWR)) == -1 || (len = read(fd, buf, GRBUFSIZ)) <= 0) {
 	errno = EINVAL;
 	return 0;
     }

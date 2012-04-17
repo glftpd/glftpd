@@ -73,15 +73,15 @@ if [ $TLS -eq 1 ]; then
             /usr/share /usr/lib /usr/lib/ssl /usr/pkg /opt /opt ssl"
   if [ -z "$OPENSSLDIR" ]; then
    for x in `echo $ssldirs`; do
-    if [ -f $x/lib/libssl.a ]; then
+    #if [ -f $x/lib/libssl.a ]; then
      if [ -f $x/include/openssl/bio.h ]; then
       SSLDIR=$x
      fi
-    elif [ -f $x/lib/libcrypto.dylib ]; then
-     if [ -f $x/include/openssl/bio.h ]; then
-      SSLDIR=$x
-     fi
-    fi
+    #elif [ -f $x/lib/libcrypto.dylib ]; then
+    # if [ -f $x/include/openssl/bio.h ]; then
+    #  SSLDIR=$x
+    # fi
+    #fi
    done
   fi
   if [ -z $SSLDIR ]; then
