@@ -23,6 +23,7 @@ else
  param="$os"
 fi
 ./configure $para $3 $4
+make clean
 make
 if [ $? != 0 ]; then
  exit

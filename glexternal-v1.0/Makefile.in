@@ -76,10 +76,10 @@ $(BINDIR)/reset: $(RESET_OBJ)
 	$(CC) $(LDFLAGS) -o $@ $(RESET_OBJ) ; $(STRIP) $@
 
 $(BINDIR)/gl_spy: $(SPY_OBJ) 
-	$(CC) $(LDFLAGS) -o $@ $(SPY_OBJ) -lncurses ; $(STRIP) $@
+	$(CC) $(LDFLAGS) -o $@ $(SPY_OBJ) -lncurses -ltinfo ; $(STRIP) $@
 
 $(BINDIR)/useredit:  $(USEREDIT_OBJ)
-	$(CC) $(LDFLAGS) -o $@ $(USEREDIT_OBJ) -lncurses ; $(STRIP) $@
+	$(CC) $(LDFLAGS) -o $@ $(USEREDIT_OBJ) -lncurses -ltinfo ; $(STRIP) $@
 
 $(BINDIR)/stats: $(STATS_OBJ) 
 	$(CC) $(LDFLAGS) -o $@ $(STATS_OBJ) ; $(STRIP) $@
