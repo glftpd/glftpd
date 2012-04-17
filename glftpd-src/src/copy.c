@@ -38,7 +38,7 @@ int filecopy(char *source, char *dest, struct stat *st)
 	return 0;
     }
 
-    out_fd = open(dest, O_CREAT | O_WRONLY | O_APPEND);
+    out_fd = open(dest, O_CREAT | O_WRONLY | O_APPEND, st->st_mode);
     if (out_fd < 0) {
 	perror_reply(550, "filecopy, write failed");
 	close(in_fd);
