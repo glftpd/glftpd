@@ -4962,7 +4962,7 @@ int main(int argc, char **argv, char **envp)
 
     entry = NULL;
     if (!getaclentry("rootpath", &entry) || ARG0 == NULL) {
-	rootpath = (malloc(7));
+	rootpath = (malloc(8));
 	sprintf(rootpath, "/glftpd");
     } else
 	rootpath = ARG0;
