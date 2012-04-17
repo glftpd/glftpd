@@ -55,7 +55,6 @@ int main ( int argc, char **argv)
 				config_file =  strdup(argv[2]);
 		}
 	}
-	printf(config_file);
 	sysconfig();
 	init_shmem();
 	tzset();
