@@ -1,10 +1,26 @@
 #ifndef EXTENSIONS_H
 #define EXTENSIONS_H
 
+#include <stdio.h>
+
 #define LOG_IN  0
 #define C_WD    1
 #define BANNER  2
 #define ASCII_TRANSFER_BUFSIZE 4096*2
+
+#ifndef BUFSIZ
+#error BUFSIZ not defined
+#endif
+
+#define __STR2__(x) #x
+#define __STR1__(x) __STR2__(x)
+#define BUFMSG "buffer size used : "__STR1__(BUFSIZ)
+//#pragma message(BUFMSG)
+
+#if BUFSIZ<2048
+#error too small BUFSIZ, please fix somehow
+#endif
+
 #define BIN_TRANSFER_BUFSIZE BUFSIZ
 #define COPY_BUFSIZE BUFSIZ
 
