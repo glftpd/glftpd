@@ -1,11 +1,12 @@
 #CFLAGS=-Iinclude -O2 -Wall -ggdb
 #CC=gcc -fstack-protector
-CC=gcc
-CFLAGS=-Iinclude -O2 -Wall
+#CC=gcc
+CFLAGS=-Iinclude -O2 -Wall $(LFSFLAGS)
 LDFLAGS=-static
 BINDIR=bin
+CURSESFLAGS=-lncurses  $(TINFO)
 
-STRIP=strip -R '.note' -R '.comment' -R '.eh_frame'
+REALSTRIP=strip -R '.note' -R '.comment' -R '.eh_frame'
 
 NUKER_OBJ=nuker/nuke.o nuker/nuker.o common/userfile.o common/acl.o common/compare.o common/util.o common/realpath.o common/dirlog.o common/flags.o common/logwtmp.o common/nukelog.o common/pwent.o
 USEREDIT_OBJ=useredit/useredit.o common/acl.o common/userfile.o common/compare.o useredit/menu.o common/util.o common/flags.o
@@ -76,10 +77,10 @@ $(BINDIR)/reset: $(RESET_OBJ)
 	$(CC) $(LDFLAGS) -o $@ $(RESET_OBJ) ; $(STRIP) $@
 
 $(BINDIR)/gl_spy: $(SPY_OBJ) 
-	$(CC) $(LDFLAGS) -o $@ $(SPY_OBJ) -lncurses -ltinfo ; $(STRIP) $@
+	$(CC) $(LDFLAGS) -o $@ $(SPY_OBJ) $(CURSESFLAGS) ; $(STRIP) $@
 
 $(BINDIR)/useredit:  $(USEREDIT_OBJ)
-	$(CC) $(LDFLAGS) -o $@ $(USEREDIT_OBJ) -lncurses -ltinfo ; $(STRIP) $@
+	$(CC) $(LDFLAGS) -o $@ $(USEREDIT_OBJ) $(CURSESFLAGS) ; $(STRIP) $@
 
 $(BINDIR)/stats: $(STATS_OBJ) 
 	$(CC) $(LDFLAGS) -o $@ $(STATS_OBJ) ; $(STRIP) $@

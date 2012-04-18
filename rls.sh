@@ -31,13 +31,9 @@ fi
 cd ..
 
 cd glexternal-v1.0
-if [ "$os" = "osx" ]; then
- cp Makefile.osx.in Makefile
-else
- cp Makefile.in Makefile
-fi
+./configure
 
-make clean
+make clean 2>/dev/null
 make
 if [ $? != 0 ]; then
  exit
@@ -51,9 +47,9 @@ cp -p glexternal-v1.0/bin/* $2/bin
 cp -p glftpd-src/src/glftpd glftpd-src/src/glftpd-full-dynamic $2/bin
 cd $2
 echo cleaning svn tags
-find . -name '.svn' | xargs rm -rf
+find . -name '.svn' | xargs rm -rf 2>/dev/null
 echo "cleaning *~ files"
-find . -name '*~'  | xargs rm
+find . -name '*~'  | xargs rm 2>/dev/null
 cd ..
 echo targz
 tar -czf $2.tgz $2

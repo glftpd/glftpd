@@ -219,4 +219,5 @@ fi
 
 echo cleaning src dir
 rm -f src/*.o src/glftpd
+make clean
 echo Done.
