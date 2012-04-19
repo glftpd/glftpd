@@ -35,12 +35,12 @@ all: ${BUILD_BINARIES}
 
 glftpd-full-dynamic:	${OBJS} ${LIBC}
 	${CC} ${CFLAGS} -o $@ ${OBJS} ${DYN-LIBES}
-	strip -R '.note' -R '.comment' -R '.eh_frame' glftpd
+	strip -s -R '.note' -R '.comment' -R '.eh_frame' glftpd
 #	cp -f glftpd /glftpd/bin
 
 glftpd:	${OBJS} ${LIBC}
 	${CC} ${CFLAGS} -o $@ ${OBJS} ${LIBES}
-	strip -R '.note' -R '.comment' -R '.eh_frame' glftpd
+	strip -s -R '.note' -R '.comment' -R '.eh_frame' glftpd
 #	cp -f glftpd /glftpd/bin
 
 indent:

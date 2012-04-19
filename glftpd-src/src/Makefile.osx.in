@@ -19,7 +19,7 @@ OBJS =    ftpd.o realpath.o dirlog.o nukelog.o strings.o dupelog.o \
 
 glftpd: ${OBJS} ${LIBC}
 	${CC} ${CFLAGS} -o $@ ${OBJS} ${LIBES}
-	strip -u -r glftpd
+	strip -s -u -r glftpd
 #       cp -f glftpd /glftpd/bin
 
 indent:

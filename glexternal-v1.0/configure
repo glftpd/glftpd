@@ -116,12 +116,11 @@ if [ $DEBUG -eq 1 ]; then
    gccflags="$gccflags -g -DDEBUG -rdynamic -shared-libgcc"
    
 else
-   #-s is for stripping
    if [ "$os" = "lnx" ]; then
    	#linux bin is partially dynamic
-	gccflags="$gccflags -O2 -rdynamic -s"
+	gccflags="$gccflags -O2 -rdynamic"
    else
-	gccflags="$gccflags -O2 -static -s"
+	gccflags="$gccflags -O2 -static"
    fi
 fi
 
