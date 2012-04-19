@@ -1,6 +1,10 @@
 #include <config.h>
 #include "headers.h"
 
+#ifdef TLS
+#include <openssl/opensslv.h>
+#endif
+
 #ifdef DEBUG
 #define IS_DEBUG "_DEBUG"
 #else
@@ -8,55 +12,45 @@
 #endif
 
 #ifdef __LP64__
-#define IS_64BIT " 64BiT"
+#define IS_64BIT "64BiT"
 #else
-#define IS_64BIT " 32BiT"
+#define IS_64BIT "32BiT"
 #endif
 
-#define GLVER "glFTPd 2.02beta2" IS_DEBUG IS_64BIT
+#define GLVER "glFTPd 2.02beta2"
+
+#ifdef LINUX
+#define OS "Linux"
+#endif
+#ifdef SOLARIS
+#define OS "Solaris"
+#endif
+#ifdef FREEBSD
+#define OS "FreeBSD"
+#endif
+#ifdef OPENBSD
+#define OS "OpenBSD"
+#endif
+#ifdef NETBSD
+#define OS "NetBSD"
+#endif
+#ifdef AIX
+#define OS "AIX"
+#endif
+#ifdef OSX
+#define OS "OSX"
+#endif
 
 #ifdef TLS
-#ifdef LINUX
-char version[] = GLVER " Linux+TLS";
-#endif
-#ifdef SOLARIS
-char version[] = GLVER " Solaris+TLS";
-#endif
-#ifdef FREEBSD
-char version[] = GLVER " FreeBSD+TLS";
-#endif
-#ifdef OPENBSD
-char version[] = GLVER " OpenBSD+TLS";
-#endif
-#ifdef NETBSD
-char version[] = GLVER " NetBSD+TLS";
-#endif
-#ifdef AIX
-char version[] = GLVER " AIX+TLS";
-#endif
-#ifdef OSX
-char version[] = GLVER " OSX+TLS";
-#endif
+#define TLS_VER "+TLS(" OPENSSL_VERSION_TEXT ")"
 #else
-#ifdef LINUX
-char version[] = GLVER " Linux";
+#define TLS_VER
 #endif
-#ifdef SOLARIS
-char version[] = GLVER " Solaris";
+
+#ifdef SSP
+#define SSP_VER "+SSP"
+#else
+#define SSP_VER
 #endif
-#ifdef FREEBSD
-char version[] = GLVER " FreeBSD";
-#endif
-#ifdef OPENBSD
-char version[] = GLVER " OpenBSD";
-#endif
-#ifdef NETBSD
-char version[] = GLVER " NetBSD";
-#endif
-#ifdef AIX
-char version[] = GLVER " AIX";
-#endif
-#ifdef OSX
-char version[] = GLVER " OSX";
-#endif
-#endif
+
+char version[] = GLVER IS_DEBUG " " IS_64BIT " " OS TLS_VER SSP_VER;
