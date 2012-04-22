@@ -648,7 +648,7 @@ int compare(char *wildcard, char *filename, int csens)
     unsigned char *name = (unsigned char *) filename;
     unsigned char *wc = (unsigned char *) wildcard;
     char *star_string = "*";
-    
+
     if (!*wc)
 	return 1;
     while (*name && *wc) {
@@ -718,9 +718,9 @@ int compare(char *wildcard, char *filename, int csens)
 	wc++;
     }
     if (csens)
-	return (*name == *wc) || (!strcmp((char*)wc, star_string));
+	return (*name == *wc) || (!strcmp((char *) wc, star_string));
     else
-	return (tolower(*name) == tolower(*wc)) || (!strcmp((char*)wc, star_string));
+	return (tolower(*name) == tolower(*wc)) || (!strcmp((char *) wc, star_string));
 }
 
 int statsection_match(char *wildcard, char *path)

@@ -53,7 +53,7 @@ static int parseacl(char *aclbuf)
 	while (*aclptr && *aclptr != '\n')
 	    aclptr++;
 	if (*aclptr != '\0')	/* only increment if we're not at the end */
-	    *aclptr++ = (char)0;
+	    *aclptr++ = (char) 0;
 
 	if (line[0] != '\0') {
 	    member = (struct aclcookie *) calloc(1, sizeof(struct aclcookie));

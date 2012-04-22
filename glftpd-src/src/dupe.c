@@ -421,7 +421,7 @@ int dupechk(char *dupename, time_t timenfo, char ignore_case, char *fullname)
     // while (!feof(fp)) {
     while (left_to_check > 0) {
 
-	if (((size_t)left_to_check) < df_cache_size) {
+	if (((size_t) left_to_check) < df_cache_size) {
 	    /* we can read the whole thing */
 	    fseek(fp, 0, SEEK_SET);
 	    num_read = fread(df_buffer, sizeof(struct dupefile), left_to_check, fp);
@@ -546,8 +546,8 @@ void sitefdupe(int msgcode, char *args)
 		list = list->next;
 	    }
 	    {
-	    time_t tmp=log.timeup;
-	    tmptr = localtime(&tmp);
+		time_t tmp = log.timeup;
+		tmptr = localtime(&tmp);
 	    }
 	    strftime(frame_buf, 64, "%m%d%y", tmptr);
 	    snprintf(tempbuf, sizeof(tempbuf), "%s %s", frame_buf, log.filename);

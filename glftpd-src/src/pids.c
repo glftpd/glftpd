@@ -30,7 +30,7 @@ time_t online_idle;
 time_t online_xfer;
 
 //pointer to shm of dirlog cache where we hold the last filesize of dirlog
-int32_t* last_dirlog_filesize = NULL;
+int32_t *last_dirlog_filesize = NULL;
 
 static int shmid;
 static int shmid_dirlog;
@@ -232,14 +232,14 @@ int init_shm(void)
     ptr.login_time = time(NULL) + zonecorr;
     ptr.bytes_xfer = 0;
     ptr.bytes_txfer = 0;
-    
-     {
-         struct timeval tmp;
-             gettimeofday(&tmp, (struct timezone *) 0);
-                 tmTO32(&ptr.tstart,&tmp);
-                     gettimeofday(&tmp, (struct timezone *) 0);
-                         tmTO32(&ptr.txfer,&tmp);
-                             }
+
+    {
+	struct timeval tmp;
+	gettimeofday(&tmp, (struct timezone *) 0);
+	tmTO32(&ptr.tstart, &tmp);
+	gettimeofday(&tmp, (struct timezone *) 0);
+	tmTO32(&ptr.txfer, &tmp);
+    }
 
     glftpd_lock();
 
@@ -317,11 +317,11 @@ void clear_pid(void)
     if (PID < 0)
 	return;
     memset(&online[PID], 0, sizeof(struct ONLINE));
-    if (shmctl(shmid, IPC_STAT, &ipcbuf)!=-1) {
+    if (shmctl(shmid, IPC_STAT, &ipcbuf) != -1) {
 	if (ipcbuf.shm_nattch == 1) {
 	    int res;
 	    res = shmctl(shmid, IPC_RMID, 0);
-	    ASSERT(res!=-1);
+	    ASSERT(res != -1);
 	    destroy_semlock();
 	}
     }
@@ -607,12 +607,12 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 
 	/* Check if the temp speed buf is more than a second, ifso reset */
 	if (used_usecs > 1000000) {
-	     {
-	         struct timeval tmp;
-	                     gettimeofday(&tmp, (struct timezone *) 0);
-	                         tmTO32(&online[PID].txfer,&tmp);
-	                             }
-	                             
+	    {
+		struct timeval tmp;
+		gettimeofday(&tmp, (struct timezone *) 0);
+		tmTO32(&online[PID].txfer, &tmp);
+	    }
+
 	    online[PID].bytes_txfer = (unsigned long long) 0;
 	}
 
@@ -676,12 +676,12 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 
 	/* Check if the temp speed buf is more than a second, ifso reset */
 	if (used_usecs > 1000000) {
-	     {
-	         struct timeval tmp;
-	                     gettimeofday(&tmp, (struct timezone *) 0);
-	                         tmTO32(&online[PID].txfer,&tmp);
-	                             }
-	                             
+	    {
+		struct timeval tmp;
+		gettimeofday(&tmp, (struct timezone *) 0);
+		tmTO32(&online[PID].txfer, &tmp);
+	    }
+
 	    online[PID].bytes_txfer = (unsigned long long) 0;
 	}
     }

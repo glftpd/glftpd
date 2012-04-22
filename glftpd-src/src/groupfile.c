@@ -215,7 +215,7 @@ int load_groupfile(char *groupname)
 	line = aclptr;
 	while (*aclptr && *aclptr != '\n')
 	    aclptr++;
-	*aclptr++ = (char)0;
+	*aclptr++ = (char) 0;
 
 	if ((ptr = strchr(line, '#')) != NULL)
 	    *ptr = '\0';

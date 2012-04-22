@@ -62,6 +62,7 @@ void strcatesc(char *dest, const char *scr)
 	strncat(dest, scr, strlen(scr));
     }
 }
+
 void colorformat(void *buffer, size_t bufsize, off_t * offset, int netfd, char *outbuf)
 {
     char buf[BUFSIZ], *pos;

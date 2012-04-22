@@ -160,14 +160,14 @@ int show_lastonline(int msgcode, char *args)
 	    continue;
 	if (type != NULL && strchr(log.stats, *type) == NULL)
 	    continue;
-        {
-        time_t tmp=log.logon;
-	ptr = (struct tm *) localtime(&tmp);
+	{
+	    time_t tmp = log.logon;
+	    ptr = (struct tm *) localtime(&tmp);
 	}
 	strftime(timeon, 10, "%H:%M", ptr);
 	{
-	time_t tmp=log.logoff;
-	ptr = (struct tm *) localtime(&tmp);
+	    time_t tmp = log.logoff;
+	    ptr = (struct tm *) localtime(&tmp);
 	}
 	strftime(timeoff, 10, "%H:%M", ptr);
 

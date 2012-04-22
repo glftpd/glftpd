@@ -1621,7 +1621,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	sysoplog("'%.23s' changed wkly_allotment for '%.23s' from '%d,%lu' to '%d,%lu'", uf.name, user_name, ug.wkly_sec, ug.weekly_allotment, sec, ultmp);
 	ug.wkly_sec = sec;
 	ug.weekly_allotment = ultmp;
-	if (ug.statsection[sec].credits < (long long)ultmp)
+	if (ug.statsection[sec].credits < (long long) ultmp)
 	    ug.statsection[sec].credits = ultmp;
     } else if (strcmp(field, "idle_time") == 0) {
 	signed int newidletime;

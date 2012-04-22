@@ -148,7 +148,7 @@ void sgroup(int msgcode, char *argus)
     struct gr_file_entry *grf;
     int cnt, ct, ct2, ok = 0, member = 0;
     int added = 0;
-    char *tokptr, *saveptr=0;
+    char *tokptr, *saveptr = 0;
     char user_name[24];
     char group_name[24];
 

@@ -1004,6 +1004,7 @@ int load_userfile(char *username)
     free(aclbuf);
     return 0;
 }
+
 void init_user(struct UF *user)
 {
     user->ip = NULL;

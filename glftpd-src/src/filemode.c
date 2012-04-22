@@ -21,27 +21,27 @@
 #include <sys/stat.h>
 
 #if !S_IRUSR
-# if S_IREAD
-#  define S_IRUSR S_IREAD
-# else
-#  define S_IRUSR 00400
-# endif
+#if S_IREAD
+#define S_IRUSR S_IREAD
+#else
+#define S_IRUSR 00400
+#endif
 #endif
 
 #if !S_IWUSR
-# if S_IWRITE
-#  define S_IWUSR S_IWRITE
-# else
-#  define S_IWUSR 00200
-# endif
+#if S_IWRITE
+#define S_IWUSR S_IWRITE
+#else
+#define S_IWUSR 00200
+#endif
 #endif
 
 #if !S_IXUSR
-# if S_IEXEC
-#  define S_IXUSR S_IEXEC
-# else
-#  define S_IXUSR 00100
-# endif
+#if S_IEXEC
+#define S_IXUSR S_IEXEC
+#else
+#define S_IXUSR 00100
+#endif
 #endif
 
 #ifdef STAT_MACROS_BROKEN

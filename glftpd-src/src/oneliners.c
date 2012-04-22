@@ -51,11 +51,11 @@ int show_oneliners(int msgcode)
     while (!feof(file)) {
 	if (fread(&onel, sizeof(struct oneliner), 1, file) < 1) {
 	    break;
-        }
-	
-        {
-        time_t tmp=onel.timestamp;
-	tmptr = localtime(&tmp);
+	}
+
+	{
+	    time_t tmp = onel.timestamp;
+	    tmptr = localtime(&tmp);
 	}
 	cc.cookie_count++;
 

@@ -222,15 +222,14 @@ void storelog(struct dirlog *new_elem, struct dirlog_list **start, struct dirlog
 {
     struct dirlog_list *old = NULL;
     struct dirlog_list *p;
-    struct dirlog_list* element = NULL;
-    
+    struct dirlog_list *element = NULL;
+
     if ((element = (struct dirlog_list *) malloc(sizeof(struct dirlog_list))) == NULL) {
-        return;
+	return;
     }
-    
     //store in our list
-    element->data=new_elem;
-                 
+    element->data = new_elem;
+
     if (*finish == NULL) {
 	element->nxt = NULL;
 	element->prv = NULL;
@@ -238,7 +237,7 @@ void storelog(struct dirlog *new_elem, struct dirlog_list **start, struct dirlog
 	*start = element;
 	return;
     }
-    
+
     p = *start;
     while (p) {
 	if (p->data->uptime < element->data->uptime) {

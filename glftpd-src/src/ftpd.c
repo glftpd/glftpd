@@ -1262,15 +1262,15 @@ int retrieve(char *name)
 	exitcode = 1;
 	goto done;
     }
-    
+
     {
-    struct timeval tmp;
-    gettimeofday(&tmp, (struct timezone *) 0);
-    tmTO32(&online[PID].tstart,&tmp);
-    gettimeofday(&tmp, (struct timezone *) 0);
-    tmTO32(&online[PID].txfer,&tmp);
+	struct timeval tmp;
+	gettimeofday(&tmp, (struct timezone *) 0);
+	tmTO32(&online[PID].tstart, &tmp);
+	gettimeofday(&tmp, (struct timezone *) 0);
+	tmTO32(&online[PID].txfer, &tmp);
     }
-    
+
     send_status = send_data(fin, dout, st.st_blksize * 2, st.st_size, (!restart_point && S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0644));
     if (dout != NULL) {
 	FCLOSE(dout);
@@ -1309,11 +1309,11 @@ int retrieve(char *name)
     }
     if (send_status != -1)	/* no stat_line if the transfer failed */
 	show_stats(0);
-    tmTO32(&online[PID].tstart,&tstop);	/* Reset update counter */
+    tmTO32(&online[PID].tstart, &tstop);	/* Reset update counter */
     {
-    struct timeval tmp;
-    gettimeofday(&tmp, (struct timezone *) 0);
-    tmTO32(&online[PID].txfer,&tmp);
+	struct timeval tmp;
+	gettimeofday(&tmp, (struct timezone *) 0);
+	tmTO32(&online[PID].txfer, &tmp);
     }
     deltay = 0;
     data = -1;
@@ -1683,14 +1683,14 @@ int store(char *par_name, char *mode_ptr, int unique)
     if (calc_crc)
 	filecrc = 0xffffffff;	/* Initialize SFV */
 
-{
-struct timeval tmp;
-    gettimeofday(&tmp, (struct timezone *) 0);
-        tmTO32(&online[PID].tstart,&tmp);
-            gettimeofday(&tmp, (struct timezone *) 0);
-                tmTO32(&online[PID].txfer,&tmp);
- }               
-                
+    {
+	struct timeval tmp;
+	gettimeofday(&tmp, (struct timezone *) 0);
+	tmTO32(&online[PID].tstart, &tmp);
+	gettimeofday(&tmp, (struct timezone *) 0);
+	tmTO32(&online[PID].txfer, &tmp);
+    }
+
 
     receiveres = receive_data(din, fout, buffered_size);
     DBG(errorlog("store() after receive_data %s and %d", storepath, receiveres));
@@ -1776,14 +1776,14 @@ struct timeval tmp;
 	show_stats(0);		/* if it's -1, there was an error
 				   during receiving, so reply was already sent */
     deltay = 0;
-    tmTO32(&online[PID].tstart,&tstop);	/* Reset last update counter. */
-    
+    tmTO32(&online[PID].tstart, &tstop);	/* Reset last update counter. */
 
-{
-    struct timeval tmp;
-                gettimeofday(&tmp, (struct timezone *) 0);
-                    tmTO32(&online[PID].txfer,&tmp);
-}                    
+
+    {
+	struct timeval tmp;
+	gettimeofday(&tmp, (struct timezone *) 0);
+	tmTO32(&online[PID].txfer, &tmp);
+    }
     return 0;
 }
 
@@ -2478,8 +2478,8 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 	if (usemmap && isreg && filesize < (off_t) mmap_amount * 1024 * 1024) {
 	    buf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t) 0);
 	    if (buf != MAP_FAILED) {
-		return dl_mmap(tempbuf, buf, netfd,  blksize, filesize);
-            }
+		return dl_mmap(tempbuf, buf, netfd, blksize, filesize);
+	    }
 	    errorlog("mmap(%lu): %m", (unsigned long) filesize);
 	    usemmap = 0;	/* Global variable, disable use of mmap */
 	}
@@ -2558,7 +2558,7 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize)
     char *bp;
     int cnt;
 /*	struct stat st; */
-    
+
     off_t len;
 
     usemmap = 2;		/* MMAP transfer in PROGRESS  */
@@ -2576,7 +2576,7 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize)
 	    check_rate(receivepath, uf.traffic_down, 1);
 	    if ((byte_count + len) > filesize) {
 		len = filesize - byte_count;
-            }
+	    }
 	}
     } while (cnt > 0 && len > 0);
     munmap(buf, (size_t) filesize);

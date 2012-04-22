@@ -58,32 +58,32 @@
    ST_NBLOCKS: Number of 512-byte blocks in the file
    (including indirect blocks). */
 #ifndef HAVE_ST_BLOCKS
-# define ST_BLKSIZE(statbuf) DEV_BSIZE
-# if defined(_POSIX_SOURCE) || !defined(BSIZE)	/* fileblocks.c uses BSIZE.  */
-#  define ST_NBLOCKS(statbuf) (((statbuf).st_size + 512 - 1) / 512)
-# else				/* !_POSIX_SOURCE && BSIZE */
-#  define ST_NBLOCKS(statbuf) (st_blocks ((statbuf).st_size))
-# endif				/* !_POSIX_SOURCE && BSIZE */
+#define ST_BLKSIZE(statbuf) DEV_BSIZE
+#if defined(_POSIX_SOURCE) || !defined(BSIZE)	/* fileblocks.c uses BSIZE.  */
+#define ST_NBLOCKS(statbuf) (((statbuf).st_size + 512 - 1) / 512)
+#else				/* !_POSIX_SOURCE && BSIZE */
+#define ST_NBLOCKS(statbuf) (st_blocks ((statbuf).st_size))
+#endif				/* !_POSIX_SOURCE && BSIZE */
 #else				/* HAVE_ST_BLOCKS */
 /* Some systems, like Sequents, return st_blksize of 0 on pipes. */
-# define ST_BLKSIZE(statbuf) ((statbuf).st_blksize > 0 \
+#define ST_BLKSIZE(statbuf) ((statbuf).st_blksize > 0 \
 			       ? (statbuf).st_blksize : DEV_BSIZE)
-# if defined(hpux) || defined(__hpux__) || defined(__hpux)
+#if defined(hpux) || defined(__hpux__) || defined(__hpux)
 /* HP-UX counts st_blocks in 1024-byte units.
    This loses when mixing HP-UX and BSD filesystems with NFS.  */
-#  define ST_NBLOCKS(statbuf) ((statbuf).st_blocks * 2)
-# else				/* !hpux */
-#  if defined(_AIX) && defined(_I386)
+#define ST_NBLOCKS(statbuf) ((statbuf).st_blocks * 2)
+#else				/* !hpux */
+#if defined(_AIX) && defined(_I386)
 /* AIX PS/2 counts st_blocks in 4K units.  */
-#   define ST_NBLOCKS(statbuf) ((statbuf).st_blocks * 8)
-#  else				/* not AIX PS/2 */
-#   if defined(_CRAY)
-#    define ST_NBLOCKS(statbuf) ((statbuf).st_blocks * ST_BLKSIZE(statbuf)/512)
-#   else			/* not AIX PS/2 nor CRAY */
-#    define ST_NBLOCKS(statbuf) ((statbuf).st_blocks)
-#   endif			/* not _CRAY */
-#  endif			/* not AIX PS/2 */
-# endif				/* !hpux */
+#define ST_NBLOCKS(statbuf) ((statbuf).st_blocks * 8)
+#else				/* not AIX PS/2 */
+#if defined(_CRAY)
+#define ST_NBLOCKS(statbuf) ((statbuf).st_blocks * ST_BLKSIZE(statbuf)/512)
+#else				/* not AIX PS/2 nor CRAY */
+#define ST_NBLOCKS(statbuf) ((statbuf).st_blocks)
+#endif				/* not _CRAY */
+#endif				/* not AIX PS/2 */
+#endif				/* !hpux */
 #endif				/* HAVE_ST_BLOCKS */
 
 
@@ -95,13 +95,13 @@
 #define obstack_chunk_alloc malloc
 #define obstack_chunk_free free
 #ifndef INT_MAX
-# define INT_MAX 2147483647
+#define INT_MAX 2147483647
 #endif
 /* Return an int indicating the result of comparing two longs. */
 #if (INT_MAX <= 65535)
-# define longdiff(a, b) ((a) < (b) ? -1 : (a) > (b) ? 1 : 0)
+#define longdiff(a, b) ((a) < (b) ? -1 : (a) > (b) ? 1 : 0)
 #else
-# define longdiff(a, b) ((a) - (b))
+#define longdiff(a, b) ((a) - (b))
 #endif
 
 enum filetype {
@@ -416,8 +416,8 @@ int ls(char *cmd, int nls)
     line_length = 80;
     tabsize = 8;
 
-    
-    if (switches[0]!=0)
+
+    if (switches[0] != 0)
 	decode_switches(switches);
 
     file = decode_switches(cmd);

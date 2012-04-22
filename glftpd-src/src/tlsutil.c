@@ -72,6 +72,7 @@ char *tls_cipher_data_list = NULL;
 
 CONN data_conn = { NULL, -1 };
 CONN ctrl_conn = { NULL, -1 };
+
 DH *tmp_dh = NULL;
 RSA *tmp_rsa = NULL;
 
@@ -190,7 +191,7 @@ char *tls_get_subject_name(SSL * ssl)
 	return NULL;
 }
 
-static DH *tmp_dh_cb(SSL* UNUSED(ssl), int UNUSED(is_export), int keylength)
+static DH *tmp_dh_cb(SSL * UNUSED(ssl), int UNUSED(is_export), int keylength)
 {
     // FILE *fp;
 
@@ -220,7 +221,7 @@ static DH *tmp_dh_cb(SSL* UNUSED(ssl), int UNUSED(is_export), int keylength)
 	return tmp_dh;
 }
 
-static RSA *tmp_rsa_cb(SSL* UNUSED(ssl), int UNUSED(is_export), int keylength)
+static RSA *tmp_rsa_cb(SSL * UNUSED(ssl), int UNUSED(is_export), int keylength)
 {
     if (!tmp_rsa)
 	tmp_rsa = RSA_generate_key(keylength, RSA_F4, NULL, NULL);
@@ -585,7 +586,7 @@ inline void tls_dump_info(SSL * ssl, char *type)
 #endif
 }
 #else
-inline void tls_dump_info(SSL* UNUSED(ssl), char* UNUSED(type))
+inline void tls_dump_info(SSL * UNUSED(ssl), char *UNUSED(type))
 {
 }
 #endif				//debug

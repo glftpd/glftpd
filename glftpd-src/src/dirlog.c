@@ -68,8 +68,8 @@ dirlog_cache *get_dirlog_cache(void)
     }
 
     if (fs != *last_dirlog_filesize) {
-	errorlog("external utility modified dirlog, remembered filesize %"PRId32" is not actual %"PRId32", this is not an error, cleaning cache...", *last_dirlog_filesize,
-		 fs);
+	errorlog("external utility modified dirlog, remembered filesize %" PRId32 " is not actual %" PRId32 ", this is not an error, cleaning cache...",
+		 *last_dirlog_filesize, fs);
 	init_dirlog_cache();
     }
 
