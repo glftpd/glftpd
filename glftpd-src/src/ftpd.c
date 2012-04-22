@@ -1760,21 +1760,27 @@ int store(char *par_name, char *mode_ptr, int unique)
 	xferlog_write(diffsecs, byte_count, xferbuf, 'i');
     }
     //only supported values
-    ASSERT((receiveres == 0) || (receiveres == -1));
+    //0 all seemed ok
+    //-1 some error
+    //-2 timeout error
+    ASSERT((receiveres == 0) || (receiveres == -1) || (receiveres == -2));
 
     DBG(errorlog("store() done will testfile() : %s, receiveres %d, filecrc %x ", storepath, receiveres, filecrc));
     /* Do file check */
-    if (receiveres == 0)
+    if (receiveres == 0) {
 	testfile(1);		/* All was oke, do a normal zipscript run */
-    else {
+    } else {
 	filecrc = 0;		/* Some error was found, reset the crc value and run the zipscript silent */
 	testfile(0);
     }
 
     added_dupe = 0;
-    if (receiveres != -1)
+    
+    if (receiveres != -1) { //0 or -2 should display error
 	show_stats(0);		/* if it's -1, there was an error
 				   during receiving, so reply was already sent */
+    }
+    
     deltay = 0;
     tmTO32(&online[PID].tstart, &tstop);	/* Reset last update counter. */
 
