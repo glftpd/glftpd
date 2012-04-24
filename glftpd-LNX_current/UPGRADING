@@ -14,6 +14,11 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
         use: cp -f glftpd /glftpd/bin
 
 --------------------------------------------------------------------------------
+2.01->2.02:
+REQUIRED:
+* Replace all the binaries (glftpd, nuker, reset, stats, gl_spy, useredit, etc), including glstrings.bin
+* Delete log files if you were using some unofficial 2.01 64bit build
+
 
 2.00->2.01:
 REQUIRED:

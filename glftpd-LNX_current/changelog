@@ -1,6 +1,20 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+glFTPd v2.02 Beta2 (so far):
+Fix:    couple of random overflows here and there
+Change: site VERS shows more info
+Fix:    overlapping buffers in symlink handling
+Fix:	leak in nuke (nicon)
+Change: init ssl engine to support ssl hardware (pcsx?)
+Fix:    small installer update
+Change: improved file check on upload for some special cases on CIFS/NFS
+        mounts
+Fix:    plenty of 64bit fixes
+Change: 64bit binary of glftpd is now fully binary compatible with the 32bit
+        binary. Both output the same file format of dirlog and other log files.
+        (other 64bit version of glftpd that were released might have had
+        different output then 32bit glftpd)
 
 glFTPd v2.01 FINAL (2005-12-25):
 Change: updated script for keys generation and changed expire date to 900 days
