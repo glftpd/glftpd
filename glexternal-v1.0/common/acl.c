@@ -5,6 +5,7 @@
 #ifdef OSX
 #include <stdlib.h>
 #endif
+#include <inttypes.h>
 #include <errno.h>
 #include <string.h>
 #include <syslog.h>
@@ -159,11 +160,7 @@ readacl(char *aclpath)
         aclbuf = (char *) calloc(1, 1);
     } else {
         if (!(aclbuf = (char *)malloc((unsigned) finfo.st_size + 1))) {
-#ifdef OSX
-            fprintf(stderr, "could not malloc aclbuf (%lld bytes)", finfo.st_size + 1);
-#else
-	    fprintf(stderr, "could not malloc aclbuf (%ld bytes)", finfo.st_size + 1);
-#endif
+	    fprintf(stderr, "could not malloc aclbuf (%"PRIdMAX" bytes)", (intmax_t)finfo.st_size + 1);
             (void) fclose(aclfile);
             _exit(0);
         }
