@@ -596,7 +596,7 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 	    return;
 
 	/* Calculate the user's usecs */
-	used_usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].txfer.tv_sec * 1000000) + online[PID].txfer.tv_usec);
+	used_usecs = ((tstop.tv_sec - online[PID].txfer.tv_sec) * 1000000) + (tstop.tv_usec - online[PID].txfer.tv_usec);
 	if (used_usecs < 1000)
 	    used_usecs = 1000;
 	should_usecs = (unsigned long) (((float) online[PID].bytes_txfer / (float) user_rate) * 1000000.0);
@@ -637,7 +637,7 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 
 	    /* Calc the usecs/bytes for the logged in user */
 	    if (i == PID) {
-		used_usecs = ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[PID].txfer.tv_sec * 1000000) + online[PID].txfer.tv_usec);
+		used_usecs = ((tstop.tv_sec - online[PID].txfer.tv_sec) * 1000000) + (tstop.tv_usec - online[PID].txfer.tv_usec);
 		if (used_usecs < 1000)
 		    used_usecs = 1000;
 		/* Only calc the should_be if there is a user_rate (division by zero) */
@@ -646,7 +646,7 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 	    }
 	    /* Check if the path matches, ifso, add to the total */
 	    if (compare(ARG0, online[i].currentdir, 0)) {
-		total_usecs += ((tstop.tv_sec * 1000000) + tstop.tv_usec) - ((online[i].txfer.tv_sec * 1000000) + online[i].txfer.tv_usec);
+		total_usecs += ((tstop.tv_sec - online[i].txfer.tv_sec) * 1000000) + (tstop.tv_usec - online[i].txfer.tv_usec);
 		total_bytes += online[i].bytes_txfer;
 		if (total_usecs < 1000)
 		    total_usecs = 1000;
