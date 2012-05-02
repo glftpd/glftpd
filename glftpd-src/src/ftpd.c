@@ -119,7 +119,7 @@ char switches[30];		/* switches for lslong */
 char maxstars = 2;		/* maximum asterisks in ls arguments */
 char file_dl_count = 1;		/* by default, change files' GID by +1 each time
 				   a file is downloaded */
-char envsection[60] = "\0";
+environment_t g_environment;
 
 /* static char ttyline[ 20 ]; */
 
@@ -707,8 +707,6 @@ int has_access_user(char *command, char *name)
 
 void user(char *name)
 {
-    char envbuf[60];
-
     if (*name == '!') {
 	name++;
 	ghostuser = 1;
@@ -754,9 +752,8 @@ void user(char *name)
 #endif				/* TLS */
 
 
-    snprintf(envbuf, sizeof(envbuf), "USER=%s", name);
-    //envbuf[sizeof(envbuf) - 1] = '\0';
-    putenv(envbuf);
+    snprintf(g_environment.user, sizeof(g_environment.user), "USER=%s", name);
+    putenv(g_environment.user);
 
     /*reply(331, "Password required for %.23s.", name); */
     stringreply(331, 3, 0, name);
@@ -1048,7 +1045,7 @@ void pass(char *passwd)
     SECTION = get_sect_name(currentdir, tempname);
     CSECTION = get_credit_section(currentdir);
 
-    snprintf(envsection, sizeof(envsection), "SECTION=%s", tempname);
+    snprintf(g_environment.section, sizeof(g_environment.section), "SECTION=%s", tempname);
     load_environ(1);
 
     get_free_space(NULL);
@@ -1117,7 +1114,7 @@ int retrieve(char *name)
     int loop, send_status = -1;
     struct stat st;
     struct timeval tstop;
-    char xferbuf[MAXPATHLEN], *fname, envbuf[20];
+    char xferbuf[MAXPATHLEN], *fname;
     gid_t grpowner;
     uid_t oldid = geteuid();
     struct aclmember *entry = NULL;
@@ -1282,8 +1279,8 @@ int retrieve(char *name)
     deltax = ((tstop.tv_sec * 10.0) + (tstop.tv_usec / 100000.0)) - ((online[PID].tstart.tv_sec * 10.0) + (online[PID].tstart.tv_usec / 100000.0));
     deltax = deltax / 10.0;
     deltay++;
-    snprintf(envbuf, 20, "SPEED=%.0f", calc_time(PID));
-    putenv(envbuf);
+    snprintf(g_environment.speed, sizeof(g_environment.speed), "SPEED=%.0f", calc_time(PID));
+    putenv(g_environment.speed);
 
     /* Add to the download count of the file. */
 /*	if (send_status != -1) { */
@@ -1419,7 +1416,7 @@ int check_crc(char *storepath)
 int store(char *par_name, char *mode_ptr, int unique)
 {
 //    char *gunique(char *local);
-    char xferbuf[MAXPATHLEN] = "", envbuf[20];
+    char xferbuf[MAXPATHLEN] = "";
     FILE *fout, *din;
     struct stat st;
     struct timeval tstop;
@@ -1748,8 +1745,8 @@ int store(char *par_name, char *mode_ptr, int unique)
     deltax = ((tstop.tv_sec * 10.) + (tstop.tv_usec / 100000.)) - ((online[PID].tstart.tv_sec * 10.) + (online[PID].tstart.tv_usec / 100000.));
     deltax = deltax / 10.;
     deltay++;
-    snprintf(envbuf, 20, "SPEED=%.0f", calc_time(PID));
-    putenv(envbuf);
+    snprintf(g_environment.speed, sizeof(g_environment.speed), "SPEED=%.0f", calc_time(PID));
+    putenv(g_environment.speed);
 
     if (log_incoming_xfers) {
 	int loop;
@@ -3064,7 +3061,7 @@ void ack(char *s)
 	    strncpy(online[PID].currentdir, path, sizeof(online[PID].currentdir));
 	    strncpy(currentdir, path, sizeof(currentdir));
 	    entry = NULL;
-	    snprintf(envsection, sizeof(envsection), "SECTION=%s", sectname);
+	    snprintf(g_environment.section, sizeof(g_environment.section), "SECTION=%s", sectname);
 	    while (!seen_welcome && getaclentry("newsfile", &entry) && ARG1) {
 		if (has_access("newsfile", 1, 1, entry)) {
 		    show_message(250, ARG0);
@@ -4528,6 +4525,8 @@ int main(int argc, char **argv, char **envp)
 
     init_user(&uf);
     init_user(&ug);
+
+    memset(&g_environment, 0x00, sizeof(g_environment));
 
     addrlen = sizeof(his_addr);
     if (getpeername(0, (struct sockaddr *) &his_addr, &addrlen) < 0) {

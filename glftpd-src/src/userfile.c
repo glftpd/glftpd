@@ -68,29 +68,29 @@ int check_tagline(void)
 }
 
 
-void load_environ(int complete)
+void load_environ(int p_complete)
 {
-    if (complete) {
-	static char putbuf[8][60];
+  if (p_complete) { 
+    snprintf(g_environment.user, sizeof(g_environment.user), "USER=%s", uf.name);
+    snprintf(g_environment.flags, sizeof(g_environment.flags), "FLAGS=%s", uf.flags);
+    snprintf(g_environment.tagline, sizeof(g_environment.tagline), "TAGLINE=%s", uf.tagline);
+    snprintf(g_environment.group, sizeof(g_environment.group), "GROUP=%s", uf.group_user[0]);
+    snprintf(g_environment.pgroup, sizeof(g_environment.pgroup), "PGROUP=%s", uf.group_priv[0]);
+    snprintf(g_environment.ratio, sizeof(g_environment.ratio), "RATIO=%d", uf.statsection[0].ratio);
+    snprintf(g_environment.host, sizeof(g_environment.host), "HOST=%s@%s", authuser, remoteip);
+    snprintf(g_environment.home, sizeof(g_environment.home), "HOME=%s", home);
 
-	snprintf(putbuf[0], 60, "USER=%s", uf.name);
-	putenv(putbuf[0]);
-	snprintf(putbuf[1], 60, "FLAGS=%s", uf.flags);
-	putenv(putbuf[1]);
-	snprintf(putbuf[2], 60, "TAGLINE=%s", uf.tagline);
-	putenv(putbuf[2]);
-	snprintf(putbuf[3], 60, "GROUP=%s", uf.group_user[0]);
-	putenv(putbuf[3]);
-	snprintf(putbuf[4], 60, "PGROUP=%s", uf.group_priv[0]);
-	putenv(putbuf[4]);
-	snprintf(putbuf[5], 60, "RATIO=%d", uf.statsection[0].ratio);
-	putenv(putbuf[5]);
-	snprintf(putbuf[6], 60, "HOST=%s@%s", authuser, remoteip);
-	putenv(putbuf[6]);
-	snprintf(putbuf[7], 60, "HOME=%s", home);
-	putenv(putbuf[7]);
-    }
-    putenv(envsection);
+    putenv(g_environment.user);
+    putenv(g_environment.flags);
+    putenv(g_environment.tagline);
+    putenv(g_environment.group);
+    putenv(g_environment.pgroup);
+    putenv(g_environment.ratio);
+    putenv(g_environment.host);
+    putenv(g_environment.home);
+
+  }
+  putenv(g_environment.section);
 }
 
 int isuser(char *checkname)
