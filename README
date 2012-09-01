@@ -1,0 +1,51 @@
+GLFTPD git repository
+
+Yes, this is the repository of glftpd. All of the sources including the
+history of its development.
+
+WHY :
+Its been 7 years since last official release of the binary only glftpd.
+There was no real progress on the project but somehow its still widely used.
+
+The hope for this github release is that :
+1. People get to build their own binaries (preferably dynamic) so they can use
+security updates of their system libraries and optimizations for their
+systems.
+2. people can fix the bugs that are bugging them for years themselves (and
+send patches to github)
+3. maybe someone will even bother to implement something for the existing
+users
+4. with the source out its open for security reviews
+
+WHAT IS INCLUDED :
+All the sources of glftpd and the external tools that were distributed in
+the package.
+
+The master branch includes some changes and fixes that were done after the
+last official release in 2005. See the changelog for the list.
+
+WHAT IS EXPECTED FROM YOU :
+Enjoy and have fun. If in any way possible, please send all your changes
+back to us so there is one stable place for this project. If you would like
+to contribute then please pick a task from the TODO list either here or in
+the sources and go for it.
+
+HOW TO SEND A PATCH :
+1. (for those who plan to do some serious work with glftpd)
+Make a github account and fork the repo. Add the patch and send us a pull
+request.
+
+2. (for lazy people)
+Open a bug and attach the patch.
+
+3. (for those who want to be part of glteam)
+Make a github account and let us know why we should make you a collaborator
+of the project.
+
+
+TODO :
+-wiki articles to show how to build, update from older version, etc
+-make some batch files that get and build the sources for easier user
+-change the existing batch files to use the git repository and stop assuming
+binary distribution
+
