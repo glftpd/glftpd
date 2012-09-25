@@ -9,6 +9,13 @@ Add your BUGS to be fixed here :
 
 1. Make the passwd file stuff not so sensitive for when a user doesnt have a gid or when there is 
    an empty line in the file.
+2. RATIO envvar is not taking sratio and creditcheck into account
+3. creditcheck can have bigger ratios than can be set for the global ratio and sratios
+4. ignore_type are in fact not ignored
+5. The 'site chpass' cmd does not restrict passwords like 'site passwd' does (max chars, which chars)
+6. The 'site renuser' cmd allows dots in the username whereas 'site adduser' doesn't.
+   Allowing dots makes it possible to get a username like 'default.GROUP' with all it's sideffects for
+   'site gadduser GROUP' occuring afterwards.
 
 Add your TODO stuff here :
 --------------------------
