@@ -1,0 +1,5 @@
+# generated files
+Makefile
+ftpcmd.c
+glftpd
+glftpd-full-dynamic
