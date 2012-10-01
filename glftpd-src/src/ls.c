@@ -2,6 +2,7 @@
 #include <sys/param.h>
 #include <extensions.h>
 #include <online.h>
+#include <userfile.h>
 
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -198,6 +199,7 @@ static void print_type_indicator(unsigned int mode);
 static void queue_directory(const char *name, const char *realname);
 static void sort_files(void);
 static int use_dir_size_here(const char *currentdir);
+static int is_hidden_user_or_group(const char *currentdir);
 
 
 /*
@@ -218,6 +220,8 @@ static int Old_Cache;
 static struct fileinfo *files;
 
 static char use_dir_size2 = 0;
+
+static char hidden_user_or_group = 0;
 
 /* Length of block that `files' points to, measured in files.  */
 static int nfiles;
@@ -672,10 +676,16 @@ table.  */
 
     if (files_index) {
 	if (realname) {
+	    if (hide_user != UID_T_UNKNOWN_C || hide_group != GID_T_UNKNOWN_C) {
+		hidden_user_or_group = is_hidden_user_or_group(realname);
+	    }
 	    if (use_dir_size)
 		use_dir_size2 = use_dir_size_here(realname);
 	    print_current_files(realname);
 	} else {
+	    if (hide_user != UID_T_UNKNOWN_C || hide_group != GID_T_UNKNOWN_C) {
+		hidden_user_or_group = is_hidden_user_or_group(name);
+	    }
 	    if (use_dir_size)
 		use_dir_size2 = use_dir_size_here(name);
 	    print_current_files(name);
@@ -1154,6 +1164,19 @@ static int use_dir_size_here(const char *currentdir)
     return 0;
 }
 
+static int is_hidden_user_or_group(const char *currentdir)
+{
+    struct aclmember *entry = NULL;
+
+    if (getaclentry("hide_user_or_group", &entry) && entry->arg[2] != NULL) {
+	int i;
+	for (i = 2; entry->arg[i]; i++)
+	    if (strncmp(currentdir, entry->arg[i], strlen(entry->arg[i])) == 0)
+		return 1;
+    }
+    return 0;
+}
+
 static void print_long_format(const struct fileinfo *f, const char *where)
 {
     char modebuf[11];
@@ -1168,6 +1191,7 @@ static void print_long_format(const struct fileinfo *f, const char *where)
     size_t bufsize = sizeof(init_bigbuf);
     size_t s;
     unsigned int count = 0;
+    uid_t userid;
     gid_t groupid;
     char *p;
     time_t when;
@@ -1215,6 +1239,7 @@ static void print_long_format(const struct fileinfo *f, const char *where)
 
     /* The space between the mode and the number of links is the POSIX
        "optional alternate access method flag". */
+    userid = f->stat.st_uid;
     groupid = f->stat.st_gid;
     count = groupid % 100;
     groupid -= count;
@@ -1225,13 +1250,20 @@ static void print_long_format(const struct fileinfo *f, const char *where)
 	sprintf(p, "%s %3u ", modebuf, (unsigned int) f->stat.st_nlink);
     p += strlen(p);
 
+    if (hide_user != UID_T_UNKNOWN_C && hidden_user_or_group) {
+	userid = hide_user;
+    }
+
     if (numeric_users)
-	sprintf(p, "%-8u ", (unsigned int) f->stat.st_uid);
+	sprintf(p, "%-8u ", (unsigned int) userid);
     else
-	sprintf(p, "%-8.8s ", getuser(f->stat.st_uid));
+	sprintf(p, "%-8.8s ", getuser((uid_t) userid));
     p += strlen(p);
 
     if (!inhibit_group) {
+	if (hide_group != GID_T_UNKNOWN_C && hidden_user_or_group) {
+	    groupid = hide_group;
+	}
 	if (numeric_users)
 	    sprintf(p, "%-8u ", (unsigned int) groupid);
 	else

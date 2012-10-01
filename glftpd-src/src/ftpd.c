@@ -126,6 +126,9 @@ environment_t g_environment;
 char use_dir_size = 0;
 int sscn_on = 0;
 
+uid_t hide_user = UID_T_UNKNOWN_C;
+gid_t hide_group = GID_T_UNKNOWN_C;
+
 long dlbytes_this_call = 0L, ulbytes_this_call = 0L;
 unsigned long filecrc = 0l;	/* for on-the-fly-sfv stuff */
 
@@ -5067,6 +5070,29 @@ int main(int argc, char **argv, char **envp)
 	    use_dir_size = 3;
 	else
 	    use_dir_size = 0;
+    }
+
+    entry = NULL;
+    if (getaclentry("hide_user_or_group", &entry) && ARG0 != NULL && ARG1 != NULL && ARG2 != NULL) {
+	unsigned long l_id;
+	char *l_endptr = NULL;
+
+	errno = EOK;
+	l_id = strtoul(ARG0, &l_endptr, 0);
+	if (errno == EOK && *l_endptr == '\0' && l_id < UID_T_UNKNOWN_C) {
+	    hide_user = (uid_t) l_id;
+	} else {
+	    hide_user = UID_T_UNKNOWN_C;
+	}
+
+	l_endptr = NULL;
+	errno = EOK;
+	l_id = strtoul(ARG1, &l_endptr, 0);
+	if (errno == EOK && *l_endptr == '\0' && l_id < GID_T_UNKNOWN_C) {
+	    hide_group = (gid_t) l_id;
+	} else {
+	    hide_group = GID_T_UNKNOWN_C;
+	}
     }
 
     entry = NULL;

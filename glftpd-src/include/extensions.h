@@ -70,4 +70,9 @@ struct cookie_struct {
     char cookie_temp9[255];
     char cookie_temp10[255];
 };
+
+#if !defined( EOK )
+#  define EOK 0         /* no error */
+#endif
+
 #endif

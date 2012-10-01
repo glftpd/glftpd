@@ -129,3 +129,6 @@ typedef struct {
 } environment_t;
 
 extern environment_t g_environment;
+
+#define UID_T_UNKNOWN_C 0xFFFFFFFF
+#define GID_T_UNKNOWN_C 0xFFFFFFFF

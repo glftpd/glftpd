@@ -370,6 +370,30 @@ use_dir_size k|b|m path1 [ path2 path3 ... ]
 	begins with "/site/incom" and "/site/priv", like /site/incoming,
 	/site/incoming/whatever, /site/private, /site/privateer, etc.
 
+hide_user_or_group <UID/no> <GID/no> path1 [ path2 path3 ... ]
+	This will make glftpd show fake username and/or groupname for directories
+	and files, instead of the real username and/or groupname, when a user does
+	a "LIST".
+
+	path1 is mandatory - it should be the path for which this option will
+	work. You may specify several paths. No wildcards. You don't even need
+	full paths, instead of /site you can use /si and it will work for /site
+	as well as every other directory starting with /si, and every
+	subdirectory of that directory.
+
+	exmp: hide_user_or_group 0 1000 /site/archive/remote
+	This will show the username belonging to UID 0, and groupname belonging
+	to GID 1000 for all directories and files in "/site/archive/remotedirectory".
+
+	exmp: hide_user_or_group 2300 no /site/archive /site/remote
+	This will show the username belonging to UID 2300 (groupname is not changed)
+	for every directory that begins with "/site/archive" and "/site/remote",
+	like /site/archive, /site/archive/whatever, /site/remote1, /site/remote2, etc.
+
+	This will show directory size, in megabytes, for every directory that
+	begins with "/site/incom" and "/site/priv", like /site/incoming,
+	/site/incoming/whatever, /site/private, /site/privateer, etc.
+
 timezone +-#
 	This modifies the timezone + or - for different regions.
 	eg: timezone -4 will show the time 4hours behind what it was showing originally

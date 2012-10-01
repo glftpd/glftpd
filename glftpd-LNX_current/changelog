@@ -2,11 +2,12 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.02 Beta2 (so far):
-Change: added to github :P
+New:    You can hide real username and groupname at file listings (hide_user_or_group).
+Fix:    env variable SPEED is set properly again
 Fix:    couple of random overflows here and there
 Change: site VERS shows more info
 Fix:    overlapping buffers in symlink handling
-Fix:	leak in nuke (nicon)
+Fix:    leak in nuke (nicon)
 Change: init ssl engine to support ssl hardware (pcsx?)
 Fix:    small installer update
 Change: improved file check on upload for some special cases on CIFS/NFS

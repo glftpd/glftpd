@@ -43,6 +43,8 @@ extern char remotehost[MAXHOSTNAMELEN];	/* Remote hostname */
 extern char remoteip[17];
 extern char switches[30];
 extern char use_dir_size;
+extern uid_t hide_user;
+extern gid_t hide_group;
 extern float free_space;
 extern gid_t groupid;
 extern int CSECTION;
