@@ -419,7 +419,7 @@ Server Error: (SHMAT) Failed!
 !D!5|!G!5Time Online : %-46s!D!5|!0
 %293
 !D!5|                                                            |!0
-!D!5|!G!5Weekly stats reset in : %-43s!D!5|!0
+!D!5|!G!5Weekly stats reset in : %-36s!D!5|!0
 %294
 Cannot kick a SITEOP.
 %295
