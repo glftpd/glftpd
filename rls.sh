@@ -47,7 +47,7 @@ cp -p glexternal-v1.0/bin/* $2/bin
 cp -p glftpd-src/src/glftpd glftpd-src/src/glftpd-full-dynamic $2/bin
 cd $2
 echo cleaning svn tags
-find . -name '.svn' | xargs rm -rf 2>/dev/null
+find . -name '.git*' | xargs rm -rf 2>/dev/null
 echo "cleaning *~ files"
 find . -name '*~'  | xargs rm 2>/dev/null
 cd ..
