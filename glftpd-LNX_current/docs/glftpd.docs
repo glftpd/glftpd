@@ -1486,6 +1486,7 @@ Note: by default, gadmins have access to the following commands:
 -chgrp           1 7
 -chgrp-priv      1		#(chgrp for private groups)
 -chpass          1 2 7
+-chpgrp          1 7
 -delip           1 2 7
 -delownip	!8 *		#(let users delete their own ips)
 -deluser         1 2 7
@@ -1857,6 +1858,16 @@ USAGE: site chgrp <user> <group> [<group>]
 
 	ex2. site chgrp archimede ftp eleet
 	This moves archimede from ftp group to eleet group.
+
+	NOTE: When adding a user to a group the group must have available slots
+	      left, even when you are a siteop.
+
+
+USAGE: site chpgrp <user> <group>
+	Sets the primary group for a user.
+
+	ex. site chpgrp archimede ftp
+	This would change the primary group to 'ftp' for the user 'archimede'.
 
 	NOTE: When adding a user to a group the group must have available slots
 	      left, even when you are a siteop.

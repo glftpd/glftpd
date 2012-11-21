@@ -2,6 +2,7 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.02 Beta2 (so far):
+New:    You can change a user's primary group with site chpgrp command.
 New:    You can hide real username and groupname at file listings (hide_user_or_group).
 Fix:    env variable SPEED is set properly again
 Fix:    couple of random overflows here and there

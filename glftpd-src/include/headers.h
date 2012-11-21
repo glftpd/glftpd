@@ -265,6 +265,7 @@ void attach(char *dest, const char *dirname, const char *name);
 void botscript_exec(const char *type, const char *arg);
 void changegroupadmin(int msgcode, char *argus);
 void check_rate(char *path, unsigned long user_rate, int direction);
+void chpgroup(int msgcode, char *argus);
 void cleanup_acl(void);
 void clear_pid(void);
 void colorformat(void *buffer, size_t bufsize, off_t * offset, int netfd, char *outbuf);

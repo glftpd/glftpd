@@ -1045,3 +1045,7 @@ Your account expired.
 !BYou can not modify deleted user '%s'.!0
 %591
 Error: taking this many credits from %s results in overflow.
+
+#site chpgrp
+%592
+!HUse SITE CHPGRP <username> <group> to set primary group.!0

@@ -283,6 +283,7 @@ cscript pre site[:space:]deluser /bin/makeuserbackup.sh
 -chgrp           1 7
 -chgrp-priv      1
 -chpass          1
+-chpgrp          1 7
 -delip           1 2 7
 -deluser         1 2 7
 -dirs		!8 *

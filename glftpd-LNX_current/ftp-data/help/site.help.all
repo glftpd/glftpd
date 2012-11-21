@@ -5,10 +5,10 @@
 !D!5      ALUP!B!5:!h!5 Show Alltime Uploaders                                       
 !D!5      ALDN!B!5:!h!5 Show Alltime Downloaders                                     
 !D!5      GPWK!B!5:!h!5 Show Weektop Groups                                          
-!D!5 GPMONTHUP!B!5:!h!5 Show Month Top Groups                                 
+!D!5 GPMONTHUP!B!5:!h!5 Show Month Top Groups                                        
 !D!5      GPAL!B!5:!h!5 Show Alltime Top Groups                                      
 !D!5      GPWD!B!5:!h!5 Show Weektop Group Downloaders                               
-!D!5 GPMONTHDN!B!5:!h!5 Show Month Top Group Downloaders                       
+!D!5 GPMONTHDN!B!5:!h!5 Show Month Top Group Downloaders                             
 !D!5      GPAD!B!5:!h!5 Show Alltime Top Group Downloaders                           
 !D!5     DAYUP!B!5:!h!5 Today's Top Uploaders                                        
 !D!5     DAYDN!B!5:!h!5 Today's Top Downloaders                                      
@@ -39,4 +39,4 @@
 !D!5      IDLE!B!5:!h!5 Show Minimum and Maximum Idle Timeout                        
 !D!5     GINFO!B!5:!h!5 Detailed nfo of Groups                                       
 !D!5     USERS!B!5:!h!5 List Users on Site                                           
-!D!5     DELIP!B!5:!h!5 SITE DELIP <yourownusername> # (delete your own IP's)
+!D!5     DELIP!B!5:!h!5 SITE DELIP <yourownusername> # (delete your own IP's)        

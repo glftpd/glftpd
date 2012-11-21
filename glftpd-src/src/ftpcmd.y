@@ -113,7 +113,7 @@ GINFO     LOGINS    COLOR     UNDUPE    GPAD      USERS     WIPE
 TAKE      UPDATE    NUKETOP   GPWD      LASTON    ERRLOG    XDUPE
 GRPADD    GRPDEL    GRPNFO    UNNUKE    UNNUKES   PASSWD    PURGE
 CDPATH    SHOW      GRPREN    GADDUSER  RENUSER   PREDUPE   GRP
-GRPCHANGE CHGADMIN  GPMONTHUP GPMONTHDN
+GRPCHANGE CHGADMIN  GPMONTHUP GPMONTHDN CHPGRP
 
 LEXERR
 
@@ -955,6 +955,23 @@ USER SP username CRLF
 {
 	if ($4 && has_access("-chgrp", 0, 0, NULL))
 		sgroup( 200, $6 );
+	free($6);
+}
+
+|  SITE SP CHPGRP check_login CRLF
+{
+	if ($4 && has_access("-chpgrp", 0, 0, NULL))
+	{
+		show_help( 200, "site.chpgrp" );
+		stringreply(200, 7, 0);
+		/*reply(200, "Command successful.");*/
+	}
+}
+
+|  SITE SP CHPGRP check_login SP STRING CRLF
+{
+	if ($4 && has_access("-chpgrp", 0, 0, NULL))
+		chpgroup( 200, $6 );
 	free($6);
 }
 
@@ -2801,8 +2818,7 @@ struct tab cmdtab[] =
 
 struct tab sitetab[] =
 {
-	{ "CHMOD", CHMOD, NSTR, 1,	"<sp> mode <sp> file-name"
-	},
+	{ "CHMOD", CHMOD, NSTR, 1,	"<sp> mode <sp> file-name" },
 	{ "TIME",  TIME,  ARGS, 1, "[ <sp> ]: Show current local time" },
 	{ "NEW",   NEW,   OSTR, 1, "[ <sp> num ]: View recent uploads" },
 	{ "NUKES", NUKES, OSTR, 1, "[ <sp> num ]: Show nukes from today/yesterday" },
@@ -2886,6 +2902,7 @@ struct tab sitetab[] =
 	{ "GRPCHANGE", GRPCHANGE, OSTR, 1, "[ <sp> groupname <sp> field <sp> value ]: Change group information." },
 	{ "GRP", GRP, OSTR, 1, "[ <sp> groupname ]: View a specific group." },
 	{ "CHGADMIN", CHGADMIN, OSTR, 1, "[ <sp> username <sp> group ]: Change a users gadmin access." },
+	{ "CHPGRP",  CHPGRP,  OSTR, 1, "[ <sp> username <sp> group ]: Change a users primary group." },
 	{ NULL,   0,    0,    0,	0 }
 };
 
