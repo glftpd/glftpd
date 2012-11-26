@@ -77,7 +77,9 @@ void gl_readlink(char *source, char *dest, int dest_size)
 	/* fixes symlink ending with / */
 	while ((ptr = strstr(sourcebuf, "//")) != NULL) {
 	    *ptr = 0;
-	    strcat(ptr, ptr + 1);
+	    //strcat(ptr, ptr + 1);
+	    // only memmove is allowed to work in overlapping memory
+	    memmove(ptr + strlen(ptr), ptr + 1, strlen(ptr + 1) + 1);
 	}
 
 	/* now copy next component to tempbuf */
@@ -129,7 +131,9 @@ char *gl_real_path(const char *pathname, char *result, int sresolv)
     }
     while ((workptr = strstr(pathptr, "/./")) != NULL) {
 	*workptr = 0;
-	strcat(workptr, workptr + 2);
+	//strcat(workptr, workptr + 2);
+	// only memmove is allowed to work in overlapping memory
+	memmove(workptr + strlen(workptr), workptr + 2, strlen(workptr + 2) + 1);
     }
 
     workptr = pathptr + strlen(pathptr) - 1;	/* position at the end */
