@@ -1,8 +1,11 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-glFTPd v2.02 Beta2 (so far):
+glFTPd v2.02 RC1 (2012-11-28):
+Fix:    overlapping buffers with paths having duplicate slashes (rename bug).
 New:    You can change a user's primary group with site chpgrp command.
+
+glFTPd v2.02 BETA2 (2012-11-01):
 New:    You can hide real username and groupname at file listings (hide_user_or_group).
 Fix:    env variable SPEED is set properly again
 Fix:    couple of random overflows here and there
