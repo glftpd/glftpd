@@ -37,8 +37,8 @@
 //#define DEFDHPARAMFILE                "ftpd-dhparam.pem"
 
 #define DEFAULTCIPHERLIST       "HIGH:MEDIUM"
-#define DEFAULTCIPHERDATALIST   "MEDIUM:HIGH:LOW"
-#define DEFAULTCIPHERDIRLIST    "MEDIUM:HIGH:LOW"
+#define DEFAULTCIPHERDATALIST   "HIGH:MEDIUM:LOW"
+#define DEFAULTCIPHERDIRLIST    "HIGH:MEDIUM:LOW"
 //#define DEFAULTCIPHERDATACONNLIST "LOW:MEDIUM:HIGH"
 
 /* define if you want to check for OpenSSL-related memory leaks */
@@ -444,7 +444,7 @@ int tls_init_ctx(const char *id, SSL_CTX ** ssl_ctx_res, char *tls_cipher_list)
 	return 1;
     }
 
-    SSL_CTX_set_options(ssl_ctx, SSL_OP_SINGLE_DH_USE | SSL_OP_CIPHER_SERVER_PREFERENCE);
+    SSL_CTX_set_options(ssl_ctx, SSL_OP_SINGLE_DH_USE | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_NO_SSLv2 /*| SSL_OP_ALL*/ );
 
 /*was causing some problems and glftpd doesnt support certs verify yet
 as there is no authentification using client certificate
@@ -492,7 +492,8 @@ int tls_init(void)
     const char id_dirlist[] = "glftpd-tls-dirlist";
 
 #ifdef DEBUG_OPENSSL_MEM
-    lalal CRYPTO_malloc_debug_init();
+    #error this is not tested
+    CRYPTO_malloc_debug_init();
     CRYPTO_mem_ctrl(CRYPTO_MEM_CHECK_ON);
 #endif				/* DEBUG_OPENSSL_MEM */
 
@@ -549,9 +550,10 @@ inline void tls_dump_info(SSL * ssl, char *type)
 {
     char *subject = NULL;
     subject = tls_get_subject_name(ssl);
-    errorlog("%s TLS connection using cipher %s (%d bits)", type, SSL_get_cipher(ssl), SSL_get_cipher_bits(ssl, NULL));
+    errorlog("%s TLS connection using cipher %s (version %s) (%d bits)", type, SSL_get_cipher(ssl), SSL_get_cipher_version(ssl), SSL_get_cipher_bits(ssl, NULL));
     /* this is nice to know, reused means lots cpu usage saved */
     errorlog("%s TLS data connection reused status : %s", type, SSL_session_reused(ssl) ? "yes" : "no");
+
     if (subject)
 	errorlog("Client: %s", subject);
 
@@ -604,11 +606,6 @@ int tls_accept_ctrl(int s)
 	return 2;
     }
 
-/*    if (tls_cipher_list)
-	SSL_set_cipher_list(ctrl_conn.ssl, tls_cipher_list);
-    else
-	errorlog("NULL tls_cipher_list!");
-*/
     SSL_set_fd(ctrl_conn.ssl, s);
     ctrl_conn.sock = s;
 
@@ -618,7 +615,7 @@ int tls_accept_ctrl(int s)
 	int ssl_err = SSL_get_error(ctrl_conn.ssl, err);
 	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
 	    goto retry;
-	//errorlog("SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+	DBG(errorlog("SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL)));
 	tls_close_session(&ctrl_conn);
 	return 3;
     }
@@ -646,21 +643,7 @@ int tls_accept_data(int s, int direction)
 	//errorlog("SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	return 2;
     }
-/*
-    if (direction == -1) {
-	//dirlist
-	if (tls_cipher_dir_list)
-	    SSL_set_cipher_list(data_conn.ssl, tls_cipher_dir_list);
-	else
-	    syslog(LOG_NOTICE, "NULL tls_cipher_dir_list!");
-    } else {
-	//normal data
-	if (tls_cipher_data_list)
-	    SSL_set_cipher_list(data_conn.ssl, tls_cipher_data_list);
-	else
-	    syslog(LOG_NOTICE, "NULL tls_cipher_data_list!");
-    }
-*/
+
     SSL_set_fd(data_conn.ssl, s);
     data_conn.sock = s;
 
@@ -670,7 +653,7 @@ int tls_accept_data(int s, int direction)
 	int ssl_err = SSL_get_error(data_conn.ssl, err);
 	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
 	    goto retry;
-	//errorlog("SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+	DBG(errorlog("SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL)));
 	tls_close_session(&data_conn);
 	return 3;
     }
@@ -698,13 +681,6 @@ int tls_connect_data(int s)
 	//errorlog("SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	return 2;
     }
-
-/*
-    if (tls_cipher_data_list)
-	SSL_set_cipher_list(data_conn.ssl, tls_cipher_data_list);
-    else
-	syslog(LOG_NOTICE, "NULL tls_cipher_data_conn_list!");
-*/
 
     //try to reuse last session
     if (ssl_session) {
