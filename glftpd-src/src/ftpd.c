@@ -2125,7 +2125,7 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 		/* CPSV was issued
 		 * disconnect if tls_connect_data() fails */
 		if (tls_connect_data(pdata)) {
-		    perror_reply(435, "Failed TLS negotiation on data channel (using SSL_connect()), disconnected");
+		    reply(435, "Failed TLS negotiation on data channel (using SSL_connect()), disconnected");
 		    if (pdata != -1) {
 			CLOSE(pdata);
 			pdata = -1;
@@ -2135,7 +2135,7 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	    } else {
 		/* disconnect if tls_accept_data() fails */
 		if (tls_accept_data(pdata, direction)) {
-		    perror_reply(435, "Failed TLS negotiation on data channel (using SSL_accept()), disconnected");
+		    reply(435, "Failed TLS negotiation on data channel (using SSL_accept()), disconnected");
 		    if (pdata != -1) {
 			CLOSE(pdata);
 			pdata = -1;
@@ -2249,7 +2249,7 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
     if (tls_on_data) {
 	if ((sscn_on) && (direction != -1)) {
 	    if (tls_connect_data(fileno(file))) {
-		perror_reply(435, "Failed TLS negotiation on data channel (using SSL_connect()), disconnected");
+		reply(435, "Failed TLS negotiation on data channel (using SSL_connect()), disconnected");
 		if (file) {
 		    fclose(file);
 		    file = NULL;
@@ -2260,7 +2260,7 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	} else {
 	    /* disconnect if tls_accept_data() fails */
 	    if (tls_accept_data(fileno(file), direction)) {
-		perror_reply(435, "Failed TLS negotiation on data channel (using SSL_accept()), disconnected");
+		reply(435, "Failed TLS negotiation on data channel (using SSL_accept()), disconnected");
 		if (file) {
 		    fclose(file);
 		    file = NULL;
