@@ -112,7 +112,7 @@ fi
 echo -e "\n"'\033[1;31m'"LibCopy v$version"'\033[0m'"\n\nUsing glroot: $glroot\n\nMaking sure all bins are present:"
 for bin in $needed_bins; do
   echo -n "$bin:"
-  if [ ! -e $glroot/bin/$bin ]; then
+  #if [ ! -e $glroot/bin/$bin ]; then
     mywhich
     if [ ! -z $binname ]; then
       cp $binname $glroot/bin/
@@ -120,9 +120,9 @@ for bin in $needed_bins; do
     else
       echo -en '\033[1;31mNOT FOUND!!!  \033[0m'
     fi
-  else
-   echo -n "OK  "
-  fi
+  #else
+  # echo -n "OK  "
+  #fi
 done
 
 echo -e "\n\nCopying required shared library files:"
