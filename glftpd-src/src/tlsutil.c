@@ -39,6 +39,7 @@
 #define DEFAULTCIPHERLIST       "HIGH:MEDIUM"
 #define DEFAULTCIPHERDATALIST   "HIGH:MEDIUM:LOW"
 #define DEFAULTCIPHERDIRLIST    "HIGH:MEDIUM:LOW"
+#define DEFAULTOPS SSL_OP_SINGLE_DH_USE | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_NO_SSLv2 /*| SSL_OP_ALL*/
 //#define DEFAULTCIPHERDATACONNLIST "LOW:MEDIUM:HIGH"
 
 /* define if you want to check for OpenSSL-related memory leaks */
@@ -53,6 +54,7 @@ typedef struct {
 static char *file_fullpath(char *fn);
 int x509_to_user(X509 * peer_cert, char *userid, int len);
 
+int sslops = DEFAULTOPS;
 int ftps = 0;
 int tls_on_ctrl = 0, tls_on_data = 0, tls_no_verify = 0;
 int verify_error_flag = 0;
@@ -130,6 +132,7 @@ void tls_set_config(void)
     tls_cipher_list = get_from_acl("CIPHERS_FOR_CTRL", DEFAULTCIPHERLIST);
 
     ftps = get_from_acl_numeric("TLS_FTPS", 0);
+    sslops = get_from_acl_numeric("TLS_OPS", DEFAULTOPS);
 }
 
 int tls_active(int s)
@@ -444,7 +447,7 @@ int tls_init_ctx(const char *id, SSL_CTX ** ssl_ctx_res, char *tls_cipher_list)
 	return 1;
     }
 
-    SSL_CTX_set_options(ssl_ctx, SSL_OP_SINGLE_DH_USE | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_NO_SSLv2 /*| SSL_OP_ALL*/ );
+    SSL_CTX_set_options(ssl_ctx, sslops);
 
 /*was causing some problems and glftpd doesnt support certs verify yet
 as there is no authentification using client certificate
