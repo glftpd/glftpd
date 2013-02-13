@@ -2,11 +2,17 @@
 # jehsom's and dn's glftpd installer script
   VERSION="2.0.2"
  
-# REPORT ANY BUGS TO: psxc (#glftpd@efnet)
+# REPORT ANY BUGS TO: #glftpd@efnet
 
 # CHANGELOG
 #
 # v2.0.2 (???)
+# change:  As psxc isn't active anymore, the report-to is now generalized
+# fixed:   Resolving tests were still against glftpd.com
+# fixed:   Due to changing to git, some empty dirs are not present in the dirtree
+#          anymore, and thus not copied to the installation location.
+#          The script now creates these.
+# new:     Creation of dev/full on linux and freebsd
 # fixed:   Made creation of x509 certificate work on NetBSD - NetBSD by default
 #          is missing the openssl.cnf file.
 # change:  If an only_from line is found in xinetd.conf, it will be commented
@@ -282,7 +288,7 @@ echo ""
 echo "Before we begin: If this installer fails on your system, please"
 echo "let the devs know. You find us on irc (efnet) in #glftpd. Thank you."
 echo "Also, any bugs found in glftpd itself should be reported either to"
-echo "the board @ http://www.glftpd.com, in the irc channel, or both."
+echo "the board @ http://www.glftpd.eu, in the irc channel, or both."
 echo ""
 echo -n "Press <enter> to continue. "
 read randomkey
@@ -580,6 +586,8 @@ done
 echo -n "Copying glftpd files to $jaildir$glroot . . . "
 
 cp -Rf * .[^.]* "$jaildir$glroot"
+## manually make emptydirs
+mkdir -m755 "$jaildir$glroot/{dev,site,ftp-data/msgs}"
 echo "Done."
 
 if [ "$jail" = "y" ]; then
@@ -611,11 +619,11 @@ else
     echo "All binaries successfully copied."
 fi
 
-echo -ne "\nMaking glftpd's /dev/null , /dev/zero & /dev/urandom . . . "
+echo -ne "\nMaking glftpd's /dev/null , /dev/full , /dev/zero & /dev/urandom . . . "
 if [ ! "$os" = "freebsd6" ]; then
   case $os in
-    linux)     nods="null-1-3 zero-1-5 urandom-1-9" ;;
-    *freebsd*) nods="null-2-2 zero-2-12 urandom-2-4" ;;
+    linux)     nods="null-1-3 full-1-7 zero-1-5 urandom-1-9" ;;
+    *freebsd*) nods="null-2-2 full-2-3 zero-2-12 urandom-2-4" ;;
     *openbsd*) nods="null-2-2 zero-2-12 urandom-45-2" ;;
     *netbsd*)  nods="null-2-2 zero-2-12 urandom-46-1" ;;
     darwin)    nods="null-3-2 zero-3-3 urandom-7-1" ;;
@@ -1238,7 +1246,7 @@ if [ -e /etc/resolv.conf ]; then
       echo "Testing entries in resolv.conf (can take time):"
       for myres in `grep -v "^#" $jaildir$glroot/etc/resolv.conf | tr ' \t' '\n' | grep -e "^[0-9]*\.[0-9]*\.[0-9]*\.[0-9]*"`; do
         echo -n "   Testing $myres . . . "
-        $mydig @${myres} in ANY glftpd.com >/dev/null 2>&1
+        $mydig @${myres} in ANY glftpd.eu >/dev/null 2>&1
         if [ $? = 0 ]; then
           echo "OK."
         else
@@ -1250,7 +1258,7 @@ if [ -e /etc/resolv.conf ]; then
       echo "Testing entries in resolv.conf (can take time):"
       for myres in `grep -v "^#" $jaildir$glroot/etc/resolv.conf | tr ' \t' '\n' | grep -e "^[0-9]*\.[0-9]*\.[0-9]*\.[0-9]*"`; do
         echo -n "   Testing $myres . . . "
-        resultip=`${mynslookup} glftpd.com ${myres} 2>/dev/null | grep -ie "^Address:" | awk '{print $2}' | tail -n 1`
+        resultip=`${mynslookup} glftpd.eu ${myres} 2>/dev/null | grep -ie "^Address:" | awk '{print $2}' | tail -n 1`
         if [ ! "$resultip" = "$myres" ]; then
           echo "OK."
         else
@@ -1260,7 +1268,7 @@ if [ -e /etc/resolv.conf ]; then
       done
     fi
     if [ $resfail ]; then
-      echo "Some or all of the entries in the resolv.conf failed to look up glftpd.com."
+      echo "Some or all of the entries in the resolv.conf failed to look up glftpd.eu."
       echo "It is reccommended to fix this problem if you rely on dns lookups."
       echo
     fi
@@ -1368,7 +1376,7 @@ echo "	Jehsoms - http://runslinux.net/"
 echo "	dn's and ip's - http://www.chimera-coding.com"
 echo "	D-ViBE's collection - http://www.glftpd.at"
 echo ""
-echo "The official glftpd homepage is located at http://www.glftpd.com"
+echo "The official glftpd homepage is located at http://www.glftpd.eu"
 echo ""
 echo "                                 Thanks for your support!"
 echo "                                 the glFtpD team"
