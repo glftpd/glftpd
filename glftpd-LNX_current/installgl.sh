@@ -7,6 +7,7 @@
 # CHANGELOG
 #
 # v2.0.2 (???)
+# fixed:   Empty-dir creation had a bug (bugid #11), thanks to mz for reporting
 # change:  As psxc isn't active anymore, the report-to is now generalized
 # fixed:   Resolving tests were still against glftpd.com
 # fixed:   Due to changing to git, some empty dirs are not present in the dirtree
@@ -587,7 +588,7 @@ echo -n "Copying glftpd files to $jaildir$glroot . . . "
 
 cp -Rf * .[^.]* "$jaildir$glroot"
 ## manually make emptydirs
-mkdir -m755 "$jaildir$glroot/{dev,site,ftp-data/msgs}"
+mkdir -m755 "$jaildir$glroot/"{dev,site,ftp-data/msgs}
 echo "Done."
 
 if [ "$jail" = "y" ]; then

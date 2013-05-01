@@ -2,6 +2,7 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.02 RC2 ():
+Fix:    Several bugs in the installgl.sh script.
 Change: TLS ciphers changed to always default to HIGH instead of MEDIUM.
 Change: SSLv2 is now disabled by default.
 
