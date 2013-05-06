@@ -4287,7 +4287,9 @@ int passive(int tls_mode)
 	a = (char *) &sock_addr.sin_addr;
     else {
 	long addr;
-	addr = inet_addr(pasv_addr->name);
+//	addr = inet_addr(pasv_addr->name);
+//	inet_addr() returns junk and it has been obsoleted by inet_aton()
+	inet_aton(pasv_addr->name, &addr);
 	a = (char *) &addr;
     }
     p = (char *) &sock_addr.sin_port;
