@@ -4283,17 +4283,21 @@ int passive(int tls_mode)
     if ((i = listen(pdata, 1)) < 0)
 	goto pasv_error;
 
-    if (pasv_addr->name[0] == '\0')
+    if (pasv_addr->name[0] == '\0') {
 	a = (char *) &sock_addr.sin_addr;
-    else {
-	long addr;
-//      addr = inet_addr(pasv_addr->name);
-//      inet_addr() returns junk and it has been obsoleted by inet_aton()
-	inet_aton(pasv_addr->name, &addr);
-	a = (char *) &addr;
+    } else {
+	struct in_addr addr;
+	int res = inet_aton(pasv_addr->name, &addr);
+	if (res == 0) {
+	    (void) seteuid(oldid);
+	    enable_signaling();
+	    goto pasv_error;
+	}
+	ASSERT(sizeof(in_addr_t) == 4);
+	a = (char *) &(addr.s_addr);
     }
-    p = (char *) &sock_addr.sin_port;
 
+    p = (char *) &sock_addr.sin_port;
 #define UC(b) (((int) b) & 0xff)
 
     stringreply(227, 15, 0, UC(a[0]), UC(a[1]), UC(a[2]), UC(a[3]), UC(p[0]), UC(p[1]));
