@@ -116,16 +116,16 @@ void init_user(struct UF *user);
 #define ENVIRONMENT_T_SPEED_LEN_C 20
 
 typedef struct {
-  char user[ENVIRONMENT_T_USER_LEN_C];
-  char flags[ENVIRONMENT_T_FLAGS_LEN_C];
-  char tagline[ENVIRONMENT_T_TAGLINE_LEN_C];
-  char group[ENVIRONMENT_T_GROUP_LEN_C];
-  char pgroup[ENVIRONMENT_T_PGROUP_LEN_C];
-  char ratio[ENVIRONMENT_T_RATIO_LEN_C];
-  char host[ENVIRONMENT_T_HOST_LEN_C];
-  char home[ENVIRONMENT_T_HOME_LEN_C];
-  char section[ENVIRONMENT_T_SECTION_LEN_C];
-  char speed[ENVIRONMENT_T_SPEED_LEN_C];
+    char user[ENVIRONMENT_T_USER_LEN_C];
+    char flags[ENVIRONMENT_T_FLAGS_LEN_C];
+    char tagline[ENVIRONMENT_T_TAGLINE_LEN_C];
+    char group[ENVIRONMENT_T_GROUP_LEN_C];
+    char pgroup[ENVIRONMENT_T_PGROUP_LEN_C];
+    char ratio[ENVIRONMENT_T_RATIO_LEN_C];
+    char host[ENVIRONMENT_T_HOST_LEN_C];
+    char home[ENVIRONMENT_T_HOME_LEN_C];
+    char section[ENVIRONMENT_T_SECTION_LEN_C];
+    char speed[ENVIRONMENT_T_SPEED_LEN_C];
 } environment_t;
 
 extern environment_t g_environment;

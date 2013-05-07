@@ -70,27 +70,27 @@ int check_tagline(void)
 
 void load_environ(int p_complete)
 {
-  if (p_complete) { 
-    snprintf(g_environment.user, sizeof(g_environment.user), "USER=%s", uf.name);
-    snprintf(g_environment.flags, sizeof(g_environment.flags), "FLAGS=%s", uf.flags);
-    snprintf(g_environment.tagline, sizeof(g_environment.tagline), "TAGLINE=%s", uf.tagline);
-    snprintf(g_environment.group, sizeof(g_environment.group), "GROUP=%s", uf.group_user[0]);
-    snprintf(g_environment.pgroup, sizeof(g_environment.pgroup), "PGROUP=%s", uf.group_priv[0]);
-    snprintf(g_environment.ratio, sizeof(g_environment.ratio), "RATIO=%d", uf.statsection[0].ratio);
-    snprintf(g_environment.host, sizeof(g_environment.host), "HOST=%s@%s", authuser, remoteip);
-    snprintf(g_environment.home, sizeof(g_environment.home), "HOME=%s", home);
+    if (p_complete) {
+	snprintf(g_environment.user, sizeof(g_environment.user), "USER=%s", uf.name);
+	snprintf(g_environment.flags, sizeof(g_environment.flags), "FLAGS=%s", uf.flags);
+	snprintf(g_environment.tagline, sizeof(g_environment.tagline), "TAGLINE=%s", uf.tagline);
+	snprintf(g_environment.group, sizeof(g_environment.group), "GROUP=%s", uf.group_user[0]);
+	snprintf(g_environment.pgroup, sizeof(g_environment.pgroup), "PGROUP=%s", uf.group_priv[0]);
+	snprintf(g_environment.ratio, sizeof(g_environment.ratio), "RATIO=%d", uf.statsection[0].ratio);
+	snprintf(g_environment.host, sizeof(g_environment.host), "HOST=%s@%s", authuser, remoteip);
+	snprintf(g_environment.home, sizeof(g_environment.home), "HOME=%s", home);
 
-    putenv(g_environment.user);
-    putenv(g_environment.flags);
-    putenv(g_environment.tagline);
-    putenv(g_environment.group);
-    putenv(g_environment.pgroup);
-    putenv(g_environment.ratio);
-    putenv(g_environment.host);
-    putenv(g_environment.home);
+	putenv(g_environment.user);
+	putenv(g_environment.flags);
+	putenv(g_environment.tagline);
+	putenv(g_environment.group);
+	putenv(g_environment.pgroup);
+	putenv(g_environment.ratio);
+	putenv(g_environment.host);
+	putenv(g_environment.home);
 
-  }
-  putenv(g_environment.section);
+    }
+    putenv(g_environment.section);
 }
 
 int isuser(char *checkname)

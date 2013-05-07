@@ -72,7 +72,7 @@ struct cookie_struct {
 };
 
 #if !defined( EOK )
-#  define EOK 0         /* no error */
+#define EOK 0			/* no error */
 #endif
 
 #endif

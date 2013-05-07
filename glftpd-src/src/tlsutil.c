@@ -39,7 +39,7 @@
 #define DEFAULTCIPHERLIST       "HIGH:MEDIUM"
 #define DEFAULTCIPHERDATALIST   "HIGH:MEDIUM:LOW"
 #define DEFAULTCIPHERDIRLIST    "HIGH:MEDIUM:LOW"
-#define DEFAULTOPS SSL_OP_SINGLE_DH_USE | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_NO_SSLv2 /*| SSL_OP_ALL*/
+#define DEFAULTOPS SSL_OP_SINGLE_DH_USE | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_NO_SSLv2	/*| SSL_OP_ALL */
 //#define DEFAULTCIPHERDATACONNLIST "LOW:MEDIUM:HIGH"
 
 /* define if you want to check for OpenSSL-related memory leaks */
@@ -495,7 +495,7 @@ int tls_init(void)
     const char id_dirlist[] = "glftpd-tls-dirlist";
 
 #ifdef DEBUG_OPENSSL_MEM
-    #error this is not tested
+#error this is not tested
     CRYPTO_malloc_debug_init();
     CRYPTO_mem_ctrl(CRYPTO_MEM_CHECK_ON);
 #endif				/* DEBUG_OPENSSL_MEM */
@@ -553,7 +553,8 @@ inline void tls_dump_info(SSL * ssl, char *type)
 {
     char *subject = NULL;
     subject = tls_get_subject_name(ssl);
-    errorlog("%s TLS connection using cipher %s (version %s) (%d bits)", type, SSL_get_cipher(ssl), SSL_get_cipher_version(ssl), SSL_get_cipher_bits(ssl, NULL));
+    errorlog("%s TLS connection using cipher %s (version %s) (%d bits)", type, SSL_get_cipher(ssl), SSL_get_cipher_version(ssl),
+	     SSL_get_cipher_bits(ssl, NULL));
     /* this is nice to know, reused means lots cpu usage saved */
     errorlog("%s TLS data connection reused status : %s", type, SSL_session_reused(ssl) ? "yes" : "no");
 
@@ -684,7 +685,6 @@ int tls_connect_data(int s)
 	//errorlog("SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	return 2;
     }
-
     //try to reuse last session
     if (ssl_session) {
 	SSL_set_session(data_conn.ssl, ssl_session);

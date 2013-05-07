@@ -1775,12 +1775,12 @@ int store(char *par_name, char *mode_ptr, int unique)
     }
 
     added_dupe = 0;
-    
-    if (receiveres != -1) { //0 or -2 should display error
+
+    if (receiveres != -1) {	//0 or -2 should display error
 	show_stats(0);		/* if it's -1, there was an error
 				   during receiving, so reply was already sent */
     }
-    
+
     deltay = 0;
     tmTO32(&online[PID].tstart, &tstop);	/* Reset last update counter. */
 
@@ -4287,8 +4287,8 @@ int passive(int tls_mode)
 	a = (char *) &sock_addr.sin_addr;
     else {
 	long addr;
-//	addr = inet_addr(pasv_addr->name);
-//	inet_addr() returns junk and it has been obsoleted by inet_aton()
+//      addr = inet_addr(pasv_addr->name);
+//      inet_addr() returns junk and it has been obsoleted by inet_aton()
 	inet_aton(pasv_addr->name, &addr);
 	a = (char *) &addr;
     }

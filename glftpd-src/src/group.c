@@ -351,129 +351,129 @@ void sgroup(int msgcode, char *argus)
 
 void chpgroup(int msgcode, char *argus)
 {
-  char *tokptr;
-  char *saveptr = 0;
-  char user_name[24];
-  char group_name[24];
-  struct gr_file_entry *grf;
-  int idx;
+    char *tokptr;
+    char *saveptr = 0;
+    char user_name[24];
+    char group_name[24];
+    struct gr_file_entry *grf;
+    int idx;
 
-  trim(argus);
-  tokptr = strtok_r(argus, " ", &saveptr);
-  argus = saveptr;
-  if (tokptr == NULL) {
-    stringreply(msgcode, 202, 0);
-    /*reply( msgcode, "!HYou must provide a username.!0" ); */
-    return;
-  }
+    trim(argus);
+    tokptr = strtok_r(argus, " ", &saveptr);
+    argus = saveptr;
+    if (tokptr == NULL) {
+	stringreply(msgcode, 202, 0);
+	/*reply( msgcode, "!HYou must provide a username.!0" ); */
+	return;
+    }
 
-  gl_strncpy(user_name, tokptr, sizeof(user_name));
-  if (!isuser(user_name)) {
-    stringreply(msgcode, 344, 0, user_name);
-    /*reply(msgcode, "!H'!D%.23s!H': user not found.!0", user_name); */
-    return;
-  }
+    gl_strncpy(user_name, tokptr, sizeof(user_name));
+    if (!isuser(user_name)) {
+	stringreply(msgcode, 344, 0, user_name);
+	/*reply(msgcode, "!H'!D%.23s!H': user not found.!0", user_name); */
+	return;
+    }
 
-  tokptr = strtok_r(argus, " ", &saveptr);
-  argus = saveptr;
-  if (!tokptr) {
-    stringreply(msgcode, 592, 0);
-    /*reply( msgcode, "!HUSe SITE CHPGRP <username> <group> to set primary group!0" ); */
-    return;
-  }
+    tokptr = strtok_r(argus, " ", &saveptr);
+    argus = saveptr;
+    if (!tokptr) {
+	stringreply(msgcode, 592, 0);
+	/*reply( msgcode, "!HUSe SITE CHPGRP <username> <group> to set primary group!0" ); */
+	return;
+    }
 
-  gl_strncpy(group_name, tokptr, sizeof(group_name));
-  if (!isgroup(group_name, 0, 0, 0)) {
-    stringreply(msgcode, 339, 0, group_name);
-    /*reply(msgcode, "!H'!D%.15s!H' is not a valid group. SITE GROUPS for a list.!0",args); */
-    return;
-  }
+    gl_strncpy(group_name, tokptr, sizeof(group_name));
+    if (!isgroup(group_name, 0, 0, 0)) {
+	stringreply(msgcode, 339, 0, group_name);
+	/*reply(msgcode, "!H'!D%.15s!H' is not a valid group. SITE GROUPS for a list.!0",args); */
+	return;
+    }
 
-  if (lockload_userfile(user_name)) {
-    stringreply(msgcode, 370, 0, user_name);
-    /*reply( msgcode, "!BUnable to load user data.!0"); */
-    unlock_userfile(user_name);
-    return;
-  }
+    if (lockload_userfile(user_name)) {
+	stringreply(msgcode, 370, 0, user_name);
+	/*reply( msgcode, "!BUnable to load user data.!0"); */
+	unlock_userfile(user_name);
+	return;
+    }
 
-  if (!strcasecmp(group_name, ug.group_user[0])) {
-    unlock_userfile(user_name);
+    if (!strcasecmp(group_name, ug.group_user[0])) {
+	unlock_userfile(user_name);
+	stringreply(msgcode, 7, 0);
+	/*reply(msgcode,"Command successful."); */
+	return;
+    }
+
+    if (isingroup(group_name)) {
+	short int tmp_group_admin;
+
+	for (idx = 1; idx < 10 && strcmp(group_name, ug.group_user[idx]); idx++);
+
+	tmp_group_admin = ug.group_admin[idx];
+
+	for (; idx > 0; idx--) {
+	    gl_strncpy(ug.group_user[idx], ug.group_user[idx - 1], sizeof(ug.group_user[idx]));
+	    ug.group_admin[idx] = ug.group_admin[idx - 1];
+	}
+
+	gl_strncpy(ug.group_user[0], group_name, sizeof(ug.group_user[0]));
+	ug.group_admin[0] = tmp_group_admin;
+
+    } else {
+	if (ug.group_user[9][0] != '\0') {
+	    unlock_userfile(user_name);
+	    stringreply(msgcode, 347, 0);
+	    /*reply( msgcode, "A user may only be a member in 10 groups." ); */
+	    return;
+	}
+
+	if (lockload_groupfile(group_name)) {
+	    unlock_userfile(user_name);
+	    unlock_groupfile(group_name);
+	    stringreply(msgcode, 488, 0);
+	    /* reply(msgcode, "!DFailed to lock and load the groupfile!0"); */
+	    return;
+	}
+
+	if (gf.slots == 0) {
+	    unlock_userfile(user_name);
+	    unlock_groupfile(group_name);
+	    stringreply(msgcode, 374, 0);
+	    /* reply(msgcode, "!HSorry, no more open slots available.!0"); */
+	    return;
+	} else if (gf.slots > 0) {
+	    gf.slots--;
+	}
+	update_groupfile(gf);
+
+	for (idx = 9; idx > 0; idx--) {
+	    gl_strncpy(ug.group_user[idx], ug.group_user[idx - 1], sizeof(ug.group_user[idx]));
+	    ug.group_admin[idx] = ug.group_admin[idx - 1];
+	}
+
+	gl_strncpy(ug.group_user[0], group_name, sizeof(ug.group_user[0]));
+	ug.group_admin[0] = 0;
+    }
+
+    grf = __grf_head;
+    while (grf != NULL) {
+	if (!strcmp(ug.group_user[0], grf->grf_entry->gr_name)) {
+	    ch_usergrp(msgcode, grf->grf_entry->gr_gid, &ug);
+	    break;
+	}
+	grf = grf->grf_next;
+    }
+
+    update_user(&ug);		/* Update user */
+
+    if (!strcmp(user_name, uf.name)) {
+	setegid(grf->grf_entry->gr_gid);
+	setgid(grf->grf_entry->gr_gid);
+	online[PID].groupid = grf->grf_entry->gr_gid;
+	load_environ(1);	/* Reload the env if we chpgrp'd ourselves */
+    }
+
     stringreply(msgcode, 7, 0);
     /*reply(msgcode,"Command successful."); */
-    return;
-  }
-
-  if (isingroup(group_name)) {
-    short int tmp_group_admin;
-
-    for (idx = 1; idx < 10 && strcmp(group_name, ug.group_user[idx]); idx++);
-
-    tmp_group_admin = ug.group_admin[idx];
-
-    for (; idx > 0; idx--) {
-      gl_strncpy(ug.group_user[idx], ug.group_user[idx - 1], sizeof(ug.group_user[idx]));
-      ug.group_admin[idx] = ug.group_admin[idx - 1];
-    }
-
-    gl_strncpy(ug.group_user[0], group_name, sizeof(ug.group_user[0]));
-    ug.group_admin[0] = tmp_group_admin;
-
-  } else {
-    if (ug.group_user[9][0] != '\0') {
-      unlock_userfile(user_name);
-      stringreply(msgcode, 347, 0);
-      /*reply( msgcode, "A user may only be a member in 10 groups." ); */
-      return;
-    }
-
-    if (lockload_groupfile(group_name)) {
-      unlock_userfile(user_name);
-      unlock_groupfile(group_name);
-      stringreply(msgcode, 488, 0);
-      /* reply(msgcode, "!DFailed to lock and load the groupfile!0"); */
-      return;
-    }
-
-    if (gf.slots == 0) {
-      unlock_userfile(user_name);
-      unlock_groupfile(group_name);
-      stringreply(msgcode, 374, 0);
-      /* reply(msgcode, "!HSorry, no more open slots available.!0"); */
-      return;
-    } else if (gf.slots > 0) {
-      gf.slots--;
-    }
-    update_groupfile(gf);
-
-    for (idx = 9; idx > 0; idx--) {
-      gl_strncpy(ug.group_user[idx], ug.group_user[idx - 1], sizeof(ug.group_user[idx]));
-      ug.group_admin[idx] = ug.group_admin[idx - 1];
-    }
-
-    gl_strncpy(ug.group_user[0], group_name, sizeof(ug.group_user[0]));
-    ug.group_admin[0] = 0;
-  }
-
-  grf = __grf_head;
-  while (grf != NULL) {
-    if (!strcmp(ug.group_user[0], grf->grf_entry->gr_name)) {
-      ch_usergrp(msgcode, grf->grf_entry->gr_gid, &ug);
-      break;
-    }
-    grf = grf->grf_next;
-  }
-
-  update_user(&ug); /* Update user */
-
-  if (!strcmp(user_name, uf.name)) {
-    setegid(grf->grf_entry->gr_gid);
-    setgid(grf->grf_entry->gr_gid);
-    online[PID].groupid = grf->grf_entry->gr_gid;
-    load_environ(1); /* Reload the env if we chpgrp'd ourselves */
-  }
-
-  stringreply(msgcode, 7, 0);
-  /*reply(msgcode,"Command successful."); */
 }
 
 void list_available_groups(int msgcode)

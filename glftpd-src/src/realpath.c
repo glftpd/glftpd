@@ -123,11 +123,11 @@ char *gl_real_path(const char *pathname, char *result, int sresolv)
 	if (workptr2 == NULL ||	/* couldn't find a slash - replace from the beginning */
 	    workptr2 < pathptr + strlen(home))	/* we're outside of homedir */
 	    workptr2 = pathptr + strlen(home);
-	if (workptr > workptr2) { /* stuff to copy is further down the buffer */
-	    //strcpy(workptr2, workptr);	/* same-buffer copy */
+	if (workptr > workptr2) {	/* stuff to copy is further down the buffer */
+	    //strcpy(workptr2, workptr);        /* same-buffer copy */
 	    // only memmove is allowed to work in overlapping memory
 	    memmove(workptr2, workptr, strlen(workptr) + 1);
-        }
+	}
     }
     while ((workptr = strstr(pathptr, "/./")) != NULL) {
 	*workptr = 0;
