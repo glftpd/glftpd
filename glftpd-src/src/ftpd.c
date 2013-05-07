@@ -4193,6 +4193,7 @@ int passive(int tls_mode)
     socklen_t len = 0;
 #endif
     int ct = 0, i;
+    struct in_addr addr;
     register char *p;
     register char *a;
     uid_t oldid = geteuid();
@@ -4283,17 +4284,17 @@ int passive(int tls_mode)
     if ((i = listen(pdata, 1)) < 0)
 	goto pasv_error;
 
+    ASSERT(sizeof(in_addr_t) == 4);
+
     if (pasv_addr->name[0] == '\0') {
 	a = (char *) &sock_addr.sin_addr;
     } else {
-	struct in_addr addr;
 	int res = inet_aton(pasv_addr->name, &addr);
 	if (res == 0) {
 	    (void) seteuid(oldid);
 	    enable_signaling();
 	    goto pasv_error;
 	}
-	ASSERT(sizeof(in_addr_t) == 4);
 	a = (char *) &(addr.s_addr);
     }
 
