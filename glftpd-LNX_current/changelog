@@ -7,6 +7,7 @@ Change: TLS ciphers changed to always default to HIGH instead of MEDIUM.
 Change: SSLv2 is now disabled by default.
 Change: site chpgrp command has new help files (since RC1) that should also be updated if you did
         not do so already, their names are: site.help.siteop site.help.all site.chpgrp
+Fix:	fixed issues with passive transfers and pasv_addr option
 
 glFTPd v2.02 RC1 (2012-11-28):
 Fix:    overlapping buffers with paths having duplicate slashes (rename bug).
