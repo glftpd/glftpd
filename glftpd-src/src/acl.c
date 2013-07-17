@@ -52,12 +52,12 @@ static struct aclmember *parseline(char *keyword)
 	while ((findspc = strstr(member->arg[cnt], "[:space:]"))) {
 	    *findspc = ' ';
 	    *++findspc = '\0';
-	    strncat(member->arg[cnt], findspc + 8, (sizeof(member->arg) - strlen(member->arg[cnt])));
+	    memmove(member->arg[cnt], findspc + 8, strlen(findspc + 8));
 	}
 	while ((findspc = strstr(member->arg[cnt], "[:hash:]"))) {
 	    *findspc = '#';
 	    *++findspc = '\0';
-	    strncat(member->arg[cnt], findspc + 7, (sizeof(member->arg) - strlen(member->arg[cnt])));
+	    memmove(member->arg[cnt], findspc + 7, strlen(findspc + 7));
 	}
 	cnt++;
     }
