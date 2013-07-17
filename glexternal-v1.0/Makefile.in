@@ -101,4 +101,4 @@ $(BINDIR)/glstrings.bin: $(BINDIR)/glcompile glstrings/glstrings.txt
 	$(BINDIR)/glcompile glstrings/glstrings.txt $@
 
 clean:
-	rm common/*.o reset/*.o spy/*.o useredit/*.o stats/*.o nuker/*.o bin/* 
+	rm -f common/*.o reset/*.o spy/*.o useredit/*.o stats/*.o nuker/*.o bin/* 
