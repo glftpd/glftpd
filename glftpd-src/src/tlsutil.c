@@ -647,7 +647,12 @@ int tls_accept_data(int s, int direction)
 	//errorlog("SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	return 2;
     }
-
+    
+    // no compression if its not dirlist
+    if (direction != -1) {
+        SSL_set_options(data_conn.ssl, SSL_OP_NO_COMPRESSION);
+    }
+    
     SSL_set_fd(data_conn.ssl, s);
     data_conn.sock = s;
 
@@ -689,6 +694,9 @@ int tls_connect_data(int s)
     if (ssl_session) {
 	SSL_set_session(data_conn.ssl, ssl_session);
     }
+    
+    // no compression for data files
+    SSL_set_options(data_conn.ssl, SSL_OP_NO_COMPRESSION);
 
     SSL_set_fd(data_conn.ssl, s);
     data_conn.sock = s;
