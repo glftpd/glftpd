@@ -78,11 +78,11 @@
 #endif				/* !TLS */
 
 //for loading ssl lib
-#include <openssl/ssl.h>
-#include <openssl/x509v3.h>
-#include <openssl/err.h>
-#include <openssl/rand.h>
-#include <openssl/engine.h>
+//#include <openssl/ssl.h>
+//#include <openssl/x509v3.h>
+//#include <openssl/err.h>
+//#include <openssl/rand.h>
+//#include <openssl/engine.h>
 
 #include "headers.h"
 

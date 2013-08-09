@@ -19,6 +19,7 @@
 #include <openssl/x509v3.h>
 #include <openssl/err.h>
 #include <openssl/rand.h>
+#include <openssl/engine.h>
 #include "tls_dh.h"
 
 #ifdef __STDC__

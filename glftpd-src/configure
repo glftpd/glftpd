@@ -135,6 +135,14 @@ ln -s config.h.$os include/config.h
 echo Creating src/Makefile...
 rm -f src/Makefile
 
+DH_SIZES="512 768 1024 1536 2048"
+DH_INC_FILE="include/tls_dh.h"
+echo Creating $DH_INC_FILE...
+rm -f $DH_INC_FILE
+for dhsize in $DH_SIZES; do
+ openssl dhparam -noout -C $dhsize >>$DH_INC_FILE
+done
+
 # Set the TLS options in the Makefile
 if [ $TLS -eq 1 ]; then
  if [ $SSLDIR != "/usr" ]; then
