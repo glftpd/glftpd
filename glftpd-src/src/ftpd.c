@@ -4528,11 +4528,6 @@ int main(int argc, char **argv, char **envp)
     sigset_t sigset_set;
 
 
-    ENGINE_load_builtin_engines();
-    ENGINE_register_all_complete();
-    SSL_load_error_strings();
-    SSL_library_init();
-
     init_user(&uf);
     init_user(&ug);
 
@@ -4880,8 +4875,7 @@ int main(int argc, char **argv, char **envp)
     tls_set_config();
 #endif
 
-    SSL_load_error_strings();
-    SSL_library_init();
+    tls_preinit();
 
     if (seed_PRNG()) {
 	reply(530, "Wasn't able to properly seed the PRNG! Please report this problem...");

@@ -119,10 +119,15 @@ int get_from_acl_numeric(char *setting, int default_setting)
 /* we need this so we don't mix static and malloc'ed strings */
 void tls_set_config(void)
 {
-    tls_cert_file = get_from_acl("RSA_CERT_FILE", NULL);
+    tls_cert_file = get_from_acl("CERT_FILE", NULL);
+    if (tls_cert_file == NULL) {
+	tls_cert_file = get_from_acl("RSA_CERT_FILE", NULL);
+    }
+
     if (tls_cert_file == NULL) {
 	tls_cert_file = get_from_acl("DSA_CERT_FILE", NULL);
     }
+
     if (tls_cert_file == NULL) {
 	tls_cert_file = strdup(DEFCERTFILE);
     }
@@ -226,8 +231,14 @@ static DH *tmp_dh_cb(SSL * UNUSED(ssl), int UNUSED(is_export), int keylength)
 
 static RSA *tmp_rsa_cb(SSL * UNUSED(ssl), int UNUSED(is_export), int keylength)
 {
-    if (!tmp_rsa)
-	tmp_rsa = RSA_generate_key(keylength, RSA_F4, NULL, NULL);
+    if (!tmp_rsa) {
+	tmp_rsa = RSA_new();
+	int res = RSA_generate_key_ex(tmp_rsa, keylength, NULL, NULL);
+	if (res != 0) {
+	    RSA_free(tmp_rsa);
+	    tmp_rsa = NULL;
+	}
+    }
     return tmp_rsa;
 }
 
@@ -485,6 +496,14 @@ as there is no authentification using client certificate
 
     (*ssl_ctx_res) = ssl_ctx;
     return 0;
+}
+
+void tls_preinit(void)
+{
+    ENGINE_load_builtin_engines();
+    ENGINE_register_all_complete();
+    SSL_load_error_strings();
+    SSL_library_init();
 }
 
 int tls_init(void)
@@ -765,9 +784,12 @@ void tls_cleanup(void)
     if (ssl_session) {
 	SSL_SESSION_free(ssl_session);
     }
+
+    EVP_cleanup();		/* release the stuff allocated by SSL_library_init() */
     ERR_free_strings();
     ERR_remove_state(0);
-    EVP_cleanup();		/* release the stuff allocated by SSL_library_init() */
+    ENGINE_cleanup();
+
     if (tls_key_file) {
 	free(tls_key_file);
 	tls_key_file = NULL;
