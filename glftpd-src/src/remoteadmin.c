@@ -669,7 +669,7 @@ int ip_warning(int msgcode, int ipcheck)
 void addip(int msgcode, char *args)
 {
     struct IPS *ip_ptr;
-    char *tokptr, username[24], *ip_to_add[10], notaddedyet = 1;
+    char *tokptr, username[24], *ip_to_add[10];
     int ct, ct2, numips, badip;
 
     /* Get username to change */
@@ -715,7 +715,6 @@ void addip(int msgcode, char *args)
 	if (ip_warning(msgcode, check_ip(ip_to_add[ct2], &dns_ip)))
 	    continue;
 	ip_ptr = ug.ip;
-	notaddedyet = 1;
 	badip = 0;
 	while (ip_ptr != NULL) {
 	    if (match(ip_to_add[ct2], ip_ptr->host)) {

@@ -55,16 +55,12 @@ void hms_format(time_t dirtime)
 	sprintf(dhmbuf, "%2dm %2ds", minutes, seconds);
 }
 
-int cwdx(char *reqdir, char *numtimes)
+int cwdx(char *UNUSED(reqdir), char *numtimes)
 {
     struct dirlog npath;
     int howmany;
     FILE *file;
     char dirlog[MAXPATHLEN];
-
-    //warning remover
-    char *_tmp;
-    _tmp = reqdir;
 
     howmany = atoi(numtimes);
     snprintf(dirlog, sizeof(dirlog), "%s/logs/dirlog", datapath);

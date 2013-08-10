@@ -822,7 +822,7 @@ void who(int msgcode, int mode)
 
 int killuser(int msgcode, char *args)
 {
-    int i, me = 0, found = 0, hidden;
+    int i, me = 0, found = 0;
     uid_t oldid = geteuid();
     char *tokptr, usertokill[24];
 
@@ -856,9 +856,9 @@ int killuser(int msgcode, char *args)
     }
 
     for (i = 0; i < max_users; i++) {
-	if (online[i].procid == 0)
+	if (online[i].procid == 0) {
 	    continue;
-	hidden = 0;
+	}
 	me = 0;
 
 	if (getpid() == online[i].procid)

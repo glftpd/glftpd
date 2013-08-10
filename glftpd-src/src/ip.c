@@ -61,7 +61,7 @@ int validip(char *host_name, char *host_ip, char *auth_user)
 int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 {
     struct IPS *ip_ptr;
-    int ct = 0, i;
+    int i;
     char usermask[95], hostmask[95], inputline[100], *ipptr;
     char host_name_ci[MAXHOSTNAMELEN], hostmask_ci[95];
 
@@ -70,7 +70,6 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	int exitcode = 1;	/* 1 means ip is good */
 	FILE *ipfile;
 	struct stat st;
-	ct = 1;			/* skip first ip if we leave this block */
 	strncpy(filename, ug.ip->host + 1, sizeof(filename));
 	if (stat(filename, &st) < 0)	/* bad filename */
 	    goto breakout;
@@ -357,7 +356,11 @@ int check_num_ip(char *theip)
 }
 
 /* Portable function to set protocol options */
+#ifdef TCP_NOPUSH
 int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush)
+#else
+int gl_set_proto_options(int sock, int lowdelay, int throughput, int UNUSED(nopush))
+#endif
 {
     int tos = 0;
 
@@ -401,8 +404,6 @@ int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush)
 	if (setsockopt(sock, tcp_level, TCP_NOPUSH, (void *) &nopush, sizeof(nopush)) < 0)
 	    errorlog("error setting TCP_NOPUSH: %s", strerror(errno));
     }
-#else
-    nopush = 1;			//warning remover
 #endif				/* TCP_NOPUSH */
 
 //turn on KEEPALIVE for all sockets

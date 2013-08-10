@@ -21,7 +21,7 @@ void botscript_exec(const char *type, const char *arg)
     if (stat(botscript_path, &st) == 0) {
 	char buf[128];
 	FILE *fp;
-	const char *p, *script;
+	const char *p;
 	// Checked to avoid unwanted execution in badly written shellscripts.
 	// It's not necessary for execve().
 	for (p = arg; *p; p++)
@@ -29,7 +29,6 @@ void botscript_exec(const char *type, const char *arg)
 		errorlog("bad chars in path, not executing botscript. (path=%s)", arg);
 		return;
 	    }
-	script = strrchr(botscript_path, '/') + 1;
 	fp = glftpd_popen(botscript_path, 2, (char *) type, (char *) arg);
 	if (fp != NULL) {
 	    while (fgets(buf, sizeof(buf), fp) != NULL);

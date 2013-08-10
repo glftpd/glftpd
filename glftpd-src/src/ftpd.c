@@ -2035,19 +2035,12 @@ int check_fxp(int msgcode, struct sockaddr_in remote, signed char direction)
 FILE *dataconn(char *name, off_t size, char *mode, char direction)
 {
     char sizebuf[32];
-    FILE *file = NULL;
     int retry = 0;
     /* int tos; */
     int sflags;
 
     file_size = size;
     byte_count = 0;
-
-#ifdef __GNUC__
-    /* Avoid vfork clobbering */
-    (void) &file;
-    (void) &retry;
-#endif
 
     if (size != (off_t) - 1)
 	(void) sprintf(sizebuf, " (%llu bytes)", (unsigned long long) size);
@@ -2195,7 +2188,8 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	return (NULL);
     }
     usedefault = 1;
-    file = getdatasock(mode);
+
+    FILE *volatile file = getdatasock(mode);
 
     if (file == NULL) {
 	stringreply(425, 522, 0, inet_ntoa(data_source.sin_addr), ntohs(data_source.sin_port), strerror(errno));
@@ -2248,7 +2242,7 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 #ifdef TLS
     if (tls_on_data) {
 	if ((sscn_on) && (direction != -1)) {
-	    if (tls_connect_data(fileno(file))) {
+	    if (tls_connect_data(data)) {
 		reply(435, "Failed TLS negotiation on data channel (using SSL_connect()), disconnected");
 		if (file) {
 		    fclose(file);
@@ -2259,7 +2253,7 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
 	    }
 	} else {
 	    /* disconnect if tls_accept_data() fails */
-	    if (tls_accept_data(fileno(file), direction)) {
+	    if (tls_accept_data(data, direction)) {
 		reply(435, "Failed TLS negotiation on data channel (using SSL_accept()), disconnected");
 		if (file) {
 		    fclose(file);
@@ -2302,7 +2296,7 @@ FILE *dataconn(char *name, off_t size, char *mode, char direction)
     }
 #endif				/* TLS */
 
-    return (file);
+    return file;
 }
 
 

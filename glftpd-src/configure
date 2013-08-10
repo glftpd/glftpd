@@ -213,6 +213,9 @@ fi
 #gcc4.2 and higher only
 gccflags="$gccflags -mtune=generic"
 
+#hide warnings on ubuntu that i wont fix atm
+gccflags="$gccflags -Wno-unused-result"
+
 if [ $STACKP -eq 1 ]; then
    gccflags=`echo $gccflags -fstack-protector -DSSP`
 fi

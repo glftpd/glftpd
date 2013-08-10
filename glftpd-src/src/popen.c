@@ -49,11 +49,6 @@ FILE *glftpd_args_popen(const char *command, char **args)
     /* Update the section environement for scripts */
     load_environ(0);
 
-#ifdef __GNUC__
-    /* Avoid vfork clobbering */
-    (void) &iop;
-#endif
-
     rlp.rlim_cur = rlp.rlim_max = RLIM_INFINITY;
     if (getrlimit(RLIMIT_NOFILE, &rlp))
 	return (NULL);

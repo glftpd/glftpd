@@ -496,7 +496,6 @@ int delete_files(char *dirname)
 
 int output_result(void)
 {
-    struct aclmember *entry = NULL;
     struct nuke_queue *q_ptr;
     char bytesbuf[24];
     float cred = 0;
@@ -539,7 +538,6 @@ int output_result(void)
     }
     stringreply(msgcode, 265, 1);
     /* lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
-    entry = NULL;
     botscript_exec((nuke_flag == 1) ? "NUKE" : "UNNUKE", namebuf);
     return 0;
 }

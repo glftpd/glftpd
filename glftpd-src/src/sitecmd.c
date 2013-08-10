@@ -261,7 +261,7 @@ void list_detail(int msgcode, char *args)
     char sendstr[500], tempbuf[100], tempbuf2[100], userpath[MAXPATHLEN];
     char *tokptr, *groupname = NULL, args2[128];
     int numusers = 0, leech = 0, siteops = 0, gadmin = 0;
-    int deleted = 0, namematch = 0, gp, found = 0, hidden;
+    int deleted = 0, namematch = 0, found = 0, hidden;
     unsigned int files_up = 0;
     unsigned int files_down = 0;
     unsigned long uploaded = 0L, downloaded = 0L;
@@ -310,7 +310,7 @@ void list_detail(int msgcode, char *args)
 	if (load_userfile(dn->d_name))
 	    continue;
 
-	gp = 0, found = 0, hidden = 0;
+	found = 0, hidden = 0;
 	copy_user(&uftemp, &uf);
 	copy_user(&uf, &ug);	/* this is to trick has_access, which looks at uf, not ug */
 	if (has_access("hideuser", 1, 0, NULL))
@@ -1408,7 +1408,6 @@ void del_msgs()
 void seen_user(int msgcode, char *user)
 {
     char tempbuf[255];
-    int isme = 0;
 
     if (!isuser(user)) {
 	stringreply(msgcode, 311, 0, user);
@@ -1417,7 +1416,6 @@ void seen_user(int msgcode, char *user)
     }
     if (!strcmp(user, uf.name)) {
 	copy_user(&ug, &uf);
-	isme = 1;
     } else {
 	if (load_userfile(user)) {
 	    stringreply(msgcode, 370, 0, user);
