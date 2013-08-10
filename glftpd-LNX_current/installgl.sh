@@ -1077,7 +1077,7 @@ proc_createcert() {
   type=ecdsa
   servbase=$tlsname
   base=ftpd-$type
-  $opensslbin ecparam -out $base.key -name sect571r1 -genkey 2>&1
+  $opensslbin ecparam -out $base.key -name secp521r1 -genkey 2>&1
   $opensslbin req -new -x509 -days 9000 -key $base.key -out $base.crt << EOF
 .
 . 

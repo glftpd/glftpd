@@ -491,9 +491,9 @@ as there is no authentification using client certificate
     SSL_CTX_set_tmp_dh_callback(ssl_ctx, tmp_dh_cb);
 
     {
-        // support for ECDHE, using NIST P-256, could be maybe more configurable in future
+        // support for ECDHE, could be maybe more configurable in future
 	EC_KEY *ecdh = NULL;
-	ecdh = EC_KEY_new_by_curve_name(NID_X9_62_prime256v1);
+	ecdh = EC_KEY_new_by_curve_name(NID_secp521r1);
 	SSL_CTX_set_tmp_ecdh(ssl_ctx, ecdh);
 	EC_KEY_free(ecdh);
     }
