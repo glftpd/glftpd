@@ -1074,17 +1074,11 @@ proc_createcert() {
   echo "Please wait while creating certificate... (will take time!)"
   echo ""
 
-  type=dsa
+  type=ecdsa
   servbase=$tlsname
-  base=ftpd-dsa
-  $opensslbin rand -out gunk 1024 2>&1
-  $opensslbin dsaparam -rand gunk -out $base.dsaparam 1024 2>&1
-  $opensslbin dhparam -rand gunk -out $base.dh 1024 2>&1
-  option=$base.dsaparam
-  rm -f gunk	
-
-  $opensslbin gen$type -out $base.key $option 2>&1
-  $opensslbin req -new -x509 -days 1024 -key $base.key -out $base.crt << EOF
+  base=ftpd-$type
+  $opensslbin ecparam -out $base.key -name sect571r1 -genkey 2>&1
+  $opensslbin req -new -x509 -days 9000 -key $base.key -out $base.crt << EOF
 .
 . 
 .
@@ -1111,27 +1105,18 @@ EOF
     fi
   fi
 
-  if [ "$TLSERROR" != "TRUE" ]; then
-    if [ ! -e "$base.dh" ]; then
-      echo "Error: Could not create $base.dh. You need to read README.TLS and do this manually."
-      TLSERROR=TRUE
-      rm -f $base.pem
-    else
-      cat $base.dh >> $base.pem
-    fi
-  fi
-  rm -f $base.key $base.crt $base.dh $base.dsaparam
+  rm -f $base.key $base.crt
 
   if [ -e "$base.pem" ]; then
     chmod 600 $base.pem
     mv -f $base.pem $tls/
     echo "Moving $base.pem to $tls . . . Done"
     tlsfull="$tls/$base.pem"
-    if [ `cat $confdir/${servicename}.conf | grep "DSA_CERT_FILE /glftpd/ftpd-dsa.pem" | wc -l` -ne 0 ]; then
-      cat $confdir/${servicename}.conf | sed "s|DSA_CERT_FILE /glftpd/ftpd-dsa.pem|DSA_CERT_FILE $tls/$base.pem|" >$confdir/${servicename}.conf.tmp && mv $confdir/${servicename}.conf.tmp $confdir/${servicename}.conf
+    if [ `cat $confdir/${servicename}.conf | grep "CERT_FILE /glftpd/ftpd-ecdsa.pem" | wc -l` -ne 0 ]; then
+      cat $confdir/${servicename}.conf | sed "s|CERT_FILE /glftpd/ftpd-ecdsa.pem|CERT_FILE $tls/$base.pem|" >$confdir/${servicename}.conf.tmp && mv $confdir/${servicename}.conf.tmp $confdir/${servicename}.conf
     else
       echo "# Location of TLS certificate" >>$confdir/${servicename}.conf
-      echo "DSA_CERT_FILE $tls/$base.pem" >>$confdir/${servicename}.conf
+      echo "CERT_FILE $tls/$base.pem" >>$confdir/${servicename}.conf
     fi
   else
     if [ "$TLSERROR" != "TRUE" ]; then

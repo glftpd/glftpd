@@ -3,6 +3,19 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.02 RC3 ():
 Change: Disable compression for ssl data channel unless its a dirlist.
+New:	Added support for ECDHE key exchange to make PFS work for ECC certs.
+	(to make sure noone can descrypt recorded sessions if they get hold
+	of servers pem file)
+Change: Changed the key cert generation to generate ECDSA cert by default.
+	This means the install script and create_server_key.sh.
+	These are smaller, faster, cooler. However they require that the clients
+	openssl is at least v1.0.1 and allow TLS v1.2 standard.
+Info:	For anyone using pftp please change your sources to use
+	SSLv23_client_method in tlsutil.cc. For some stupid reason i left it with
+	SSLv3_client_method which is actually worse :( This will make your
+	connections more secure and actually allow the use of ECDSA ciphers.
+Change:	The config option for ssl certificate is now called CERT_FILE for
+	all cert types. The old names are still supported tho.
 
 glFTPd v2.02 RC2 (2013-07-16):
 Fix:    Several bugs in the installgl.sh script.

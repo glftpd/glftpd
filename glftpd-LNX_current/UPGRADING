@@ -18,7 +18,9 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 REQUIRED:
 * Replace all the binaries (glftpd, nuker, reset, stats, gl_spy, useredit, etc), including glstrings.bin
 * Delete log files if you were using some unofficial 2.01 64bit build
-
+RECOMMENDED:
+* Generate yourself ECDSA cert and change the config file to use it with CERT_FILE option.
+* Yell at other siteops and users to upgrade to openssl v1.0.1. Its for their own good...
 
 2.00->2.01:
 REQUIRED:
