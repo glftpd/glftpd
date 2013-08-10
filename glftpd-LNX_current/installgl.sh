@@ -440,7 +440,7 @@ done
     echo ""
     
     until [ -n "$useprivgroup" ]; do
-        echo -n "Use a private group? [Y]es [No]: "
+        echo -n "Use a private group? [Y]es [N]o: "
         read useprivgroup
         case $useprivgroup in
             [Nn])
