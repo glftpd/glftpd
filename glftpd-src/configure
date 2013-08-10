@@ -217,7 +217,7 @@ gccflags="$gccflags -mtune=generic"
 gccflags="$gccflags -Wno-unused-result"
 
 if [ $STACKP -eq 1 ]; then
-   gccflags=`echo $gccflags -fstack-protector -DSSP`
+   gccflags=`echo $gccflags -fstack-protector-all -DSSP`
 fi
 
 echo "CC      = $usegcc $gccflags" >>src/Makefile
