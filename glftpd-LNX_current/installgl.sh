@@ -1074,10 +1074,26 @@ proc_createcert() {
   echo "Please wait while creating certificate... (will take time!)"
   echo ""
 
+  # Some OpenSSL Installations lack ecc support. Fallback to dsa then.
   type=ecdsa
+  $opensslbin no-ecparam 1>/dev/null && type=dsa
+
   servbase=$tlsname
-  base=ftpd-$type
-  $opensslbin ecparam -out $base.key -name secp521r1 -genkey 2>&1
+    base=ftpd-$type
+
+  if [ type==dsa ]; then {
+    echo "Openssl doesnt seem to support ECDSA so creating DSA cert instead..."
+    $opensslbin rand -out gunk 1024 2>&1
+    $opensslbin dsaparam -rand gunk -out $base.dsaparam 1024 2>&1
+    $opensslbin dhparam -rand gunk -out $base.dh 1024 2>&1
+    option=$base.dsaparam
+    rm -f gunk
+
+    $opensslbin gen$type -out $base.key $option 2>&1
+  } else {
+    $opensslbin ecparam -out $base.key -name secp521r1 -genkey 2>&1
+  } fi
+
   $opensslbin req -new -x509 -days 9000 -key $base.key -out $base.crt << EOF
 .
 . 

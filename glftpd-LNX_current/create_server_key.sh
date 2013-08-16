@@ -21,7 +21,7 @@ if [ -z $opensslbin ]; then
  fi
 fi
 
-echo "create_server_key.sh v1.0 by Slask&HoE"
+echo "create_server_key.sh v1.1 by Slask&HoE"
 if [ -z "$1" ] ; then
 	echo "Usage: ./create_server_key.sh [rsa/dsa/ecdsa(default)] info"
         echo "info - can be any word, and it should inform the client"
@@ -39,19 +39,22 @@ else
 	servbase="$2"
 fi
 
+base=ftpd-$type
+
 if [ $type = "dsa" ]; then 
-        base=ftpd-dsa
         $opensslbin rand -out gunk $keysize
 	$opensslbin dsaparam -rand gunk -out $base.dsaparam $keysize
 	$opensslbin dhparam -rand gunk -out $base.dh $keysize
         rm -f gunk
 	$opensslbin gen$type -out $base.key $base.dsaparam
 elif [ $type = "rsa" ]; then
-	base=ftpd-rsa
 	$opensslbin gen$type -out $base.key $keysize
 elif [ $type = "ecdsa" ]; then
-	base=ftpd-ecdsa
-	$opensslbin ecparam -out $base.key -name $eccurve -genkey 
+	$opensslbin ecparam -out $base.key -name $eccurve -genkey
+	if [ ! "$?" -eq "0" ]; then
+         echo "generating of ecparam failed. Maybe your openssl version is too old. try to generate DSA cert instead."
+	 exit 2
+	fi
 else
 	echo "unknown cert type"
 	exit 1
