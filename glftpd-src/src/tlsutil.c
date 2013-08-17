@@ -225,7 +225,7 @@ static DH *tmp_dh_cb(SSL * UNUSED(ssl), int UNUSED(is_export), int keylength)
 	case 2048:
 	    return tmp_dh = get_dh2048();
 	default:
-	    return tmp_dh = get_dh1024();
+	    return tmp_dh = get_dh2048();
 	}
     } else
 	return tmp_dh;
