@@ -37,10 +37,11 @@
 //#define DEFCRLFILE            "ftpd-crl.pem"
 //#define DEFDHPARAMFILE                "ftpd-dhparam.pem"
 
-#define DEFAULTCIPHERLIST       "HIGH:MEDIUM"
-#define DEFAULTCIPHERDATALIST   "HIGH:MEDIUM:LOW"
-#define DEFAULTCIPHERDIRLIST    "HIGH:MEDIUM:LOW"
-#define DEFAULTOPS SSL_OP_SINGLE_DH_USE | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_NO_SSLv2	/*| SSL_OP_ALL */
+#define DEFAULTCIPHERLIST       "HIGH:!ADH:!MD5"
+#define DEFAULTCIPHERDATALIST   "HIGH:!ADH:!MD5"
+#define DEFAULTCIPHERDIRLIST    "HIGH:!ADH:!MD5"
+
+#define DEFAULTOPS SSL_OP_SINGLE_DH_USE | SSL_OP_SINGLE_ECDH_USE | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_NO_SSLv2	/*| SSL_OP_ALL */
 //#define DEFAULTCIPHERDATACONNLIST "LOW:MEDIUM:HIGH"
 
 /* define if you want to check for OpenSSL-related memory leaks */
@@ -486,16 +487,24 @@ as there is no authentification using client certificate
 	    return 4;
 	}
     }
-
+    // seems to be sometimes used when 512bit rsa key is needed, weird export limitations
     SSL_CTX_set_tmp_rsa_callback(ssl_ctx, tmp_rsa_cb);
+    // used to make DHE for DSA, enabled by SSL_OP_SINGLE_DH_USE
     SSL_CTX_set_tmp_dh_callback(ssl_ctx, tmp_dh_cb);
 
     {
-        // support for ECDHE, could be maybe more configurable in future
+#if OPENSSL_VERSION_NUMBER >= 0x10002000L
+	/* OpenSSL >= 1.0.2 automatically handles ECDH temporary key parameter
+	   selection. */
+	SSL_CTX_set_ecdh_auto(ssl_ctx, 1);
+#else
+	// support for ECDHE, should maybe take ECC curve from the private key if ECC key is used but since its complex and
+	// not needed in openssl 1.0.2 lets just generate a very secure one instead
 	EC_KEY *ecdh = NULL;
 	ecdh = EC_KEY_new_by_curve_name(NID_secp521r1);
 	SSL_CTX_set_tmp_ecdh(ssl_ctx, ecdh);
 	EC_KEY_free(ecdh);
+#endif
     }
 
     if (tls_cipher_list)
