@@ -10,20 +10,6 @@
 
 #include <util.h>
 
-struct nukelog {
-	ushort status;	   /* 0 = NUKED, 1 = UNNUKED */
-	time_t nuketime;
-	char nuker[12];
-	char unnuker[12];
-	char nukee[12];
-	ushort mult;
-	float bytes;
-	char reason[60];
-	char dirname[255];
-	struct nukelog *nxt;
-	struct nukelog *prv;
-};
-
 /****************************************************************************
    NUKELOG_UPDATE
 ****************************************************************************/
@@ -45,8 +31,7 @@ void nukelog_update(char *nuker, char *nukee, int mult, float bytes, char *nuked
 	bzero(nukelog.nukee, sizeof(nukelog.nukee));
 	nukelog.bytes = 0;
 	nukelog.mult = 0;
-	nukelog.nxt = NULL;
-	nukelog.prv = NULL;
+	memset(nukelog.dummy, 0, 8);
 
 
 	/* File structure */

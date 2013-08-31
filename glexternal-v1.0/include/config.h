@@ -15,3 +15,4 @@
 #include <unistd.h>
 
 typedef void SIGNAL_TYPE;
+#include "gl_globals.h"

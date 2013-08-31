@@ -1,7 +1,7 @@
 #CFLAGS=-Iinclude -O2 -Wall -ggdb
 #CC=gcc -fstack-protector
 #CC=gcc
-CFLAGS=-Iinclude -O2 -Wall $(LFSFLAGS)
+CFLAGS=-Iinclude -O2 -Wall -Wno-unused-result $(LFSFLAGS)
 LDFLAGS=-static
 BINDIR=bin
 CURSESFLAGS=-lncurses  $(TINFO)

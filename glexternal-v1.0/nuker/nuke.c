@@ -446,7 +446,6 @@ int delete_files(char *dirname) {
 }
 
 int output_result(void) {
-    struct  aclmember *entry = NULL;
     struct nuke_queue *q_ptr;
     struct stat st;
     char bytesbuf[24];
@@ -478,7 +477,6 @@ int output_result(void) {
 			q_ptr->nukee, (float)(q_ptr->bytes / 1048576.0), cred);
     }
     printf( "-------------------------------------------------------------------------\n"); 
-    entry = NULL;
     if (stat(botscript, &st) == 0) {
 		if (nuke_flag==1)
 			snprintf(filebuf, MAXPATHLEN, "\'%s\' NUKE \'%s\'", botscript, namebuf);
