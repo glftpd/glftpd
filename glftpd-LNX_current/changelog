@@ -16,6 +16,8 @@ Info:	For anyone using pftp please change your sources to use
 	connections more secure and actually allow the use of ECDSA ciphers.
 Change:	The config option for ssl certificate is now called CERT_FILE for
 	all cert types. The old names are still supported tho.
+Fix:	Fixed the nuker binary to stop damaging the nukelog file if built
+	64bit.
 
 glFTPd v2.02 RC2 (2013-07-16):
 Fix:    Several bugs in the installgl.sh script.
