@@ -1,14 +1,14 @@
 #ifndef HEADERS_H
 #define HEADERS_H
 
+#include "extensions.h"
+
 #include "gl_globals.h"
 
-#include "extensions.h"
 #include "gl_grp.h"
 #include "gl_pwd.h"
 #include "groupfile.h"
 #include <setjmp.h>
-#include <stdio.h>
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/stat.h>

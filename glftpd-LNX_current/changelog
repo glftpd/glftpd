@@ -18,6 +18,9 @@ Change:	The config option for ssl certificate is now called CERT_FILE for
 	all cert types. The old names are still supported tho.
 Fix:	Fixed the nuker binary to stop damaging the nukelog file if built
 	64bit.
+New:	New glftpd.conf option nukesubdir_style to specify the style of the
+	directory created within the nuked directory (for example to remove the user
+	name). Check the default glftpd.conf for an example.
 
 glFTPd v2.02 RC2 (2013-07-16):
 Fix:    Several bugs in the installgl.sh script.

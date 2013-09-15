@@ -1,6 +1,7 @@
 #ifndef EXTENSIONS_H
 #define EXTENSIONS_H
 
+#define _GNU_SOURCE
 #include <stdio.h>
 
 #define LOG_IN  0

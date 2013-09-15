@@ -144,3 +144,9 @@ void print_help( void )
 	printf("Curly braces are only necessary when a dir has a space, [, or ] in it.\n");
 	exit(1);
 }
+
+void my_assert_fail(const char *__assertion, const char *__file, unsigned int __line, const char *__func)
+{
+    printf("ASSERT: (%s) in file %s line %d inside function %s", __assertion, __file, __line, __func);
+    exit(-1);
+}

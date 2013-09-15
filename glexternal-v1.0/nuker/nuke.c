@@ -1,3 +1,5 @@
+#define _GNU_SOURCE
+#include "glassert.h"
 #include <config.h>
 #include <pwd.h>
 #include <userfile.h>
@@ -40,7 +42,7 @@ static struct nuke_queue *nuke_queue, *nuke_queue_head = NULL;
 
 void free_nuke_queue(void);
 char *nuke_cookie_fmt(char *inbuf, char *outbuf);
-
+char *nukesubdir_cookie_fmt(char *outbuf, int multiplier, char *username, char *message);
 
 int delete_files(char *dirname);
 
@@ -192,7 +194,7 @@ delete files, keep directories
 ********************************/
 
 void nuke_style1(char *dirname, char *message) {
-    char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN];
+    char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN], workbuf3[MAXPATHLEN];
     mode_t oldmask;
     int ct;
     DIR *dirp;
@@ -229,7 +231,8 @@ void nuke_style1(char *dirname, char *message) {
 	        default: break;
 	    }
 	}
-	sprintf (workbuf2, "%s/NUKED %dx by %s - %s", workbuf, multiplier, uf.name, message);
+        nukesubdir_cookie_fmt(workbuf3, multiplier, uf.name, message);
+        snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %s", workbuf, workbuf3);
 	oldmask = umask(0000);
 	mkdir (workbuf2, (mode_t) 0555);
 	chmod(workbuf, S_IROTH|S_IXOTH|S_IRGRP|S_IXGRP|S_IRUSR|S_IXUSR);
@@ -254,7 +257,7 @@ function: nuke_style2
 keep files and directories
 ****************************/
 void nuke_style2(char *dirname, char *message) {
-    char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN];
+    char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN], workbuf3[MAXPATHLEN];
     mode_t oldmask;
     int ct;
     DIR *dirp;
@@ -290,8 +293,9 @@ void nuke_style2(char *dirname, char *message) {
 	        default: break;
 	    }
 	}
-	sprintf (workbuf2, "%s/NUKED %dx by %s - %s", workbuf, multiplier, uf.name, message);
-	oldmask = umask(0000);
+        nukesubdir_cookie_fmt(workbuf3, multiplier, uf.name, message);
+        snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %s", workbuf, workbuf3);
+    	oldmask = umask(0000);
 	mkdir (workbuf2, (mode_t) 0555);
 	chmod(workbuf, S_IROTH|S_IXOTH|S_IRGRP|S_IXGRP|S_IRUSR|S_IXUSR);
 	umask(oldmask);
@@ -979,6 +983,63 @@ char * nuke_cookie_fmt(char *inbuf, char *outbuf) {
   }
   return outbuf;
 }
+
+char *nukesubdir_cookie_fmt(char *outbuf, int multiplier, char *username, char *message)
+{
+    int x = 0;
+    struct aclmember *entry = NULL;
+    char *outptr = outbuf;
+    char *multiplier_str; 
+    int res = asprintf(&multiplier_str, "%dx", multiplier);
+    ASSERT(res != -1);
+
+    char *format = "%D by %U - %M";
+    if (getaclentry("nukesubdir_style", &entry) && ARG0) {
+        format = ARG0;
+    }
+
+    while (format[x] != '\0') {
+        if (format[x] != '%')  
+            *outptr++ = format[x];
+        else {
+            switch (format[++x]) {
+            case 'M':
+                {
+                int i = 0;
+                while (message[i])
+                    *outptr++ = message[i++];
+                break;
+                }
+            case 'U': 
+                {
+                int i = 0;
+                while (username[i])
+                    *outptr++ = username[i++];
+                break;
+                }
+            case 'D': 
+                {
+                int i = 0;
+                while (multiplier_str[i])
+                    *outptr++ = multiplier_str[i++];
+                break;
+                }
+            case '%': 
+                *outptr++ = '%';
+                break;
+            default:  
+                *outptr++ = '%';
+                *outptr++ = '?';
+                break;
+            }
+        }
+        x++;
+    }
+    *outptr = (char) 0;
+    free(multiplier_str);
+    return outbuf;
+}
+
 /*-------------------------------------------------------------------------*/
 /****************************************************************************
 	FREE_NUKE_QUEUE()

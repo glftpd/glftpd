@@ -1,12 +1,12 @@
+#include "headers.h"
+
 #include <config.h>
 #include <userfile.h>
 #include <extensions.h>
 #include <flagdefs.h>
 #include <dirlog.h>
 
-#include <stdio.h>
 #include <dirent.h>
-#include <stdio.h>
 #include <errno.h>
 #include <string.h>
 #include <sys/file.h>
@@ -15,7 +15,6 @@
 #include <sys/types.h>
 #include <ctype.h>
 
-#include "headers.h"
 
 struct nuke_queue {
     char nukee[24];
@@ -31,6 +30,7 @@ static struct nuke_queue *nuke_queue, *nuke_queue_head = NULL;
 
 void free_nuke_queue(void);
 char *nuke_cookie_fmt(char *inbuf, char *outbuf);
+char *nukesubdir_cookie_fmt(char *outbuf, int multiplier, char *username, char *message);
 
 int delete_files(char *dirname);
 
@@ -51,7 +51,7 @@ int nuke_flag = 0;		/* 1=nuke -1=unnuke */
 static int msgcode;
 static int section = 0;
 static char namebuf[MAXPATHLEN];
-static char filebuf[MAXPATHLEN];
+//static char filebuf[MAXPATHLEN];
 /***************************************************************************
   NUKE
   Nuke command...
@@ -182,7 +182,7 @@ delete files, keep directories
 
 void nuke_style1(char *dirname, char *message)
 {
-    char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN];
+    char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN], workbuf3[MAXPATHLEN];
     int ct;
     DIR *dirp;
 
@@ -241,7 +241,11 @@ void nuke_style1(char *dirname, char *message)
 		    break;
 		}
 	}
-	sprintf(workbuf2, "%s/NUKED %dx by %s - %s", workbuf, multiplier, uf.name, message);
+
+	nukesubdir_cookie_fmt(workbuf3, multiplier, uf.name, message);
+
+	snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %s", workbuf, workbuf3);
+
 	mkdir(workbuf2, (mode_t) 0555);
 	chmod(workbuf, S_IROTH | S_IXOTH | S_IRGRP | S_IXGRP | S_IRUSR | S_IXUSR);
     }
@@ -265,7 +269,7 @@ keep files and directories
 ****************************/
 void nuke_style2(char *dirname, char *message)
 {
-    char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN];
+    char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN], workbuf3[MAXPATHLEN];
     int ct;
     DIR *dirp;
 
@@ -323,7 +327,10 @@ void nuke_style2(char *dirname, char *message)
 		    break;
 		}
 	}
-	sprintf(workbuf2, "%s/NUKED %dx by %s - %s", workbuf, multiplier, uf.name, message);
+
+	nukesubdir_cookie_fmt(workbuf3, multiplier, uf.name, message);
+
+	snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %s", workbuf, workbuf3);
 	mkdir(workbuf2, (mode_t) 0555);
 	chmod(workbuf, S_IROTH | S_IXOTH | S_IRGRP | S_IXGRP | S_IRUSR | S_IXUSR);
     }
@@ -365,7 +372,7 @@ unsigned long long get_total_dir_size(char *dirname)
 	return 0;
     while ((dn = readdir(dirp))) {
 	if (strcmp(dn->d_name, ".") != 0 && strcmp(dn->d_name, "..") != 0) {
-	    snprintf(filebuf, MAXPATHLEN, "%s/%s", dirname, dn->d_name);	/* we dont need \0 ? */
+	    snprintf(filebuf, sizeof(filebuf), "%s/%s", dirname, dn->d_name);	/* we dont need \0 ? */
 	    if (stat(filebuf, st) != 0) {
 		closedir(dirp);	/* this should never happen */
 		return total;
@@ -473,7 +480,7 @@ int delete_files(char *dirname)
 	return 0;
     while ((dn = readdir(dirp))) {
 	if (strcmp(dn->d_name, ".") != 0 && strcmp(dn->d_name, "..") != 0) {
-	    snprintf(filebuf, MAXPATHLEN, "%s/%s", dirname, dn->d_name);	/* we dont need \0 ? */
+	    snprintf(filebuf, sizeof(filebuf), "%s/%s", dirname, dn->d_name);	/* we dont need \0 ? */
 	    if (stat(filebuf, &st) != 0) {
 		closedir(dirp);	/* this should never happen */
 		return 1;
@@ -550,9 +557,9 @@ int add_nukelog(char *message)
 
     /* Add line(s) to nukelog */
     if (nuke_flag == 1) {	/* nuke */
-	sprintf(msglog, "NUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
+	snprintf(msglog, sizeof(msglog), "NUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
     } else {			/* unnuke */
-	sprintf(msglog, "UNNUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
+	snprintf(msglog, sizeof(msglog), "UNNUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
     }
 
     for (q_ptr = nuke_queue_head; q_ptr != NULL; q_ptr = q_ptr->next) {
@@ -563,7 +570,7 @@ int add_nukelog(char *message)
 	} else {		/* unnuke */
 	    nukelog_edit(namebuf, uf.name, message);
 	}
-	sprintf(msglog, "%s \"%s %3.1f\"", msglog, q_ptr->nukee, (float) (bytes * 1024));
+	snprintf(msglog, sizeof(msglog), "%s \"%s %3.1f\"", msglog, q_ptr->nukee, (float) (bytes * 1024));
     }
     log_wtmp(msglog);
     return 0;
@@ -750,6 +757,7 @@ int unnuke(int msgc, char *args)
     int ct;
     struct aclmember *entry = NULL;
     uid_t oldid = geteuid();
+    char filebuf[MAXPATHLEN];
 
     numnukees = 0;
     nukefiles = 0;
@@ -831,7 +839,7 @@ int unnuke(int msgc, char *args)
 	dn = readdir(dirf);
 	if (!dn)
 	    break;
-	sprintf(filebuf, "%s/%s", namebuf, dn->d_name);
+	snprintf(filebuf, sizeof(filebuf), "%s/%s", namebuf, dn->d_name);
 	stat(filebuf, &st);
 
 	if ((!S_ISLNK(st.st_mode)) && S_ISDIR(st.st_mode) && strcmp(dn->d_name, ".") && strcmp(dn->d_name, "..")) {
@@ -1089,6 +1097,62 @@ char *nuke_cookie_fmt(char *inbuf, char *outbuf)
 	}
 	*outptr = (char) 0;
     }
+    return outbuf;
+}
+
+char *nukesubdir_cookie_fmt(char *outbuf, int multiplier, char *username, char *message)
+{
+    int x = 0;
+    struct aclmember *entry = NULL;
+    char *outptr = outbuf;
+    char *multiplier_str;
+    int res = asprintf(&multiplier_str, "%dx", multiplier);
+    ASSERT(res != -1);
+
+    char *format = "%D by %U - %M";
+    if (getaclentry("nukesubdir_style", &entry) && ARG0) {
+	format = ARG0;
+    }
+
+    while (format[x] != '\0') {
+	if (format[x] != '%')
+	    *outptr++ = format[x];
+	else {
+	    switch (format[++x]) {
+	    case 'M':
+	        {
+	        int i = 0;
+		while (message[i])
+		    *outptr++ = message[i++];
+		break;
+		}
+	    case 'U':
+	        {
+	        int i = 0;
+		while (username[i])
+		    *outptr++ = username[i++];
+		break;
+		}
+	    case 'D':
+	        {
+	        int i = 0;
+		while (multiplier_str[i])
+		    *outptr++ = multiplier_str[i++];
+		break;
+		}
+	    case '%':
+		*outptr++ = '%';
+		break;
+	    default:
+		*outptr++ = '%';
+		*outptr++ = '?';
+		break;
+	    }
+	}
+	x++;
+    }
+    *outptr = (char) 0;
+    free(multiplier_str);
     return outbuf;
 }
 
