@@ -494,7 +494,8 @@ int output_result(void) {
 int add_nukelog(char *message) {
 	struct nuke_queue *q_ptr;
 	float bytes;
-	char msglog[1024];
+	char msglog[MAXPATHLEN];
+	char tmpbuf[1024];
 
 	/* Add line(s) to nukelog */    
 	if (nuke_flag==1) { /* nuke */
@@ -513,7 +514,8 @@ int add_nukelog(char *message) {
 		} else { /* unnuke */
 			nukelog_edit (namebuf, uf.name, message);
 		}
-		sprintf(msglog,"%s \"%s %3.1f\"", msglog, q_ptr->nukee, (float)(bytes*1024));
+		snprintf(tmpbuf, sizeof(tmpbuf), "%s \"%s %3.1f\"", msglog, q_ptr->nukee, (float)(bytes*1024));
+		strcat(msglog, tmpbuf);
     	}
 	log_wtmp(msglog);
 	return 0;
