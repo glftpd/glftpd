@@ -144,9 +144,9 @@ void tls_set_config(void)
     sslops = get_from_acl_numeric("TLS_OPS", DEFAULTOPS);
     char *curve = get_from_acl("ECDHE_CURVE", NULL);
     if (curve != NULL) {
-        ecdhe_nid = OBJ_sn2nid(curve);
-        ecdhe_manual = 1;
-        free(curve);
+	ecdhe_nid = OBJ_sn2nid(curve);
+	ecdhe_manual = 1;
+	free(curve);
     }
 }
 
@@ -502,25 +502,25 @@ as there is no authentification using client certificate
 
     {
 #if OPENSSL_VERSION_NUMBER >= 0x10002000L
-        if (ecdhe_manual == 0) {
-            /* OpenSSL >= 1.0.2 automatically handles ECDH temporary key parameter
-	    selection. */
-            SSL_CTX_set_ecdh_auto(ssl_ctx, 1);
+	if (ecdhe_manual == 0) {
+	    /* OpenSSL >= 1.0.2 automatically handles ECDH temporary key parameter
+	       selection. */
+	    SSL_CTX_set_ecdh_auto(ssl_ctx, 1);
 	} else
 #endif
-        {
+	{
 	    if (ecdhe_nid == 0) {
-                errorlog("Unable to find selected curve.");	 
-	        return 5;
+		errorlog("Unable to find selected curve.");
+		return 5;
 	    }
 	    EC_KEY *ecdh = NULL;
 	    ecdh = EC_KEY_new_by_curve_name(ecdhe_nid);
 	    if (ecdh == NULL) {
-	        errorlog("Unable to create selected curve.");
-	        return 6; 
+		errorlog("Unable to create selected curve.");
+		return 6;
 	    }
-            SSL_CTX_set_tmp_ecdh(ssl_ctx, ecdh);
-            EC_KEY_free(ecdh);
+	    SSL_CTX_set_tmp_ecdh(ssl_ctx, ecdh);
+	    EC_KEY_free(ecdh);
 	}
     }
 

@@ -1123,25 +1123,25 @@ char *nukesubdir_cookie_fmt(char *outbuf, int multiplier, char *username, char *
 	else {
 	    switch (format[++x]) {
 	    case 'M':
-	        {
-	        int i = 0;
-		while (message[i])
-		    *outptr++ = message[i++];
-		break;
+		{
+		    int i = 0;
+		    while (message[i])
+			*outptr++ = message[i++];
+		    break;
 		}
 	    case 'U':
-	        {
-	        int i = 0;
-		while (username[i])
-		    *outptr++ = username[i++];
-		break;
+		{
+		    int i = 0;
+		    while (username[i])
+			*outptr++ = username[i++];
+		    break;
 		}
 	    case 'D':
-	        {
-	        int i = 0;
-		while (multiplier_str[i])
-		    *outptr++ = multiplier_str[i++];
-		break;
+		{
+		    int i = 0;
+		    while (multiplier_str[i])
+			*outptr++ = multiplier_str[i++];
+		    break;
 		}
 	    case '%':
 		*outptr++ = '%';
