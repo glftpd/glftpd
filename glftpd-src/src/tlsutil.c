@@ -57,6 +57,8 @@ static char *file_fullpath(char *fn);
 int x509_to_user(X509 * peer_cert, char *userid, int len);
 
 int sslops = DEFAULTOPS;
+int ecdhe_nid = NID_secp521r1;
+int ecdhe_manual = 0;
 int ftps = 0;
 int tls_on_ctrl = 0, tls_on_data = 0, tls_no_verify = 0;
 int verify_error_flag = 0;
@@ -140,6 +142,12 @@ void tls_set_config(void)
 
     ftps = get_from_acl_numeric("TLS_FTPS", 0);
     sslops = get_from_acl_numeric("TLS_OPS", DEFAULTOPS);
+    char *curve = get_from_acl("ECDHE_CURVE", NULL);
+    if (curve != NULL) {
+        ecdhe_nid = OBJ_sn2nid(curve);
+        ecdhe_manual = 1;
+        free(curve);
+    }
 }
 
 int tls_active(int s)
@@ -494,17 +502,26 @@ as there is no authentification using client certificate
 
     {
 #if OPENSSL_VERSION_NUMBER >= 0x10002000L
-	/* OpenSSL >= 1.0.2 automatically handles ECDH temporary key parameter
-	   selection. */
-	SSL_CTX_set_ecdh_auto(ssl_ctx, 1);
-#else
-	// support for ECDHE, should maybe take ECC curve from the private key if ECC key is used but since its complex and
-	// not needed in openssl 1.0.2 lets just generate a very secure one instead
-	EC_KEY *ecdh = NULL;
-	ecdh = EC_KEY_new_by_curve_name(NID_secp521r1);
-	SSL_CTX_set_tmp_ecdh(ssl_ctx, ecdh);
-	EC_KEY_free(ecdh);
+        if (ecdhe_manual == 0) {
+            /* OpenSSL >= 1.0.2 automatically handles ECDH temporary key parameter
+	    selection. */
+            SSL_CTX_set_ecdh_auto(ssl_ctx, 1);
+	} else
 #endif
+        {
+	    if (ecdhe_nid == 0) {
+                errorlog("Unable to find selected curve.");	 
+	        return 5;
+	    }
+	    EC_KEY *ecdh = NULL;
+	    ecdh = EC_KEY_new_by_curve_name(ecdhe_nid);
+	    if (ecdh == NULL) {
+	        errorlog("Unable to create selected curve.");
+	        return 6; 
+	    }
+            SSL_CTX_set_tmp_ecdh(ssl_ctx, ecdh);
+            EC_KEY_free(ecdh);
+	}
     }
 
     if (tls_cipher_list)

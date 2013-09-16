@@ -21,6 +21,9 @@ Fix:	Fixed the nuker binary to stop damaging the nukelog file if built
 New:	New glftpd.conf option nukesubdir_style to specify the style of the
 	directory created within the nuked directory (for example to remove the user
 	name). Check the default glftpd.conf for an example.
+New:	New glftpd.conf setting called ECDHE_CURVE. Can be used to override
+	the default curve (or the automatically picked curve if linked with
+	openssl 1.0.2). By default glftpd uses secp521r1.
 
 glFTPd v2.02 RC2 (2013-07-16):
 Fix:    Several bugs in the installgl.sh script.
