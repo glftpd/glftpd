@@ -1079,9 +1079,9 @@ proc_createcert() {
   $opensslbin no-ecparam 1>/dev/null && type=dsa
 
   servbase=$tlsname
-    base=ftpd-$type
+  base=ftpd-$type
 
-  if [ type==dsa ]; then {
+  if [ $type = "dsa" ]; then
     echo "Openssl doesnt seem to support ECDSA so creating DSA cert instead..."
     $opensslbin rand -out gunk 1024 2>&1
     $opensslbin dsaparam -rand gunk -out $base.dsaparam 1024 2>&1
@@ -1090,9 +1090,9 @@ proc_createcert() {
     rm -f gunk
 
     $opensslbin gen$type -out $base.key $option 2>&1
-  } else {
+  else
     $opensslbin ecparam -out $base.key -name secp521r1 -genkey 2>&1
-  } fi
+  fi
 
   $opensslbin req -new -x509 -days 9000 -key $base.key -out $base.crt << EOF
 .
