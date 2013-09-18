@@ -571,7 +571,7 @@ int add_nukelog(char *message)
 	} else {		/* unnuke */
 	    nukelog_edit(namebuf, uf.name, message);
 	}
-	snprintf(tmpstring, sizeof(tmpstring), "\"%s %3.1f\"", q_ptr->nukee, (float) (bytes * 1024));
+	snprintf(tmpstring, sizeof(tmpstring), " \"%s %3.1f\"", q_ptr->nukee, (float) (bytes * 1024));
 	strcat(msglog, tmpstring);
     }
 
