@@ -16,10 +16,12 @@
 #define __STR2__(x) #x
 #define __STR1__(x) __STR2__(x)
 #define BUFMSG "buffer size used : "__STR1__(BUFSIZ)
-//#pragma message(BUFMSG)
 
 #if BUFSIZ<2048
-#error too small BUFSIZ, please fix somehow
+#pragma message BUFMSG 
+#pragma message "too small BUFSIZ, increasing to 2048"
+#undef BUFSIZ
+#define BUFSIZ 2048
 #endif
 
 #define BIN_TRANSFER_BUFSIZE BUFSIZ
