@@ -132,7 +132,7 @@ gid_t hide_group = GID_T_UNKNOWN_C;
 long dlbytes_this_call = 0L, ulbytes_this_call = 0L;
 unsigned long filecrc = 0l;	/* for on-the-fly-sfv stuff */
 
-int zonecorr = 0, max_users = 1, mmap_amount;
+int zonecorr = 0, max_users = 1, mmap_amount = 5;
 int dolreplies = 1, resolve_dns = 1;
 int seen_welcome = 0, numchk = 0, euro = 0;
 int logging_out = 0;		//set to 1 during logout, for signals etc
@@ -5040,12 +5040,12 @@ int main(int argc, char **argv, char **envp)
     else
 	strncpy(botscript_path, ARG0, sizeof(botscript_path));
 
+    mmap_amount = 5;
+    
     entry = NULL;
     if (getaclentry("mmap_amount", &entry) && ARG0 != NULL) {
 	mmap_amount = atoi(ARG0);
     }
-    if (mmap_amount < 1 || mmap_amount > 50)
-	mmap_amount = 4;
 
     entry = NULL;
     if (getaclentry("banner", &entry) && ARG0 && *ARG0)

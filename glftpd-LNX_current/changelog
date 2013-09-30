@@ -1,7 +1,10 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-glFTPd v2.02 RC3 ():
+glFTPd v2.02 RC4 ():
+Change: removed limits for mmap_amount
+
+glFTPd v2.02 RC3 (2013-09-23):
 Change: Disable compression for ssl data channel unless its a dirlist.
 New:	Added support for ECDHE key exchange to make PFS work for ECC certs.
 	(to make sure noone can descrypt recorded sessions if they get hold
