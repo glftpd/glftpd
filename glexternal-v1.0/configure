@@ -7,7 +7,7 @@ supported="lnx|sol|sol2|fbsd|obsd|nbsd|aix|osx|cyg"
 
 # Default value's
 DEBUG=0
-STACKP=1
+STACKP=0
 CUSTOM_GCC=0
 GCC=gcc
 TINFO=0
@@ -62,7 +62,6 @@ if [ $DEBUG -eq 1 ]; then
   echo "Using DEBUG mode ..."
 fi
 
-#autodetect stackp
 cat >tmp.c <<EOF
 #include <ncurses.h>
 int  main(void) {
@@ -72,12 +71,28 @@ EOF
 
 $GCC  -o tmp.out tmp.c -lncurses -ltinfo >/dev/null 2>/dev/null
 res=$?
-rm -f tmp.out tmp.c 2>/dev/null
 
 if [ $res -eq 0 ]; then
  TINFO=1
 fi
 
+$GCC -fstack-protector -o tmp.out tmp.c >/dev/null 2>/dev/null
+res=$?
+
+if [ $res -eq 0 ]; then
+ STACKP=1
+fi
+ 
+$GCC -Wno-unused-result -o tmp.out tmp.c >/dev/null 2>/dev/null
+res=$?
+
+WNOUNUSEDRESULT=0
+if [ $res -eq 0 ]; then
+ WNOUNUSEDRESULT=1
+fi
+
+rm -f tmp.out tmp.c 2>/dev/null 
+ 
 echo Creating Makefile...
 rm -f Makefile
 
@@ -131,6 +146,10 @@ if [ $STACKP -eq 1 ]; then
    gccflags=`echo $gccflags -fstack-protector`
 fi
 
+if [ $WNOUNUSEDRESULT -eq 1 ]; then
+    gccflags="$gccflags -Wno-unused-result"
+fi
+    
 echo "CC      = $usegcc $gccflags" >>Makefile
 
 srcfile=""

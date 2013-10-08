@@ -2,9 +2,7 @@
 #include <unistd.h>
 #include <regex.h>
 #include <stdio.h>
-#ifdef OSX
 #include <stdlib.h>
-#endif
 #include <inttypes.h>
 #include <errno.h>
 #include <string.h>

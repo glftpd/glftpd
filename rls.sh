@@ -44,7 +44,12 @@ cd ..
 echo compiled ok, packing...
 cp -R -p glftpd-LNX_current $2
 cp -p glexternal-v1.0/bin/* $2/bin
-cp -p glftpd-src/src/glftpd glftpd-src/src/glftpd-full-dynamic $2/bin
+
+if [ -f glftpd-src/src/glftpd-full-dynamic ]; then
+    cp -p glftpd-src/src/glftpd-full-dynamic $2/bin
+fi
+
+cp -p glftpd-src/src/glftpd $2/bin
 cd $2
 echo cleaning svn tags
 find . -name '.git*' | xargs rm -rf 2>/dev/null

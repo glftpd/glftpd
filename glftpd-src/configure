@@ -70,18 +70,13 @@ fi
 # Detect the paths to openssl
 if [ $TLS -eq 1 ]; then
   ssldirs="/usr/local/openssl /usr/lib/openssl /usr/local/ssl /usr/ssl /usr/local /usr
-            /usr/share /usr/lib /usr/lib/ssl /usr/pkg /opt /opt ssl"
-  if [ -z "$OPENSSLDIR" ]; then
-   for x in `echo $ssldirs`; do
-    #if [ -f $x/lib/libssl.a ]; then
+           /usr/share /usr/lib /usr/lib/ssl /usr/pkg /opt /opt ssl"
+  if [ -z "$SSLDIR" ]; then
+   for x in $ssldirs; do
      if [ -f $x/include/openssl/bio.h ]; then
       SSLDIR=$x
-     fi
-    #elif [ -f $x/lib/libcrypto.dylib ]; then
-    # if [ -f $x/include/openssl/bio.h ]; then
-    #  SSLDIR=$x
-    # fi
-    #fi
+      break
+    fi
    done
   fi
   if [ -z $SSLDIR ]; then
@@ -109,11 +104,20 @@ EOF
 
 $GCC -fstack-protector -o tmp.out tmp.c >/dev/null 2>/dev/null
 res=$?
-rm -f tmp.out tmp.c 2>/dev/null
 
 if [ $res -eq 0 ]; then
  STACKP=1
 fi
+
+$GCC -Wno-unused-result -o tmp.out tmp.c >/dev/null 2>/dev/null
+res=$?
+
+WNOUNUSEDRESULT=0
+if [ $res -eq 0 ]; then
+ WNOUNUSEDRESULT=1
+fi
+
+rm -f tmp.out tmp.c 2>/dev/null
 
 if [ $STACKP -eq 1 ]; then
   echo "Using STACK PROTECTOR mode ..."
@@ -140,7 +144,7 @@ DH_INC_FILE="include/tls_dh.h"
 echo Creating $DH_INC_FILE...
 rm -f $DH_INC_FILE
 for dhsize in $DH_SIZES; do
- openssl dhparam -noout -C $dhsize >>$DH_INC_FILE
+ $SSLDIR/bin/openssl dhparam -noout -C $dhsize >>$DH_INC_FILE
 done
 
 # Set the TLS options in the Makefile
@@ -214,7 +218,9 @@ fi
 gccflags="$gccflags -mtune=generic"
 
 #hide warnings on ubuntu that i wont fix atm
-gccflags="$gccflags -Wno-unused-result"
+if [ $WNOUNUSEDRESULT -eq 1 ]; then
+    gccflags="$gccflags -Wno-unused-result"
+fi
 
 if [ $STACKP -eq 1 ]; then
    gccflags=`echo $gccflags -fstack-protector-all -DSSP`
