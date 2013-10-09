@@ -173,7 +173,7 @@ case $os in
 		bsdlibs="/usr/libexec/ld.so /usr/libexec/ld.elf_so"
 		;;
 	linux)
-		bsdlibs="/lib/ld-linux.so.2"
+		bsdlibs=""
 		;;
 	darwin)
 		bsdlibs="/usr/lib/dyld /usr/lib/dylib1.o /usr/lib/system/libmathCommon.A.dylib"
