@@ -1,6 +1,11 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+glFTPd v2.02 RC5 ():
+Fix:	nuker crash that showed up on fbsd
+Fix:	64bit version of glftpd required 32bit ld-linux.so.2 when using
+	libcopy.sh or installgl.sh
+
 glFTPd v2.02 RC4 (2013-10-09):
 Fix:	Fixed FreeBSD build to use openssl 1.0.1 from ports
 Change: removed limits for mmap_amount
