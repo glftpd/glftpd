@@ -191,11 +191,11 @@ ABORT:
    *ptr-- = '\0';
    --bufsize;
 	
-   if ( 0L > N ) {
+/*   if ( 0L > N ) {
    	sign = -1;
       N = -N;
    }
-
+*/
    for ( ; len <= bufsize; ++len, ++posn ) {
    	*ptr-- = (char)( ( N % 10L ) + '0' );
    	if ( 0L == ( N /= 10L ) )

@@ -455,15 +455,14 @@ int output_result(void) {
     char bytesbuf[24];
     float cred=0;
     
-    
     if (nuke_flag==1) 
 		printf( "Nuke Completed.\n");
 	else 
 		printf( "UnNuke Completed.\n");
 
     printf( "-------------------------------------------------------------------------\n");
-    commafmt(bytesbuf, 25, nukebytes);
-	if (nuke_flag==1)
+    commafmt(bytesbuf, 24, nukebytes);
+    if (nuke_flag==1)
 		printf( "Nukee(s): %-3d       Files: %-5d       Total bytes: %-s\n", numnames, nuked, bytesbuf);
 	else
 		printf( "User(s): %-4d       Files: %-5d       Total bytes: %-s\n", numnames, nuked, bytesbuf);
