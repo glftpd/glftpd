@@ -862,7 +862,7 @@ case $os in darwin|*bsd*|linux)
             bsdlibs="/usr/lib/dyld /usr/lib/dylib1.o /usr/lib/system/libmathCommon.A.dylib"
             ;;
         linux)
-            bsdlibs="/lib/ld-linux.so.2"
+            bsdlibs=""
             ;;
         esac
         libfailed=0
