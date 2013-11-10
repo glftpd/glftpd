@@ -264,13 +264,14 @@ int gr_close()
 	errno = EACCES;
 	return 0;
     }
-
-    backup = (char *) alloca(strlen(grp_path) + 2);
-    memset(backup, 0, sizeof(backup));
+    int backup_buf_size = strlen(grp_path) + 2;
+    backup = (char *) alloca(backup_buf_size);
+    memset(backup, 0, sizeof(backup_buf_size));
     sprintf(backup, "%s-", grp_path);
-
-    newfile = (char *) alloca(strlen(grp_path) + 2);
-    memset(newfile, 0, sizeof(newfile));
+    
+    int newfile_buf_size  = strlen(grp_path) + 2;
+    newfile = (char *) alloca(newfile_buf_size);
+    memset(newfile, 0, newfile_buf_size);
     sprintf(newfile, "%s+", grp_path);
 
     if (open_modes == O_RDWR && __gr_changed) {

@@ -138,12 +138,14 @@ int pw_lock()
     if (islocked && lock_pid == getpid())
 	return 1;
 
-    file = (char *) alloca(strlen(pwd_path) + 32);
-    memset(file, 0, sizeof(file));
+    int file_buf_size = strlen(pwd_path) + 32;
+    file = (char *) alloca(file_buf_size);
+    memset(file, 0, file_buf_size);
     sprintf(file, "%s.%d", pwd_path, lock_pid = getpid());
 
-    lock = (char *) alloca(strlen(pwd_path) + 6);
-    memset(lock, 0, sizeof(lock));
+    int lock_buf_size = strlen(pwd_path) + 6;
+    lock = (char *) alloca(lock_buf_size);
+    memset(lock, 0, lock_buf_size);
     sprintf(lock, "%s.lock", pwd_path);
 
     /*
@@ -222,8 +224,9 @@ int pw_unlock()
 	if (lock_pid != getpid())
 	    return 0;
 
-	lock = (char *) alloca(strlen(pwd_path) + 6);
-	memset(lock, 0, sizeof(lock));
+        int lock_buf_size = strlen(pwd_path) + 6;
+	lock = (char *) alloca(lock_buf_size);
+	memset(lock, 0, lock_buf_size);
 	sprintf(lock, "%s.lock", pwd_path);
 	(void) unlink(lock);
 	return 1;
@@ -313,12 +316,15 @@ int pw_close()
 	errno = EACCES;
 	return 0;
     }
-    backup = (char *) alloca(strlen(pwd_path) + 2);
-    memset(backup, 0, sizeof(backup));
+    
+    int backup_buf_size = strlen(pwd_path) + 2;
+    backup = (char *) alloca(backup_buf_size);
+    memset(backup, 0, backup_buf_size);
     sprintf(backup, "%s-", pwd_path);
 
-    newfile = (char *) alloca(strlen(pwd_path) + 2);
-    memset(newfile, 0, sizeof(newfile));
+    int newfile_buf_size = strlen(pwd_path) + 2;
+    newfile = (char *) alloca(newfile_buf_size);
+    memset(newfile, 0, newfile_buf_size);
     sprintf(newfile, "%s+", pwd_path);
 
     if (open_modes == O_RDWR && __pw_changed) {

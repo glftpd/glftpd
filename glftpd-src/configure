@@ -217,13 +217,16 @@ fi
 #gcc4.2 and higher only
 gccflags="$gccflags -mtune=generic"
 
+#fortify source
+gccflags="$gccflags -D_FORTIFY_SOURCE=2"
+
 #hide warnings on ubuntu that i wont fix atm
 if [ $WNOUNUSEDRESULT -eq 1 ]; then
     gccflags="$gccflags -Wno-unused-result"
 fi
 
 if [ $STACKP -eq 1 ]; then
-   gccflags=`echo $gccflags -fstack-protector-all -DSSP`
+   gccflags="$gccflags -fstack-protector-all -DSSP"
 fi
 
 echo "CC      = $usegcc $gccflags" >>src/Makefile
