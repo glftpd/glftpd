@@ -268,8 +268,8 @@ int gr_close()
     backup = (char *) alloca(backup_buf_size);
     memset(backup, 0, sizeof(backup_buf_size));
     sprintf(backup, "%s-", grp_path);
-    
-    int newfile_buf_size  = strlen(grp_path) + 2;
+
+    int newfile_buf_size = strlen(grp_path) + 2;
     newfile = (char *) alloca(newfile_buf_size);
     memset(newfile, 0, newfile_buf_size);
     sprintf(newfile, "%s+", grp_path);

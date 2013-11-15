@@ -2475,7 +2475,7 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 	    }
 	}
 #endif
-        // use mmap if the file fits into the mmap limit and is a fully finished file
+	// use mmap if the file fits into the mmap limit and is a fully finished file
 	if (usemmap && isreg && filesize < (off_t) mmap_amount * 1024 * 1024) {
 	    buf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t) 0);
 	    if (buf != MAP_FAILED) {
@@ -5042,7 +5042,7 @@ int main(int argc, char **argv, char **envp)
 	strncpy(botscript_path, ARG0, sizeof(botscript_path));
 
     mmap_amount = 5;
-    
+
     entry = NULL;
     if (getaclentry("mmap_amount", &entry) && ARG0 != NULL) {
 	mmap_amount = atoi(ARG0);

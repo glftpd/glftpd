@@ -224,7 +224,7 @@ int pw_unlock()
 	if (lock_pid != getpid())
 	    return 0;
 
-        int lock_buf_size = strlen(pwd_path) + 6;
+	int lock_buf_size = strlen(pwd_path) + 6;
 	lock = (char *) alloca(lock_buf_size);
 	memset(lock, 0, lock_buf_size);
 	sprintf(lock, "%s.lock", pwd_path);
@@ -316,7 +316,7 @@ int pw_close()
 	errno = EACCES;
 	return 0;
     }
-    
+
     int backup_buf_size = strlen(pwd_path) + 2;
     backup = (char *) alloca(backup_buf_size);
     memset(backup, 0, backup_buf_size);
