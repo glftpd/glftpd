@@ -747,7 +747,7 @@ Ratio out of range (range is %d to 9)
 %427
 !GError: Your leech slots setting is not enabled.!0
 %428
-!GError: you can only change ratio to 0 or 3.!0
+!GError: you can only change ratio to 0 or %d.!0
 %429
 !GError: you can't add any more leech accounts.!0
 %430

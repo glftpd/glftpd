@@ -1059,6 +1059,7 @@ int ufchange(int msgcode, char *args, int quiet)
     char *tokptr, user_name[24];
     char field[BUFSIZ], value[BUFSIZ];
     int ct, i, okay = 0;
+    struct UF default_user;
 
     /* Get/check user_name */
     tokptr = strtok(args, " ");
@@ -1165,6 +1166,14 @@ int ufchange(int msgcode, char *args, int quiet)
 	/*reply(msgcode, "!BUnable to load user data.!0"); */
 	return 1;
     }
+
+    /* Get default.user file entries */
+    if (load_userfile("default.user")) {
+	if (!quiet)
+	    stringreply(msgcode, 370, 0, user_name);
+	return 1;
+    }
+    copy_user(&default_user, &ug);
 
     if (lockload_userfile(user_name)) {
 	if (!quiet)
@@ -1343,18 +1352,10 @@ int ufchange(int msgcode, char *args, int quiet)
 		unlock_groupfile(gf.name);
 		return 1;
 	    }
-	    if (itmp != 0 && itmp != 3) {
+	    if (itmp != 0 && itmp != default_user.statsection[0].ratio) {
 		if (!quiet)
-		    stringreply(msgcode, 428, 0);
-		/*reply(msgcode, "!GError: you can only change ratio to 0 or 3.!0"); */
-		unlock_userfile(user_name);
-		unlock_groupfile(gf.name);
-		return 1;
-	    }
-	    if (itmp == 0 && ug.statsection[0].ratio != 3) {
-		if (!quiet)
-		    stringreply(msgcode, 589, 0);
-		/*reply(msgcode, "!GError: you can only change ratio to 0 from ratio 3.!0"); */
+		    stringreply(msgcode, 428, 0, default_user.statsection[0].ratio);
+		/*reply(msgcode, "!GError: you can only change ratio to 0 or default_user.statsection[0].ratio.!0"); */
 		unlock_userfile(user_name);
 		unlock_groupfile(gf.name);
 		return 1;
