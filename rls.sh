@@ -29,9 +29,9 @@ cd ..
 cd glexternal-v1.0
 make clean 2>/dev/null
 make
-if [ $? != 0 ]; then
- exit
-fi
+#if [ $? != 0 ]; then
+# exit
+#fi
 cd ..
 
 

@@ -9,6 +9,7 @@ LFS=1
 DEBUG=0
 STACKP=0
 OPTIMIZE686=0
+TINFO=0
 
 if [ -z "$CC" ]; then
  GCC=gcc

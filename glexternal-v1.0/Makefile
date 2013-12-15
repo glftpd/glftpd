@@ -12,7 +12,7 @@ STATS_OBJ=stats/stats.o common/userfile.o common/acl.o common/compare.o common/u
 RESET_OBJ=reset/reset.o common/acl.o common/userfile.o common/compare.o common/util.o common/flags.o
 SPY_OBJ=spy/spy.o spy/menu.o common/acl.o common/compare.o common/util.o common/flags.o common/userfile.o
 
-all: $(BINDIR) $(BINDIR)/reset $(BINDIR)/gl_spy $(BINDIR)/useredit $(BINDIR)/stats $(BINDIR)/nuker $(BINDIR)/glcompile $(BINDIR)/gldump $(BINDIR)/glstrings.bin
+all: $(BINDIR) $(BINDIR)/reset $(BINDIR)/stats $(BINDIR)/nuker $(BINDIR)/glcompile $(BINDIR)/gldump $(BINDIR)/glstrings.bin $(BINDIR)/gl_spy $(BINDIR)/useredit
 
 $(BINDIR):
 	mkdir $(BINDIR)
