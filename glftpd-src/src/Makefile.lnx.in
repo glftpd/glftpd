@@ -1,8 +1,9 @@
+include ../Makefile.include
 IFLAGS 	= -I../include ${SSLINCLUDE}
 LFLAGS 	= ${SSLLIBS}
-CFLAGS 	= ${LFSFLAGS} -D_REGEX_RE_COMP -W -Wall -Wno-format-y2k -fno-omit-frame-pointer -fno-strength-reduce ${SSLCFLAG} ${IFLAGS} ${LFLAGS}
-LIBES 	= ${LSTARTFLAGS} -lcrypt ${SSLLIBES} -lcrypto -lz ${LENDFLAGS} -ldl
-DYN-LIBES = -rdynamic -lcrypt ${SSLLIBES} -lcrypto -lz -ldl
+CFLAGS 	= ${CCFLAGS_ADD} ${LFSFLAGS} -D_REGEX_RE_COMP -W -Wall -Wno-format-y2k -fno-omit-frame-pointer -fno-strength-reduce ${SSLCFLAG} ${IFLAGS} ${LFLAGS}
+LIBES 	= -lcrypt ${SSLLIBES} -lcrypto ${LZLIBS}
+DYN-LIBES = -rdynamic -lcrypt ${SSLLIBES} -lcrypto ${LZLIBS}
 LINTFLAGS =
 LIBC	= 
 LKERB 	=
@@ -33,15 +34,17 @@ all: ${BUILD_BINARIES}
 #MAKEDEPEND = gcc -M $(CPPFLAGS) -o $*.d $<
  
 
-glftpd-full-dynamic:	${OBJS} ${LIBC}
-	${CC} ${CFLAGS} -o $@ ${OBJS} ${DYN-LIBES}
-	strip -s -R '.note' -R '.comment' -R '.eh_frame' glftpd
-#	cp -f glftpd /glftpd/bin
+glftpd-full-dynamic: ${OBJS} ${LIBC}
+	${CC} ${CFLAGS} -o $@ ${OBJS} ${DYN-LIBES} -ldl
+	${STRIP} -s -R '.note' -R '.comment' -R '.eh_frame' glftpd-full-dynamic
 
 glftpd:	${OBJS} ${LIBC}
-	${CC} ${CFLAGS} -o $@ ${OBJS} ${LIBES}
-	strip -s -R '.note' -R '.comment' -R '.eh_frame' glftpd
-#	cp -f glftpd /glftpd/bin
+	${CC} ${CFLAGS} -o $@ ${OBJS} ${LSTARTFLAGS} ${LIBES} ${LENDFLAGS} -ldl
+	${STRIP} -s -R '.note' -R '.comment' -R '.eh_frame' glftpd
+
+glftpd-full-static: ${OBJS} ${LIBC}
+	${CC} ${CFLAGS} -static -o $@ ${OBJS} ${LIBES} -ldl
+	${STRIP} -s -R '.note' -R '.comment' -R '.eh_frame' glftpd-full-static
 
 indent:
 	indent -kr -l160 *.c;rm *~; cd ../include;indent -kr -l160 *.h;rm *~; cd ../src

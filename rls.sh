@@ -17,12 +17,8 @@ if [ -d $2 ]; then
 fi
 
 cd glftpd-src
-if [ "$os" = "lnx" ]; then
- param="$os"
-else
- param="$os"
-fi
-./configure $para $3 $4
+
+./configure $os $3 $4 $5 $6
 make clean
 make
 if [ $? != 0 ]; then
@@ -31,8 +27,6 @@ fi
 cd ..
 
 cd glexternal-v1.0
-./configure
-
 make clean 2>/dev/null
 make
 if [ $? != 0 ]; then
@@ -47,6 +41,10 @@ cp -p glexternal-v1.0/bin/* $2/bin
 
 if [ -f glftpd-src/src/glftpd-full-dynamic ]; then
     cp -p glftpd-src/src/glftpd-full-dynamic $2/bin
+fi
+
+if [ -f glftpd-src/src/glftpd-full-static ]; then
+    cp -p glftpd-src/src/glftpd-full-static $2/bin
 fi
 
 cp -p glftpd-src/src/glftpd $2/bin

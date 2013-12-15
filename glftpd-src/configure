@@ -2,8 +2,6 @@
 #
 # glFTPd configure script
 
-# Set the supported platforms
-supported="lnx|sol|sol2|fbsd|obsd|nbsd|aix|osx|cyg"
 
 # Default value's
 TLS=1
@@ -11,8 +9,18 @@ LFS=1
 DEBUG=0
 STACKP=0
 OPTIMIZE686=0
-CUSTOM_GCC=0
-GCC=gcc
+
+if [ -z "$CC" ]; then
+ GCC=gcc
+else
+ GCC=$CC
+fi
+
+if [ -z "$STRIP" ]; then
+ STRIP=strip
+fi
+
+TLS_PATH=0
 
 # Check the arguments
 for opt in $@; do
@@ -22,28 +30,24 @@ for opt in $@; do
       OPTIMIZE686=1
    elif [ "$opt" = "--with-stack-prot" ]; then
       STACKP=1
-   elif [ "$opt" = "--with-gcc" ]; then
-      CUSTOM_GCC=1   
    elif [ "$opt" = "--without-tls" ]; then
       TLS=0
    elif [ "$opt" = "--without-lfs" ]; then
       LFS=0
+   elif [ "$opt" = "--with-tls-path" ]; then
+      TLS_PATH=1
    else
-      if [ $CUSTOM_GCC -eq 1 ]; then
-	GCC="$opt"
-	CUSTOM_GCC=2
+      if [ $TLS_PATH -eq 1 ]; then
+	TLS_PATH="$opt"
 	continue
       fi
-      
-      for sup in `echo $supported | tr '|' ' '`; do
-         if [ "$sup" = "$opt" ]; then
-            os="$sup"
-         fi
-      done
+
       if [ -z "$os" ]; then
-         echo "Error : $opt is not supported by this script"
-         echo "Usage : $0 [--with-gcc <gcc>] [--with-debug] [--with-stack-prot] [--without-tls] [--without-lfs] [--with-march686] $supported"
-         exit 1
+       os=$opt
+      else
+       echo "Error : unknown param"
+       echo "Usage : $0 [--with-tls-path <path>] [--with-debug] [--with-stack-prot] [--without-tls] [--without-lfs] [--with-march686] lnx/fbsd/etc"
+       exit 1
       fi
    fi
 done
@@ -60,25 +64,38 @@ if [ -z "$os" ]; then
       *)
          echo
          echo "Sorry, the installer could not autodetect the platform."
-         echo "Usage : $0 [--with-gcc <gcc>] [--with-debug] [--with-stack-prot] [--without-tls] [--without-lfs] $supported"
+         echo "Usage : $0 [--with-gcc <gcc>] [--with-debug] [--with-stack-prot] [--without-tls] [--without-lfs] lnx/fbsd/etc"
          exit 1
          ;;
    esac
+   
    echo "$os"
+fi
+
+if [ ! -f include/config.h.$os ]; then
+ echo "file include/config.h.$os does not exist !"
+ exit 1
+fi
+if [ ! -f src/Makefile.$os.in ]; then
+ echo "file Makefile.$os.in does not exist !"
+ exit 1
 fi
 
 # Detect the paths to openssl
 if [ $TLS -eq 1 ]; then
   ssldirs="/usr/local/openssl /usr/lib/openssl /usr/local/ssl /usr/ssl /usr/local /usr
            /usr/share /usr/lib /usr/lib/ssl /usr/pkg /opt /opt ssl"
-  if [ -z "$SSLDIR" ]; then
-   for x in $ssldirs; do
-     if [ -f $x/include/openssl/bio.h ]; then
-      SSLDIR=$x
-      break
-    fi
-   done
+  if [ "$TLS_PATH" != "0" ]; then
+  	ssldirs="$TLS_PATH"
   fi
+   
+  for x in $ssldirs; do
+   if [ -f $x/include/openssl/bio.h ]; then
+    SSLDIR=$x
+    break
+   fi
+  done
+
   if [ -z $SSLDIR ]; then
    echo "--with-tls used, but ssldir was not found... please make sure you have ssl"
    echo "devel libs installed, if you have them in not standard path please edit this script"
@@ -94,6 +111,15 @@ fi
 if [ $DEBUG -eq 1 ]; then
   echo "Using DEBUG mode ..."
 fi
+
+# Find and set the compiler with its flags
+if [ ! -n "$(which $GCC)" ]; then
+   echo "Error : Can't find a compiler ($GCC) to use.  Please install one and rerun this script"
+   exit 1
+fi
+echo "Using compiler : $GCC"
+
+gccflags=""
 
 #autodetect stackp
 cat >tmp.c <<EOF
@@ -112,9 +138,46 @@ fi
 $GCC -Wno-unused-result -o tmp.out tmp.c >/dev/null 2>/dev/null
 res=$?
 
-WNOUNUSEDRESULT=0
 if [ $res -eq 0 ]; then
- WNOUNUSEDRESULT=1
+ gccflags="$gccflags -Wno-unused-result"
+fi
+
+$GCC -pipe -o tmp.out tmp.c >/dev/null 2>/dev/null
+res=$?
+
+if [ $res -eq 0 ]; then
+ gccflags="$gccflags -pipe"
+fi
+
+$GCC -o tmp.out tmp.c -lz >/dev/null 2>/dev/null
+res=$?
+
+if [ $res -eq 0 ]; then
+ LZLIBS="-lz"
+else
+ LZLIBS=""
+fi
+
+$GCC -mtune=generic -o tmp.out tmp.c >/dev/null 2>/dev/null
+res=$?
+
+if [ $res -eq 0 ]; then
+ gccflags="$gccflags -mtune=generic"
+fi
+
+rm -f tmp.c
+cat >tmp.c <<EOF
+#include <ncurses.h>
+int  main(void) {
+ return 0;
+}
+EOF
+ 
+$GCC  -o tmp.out tmp.c -lncurses -ltinfo >/dev/null 2>/dev/null
+res=$?
+ 
+if [ $res -eq 0 ]; then
+ TINFO=1
 fi
 
 rm -f tmp.out tmp.c 2>/dev/null
@@ -123,118 +186,116 @@ if [ $STACKP -eq 1 ]; then
   echo "Using STACK PROTECTOR mode ..."
 fi
 
-if [ ! -f include/config.h.$os ]; then
- echo "file include/config.h.$os does not exist !"
- exit 1
-fi
-if [ ! -f src/Makefile.$os.in ]; then
- echo "file src/Makefile.$os.in does not exist !"
- exit 1
-fi
 
 echo Linking include/config.h...
 rm -f include/config.h
 ln -s config.h.$os include/config.h 
 
-echo Creating src/Makefile...
-rm -f src/Makefile
+echo Creating Makefile.include...
+rm -f Makefile.include
 
 DH_SIZES="512 768 1024 1536 2048"
 DH_INC_FILE="include/tls_dh.h"
-echo Creating $DH_INC_FILE...
-rm -f $DH_INC_FILE
-for dhsize in $DH_SIZES; do
- $SSLDIR/bin/openssl dhparam -noout -C $dhsize >>$DH_INC_FILE
-done
+if [ ! -f $DH_INC_FILE ]; then
+ echo Creating $DH_INC_FILE...
+ rm -f $DH_INC_FILE
+ for dhsize in $DH_SIZES; do
+  $SSLDIR/bin/openssl dhparam -noout -C $dhsize >>$DH_INC_FILE
+  res=$?
+  
+  if [ ! $res -eq 0 ]; then
+   rm -f $DH_INC_FILE
+   echo error generating dh params
+   exit 1
+  fi
+ done
+fi
 
 # Set the TLS options in the Makefile
 if [ $TLS -eq 1 ]; then
  if [ $SSLDIR != "/usr" ]; then
-  echo "SSLINCLUDE = -I$SSLDIR/include" >src/Makefile
-  echo "SSLLIBS    = -L$SSLDIR/lib" >>src/Makefile
+  echo "SSLINCLUDE = -I$SSLDIR/include" >Makefile.include
+  echo "SSLLIBS    = -L$SSLDIR/lib" >>Makefile.include
  else
-  echo "SSLINCLUDE =" >>src/Makefile
-  echo "SSLLIBS    =" >>src/Makefile
+  echo "SSLINCLUDE =" >>Makefile.include
+  echo "SSLLIBS    =" >>Makefile.include
  fi
- echo "SSLCFLAG   = -DTLS" >>src/Makefile
- echo "SSLLIBES   = -lssl" >>src/Makefile
- echo "SSLOBJS    = tlsutil.c x509_to_user.c" >>src/Makefile
+ echo "SSLCFLAG   = -DTLS" >>Makefile.include
+ echo "SSLLIBES   = -lssl" >>Makefile.include
+ echo "SSLOBJS    = tlsutil.c x509_to_user.c" >>Makefile.include
 else
- echo "SSLINCLUDE =" >>src/Makefile
- echo "SSLLIBS    =" >>src/Makefile
- echo "SSLCFLAG   =" >>src/Makefile
- echo "SSLLIBES   =" >>src/Makefile
- echo "SSLOBJS    =" >>src/Makefile
+ echo "SSLINCLUDE =" >>Makefile.include
+ echo "SSLLIBS    =" >>Makefile.include
+ echo "SSLCFLAG   =" >>Makefile.include
+ echo "SSLLIBES   =" >>Makefile.include
+ echo "SSLOBJS    =" >>Makefile.include
 fi
 
 # Set the LFS options in the Makefile
 if [ $LFS -eq 1 ]; then
- echo "LFSFLAGS  = -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE" >>src/Makefile
+ echo "LFSFLAGS  = -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE" >>Makefile.include
 else
- echo "LFSFLAGS  =" >>src/Makefile
+ echo "LFSFLAGS  =" >>Makefile.include
 fi
 
-# Find and set the compiler with its flags
-if [ -n "$(which $GCC)" ]; then
-    usegcc="$(which $GCC)"
-    gccflags="-pipe"
-elif [ -n "$(which cc)" ]; then
-    usegcc="$(which cc)"
-    gccflags=""
-else
-   echo "Error : Can't find a compiler to use.  Please install one and rerun this script"
-   exit 1
-fi
-echo "Using compiler : $usegcc"
 
 
 if [ "$os" = "lnx" ]; then
-   echo "LSTARTFLAGS = -Wl,-Bstatic" >>src/Makefile
-   echo "LENDFLAGS   = -Wl,-Bdynamic" >>src/Makefile
-   echo "BUILD_BINARIES = glftpd glftpd-full-dynamic" >>src/Makefile
+   echo "LSTARTFLAGS = -Wl,-Bstatic" >>Makefile.include
+   echo "LENDFLAGS   = -Wl,-Bdynamic" >>Makefile.include
+   echo "BUILD_BINARIES = glftpd glftpd-full-dynamic glftpd-full-static" >>Makefile.include
 else
-   echo "LSTARTFLAGS =" >>src/Makefile
-   echo "LENDFLAGS   =" >>src/Makefile
-   echo "BUILD_BINARIES = glftpd" >>src/Makefile
+   echo "LSTARTFLAGS =" >>Makefile.include
+   echo "LENDFLAGS   =" >>Makefile.include
+   echo "BUILD_BINARIES = glftpd glftpd-full-static" >>Makefile.include
 fi
 
+#if [ $DEBUG -eq 1 ]; then
+#   gccflags="$gccflags -g -DDEBUG -rdynamic -shared-libgcc" 
+#else
+#   if [ "$os" = "lnx" ]; then
+#   	#linux bin is partially dynamic
+#	gccflags="$gccflags -O2 -rdynamic"
+#   else
+#	gccflags="$gccflags -O2 -static"
+#   fi
+#fi
 if [ $DEBUG -eq 1 ]; then
-   gccflags="$gccflags -g -DDEBUG -rdynamic -shared-libgcc"
-   
+ gccflags="$gccflags -g -DDEBUG" 
 else
-   if [ "$os" = "lnx" ]; then
-   	#linux bin is partially dynamic
-	gccflags="$gccflags -O2 -rdynamic"
-   else
-	gccflags="$gccflags -O2 -static"
-   fi
+ gccflags="$gccflags -O2"
 fi
 
 if [ $OPTIMIZE686 -eq 1 ]; then
    gccflags="$gccflags -march=i686"
 fi
 
-#gcc4.2 and higher only
-gccflags="$gccflags -mtune=generic"
 
 #fortify source
 gccflags="$gccflags -D_FORTIFY_SOURCE=2"
 
-#hide warnings on ubuntu that i wont fix atm
-if [ $WNOUNUSEDRESULT -eq 1 ]; then
-    gccflags="$gccflags -Wno-unused-result"
-fi
 
 if [ $STACKP -eq 1 ]; then
    gccflags="$gccflags -fstack-protector-all -DSSP"
 fi
 
-echo "CC      = $usegcc $gccflags" >>src/Makefile
 if [ $DEBUG -eq 1 ]; then
-   cat src/Makefile.$os.in | grep -v strip >>src/Makefile
-else
-   cat src/Makefile.$os.in >>src/Makefile
+  STRIP="echo"
 fi
+
+if [ $TINFO -eq 1 ]; then
+  echo "TINFO = -ltinfo" >>Makefile.include
+ else
+  echo "TINFO =" >>Makefile.include
+fi
+    
+echo "CCFLAGS_ADD      = $gccflags" >>Makefile.include
+echo "CC               = $GCC" >>Makefile.include
+echo "STRIP            = $STRIP" >>Makefile.include
+echo "LZLIBS           = $LZLIBS" >>Makefile.include
+
+rm -rf src/Makefile
+cat src/Makefile.$os.in >>src/Makefile
 
 echo cleaning src dir
 rm -f src/*.o src/glftpd

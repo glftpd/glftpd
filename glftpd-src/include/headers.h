@@ -103,7 +103,7 @@ extern time_t online_xfer;
 extern uid_t userid;
 extern unsigned long long restart_point;
 
-FILE *dataconn(char *name, off_t size, char *mode, char direction);
+FILE *dataconn(char *name, off_t size, char *mode, signed char direction);
 FILE *glftpd_popen(const char *command, int count, ...);
 FILE *glftpd_tokenize_popen(char *command, int count, ...);
 char **ftpglob(register char *v), *globerr;

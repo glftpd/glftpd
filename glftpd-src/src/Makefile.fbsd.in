@@ -1,6 +1,6 @@
 IFLAGS 	= -I../include ${SSLINCLUDE}
 LFLAGS 	= ${SSLLIBS}
-CFLAGS 	= ${LFSFLAGS} -D_REGEX_RE_COMP -W -Wall -Wno-format-y2k -fno-omit-frame-pointer -fno-strength-reduce ${SSLCFLAG} ${IFLAGS} ${LFLAGS}   
+CFLAGS 	= ${CCFLAGS_ADD} ${LFSFLAGS} -D_REGEX_RE_COMP -W -Wall -Wno-format-y2k -fno-omit-frame-pointer -fno-strength-reduce ${SSLCFLAG} ${IFLAGS} ${LFLAGS}   
 LIBES 	= -lgnuregex -lcrypt ${SSLLIBES} -lcrypto
 LINTFLAGS	=
 LIBC	= /usr/lib/libc.a

@@ -218,7 +218,7 @@ void pass(char *passwd);
 int retrieve(char *name);
 int store(char *name, char *mode, int unique);
 FILE *getdatasock(char *mode);
-FILE *dataconn(char *name, off_t size, char *mode, char direction);
+FILE *dataconn(char *name, off_t size, char *mode, signed char direction);
 int check_fxp(int msgcode, struct sockaddr_in remote, signed char direction);
 int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int isreg);
 int receive_data(FILE * instr, FILE * outstr, int buffered);
@@ -2032,7 +2032,7 @@ int check_fxp(int msgcode, struct sockaddr_in remote, signed char direction)
     return 1;
 }
 
-FILE *dataconn(char *name, off_t size, char *mode, char direction)
+FILE *dataconn(char *name, off_t size, char *mode, signed char direction)
 {
     char sizebuf[32];
     int retry = 0;
