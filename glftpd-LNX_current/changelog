@@ -1,6 +1,10 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+glFTPd v2.02 RC6/FINAL ():
+Fix:	Now allow gadmin to set a ratio of 0 or the default value, whatever
+	the previous value was
+
 glFTPd v2.02 RC5 (2013-10-13):
 Fix:	nuker crash that showed up on fbsd
 Fix:	64bit version of glftpd required 32bit ld-linux.so.2 when using
