@@ -1,4 +1,5 @@
 # generated files
+y.tab.h
 Makefile
 ftpcmd.c
 glftpd
