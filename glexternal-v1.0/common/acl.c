@@ -56,7 +56,7 @@ parseline(char *keyword)
     char *findspc;
 
     member = (struct aclmember *) calloc(1, sizeof(struct aclmember));
-    (void) strcpy(member->keyword, keyword);
+    strncpy(member->keyword, keyword, MAXKWLEN);
     cnt = 0;
     while ((ptr = strtok(NULL, " \t")) != NULL) {
         if (cnt >= MAXARGS) {
@@ -70,7 +70,12 @@ parseline(char *keyword)
 	while ((findspc = strstr(member->arg[cnt], "[:space:]"))!=NULL) {
 		*findspc = ' ';
 		*++findspc = '\0';
-		strcat(member->arg[cnt], findspc+8);
+		memmove(findspc, findspc + 8, strlen(findspc + 8) + 1);
+	}
+	while ((findspc = strstr(member->arg[cnt], "[:hash:]"))!=NULL) {
+		*findspc = '#';
+		*++findspc = '\0';
+		memmove(findspc, findspc + 7, strlen(findspc + 7) + 1);
 	}
 	cnt++;
     }
@@ -111,14 +116,21 @@ parseacl(char *aclbuf)
             if (strcasecmp(ptr, "include") == 0) {
                 ptr = strtok(NULL, " \t");
                 if (ptr) {
-                    if (!readacl(ptr))
+                    if (!readacl(ptr)) {
                         syslog(LOG_ERR,
                             "Error including file %s in config file", ptr);
+                        return 0;
+                    }
                 } else {
                     syslog(LOG_ERR,
                         "Missing filename for `include' in config file");
+                    return 0;
                 }
             } else {
+                if (strlen(ptr)+1>MAXKWLEN) {
+                      syslog(LOG_ERR,"Too long keyword : %s", ptr);
+                      return 0;                
+                }
                 member = parseline(ptr);
                 if (acltail)
                     acltail->next = member;

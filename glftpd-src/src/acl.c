@@ -40,7 +40,9 @@ static struct aclmember *parseline(char *keyword)
     char *findspc;
 
     member = (struct aclmember *) calloc(1, sizeof(struct aclmember));
-    (void) strncpy(member->keyword, keyword, sizeof(member->keyword));
+    ASSERT(sizeof(member->keyword)==MAXKWLEN);
+    ASSERT(strlen(keyword)+1<=MAXKWLEN);
+    gl_strncpy(member->keyword, keyword, sizeof(member->keyword));
     cnt = 0;
     while ((ptr = strtok(NULL, " \t")) != NULL) {
 	if (cnt >= MAXARGS) {
@@ -91,11 +93,15 @@ static int parseacl(char *aclbuf)
 	    if (strcasecmp(ptr, "include") == 0) {
 		ptr = strtok(NULL, " \t");
 		if (ptr) {
-		    if (!readacl(ptr))
+		    if (!readacl(ptr)) {
 			errorlog("Error including file %s in config file", ptr);
+			return 0;
+                    }
 		} else {
 		    errorlog("Missing filename for `include' in config file");
+		    return 0;
 		}
+		
 	    } else if (strcasecmp(ptr, "ifip") == 0 && skiplines == 0) {	/* don't consider another if when we're skipping else */
 		skiplines = 1;
 		inifip = 1;
@@ -114,6 +120,10 @@ static int parseacl(char *aclbuf)
 		inifip = 0;
 	    } else if (skiplines) {	/* do nothing */
 	    } else {
+	        if (strlen(ptr)+1>MAXKWLEN) {
+	            errorlog("Keyword too long : %s", ptr);
+	            return 0;
+                }
 		member = parseline(ptr);
 		if (acltail)
 		    acltail->next = member;
@@ -278,14 +288,14 @@ int rights_check(char *right, char *name, int strip)
     if (strip == 2)		/* add a / at the end */
 	snprintf(fullname, sizeof(fullname), "%s/", name);
     else
-	strncpy(fullname, name, sizeof(fullname));
+	gl_strncpy(fullname, name, sizeof(fullname));
     if (strip == 1) {		/* remove anything after the last / */
 	if ((ptr = strrchr(fullname, '/')) != NULL)
 	    *++ptr = '\0';
     }
     while (getaclentry(right, &entry) && ARG0 && ARG1) {
 
-	strncpy(tempbuf, ARG0, sizeof(tempbuf));
+	gl_strncpy(tempbuf, ARG0, sizeof(tempbuf));
 	memset(tempbuf2, 0, sizeof(tempbuf2));
 	ptr = tempbuf;
 	while ((ptr2 = strstr(ptr, "[:username:]"))) {
