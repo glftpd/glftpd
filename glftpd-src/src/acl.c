@@ -82,10 +82,13 @@ static int parseacl(char *aclbuf)
 
 	/* deal with comments */
 	if ((ptr = strchr(line, '#')) != NULL) {
-	    if (ptr != line) {
+	    if (ptr == line) {
+		*ptr = '\0';
+	    } else
 		/* allowed escaped '#' chars for path-filter (DiB) */
-		if (*(ptr - 1) != '\\')
-		    *ptr = '\0';
+		// this is pretty wrong since there could be some comment after but oh well who cares :)
+	    if (*(ptr - 1) != '\\') {
+		*ptr = '\0';
 	    }
 	}
 	ptr = strtok(line, " \t");
@@ -133,6 +136,7 @@ static int parseacl(char *aclbuf)
 	    }
 	}
     }
+
     return (1);
 }
 

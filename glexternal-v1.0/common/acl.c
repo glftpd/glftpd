@@ -108,10 +108,15 @@ parseacl(char *aclbuf)
         *aclptr++ = (char)0;
 
         /* deal with comments */
-        if ((ptr = strchr(line, '#')) != NULL)
-            /* allowed escaped '#' chars for path-filter (DiB) */
-            if (*(ptr-1) != '\\')
+        if ((ptr = strchr(line, '#')) != NULL) {
+            if (ptr == line) {
                 *ptr = '\0';
+            } else
+            /* allowed escaped '#' chars for path-filter (DiB) */
+            if (*(ptr-1) != '\\') {
+                *ptr = '\0';
+            }
+        }
         ptr = strtok(line, " \t");
         if (ptr) {
             if (strcasecmp(ptr, "include") == 0) {
