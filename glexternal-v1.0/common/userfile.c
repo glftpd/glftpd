@@ -40,7 +40,6 @@ extern int has_type(char *flags, int type);
 struct UF uf, ug;
 
 void errorlog(char *fmt,...) { va_list ap; va_start(ap,fmt); vfprintf(stderr,fmt,ap); va_end(ap); }
-#define sysoplog errorlog
 
 int in_timeframe(short int inh, short int outh) {
   char *cdate;

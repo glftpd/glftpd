@@ -6,7 +6,6 @@
 #include <inttypes.h>
 #include <errno.h>
 #include <string.h>
-#include <syslog.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/file.h>
@@ -19,6 +18,8 @@
 
 static struct aclmember *aclmembers = NULL;
 static struct aclmember *acltail = NULL;
+
+void errorlog(char *fmt,...);
 
 /* PURPOSE   : Retrieve a named entry from the ACL                       */
 /* ARGUMENTS : pointer to the keyword and a handle to the acl members    */
@@ -60,7 +61,7 @@ parseline(char *keyword)
     cnt = 0;
     while ((ptr = strtok(NULL, " \t")) != NULL) {
         if (cnt >= MAXARGS) {
-            syslog(LOG_ERR,
+            errorlog(
                 "Too many args (>%d) in config file: %s %s %s %s %s ...",
                 MAXARGS - 1, member->keyword, member->arg[0],
                 member->arg[1], member->arg[2], member->arg[3]);
@@ -117,18 +118,18 @@ parseacl(char *aclbuf)
                 ptr = strtok(NULL, " \t");
                 if (ptr) {
                     if (!readacl(ptr)) {
-                        syslog(LOG_ERR,
+                        errorlog(
                             "Error including file %s in config file", ptr);
                         return 0;
                     }
                 } else {
-                    syslog(LOG_ERR,
+                    errorlog(
                         "Missing filename for `include' in config file");
                     return 0;
                 }
             } else {
                 if (strlen(ptr)+1>MAXKWLEN) {
-                      syslog(LOG_ERR,"Too long keyword : %s", ptr);
+                      errorlog("Too long keyword : %s", ptr);
                       return 0;                
                 }
                 member = parseline(ptr);
