@@ -102,6 +102,7 @@ extern time_t online_login;
 extern time_t online_xfer;
 extern uid_t userid;
 extern unsigned long long restart_point;
+extern int logging_initialized;
 
 FILE *dataconn(char *name, off_t size, char *mode, signed char direction);
 FILE *glftpd_popen(const char *command, int count, ...);

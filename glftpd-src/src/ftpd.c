@@ -120,6 +120,7 @@ char maxstars = 2;		/* maximum asterisks in ls arguments */
 char file_dl_count = 1;		/* by default, change files' GID by +1 each time
 				   a file is downloaded */
 environment_t g_environment;
+int logging_initialized = 0;	/* until we read glftpd.conf log to syslog */
 
 /* static char ttyline[ 20 ]; */
 
@@ -4874,7 +4875,7 @@ int main(int argc, char **argv, char **envp)
 
     if (seed_PRNG()) {
 	reply(530, "Wasn't able to properly seed the PRNG! Please report this problem...");
-	syslog(LOG_NOTICE, "Wasn't able to properly seed the PRNG! Please report this problem...");
+	errorlog("Wasn't able to properly seed the PRNG! Please report this problem...");
 	dologout(0);
     }
 #ifdef TLS
@@ -4996,6 +4997,7 @@ int main(int argc, char **argv, char **envp)
 	dologout(0);
     }
     strncpy(datapath, ARG0, sizeof(datapath));
+    logging_initialized = 1;
 
     entry = NULL;
     if (!getaclentry("pwd_path", &entry) || ARG0 == NULL)

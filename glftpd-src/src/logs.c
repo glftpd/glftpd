@@ -10,6 +10,7 @@
 #include <sys/wait.h>
 #include <stdarg.h>
 #include <sys/param.h>
+#include <syslog.h>
 #include <stdio.h>
 
 
@@ -23,6 +24,8 @@ void log_wtmp(char *line, ...)
     char work_buff2[MAXPATHLEN];
     char frame_buf[50];
     int fdes = -1;
+
+    ASSERT(logging_initialized != 0);
 
     timenow += zonecorr;
     snprintf(work_buff, sizeof(work_buff), "%s/logs/glftpd.log", datapath);
@@ -61,6 +64,13 @@ void loginlog(char *fmt, ...)
     va_start(argp, fmt);
     vsnprintf(linebuf, sizeof(linebuf), fmt, argp);
     va_end(argp);
+
+
+    if (logging_initialized == 0) {
+	syslog(LOG_NOTICE, "%s", linebuf);
+	return;
+    }
+
     delay_signaling();
     seteuid(0);
     snprintf(temppath, sizeof(temppath), "%s/logs/login.log", datapath);
@@ -87,6 +97,12 @@ void sysoplog(char *fmt, ...)
     vsnprintf(linebuf, sizeof(linebuf), fmt, argp);
     va_end(argp);
 
+
+    if (logging_initialized == 0) {
+	syslog(LOG_NOTICE, "%s", linebuf);
+	return;
+    }
+
     delay_signaling();
     seteuid(0);
     snprintf(temppath, sizeof(temppath), "%s/logs/sysop.log", datapath);
@@ -111,6 +127,11 @@ void errorlog(char *fmt, ...)
     va_start(argp, fmt);
     vsnprintf(linebuf, sizeof(linebuf), fmt, argp);
     va_end(argp);
+
+    if (logging_initialized == 0) {
+	syslog(LOG_ERR, "%s", linebuf);
+	return;
+    }
 
     delay_signaling();
     seteuid(0);

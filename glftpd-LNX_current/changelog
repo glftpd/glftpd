@@ -1,6 +1,10 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+glFTPd v2.03 BETA1 ():
+Change:	Log into syslog until glftpd.conf is properly read.
+Fix:	Check for too long keywords in glftpd.conf.
+
 glFTPd v2.02 FINAL (2013-12-24):
 Fix:	Now allow gadmin to set a ratio of 0 or the default value, whatever
 	the previous value was

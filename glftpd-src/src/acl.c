@@ -40,8 +40,8 @@ static struct aclmember *parseline(char *keyword)
     char *findspc;
 
     member = (struct aclmember *) calloc(1, sizeof(struct aclmember));
-    ASSERT(sizeof(member->keyword)==MAXKWLEN);
-    ASSERT(strlen(keyword)+1<=MAXKWLEN);
+    ASSERT(sizeof(member->keyword) == MAXKWLEN);
+    ASSERT(strlen(keyword) + 1 <= MAXKWLEN);
     gl_strncpy(member->keyword, keyword, sizeof(member->keyword));
     cnt = 0;
     while ((ptr = strtok(NULL, " \t")) != NULL) {
@@ -96,12 +96,12 @@ static int parseacl(char *aclbuf)
 		    if (!readacl(ptr)) {
 			errorlog("Error including file %s in config file", ptr);
 			return 0;
-                    }
+		    }
 		} else {
 		    errorlog("Missing filename for `include' in config file");
 		    return 0;
 		}
-		
+
 	    } else if (strcasecmp(ptr, "ifip") == 0 && skiplines == 0) {	/* don't consider another if when we're skipping else */
 		skiplines = 1;
 		inifip = 1;
@@ -120,10 +120,10 @@ static int parseacl(char *aclbuf)
 		inifip = 0;
 	    } else if (skiplines) {	/* do nothing */
 	    } else {
-	        if (strlen(ptr)+1>MAXKWLEN) {
-	            errorlog("Keyword too long : %s", ptr);
-	            return 0;
-                }
+		if (strlen(ptr) + 1 > MAXKWLEN) {
+		    errorlog("Keyword too long : %s", ptr);
+		    return 0;
+		}
 		member = parseline(ptr);
 		if (acltail)
 		    acltail->next = member;
