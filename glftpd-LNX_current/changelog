@@ -4,6 +4,7 @@
 glFTPd v2.03 BETA1 ():
 Change:	Log into syslog until glftpd.conf is properly read.
 Fix:	Check for too long keywords in glftpd.conf.
+Fix:	Properly handle site change [user] flags.
 
 glFTPd v2.02 FINAL (2013-12-24):
 Fix:	Now allow gadmin to set a ratio of 0 or the default value, whatever

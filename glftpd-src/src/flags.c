@@ -204,9 +204,9 @@ static int valid_flag(char flag)
 int add_flag(char *flags, char flag)
 {
     if (!flag_exists(flags, flag)) {
-	char *copy = strdup(flags);
-	sprintf(flags, "%s%c", copy, flag);
-	free(copy);
+        size_t newpos = strlen(flags);
+        flags[newpos] = flag;
+        flags[newpos+1] = 0;
 	return 1;
     }
     return 0;
