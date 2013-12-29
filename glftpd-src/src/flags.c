@@ -204,7 +204,9 @@ static int valid_flag(char flag)
 int add_flag(char *flags, char flag)
 {
     if (!flag_exists(flags, flag)) {
-	sprintf(flags, "%s%c", flags, flag);
+	char *copy = strdup(flags);
+	sprintf(flags, "%s%c", copy, flag);
+	free(copy);
 	return 1;
     }
     return 0;
@@ -218,9 +220,14 @@ int remove_flag(char *flags, char flag)
     strcpy(tmpflags, "");
 
     if (flag_exists(flags, flag)) {
-	for (i = 0; i < (int) strlen(flags); i++)
-	    if (flags[i] != flag)
-		sprintf(tmpflags, "%s%c", tmpflags, flags[i]);
+	int newpos = 0;
+	for (i = 0; i < (int) strlen(flags); i++) {
+	    if (flags[i] != flag) {
+		tmpflags[newpos] = flags[i];
+		newpos++;
+	    }
+	}
+	tmpflags[newpos] = 0;
 	strcpy(flags, tmpflags);
 	return 1;
     }
