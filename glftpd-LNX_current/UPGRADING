@@ -17,6 +17,8 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 2.02->2.03:
 REQUIRED:
 * Replace all the binaries (glftpd, nuker, reset, stats, gl_spy, useredit, etc), including glstrings.bin
+RECOMMENDED:
+* recompile stuff with glftpd/bin/sources/compile.sh if you use any of the utils from there (glupdate etc)
 
 2.01->2.02:
 REQUIRED:
