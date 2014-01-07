@@ -8,10 +8,10 @@ echo "Compiling source files in `pwd` to $glroot/bin:"
 echo "(NOTE: Compiling can take a couple of minutes, please be patient.)"
 if [ -n "$(which gcc)" ]; then
     usegcc="$(which gcc)"
-    gccflags="-O2 -Wall -o"
+    gccflags="-O2 -Wall -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE -o"
 elif [ -n "$(which cc)" ]; then
     usegcc="$(which cc)"
-    gccflags="-o"
+    gccflags="-D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE -o"
 else
    echo "Error: Can't find a compiler to use. Please install one and compile all"
    echo "       the scripts in `pwd` and place them in"
