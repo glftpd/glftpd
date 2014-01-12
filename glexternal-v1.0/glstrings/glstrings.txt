@@ -1018,7 +1018,7 @@ Oneliners are turned off, sorry.
 %578
 !GD!getailed !GU!gser !GL!gisting...!0
 %579
-!gUploaded:!G%8dMB !gDownloaded:!G%8dMB !gFiles Up:!G%6d !gFiles Down:!G%6d!0
+!gUploaded:!G%8ulMB !gDownloaded:!G%8ulMB !gFiles Up:!G%6u !gFiles Down:!G%6u!0
 %580
 !HSITEOPS=%d, !hGADMINS=%d, !GLEECH=%d, !ADELETED=%d!0
 %581
