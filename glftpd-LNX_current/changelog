@@ -4,6 +4,7 @@
 glFTPd v2.03 ():
 Change:	Added large file system support compilation flags to
 	glftpd/bin/sources/compile.sh
+Change: Fix number formatting in "site users"
 
 glFTPd v2.03 RC1 (2013-12-30):
 Change:	Log into syslog until glftpd.conf is properly read.
