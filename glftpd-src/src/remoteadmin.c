@@ -1173,6 +1173,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	    stringreply(msgcode, 370, 0, user_name);
 	return 1;
     }
+    init_user(&default_user);
     copy_user(&default_user, &ug);
 
     if (lockload_userfile(user_name)) {
