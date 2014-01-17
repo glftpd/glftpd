@@ -1,7 +1,7 @@
 include ../Makefile.include
 IFLAGS 	= -I../include ${SSLINCLUDE}
 LFLAGS 	= ${SSLLIBS}
-CFLAGS 	= ${CCFLAGS_ADD} ${LFSFLAGS} -D_REGEX_RE_COMP -W -Wall -Wno-format-y2k -fno-omit-frame-pointer -fno-strength-reduce ${SSLCFLAG} ${IFLAGS} ${LFLAGS}
+CFLAGS 	= ${CCFLAGS_ADD} ${LFSFLAGS} -D_REGEX_RE_COMP -fPIE -W -Wall -Wno-format-y2k -fno-omit-frame-pointer -fno-strength-reduce ${SSLCFLAG} ${IFLAGS} ${LFLAGS}
 LIBES 	= -lcrypt ${SSLLIBES} -lcrypto ${LZLIBS}
 DYN-LIBES = -rdynamic -lcrypt ${SSLLIBES} -lcrypto ${LZLIBS}
 LINTFLAGS =
@@ -35,7 +35,7 @@ all: ${BUILD_BINARIES}
  
 
 glftpd-full-dynamic: ${OBJS} ${LIBC}
-	${CC} ${CFLAGS} -o $@ ${OBJS} ${DYN-LIBES} -ldl
+	${CC} ${CFLAGS} -pie -o $@ ${OBJS} ${DYN-LIBES} -ldl
 	${STRIP} -s -R '.note' -R '.comment' -R '.eh_frame' glftpd-full-dynamic
 
 glftpd:	${OBJS} ${LIBC}
