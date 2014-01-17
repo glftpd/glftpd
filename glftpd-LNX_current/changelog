@@ -3,6 +3,7 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.04 ():
 Fix:	Fixed crash that might sometimes happen with "site change"
+Change: full-dynamic binary on linux has now ASLR enabled (-pie)
 
 glFTPd v2.03 (2014-01-14):
 Change:	Added large file system support compilation flags to
