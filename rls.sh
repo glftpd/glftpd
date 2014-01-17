@@ -1,18 +1,25 @@
 #!/bin/sh
 
+CROSSCOMP=0
+
+if [ "$1" = "cc" ]; then
+ CROSSCOMP=1
+ shift
+fi
+
 os="$1"
 
-if [ -z $os ]; then
+if [ -z "$os" ]; then
  echo missing OS parameter
  exit
 fi
 
-if [ -z $2 ]; then
+if [ -z "$2" ]; then
  echo missing output dir
  exit
 fi
 
-if [ -d $2 ]; then
+if [ -d "$2" ]; then
  echo output dir already exists
  exit
 fi
@@ -30,9 +37,23 @@ cd ..
 cd glexternal-v1.0
 make clean 2>/dev/null
 make
-if [ $? != 0 ]; then
- exit
+buildres=$?
+
+#normally this would fail too but if crosscomp we accept it
+if [ $CROSSCOMP = 1 ]; then
+ #and copy glstrings over
+ if [ ! -f ../glstrings.bin ]; then
+  echo missing glstrings.bin
+  cp ../glstrings.bin bin
+  exit
+ fi
+ cp ../glstrings.bin bin
+else
+ if [ $buildres != 0 ]; then
+  exit
+ fi
 fi
+
 cd ..
 
 
