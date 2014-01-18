@@ -1,6 +1,6 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="2.0.2"
+  VERSION="2.0.x"
  
 # REPORT ANY BUGS TO: #glftpd@efnet
 
