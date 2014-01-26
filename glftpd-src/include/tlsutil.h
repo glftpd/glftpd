@@ -63,6 +63,7 @@ int tls_fflush(FILE * stream);
 int tls_fclose(FILE * stream);
 int tls_fgetc(FILE * stream);
 int tls_fputc(int c, FILE * stream);
+void tls_getconninfo(char *buf, int fd);
 #ifdef __STDC__
 int tls_fprintf(FILE * stream, const char *fmt, ...);
 #else

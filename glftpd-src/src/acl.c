@@ -304,21 +304,21 @@ int rights_check(char *right, char *name, int strip)
 	ptr = tempbuf;
 	while ((ptr2 = strstr(ptr, "[:username:]"))) {
 	    *ptr2 = '\0';
-	    strncat(tempbuf2, ptr, sizeof(tempbuf2) - strlen(tempbuf2));
-	    strncat(tempbuf2, uf.name, sizeof(tempbuf2) - strlen(tempbuf2));
+	    strncat(tempbuf2, ptr, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
+	    strncat(tempbuf2, uf.name, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
 	    ptr = ptr2 + 12;
 	}
-	strncat(tempbuf2, ptr, sizeof(tempbuf2) - strlen(tempbuf2));
+	strncat(tempbuf2, ptr, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
 
 	memset(tempbuf, 0, sizeof(tempbuf));
 	ptr = tempbuf2;
 	while ((ptr2 = strstr(ptr, "[:groupname:]"))) {
 	    *ptr2 = '\0';
-	    strncat(tempbuf, ptr, sizeof(tempbuf) - strlen(tempbuf));
-	    strncat(tempbuf, uf.group_user[0], sizeof(tempbuf) - strlen(tempbuf));
+	    strncat(tempbuf, ptr, sizeof(tempbuf) - strlen(tempbuf) - 1);
+	    strncat(tempbuf, uf.group_user[0], sizeof(tempbuf) - strlen(tempbuf) - 1);
 	    ptr = ptr2 + 13;
 	}
-	strncat(tempbuf, ptr, sizeof(tempbuf) - strlen(tempbuf));
+	strncat(tempbuf, ptr, sizeof(tempbuf) - strlen(tempbuf) - 1);
 
 	if (ARG1 && compare(tempbuf, fullname, 1)) {	/* only compare valid lines */
 	    return has_access(right, 1, 1, entry);

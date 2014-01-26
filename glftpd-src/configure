@@ -115,12 +115,12 @@ fi
 
 # Find and set the compiler with its flags
 if [ ! -n "$(which $GCC)" ]; then
-   echo "Error : Can't find a compiler ($GCC) to use.  Please install one and rerun this script"
+   echo "Error : Can't find a compiler ($GCC) to use.  Please install one and rerun this script or set CC variable"
    exit 1
 fi
 echo "Using compiler : $GCC"
 
-gccflags=""
+gccflags="-Wall"
 
 #autodetect stackp
 cat >tmp.c <<EOF

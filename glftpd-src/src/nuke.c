@@ -476,7 +476,7 @@ int delete_files(char *dirname)
     char filebuf[MAXPATHLEN];
 
     dirp = opendir(dirname);
-    if ((dirp == NULL))
+    if (dirp == NULL)
 	return 0;
     while ((dn = readdir(dirp))) {
 	if (strcmp(dn->d_name, ".") != 0 && strcmp(dn->d_name, "..") != 0) {

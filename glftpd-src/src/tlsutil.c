@@ -603,6 +603,19 @@ void tls_close_session(CONN * conn)
     conn->sock = -1;
 }
 
+void tls_getconninfo(char *buf, int fd)
+{
+    // empty
+    buf[0] = 0;
+
+    SSL *ssl = SOCK_TO_SSL(fd);
+    if (!ssl) {
+	return;
+    }
+
+    sprintf(buf, "%s %s %d bits", SSL_get_cipher(ssl), SSL_get_cipher_version(ssl), SSL_get_cipher_bits(ssl, NULL));
+}
+
 #ifdef DEBUG
 inline void tls_dump_info(SSL * ssl, char *type)
 {

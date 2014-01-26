@@ -2033,143 +2033,138 @@ int check_fxp(int msgcode, struct sockaddr_in remote, signed char direction)
     return 1;
 }
 
-FILE *dataconn(char *name, off_t size, char *mode, signed char direction)
+FILE *dataconn_passive(char *name, char *mode, signed char direction, char *sizebuf)
 {
-    char sizebuf[32];
     int retry = 0;
     /* int tos; */
     int sflags;
+    struct sockaddr_in from;
+    volatile int s = -1;
+    socklen_t fromlen = sizeof(from);
 
-    file_size = size;
-    byte_count = 0;
-
-    if (size != (off_t) - 1)
-	(void) sprintf(sizebuf, " (%llu bytes)", (unsigned long long) size);
-    else
-	(void) strcpy(sizebuf, "");
-
-    if (pdata >= 0) {		/* if we're in passive mode */
-	struct sockaddr_in from;
-	volatile int s = -1;
-	socklen_t fromlen = sizeof(from);
-
-	if (sigsetjmp(urgcatch, 1)) {
-	    //catch for passive mode
-	    alarm(timeout);
-	    if (pdata != -1) {
-		CLOSE(pdata);
-		pdata = -1;
-	    }
-	    transflag = 0;
-	    return (NULL);
-	}
-
-/*		alarm(120); */
-	/* set pdata to non-blocking mode, so it won't 'hang' trying to
-	   open the connection, it will time out in SWAITMAX seconds */
-	sflags = fcntl(pdata, F_GETFL, 0);
-	fcntl(pdata, F_SETFL, O_NONBLOCK);
-	while (s < 0) {
-	    s = accept(pdata, (struct sockaddr *) &from, &fromlen);
-	    if (s >= 0 || retry >= swaitmax)
-		break;
-	    if (errno == EAGAIN) {	/* no connection found, so we wait */
-		sleep((unsigned) swaitint);
-		retry += swaitint;
-	    } else
-		break;
-	    /* Maybe we should do a check_for_cmd() here ??? */
-	}			/* while */
-
-/*		alarm((unsigned)timeout);   reset timeout */
-	if (s < 0) {
-	    stringreply(425, 519, 0);
-	    /*reply( 425, "Can't open data connection." ); */
-	    if (pdata != -1) {
-		CLOSE(pdata);
-		pdata = -1;
-	    }
-	    return (NULL);
-	}
-	if (check_fxp(425, from, direction)) {
-	    if (pdata != -1) {
-		CLOSE(pdata);
-		pdata = -1;
-	    }
-	    return (NULL);
-	}
-	fcntl(s, F_SETFL, sflags);	/* put it back into blocking mode */
-
+    if (sigsetjmp(urgcatch, 1)) {
+	//catch for passive mode
+	alarm(timeout);
 	if (pdata != -1) {
 	    CLOSE(pdata);
 	    pdata = -1;
 	}
-	pdata = s;
+	transflag = 0;
+	return (NULL);
+    }
+
+/*		alarm(120); */
+    /* set pdata to non-blocking mode, so it won't 'hang' trying to
+       open the connection, it will time out in SWAITMAX seconds */
+    sflags = fcntl(pdata, F_GETFL, 0);
+    fcntl(pdata, F_SETFL, O_NONBLOCK);
+    while (s < 0) {
+	s = accept(pdata, (struct sockaddr *) &from, &fromlen);
+	if (s >= 0 || retry >= swaitmax)
+	    break;
+	if (errno == EAGAIN) {	/* no connection found, so we wait */
+	    sleep((unsigned) swaitint);
+	    retry += swaitint;
+	} else
+	    break;
+	/* Maybe we should do a check_for_cmd() here ??? */
+    }				/* while */
+
+/*		alarm((unsigned)timeout);   reset timeout */
+    if (s < 0) {
+	stringreply(425, 519, 0);
+	/*reply( 425, "Can't open data connection." ); */
+	if (pdata != -1) {
+	    CLOSE(pdata);
+	    pdata = -1;
+	}
+	return (NULL);
+    }
+    if (check_fxp(425, from, direction)) {
+	if (pdata != -1) {
+	    CLOSE(pdata);
+	    pdata = -1;
+	}
+	return (NULL);
+    }
+    fcntl(s, F_SETFL, sflags);	/* put it back into blocking mode */
+
+    if (pdata != -1) {
+	CLOSE(pdata);
+	pdata = -1;
+    }
+    pdata = s;
 
 #ifdef TLS
-	if (tls_on_data) {
-	    reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
-	} else
-#endif
-	    stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
-#ifdef TLS
-	if (tls_on_data) {
-	    //passive
-	    if (pdata_tls || (sscn_on && (direction != -1))) {
-		/* CPSV was issued
-		 * disconnect if tls_connect_data() fails */
-		if (tls_connect_data(pdata)) {
-		    reply(435, "Failed TLS negotiation on data channel (using SSL_connect()), disconnected");
-		    if (pdata != -1) {
-			CLOSE(pdata);
-			pdata = -1;
-		    }
-		    return (NULL);
+    if (tls_on_data) {
+	//passive
+	if (pdata_tls || (sscn_on && (direction != -1))) {
+	    /* CPSV was issued
+	     * disconnect if tls_connect_data() fails */
+	    if (tls_connect_data(pdata)) {
+		reply(435, "Failed TLS negotiation on data channel (using SSL_connect()), disconnected");
+		if (pdata != -1) {
+		    CLOSE(pdata);
+		    pdata = -1;
 		}
-	    } else {
-		/* disconnect if tls_accept_data() fails */
-		if (tls_accept_data(pdata, direction)) {
-		    reply(435, "Failed TLS negotiation on data channel (using SSL_accept()), disconnected");
-		    if (pdata != -1) {
-			CLOSE(pdata);
-			pdata = -1;
-		    }
-		    return (NULL);
-		}
+		return (NULL);
 	    }
 	} else {
-	    /* now we check if we dont have policy to only accept encrypted data transfers
-	       if yes we should reply with 522 error according to draft
-	       example : "denyuseruncrypted !-lamer *"  will reject everyone except "lamer" to accept this
-	       data connection */
-	    if (direction == -1) {
-		/* dirlist */
-		if (has_access("denydiruncrypted", 1, 0, NULL)) {
-		    stringreply(522, 583, 0);
-		    /* reply(522, "You have to turn on secure data connection"); */
-		    if (pdata != -1) {
-			CLOSE(pdata);
-			pdata = -1;
-		    }
-		    return (NULL);
+	    /* disconnect if tls_accept_data() fails */
+	    if (tls_accept_data(pdata, direction)) {
+		reply(435, "Failed TLS negotiation on data channel (using SSL_accept()), disconnected");
+		if (pdata != -1) {
+		    CLOSE(pdata);
+		    pdata = -1;
 		}
-	    } else {
-		/* normal data */
-		if (has_access("denydatauncrypted", 1, 0, NULL)) {
-		    stringreply(522, 583, 0);
-		    /* reply(522, "You have to turn on secure data connection"); */
-		    if (pdata != -1) {
-			CLOSE(pdata);
-			pdata = -1;
-		    }
-		    return (NULL);
-		}
+		return (NULL);
 	    }
 	}
-#endif				/* TLS */
-	return (fdopen(pdata, mode));
+    } else {
+	/* now we check if we dont have policy to only accept encrypted data transfers
+	   if yes we should reply with 522 error according to draft
+	   example : "denyuseruncrypted !-lamer *"  will reject everyone except "lamer" to accept this
+	   data connection */
+	if (direction == -1) {
+	    /* dirlist */
+	    if (has_access("denydiruncrypted", 1, 0, NULL)) {
+		stringreply(522, 583, 0);
+		/* reply(522, "You have to turn on secure data connection"); */
+		if (pdata != -1) {
+		    CLOSE(pdata);
+		    pdata = -1;
+		}
+		return (NULL);
+	    }
+	} else {
+	    /* normal data */
+	    if (has_access("denydatauncrypted", 1, 0, NULL)) {
+		stringreply(522, 583, 0);
+		/* reply(522, "You have to turn on secure data connection"); */
+		if (pdata != -1) {
+		    CLOSE(pdata);
+		    pdata = -1;
+		}
+		return (NULL);
+	    }
+	}
     }
+#endif				/* TLS */
+#ifdef TLS
+    if (tls_on_data) {
+	reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+    } else
+#endif
+	stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+
+    return (fdopen(pdata, mode));
     /* end passive mode block */
+}
+
+FILE *dataconn_active(char *name, char *mode, signed char direction, char *sizebuf)
+{
+    int retry = 0;
+    /* int tos; */
     if (data >= 0) {
 	stringreply(125, 520, 0, name, sizebuf);
 	/*reply( 125, "Using existing data connection for %s%s.", name, sizebuf ); */
@@ -2229,16 +2224,6 @@ FILE *dataconn(char *name, off_t size, char *mode, signed char direction)
 	return (NULL);
     }
 
-#ifdef TLS
-    if (tls_on_data) {
-	reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
-    } else
-#endif
-	stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
-
-    /* We move to the next active_addr entry (round robbing) */
-    if (active_addr != active_addr->next)
-	active_addr = active_addr->next;
 
 #ifdef TLS
     if (tls_on_data) {
@@ -2297,7 +2282,38 @@ FILE *dataconn(char *name, off_t size, char *mode, signed char direction)
     }
 #endif				/* TLS */
 
+#ifdef TLS
+    if (tls_on_data) {
+	reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+    } else
+#endif
+	stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+
+    /* We move to the next active_addr entry (round robbing) */
+    if (active_addr != active_addr->next)
+	active_addr = active_addr->next;
+
     return file;
+}
+
+FILE *dataconn(char *name, off_t size, char *mode, signed char direction)
+{
+    char sizebuf[32];
+
+    file_size = size;
+    byte_count = 0;
+
+    if (size != (off_t) - 1) {
+	(void) sprintf(sizebuf, " (%llu bytes)", (unsigned long long) size);
+    } else {
+	(void) strcpy(sizebuf, "");
+    }
+
+    if (pdata >= 0) {		/* if we're in passive mode */
+	return dataconn_passive(name, mode, direction, sizebuf);
+    } else {
+	return dataconn_active(name, mode, direction, sizebuf);
+    }
 }
 
 
