@@ -4,6 +4,7 @@
 #include <stdint.h>
 #include <inttypes.h>
 #include <sys/param.h>
+#include <sys/time.h>
 
 //#define GLCONF        "/etc/glftpd.conf"      /* Default config path */
 

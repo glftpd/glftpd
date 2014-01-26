@@ -4199,11 +4199,7 @@ void getpasvname(void)
 
 int passive(int tls_mode)
 {
-#ifdef OSX
-    int len = 0;
-#else
     socklen_t len = 0;
-#endif
     int ct = 0, i;
     struct in_addr addr;
     register char *p;
@@ -4521,11 +4517,7 @@ int get_idnt_from_bnc()
 
 int main(int argc, char **argv, char **envp)
 {
-#ifdef OSX
-    int addrlen;
-#else
     socklen_t addrlen;
-#endif
     int on = 1;			/* Only used for SO_OOBINLINE */
     int ct, c, argct, bfound;
     int cnt = 0;
