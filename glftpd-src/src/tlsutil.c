@@ -613,7 +613,8 @@ void tls_getconninfo(char *buf, int fd)
 	return;
     }
 
-    sprintf(buf, "%s %s %d bits", SSL_get_cipher(ssl), SSL_get_cipher_version(ssl), SSL_get_cipher_bits(ssl, NULL));
+    const char *reusedInfo = SSL_session_reused(ssl) ? "Session Reused : yes" : "Session Reused :  no";
+    sprintf(buf, "%s %s (%d bits) (%s)", SSL_get_cipher(ssl), SSL_get_cipher_version(ssl), SSL_get_cipher_bits(ssl, NULL), reusedInfo);
 }
 
 #ifdef DEBUG
@@ -665,16 +666,18 @@ inline void tls_dump_info(SSL * UNUSED(ssl), char *UNUSED(type))
 }
 #endif				//debug
 
-int tls_accept_ctrl(int s)
+int tls_accept_ctrl(int s, char *errorBuffer)
 {
     int err;
 
     if (ctrl_conn.ssl) {
+	sprintf(errorBuffer, "Already TLS connected!");
 	return 1;
     }
     ctrl_conn.ssl = SSL_new(ssl_ctx);
     if (!ctrl_conn.ssl) {
-	//errorlog("SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+	sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+	DBG(errorlog(errorBuffer));
 	return 2;
     }
 
@@ -687,7 +690,8 @@ int tls_accept_ctrl(int s)
 	int ssl_err = SSL_get_error(ctrl_conn.ssl, err);
 	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
 	    goto retry;
-	DBG(errorlog("SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL)));
+	sprintf(errorBuffer, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+	DBG(errorlog(errorBuffer));
 	tls_close_session(&ctrl_conn);
 	return 3;
     }
@@ -697,12 +701,12 @@ int tls_accept_ctrl(int s)
 }
 
 
-int tls_accept_data(int s, int direction)
+int tls_accept_data(int s, int direction, char *errorBuffer)
 {
     int err;
 
     if (data_conn.ssl) {
-	//errorlog("Already TLS connected!");
+	sprintf(errorBuffer, "Already TLS connected!");
 	return 1;
     }
     if (direction == -1) {
@@ -712,7 +716,9 @@ int tls_accept_data(int s, int direction)
 	data_conn.ssl = SSL_new(ssl_data_ctx);
     }
     if (!data_conn.ssl) {
-	//errorlog("SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+	sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+	DBG(errorlog(errorBuffer));
+
 	return 2;
     }
     // no compression if its not dirlist
@@ -729,7 +735,9 @@ int tls_accept_data(int s, int direction)
 	int ssl_err = SSL_get_error(data_conn.ssl, err);
 	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
 	    goto retry;
-	DBG(errorlog("SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL)));
+	sprintf(errorBuffer, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+	DBG(errorlog(errorBuffer));
+
 	tls_close_session(&data_conn);
 	return 3;
     }
@@ -744,17 +752,18 @@ int tls_accept_data(int s, int direction)
 }
 
 //for CPSV
-int tls_connect_data(int s)
+int tls_connect_data(int s, char *errorBuffer)
 {
     int err;
 
     if (data_conn.ssl) {
-	//errorlog("Already TLS connected!");
+	sprintf(errorBuffer, "Already TLS connected!");
 	return 1;
     }
     data_conn.ssl = SSL_new(ssl_data_ctx);
     if (!data_conn.ssl) {
-	//errorlog("SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+	sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+	DBG(errorlog(errorBuffer));
 	return 2;
     }
     //try to reuse last session
@@ -773,7 +782,9 @@ int tls_connect_data(int s)
 	int ssl_err = SSL_get_error(data_conn.ssl, err);
 	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
 	    goto retry;
-	errorlog("SSL_connect(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+	sprintf(errorBuffer, "SSL_connect(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+	DBG(errorlog(errorBuffer));
+
 	tls_close_session(&data_conn);
 	return 3;
     }

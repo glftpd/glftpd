@@ -242,7 +242,7 @@ Already in TLS mode
 %215
 AUTH TLS successful
 %216
-Failed TLS negotiation on control channel, disconnected
+Failed TLS negotiation on control channel, disconnected (%s)
 %217
 AUTH SSL successful
 %218

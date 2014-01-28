@@ -29,6 +29,4 @@ typedef unsigned short ushort;
 #include <stdlib.h>
 #include <unistd.h>
 
-typedef void SIGNAL_TYPE;
-
 #endif

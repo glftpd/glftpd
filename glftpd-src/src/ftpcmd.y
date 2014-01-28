@@ -2310,12 +2310,13 @@ USER SP username CRLF
 		{
 			stringreply(234, 215, 0);
 			/*reply(234, "AUTH TLS successful");*/
-			if (tls_accept_ctrl(fileno(stdin)))
+			char errorBuffer[MAXPATHLEN];
+			if (tls_accept_ctrl(fileno(stdin), errorBuffer))
 			{
 				/* exit if we fail */
-				stringreply(421, 216, 0);
-				/*reply(421, "Failed TLS negotiation on control channel, disconnected");*/
-				syslog(LOG_ERR, "Failed TLS negotiation on control channel, disconnected.");
+				stringreply(421, 216, 0, errorBuffer);
+				//reply(421, "Failed TLS negotiation on control channel, disconnected (%s)", errorBuffer);
+				errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);
 				/* TODO: is this _really_ a clean shutdown? */
 				dologout(1);
 			}
@@ -2334,12 +2335,13 @@ USER SP username CRLF
 		{
 			stringreply(234, 217, 0);
 			/*reply(234, "AUTH SSL successful");*/
-			if (tls_accept_ctrl(fileno(stdin)))
+			char errorBuffer[MAXPATHLEN];
+			if (tls_accept_ctrl(fileno(stdin), errorBuffer))
 			{
 				/* exit if we fail */
-				stringreply(421, 216, 0);
-				/*reply(421, "Failed TLS negotiation on control channel, disconnected");*/
-				syslog(LOG_ERR, "Failed TLS negotiation on control channel, disconnected.");
+				stringreply(421, 216, 0, errorBuffer);
+				//reply(421, "Failed TLS negotiation on control channel, disconnected (%s)", errorBuffer);
+				errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);
 				/* TODO: is this _really_ a clean shutdown? */
 				dologout(1);
 			}

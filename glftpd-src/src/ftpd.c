@@ -2097,12 +2097,20 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, char *size
 
 #ifdef TLS
     if (tls_on_data) {
+	reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+    } else
+#endif
+	stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+
+#ifdef TLS
+    if (tls_on_data) {
 	//passive
 	if (pdata_tls || (sscn_on && (direction != -1))) {
 	    /* CPSV was issued
 	     * disconnect if tls_connect_data() fails */
-	    if (tls_connect_data(pdata)) {
-		reply(435, "Failed TLS negotiation on data channel (using SSL_connect()), disconnected");
+	    char errorBuffer[MAXPATHLEN];
+	    if (tls_connect_data(pdata, errorBuffer)) {
+		reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer);
 		if (pdata != -1) {
 		    CLOSE(pdata);
 		    pdata = -1;
@@ -2111,8 +2119,9 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, char *size
 	    }
 	} else {
 	    /* disconnect if tls_accept_data() fails */
-	    if (tls_accept_data(pdata, direction)) {
-		reply(435, "Failed TLS negotiation on data channel (using SSL_accept()), disconnected");
+	    char errorBuffer[MAXPATHLEN];
+	    if (tls_accept_data(pdata, direction, errorBuffer)) {
+		reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer);
 		if (pdata != -1) {
 		    CLOSE(pdata);
 		    pdata = -1;
@@ -2150,12 +2159,6 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, char *size
 	}
     }
 #endif				/* TLS */
-#ifdef TLS
-    if (tls_on_data) {
-	reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
-    } else
-#endif
-	stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
 
     return (fdopen(pdata, mode));
     /* end passive mode block */
@@ -2227,9 +2230,17 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, char *sizeb
 
 #ifdef TLS
     if (tls_on_data) {
+	reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+    } else
+#endif
+	stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+
+#ifdef TLS
+    if (tls_on_data) {
 	if ((sscn_on) && (direction != -1)) {
-	    if (tls_connect_data(data)) {
-		reply(435, "Failed TLS negotiation on data channel (using SSL_connect()), disconnected");
+	    char errorBuffer[MAXPATHLEN];
+	    if (tls_connect_data(data, errorBuffer)) {
+		reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer);
 		if (file) {
 		    fclose(file);
 		    file = NULL;
@@ -2238,9 +2249,10 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, char *sizeb
 		return (NULL);
 	    }
 	} else {
+	    char errorBuffer[MAXPATHLEN];
 	    /* disconnect if tls_accept_data() fails */
-	    if (tls_accept_data(data, direction)) {
-		reply(435, "Failed TLS negotiation on data channel (using SSL_accept()), disconnected");
+	    if (tls_accept_data(data, direction, errorBuffer)) {
+		reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer);
 		if (file) {
 		    fclose(file);
 		    file = NULL;
@@ -2282,12 +2294,6 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, char *sizeb
     }
 #endif				/* TLS */
 
-#ifdef TLS
-    if (tls_on_data) {
-	reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
-    } else
-#endif
-	stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
 
     /* We move to the next active_addr entry (round robbing) */
     if (active_addr != active_addr->next)
@@ -5200,9 +5206,10 @@ int main(int argc, char **argv, char **envp)
     }
 #ifdef TLS
     if (ftps) {
-	if (tls_accept_ctrl(fileno(stdin))) {
+	char errorBuffer[MAXPATHLEN];
+	if (tls_accept_ctrl(fileno(stdin), errorBuffer)) {
 	    /* exit if we fail */
-	    errorlog("Failed TLS negotiation on control channel, disconnected.");
+	    errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);
 	    /* TODO: is this _really_ a clean shutdown? */
 	    dologout(0);
 	}
