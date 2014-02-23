@@ -23,7 +23,7 @@ if [ -z "$STRIP" ]; then
 fi
 
 if [ -z "$MAKE" ]; then
- if [ -f `which gmake` ]; then
+ if [ ! -z `which gmake` ]; then
   MAKE=gmake
  else
   MAKE=make
