@@ -2,39 +2,24 @@ include ../Makefile.include
 IFLAGS 	= -I../include ${SSLINCLUDE}
 LFLAGS 	= ${SSLLIBS}
 CFLAGS 	= ${CCFLAGS_ADD} ${LFSFLAGS} -D_REGEX_RE_COMP -W -Wno-format-y2k -fno-omit-frame-pointer ${SSLCFLAG} ${IFLAGS} ${LFLAGS}   
-LIBES 	= -lgnuregex -lcrypt ${SSLLIBES} -lcrypto
+LIBES 	= -lgnuregex -lcrypt ${SSLLIBES} -lcrypto ${LZLIBS}
 LINTFLAGS	=
+DYN-LIBES = -lgnuregex -lcrypt ${SSLLIBES} -lcrypto ${LZLIBS}
 LIBC	= /usr/lib/libc.a
 LKERB 	= -lauth -lckrb -lkrb -ldes
 
-OBJS = 	  ftpd.o realpath.o dirlog.o nukelog.o strings.o dupelog.o \
-	  rfc931.o color.o sigfix.o dupe.o ftpcmd.o glob.o \
-	  group.o ip.o ls.o newfive.o nuke.o oneliners.o pids.o \
-	  popen.o readme.o sitecmd.o acl.o cookie.o remoteadmin.o list.o \
-	  userfile.o logs.o zipcheck.o stats.o update.o vers.o\
-	  chpasswd.o pwio.o pwent.o encrypt.o grent.o \
-	  groupio.o groupadd.o purge.o request.o lastonline.o flags.o \
-	  filemode.o groupfile.o copy.o ${SSLOBJS}
+include Makefile.common
 
-
+glftpd-full-dynamic: ${OBJS} ${LIBC}
+	${CC} ${CFLAGS} -pie -o $@ ${OBJS} ${DYN-LIBES}
+	${STRIP} -s -R '.note' -R '.comment' -R '.eh_frame' glftpd-full-dynamic
 
 glftpd:	${OBJS} ${LIBC}
 	${CC} ${CFLAGS} -static -o $@ ${OBJS} ${LIBES}
 	${STRIP} -s -R '.note' -R '.comment' -R '.eh_frame' glftpd
 #	cp -f glftpd /glftpd/bin
 
-depend:	${SRCS}
-	${MKDEP} ${CFLAGS} ${SRCS}
-
-lint:	${SRCS}
-	lint ${CFLAGS} ${LINTFLAGS} ${SRCS}
-
-tags:	${SRCS}
-	ctags ${SRCS}
-
-indent:
-	indent -kr -l160 *.c;rm *~; cd ../include;indent -kr -l160 *.h;rm *~; cd ../src
-
-clean:
-	rm -f *.o glftpd ftpcmd.c
+glftpd-full-static:	${OBJS} ${LIBC}
+	${CC} ${CFLAGS} -static -o $@ ${OBJS} ${LIBES}
+	${STRIP} -s -R '.note' -R '.comment' -R '.eh_frame' glftpd
 

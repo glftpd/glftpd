@@ -1,7 +1,9 @@
+include Makefile.include
+
 All:
-	cd src; make; cd ..
+	cd src; ${MAKE}; cd ..
 clean:
-	cd src; make clean; cd ..
+	cd src; ${MAKE} clean; cd ..
 indent:
-	cd src; make indent; cd..
+	cd src; ${MAKE} indent; cd..
 	

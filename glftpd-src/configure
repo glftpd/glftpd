@@ -16,10 +16,20 @@ if [ -z "$CC" ]; then
 else
  GCC=$CC
 fi
+echo CC=$GCC
 
 if [ -z "$STRIP" ]; then
  STRIP=strip
 fi
+
+if [ -z "$MAKE" ]; then
+ if [ -f `which gmake` ]; then
+  MAKE=gmake
+ else
+  MAKE=make
+ fi
+fi
+echo MAKE=$MAKE
 
 TLS_PATH=0
 
@@ -244,12 +254,13 @@ fi
 if [ "$os" = "lnx" ]; then
    echo "LSTARTFLAGS = -Wl,-Bstatic" >>Makefile.include
    echo "LENDFLAGS   = -Wl,-Bdynamic" >>Makefile.include
-   echo "BUILD_BINARIES = glftpd glftpd-full-dynamic glftpd-full-static" >>Makefile.include
+#   echo "BUILD_BINARIES = glftpd glftpd-full-dynamic glftpd-full-static" >>Makefile.include
 else
    echo "LSTARTFLAGS =" >>Makefile.include
    echo "LENDFLAGS   =" >>Makefile.include
-   echo "BUILD_BINARIES = glftpd glftpd-full-static" >>Makefile.include
+#   echo "BUILD_BINARIES = glftpd glftpd-full-static" >>Makefile.include
 fi
+echo "BUILD_BINARIES = glftpd glftpd-full-dynamic glftpd-full-static" >>Makefile.include
 
 #if [ $DEBUG -eq 1 ]; then
 #   gccflags="$gccflags -g -DDEBUG -rdynamic -shared-libgcc" 
@@ -294,11 +305,11 @@ echo "CCFLAGS_ADD      = $gccflags" >>Makefile.include
 echo "CC               = $GCC" >>Makefile.include
 echo "STRIP            = $STRIP" >>Makefile.include
 echo "LZLIBS           = $LZLIBS" >>Makefile.include
-
+echo "MAKE             = $MAKE" >>Makefile.include
 rm -rf src/Makefile
 cat src/Makefile.$os.in >>src/Makefile
 
 echo cleaning src dir
 rm -f src/*.o src/glftpd
-make clean
+$MAKE clean
 echo Done.
