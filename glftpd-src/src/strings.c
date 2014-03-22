@@ -92,7 +92,7 @@ int read_stringfile(char *filename)
 	    while ((tokptr = strstr(textnodeptr->text, "\\r\\n"))) {
 		tokptr[0] = '\r';
 		tokptr[1] = '\n';
-		strcpy(tokptr + 2, tokptr + 4);
+		memmove(tokptr + 2, tokptr + 4, strlen(tokptr + 4) + 1);
 	    }
 	    tokptr = strtok(NULL, "\n");
 	}			/* for */
@@ -126,10 +126,11 @@ void stringreply(int msgcode, int stringnum, char lreply_only, ...)
 	    while (list2) {
 		if (list2->next == NULL) {	/* last line of text */
 		    if (strncmp(list2->text, "%file:/", 7) == 0) {	/* display file */
-			if (show_message(msgcode, list2->text + 6) < 1)	/* unsuccessful */
+			if (show_message(msgcode, list2->text + 6) < 1) {	/* unsuccessful */
 			    replyfunc(msgcode, "Invalid file %s", list2->text + 6);
-			else if (lreply_only == 0)	/* successfully shown file */
+			} else if (lreply_only == 0) {	/* successfully shown file */
 			    reply(msgcode, " ");	/* finish the replies */
+			}
 		    } else {	/* not a file, so we print the string */
 			va_start(argp, lreply_only);	/* process variable arguments */
 			vsnprintf(outbuf, sizeof(outbuf), list2->text, argp);
@@ -142,8 +143,9 @@ void stringreply(int msgcode, int stringnum, char lreply_only, ...)
 		if (strncmp(list2->text, "%file:/", 7) == 0) {	/* display file */
 		    if (show_message(msgcode, list2->text + 6) < 1)
 			lreply(msgcode, "Invalid file %s", list2->text + 6);
-		} else
+		} else {
 		    lreply(msgcode, "%s", list2->text);
+		}
 		list2 = list2->next;
 	    }
 	    return;		/* should never get here, but what the hell */

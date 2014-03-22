@@ -3,7 +3,7 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.05 ():
 Change:	try to print details about ssl handshake errors to control channel
-
+Change: fix output from "STAT" command
 
 glFTPd v2.04 (2014-01-26):
 Fix:	Fixed crash that might sometimes happen with "site change"
