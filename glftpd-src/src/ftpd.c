@@ -2888,12 +2888,13 @@ void statcmd(void)
 
     memset(portnum, '\0', sizeof(portnum));
 
-    if (getaclentry("sitename_long", &entry) && ARG0 != NULL)
+    if (getaclentry("sitename_long", &entry) && ARG0 != NULL) {
 	ptr = ARG0;
-    /*lreply( 211, "%s server status:", ARG0 ); */
-    else
+	/*lreply( 211, "%s server status:", ARG0 ); */
+    } else {
 	ptr = "FTP";
-    /*lreply( 211, "FTP server status:"); */
+	/*lreply( 211, "FTP server status:"); */
+    }
 
 /*	PRINTF( "     %s\r\n", version );
 	PRINTF( "     Connected to %s", remotehost ); 
@@ -2901,15 +2902,16 @@ void statcmd(void)
 		PRINTF( " (%s)", inet_ntoa( his_addr.sin_addr ) ); 
 	PRINTF( "\r\n" ); */
 
-    if (logged_in)
+    if (logged_in) {
 	snprintf(actionstr, sizeof(actionstr), "Logged in as %.23s", pw->pw_name);
-    /*PRINTF( "     Logged in as %.23s\r\n", pw->pw_name ); */
-    else if (askpasswd)
+	/*PRINTF( "     Logged in as %.23s\r\n", pw->pw_name ); */
+    } else if (askpasswd) {
 	strcpy(actionstr, "Waiting for password");
-    /*PRINTF( "     Waiting for password\r\n" ); */
-    else
+	/*PRINTF( "     Waiting for password\r\n" ); */
+    } else {
 	strcpy(actionstr, "Waiting for user name");
-    /*PRINTF( "     Waiting for user name\r\n" ); */
+	/*PRINTF( "     Waiting for user name\r\n" ); */
+    }
 
 /*	PRINTF( "     TYPE: %s", typenames[ type ] ); 
 	
@@ -2918,10 +2920,10 @@ void statcmd(void)
 	PRINTF( "; STRUcture: %s; transfer MODE: %s\r\n",
 	    strunames[ stru ], modenames[ mode ] ); */
 
-    if (data != -1)
+    if (data != -1) {
 	ptr2 = "Data connection open";
-    /*PRINTF( "     Data connection open\r\n" ); */
-    else if (pdata != -1) {
+	/*PRINTF( "     Data connection open\r\n" ); */
+    } else if (pdata != -1) {
 	ptr2 = "in Passive mode";
 	/*PRINTF( "     in Passive mode" ); */
 	sin = &sock_addr;
@@ -2937,9 +2939,10 @@ void statcmd(void)
 	/*PRINTF( " (%d,%d,%d,%d,%d,%d)\r\n", UC(a[0]), */
 	sprintf(portnum, " (%d,%d,%d,%d,%d,%d)", UC(a[0]), UC(a[1]), UC(a[2]), UC(a[3]), UC(p[0]), UC(p[1]));
 #undef UC
-    } else
+    } else {
 	ptr2 = "No data connection";
-    /*PRINTF( "     No data connection\r\n" ); */
+	/*PRINTF( "     No data connection\r\n" ); */
+    }
     /*stringreply(211, 550, 1, ptr, version, remotehost, inet_ntoa(his_addr.sin_addr), */
     stringreply(211, 550, 1, ptr, version, remotehost, remoteip, actionstr, typenames[type], strunames[stru], modenames[mode], ptr2, portnum);
     stringreply(211, 551, 0);
