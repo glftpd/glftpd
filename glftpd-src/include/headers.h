@@ -91,6 +91,7 @@ extern sigjmp_buf urgcatch_list;
 extern sigset_t block_sigmask;	/* defined in sigfix.c */
 extern struct GF gf;
 extern struct ONLINE *online;
+extern struct ONLINE_EXT *online_ext;
 extern struct cookie_struct cc;
 extern struct custscript *cscript_head;
 extern struct gr_file_entry *__grf_head;
@@ -104,7 +105,7 @@ extern uid_t userid;
 extern unsigned long long restart_point;
 extern int logging_initialized;
 
-FILE *dataconn(char *name, off_t size, char *mode, signed char direction);
+FILE *dataconn(char *name, off_t size, char *mode, signed char direction, int *xfer_type, char* xfer_addr);
 FILE *glftpd_popen(const char *command, int count, ...);
 FILE *glftpd_tokenize_popen(char *command, int count, ...);
 char **ftpglob(register char *v), *globerr;
@@ -294,6 +295,7 @@ void load_groups(void);
 void load_sysconfig(void);
 void load_users(void);
 void log_wtmp(char *line, ...);
+void log_debug(char *line, ...);
 void loginlog(char *fmt, ...);
 void lreply(int n, char *fmt, ...);
 void lreply_always(int n, char *fmt, ...);

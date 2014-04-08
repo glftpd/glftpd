@@ -102,7 +102,7 @@ void list(char *path, int nls)
     ascii_sendoffset = 0;
 
     if (!nls) {
-	out = dataconn("directory listing", (off_t) - 1, "w", -1);
+	out = dataconn("directory listing", (off_t) - 1, "w", -1, NULL, NULL);
 	if (out == NULL)
 	    goto globfree;
 	FFLUSH(out);		//make sure its flushed when using fileno
@@ -117,7 +117,7 @@ void list(char *path, int nls)
 	    if (file[0] == '-' || stat(file_home, &st) < 0) {
 		if (file[0] == '-' && *dirlist == NULL && transflag == 0) {
 		    if (out == NULL) {
-			out = dataconn("file listing", (off_t) - 1, "w", -1);
+			out = dataconn("file listing", (off_t) - 1, "w", -1, NULL, NULL);
 			if (out == NULL)
 			    goto globfree;
 			FFLUSH(out);	//make sure its flushed when using fileno
@@ -136,7 +136,7 @@ void list(char *path, int nls)
 
 	    if ((st.st_mode & S_IFMT) == S_IFREG) {
 		if (out == NULL) {
-		    out = dataconn("file listing", (off_t) - 1, "w", -1);
+		    out = dataconn("file listing", (off_t) - 1, "w", -1, NULL, NULL);
 		    if (out == NULL)
 			goto globfree;
 		    FFLUSH(out);	//make sure its flushed when using fileno
@@ -173,7 +173,7 @@ void list(char *path, int nls)
 
 		if (simple || (stat(nbuf, &st) == 0 && (st.st_mode & S_IFMT) == S_IFREG)) {
 		    if (out == NULL) {
-			out = dataconn("file listing", (off_t) - 1, "w", -1);
+			out = dataconn("file listing", (off_t) - 1, "w", -1, NULL, NULL);
 			if (out == NULL) {
 			    (void) closedir(dirp);
 			    goto globfree;

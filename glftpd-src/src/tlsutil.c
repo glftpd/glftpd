@@ -570,8 +570,8 @@ int tls_init(void)
     if (!tls_key_file)
 	tls_key_file = strdup(tls_cert_file);
 
-    DBG(errorlog("TLS using cert file %s and key file %s", tls_cert_file, tls_key_file));
-    DBG(errorlog("ciphers %s dirlist ciphers %s data ciphers %s", tls_cipher_list, tls_cipher_dir_list, tls_cipher_data_list));
+    log_debug("TLS using cert file %s and key file %s", tls_cert_file, tls_key_file);
+    log_debug("ciphers %s dirlist ciphers %s data ciphers %s", tls_cipher_list, tls_cipher_dir_list, tls_cipher_data_list);
 
     err = tls_init_ctx(id, &ssl_ctx, tls_cipher_list);
     if (err != 0) {
@@ -623,13 +623,13 @@ inline void tls_dump_info(SSL * ssl, char *type)
 {
     char *subject = NULL;
     subject = tls_get_subject_name(ssl);
-    errorlog("%s TLS connection using cipher %s (version %s) (%d bits)", type, SSL_get_cipher(ssl), SSL_get_cipher_version(ssl),
+    log_debug("%s TLS connection using cipher %s (version %s) (%d bits)", type, SSL_get_cipher(ssl), SSL_get_cipher_version(ssl),
 	     SSL_get_cipher_bits(ssl, NULL));
     /* this is nice to know, reused means lots cpu usage saved */
-    errorlog("%s TLS data connection reused status : %s", type, SSL_session_reused(ssl) ? "yes" : "no");
+    log_debug("%s TLS data connection reused status : %s", type, SSL_session_reused(ssl) ? "yes" : "no");
 
     if (subject)
-	errorlog("Client: %s", subject);
+	log_debug("Client: %s", subject);
 
 #ifdef OPENSSL_VERSION_NUMBER
 #if (OPENSSL_VERSION_NUMBER >= 0x00908000)
@@ -656,7 +656,7 @@ inline void tls_dump_info(SSL * ssl, char *type)
 	    }
 
 	}
-	errorlog("%s TLS compression status %s", type, result);
+	log_debug("%s TLS compression status %s", type, result);
     }
 #endif
 #endif
@@ -678,7 +678,7 @@ int tls_accept_ctrl(int s, char *errorBuffer)
     ctrl_conn.ssl = SSL_new(ssl_ctx);
     if (!ctrl_conn.ssl) {
 	sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
-	DBG(errorlog(errorBuffer));
+	log_debug(errorBuffer);
 	return 2;
     }
 
@@ -692,7 +692,7 @@ int tls_accept_ctrl(int s, char *errorBuffer)
 	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
 	    goto retry;
 	sprintf(errorBuffer, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
-	DBG(errorlog(errorBuffer));
+	log_debug(errorBuffer);
 	tls_close_session(&ctrl_conn);
 	return 3;
     }
@@ -718,7 +718,7 @@ int tls_accept_data(int s, int direction, char *errorBuffer)
     }
     if (!data_conn.ssl) {
 	sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
-	DBG(errorlog(errorBuffer));
+	log_debug(errorBuffer);
 
 	return 2;
     }
@@ -737,7 +737,7 @@ int tls_accept_data(int s, int direction, char *errorBuffer)
 	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
 	    goto retry;
 	sprintf(errorBuffer, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
-	DBG(errorlog(errorBuffer));
+	log_debug(errorBuffer);
 
 	tls_close_session(&data_conn);
 	return 3;
@@ -764,7 +764,7 @@ int tls_connect_data(int s, char *errorBuffer)
     data_conn.ssl = SSL_new(ssl_data_ctx);
     if (!data_conn.ssl) {
 	sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
-	DBG(errorlog(errorBuffer));
+	log_debug(errorBuffer);
 	return 2;
     }
     //try to reuse last session
@@ -784,7 +784,7 @@ int tls_connect_data(int s, char *errorBuffer)
 	if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
 	    goto retry;
 	sprintf(errorBuffer, "SSL_connect(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
-	DBG(errorlog(errorBuffer));
+	log_debug(errorBuffer);
 
 	tls_close_session(&data_conn);
 	return 3;

@@ -51,6 +51,46 @@ void log_wtmp(char *line, ...)
     return;
 }
 
+#ifdef DEBUG
+void log_debug(char *line, ...)
+{
+    va_list argp;
+    time_t timenow = time(NULL);
+    uid_t oldid = geteuid();
+    char work_buff[MAXPATHLEN];
+    char work_buff2[MAXPATHLEN];
+    char frame_buf[50];
+    int fdes = -1;
+
+    timenow += zonecorr;
+    snprintf(work_buff, sizeof(work_buff), "%s/logs/debug.log", datapath);
+    delay_signaling();
+    seteuid(0);
+    fdes = open(work_buff, O_CREAT | O_WRONLY | O_APPEND, 0666);
+
+    if (fdes < 0)
+        goto end;
+
+    bzero(work_buff, sizeof(work_buff));
+    va_start(argp, line);
+    vsnprintf(work_buff, sizeof(work_buff), line, argp);
+    va_end(argp);
+    bzero(frame_buf, sizeof(frame_buf));
+    sprintf(frame_buf, "%s", trim(ctime(&timenow)));
+    snprintf(work_buff2, sizeof(work_buff2), "%s %s\n", frame_buf, work_buff);
+    write(fdes, work_buff2, strlen(work_buff2));
+  end:
+    close(fdes);
+    seteuid(oldid);
+    enable_signaling();
+    return;
+}
+#else
+void log_debug(char *line, ...)
+{
+}
+#endif
+
 void loginlog(char *fmt, ...)
 {
     char linebuf[BUFSIZ];

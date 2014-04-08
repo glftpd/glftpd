@@ -3016,7 +3016,7 @@ void toolong(int UNUSED(sig))
 {
 	time_t now;
 
-	DBG(errorlog("toolong() with timeout of %d",timeout));
+	log_debug("toolong() with timeout of %d",timeout);
 
 	stringreply(421, 185, 0, timeout);
 	/* reply(421, "Timeout (%d seconds): closing control connection.", timeout); */

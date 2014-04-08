@@ -23,6 +23,7 @@
 
 
 struct ONLINE *online = NULL;
+struct ONLINE_EXT *online_ext = NULL;
 
 char hmsbuf[20];
 time_t online_login;
@@ -33,6 +34,7 @@ time_t online_xfer;
 int32_t *last_dirlog_filesize = NULL;
 
 static int shmid;
+static int shmextid;
 static int shmid_dirlog;
 static int semid;		//id to our semaphore
 
@@ -51,8 +53,7 @@ union semun {
 #endif
 
 
-#ifdef DEBUG
-#ifdef DEBUG_SEM
+#if defined(DEBUG) && defined(DEBUG_SEM)
 static void print_val_sem()
 {
     union semun arg;
@@ -60,17 +61,16 @@ static void print_val_sem()
     int rv;
     rv = semctl(semid, 0, GETVAL, arg);
     if (rv == -1) {
-	errorlog("semctl() failed");
+	log_debug("semctl() failed");
 	reply(550, "semctl() failed");
 	dologout(0);
     }
-    errorlog("semval is %d", rv);
+    log_debug("semval is %d", rv);
 }
 #else
 static void print_val_sem()
 {
 }
-#endif
 #endif
 
 static void init_semlock(key_t key)
@@ -80,10 +80,10 @@ static void init_semlock(key_t key)
 
     //first see if it already exists
     semid = semget(key, 1, 0);
-    //DBG(errorlog("semid %d", semid));
+    //log_debug("semid %d", semid);
     if (semid == -1) {
 	//create it 
-	DBG(errorlog("creating semid"));
+	log_debug("creating semid");
 	semid = semget(key, 1, IPC_CREAT | IPC_EXCL | 0644);
 	if (semid == -1) {
 	    errorlog("semget() failed");
@@ -92,7 +92,7 @@ static void init_semlock(key_t key)
 	}
 	//and initialize it
 	arg.val = 1;
-	DBG(errorlog("initializing semid"));
+	log_debug("initializing semid");
 	if (semctl(semid, 0, SETVAL, arg) == -1) {
 	    errorlog("semctl() failed");
 	    reply(550, "semctl() failed");
@@ -120,7 +120,7 @@ static void init_semlock(key_t key)
     }
 
     //done
-    DBG(print_val_sem());
+    print_val_sem();
 }
 
 
@@ -146,8 +146,8 @@ void glftpd_lock()
 
     assert(!is_glftpd_locked());
 
-    //DBG(errorlog("locking glftpd"));
-    DBG(print_val_sem());
+    //errorlog_debug("locking glftpd");
+    print_val_sem();
 
     while (1) {
 	int rv;
@@ -171,8 +171,8 @@ void glftpd_unlock()
     struct sembuf sb = { 0, 1, SEM_UNDO };
     assert(is_glftpd_locked());
 
-    //DBG(errorlog("unlocking glftpd"));
-    DBG(print_val_sem());
+    //log_debug("unlocking glftpd");
+    print_val_sem();
 
     while (1) {
 	int rv;
@@ -195,8 +195,10 @@ int init_shm(void)
 #define KEY	0x0000DEAD
     struct aclmember *entry;
     struct ONLINE ptr;
+    struct ONLINE_EXT ptr_ext;
     register int i;
     key_t key;
+    key_t key_ext;
     key_t dirlog_key;
 
     entry = NULL;
@@ -204,6 +206,8 @@ int init_shm(void)
 	key = strtoul(ARG0, (char **) NULL, 16);
     else
 	key = KEY;
+
+    key_ext = key + 2;
 
     entry = NULL;
     if (getaclentry("ipc_key_dirlog", &entry) && ARG0)
@@ -232,6 +236,8 @@ int init_shm(void)
     ptr.login_time = time(NULL) + zonecorr;
     ptr.bytes_xfer = 0;
     ptr.bytes_txfer = 0;
+    ptr_ext.xfer_type = 0;
+    ptr_ext.xfer_addr[0] = 0;
 
     {
 	struct timeval tmp;
@@ -260,6 +266,26 @@ int init_shm(void)
 	assert(0);
 	dologout(0);
     }
+
+    if ((shmextid = shmget(key_ext, (int) (sizeof(struct ONLINE_EXT) * max_users), IPC_CREAT | 0644)) == -1) {
+	glftpd_unlock();
+	stringreply(550, 285, 0);
+	/*reply(220, "Server Error: (SHMGET) Failed!"); */
+	assert(0);
+	dologout(0);
+    }
+
+#ifdef LINUX
+    shmctl(shmextid, SHM_LOCK, NULL);
+#endif
+    if ((online_ext = (struct ONLINE_EXT *) shmat(shmextid, NULL, 0)) == (struct ONLINE_EXT *) -1) {
+	glftpd_unlock();
+	stringreply(550, 286, 0);
+	/*reply(220, "Server Error: (SHMAT) Failed!"); */
+	assert(0);
+	dologout(0);
+    }
+
     //init shm for dirlog_cache
     //1. see if it exists
     shmid_dirlog = shmget(dirlog_key, sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE + sizeof(int32_t), 0);
@@ -301,6 +327,7 @@ int init_shm(void)
 	if (online[i].procid != 0 && kill(online[i].procid, 0) == 0)
 	    continue;
 	memcpy(&online[i], &ptr, sizeof(struct ONLINE));
+	memcpy(&online_ext[i], &ptr_ext, sizeof(struct ONLINE_EXT));
 	PID = i;		/* Unique Process ID */
 	return 0;		/* Success! */
     }
@@ -317,6 +344,7 @@ void clear_pid(void)
     if (PID < 0)
 	return;
     memset(&online[PID], 0, sizeof(struct ONLINE));
+    memset(&online_ext[PID], 0, sizeof(struct ONLINE_EXT));
     if (shmctl(shmid, IPC_STAT, &ipcbuf) != -1) {
 	if (ipcbuf.shm_nattch == 1) {
 	    int res;
@@ -326,6 +354,16 @@ void clear_pid(void)
 	}
     }
     shmdt(online);
+
+    if (shmctl(shmextid, IPC_STAT, &ipcbuf) != -1) {
+ 	if (ipcbuf.shm_nattch == 1) {
+            int res;
+            res = shmctl(shmextid, IPC_RMID, 0);
+            ASSERT(res != -1);
+	}
+    }
+
+    shmdt(online_ext);
 }
 
 int users_online(int hide)
@@ -381,6 +419,7 @@ int dokill(int msgcode, char *args)
 	    sysoplog("'%.23s' killed PID %ld (%.23s).", uf.name, online[i].procid, online[i].username);
 	    kill(online[i].procid, SIGTERM);
 	    memset(&online[i], 0, sizeof(struct ONLINE));
+	    memset(&online_ext[i], 0, sizeof(struct ONLINE_EXT));
 	    seteuid(oldid);
 	    enable_signaling();
 	    break;
@@ -870,6 +909,7 @@ int killuser(int msgcode, char *args)
 	    sysoplog("'%.23s' killed PID %ld (%.23s).", uf.name, online[i].procid, online[i].username);
 	    kill(online[i].procid, SIGTERM);
 	    memset(&online[i], 0, sizeof(struct ONLINE));
+	    memset(&online_ext[i], 0, sizeof(struct ONLINE_EXT));
 	    seteuid(oldid);
 	    enable_signaling();
 	}
@@ -910,6 +950,7 @@ void killghost(int msgcode, char *usertokill)
 	kill(online[ghost].procid, SIGTERM);
 	loginlog("'%.23s' killed a ghost with PID %ld.", uf.name, online[ghost].procid);
 	memset(&online[ghost], 0, sizeof(struct ONLINE));
+	memset(&online_ext[ghost], 0, sizeof(struct ONLINE_EXT));
 	seteuid(oldid);
 	enable_signaling();
 	stringreply(msgcode, 297, 1, time(NULL) - idle, found, (found > 1) ? "s" : "");

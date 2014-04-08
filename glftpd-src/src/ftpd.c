@@ -94,6 +94,9 @@ struct sockaddr_in his_addr, sock_addr;
 
 struct data_addr {
     char name[20];
+    char passive_name[20];
+    unsigned int max_download_speed_kbs;
+    unsigned int max_upload_speed_kbs;
     unsigned int allow_non_local;
     struct data_addr *next;
 };
@@ -166,6 +169,7 @@ struct UF uf;
 struct UF ug;
 struct GF gf;
 struct ONLINE *online;
+struct ONLINE_EXT *online_ext;
 
 int SECTION, CSECTION;
 
@@ -218,8 +222,8 @@ void get_free_space(char *dirname);
 void pass(char *passwd);
 int retrieve(char *name);
 int store(char *name, char *mode, int unique);
-FILE *getdatasock(char *mode);
-FILE *dataconn(char *name, off_t size, char *mode, signed char direction);
+FILE *getdatasock(char *mode, signed char direction, char* name, char* xfer_addr);
+FILE *dataconn(char *name, off_t size, char *mode, signed char direction, int *xfer_type, char* xfer_addr);
 int check_fxp(int msgcode, struct sockaddr_in remote, signed char direction);
 int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int isreg);
 int receive_data(FILE * instr, FILE * outstr, int buffered);
@@ -279,6 +283,90 @@ double calc_time(int pid)
 	rate++;
     return (double) (rate);
 }
+
+#undef DEBUG_CALC_SPEED
+
+static void calc_speed_kbs(unsigned int* upload, unsigned int* download, struct data_addr *active_addr)
+{
+    int i;
+    unsigned int speed;
+
+    *upload = *download = 0;
+
+#ifdef DEBUG_CALC_SPEED
+    log_debug("LB: #### calc_speed_kbs asking for %s speed", active_addr?active_addr->name:"total");
+#endif
+
+    for (i = 0; i < max_users; i++) {
+
+	/* Skip LIST */
+	if (!online_ext[i].xfer_type)
+		continue;
+
+#ifdef DEBUG_CALC_SPEED
+	log_debug("LB:  pid #%d (xfer_type=%d, xfer_addr=%s)", i, online_ext[i].xfer_type, online_ext[i].xfer_addr);
+#endif
+
+	/* Specific active address ? */
+	if (active_addr && online_ext[i].xfer_addr)
+	{
+		/* Active transfer */
+		if ((online_ext[i].xfer_type == 2) && strcmp(active_addr->name, online_ext[i].xfer_addr))
+		{
+#ifdef DEBUG_CALC_SPEED
+			log_debug("LB:    skipped active address %s (we want %s)", online_ext[i].xfer_addr, active_addr->name);
+#endif
+			continue;
+		}
+		/* Passive transfer */
+		if (online_ext[i].xfer_type == 1)
+		{
+			/* Active addr is not related to any passive -> don't count it */
+			if(!active_addr->passive_name[0])
+			{
+#ifdef DEBUG_CALC_SPEED
+				log_debug("LB:    skipped passive address %s (not linked with any pasv addr)", online_ext[i].xfer_addr);
+#endif
+				continue;
+			}
+
+			/* Find related passive address if any */
+			if(strcmp(active_addr->passive_name, online_ext[i].xfer_addr))
+			{
+#ifdef DEBUG_CALC_SPEED
+				log_debug("LB:    skipped passive address %s (we want %s)", online_ext[i].xfer_addr, active_addr->passive_name);
+#endif
+				continue;
+			}
+		}
+	}
+
+	if ((!strncasecmp(online[i].status, "STOR", 4) || !strncasecmp(online[i].status, "APPE", 4)) && online[i].bytes_xfer != 0)
+	{
+		*upload += (speed=(unsigned int) calc_time(i));
+#ifdef DEBUG_CALC_SPEED
+		log_debug("LB:    adding UPLOADER (speed=%dkBs, xfer_type=%d, xfer_add=%s)",
+			speed, online_ext[i].xfer_type, (online_ext[i].xfer_type)?online_ext[i].xfer_addr:"N/A");
+#endif
+		continue;
+	}
+	if (!strncasecmp(online[i].status, "RETR", 4) && online[i].bytes_xfer != 0)
+	{
+		*download += (speed=(unsigned int) calc_time(i));
+#ifdef DEBUG_CALC_SPEED
+		log_debug("LB:    adding DOWNLOADER (speed=%dkBs, xfer_type=%d, xfer_add=%s)",
+                        speed, online_ext[i].xfer_type, (online_ext[i].xfer_type)?online_ext[i].xfer_addr:"N/A");
+#endif
+		continue;
+	}
+
+#ifdef DEBUG_CALC_SPEED
+	log_debug("LB:    doing nothing (status=%s, bytes_xfer=%d)", online[i].status, online[i].bytes_xfer);
+#endif
+
+    }
+}
+
 
 void xferlog_write(int xfertime, unsigned long long byte_count, char namebuf[], char direction)
 {
@@ -478,7 +566,7 @@ void print_trace(void)
 #ifdef DEBUG
 
     if (online) {
-	errorlog("Last command was %s", online[PID].status);
+	log_debug("Last command was %s", online[PID].status);
     }
 #ifdef LINUX
 
@@ -613,7 +701,7 @@ void lostconn(int UNUSED(sig))
 	return;
     }
 #ifdef DEBUG
-    //errorlog("received SIGPIPE");
+    //log_debug("received SIGPIPE");
 
     //print stacktrace to errlog
     //print_trace();
@@ -1258,7 +1346,7 @@ int retrieve(char *name)
 	    goto done;
 	}
     }
-    dout = dataconn(name, st.st_size, "w", 1);
+    dout = dataconn(name, st.st_size, "w", 1, &online_ext[PID].xfer_type, online_ext[PID].xfer_addr);
     if (dout == NULL) {
 	exitcode = 1;
 	goto done;
@@ -1661,9 +1749,9 @@ int store(char *par_name, char *mode_ptr, int unique)
     }
 
     transflag = 2;
-    DBG(errorlog("store() before dataconn %s", storepath));
+    log_debug("store() before dataconn %s", storepath);
     //connect to the uploader
-    din = dataconn(filename, (off_t) - 1, "r", 0);
+    din = dataconn(filename, (off_t) - 1, "r", 0, &online_ext[PID].xfer_type, online_ext[PID].xfer_addr);
     if (din == NULL) {		/* data connection wasn't established... */
 	fclose(fout);
 	if (added_dupe)
@@ -1694,7 +1782,7 @@ int store(char *par_name, char *mode_ptr, int unique)
 
 
     receiveres = receive_data(din, fout, buffered_size);
-    DBG(errorlog("store() after receive_data %s and %d", storepath, receiveres));
+    log_debug("store() after receive_data %s and %d", storepath, receiveres);
 
     gettimeofday(&tstop, (struct timezone *) 0);
 
@@ -1711,7 +1799,7 @@ int store(char *par_name, char *mode_ptr, int unique)
 
   done:
 
-    DBG(errorlog("store() done: %s", storepath));
+    log_debug("store() done: %s", storepath);
     {
 	int res;
 
@@ -1730,12 +1818,12 @@ int store(char *par_name, char *mode_ptr, int unique)
 	    if (statres == 0) {
 		off_t expected = restart_point + byte_count;
 		if (st.st_size != expected) {
-		    DBG(errorlog("store() done: %s, filesize didnt match, expected %l, real %l", storepath, expected, st.st_size));
+		    log_debug("store() done: %s, filesize didnt match, expected %l, real %l", storepath, expected, st.st_size);
 		    filecrc = 0;
 		}
 	    } else {
 		//doesnt exist ?
-		DBG(errorlog("store() done but stat failed : %s err %d errno %d str %s", storepath, statres, errno, strerror(errno)));
+		log_debug("store() done but stat failed : %s err %d errno %d str %s", storepath, statres, errno, strerror(errno));
 
 		perror_reply(226, "Error stating the file after close");
 		receiveres = -1;
@@ -1766,7 +1854,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     //-2 timeout error
     ASSERT((receiveres == 0) || (receiveres == -1) || (receiveres == -2));
 
-    DBG(errorlog("store() done will testfile() : %s, receiveres %d, filecrc %x ", storepath, receiveres, filecrc));
+    log_debug("store() done will testfile() : %s, receiveres %d, filecrc %x ", storepath, receiveres, filecrc);
     /* Do file check */
     if (receiveres == 0) {
 	testfile(1);		/* All was oke, do a normal zipscript run */
@@ -1914,7 +2002,7 @@ void testfile(int interactive)
     testing_file = 0;
 }
 
-FILE *getdatasock(char *mode)
+FILE *getdatasock(char *mode, signed char direction, char* name, char* xfer_addr)
 {
     int s;
     int on = 1;
@@ -1935,8 +2023,108 @@ FILE *getdatasock(char *mode)
     data_source.sin_family = AF_INET;
     data_source.sin_addr = ctrl_addr.sin_addr;
     /* if we have active_addr entries bind to those */
-    if (active_addr->name[0] != '\0')
+    if (active_addr->name[0] != '\0' && (direction  == 1 || direction  == 0))
+    {
+	struct data_addr *start_active_addr = active_addr;
+	struct data_addr *selected_active_addr = active_addr;
+	struct data_addr *fallback_active_addr = NULL;
+	unsigned int current_upload_speed_kbs=0;
+	unsigned int current_download_speed_kbs=0;
+	unsigned int total_upload_speed_kbs;
+	unsigned int total_download_speed_kbs;
+	unsigned int selected_active_addr_avail_speed_kbs = 0;
+	unsigned int selected_active_addr_current_speed_kbs = 0;
+	unsigned int fallback_current_speed_kbs = 0;
+
+	do
+	{
+		/* check load balancer data */
+		calc_speed_kbs(&current_upload_speed_kbs, &current_download_speed_kbs, active_addr);
+
+		// Retrieve (Provider Upload)
+		if (direction  == 1)
+		{
+			if (!active_addr->max_download_speed_kbs)
+			{
+				if (!fallback_active_addr)
+				{
+					fallback_active_addr = active_addr;
+					fallback_current_speed_kbs = current_download_speed_kbs;
+				}
+			}
+			else
+			{
+				if (current_download_speed_kbs < active_addr->max_download_speed_kbs)
+				{
+					if ((active_addr->max_download_speed_kbs - current_download_speed_kbs) > selected_active_addr_avail_speed_kbs)
+					{
+						selected_active_addr = active_addr;
+						selected_active_addr_avail_speed_kbs = active_addr->max_download_speed_kbs - current_download_speed_kbs;
+						selected_active_addr_current_speed_kbs = current_download_speed_kbs;
+					}
+				}
+			}
+		}
+		// Store (Provider Download)
+		else
+		{
+			if (!active_addr->max_upload_speed_kbs)
+			{
+				if (!fallback_active_addr)
+				{
+					fallback_active_addr = active_addr;
+					fallback_current_speed_kbs = current_upload_speed_kbs;
+				}
+			}
+			else
+			{
+				if (current_upload_speed_kbs < active_addr->max_upload_speed_kbs)
+				{
+					if ((active_addr->max_upload_speed_kbs - current_upload_speed_kbs) > selected_active_addr_avail_speed_kbs)
+					{
+						selected_active_addr = active_addr;
+						selected_active_addr_avail_speed_kbs = active_addr->max_upload_speed_kbs - current_upload_speed_kbs;
+						selected_active_addr_current_speed_kbs = current_upload_speed_kbs;
+					}
+				}
+			}
+		}
+
+		active_addr = active_addr->next;
+
+	} while (active_addr != start_active_addr);
+
+	if (!selected_active_addr)
+	{
+		if (fallback_active_addr)
+			active_addr = fallback_active_addr;
+		else
+		{
+			log_debug("LB: Internal error, could not find any active IP");
+			goto bad;
+		}
+	}
+	else
+		active_addr = selected_active_addr;
+
+	calc_speed_kbs(&total_upload_speed_kbs, &total_download_speed_kbs, NULL);
+
+	if (direction == 1)
+		log_debug("[%-8s] LB: [Download] using %sactive ip %s (usage %d/%d kBs) total is %d kB/s [%s]", online[PID].username,
+			(active_addr == fallback_active_addr)?"fallback ":"", active_addr->name,
+			(active_addr == fallback_active_addr)?fallback_current_speed_kbs:selected_active_addr_current_speed_kbs, active_addr->max_download_speed_kbs,
+			total_download_speed_kbs, name);
+	else
+		log_debug("[%-8s] LB: [Upload  ] using %sactive ip %s (usage %d/%d kBs) total is %d kB/s [%s]", online[PID].username,
+			(active_addr == fallback_active_addr)?"fallback ":"", active_addr->name,
+			(active_addr == fallback_active_addr)?fallback_current_speed_kbs:selected_active_addr_current_speed_kbs, active_addr->max_upload_speed_kbs,
+			total_upload_speed_kbs, name);
+
 	data_source.sin_addr.s_addr = inet_addr(active_addr->name);
+    }
+
+    if (xfer_addr)
+	strcpy(xfer_addr, active_addr->name);
 
     do {
 	unsigned int portnum;
@@ -2033,7 +2221,7 @@ int check_fxp(int msgcode, struct sockaddr_in remote, signed char direction)
     return 1;
 }
 
-FILE *dataconn_passive(char *name, char *mode, signed char direction, char *sizebuf)
+FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_type, char* xfer_addr, char *sizebuf)
 {
     int retry = 0;
     /* int tos; */
@@ -2160,11 +2348,27 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, char *size
     }
 #endif				/* TLS */
 
+	if (xfer_addr)
+	{
+		if (pasv_addr->allow_non_local && pasv_addr->name[0])
+			strcpy(xfer_addr, pasv_addr->name);
+		else
+			strcpy(xfer_addr, inet_ntoa(ctrl_addr.sin_addr));
+	}
+
+	if (xfer_type)
+		*xfer_type = 1;
+
+	if (direction == 1)
+		log_debug("[%-8s] LB: [Download] PASV transfer, binding to %s (reporting %s) [%s]", online[PID].username, inet_ntoa(sock_addr.sin_addr), pasv_addr->name[0]?pasv_addr->name:inet_ntoa(ctrl_addr.sin_addr), name);
+	else if (direction == 0)
+		log_debug("[%-8s] LB: [Upload  ] PASV transfer, binding to %s (reporting %s) [%s]", online[PID].username, inet_ntoa(sock_addr.sin_addr), pasv_addr->name[0]?pasv_addr->name:inet_ntoa(ctrl_addr.sin_addr), name);
+
     return (fdopen(pdata, mode));
     /* end passive mode block */
 }
 
-FILE *dataconn_active(char *name, char *mode, signed char direction, char *sizebuf)
+FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_type, char* xfer_addr, char *sizebuf)
 {
     int retry = 0;
     /* int tos; */
@@ -2188,7 +2392,7 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, char *sizeb
     }
     usedefault = 1;
 
-    FILE *volatile file = getdatasock(mode);
+    FILE *volatile file = getdatasock(mode, direction, name, xfer_addr);
 
     if (file == NULL) {
 	stringreply(425, 522, 0, inet_ntoa(data_source.sin_addr), ntohs(data_source.sin_port), strerror(errno));
@@ -2294,15 +2498,17 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, char *sizeb
     }
 #endif				/* TLS */
 
-
     /* We move to the next active_addr entry (round robbing) */
     if (active_addr != active_addr->next)
 	active_addr = active_addr->next;
 
-    return file;
+     if (xfer_type)
+	*xfer_type = 2;
+
+   return file;
 }
 
-FILE *dataconn(char *name, off_t size, char *mode, signed char direction)
+FILE *dataconn(char *name, off_t size, char *mode, signed char direction, int *xfer_type, char* xfer_addr)
 {
     char sizebuf[32];
 
@@ -2316,9 +2522,9 @@ FILE *dataconn(char *name, off_t size, char *mode, signed char direction)
     }
 
     if (pdata >= 0) {		/* if we're in passive mode */
-	return dataconn_passive(name, mode, direction, sizebuf);
+	return dataconn_passive(name, mode, direction, xfer_type, xfer_addr, sizebuf);
     } else {
-	return dataconn_active(name, mode, direction, sizebuf);
+	return dataconn_active(name, mode, direction, xfer_type, xfer_addr, sizebuf);
     }
 }
 
@@ -3925,7 +4131,7 @@ void dologout(int status)
 	//we should never logout when we are locked
 #ifdef DEBUG
 	//print stacktrace to errlog
-	errorlog("got dologout(%d) logged_in %d logging_out %d", status, logged_in, logging_out);
+	log_debug("got dologout(%d) logged_in %d logging_out %d", status, logged_in, logging_out);
 	print_trace();
 #endif
 	errorlog("we were locked in logout... please report this if you can replicate");
@@ -3934,7 +4140,7 @@ void dologout(int status)
     if (logging_out) {
 #ifdef DEBUG
 	//print stacktrace to errlog
-	errorlog("got dologout(%d) logged_in %d logging_out %d", status, logged_in, logging_out);
+	log_debug("got dologout(%d) logged_in %d logging_out %d", status, logged_in, logging_out);
 	print_trace();
 #endif
 	errorlog("we crashed during logout, avoiding loop... please report this if you can replicate");
@@ -4018,7 +4224,7 @@ void myoob(int sig)
     sigset_t old_set;		/* used to store the old mask set.   */
     unsigned int oldalarm;
 
-    //DBG(errorlog("myoob %d", sig));
+    //log_debug("myoob %d", sig);
 
     /* was this real signal ? */
     if (sig > 0) {
@@ -4040,7 +4246,7 @@ void myoob(int sig)
     if (gl_getline(tmpline, sizeof(tmpline) - 1, stdin) == NULL)
 	dologout(0);
 
-    //DBG(errorlog("myoob %d %s", sig, tmpline));
+    //log_debug("myoob %d %s", sig, tmpline);
 
     upper(tmpline);
     if (strcmp(tmpline, "ABOR\r\n") == 0) {
@@ -4174,6 +4380,9 @@ void getpasvname(void)
 	    active_addr = active_addr->next;
 	}
 	memset(active_addr->name, '\0', sizeof(active_addr->name));
+	memset(active_addr->passive_name, '\0', sizeof(active_addr->passive_name));
+	active_addr->max_download_speed_kbs = 0;
+	active_addr->max_upload_speed_kbs = 0;
 	tries = 0;
 	if (!isdigit(ARG0[0])) {
 	  retry2:
@@ -4192,6 +4401,32 @@ void getpasvname(void)
 	    }
 	} else
 	    strncpy(active_addr->name, ARG0, sizeof(active_addr->name));
+
+	if (ARG1)
+	    active_addr->max_download_speed_kbs = atoi(ARG1);
+	if (ARG2)
+	    active_addr->max_upload_speed_kbs = atoi(ARG2);
+	if (ARG3)
+	{
+	    if (!isdigit(ARG3[0])) {
+              retry3:
+              if ((hp = gethostbyname(ARG3)) != NULL) {
+                  struct in_addr in;
+                  memmove(&in, hp->h_addr, sizeof(in));
+                  strncpy(active_addr->passive_name, (char *) inet_ntoa(in), sizeof(active_addr->passive_name));
+              } else {
+                  if (h_errno == TRY_AGAIN && ++tries <= 1) {
+                      sleep(3);
+                      goto retry3;
+                  } else {
+                    errorlog("Couldn't canonicalize local hostname (%d)", h_errno);
+                    dologout(-1);
+                  }
+              }
+           } else
+               strncpy(active_addr->passive_name, ARG3, sizeof(active_addr->passive_name));
+	}
+
 	active_count++;
     }
     active_addr->next = addr_head;

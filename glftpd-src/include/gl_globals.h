@@ -97,6 +97,11 @@ struct ONLINE {
     int32_t procid;		/* The processor id of the process */
 };
 
+struct ONLINE_EXT {
+    int xfer_type;              /* The type of xfer (0=Undefined, 1=Passive, 2=Active) */
+    char xfer_addr[16];         /* Passive or Active IP Addr used by the xfer */
+};
+
 struct dirlog_cache_entry {
     char name[MAXPATHLEN];
     int32_t fpos;

@@ -646,13 +646,22 @@ valid_ip <ip> [<ip> ...]
 	"ftp 1.2.3.4 port".
 
 
-active_addr <ip/hostname>
+active_addr <ip/hostname> [max_download_speed_kbs] [max_upload_speed_kbs] [related_pasv_addr]
 	Tells glftpd which interface to bind to when doing active file
 	transfers. Without this, glftpd uses the same interface that the user
 	connected to.
 
 	If you have multiple active_addr lines, glftpd will cycle through them
 	in a round-robin style each time the user transfers a file.
+
+	max_download_speed_kbs, max_upload_speed_kbs and related_pasv_addr are used for loadbalancing.
+	max_download_speed_kbs and max_upload_speed_kbs specify the bandwith capacity allocated 
+	to active_addr. 0 means that this is a fallback address that will be only used if
+	the others active_addr are fully loaded.
+	The active_addr with the most remaining bandwidth will always be used in priority.
+	If more than one active_addr are eligible, they will be cycled in a round-robin style.
+	related_pasv_addr is used to specify which pasv_addr follows the same route as active_addr
+	(this is needed for a precise computation of the speed, when passive mode is also used).
 
 
 pasv_addr <ip> [1]
