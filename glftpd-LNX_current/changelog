@@ -4,6 +4,10 @@
 glFTPd v2.05 ():
 Change:	try to print details about ssl handshake errors to control channel
 Change: fix output from "STAT" command
+New:	Added loadbalancing for active addresses.
+	It is now possible to give a max download and upload capacity to each active address.
+	See glftpd.docs for more info.
+Change:	Added a new extended SHM to store more info on transfers.
 
 glFTPd v2.04 (2014-01-26):
 Fix:	Fixed crash that might sometimes happen with "site change"
