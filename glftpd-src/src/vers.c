@@ -58,6 +58,6 @@ char *GetGlVersion(void) {
   isBuiltVersion = 1;
   const char* sslVersionCaption = SSLeay_version(SSLEAY_VERSION);
   const char* sslVersionDate = SSLeay_version(SSLEAY_BUILT_ON);
-  sprintf(builtVersion, VERSION_FORMAT, sslVersionCaption, sslVersionDate);  
+  snprintf(builtVersion, MAXPATHLEN, VERSION_FORMAT, sslVersionCaption, sslVersionDate);  
   return builtVersion;
 }
