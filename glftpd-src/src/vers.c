@@ -2,7 +2,7 @@
 #include "headers.h"
 
 #ifdef TLS
-#include <openssl/opensslv.h>
+#include <openssl/crypto.h>
 #endif
 
 #ifdef DEBUG
@@ -41,16 +41,23 @@
 #define OS "OSX"
 #endif
 
-#ifdef TLS
-#define TLS_VER "+TLS(" OPENSSL_VERSION_TEXT ")"
-#else
-#define TLS_VER
-#endif
-
 #ifdef SSP
 #define SSP_VER "+SSP"
 #else
 #define SSP_VER
 #endif
 
-char version[] = GLVER IS_DEBUG " " IS_64BIT " " OS TLS_VER SSP_VER;
+// hide it from outside use
+#define VERSION_FORMAT GLVER IS_DEBUG " " IS_64BIT " " OS "+TLS(%s - %s)" SSP_VER
+static char builtVersion[MAXPATHLEN];
+static int isBuiltVersion = 0;
+char *GetGlVersion(void) {
+  if (isBuiltVersion) {
+    return builtVersion;
+  }
+  isBuiltVersion = 1;
+  const char* sslVersionCaption = SSLeay_version(SSLEAY_VERSION);
+  const char* sslVersionDate = SSLeay_version(SSLEAY_BUILT_ON);
+  sprintf(builtVersion, VERSION_FORMAT, sslVersionCaption, sslVersionDate);  
+  return builtVersion;
+}

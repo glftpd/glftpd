@@ -20,7 +20,6 @@
 extern char *errmsgs[20];
 extern char *home;		//from glob.c
 extern char *optarg;		//getopt thingie
-extern char version[];		//from version.c
 extern char ascii_sendbuffer[ASCII_TRANSFER_BUFSIZE];
 extern char authuser[255];
 extern char botscript_path[MAXPATHLEN];
@@ -358,4 +357,5 @@ void list_detail(int msgcode, char *args);
 void get_xdupemode(void);
 void set_xdupemode(char *mode);
 
+char* GetGlVersion(void);
 #endif

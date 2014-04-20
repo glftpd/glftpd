@@ -994,7 +994,7 @@ USER SP username CRLF
 |  SITE SP VERS check_login CRLF
 {
 	if ($4 && has_access("-misc", 0, 0, NULL))
-		stringreply(200, 194, 0, version);
+		stringreply(200, 194, 0, GetGlVersion());
 	/*reply(200, "%s", version );*/
 }
 

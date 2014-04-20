@@ -3150,7 +3150,7 @@ void statcmd(void)
 	/*PRINTF( "     No data connection\r\n" ); */
     }
     /*stringreply(211, 550, 1, ptr, version, remotehost, inet_ntoa(his_addr.sin_addr), */
-    stringreply(211, 550, 1, ptr, version, remotehost, remoteip, actionstr, typenames[type], strunames[stru], modenames[mode], ptr2, portnum);
+    stringreply(211, 550, 1, ptr, GetGlVersion(), remotehost, remoteip, actionstr, typenames[type], strunames[stru], modenames[mode], ptr2, portnum);
     stringreply(211, 551, 0);
     /*reply( 211, "End of status" ); */
 }
@@ -4784,7 +4784,7 @@ int main(int argc, char **argv, char **envp)
     addrlen = sizeof(his_addr);
     if (getpeername(0, (struct sockaddr *) &his_addr, &addrlen) < 0) {
 	//errorlog("getpeername (%s): %m", argv[0]);
-	printf("%s\n\n", version);
+	printf("%s\n\n", GetGlVersion());
 	puts("This application cannot be executed from commandline, you have to use inetd.\n");
 	exit(1);
     }
@@ -5466,9 +5466,9 @@ int main(int argc, char **argv, char **envp)
     else {
 	entry = NULL;
 	if (getaclentry("sitename_long", &entry) && ARG0 != NULL)
-	    reply(220, "%s (%s) ready.", ARG0, version);
+	    reply(220, "%s (%s) ready.", ARG0, GetGlVersion());
 	else
-	    reply(220, "FTP (%s) ready.", version);
+	    reply(220, "FTP (%s) ready.", GetGlVersion());
     }
     time(&logintime);
     logintime += zonecorr;

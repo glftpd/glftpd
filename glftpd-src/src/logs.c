@@ -86,7 +86,7 @@ void log_debug(char *line, ...)
     return;
 }
 #else
-void log_debug(char *line, ...)
+void log_debug(char* UNUSED(line), ...)
 {
 }
 #endif
