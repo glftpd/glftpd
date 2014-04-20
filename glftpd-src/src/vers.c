@@ -48,7 +48,7 @@
 #endif
 
 // hide it from outside use
-#define VERSION_FORMAT GLVER IS_DEBUG " " IS_64BIT " " OS "+TLS(%s - %s)" SSP_VER
+#define VERSION_FORMAT GLVER IS_DEBUG " ("__DATE__") " IS_64BIT " " OS "+TLS(%s - %s)" SSP_VER
 static char builtVersion[MAXPATHLEN];
 static int isBuiltVersion = 0;
 char *GetGlVersion(void) {
