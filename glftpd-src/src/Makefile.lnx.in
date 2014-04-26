@@ -4,20 +4,17 @@ LFLAGS 	= ${SSLLIBS}
 CFLAGS 	= ${CCFLAGS_ADD} ${LFSFLAGS} -D_REGEX_RE_COMP -fPIE -W -Wno-format-y2k -fno-omit-frame-pointer ${SSLCFLAG} ${IFLAGS} ${LFLAGS}
 LIBES 	= -lcrypt ${SSLLIBES} -lcrypto ${LZLIBS}
 DYN-LIBES = -rdynamic -lcrypt ${SSLLIBES} -lcrypto ${LZLIBS}
-LINTFLAGS =
-LIBC	= 
-LKERB 	=
 
 include Makefile.common
 
-glftpd-full-dynamic: ${OBJS} ${LIBC}
-	${CC} ${CFLAGS} -pie -o $@ ${OBJS} ${DYN-LIBES} -ldl
+glftpd-full-dynamic: ${OBJS}
+	${CC} ${CFLAGS} -pie -o $@ $^ ${DYN-LIBES} -ldl
 	${STRIP} -s -R '.note' -R '.comment' -R '.eh_frame' glftpd-full-dynamic
 
-glftpd:	${OBJS} ${LIBC}
-	${CC} ${CFLAGS} -o $@ ${OBJS} ${LSTARTFLAGS} ${LIBES} ${LENDFLAGS} -ldl
+glftpd:	${OBJS}
+	${CC} ${CFLAGS} -o $@ $^ ${LSTARTFLAGS} ${LIBES} ${LENDFLAGS} -ldl
 	${STRIP} -s -R '.note' -R '.comment' -R '.eh_frame' glftpd
 
-glftpd-full-static: ${OBJS} ${LIBC}
-	${CC} ${CFLAGS} -static -o $@ ${OBJS} ${LIBES} -ldl
+glftpd-full-static: ${OBJS}
+	${CC} ${CFLAGS} -static -o $@ $^ ${LIBES} -ldl
 	${STRIP} -s -R '.note' -R '.comment' -R '.eh_frame' glftpd-full-static
