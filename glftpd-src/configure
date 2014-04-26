@@ -251,15 +251,9 @@ fi
 
 
 
-if [ "$os" = "lnx" ]; then
-   echo "LSTARTFLAGS = -Wl,-Bstatic" >>Makefile.include
-   echo "LENDFLAGS   = -Wl,-Bdynamic" >>Makefile.include
-#   echo "BUILD_BINARIES = glftpd glftpd-full-dynamic glftpd-full-static" >>Makefile.include
-else
-   echo "LSTARTFLAGS =" >>Makefile.include
-   echo "LENDFLAGS   =" >>Makefile.include
-#   echo "BUILD_BINARIES = glftpd glftpd-full-static" >>Makefile.include
-fi
+echo "LSTARTFLAGS = -Wl,-Bstatic" >>Makefile.include
+echo "LENDFLAGS   = -Wl,-Bdynamic" >>Makefile.include
+
 echo "BUILD_BINARIES = glftpd glftpd-full-dynamic glftpd-full-static" >>Makefile.include
 
 #if [ $DEBUG -eq 1 ]; then
