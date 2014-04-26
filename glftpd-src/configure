@@ -290,10 +290,10 @@ if [ $DEBUG -eq 1 ]; then
 fi
 
 if [ "$os" != "osx" ]; then
-  FULLSTRIP=$STRIP -s -R '.note' -R '.comment' -R '.eh_frame'
-  EXTERNALLDFLAG=-static
+  FULLSTRIP="$STRIP -s -R '.note' -R '.comment' -R '.eh_frame'"
+  EXTERNALLDFLAG="-static"
 else
-  FULLSTRIP=$STRIP
+  FULLSTRIP="$STRIP"
   EXTERNALLDFLAG=
 fi
 
