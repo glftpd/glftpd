@@ -9,30 +9,7 @@ DYN-LIBES = -rdynamic ${SSLLIBES} -lcrypto ${LZLIBS}
 vpath %.a /usr/local/lib
 .LIBPATTERNS = lib%.a lib%.dylib lib%.so
 
-SRCS = 	  ftpd.c realpath.c dirlog.c nukelog.c strings.c dupelog.c \
-	  rfc931.c color.c sigfix.c dupe.c ftpcmd.c glob.c \
-	  group.c ip.c ls.c newfive.c nuke.c oneliners.c pids.c \
-	  popen.c readme.c sitecmd.c acl.c cookie.c remoteadmin.c list.c \
-	  userfile.c logs.c zipcheck.c stats.c update.c vers.c\
-	  chpasswd.c pwio.c pwent.c encrypt.c grent.c \
-	  groupio.c groupadd.c purge.c request.c lastonline.c flags.c \
-	  filemode.c groupfile.c copy.c ${SSLOBJS}
-
-OBJS = $(SRCS:.c=.o)
-
-%.o : %.c
-	$(CC) ${CFLAGS} -MD -c -o $@ $<
-	@cp $*.d $*.P; \
-	sed -e 's/#.*//' -e 's/^[^:]*: *//' -e 's/ *\\$$//' \
-	-e '/^$$/ d' -e 's/$$/ :/' < $*.d >> $*.P; \
-	rm -f $*.d
-
-all: ${BUILD_BINARIES}
-
--include $(SRCS:.c=.P)
-
-#MAKEDEPEND = touch $*.d && makedepend $(CPPFLAGS) -f $*.d $<
-#MAKEDEPEND = gcc -M $(CPPFLAGS) -o $*.d $<
+include Makefile.common
 
 glftpd-full-dynamic: ${OBJS}
 	${CC} ${CFLAGS} -pie -o $@ ${OBJS} ${DYN-LIBES} -ldl
@@ -45,10 +22,3 @@ glftpd:	${OBJS} ${LIBES}
 glftpd-full-static: ${OBJS}
 	${CC} ${CFLAGS} -static -o $@ ${OBJS} ${LIBES} -ldl
 	${STRIP} glftpd-full-static
-
-indent:
-	indent -kr -l160 *.c;rm *~; cd ../include;indent -kr -l160 *.h;rm *~; cd ../src
-
-clean:
-	rm -f *.o ${BUILD_BINARIES} ftpcmd.c
-

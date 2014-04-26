@@ -9,12 +9,12 @@ include Makefile.common
 
 glftpd-full-dynamic: ${OBJS}
 	${CC} ${CFLAGS} -pie -o $@ $^ ${DYN-LIBES} -ldl
-	${STRIP} -s -R '.note' -R '.comment' -R '.eh_frame' glftpd-full-dynamic
+	${STRIP} glftpd-full-dynamic
 
 glftpd:	${OBJS}
 	${CC} ${CFLAGS} -o $@ $^ ${LSTARTFLAGS} ${LIBES} ${LENDFLAGS} -ldl
-	${STRIP} -s -R '.note' -R '.comment' -R '.eh_frame' glftpd
+	${STRIP} glftpd
 
 glftpd-full-static: ${OBJS}
 	${CC} ${CFLAGS} -static -o $@ $^ ${LIBES} -ldl
-	${STRIP} -s -R '.note' -R '.comment' -R '.eh_frame' glftpd-full-static
+	${STRIP} glftpd-full-static

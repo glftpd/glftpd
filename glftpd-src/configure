@@ -289,6 +289,14 @@ if [ $DEBUG -eq 1 ]; then
   STRIP="echo"
 fi
 
+if [ "$os" != "osx" ]; then
+  FULLSTRIP=$STRIP -s -R '.note' -R '.comment' -R '.eh_frame'
+  EXTERNALLDFLAG=-static
+else
+  FULLSTRIP=$STRIP
+  EXTERNALLDFLAG=
+fi
+
 if [ $TINFO -eq 1 ]; then
   echo "TINFO = -ltinfo" >>Makefile.include
  else
@@ -297,9 +305,11 @@ fi
     
 echo "CCFLAGS_ADD      = $gccflags" >>Makefile.include
 echo "CC               = $GCC" >>Makefile.include
-echo "STRIP            = $STRIP" >>Makefile.include
+echo "STRIP            = $FULLSTRIP" >>Makefile.include
 echo "LZLIBS           = $LZLIBS" >>Makefile.include
 echo "MAKE             = $MAKE" >>Makefile.include
+echo "EXTERNALLDFLAG   = $EXTERNALLDFLAG" >>Makefile.include
+
 rm -rf src/Makefile
 cat src/Makefile.$os.in >>src/Makefile
 
