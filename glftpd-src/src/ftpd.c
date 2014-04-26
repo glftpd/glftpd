@@ -580,15 +580,15 @@ void print_trace(void)
     strings = backtrace_symbols(array, size);
 
 
-    errorlog("Obtained %zd stack frames.", size);
+    log_debug("Obtained %zd stack frames.", size);
 
     for (i = 0; i < size; i++)
 	errorlog("%s", strings[i]);
 
     free(strings);
-    errorlog("end of trace");
+    log_debug("end of trace");
 #else				//LINUX
-    errorlog("stack trace not supported on this system");
+    log_debug("stack trace not supported on this system");
 #endif				//LINUX
 
 #endif				//DEBUG
