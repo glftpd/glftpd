@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/sh -x
 # jehsom's and dn's glftpd installer script
   VERSION="2.0.x"
  
@@ -255,9 +255,18 @@ case $(uname -s) in
         ;;
 esac
 
-if [ ! -f /etc/inetd.conf -a ! -f /etc/xinetd.conf ]; then
+if [ ! -f /etc/inetd.conf -a ! -f /etc/xinetd.conf -a "$os" != "darwin" ]; then
   echo "You do not have xinetd or inetd installed on your system. Please install"
   echo "and start one of them, then re-run this installer."
+  exit 1
+fi
+
+if [ -f /usr/local/bin/brew -a "$os" == §darwin ]; then
+  echo "You need OpenSSL dylibs from Homebrew (http://brew.sh) first."
+  echo "Please run as your normal user:"
+  echo 'ruby -e "$(curl -fsSL https://raw.github.com/Homebrew/homebrew/go/install)"'
+  echo "and afterwards: brew doctor && brew install openssl && brew link --force openssl"
+  echo "This installer will now exit."
   exit 1
 fi
 
@@ -977,6 +986,7 @@ if [ -f /etc/inetd.conf -a -f /etc/xinetd.conf ]; then
         case $whichnetd in
             [xX]) netd="x" ;;
             [iI]) netd="i" ;;
+            [lL)] netd="l" ;;
             *) unset whichnetd; continue ;;
         esac
     done
@@ -984,6 +994,8 @@ elif [ -f /etc/inetd.conf ]; then
     netd="i"
 elif [ -f /etc/xinetd.conf ]; then
     netd="x"
+elif [ $os == "darwin" ]; then
+    netd="l"
 else
     echo "ERROR: Can't determine if you are using inetd or xinetd!"
     echo "This is usually because neither is running at the moment -"
@@ -1311,7 +1323,7 @@ if [ "$netd" = "i" ]; then
             fi
         ;;
     esac
-else
+elif [ "$netd" = "i" ]; then
     echo -n "Configuring xinetd for glftpd . . . "
     [ ! -d "/etc/xinetd.d" ] && {
         mkdir /etc/xinetd.d
@@ -1345,6 +1357,53 @@ EOF
     else
         echo -e '\033[1;31mFailed!\033[0m You must start xinetd before using glftpd.\033[0m'
     fi
+elif [ "$netd" = "l" ]; then
+    echo -n "Configuring launchd plist for glftpd . . . "
+
+    [ ! -z "$dummyflag" ] && dummyflag="<string>$dummyflag</string>"
+    [ ! -z "$confpath" ] && confpath="<string>$confpath</string>"
+    [ ! -z "$glstrings" ] && glstrings="<string>$glstrings</string>"
+    [ ! -z "$euroweek" ] && euroweek="<string>$euroweek</string>"
+
+    cat <<EOF > /Library/LaunchDaemons/eu.glftpd.$servicename.plist
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>eu.glftpd.$servicename</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>${tcpd:-$jaildir$glroot/bin/glftpd}</string>
+        $dummyflag
+        <string>-l</string>
+        <string>-o</string>
+        <string>-i</string>
+        $confpath
+        $glstrings
+        $euroweek
+    </array>
+    <key>inetdCompatibility</key>
+    <dict>
+        <key>Wait</key>
+        <false/>
+    </dict>
+    <key>Sockets</key>
+    <dict>
+        <key>Listeners</key>
+        <dict>
+            <key>SockServiceName</key>
+            <string>$servicename</string>
+            <key>SockType</key>
+            <string>stream</string>
+        </dict>
+    </dict>
+</dict>
+</plist>
+EOF
+    echo "Done."
+    echo -n "Loading the launchd plist"
+    /bin/launchctl load /Library/LaunchDaemons/eu.glftpd.$servicename.plist
 fi
 
 echo -ne "\nAdding crontab entry to tabulate site stats nightly . . . "

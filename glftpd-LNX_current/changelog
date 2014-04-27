@@ -9,6 +9,7 @@ New:	Added loadbalancing for active addresses.
 	See glftpd.docs for more info.
 Change:	Added a new extended SHM to store more info on transfers.
 Change: Generate openssl version in glftpd version dynamically using openssl api.
+New:	OSX instalation support for installgl.sh (tittof)
 
 glFTPd v2.04 (2014-01-26):
 Fix:	Fixed crash that might sometimes happen with "site change"
