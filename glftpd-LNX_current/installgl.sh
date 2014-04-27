@@ -1,4 +1,4 @@
-#!/bin/sh -x
+#!/bin/sh
 # jehsom's and dn's glftpd installer script
   VERSION="2.0.x"
  
