@@ -619,7 +619,7 @@ void tls_getconninfo(char *buf, int fd)
 }
 
 #ifdef DEBUG
-inline void tls_dump_info(SSL * ssl, char *type)
+void tls_dump_info(SSL * ssl, char *type)
 {
     char *subject = NULL;
     subject = tls_get_subject_name(ssl);
@@ -662,7 +662,7 @@ inline void tls_dump_info(SSL * ssl, char *type)
 #endif
 }
 #else
-inline void tls_dump_info(SSL * UNUSED(ssl), char *UNUSED(type))
+void tls_dump_info(SSL * UNUSED(ssl), char *UNUSED(type))
 {
 }
 #endif				//debug

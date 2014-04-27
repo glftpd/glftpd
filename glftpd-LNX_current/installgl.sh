@@ -1017,7 +1017,7 @@ until [ -n "$keystroke" ]; do
    echo -n "This is for glftpd's 'reset' binary (see docs for more info) [Y/N]: "
    read keystroke
    case $keystroke in
-       [Yy]) euroweek="-e " ;;
+       [Yy]) euroweek="-e" ;;
        [Nn]) euroweek="" ;;
        *) unset keystroke; continue ;;
    esac
@@ -1360,7 +1360,6 @@ EOF
 elif [ "$netd" = "l" ]; then
     echo -n "Configuring launchd plist for glftpd . . . "
 
-    [ ! -z "$dummyflag" ] && dummyflag="<string>$dummyflag</string>"
     [ ! -z "$confpath" ] && confpath="<string>$confpath</string>"
     [ ! -z "$glstrings" ] && glstrings="<string>$glstrings</string>"
     [ ! -z "$euroweek" ] && euroweek="<string>$euroweek</string>"
@@ -1375,7 +1374,6 @@ elif [ "$netd" = "l" ]; then
     <key>ProgramArguments</key>
     <array>
         <string>${tcpd:-$jaildir$glroot/bin/glftpd}</string>
-        $dummyflag
         <string>-l</string>
         <string>-o</string>
         <string>-i</string>
@@ -1396,6 +1394,8 @@ elif [ "$netd" = "l" ]; then
             <string>$servicename</string>
             <key>SockType</key>
             <string>stream</string>
+            <key>SockFamily</key>
+            <string>IPv4</string>
         </dict>
     </dict>
 </dict>

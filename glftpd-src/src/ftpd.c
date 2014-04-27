@@ -666,7 +666,7 @@ void sigreloadconfig(int UNUSED(sig))
 
 /* this adds support to ABOR and STAT command during transfer
    for more lame clients that dont use OOB (check signal SIGURG)*/
-inline void check_for_cmd(void)
+void check_for_cmd(void)
 {
     /* some clients don't use OOB data, and certanly not when TLS is active,
      * so we must check for any ABOR or STAT command 'manually'. */
@@ -4808,6 +4808,12 @@ int main(int argc, char **argv, char **envp)
 	envp++;
     LastArgv = envp[-1] + strlen(envp[-1]);
 
+/*#ifdef DEBUG
+    for(int i=0; i < argc;i++){
+     log_debug("%s",argv[i]);
+    }
+#endif    
+*/
     while ((c = getopt(argc, argv, ":vdebBxXlLiIon:t:T:u:r:s:")) != -1) {
 	switch (c) {
 	case 'v':

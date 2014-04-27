@@ -147,7 +147,7 @@ int readacl(char *aclpath)
     char *aclbuf;
 
     if ((aclfile = fopen(aclpath, "r")) == NULL) {
-	errorlog("cannot open config file: %s", strerror(errno));
+	errorlog("cannot open config file (%s) : %s", aclpath, strerror(errno));
 	return (0);
     }
     if (fstat(fileno(aclfile), &finfo) != 0) {
