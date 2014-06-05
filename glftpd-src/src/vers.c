@@ -51,13 +51,14 @@
 #define VERSION_FORMAT GLVER IS_DEBUG " ("__DATE__") " IS_64BIT " " OS "+TLS(%s - %s)" SSP_VER
 static char builtVersion[MAXPATHLEN];
 static int isBuiltVersion = 0;
-char *GetGlVersion(void) {
-  if (isBuiltVersion) {
+char *GetGlVersion(void)
+{
+    if (isBuiltVersion) {
+	return builtVersion;
+    }
+    isBuiltVersion = 1;
+    const char *sslVersionCaption = SSLeay_version(SSLEAY_VERSION);
+    const char *sslVersionDate = SSLeay_version(SSLEAY_BUILT_ON);
+    snprintf(builtVersion, MAXPATHLEN, VERSION_FORMAT, sslVersionCaption, sslVersionDate);
     return builtVersion;
-  }
-  isBuiltVersion = 1;
-  const char* sslVersionCaption = SSLeay_version(SSLEAY_VERSION);
-  const char* sslVersionDate = SSLeay_version(SSLEAY_BUILT_ON);
-  snprintf(builtVersion, MAXPATHLEN, VERSION_FORMAT, sslVersionCaption, sslVersionDate);  
-  return builtVersion;
 }

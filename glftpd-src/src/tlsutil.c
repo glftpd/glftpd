@@ -624,7 +624,7 @@ void tls_dump_info(SSL * ssl, char *type)
     char *subject = NULL;
     subject = tls_get_subject_name(ssl);
     log_debug("%s TLS connection using cipher %s (version %s) (%d bits)", type, SSL_get_cipher(ssl), SSL_get_cipher_version(ssl),
-	     SSL_get_cipher_bits(ssl, NULL));
+	      SSL_get_cipher_bits(ssl, NULL));
     /* this is nice to know, reused means lots cpu usage saved */
     log_debug("%s TLS data connection reused status : %s", type, SSL_session_reused(ssl) ? "yes" : "no");
 

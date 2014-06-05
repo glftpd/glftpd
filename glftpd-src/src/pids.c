@@ -274,7 +274,6 @@ int init_shm(void)
 	assert(0);
 	dologout(0);
     }
-
 #ifdef LINUX
     shmctl(shmextid, SHM_LOCK, NULL);
 #endif
@@ -285,7 +284,6 @@ int init_shm(void)
 	assert(0);
 	dologout(0);
     }
-
     //init shm for dirlog_cache
     //1. see if it exists
     shmid_dirlog = shmget(dirlog_key, sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE + sizeof(int32_t), 0);
@@ -356,10 +354,10 @@ void clear_pid(void)
     shmdt(online);
 
     if (shmctl(shmextid, IPC_STAT, &ipcbuf) != -1) {
- 	if (ipcbuf.shm_nattch == 1) {
-            int res;
-            res = shmctl(shmextid, IPC_RMID, 0);
-            ASSERT(res != -1);
+	if (ipcbuf.shm_nattch == 1) {
+	    int res;
+	    res = shmctl(shmextid, IPC_RMID, 0);
+	    ASSERT(res != -1);
 	}
     }
 

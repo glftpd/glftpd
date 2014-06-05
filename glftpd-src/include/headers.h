@@ -104,7 +104,7 @@ extern uid_t userid;
 extern unsigned long long restart_point;
 extern int logging_initialized;
 
-FILE *dataconn(char *name, off_t size, char *mode, signed char direction, int *xfer_type, char* xfer_addr);
+FILE *dataconn(char *name, off_t size, char *mode, signed char direction, int *xfer_type, char *xfer_addr);
 FILE *glftpd_popen(const char *command, int count, ...);
 FILE *glftpd_tokenize_popen(char *command, int count, ...);
 char **ftpglob(register char *v), *globerr;
@@ -357,5 +357,5 @@ void list_detail(int msgcode, char *args);
 void get_xdupemode(void);
 void set_xdupemode(char *mode);
 
-char* GetGlVersion(void);
+char *GetGlVersion(void);
 #endif
