@@ -4314,6 +4314,11 @@ void myoob(int sig)
     tmpline[0] = '\0';
 }
 
+int is_ip(const char* text) {
+ struct sockaddr_in sa;
+ return inet_pton(AF_INET, text, &(sa.sin_addr));
+}
+
 void getpasvname(void)
 {
 #define herrno h_errno
@@ -4384,7 +4389,7 @@ void getpasvname(void)
 	active_addr->max_download_speed_kbs = 0;
 	active_addr->max_upload_speed_kbs = 0;
 	tries = 0;
-	if (!isdigit(ARG0[0])) {
+	if (!is_ip(ARG0)) {
 	  retry2:
 	    if ((hp = gethostbyname(ARG0)) != NULL) {
 		struct in_addr in;
@@ -4399,8 +4404,9 @@ void getpasvname(void)
 		    dologout(-1);
 		}
 	    }
-	} else
+	} else {
 	    strncpy(active_addr->name, ARG0, sizeof(active_addr->name));
+        }
 
 	if (ARG1)
 	    active_addr->max_download_speed_kbs = atoi(ARG1);
