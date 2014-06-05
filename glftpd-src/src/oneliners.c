@@ -60,13 +60,13 @@ int show_oneliners(int msgcode)
 	cc.cookie_count++;
 
 	/* Fill the cookie_temp's for the output */
-	strncpy(cc.cookie_temp1, onel.uname, sizeof(cc.cookie_temp1));
-	strncpy(cc.cookie_temp2, onel.gname, sizeof(cc.cookie_temp2));
-	strncpy(cc.cookie_temp3, onel.tagline, sizeof(cc.cookie_temp3));
+	gl_strncpy(cc.cookie_temp1, onel.uname, sizeof(cc.cookie_temp1));
+	gl_strncpy(cc.cookie_temp2, onel.gname, sizeof(cc.cookie_temp2));
+	gl_strncpy(cc.cookie_temp3, onel.tagline, sizeof(cc.cookie_temp3));
 	snprintf(cc.cookie_temp4, sizeof(cc.cookie_temp4), "%02d", tmptr->tm_mday);
 	snprintf(cc.cookie_temp5, sizeof(cc.cookie_temp5), "%02d", tmptr->tm_mon + 1);
 	snprintf(cc.cookie_temp6, sizeof(cc.cookie_temp6), "%04d", tmptr->tm_year + 1900);
-	strncpy(cc.cookie_temp7, onel.message, sizeof(cc.cookie_temp7));
+	gl_strncpy(cc.cookie_temp7, onel.message, sizeof(cc.cookie_temp7));
 
 	/* Read/parse the cookie and output it */
 	cookiefmt(msgcode, COOKIE, tempbuf, NULL);
@@ -94,11 +94,11 @@ int add_oneliner(char *oneliner)
     snprintf(onelinerpath, sizeof(onelinerpath), "%s/logs/oneliners.log", datapath);
 
     /* fill the onel struct */
-    strncpy(onel.uname, uf.name, sizeof(onel.uname));
-    strncpy(onel.gname, uf.group_user[0], sizeof(onel.gname));
-    strncpy(onel.tagline, uf.tagline, sizeof(onel.tagline));
+    gl_strncpy(onel.uname, uf.name, sizeof(onel.uname));
+    gl_strncpy(onel.gname, uf.group_user[0], sizeof(onel.gname));
+    gl_strncpy(onel.tagline, uf.tagline, sizeof(onel.tagline));
     onel.timestamp = time(NULL);
-    strncpy(onel.message, oneliner, sizeof(onel.message));
+    gl_strncpy(onel.message, oneliner, sizeof(onel.message));
 
     /* go to root, write the new info's to the file */
     delay_signaling();
