@@ -4316,7 +4316,7 @@ void getpasvname(void)
 	memset(pasv_addr->name, '\0', sizeof(pasv_addr->name));
 	pasv_addr->allow_non_local = 0;
 	tries = 0;
-	if (!isdigit(ARG0[0])) {
+	if (!is_ip(ARG0)) {
 	  retry:
 	    if ((hp = gethostbyname(ARG0)) != NULL) {
 		struct in_addr in;
@@ -4388,7 +4388,7 @@ void getpasvname(void)
 	if (ARG2)
 	    active_addr->max_upload_speed_kbs = atoi(ARG2);
 	if (ARG3) {
-	    if (!isdigit(ARG3[0])) {
+	    if (!is_ip(ARG3)) {
 	      retry3:
 		if ((hp = gethostbyname(ARG3)) != NULL) {
 		    struct in_addr in;
