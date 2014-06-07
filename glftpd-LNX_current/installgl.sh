@@ -1,11 +1,13 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
   VERSION="2.0.x"
- 
+
 # REPORT ANY BUGS TO: #glftpd@efnet
 
 # CHANGELOG
 #
+# v2.0.3
+# new:     support for launchd on macos from tittof
 # v2.0.2 (???)
 # fixed:   Empty-dir creation had a bug (bugid #11), thanks to mz for reporting
 # change:  As psxc isn't active anymore, the report-to is now generalized
@@ -41,7 +43,7 @@
 # fixed:   The sequence grabbing the necessary libs did not work on newer linux
 #          versions.
 # v2.0.1RC1
-# fixed:   Small bug on osx install 
+# fixed:   Small bug on osx install
 # v2.0.0
 # fixed:   Fixed missing jailpart in timezone area.
 # new:     Made sure the linux run-time linker is copied.
@@ -94,7 +96,7 @@
 # new:     initial (experimental) support for OS-X (darwin).
 # new:     initial (experimental) support for NetBSD.
 # fix:     creation of /dev/null & /dev/zero on *bsd didn't work.
-# change:  now shows progressbar when creating a cert, and gives some debug 
+# change:  now shows progressbar when creating a cert, and gives some debug
 #          info in installgl.debug if the cert creation fails.
 # v1.2.3:
 # fix:     Fixed a bug affecting FreeBSD 5.0 and 5.1 owners (elf interpreter
@@ -133,7 +135,7 @@
 #          that will be used automatically.
 # v1.11
 # fix:     changed the code when restarting xinetd, it was incompatible with
-#          some systems.  
+#          some systems.
 # change:  will now look at /etc/xinetd.conf and verify you have set the
 #          includedir for xinetd.d, if so a separate glftpd file will
 #          be created, else the information will be added to /etc/xinetd.conf
@@ -141,7 +143,7 @@
 # change:  added some more binaries to the required binaries list, mainly
 #          to make Bloody_A happy.
 # fix:     script will now look for a compiler to user before compiling
-#          the sources, you will get an error message if one can not be 
+#          the sources, you will get an error message if one can not be
 #          found.
 # v1.09
 # fix:     some more bugs in the code.
@@ -153,12 +155,12 @@
 # new:     will now ask if you want to run glftpd in a jailed environment and
 #          set it all up accordingly.
 # change:  the output when copying the needed binaries or compiling the source
-#          files.  Now it just tells you which have failed, or if all were 
+#          files.  Now it just tells you which have failed, or if all were
 #          successful
 # fix:     Now the glroot path and the jaildir path must start with a /
 # change:  Instead of exiting if the glroot path or jaildir path is a /,
 #          you will now get to enter a new dir name
-# fix:     Crontab entries will be removed on a reinstall so you don't get 
+# fix:     Crontab entries will be removed on a reinstall so you don't get
 #          duplicates
 # new/fix: will now configure glftpd properly for use with or without tcpd
 # fix:     there was a bug in the [T]ry Again option when creating the install
@@ -261,15 +263,6 @@ if [ ! -f /etc/inetd.conf -a ! -f /etc/xinetd.conf -a "$os" != "darwin" ]; then
   exit 1
 fi
 
-if [ -f /usr/local/bin/brew -a "$os" == §darwin ]; then
-  echo "You need OpenSSL dylibs from Homebrew (http://brew.sh) first."
-  echo "Please run as your normal user:"
-  echo 'ruby -e "$(curl -fsSL https://raw.github.com/Homebrew/homebrew/go/install)"'
-  echo "and afterwards: brew doctor && brew install openssl && brew link --force openssl"
-  echo "This installer will now exit."
-  exit 1
-fi
-
 # Important bins to have in the glftpd bin dir
 BINS="sh cat grep egrep unzip wc find ls bash mkdir rmdir rm mv cp awk ln basename dirname head tail cut tr wc sed date sleep touch gzip zip"
 if [ "$os" = "darwin" ]; then
@@ -326,6 +319,18 @@ case $os in
 
 #-----------
 until [ -n "$usetcpd" ]; do
+    if [ "$os" == "darwin" ]; then
+        echo -n "Checking wether you have installed a compiler..."
+        /usr/bin/xcode-select -p &>/dev/null || {
+            echo "NO."
+            echo "Chose install then start installer again."
+            /usr/bin/xcode-select --install
+            exit 0
+        }
+        echo "Compiler is installed. Macos deprecated tcpd since 10.7."
+        unset usetcpd
+        break
+    fi
     echo -n "Use tcpd? [Y]es [N]o: "
     read usetcpd
     case $usetcpd in
@@ -384,7 +389,7 @@ echo "be installed inside.  Regular shell users will not be able to get"
 echo "inside this private directory.  The glftpd.conf is also moved"
 echo "inside for added security and a new group will be created so"
 echo "you and other users you specify can access glftpd through the shell."
-case $os in 
+case $os in
   *bsd*)
     echo "(FYI: This is the linux definition of jail, not FreeBSD's ... ;)"
     ;;
@@ -416,7 +421,7 @@ until [ -n "$jail" ]; do
                     ;;
                     /*|"")
                         [ -z "$jaildir" ] && jaildir="/jail"
-                        [ -d "$jaildir" ] && { 
+                        [ -d "$jaildir" ] && {
                             echo -n "Path already exists. [D]elete it, [A]bort, [T]ry again, [I]gnore? "
                             read reply
                             case $reply in
@@ -447,7 +452,7 @@ done
     echo "be able to access glftpd.  Otherwise you can add other shell users to the"
     echo "group so they can access glftpd from the shell."
     echo ""
-    
+
     until [ -n "$useprivgroup" ]; do
         echo -n "Use a private group? [Y]es [N]o: "
         read useprivgroup
@@ -465,6 +470,20 @@ done
                     freebsd*)
                         groupcmd="pw group"
                     ;;
+                    darwin)
+                        echo "On Macos the private group for the jail will be glftpd with GID 1337"
+                        echo "And $(logname) will be added to that group"
+                        /usr/bin/dscl /Local/Default -create /Groups/glftpd
+                        /usr/bin/dscl /Local/Default -create /Groups/glftpd PrimaryGroupID 1337
+                        /usr/bin/dscl /Local/Default -create /Groups/glftpd Password \*
+                        /usr/sbin/dseditgroup -o edit -a "$(logname)" -t user glftpd
+                        echo "Using group glftpd.  The following user has access: $(logname)"
+                        echo -n "Setting Permissions on $jaildir . . . "
+                        chmod 750 "$jaildir"
+                        chown root:"glftpd" "$jaildir"
+                        echo "Done."
+                        echo ""
+                    ;;
                     *)
                         groupcmd="group"
                     ;;
@@ -477,7 +496,7 @@ done
                     [ -n "$(grep $privgroup /etc/group)" ] && {
                         groupusers="$(grep ^$privgroup /etc/group | cut -d ':' -f4)"
                         [ -z "$groupusers" ] && groupusers="No users previously added"
-                        echo -e '\033[1;31mWarning\033[0m:' Group already exists with the following users: $groupusers 
+                        echo -e '\033[1;31mWarning\033[0m:' Group already exists with the following users: $groupusers
                         echo ""
                         echo -n "What would you like to do: [D]elete it, [A]bort, [T]ry again, [I]gnore? "
                         read reply
@@ -488,12 +507,12 @@ done
                              *) echo "Aborting."; exit 1 ;;
                         esac
                     }
-                done 
-                
+                done
+
                 if [ "$makegroup" -eq "1" ]; then
                     echo -n "Creating private group . . . "
                     ${groupcmd}add $privgroup
-                
+
                     if [ $? -eq 0 ]; then
                         echo "Done."
                         echo ""
@@ -539,7 +558,7 @@ done
                     chown root:"$privgroup" "$jaildir"
                     echo "Done."
                     echo ""
-                fi     
+                fi
             ;;
             *)
                 unset useprivgroup
@@ -610,7 +629,7 @@ echo -e "\nCopying required binaries to $jaildir$glroot/bin:"
 for bin in $BINS; do
     type $bin > /dev/null || {
         failed="$failed   Failed to copy: \033[1;31m$bin\033[0m\n"
-        continue    
+        continue
     }
     [ ! -z "$mywhichbin" ] && {
       cp -f "$(which $bin)" "$jaildir$glroot/bin"
@@ -753,7 +772,7 @@ grep -v "^#define GLCONF" ${confsource} >> ${confsource}.tmp && \
 mv ${confsource}.tmp ${confsource}
 [ $? -eq 0 ] && echo "OK." || echo -e "\033[1;31mFailed!\033[0m"
 
-echo "Compiling source files in $jaildir$glroot/bin/sources to $jaildir$glroot/bin:" 
+echo "Compiling source files in $jaildir$glroot/bin/sources to $jaildir$glroot/bin:"
 [ ! -z "$mywhichbin" ] && {
   usegcc="$(which gcc)"
 } || {
@@ -883,7 +902,7 @@ case $os in darwin|*bsd*|linux)
                 cp -f "$bsdlib" "$jaildir$glroot$bsdlibdir"
                 echo "OK"
             else
-                echo -n "Searching . . . " 
+                echo -n "Searching . . . "
                 file=$(find / -name $(basename $bsdlib) | head -1)
                 if [ -n "$file" ]; then
                     cp -f "$file" "$jaildir$glroot$bsdlibdir"
@@ -894,9 +913,9 @@ case $os in darwin|*bsd*|linux)
                 fi
             fi
         done
-        [ $libfailed -eq 1 ] && echo "You must install and copy the missing libraries to $jaildir$glroot$bsdlibdir manually." 
+        [ $libfailed -eq 1 ] && echo "You must install and copy the missing libraries to $jaildir$glroot$bsdlibdir manually."
     ;;
-esac   
+esac
 
 echo -ne "\nConfiguring the shared library cache . . . "
 sort "$jaildir$glroot/etc/ld.so.conf" | uniq >"$jaildir$glroot/etc/ld.so.temp" && mv "$jaildir$glroot/etc/ld.so.temp" "$jaildir$glroot/etc/ld.so.conf"
@@ -949,7 +968,7 @@ else
     echo -e "\033[1;31mFailed!\033[0m"
     echo "You must find glftpd.conf and copy it to $confdir manually"
     echo "and change the rootpath to $confdir$glroot"
-fi 
+fi
 
 # rename glftpd.conf in the glftpd dir (so people don't start editing it)
 if [ -f $jaildir$glroot/glftpd.conf ]; then
@@ -978,7 +997,7 @@ echo ""
 [ "$jail" = "y" -o "$servicename" != "glftpd" ] && confpath="-r $confdir/${servicename}.conf"
 [ ! "$usetcpd" = "y" ] && dummyflag="glftpd"
 
-if [ -f /etc/inetd.conf -a -f /etc/xinetd.conf ]; then
+if [ -f /etc/inetd.conf -a -f /etc/xinetd.conf -a "$os" != "darwin" ]; then
     unset whichnetd
     until [ -n "$whichnetd" ]; do
         echo -n "Do you want to use [I]netd or [X]inetd? "
@@ -986,16 +1005,15 @@ if [ -f /etc/inetd.conf -a -f /etc/xinetd.conf ]; then
         case $whichnetd in
             [xX]) netd="x" ;;
             [iI]) netd="i" ;;
-            [lL)] netd="l" ;;
             *) unset whichnetd; continue ;;
         esac
     done
+elif [ "$os" == "darwin" ]; then
+    netd="l"
 elif [ -f /etc/inetd.conf ]; then
     netd="i"
 elif [ -f /etc/xinetd.conf ]; then
     netd="x"
-elif [ $os == "darwin" ]; then
-    netd="l"
 else
     echo "ERROR: Can't determine if you are using inetd or xinetd!"
     echo "This is usually because neither is running at the moment -"
@@ -1017,7 +1035,7 @@ until [ -n "$keystroke" ]; do
    echo -n "This is for glftpd's 'reset' binary (see docs for more info) [Y/N]: "
    read keystroke
    case $keystroke in
-       [Yy]) euroweek="-e" ;;
+       [Yy]) euroweek="-e " ;;
        [Nn]) euroweek="" ;;
        *) unset keystroke; continue ;;
    esac
@@ -1108,7 +1126,7 @@ proc_createcert() {
 
   $opensslbin req -new -x509 -days 9000 -key $base.key -out $base.crt << EOF
 .
-. 
+.
 .
 .
 .
@@ -1165,7 +1183,7 @@ if [ -z "$opensslbin" ]; then
   echo "It would appear that you do not have openssl installed."
   echo "The installation will continue, but TLS support will not be installed."
   echo "To add SSL/TLS support (required), install openssl and read README.TLS."
-  echo " " 
+  echo " "
   echo "Hit <enter> to continue."
   echo " "
   read tls
@@ -1218,7 +1236,7 @@ else
           tls="$jaildir$glroot/$tls"
         fi
         ;;
-      *) 
+      *)
         tls="$jaildir$glroot/etc"
         ;;
     esac
@@ -1294,7 +1312,7 @@ fi
 if [ "$netd" = "i" ]; then
     echo -n "Configuring inetd for glftpd . . . "
     { grep -v ^${servicename} /etc/inetd.conf
-        echo "$servicename stream tcp nowait root $tcpd $jaildir$glroot/bin/glftpd $dummyflag -l -o -i $confpath $glstrings $euroweek" | tr -s ' ' 
+        echo "$servicename stream tcp nowait root $tcpd $jaildir$glroot/bin/glftpd $dummyflag -l -o -i $confpath $glstrings $euroweek" | tr -s ' '
     } > /etc/inetd.conf.new
     mv -f /etc/inetd.conf.new /etc/inetd.conf
     echo "Done."
@@ -1323,12 +1341,12 @@ if [ "$netd" = "i" ]; then
             fi
         ;;
     esac
-elif [ "$netd" = "i" ]; then
+elif [ "$netd" = "x" ]; then
     echo -n "Configuring xinetd for glftpd . . . "
     [ ! -d "/etc/xinetd.d" ] && {
         mkdir /etc/xinetd.d
         echo "includedir /etc/xinetd.d" >> /etc/xinetd.conf
-    } 
+    }
     cat <<EOF > /etc/xinetd.d/$servicename
 service $servicename
 {
@@ -1358,10 +1376,13 @@ EOF
         echo -e '\033[1;31mFailed!\033[0m You must start xinetd before using glftpd.\033[0m'
     fi
 elif [ "$netd" = "l" ]; then
-    echo -n "Configuring launchd plist for glftpd . . . "
+    echo -n "Configuring launchd for glftpd . . . "
 
+    [ ! -z "$dummyflag" ] && dummyflag="<string>$dummyflag</string>"
+    [ ! -z "$confpath" ] && confpath=${confpath//[[:space:]]/}
     [ ! -z "$confpath" ] && confpath="<string>$confpath</string>"
     [ ! -z "$glstrings" ] && glstrings="<string>$glstrings</string>"
+    [ ! -z "$euroweek" ] && euroweek="${euroweek%"${euroweek##*[![:space:]]}"}"
     [ ! -z "$euroweek" ] && euroweek="<string>$euroweek</string>"
 
     cat <<EOF > /Library/LaunchDaemons/eu.glftpd.$servicename.plist
@@ -1392,18 +1413,20 @@ elif [ "$netd" = "l" ]; then
         <dict>
             <key>SockServiceName</key>
             <string>$servicename</string>
-            <key>SockType</key>
-            <string>stream</string>
             <key>SockFamily</key>
             <string>IPv4</string>
+            <key>SockType</key>
+            <string>stream</string>
         </dict>
     </dict>
 </dict>
 </plist>
 EOF
     echo "Done."
-    echo -n "Loading the launchd plist"
+    echo -n "Loading /Library/LaunchDaemons/eu.glftpd.$servicename.plist . . ."
     /bin/launchctl load /Library/LaunchDaemons/eu.glftpd.$servicename.plist
+    echo "Done."
+
 fi
 
 echo -ne "\nAdding crontab entry to tabulate site stats nightly . . . "
@@ -1446,4 +1469,3 @@ if [ ! "$os" = "linux" ]; then
 fi
 echo ""
 exit 0
-

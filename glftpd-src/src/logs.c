@@ -69,10 +69,10 @@ void log_debug(char *line, ...)
     va_end(argp);
 
     if (logging_initialized == 0) {
-         syslog(LOG_NOTICE, "%s", line_buff);
-         return;
+	syslog(LOG_NOTICE, "%s", line_buff);
+	return;
     }
-    
+
     timenow += zonecorr;
     snprintf(work_buff, sizeof(work_buff), "%s/logs/debug.log", datapath);
     delay_signaling();
@@ -80,18 +80,18 @@ void log_debug(char *line, ...)
     fdes = open(work_buff, O_CREAT | O_WRONLY | O_APPEND, 0666);
 
     if (fdes >= 0) {
-        bzero(frame_buf, sizeof(frame_buf));
-        sprintf(frame_buf, "%s", trim(ctime(&timenow)));
-        snprintf(work_buff2, sizeof(work_buff2), "%s %s\n", frame_buf, line_buff);
-        write(fdes, work_buff2, strlen(work_buff2));
-        close(fdes);
+	bzero(frame_buf, sizeof(frame_buf));
+	sprintf(frame_buf, "%s", trim(ctime(&timenow)));
+	snprintf(work_buff2, sizeof(work_buff2), "%s %s\n", frame_buf, line_buff);
+	write(fdes, work_buff2, strlen(work_buff2));
+	close(fdes);
     }
     seteuid(oldid);
     enable_signaling();
     return;
 }
 #else
-void log_debug(char* UNUSED(line), ...)
+void log_debug(char *UNUSED(line), ...)
 {
 }
 #endif

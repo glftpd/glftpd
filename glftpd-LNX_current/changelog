@@ -10,6 +10,7 @@ New:	Added loadbalancing for active addresses.
 Change:	Added a new extended SHM to store more info on transfers.
 Change: Generate openssl version in glftpd version dynamically using openssl api.
 New:	OSX instalation support for installgl.sh (tittof)
+Fix:	fix detection of hostname/ip adress in pasv_addr 
 
 glFTPd v2.04 (2014-01-26):
 Fix:	Fixed crash that might sometimes happen with "site change"
