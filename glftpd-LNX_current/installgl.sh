@@ -7,7 +7,8 @@
 # CHANGELOG
 #
 # v2.0.3
-# new:     support for launchd on macos from tittof
+# fixed:   freebsd version was not detected correctly since freebsd 10 (tittof)
+# new:     support for launchd on macos (tittof)
 # v2.0.2 (???)
 # fixed:   Empty-dir creation had a bug (bugid #11), thanks to mz for reporting
 # change:  As psxc isn't active anymore, the report-to is now generalized
@@ -241,7 +242,7 @@ case $(uname -s) in
     *[Dd][Aa][Rr][Ww][Ii][Nn]*) os=darwin ;;
     *[Nn][Ee][Tt][Bb][Ss][Dd]*) os=netbsd ;;
     *[fF][rR][eE][eE][bB][sS][dD]*)
-        bsdversion=`uname -r | tr -cd '0-9' | cut -b 1-2`
+        bsdversion=`uname -r | cut -d'-' -f1 | tr -cd '0-9'`
         if [ $bsdversion -ge 60 ]; then
            os=freebsd6
         elif [ $bsdversion -ge 52 ]; then
