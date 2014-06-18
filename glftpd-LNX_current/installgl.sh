@@ -7,8 +7,8 @@
 # CHANGELOG
 #
 # v2.0.3
-# fixed:   freebsd version was not detected correctly since freebsd 10 (tittof)
-# new:     support for launchd on macos (tittof)
+# fixed:   freebsd version detection and devfs mount fix from tittof
+# new:     support for launchd on macos from tittof
 # v2.0.2 (???)
 # fixed:   Empty-dir creation had a bug (bugid #11), thanks to mz for reporting
 # change:  As psxc isn't active anymore, the report-to is now generalized
@@ -685,7 +685,9 @@ else
     echo "#glftpd ruleset end" >>/etc/devfs.rules
     echo "Done."
     echo -n "Applying changes . . . "
-    mount_devfs devfs $jaildir$glroot/dev
+    if [ $bsdversion -ge 70 ]; then mount -t devfs devfs $jaildir$glroot/dev
+    else mount_devfs devfs $jaildir$glroot/dev
+    fi
     /etc/rc.d/devfs start
     ;;
   *)
