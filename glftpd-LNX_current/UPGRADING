@@ -17,6 +17,8 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 2.04->2.05:
 REQUIRED:
 * Replace all the binaries (glftpd, nuker, reset, stats, gl_spy, useredit, etc), including glstrings.bin
+RECOMMENDED:
+* Replace ftp-data/text/gpad.head
 
 2.03->2.04:
 REQUIRED:
