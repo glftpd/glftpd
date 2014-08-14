@@ -2958,10 +2958,10 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
 	if (ferror(outstr))
 	    goto file_err;
 	if (bare_lfs) {
-	    stringreply(230, 524, 1, bare_lfs);
-	    stringreply(230, 525, 1);
-	    /*lreply(230, "WARNING! %d bare linefeeds received in ASCII mode", bare_lfs );
-	       lreply(230, "   File may not have transferred correctly." ); */
+	    stringreply(226, 524, 1, bare_lfs);
+	    stringreply(226, 525, 1);
+	    /*lreply(226, "WARNING! %d bare linefeeds received in ASCII mode", bare_lfs );
+	       lreply(226, "   File may not have transferred correctly." ); */
 	}
 	return (0);
     default:
