@@ -13,6 +13,7 @@ New:	OSX instalation support for installgl.sh (tittof)
 Fix:	fix detection of hostname/ip adress in pasv_addr 
 Fix:	fbsd10 support in installgl.sh (tittof)
 Fix:	fixed site gpad text in the header (ftp-data/text/gpad.head)
+Change: disabled also SSLv3 support
 
 glFTPd v2.04 (2014-01-26):
 Fix:	Fixed crash that might sometimes happen with "site change"

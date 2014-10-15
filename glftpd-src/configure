@@ -130,7 +130,7 @@ if [ ! -n "$(which $GCC)" ]; then
 fi
 echo "Using compiler : $GCC"
 
-gccflags="-Wall"
+gccflags="-Wall -Wformat -Werror=format-security"
 
 #autodetect stackp
 cat >tmp.c <<EOF
