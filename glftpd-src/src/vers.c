@@ -17,7 +17,7 @@
 #define IS_64BIT "32BiT"
 #endif
 
-#define GLVER "glFTPd 2.05 RC2c"
+#define GLVER "glFTPd 2.05 RC2d"
 
 #ifdef LINUX
 #define OS "Linux"
