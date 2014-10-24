@@ -159,13 +159,13 @@ void apply_protocols(void)
     // always disable sslv2 and sslv3
     sslops |= SSL_OP_NO_SSLv2 | SSL_OP_NO_SSLv3;
     
-    if ((tls_protocol | TLSv1) == 0) {
+    if ((tls_protocol & TLSv1) == 0) {
 	sslops |= SSL_OP_NO_TLSv1;
     }
-    if ((tls_protocol | TLSv1_1) == 0) {
+    if ((tls_protocol & TLSv1_1) == 0) {
 	sslops |= SSL_OP_NO_TLSv1_1;
     }
-    if ((tls_protocol | TLSv1_2) == 0) {
+    if ((tls_protocol & TLSv1_2) == 0) {
 	sslops |= SSL_OP_NO_TLSv1_2;
     }
 }
