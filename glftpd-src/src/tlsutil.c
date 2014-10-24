@@ -53,10 +53,11 @@ typedef struct {
     int sock;
 } CONN;
 
+// flags
 enum TLS_PROTOCOL {
     TLSv1 = 1,
     TLSv1_1 = 2,
-    TLSv1_2 = 3
+    TLSv1_2 = 4
 };
 
 static char *file_fullpath(char *fn);
