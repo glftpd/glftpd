@@ -131,8 +131,8 @@ void read_tls_protocols(void)
 {
     struct aclmember *entry = NULL;
     int i;
-    tls_protocol = 0;
-    while (getaclentry("ALLOWED_PROTOCOLS", &entry) && ARG0) {
+    if (getaclentry("ALLOWED_PROTOCOLS", &entry) && ARG0) {
+        tls_protocol = 0;
 	for (i = 0; i < MAXARGS && (entry->arg[i] != (char *) NULL) && (*(entry->arg[i]) != '\0'); i++) {
 	    char *curProtocol = entry->arg[i];
 	    if (strcasecmp("TLSv1", curProtocol) == 0) {
@@ -147,6 +147,7 @@ void read_tls_protocols(void)
 		tls_protocol |= TLSv1_2;
 		continue;
 	    }
+	    tls_protocol = 0;
 	    errorlog("unknown protocol in ALLOWED_PROTOCOLS : %s", curProtocol);
 	    return;
 	}
