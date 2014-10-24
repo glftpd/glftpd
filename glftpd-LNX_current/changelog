@@ -14,6 +14,8 @@ Fix:	fix detection of hostname/ip adress in pasv_addr
 Fix:	fbsd10 support in installgl.sh (tittof)
 Fix:	fixed site gpad text in the header (ftp-data/text/gpad.head)
 Change: disabled also SSLv3 support
+New:	added new config options ALLOWED_PROTOCOLS that allow you to decide which TLS versions
+	(TLSv1, TLSv1.1, TLSv1.2) are allowed by the sever.
 
 glFTPd v2.04 (2014-01-26):
 Fix:	Fixed crash that might sometimes happen with "site change"

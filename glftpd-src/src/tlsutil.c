@@ -42,7 +42,7 @@
 #define DEFAULTCIPHERDIRLIST    "HIGH:!AECDH:!ADH:!MD5"
 
 // disable all compression due to CRIME attack
-#define DEFAULTOPS SSL_OP_NO_COMPRESSION | SSL_OP_SINGLE_DH_USE | SSL_OP_SINGLE_ECDH_USE | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_NO_SSLv2 | SSL_OP_NO_SSLv3	/*| SSL_OP_ALL */
+#define DEFAULTOPS SSL_OP_NO_COMPRESSION | SSL_OP_SINGLE_DH_USE | SSL_OP_SINGLE_ECDH_USE | SSL_OP_CIPHER_SERVER_PREFERENCE	/*| SSL_OP_ALL */
 //#define DEFAULTCIPHERDATACONNLIST "LOW:MEDIUM:HIGH"
 
 /* define if you want to check for OpenSSL-related memory leaks */
@@ -53,6 +53,11 @@ typedef struct {
     int sock;
 } CONN;
 
+enum TLS_PROTOCOL {
+    TLSv1 = 1,
+    TLSv1_1 = 2,
+    TLSv1_2 = 3
+};
 
 static char *file_fullpath(char *fn);
 int x509_to_user(X509 * peer_cert, char *userid, int len);
@@ -69,7 +74,7 @@ SSL_CTX *ssl_dirlist_ctx = NULL;
 SSL_CTX *ssl_data_ctx = NULL;
 SSL_SESSION *ssl_session = NULL;
 X509_STORE *crl_store = NULL;
-
+enum TLS_PROTOCOL tls_protocol = TLSv1_2;
 
 char *tls_cert_file = NULL;
 char *tls_key_file = NULL;
@@ -121,6 +126,48 @@ int get_from_acl_numeric(char *setting, int default_setting)
     return default_setting;
 }
 
+void read_tls_protocols(void)
+{
+    struct aclmember *entry = NULL;
+    int i;
+    tls_protocol = 0;
+    while (getaclentry("ALLOWED_PROTOCOLS", &entry) && ARG0) {
+	for (i = 0; i < MAXARGS && (entry->arg[i] != (char *) NULL) && (*(entry->arg[i]) != '\0'); i++) {
+	    char *curProtocol = entry->arg[i];
+	    if (strcasecmp("TLSv1", curProtocol) == 0) {
+		tls_protocol |= TLSv1;
+		continue;
+	    }
+	    if (strcasecmp("TLSv1.1", curProtocol) == 0) {
+		tls_protocol |= TLSv1_1;
+		continue;
+	    }
+	    if (strcasecmp("TLSv1.2", curProtocol) == 0) {
+		tls_protocol |= TLSv1_2;
+		continue;
+	    }
+	    errorlog("unknown protocol in ALLOWED_PROTOCOLS : %s", curProtocol);
+	    return;
+	}
+    }
+}
+
+void apply_protocols(void)
+{
+    // always disable sslv2 and sslv3
+    sslops |= SSL_OP_NO_SSLv2 | SSL_OP_NO_SSLv3;
+    
+    if ((tls_protocol | TLSv1) == 0) {
+	sslops |= SSL_OP_NO_TLSv1;
+    }
+    if ((tls_protocol | TLSv1_1) == 0) {
+	sslops |= SSL_OP_NO_TLSv1_1;
+    }
+    if ((tls_protocol | TLSv1_2) == 0) {
+	sslops |= SSL_OP_NO_TLSv1_2;
+    }
+}
+
 /* we need this so we don't mix static and malloc'ed strings */
 void tls_set_config(void)
 {
@@ -141,8 +188,13 @@ void tls_set_config(void)
     tls_cipher_data_list = get_from_acl("CIPHERS_FOR_DATA", DEFAULTCIPHERDATALIST);
     tls_cipher_list = get_from_acl("CIPHERS_FOR_CTRL", DEFAULTCIPHERLIST);
 
+
     ftps = get_from_acl_numeric("TLS_FTPS", 0);
     sslops = get_from_acl_numeric("TLS_OPS", DEFAULTOPS);
+    // add supported protocols to sslops
+    read_tls_protocols();
+    apply_protocols();
+
     char *curve = get_from_acl("ECDHE_CURVE", NULL);
     if (curve != NULL) {
 	ecdhe_nid = OBJ_sn2nid(curve);
