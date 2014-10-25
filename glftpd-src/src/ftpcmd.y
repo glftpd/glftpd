@@ -2313,11 +2313,12 @@ USER SP username CRLF
 			char errorBuffer[MAXPATHLEN];
 			if (tls_accept_ctrl(fileno(stdin), errorBuffer))
 			{
-				/* exit if we fail */
-				stringreply(421, 216, 0, errorBuffer);
 				//reply(421, "Failed TLS negotiation on control channel, disconnected (%s)", errorBuffer);
 				errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);
+				
+				stringreply(421, 216, 0, errorBuffer);
 				/* TODO: is this _really_ a clean shutdown? */
+				/* exit if we fail */				
 				dologout(1);
 			}
 			tls_on_ctrl = 1;
@@ -2338,11 +2339,11 @@ USER SP username CRLF
 			char errorBuffer[MAXPATHLEN];
 			if (tls_accept_ctrl(fileno(stdin), errorBuffer))
 			{
-				/* exit if we fail */
-				stringreply(421, 216, 0, errorBuffer);
 				//reply(421, "Failed TLS negotiation on control channel, disconnected (%s)", errorBuffer);
 				errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);
+				stringreply(421, 216, 0, errorBuffer);
 				/* TODO: is this _really_ a clean shutdown? */
+				/* exit if we fail */
 				dologout(1);
 			}
 			tls_on_ctrl = 1;
