@@ -4615,7 +4615,7 @@ void glsetproctitle(char *fmt, ...)
     va_end(argp);
 
 #ifdef HAVE_SETPROCTITLE
-    setproctitle(buf);
+    setproctitle("%s", buf);
 #else				/* this works on linux but not fbsd */
     /*
      * Make "ps" print our process name
