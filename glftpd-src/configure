@@ -130,7 +130,7 @@ if [ ! -n "$(which $GCC)" ]; then
 fi
 echo "Using compiler : $GCC"
 
-gccflags="-Wall -Wformat -Werror=format-security"
+gccflags="-Wall -Wformat"
 
 #autodetect stackp
 cat >tmp.c <<EOF
@@ -151,6 +151,13 @@ res=$?
 
 if [ $res -eq 0 ]; then
  gccflags="$gccflags -Wno-unused-result"
+fi
+
+$GCC -Werror=format-security -o tmp.out tmp.c >/dev/null 2>/dev/null
+res=$?
+
+if [ $res -eq 0 ]; then
+ gccflags="$gccflags -Werror=format-security"
 fi
 
 $GCC -pipe -o tmp.out tmp.c >/dev/null 2>/dev/null
