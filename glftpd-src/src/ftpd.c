@@ -5106,7 +5106,10 @@ int main(int argc, char **argv, char **envp)
 	dologout(0);
     }
 #ifdef TLS
-    tls_set_config();
+    if (tls_set_config()) {
+	reply(530, "TLS subsystem failed. Check syslog for details...");
+	dologout(0);
+    }
 #endif
 
     tls_preinit();
@@ -5118,7 +5121,7 @@ int main(int argc, char **argv, char **envp)
     }
 #ifdef TLS
     if (tls_init()) {
-	reply(530, "TLS subsystem failed. Check ftp-data/logs/error.log for details...");
+	reply(530, "TLS subsystem failed. Check syslog for details...");
 	dologout(0);
     }
 #endif				/* TLS */
@@ -5128,7 +5131,6 @@ int main(int argc, char **argv, char **envp)
 	cnt++;
     }
     if (cnt > 10) {
-
 	reply(530, "too many stat_sections in config file!!!");
 	dologout(0);
     }
@@ -5146,6 +5148,7 @@ int main(int argc, char **argv, char **envp)
 	}
 	if (bfound == 0) {
 	    errorlog("Invalid site IP (valid_ip set to another interface)");
+	    reply(530, "Invalid site IP (valid_ip set to another interface)");
 	    dologout(0);
 
 	}
@@ -5164,8 +5167,9 @@ int main(int argc, char **argv, char **envp)
 		    bfound = 1;
 		    break;
 		}
-	    } else		/* gethostbyname didn't work */
+	    } else {		/* gethostbyname didn't work */
 		errorlog("Can't resolve '%s' from the bouncer_ip line", entry->arg[argct]);
+	    }
 	}			/* for */
     }
 

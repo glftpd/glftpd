@@ -45,7 +45,7 @@ extern char *tls_dsa_cert_file;
 int tls_preinit(void);
 int tls_init(void);
 //int tls_optarg(char *optarg);
-void tls_set_config(void);
+int tls_set_config(void);
 int tls_accept_ctrl(int s, char *errorBuffer);
 int tls_accept_data(int s, int type, char *errorBuffer);
 int tls_connect_data(int s, char *errorBuffer);

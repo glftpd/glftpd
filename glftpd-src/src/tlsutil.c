@@ -127,12 +127,12 @@ int get_from_acl_numeric(char *setting, int default_setting)
     return default_setting;
 }
 
-void read_tls_protocols(void)
+int read_tls_protocols(void)
 {
     struct aclmember *entry = NULL;
     int i;
     if (getaclentry("ALLOWED_PROTOCOLS", &entry) && ARG0) {
-        tls_protocol = 0;
+	tls_protocol = 0;
 	for (i = 0; i < MAXARGS && (entry->arg[i] != (char *) NULL) && (*(entry->arg[i]) != '\0'); i++) {
 	    char *curProtocol = entry->arg[i];
 	    if (strcasecmp("TLSv1", curProtocol) == 0) {
@@ -149,16 +149,18 @@ void read_tls_protocols(void)
 	    }
 	    tls_protocol = 0;
 	    errorlog("unknown protocol in ALLOWED_PROTOCOLS : %s", curProtocol);
-	    return;
+	    reply(530, "unknown protocol in ALLOWED_PROTOCOLS : %s", curProtocol);
+	    return 1;
 	}
     }
+    return 0;
 }
 
 void apply_protocols(void)
 {
     // always disable sslv2 and sslv3
     sslops |= SSL_OP_NO_SSLv2 | SSL_OP_NO_SSLv3;
-    
+
     if ((tls_protocol & TLSv1) == 0) {
 	sslops |= SSL_OP_NO_TLSv1;
     }
@@ -171,7 +173,7 @@ void apply_protocols(void)
 }
 
 /* we need this so we don't mix static and malloc'ed strings */
-void tls_set_config(void)
+int tls_set_config(void)
 {
     tls_cert_file = get_from_acl("CERT_FILE", NULL);
     if (tls_cert_file == NULL) {
@@ -193,8 +195,11 @@ void tls_set_config(void)
 
     ftps = get_from_acl_numeric("TLS_FTPS", 0);
     sslops = get_from_acl_numeric("TLS_OPS", DEFAULTOPS);
+
     // add supported protocols to sslops
-    read_tls_protocols();
+    if (read_tls_protocols()) {
+	return 1;
+    }
     apply_protocols();
 
     char *curve = get_from_acl("ECDHE_CURVE", NULL);
@@ -202,7 +207,13 @@ void tls_set_config(void)
 	ecdhe_nid = OBJ_sn2nid(curve);
 	ecdhe_manual = 1;
 	free(curve);
+	if (ecdhe_nid == NID_undef) {
+	    errorlog("unable to recognize the curve %s", curve);
+	    reply(530, "unable to recognize the curve %s", curve);
+	    return 1;
+	}
     }
+    return 0;
 }
 
 int tls_active(int s)
