@@ -768,7 +768,7 @@ fi
 echo -e "\n\n\033[1m5. COMPILING SOURCES & COPYING LIBS:\033[0m\n\033[1m------------------------------------\033[0m\n"
 
 # modify source(s) - change the default location of glftpd.conf
-confsource="bin/sources/glconf.h"
+confsource="$jaildir$glroot/bin/sources/glconf.h"
 echo -n "modifying source ($confsource) ... "
 echo "#define GLCONF  \"$confdir/${servicename}.conf\"" >${confsource}.tmp && \
 grep -v "^#define GLCONF" ${confsource} >> ${confsource}.tmp && \
