@@ -19,6 +19,7 @@ New:	added new config options ALLOWED_PROTOCOLS that allow you to decide which T
 	TLSv1, TLSv1.1, TLSv1.2 (Default is to allow only TLSv1.2)
 New:	added new config option nopathmatch to disable glftpd trying to match a dir
 	when trying to CWD to a nonexistent dir; this made some clients malfunction
+Fix:	fixed site ginfo text in the footer to be less confusing (ftp-data/text/ginfo.foot)
 
 glFTPd v2.04 (2014-01-26):
 Fix:	Fixed crash that might sometimes happen with "site change"
