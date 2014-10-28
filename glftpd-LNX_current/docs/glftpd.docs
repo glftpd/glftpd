@@ -1250,6 +1250,15 @@ nodupecheck <path>
 
 	This uses the same default wildcard-scheme.
 
+nopathmatch <path>
+	This disables pathmatching inside <path> when trying to CWD into a dir
+	that doesn't exist. Example: if you are in a dir with a subdir
+	"incoming" and you try to "CWD incom" then if "incom" does not exist,
+	is not an alias and also not a dir in a defined cdpath, it will match
+	"incoming" and enter it. Multiple lines allowed and first-match wins.
+
+	This uses the same default wildcard-scheme.
+
 creditcheck <path> <ratio> [<-user|=group|flag> ...]
 	Set other ratio than default on a directory.
 
