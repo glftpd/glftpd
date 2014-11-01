@@ -128,7 +128,7 @@ int adduser(int msgcode, char *groupname, char *args);
 int blkfree(char **av0);
 int change_flags(char *flags, char *new_flags);
 int check_dupe(char *file_to_check);
-int check_file(char *name, unsigned long filecrc, int interactive);
+int check_file(char *name, uint32_t filecrc, int interactive);
 int check_gpath(const char *checkpath);
 int check_home(const char *dirpath);
 int check_ip(char *testip, int *dns_ip);

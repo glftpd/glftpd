@@ -134,7 +134,7 @@ uid_t hide_user = UID_T_UNKNOWN_C;
 gid_t hide_group = GID_T_UNKNOWN_C;
 
 long dlbytes_this_call = 0L, ulbytes_this_call = 0L;
-unsigned long filecrc = 0l;	/* for on-the-fly-sfv stuff */
+uint32_t filecrc = 0l;	/* for on-the-fly-sfv stuff */
 
 int zonecorr = 0, max_users = 1, mmap_amount = 5;
 int dolreplies = 1, resolve_dns = 1;
@@ -214,7 +214,8 @@ int swaitmax = SWAITMAX, swaitint = SWAITINT;
 //void lostconn(int sig);
 void myoob(int sig);
 void randomsig(int sig);
-unsigned long update_crc(unsigned long, const char *, int);
+uint32_t crc32_8bytes(const void* data, size_t length, uint32_t previousCrc32);
+//unsigned long update_crc(unsigned long, const char *, int);
 char *sgetsave(char *s);
 struct passwd *sgetpwnam(char *name);
 void user(char *name);
@@ -2990,7 +2991,7 @@ int ul_normal(char *temppath, int netfd, int filefd)
 	byte_count += cnt;
 	check_for_cmd();
 	if (calc_crc)
-	    filecrc = update_crc(filecrc, buf, cnt);
+	    filecrc = crc32_8bytes(buf, cnt, filecrc);
 	online[PID].bytes_txfer += cnt;
 	online[PID].bytes_xfer = (unsigned long long) byte_count;
 	alarm(120);
@@ -3034,7 +3035,7 @@ int ul_buffered(char *temppath, int netfd, int filefd, size_t bufsize)
 	byte_count += cnt;
 	check_for_cmd();
 	if (calc_crc)
-	    filecrc = update_crc(filecrc, buf, cnt);
+	    filecrc = crc32_8bytes(buf, cnt, filecrc);
 	online[PID].bytes_txfer += cnt;
 	online[PID].bytes_xfer = (unsigned long long) byte_count;
 	alarm(120);
@@ -5470,7 +5471,7 @@ int main(int argc, char **argv, char **envp)
 	yyparse();
  /*NOTREACHED*/}
 
-unsigned long update_crc(unsigned long crc, const char *buffer, int count)
+/*unsigned long update_crc(unsigned long crc, const char *buffer, int count)
 {
     unsigned long CRCTABLE[] = {
 	0x00000000, 0x77073096, 0xee0e612c, 0x990951ba, 0x076dc419, 0x706af48f, 0xe963a535, 0x9e6495a3, 0x0edb8832, 0x79dcb8a4, 0xe0d5e91e, 0x97d2d988,
@@ -5504,7 +5505,7 @@ unsigned long update_crc(unsigned long crc, const char *buffer, int count)
 
     }
     return crc;
-}
+}*/
 
 int is_numeric(char *str)
 {

@@ -5,7 +5,7 @@ SRCS = 	  ftpd.c realpath.c dirlog.c nukelog.c strings.c dupelog.c \
 	  userfile.c logs.c zipcheck.c stats.c update.c vers.c\
 	  chpasswd.c pwio.c pwent.c encrypt.c grent.c \
 	  groupio.c groupadd.c purge.c request.c lastonline.c flags.c \
-	  filemode.c groupfile.c copy.c ${SSLOBJS}
+	  filemode.c groupfile.c copy.c crc32.c ${SSLOBJS}
 
 OBJS = $(SRCS:.c=.o)
 

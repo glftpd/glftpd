@@ -17,7 +17,7 @@
 
 
 
-int check_file(char *name, unsigned long lcrc, int interactive)
+int check_file(char *name, uint32_t lcrc, int interactive)
 {
     struct aclmember *entry = NULL;
     struct stat st;
@@ -46,7 +46,7 @@ int check_file(char *name, unsigned long lcrc, int interactive)
     if (strptr)
 	strptr[0] = '\0';
 
-    sprintf(scrc, "%08lX", lcrc);
+    sprintf(scrc, "%08"PRIu32"X", lcrc);
     cmdf = glftpd_popen(ARG0, 3, actfilename, pathname, scrc);
     if (!cmdf) {
 	errorlog("Unable to execute post_check script '%s'", ARG0);
