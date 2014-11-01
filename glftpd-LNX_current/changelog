@@ -20,6 +20,8 @@ New:	added new config options ALLOWED_PROTOCOLS that allow you to decide which T
 New:	added new config option nopathmatch to disable glftpd trying to match a dir
 	when trying to CWD to a nonexistent dir; this made some clients malfunction
 Fix:	fixed site ginfo text in the footer to be less confusing (ftp-data/text/ginfo.foot)
+Change:	Updated the CRC32 algo used when calculating realtime crc to use intel optimized SliceBy8
+	algo.
 
 glFTPd v2.04 (2014-01-26):
 Fix:	Fixed crash that might sometimes happen with "site change"

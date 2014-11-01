@@ -19,6 +19,7 @@ REQUIRED:
 * Replace all the binaries (glftpd, nuker, reset, stats, gl_spy, useredit, etc), including glstrings.bin
 RECOMMENDED:
 * Replace ftp-data/text/gpad.head
+* Replace ftp-data/text/ginfo.foot
 
 2.03->2.04:
 REQUIRED:
