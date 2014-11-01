@@ -308,7 +308,6 @@ endifip
 	  endifip
 	endifip
 
-
 ascii_downloads <size> [<mask1> <mask2> ...]
 	<size> is the maximum byte size that can be downloaded in ASCII mode.
 	Set it to 0 or any string (like 'disabled') to disable size check.
@@ -323,7 +322,6 @@ ascii_downloads <size> [<mask1> <mask2> ...]
 
 	Note: directory listings are not affected by this.
 
-
 shutdown flag|-user|=group [flag|-user|=group ...]
 	Shuts glftpd down for everyone EXCEPT the people specified on the right
 
@@ -337,7 +335,6 @@ shutdown flag|-user|=group [flag|-user|=group ...]
 
 	exmp: shutdown !*
 	this will not allow anyone to log in
-
 
 free_space xxx
 	This will prevent people from uploading if your free space on current drive is
@@ -389,10 +386,6 @@ hide_user_or_group <UID/no> <GID/no> path1 [ path2 path3 ... ]
 	This will show the username belonging to UID 2300 (groupname is not changed)
 	for every directory that begins with "/site/archive" and "/site/remote",
 	like /site/archive, /site/archive/whatever, /site/remote1, /site/remote2, etc.
-
-	This will show directory size, in megabytes, for every directory that
-	begins with "/site/incom" and "/site/priv", like /site/incoming,
-	/site/incoming/whatever, /site/private, /site/privateer, etc.
 
 timezone +-#
 	This modifies the timezone + or - for different regions.
@@ -663,7 +656,6 @@ active_addr <ip/hostname> [max_download_speed_kbs] [max_upload_speed_kbs] [relat
 	related_pasv_addr is used to specify which pasv_addr follows the same route as active_addr
 	(this is needed for a precise computation of the speed, when passive mode is also used).
 
-
 pasv_addr <ip> [1]
 	Determines what IP/Host is used for passive mode.
 
@@ -676,7 +668,6 @@ pasv_addr <ip> [1]
 
 	If you have multiple pasv_addr lines, glftpd will cycle through them in
 	a round-robin style each time a file is transferred using passive mode.
-
 
 pasv_ports <X1[-Y1]> [<X2[-Y2]> ...]
 	Causes glftpd to pick an open port between X and Y when making a
@@ -694,7 +685,6 @@ pasv_ports <X1[-Y1]> [<X2[-Y2]> ...]
 
 	You should have at least 10 ports per user, so if you have 30 users
 	online, this range should be 300, i.e. pasv_ports 2000-2300
-
 
 active_ports <X1[-Y1]> [<X2[-Y2]> ...]                                                                                              
         Causes glftpd to pick an open port between X and Y when making a                                                            
@@ -752,7 +742,6 @@ allow_fxp <yes/no> <yes/no> <yes/no> [flag|-user|=group]
 	      allow_fxp no yes no *
 	This will allow users in group STAFF to both download and upload using
 	fxp, and it will deny downloads for everyone else.
-
 
 welcome_msg <path/filename> <flags/groups/users>
 	A file displayed at login, after the user has entered his password.
@@ -1247,6 +1236,15 @@ nodupecheck <path>
 	This suspends both the internal dupe check (done by searching
 	ftp-data/logs/dupefile) and the execution of pre_check (also called
 	dupescript) for files uploaded under <path>.
+
+	This uses the same default wildcard-scheme.
+
+nopathmatch <path>
+	This disables pathmatching inside <path> when trying to CWD into a dir
+	that doesn't exist. Example: if you are in a dir with a subdir
+	"incoming" and you try to "CWD incom" then if "incom" does not exist,
+	is not an alias and also not a dir in a defined cdpath, it will match
+	"incoming" and enter it. Multiple lines allowed and first-match wins.
 
 	This uses the same default wildcard-scheme.
 

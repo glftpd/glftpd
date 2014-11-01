@@ -3602,6 +3602,16 @@ int cwd(char *dir)
 		return ret;
 	    }
 	}
+	/* start of pathmatch code */
+	entry = NULL;
+	while (getaclentry("nopathmatch", &entry) && ARG0) {
+		if (compare(ARG0, path, 1)) {
+		    stringreply(550, 556, 0, dir);
+		    /*reply(550, "%s: No such file or directory.", dir); */
+		    chdir(currentdir);
+		    return 1;
+		}
+	}
 	if (match_dir(dir) == 0) {
 	    stringreply(550, 556, 0, dir);
 	    /*reply(550, "%s: No such file or directory.", dir); */
@@ -3629,6 +3639,7 @@ int cwd(char *dir)
 	numchk = -1;
 	ack("CWD");
 	return 0;
+	/* end of pathmatch code */
     }
     /* end of the chdir-was-unsuccessful block */
     if (getcwd(wannabe_path, MAXPATHLEN) == NULL) {	/* resolve symlinks */
