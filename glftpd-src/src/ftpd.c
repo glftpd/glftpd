@@ -615,7 +615,7 @@ void randomsig(int sig)
     if (delaying || oldid == 0) {
 	//we crashed while we were blocking signals (segv is not blocked but we shouldnt do anything with segv while
 	//we are uid 0, which is when we are delaying
-	errorlog("ERROR:signal was received while we were blocking signals or while we were uid 0 -> skipping logout procedures and stoping glftpd");
+	errorlog("ERROR : signal was received while we were blocking signals or while we were uid 0 -> skipping logout procedures and stoping glftpd");
 	_exit(33);
     }
 
