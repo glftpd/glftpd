@@ -221,7 +221,7 @@ int userpass(int msgcode, int chpass, char *args)
 	return 1;
     }
     strncpy(user, ptr, 23);
-    if ((ptr = strtok('\0', " ")) == NULL) {
+    if ((ptr = strtok(NULL, " ")) == NULL) {
 	stringreply(msgcode, 241, 1);
 	/*lreply(msgcode, "!HMissing password entry.!0"); */
 	return 1;

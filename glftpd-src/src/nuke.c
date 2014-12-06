@@ -623,7 +623,7 @@ int nuke(int msgc, char *args)
     }
 
     /* Get nuke multiplier */
-    tokptr = strtok('\0', " ");
+    tokptr = strtok(NULL, " ");
     if (tokptr) {
 	for (i = 0; i < (int) strlen(tokptr); i++)
 	    if (strchr("0123456789", tokptr[i]) == NULL) {
@@ -647,7 +647,7 @@ int nuke(int msgc, char *args)
 
     /* Get message */
     do {
-	tokptr = strtok('\0', " ");
+	tokptr = strtok(NULL, " ");
 	if (tokptr) {
 	    strncat(message, tokptr, sizeof(message) - strlen(message) - 1);
 	    strncat(message, " ", sizeof(message) - strlen(message) - 1);
@@ -793,7 +793,7 @@ int unnuke(int msgc, char *args)
 
     /* Get message */
     do {
-	tokptr = strtok('\0', " ");
+	tokptr = strtok(NULL, " ");
 	if (tokptr) {
 	    strncat(message, tokptr, sizeof(message) - strlen(message) - 1);
 	    strncat(message, " ", sizeof(message) - strlen(message) - 1);

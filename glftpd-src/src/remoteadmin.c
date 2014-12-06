@@ -59,7 +59,7 @@ int renuser(int msgcode, char *args)
 	    /*reply(msgcode, "!GUser %s is currently online, can't rename!0", oldusername); */
 	    return 0;
 	}
-    tokptr = strtok('\0', " ");
+    tokptr = strtok(NULL, " ");
     if (tokptr == NULL) {
 	stringreply(msgcode, 367, 0);
 	/*reply(msgcode, "!GNew username not provided!0"); */
@@ -253,7 +253,7 @@ int adduser(int msgcode, char *grpname, char *args)
     /*
      * Get password
      */
-    tokptr = strtok('\0', " ");
+    tokptr = strtok(NULL, " ");
     if (tokptr == NULL) {
 	stringreply(msgcode, 378, 0);
 	/*reply( msgcode, "!GYou forgot a password!0"); */
@@ -306,7 +306,7 @@ int adduser(int msgcode, char *grpname, char *args)
 	return 1;
     }
     for (cnt = 0; cnt < 5; cnt++) {
-	tokptr = strtok('\0', " ");
+	tokptr = strtok(NULL, " ");
 	if (tokptr == NULL)
 	    break;
 	strncpy(adduserip[cnt], tokptr, sizeof(adduserip[cnt]));
@@ -790,7 +790,7 @@ void delip(int msgcode, char *args)
 	}
     }
 
-    tokptr = strtok('\0', " ");
+    tokptr = strtok(NULL, " ");
     if (tokptr == NULL) {
 	stringreply(msgcode, 402, 0);
 	/*reply( msgcode, "!GSpecify which IP(s) to delete (!g0-9 or user@host!G)!0"); */

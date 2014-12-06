@@ -807,7 +807,7 @@ void give_credits(int msgcode, char *args)
     /*
      * Get # of credits to xfer
      */
-    tokptr = strtok('\0', " ");
+    tokptr = strtok(NULL, " ");
     if (!tokptr) {
 	stringreply(msgcode, 442, 0);
 	return;
@@ -940,7 +940,7 @@ void take_credits(int msgcode, char *args)
     /*
      * Get # of credits to xfer
      */
-    tokptr = strtok('\0', " ");
+    tokptr = strtok(NULL, " ");
     if (!tokptr) {
 	stringreply(msgcode, 442, 0);
 	return;
