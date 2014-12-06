@@ -20,7 +20,11 @@
   // uint8_t, uint32_t, in32_t
   #include <stdint.h>
   // defines __BYTE_ORDER as __LITTLE_ENDIAN or __BIG_ENDIAN
+#ifdef OSX
 #include <endian.h>
+#else
+#include <machine/endian.h>
+#endif
 #endif
 
 /// zlib's CRC32 polynomial
