@@ -35,18 +35,19 @@ const uint32_t Polynomial = 0xEDB88320;
 /// swap endianess
 static inline uint32_t swap(uint32_t x)
 {
-#ifdef BSD
-    return bswap32(x);
-#elif defined(__clang__)
-    return__builtin_bswap32(x);
+#if defined(__clang__)
+#define BSWAP_DEFINED
 #elif defined(__GNUC__)
 #include <features.h>
 #if __GNUC_PREREQ(4,3)
-    return __builtin_bswap32(x);
-#else
-#pragma message(not supported gcc version), fallback to slow bswap
-    return (x >> 24) | ((x >> 8) & 0x0000FF00) | ((x << 8) & 0x00FF0000) | (x << 24);
+#define BSWAP_DEFINED
 #endif
+#endif
+
+#ifdef BSWAP_DEFINED
+    return __builtin_bswap32(x);
+#elif defined(BSD)
+    return bswap32(x);
 #else
     return (x >> 24) | ((x >> 8) & 0x0000FF00) | ((x << 8) & 0x00FF0000) | (x << 24);
 #endif
