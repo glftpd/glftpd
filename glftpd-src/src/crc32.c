@@ -20,10 +20,12 @@
   // uint8_t, uint32_t, in32_t
   #include <stdint.h>
   // defines __BYTE_ORDER as __LITTLE_ENDIAN or __BIG_ENDIAN
-#ifdef OSX
-#include <machine/endian.h>
+#if defined(OSX)
+ #include <machine/endian.h>
+#elif defined (BSD)
+ #include <sys/endian.h>
 #else
-#include <endian.h>
+ #include <endian.h>
 #endif
 #endif
 
@@ -33,8 +35,21 @@ const uint32_t Polynomial = 0xEDB88320;
 /// swap endianess
 static inline uint32_t swap(uint32_t x)
 {
-#if defined(__GNUC__) || defined(__clang__)
-  return __builtin_bswap32(x);
+#ifdef BSD
+ return bswap32(x);
+#elif defined(__clang__)
+ return__builtin_bswap32(x);
+#elif defined(__GNUC__)
+  #include <features.h>
+  #if __GNUC_PREREQ(4,3)
+   return __builtin_bswap32(x);
+  #else
+  #pragma message(not supported gcc version), fallback to slow bswap
+  return (x >> 24) |
+        ((x >>  8) & 0x0000FF00) |
+        ((x <<  8) & 0x00FF0000) |
+         (x << 24);
+  #endif
 #else
   return (x >> 24) |
         ((x >>  8) & 0x0000FF00) |
