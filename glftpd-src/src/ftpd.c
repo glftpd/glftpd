@@ -134,7 +134,7 @@ uid_t hide_user = UID_T_UNKNOWN_C;
 gid_t hide_group = GID_T_UNKNOWN_C;
 
 long dlbytes_this_call = 0L, ulbytes_this_call = 0L;
-uint32_t filecrc = 0l;	/* for on-the-fly-sfv stuff */
+uint32_t filecrc = 0l;		/* for on-the-fly-sfv stuff */
 
 int zonecorr = 0, max_users = 1, mmap_amount = 5;
 int dolreplies = 1, resolve_dns = 1;
@@ -214,7 +214,7 @@ int swaitmax = SWAITMAX, swaitint = SWAITINT;
 //void lostconn(int sig);
 void myoob(int sig);
 void randomsig(int sig);
-uint32_t crc32_8bytes(const void* data, size_t length, uint32_t previousCrc32);
+uint32_t crc32_8bytes(const void *data, size_t length, uint32_t previousCrc32);
 //unsigned long update_crc(unsigned long, const char *, int);
 char *sgetsave(char *s);
 struct passwd *sgetpwnam(char *name);
@@ -3599,12 +3599,12 @@ int cwd(char *dir)
 	/* start of pathmatch code */
 	entry = NULL;
 	while (getaclentry("nopathmatch", &entry) && ARG0) {
-		if (compare(ARG0, path, 1)) {
-		    stringreply(550, 556, 0, dir);
-		    /*reply(550, "%s: No such file or directory.", dir); */
-		    chdir(currentdir);
-		    return 1;
-		}
+	    if (compare(ARG0, path, 1)) {
+		stringreply(550, 556, 0, dir);
+		/*reply(550, "%s: No such file or directory.", dir); */
+		chdir(currentdir);
+		return 1;
+	    }
 	}
 	if (match_dir(dir) == 0) {
 	    stringreply(550, 556, 0, dir);
