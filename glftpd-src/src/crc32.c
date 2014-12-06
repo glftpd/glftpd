@@ -37,11 +37,8 @@ static inline uint32_t swap(uint32_t x)
 {
 #if defined(__clang__)
 #define BSWAP_DEFINED
-#elif defined(__GNUC__)
-#include <features.h>
-#if __GNUC_PREREQ(4,3)
+#elif defined __GNUC__ && (__GNUC__ > 4 || (__GNUC__ == 4 && __GNUC_MINOR__ >= 3))
 #define BSWAP_DEFINED
-#endif
 #endif
 
 #ifdef BSWAP_DEFINED
