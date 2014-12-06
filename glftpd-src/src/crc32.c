@@ -5,7 +5,7 @@
 //
 
 // g++ -o Crc32 Crc32.cpp -O3 -march=native -mtune=native
-
+#include <config.h>
 #include <stdlib.h>
 
 // define endianess and some integer data types
@@ -21,9 +21,9 @@
   #include <stdint.h>
   // defines __BYTE_ORDER as __LITTLE_ENDIAN or __BIG_ENDIAN
 #ifdef OSX
-#include <endian.h>
-#else
 #include <machine/endian.h>
+#else
+#include <endian.h>
 #endif
 #endif
 
