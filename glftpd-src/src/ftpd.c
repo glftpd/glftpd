@@ -4751,6 +4751,7 @@ int main(int argc, char **argv, char **envp)
     int on = 1;			/* Only used for SO_OOBINLINE */
     int ct, c, argct, bfound;
     int cnt = 0;
+    int i;
     int get_ident = 1;
     char *ident;
     char *config_file = NULL;
@@ -4791,24 +4792,21 @@ int main(int argc, char **argv, char **envp)
      */
     Argv = argv;
 /*
-    **  Determine how much space we can use for setproctitle.  
-        **  Use all contiguous argv and envp pointers starting at argv[0]
-             */
-                 for (int i = 0; i < argc; i++)
-                     {
-                             if (i==0 || LastArgv + 1 == argv[i])
-                                         LastArgv = argv[i] + strlen(argv[i]);
-                                                 else
-                                                             continue;
-                                                                 }
-                                                                     for (int i=0; envp[i] != NULL; i++)
-                                                                         {
-                                                                                 if (LastArgv + 1 == envp[i])
-                                                                                             LastArgv = envp[i] + strlen(envp[i]);
-                                                                                                     else
-                                                                                                                 continue;
+ *  Determine how much space we can use for setproctitle.  
+ *  Use all contiguous argv and envp pointers starting at argv[0]
+ */
+    for (i = 0; i < argc; i++) {
+	if (i == 0 || LastArgv + 1 == argv[i])
+	    LastArgv = argv[i] + strlen(argv[i]);
+	else
+	    continue;
     }
-                                                                                                                         // on linux envp seems to always continue after argc and gives mroe space for proc title
+    for (i = 0; envp[i] != NULL; i++) {
+	if (LastArgv + 1 == envp[i])
+	    LastArgv = envp[i] + strlen(envp[i]);
+	else
+	    continue;
+    }
 /*#ifdef DEBUG
     for(int i=0; i < argc;i++){
      log_debug("%s",argv[i]);
