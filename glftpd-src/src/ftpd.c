@@ -4790,10 +4790,25 @@ int main(int argc, char **argv, char **envp)
      *  Save start and extent of argv for glsetproctitle.
      */
     Argv = argv;
-    while (*envp)
-	envp++;
-    LastArgv = envp[-1] + strlen(envp[-1]);
-
+/*
+    **  Determine how much space we can use for setproctitle.  
+        **  Use all contiguous argv and envp pointers starting at argv[0]
+             */
+                 for (int i = 0; i < argc; i++)
+                     {
+                             if (i==0 || LastArgv + 1 == argv[i])
+                                         LastArgv = argv[i] + strlen(argv[i]);
+                                                 else
+                                                             continue;
+                                                                 }
+                                                                     for (int i=0; envp[i] != NULL; i++)
+                                                                         {
+                                                                                 if (LastArgv + 1 == envp[i])
+                                                                                             LastArgv = envp[i] + strlen(envp[i]);
+                                                                                                     else
+                                                                                                                 continue;
+    }
+                                                                                                                         // on linux envp seems to always continue after argc and gives mroe space for proc title
 /*#ifdef DEBUG
     for(int i=0; i < argc;i++){
      log_debug("%s",argv[i]);
