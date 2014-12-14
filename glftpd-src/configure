@@ -94,7 +94,7 @@ fi
 
 # Detect the paths to openssl
 if [ $TLS -eq 1 ]; then
-  ssldirs="/usr/local/openssl /usr/lib/openssl /usr/local/ssl /usr/ssl /usr/local /usr
+  ssldirs="/opt/local /usr/local/openssl /usr/lib/openssl /usr/local/ssl /usr/ssl /usr/local /usr
            /usr/share /usr/lib /usr/lib/ssl /usr/pkg /opt /opt ssl"
   if [ "$TLS_PATH" != "0" ]; then
   	ssldirs="$TLS_PATH"

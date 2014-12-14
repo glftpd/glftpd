@@ -6,7 +6,7 @@ LIBES 	= ${SSLLIBES} -lcrypto ${LZLIBS}
 DYN-LIBES = -rdynamic ${SSLLIBES} -lcrypto ${LZLIBS}
 
 #trick to find the path to the static openssl paths so they get prio in semi static build
-vpath %.a /usr/local/lib
+vpath %.a /usr/local/lib /opt/local/lib
 .LIBPATTERNS = lib%.a lib%.dylib lib%.so
 
 include Makefile.common
