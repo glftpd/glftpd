@@ -63,7 +63,7 @@ char *GetGlVersion(void)
     snprintf(builtVersion, MAXPATHLEN, VERSION_FORMAT, sslVersionCaption, sslVersionDate);
 #ifdef CRC32HW
     if (my_crc32c_sse42_supported()) {
-	strncat(builtVersion, "+(SSE4.2_CRC32)", MAXPATHLEN);
+	strncat(builtVersion, "+SSE4.2_CRC32", MAXPATHLEN);
     }
 #endif
     return builtVersion;
