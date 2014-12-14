@@ -4745,6 +4745,13 @@ int get_idnt_from_bnc()
     return 1;
 }
 
+/*void test_crc32(void) {
+ const char* buff="ABCDE";
+ uint32_t crc;
+ crc = crc32_8bytes(buff, strlen(buff)+1, 0);
+ printf("%0x\n", crc);
+}*/
+
 int main(int argc, char **argv, char **envp)
 {
     socklen_t addrlen;
@@ -4761,6 +4768,8 @@ int main(int argc, char **argv, char **envp)
     struct aclmember *entry = NULL;
     sigset_t sigset_get;
     sigset_t sigset_set;
+
+    //test_crc32();
 
     init_user(&uf);
     init_user(&ug);
