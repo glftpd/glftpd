@@ -7,6 +7,7 @@
 #include <online.h>
 #include <flagdefs.h>
 #include <dirlog.h>
+#include <crc32_hw.h>
 
 #include <stdarg.h>
 #include <sys/param.h>
@@ -215,7 +216,6 @@ int swaitmax = SWAITMAX, swaitint = SWAITINT;
 void myoob(int sig);
 void randomsig(int sig);
 uint32_t crc32_8bytes(const void *data, size_t length, uint32_t previousCrc32);
-//unsigned long update_crc(unsigned long, const char *, int);
 char *sgetsave(char *s);
 struct passwd *sgetpwnam(char *name);
 void user(char *name);
@@ -2975,6 +2975,25 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
     return (-1);
 }
 
+uint32_t update_crc32(const void *buf, size_t len, uint32_t previousCrc32)
+{
+
+#ifdef CRC32HW
+    static int has_hw_crc32 = 0;
+    static int tried_to_detect_hw_crc32 = 0;
+    if (tried_to_detect_hw_crc32 == 0) {
+	tried_to_detect_hw_crc32 = 1;
+	has_hw_crc32 = my_crc32c_sse42_supported();
+    }
+    if (has_hw_crc32) {
+	return my_crc32c_sse42(buf, len, previousCrc32);
+    } else
+#endif
+    {
+	return crc32_8bytes(buf, len, previousCrc32);
+    }
+}
+
 int ul_normal(char *temppath, int netfd, int filefd)
 {
     register int cnt;
@@ -2984,8 +3003,9 @@ int ul_normal(char *temppath, int netfd, int filefd)
     while ((cnt = READ(netfd, buf, BIN_TRANSFER_BUFSIZE)) > 0 && write(filefd, buf, cnt) == cnt) {
 	byte_count += cnt;
 	check_for_cmd();
-	if (calc_crc)
-	    filecrc = crc32_8bytes(buf, cnt, filecrc);
+	if (calc_crc) {
+	    filecrc = update_crc32(buf, cnt, filecrc);
+	}
 	online[PID].bytes_txfer += cnt;
 	online[PID].bytes_xfer = (unsigned long long) byte_count;
 	alarm(120);
@@ -3029,7 +3049,7 @@ int ul_buffered(char *temppath, int netfd, int filefd, size_t bufsize)
 	byte_count += cnt;
 	check_for_cmd();
 	if (calc_crc)
-	    filecrc = crc32_8bytes(buf, cnt, filecrc);
+	    filecrc = update_crc32(buf, cnt, filecrc);
 	online[PID].bytes_txfer += cnt;
 	online[PID].bytes_xfer = (unsigned long long) byte_count;
 	alarm(120);

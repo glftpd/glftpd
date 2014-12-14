@@ -1,4 +1,5 @@
 #include <config.h>
+#include <crc32_hw.h>
 #include "headers.h"
 
 #ifdef TLS
@@ -17,7 +18,7 @@
 #define IS_64BIT "32BiT"
 #endif
 
-#define GLVER "glFTPd 2.05 FiNAL-Test"
+#define GLVER "glFTPd 2.05 FiNAL-Test1"
 
 #ifdef LINUX
 #define OS "Linux"
@@ -49,10 +50,10 @@
 
 // hide it from outside use
 #define VERSION_FORMAT GLVER IS_DEBUG " ("__DATE__") " IS_64BIT " " OS "+TLS(%s - %s)" SSP_VER
-static char builtVersion[MAXPATHLEN];
-static int isBuiltVersion = 0;
 char *GetGlVersion(void)
 {
+    static char builtVersion[MAXPATHLEN];
+    static int isBuiltVersion = 0;
     if (isBuiltVersion) {
 	return builtVersion;
     }
@@ -60,5 +61,10 @@ char *GetGlVersion(void)
     const char *sslVersionCaption = SSLeay_version(SSLEAY_VERSION);
     const char *sslVersionDate = SSLeay_version(SSLEAY_BUILT_ON);
     snprintf(builtVersion, MAXPATHLEN, VERSION_FORMAT, sslVersionCaption, sslVersionDate);
+#ifdef CRC32HW
+    if (my_crc32c_sse42_supported()) {
+	strncat(builtVersion, "+(SSE4.2_CRC32)", MAXPATHLEN);
+    }
+#endif
     return builtVersion;
 }
