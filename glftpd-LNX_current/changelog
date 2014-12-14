@@ -23,7 +23,6 @@ Fix:	fixed site ginfo text in the footer to be less confusing (ftp-data/text/gin
 Change:	Updated the CRC32 algo used when calculating realtime crc to use intel optimized SliceBy8
 	algo. (used when calc_crc option is enabled)
 Fix:	fixed crash on OSX 10.10
-New:	Added SSE4.2 CRC32 support on 64bit intel cpus that has SSE4.2
 
 glFTPd v2.04 (2014-01-26):
 Fix:	Fixed crash that might sometimes happen with "site change"

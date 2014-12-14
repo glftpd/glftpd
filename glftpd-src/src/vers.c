@@ -1,5 +1,4 @@
 #include <config.h>
-#include <crc32_hw.h>
 #include "headers.h"
 
 #ifdef TLS
@@ -61,10 +60,5 @@ char *GetGlVersion(void)
     const char *sslVersionCaption = SSLeay_version(SSLEAY_VERSION);
     const char *sslVersionDate = SSLeay_version(SSLEAY_BUILT_ON);
     snprintf(builtVersion, MAXPATHLEN, VERSION_FORMAT, sslVersionCaption, sslVersionDate);
-#ifdef CRC32HW
-    if (my_crc32c_sse42_supported()) {
-	strncat(builtVersion, "+SSE4.2_CRC32", MAXPATHLEN);
-    }
-#endif
     return builtVersion;
 }
