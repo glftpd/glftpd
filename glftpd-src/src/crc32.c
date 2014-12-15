@@ -29,6 +29,9 @@ typedef __int32 int32_t;
 #endif
 #endif
 
+#ifndef BYTE_ORDER
+error BYTE_ORDER not defined
+#endif
 /// zlib's CRC32 polynomial
 const uint32_t Polynomial = 0xEDB88320;
 
@@ -61,8 +64,11 @@ uint32_t crc32_8bytes(const void *data, size_t length, uint32_t previousCrc32)
 
     // process eight bytes at once (Slicing-by-8)
     while (length >= 8) {
-#if __BYTE_ORDER == __BIG_ENDIAN
-	uint32_t one = *current++ ^ swap(crc);
+#if BYTE_ORDER == BIG_ENDIAN
+#if __i386__ || __x86_64__
+	error x86 is little endian
+#endif
+	 uint32_t one = *current++ ^ swap(crc);
 	uint32_t two = *current++;
 	crc = Crc32Lookup[0][two & 0xFF] ^
 	    Crc32Lookup[1][(two >> 8) & 0xFF] ^

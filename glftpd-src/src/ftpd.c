@@ -4747,12 +4747,18 @@ int get_idnt_from_bnc()
 
 //#define TESTCRC
 #ifdef TESTCRC
-void test_crc32(void) {
- const char* buff="ABCDE";
- uint32_t crc = 0;
- crc = crc32_8bytes(buff, strlen(buff)+1, crc);
- crc = crc32_8bytes(buff, strlen(buff)+1, crc);
- printf("%0x\n", crc);
+void test_crc32(void)
+{
+    uint8_t buff[256];
+    uint32_t crc = 0;
+    int i;
+    for (i = 0; i < 256; i++) {
+	buff[i] = i;
+    }
+    for (i = 0; i < 500; i++) {
+	crc = crc32_8bytes(buff, 256, crc);
+    }
+    printf("%0x\n", crc);
 }
 #endif
 
