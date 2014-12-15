@@ -8,25 +8,15 @@
 #include <config.h>
 #include <stdlib.h>
 
-// define endianess and some integer data types
-#ifdef _MSC_VER
-typedef unsigned __int8 uint8_t;
-typedef unsigned __int32 uint32_t;
-typedef __int32 int32_t;
-#define __LITTLE_ENDIAN 1234
-#define __BIG_ENDIAN    4321
-#define __BYTE_ORDER    __LITTLE_ENDIAN
-#else
-  // uint8_t, uint32_t, in32_t
+// uint8_t, uint32_t, in32_t
 #include <stdint.h>
-  // defines __BYTE_ORDER as __LITTLE_ENDIAN or __BIG_ENDIAN
+// defines __BYTE_ORDER as __LITTLE_ENDIAN or __BIG_ENDIAN
 #if defined(OSX)
 #include <machine/endian.h>
 #elif defined (BSD)
 #include <sys/endian.h>
 #else
 #include <endian.h>
-#endif
 #endif
 
 #ifndef BYTE_ORDER
