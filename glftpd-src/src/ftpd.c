@@ -4745,12 +4745,16 @@ int get_idnt_from_bnc()
     return 1;
 }
 
-/*void test_crc32(void) {
+//#define TESTCRC
+#ifdef TESTCRC
+void test_crc32(void) {
  const char* buff="ABCDE";
- uint32_t crc;
- crc = crc32_8bytes(buff, strlen(buff)+1, 0);
+ uint32_t crc = 0;
+ crc = crc32_8bytes(buff, strlen(buff)+1, crc);
+ crc = crc32_8bytes(buff, strlen(buff)+1, crc);
  printf("%0x\n", crc);
-}*/
+}
+#endif
 
 int main(int argc, char **argv, char **envp)
 {
@@ -4769,7 +4773,9 @@ int main(int argc, char **argv, char **envp)
     sigset_t sigset_get;
     sigset_t sigset_set;
 
-    //test_crc32();
+#ifdef TESTCRC
+    test_crc32();
+#endif
 
     init_user(&uf);
     init_user(&ug);
