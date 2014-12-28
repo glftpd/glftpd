@@ -9,6 +9,7 @@ LFS=1
 DEBUG=0
 STACKP=0
 SANITIZE=0
+SANITIZE_FLAGS=""
 OPTIMIZE686=0
 TINFO=0
 
@@ -189,6 +190,15 @@ res=$?
 
 if [ $res -eq 0 ]; then
  SANITIZE=1
+ SANITIZE_FLAGS="$SANITIZE_FLAGS -fsanitize=address"
+fi
+
+$GCC -fsanitize=undefined -o tmp.out tmp.c >/dev/null 2>/dev/null
+res=$?
+
+if [ $res -eq 0 ]; then
+ SANITIZE=1
+ SANITIZE_FLAGS="$SANITIZE_FLAGS -fsanitize=undefined"
 fi
 
 rm -f tmp.c
@@ -284,7 +294,7 @@ echo "BUILD_BINARIES = glftpd glftpd-full-dynamic glftpd-full-static" >>Makefile
 if [ $DEBUG -eq 1 ]; then
  gccflags="$gccflags -g -DDEBUG"
  if [ $SANITIZE -eq 1 ]; then
-  gccflags="$gccflags -fsanitize=address"
+  gccflags="$gccflags $SANITIZE_FLAGS"
  fi
 else
  gccflags="$gccflags -O2"
