@@ -8,6 +8,7 @@ TLS=1
 LFS=1
 DEBUG=0
 STACKP=0
+SANITIZE=0
 OPTIMIZE686=0
 TINFO=0
 
@@ -183,6 +184,13 @@ if [ $res -eq 0 ]; then
  gccflags="$gccflags -mtune=generic"
 fi
 
+$GCC -fsanitize=address -o tmp.out tmp.c >/dev/null 2>/dev/null
+res=$?
+
+if [ $res -eq 0 ]; then
+ SANITIZE=1
+fi
+
 rm -f tmp.c
 cat >tmp.c <<EOF
 #include <ncurses.h>
@@ -274,7 +282,10 @@ echo "BUILD_BINARIES = glftpd glftpd-full-dynamic glftpd-full-static" >>Makefile
 #   fi
 #fi
 if [ $DEBUG -eq 1 ]; then
- gccflags="$gccflags -g -DDEBUG" 
+ gccflags="$gccflags -g -DDEBUG"
+ if [ $SANITIZE -eq 1 ]; then
+  gccflags="$gccflags -fsanitize=address"
+ fi
 else
  gccflags="$gccflags -O2"
 fi
