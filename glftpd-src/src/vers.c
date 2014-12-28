@@ -6,7 +6,7 @@
 #endif
 
 #ifdef DEBUG
-#define IS_DEBUG "_DEBUG"
+#define IS_DEBUG " DEBUG"
 #else
 #define IS_DEBUG ""
 #endif
@@ -17,7 +17,7 @@
 #define IS_64BIT "32BiT"
 #endif
 
-#define GLVER "glFTPd 2.05"
+#define GLVER "glFTPd 2.06 devbuild"
 
 #ifdef LINUX
 #define OS "Linux"
