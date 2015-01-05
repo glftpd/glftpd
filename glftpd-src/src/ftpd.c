@@ -4454,6 +4454,10 @@ int passive(int tls_mode)
     pdata_tls = tls_mode;
 #endif
 
+    /* We move to the next pasv_addr entry (round robbing) */
+    if (pasv_addr != pasv_addr->next)
+        pasv_addr = pasv_addr->next;
+
     sock_addr = ctrl_addr;
     if (!pasv_addr->allow_non_local && pasv_addr->name[0])	/* if using pasv_addr, use that ip */
 	sock_addr.sin_addr.s_addr = inet_addr(pasv_addr->name);
@@ -4544,9 +4548,6 @@ int passive(int tls_mode)
 	reply( 227, "Entering Passive Mode (%d,%d,%d,%d,%d,%d)", UC(a[0]),
 		UC(a[1]), UC(a[2]), UC(a[3]), UC(p[0]), UC(p[1]) );
 */
-    /* We move to the next pasv_addr entry (round robbing) */
-    if (pasv_addr != pasv_addr->next)
-	pasv_addr = pasv_addr->next;
 
     return 0;
 
