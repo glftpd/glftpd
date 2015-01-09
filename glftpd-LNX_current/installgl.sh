@@ -1,11 +1,13 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="2.0.x"
+  VERSION="2.0.6"
 
 # REPORT ANY BUGS TO: #glftpd@efnet
 
 # CHANGELOG
 #
+# v2.0.6
+# new:     Now works with rlinetd
 # v2.0.3
 # fixed:   freebsd version detection and devfs mount fix from tittof
 # new:     support for launchd on macos from tittof
@@ -258,9 +260,9 @@ case $(uname -s) in
         ;;
 esac
 
-if [ ! -f /etc/inetd.conf -a ! -f /etc/xinetd.conf -a "$os" != "darwin" ]; then
-  echo "You do not have xinetd or inetd installed on your system. Please install"
-  echo "and start one of them, then re-run this installer."
+if [ ! -f /etc/inetd.conf -a ! -f /etc/xinetd.conf -a ! -f /etc/rlinetd.conf -a "$os" != "darwin" ]; then
+  echo "You do not have xinetd, rlinetd or (openbsd-)inetd installed on your system."
+  echo "Please install and start one of them, then re-run this installer."
   exit 1
 fi
 
@@ -996,11 +998,22 @@ fi
 echo ""
 
 
-# Configure inetd or xinetd as appropriate
+# Configure inetd or xinetd or rlinetd as appropriate
 [ "$jail" = "y" -o "$servicename" != "glftpd" ] && confpath="-r $confdir/${servicename}.conf"
-[ ! "$usetcpd" = "y" ] && dummyflag="glftpd"
 
-if [ -f /etc/inetd.conf -a -f /etc/xinetd.conf -a "$os" != "darwin" ]; then
+if [ -f /etc/inetd.conf -a -f /etc/xinetd.conf -a -f /etc/rlinetd.conf -a "$os" != "darwin" ]; then
+    unset whichnetd
+    until [ -n "$whichnetd" ]; do
+        echo -n "Do you want to use [I]netd or [X]inetd or [R]linetd? "
+        read whichnetd
+        case $whichnetd in
+            [xX]) netd="x" ;;
+            [iI]) netd="i" ;;
+            [rR]) netd="r" ;;
+            *) unset whichnetd; continue ;;
+        esac
+    done
+elif [ -f /etc/inetd.conf -a -f /etc/xinetd.conf -a "$os" != "darwin" ]; then
     unset whichnetd
     until [ -n "$whichnetd" ]; do
         echo -n "Do you want to use [I]netd or [X]inetd? "
@@ -1011,18 +1024,45 @@ if [ -f /etc/inetd.conf -a -f /etc/xinetd.conf -a "$os" != "darwin" ]; then
             *) unset whichnetd; continue ;;
         esac
     done
+elif [ -f /etc/inetd.conf -a -f /etc/rlinetd.conf -a "$os" != "darwin" ]; then
+    unset whichnetd
+    until [ -n "$whichnetd" ]; do
+        echo -n "Do you want to use [I]netd or [R]linetd? "
+        read whichnetd
+        case $whichnetd in
+            [rR]) netd="r" ;;
+            [iI]) netd="i" ;;
+            *) unset whichnetd; continue ;;
+        esac
+    done
+elif [ -f /etc/rlinetd.conf -a -f /etc/xinetd.conf -a "$os" != "darwin" ]; then
+    unset whichnetd
+    until [ -n "$whichnetd" ]; do
+        echo -n "Do you want to use [R]linetd or [X]inetd? "
+        read whichnetd
+        case $whichnetd in
+            [xX]) netd="x" ;;
+            [rR]) netd="r" ;;
+            *) unset whichnetd; continue ;;
+        esac
+    done
 elif [ "$os" == "darwin" ]; then
     netd="l"
 elif [ -f /etc/inetd.conf ]; then
     netd="i"
 elif [ -f /etc/xinetd.conf ]; then
     netd="x"
+elif [ -f /etc/rlinetd.conf ]; then
+    netd="r"
 else
-    echo "ERROR: Can't determine if you are using inetd or xinetd!"
+    echo "ERROR: Can't determine if you are using (openbsd-)inetd, rlinetd or xinetd!"
     echo "This is usually because neither is running at the moment -"
     echo "install/start one of them and re-run this installer."
     exit 1
 fi
+
+# Only a dummyflag needed when not using tcpd and using inetd
+[ ! "$usetcpd" = "y" ] && [ "$netd" = "i" ] && dummyflag="glftpd"
 
 ## Setup path to glstrings.bin if we're in a jailed enviroment.
 if [ -n "$jaildir" ]; then
@@ -1377,6 +1417,31 @@ EOF
         echo ""
     else
         echo -e '\033[1;31mFailed!\033[0m You must start xinetd before using glftpd.\033[0m'
+    fi
+elif [ "$netd" = "r" ]; then
+    echo -n "Configuring rlinetd for glftpd . . . "
+    [ ! -d "/etc/rlinetd.d" ] && {
+        mkdir /etc/rlinetd.d
+        echo "directory \"/etc/rlinetd.d\"" >> /etc/rlinetd.conf
+    }
+    cat <<EOF > /etc/rlinetd.d/$servicename
+service $servicename
+{
+	# allows unlimited instances
+	instances 0;
+	port "$servicename";
+	user "root";
+	exec "${tcpd:+$jaildir$glroot/bin/glftpd} -l -o -i $confpath $glstrings $euroweek";
+	server "${tcpd:-$jaildir$glroot/bin/glftpd}";
+}
+EOF
+    echo "Done."
+    echo -n "Restarting rlinetd . . . "
+    if killall -HUP rlinetd; then
+        echo "Success."
+        echo ""
+    else
+        echo -e '\033[1;31mFailed!\033[0m You must start rlinetd before using glftpd.\033[0m'
     fi
 elif [ "$netd" = "l" ]; then
     echo -n "Configuring launchd for glftpd . . . "
