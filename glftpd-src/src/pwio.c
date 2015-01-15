@@ -51,7 +51,7 @@ char *getuser(uid_t uid)
 
     pwent = (struct passwd *) get_pw_uid(uid);
     if (pwent == NULL) {
-	sprintf(num_string, "%-8u", (unsigned) uid);
+	snprintf(num_string, 10, "%-8u", (unsigned) uid);
 	return (num_string);
     } else
 	return (pwent->pw_name);
