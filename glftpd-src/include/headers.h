@@ -229,6 +229,7 @@ int show_text(int msgcode, char *fmt, ...);
 int sitewipe(int msgcode, char *name);
 int statsection_match(char *wildcard, char *path);
 int store(char *name, char *mode, int unique);
+int string_has_no_null(char *str, int len);
 int strncasecmp(const char *s1, const char *s2, size_t n);
 int total_users(void);
 int ufchange(int msgcode, char *args, int quiet);
