@@ -1467,7 +1467,7 @@ match is treated like a negative match - no access).
 
 Note: by default, gadmins have access to the following commands:
 	-addip, -adduser, -changeratio, -chpass, -delip, -deluser,
-	-flags, -ginfo, -grpnfo, -readd, -userextra.
+	-flags, -ginfo, -grpnfo, -readd, -userextra, -grp.
 	These commands are gadmin-restricted, meaning that if you are a
 	gadmin you can only use those commands on users who are in the 
 	same group as your first (primary) group.  Other commands are
