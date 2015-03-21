@@ -1,4 +1,3 @@
-cat space_mp3.sh 
 #!/bin/bash
 #  Free space routine written by barkeep
 #  Modified by Oliwa (this version WORKS more efficiently)
@@ -95,3 +94,4 @@ then
         mv $uploads/$OLDUP $movedir
         echo " "
     done
+    

@@ -1,4 +1,3 @@
-[root@ossining /]# cat space_vcd.sh 
 #!/bin/bash
 #  deleter routine written by barkeep
 #  edited by Oliwa
@@ -54,3 +53,4 @@ then
         rm -rf $uploads/$OLDUP
 
      done
+     
