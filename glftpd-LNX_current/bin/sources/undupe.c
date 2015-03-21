@@ -152,33 +152,46 @@ int main (int argc, char *argv[]) {
 	strcpy(dupename, argv[x]);
 	printf("Trying to clear %s \n", argv[x]);
     } else {
+      if (x+1>=argc) { printf("incorrect syntax\n");return 1; }
+
       switch ( argv[x][1] ) {
         case 'r':
 	        strcpy(config_file, argv[x+1]);
+	        x++;
 	        break;
         case 'u':
+                if (toDo != 0) { printf("incorrect syntax\n");return 1; }
 	        toDo = DELETE_USER;
 	        strcpy(dupename, argv[x+1]);
 		printf("Clearing DUPEFILE of %s \n", argv[x+1]);
+		x++;
 		break;
         case 'f':
-	        toDo = PERGE_FILE;
+                if (toDo != 0) { printf("incorrect syntax\n");return 1; }
+                toDo = PERGE_FILE;
 		strcpy(dupename, argv[x+1]);
 		printf("Trying to clear %s \n", argv[x+1]);
+		x++;
 	        break;
         case 'd':
+                if (toDo != 0) { printf("incorrect syntax\n");return 1; }
 	        toDo = OLDER_THAN;
 		days = atoi(argv[x+1]);
+		x++;
 		break;
 
         default:
-	        toDo = PERGE_FILE;
-		strcpy(dupename, argv[x+1]);
-		printf("Trying to clear %s \n", argv[x+1]);
+	        printf("Error, unknown switch\n");
+	        return 1;
 	        break;
       }
     }
     x++;
+  }
+  
+  if (toDo == 0) {
+   printf("nothing to do\n");
+   return 0;
   }
   
   /* Get data from the conf file                         */
