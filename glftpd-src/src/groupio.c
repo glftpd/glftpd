@@ -30,7 +30,7 @@ char *getgroup(gid_t gid)
 
     grent = (struct gl_group *) get_grp_gid(gid);
     if (grent == NULL) {
-	sprintf(num_string, "%-8u", (unsigned int) gid);
+	snprintf(num_string, 10, "%-8u", (unsigned int) gid);
 	return (num_string);
     } else
 	return (grent->gr_name);
