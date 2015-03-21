@@ -140,6 +140,9 @@ static int check_dirlog_struct(struct dirlog *dlog)
     if (dlog->status > 3)
 	return 1;
 
+    /* find out buffer overflow possibilities */
+    if (string_has_no_null(dlog->dirname, sizeof(dlog->dirname))) return 1;
+
     return 0;
 }
 

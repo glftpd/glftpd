@@ -456,7 +456,7 @@ Failed purge: user '%s' doesn't exist.
 %307
 !GFailed purge: %s has not been deleted.!0
 %308
-!GUser %s not in your group!!0
+!GUser %s not in your group!!!0
 
 %309
 Error: log %s is corrupted.
@@ -735,7 +735,7 @@ Modifying default.* files this way is bad. Use vi.
 %421
 !DNo flags were changed.!0
 %422
-!DWARNING: %s is a SiteOp. Flag 2 will cripple a SiteOp, better remove it!!0
+!DWARNING: %s is a SiteOp. Flag 2 will cripple a SiteOp, better remove it!!!0
 %423
 Use 'site change user ratio' to change the default ratio
 %424

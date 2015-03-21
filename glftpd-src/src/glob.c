@@ -740,3 +740,14 @@ int statsection_match(char *wildcard, char *path)
     }
     return 0;
 }
+
+/* checks if a string ends correctly with NULL within it's provisioned space,
+ * returns 0 if it has a NULL, 1 otherwise
+ */
+int string_has_no_null(char *str, int len)
+{
+    while (len--) {
+        if (!str[len]) return 0;
+    }
+    return 1;
+}
