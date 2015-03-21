@@ -1,9 +1,12 @@
 * text=auto
 
+*.sh text
+*.pl text
 *.c text
 *.h text
 *.cpp text
 *.sln eol=crlf
 *.vcxproj eol=crlf
 
+configure text
 Makefile text
