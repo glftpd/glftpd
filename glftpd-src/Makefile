@@ -5,5 +5,5 @@ All:
 clean:
 	cd src; ${MAKE} clean; cd ..
 indent:
-	cd src; ${MAKE} indent; cd..
+	cd src; ${MAKE} indent; cd ..
 	

@@ -568,7 +568,7 @@ as there is no authentification using client certificate
 
     {
 #if OPENSSL_VERSION_NUMBER >= 0x10002000L
-	// todo add some support for setting curve pref list with SSL_CTX_set1_curves_list()
+	// todo add somoe support for setting curve pref list with SSL_CTX_set1_curves_list()
 	if (ecdhe_manual == 0) {
 	    /* OpenSSL >= 1.0.2 automatically handles ECDH temporary key parameter
 	       selection. */
