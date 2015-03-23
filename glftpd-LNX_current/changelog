@@ -15,7 +15,7 @@ Fix:	fbsd10 support in installgl.sh (tittof)
 Fix:	fixed site gpad text in the header (ftp-data/text/gpad.head)
 Change: disabled SSLv3 support (SSLv2 was already disabled)
 New:	added new config options ALLOWED_PROTOCOLS that allow you to decide which TLS
-	protocols are allowed by the sever. You can specify one or more out of :
+	protocols are allowed by the server. You can specify one or more out of :
 	TLSv1, TLSv1.1, TLSv1.2 (Default is to allow only TLSv1.2)
 New:	added new config option nopathmatch to disable glftpd trying to match a dir
 	when trying to CWD to a nonexistent dir; this made some clients malfunction
