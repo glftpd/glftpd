@@ -122,14 +122,14 @@ advanced features :
 links :
  clients that support TLS : pftp (http://pftp.suxx.sk)
                             lftp (http://ftp.yars.free.net/projects/lftp/)
-                            ftp-tls (ftp://ftp.runestig.com/pub/ftp-tls/)
+                            ftp-tls (ftp://ftp.runestig.com/pub/ftp-tls/)
 			    jfxp (http://jfxp.com)
                       NEW : now also windows client WS-FTP and CUTE FTP
                             PRO are supported
                             (www.globalscape.com and www.wsftp.com)
     and many others (flashfxp 2.0 included :))
     
- servers : ftpd-tls (ftp://ftp.runestig.com/pub/ftpd-tls)
+ servers : ftpd-tls (ftp://ftp.runestig.com/pub/ftpd-tls)
            glftpd-TLS (http://pftp.suxx.sk)
            or any normal server with hbnc (http://pftp.suxx.sk)
 	   ...
