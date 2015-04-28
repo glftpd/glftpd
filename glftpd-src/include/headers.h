@@ -2,9 +2,9 @@
 #define HEADERS_H
 
 #include "extensions.h"
-    
+
 #include "gl_globals.h"
-    
+
 #include "gl_grp.h"
 #include "gl_pwd.h"
 #include "groupfile.h"
@@ -14,7 +14,7 @@
 #include <sys/stat.h>
 #include <signal.h>
 //#include <netinet/ip.h>
-    
+
 //#include "gl_globals.h"
 extern char *errmsgs[20];
 extern char *home;		//from glob.c
@@ -102,9 +102,9 @@ extern time_t online_xfer;
 extern uid_t userid;
 extern unsigned long long restart_point;
 extern int logging_initialized;
- FILE * dataconn(char *name, off_t size, char *mode, signed char direction, int *xfer_type, char *xfer_addr);
-FILE * glftpd_popen(const char *command, int count, ...);
-FILE * glftpd_tokenize_popen(char *command, int count, ...);
+FILE *dataconn(char *name, off_t size, char *mode, signed char direction, int *xfer_type, char *xfer_addr);
+FILE *glftpd_popen(const char *command, int count, ...);
+FILE *glftpd_tokenize_popen(char *command, int count, ...);
 char **ftpglob(register char *v), *globerr;
 char *fgetsx(char *buf, int cnt, FILE * f);
 char *getgroup(gid_t gid);
@@ -118,7 +118,7 @@ char *secure_pass(char *, struct aclmember *);
 char *strip_homedir(char *);
 char *trim(char *str);
 double calc_time(int pid);
- int add_dupe(char *addfilename);
+int add_dupe(char *addfilename);
 int add_oneliner(char *oneliner);
 int add_request(char *request);
 int adduser(int msgcode, char *groupname, char *args);
@@ -354,6 +354,6 @@ int ufchange_grp(char *incoming);
 void list_detail(int msgcode, char *args);
 void get_xdupemode(void);
 void set_xdupemode(char *mode);
- char *GetGlVersion(void);
+char *GetGlVersion(void);
 
-#endif				/*  */
+#endif
