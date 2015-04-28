@@ -1078,13 +1078,13 @@ void wait_for_unlock(char *username)
 	    return;
 
 	/* if we are here, the lockfile was created by another
-	   process, so we큞l have to wait and try again... */
+	   process, so we'll have to wait and try again... */
 
 	usleep(retry_delay);	/* delay next try a bit */
     }				/* timeout loop */
 
     /* if we are here, we got a timeout waiting for the lockfile
-       to vanish. So we큞l force an unlock and return... */
+       to vanish. So we'll force an unlock and return... */
 
     unlock_userfile(username);
     errorlog(" --> WARNING: Forcing unlock for %s! <--- ", username);
@@ -1099,7 +1099,7 @@ void unlock_userfile(char *username)
 
     /* all we have to do is to get the lockfile removed. 
        Unfortunately (?) we have to become root to do so
-       because the lockfiles get created by user root who큦
+       because the lockfiles get created by user root who's
        the only one with write access in the users-dir. */
 
     sprintf(lockfilename, "%s/users/%s.lock", datapath, username);
@@ -1153,8 +1153,8 @@ int lock_userfile(char *username)
 
 int lockload_userfile(char *username)
 {
-    /* now this one is the same as load_userfile() except that it큦 locking
-       the userfile before reading it. Use this function if and just if you큥e
+    /* now this one is the same as load_userfile() except that it's locking
+       the userfile before reading it. Use this function if and just if you're
        calling update_user() after reading and modifying the userfile, for
        example after a file transfer is finished and stats get updated. */
 
@@ -1164,5 +1164,5 @@ int lockload_userfile(char *username)
 
     if (lock_userfile(username))	/* calls wait_for_unlock first itself */
 	return 1;		/* couldn't lock */
-    return load_userfile(username);	/* wow, now that큦 a surprise =) */
+    return load_userfile(username);	/* wow, now that's a surprise =) */
 }

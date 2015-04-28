@@ -461,7 +461,7 @@ int deluser(int msgcode, char *args)
 	return 1;
     }
 
-    /* now that the user is gonna be deleted it´s enough to lock the userfile here 
+    /* now that the user is gonna be deleted it's enough to lock the userfile here 
        and not above. */
 
     lock_userfile(ug.name);
