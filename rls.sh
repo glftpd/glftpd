@@ -26,6 +26,9 @@ fi
 
 cd glftpd-src
 
+#generate new dhparam for each release
+rm -f include/tls_dh.h 
+
 ./configure $os $3 $4 $5 $6
 make clean
 make

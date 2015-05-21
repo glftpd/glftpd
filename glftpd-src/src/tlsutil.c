@@ -37,9 +37,9 @@
 //#define DEFCRLFILE            "ftpd-crl.pem"
 //#define DEFDHPARAMFILE                "ftpd-dhparam.pem"
 
-#define DEFAULTCIPHERLIST       "HIGH:!AECDH:!ADH:!MD5"
-#define DEFAULTCIPHERDATALIST   "HIGH:!AECDH:!ADH:!MD5"
-#define DEFAULTCIPHERDIRLIST    "HIGH:!AECDH:!ADH:!MD5"
+#define DEFAULTCIPHERLIST       "HIGH+EECDH:HIGH+EDH"
+#define DEFAULTCIPHERDATALIST   "HIGH+EECDH:HIGH+EDH"
+#define DEFAULTCIPHERDIRLIST    "HIGH+EECDH:HIGH+EDH"
 
 // disable all compression due to CRIME attack
 #define DEFAULTOPS SSL_OP_NO_COMPRESSION | SSL_OP_SINGLE_DH_USE | SSL_OP_SINGLE_ECDH_USE | SSL_OP_CIPHER_SERVER_PREFERENCE	/*| SSL_OP_ALL */
@@ -275,49 +275,6 @@ char *tls_get_subject_name(SSL * ssl)
 	return NULL;
 }
 
-static DH *tmp_dh_cb(SSL * UNUSED(ssl), int UNUSED(is_export), int keylength)
-{
-    // FILE *fp;
-
-    if (!tmp_dh) {
-	/* first try any 'tls_dhparam_file', else use built-in dh params */
-/*	if (tls_dhparam_file && (fp = fopen(tls_dhparam_file, "r"))) {
-	    tmp_dh = PEM_read_DHparams(fp, NULL, NULL, NULL);
-	    fclose(fp);
-	    if (tmp_dh)
-		return tmp_dh;
-	}*/
-	switch (keylength) {
-	case 512:
-	    return tmp_dh = get_dh512();
-	case 768:
-	    return tmp_dh = get_dh768();
-	case 1024:
-	    return tmp_dh = get_dh1024();
-	case 1536:
-	    return tmp_dh = get_dh1536();
-	case 2048:
-	    return tmp_dh = get_dh2048();
-	default:
-	    return tmp_dh = get_dh2048();
-	}
-    } else
-	return tmp_dh;
-}
-
-static RSA *tmp_rsa_cb(SSL * UNUSED(ssl), int UNUSED(is_export), int keylength)
-{
-    if (!tmp_rsa) {
-	tmp_rsa = RSA_new();
-	int res = RSA_generate_key_ex(tmp_rsa, keylength, NULL, NULL);
-	if (res != 0) {
-	    RSA_free(tmp_rsa);
-	    tmp_rsa = NULL;
-	}
-    }
-    return tmp_rsa;
-}
-
 /* check_file() expands 'file' to an existing full path or NULL if not found */
 static void check_file_tls(char **file)
 {
@@ -520,9 +477,6 @@ static int verify_callback(int ok, X509_STORE_CTX * ctx)
 }
 #endif
 
-
-
-
 int tls_init_ctx(const char *id, SSL_CTX ** ssl_ctx_res, char *tls_cipher_list)
 {
     int err;
@@ -561,10 +515,8 @@ as there is no authentification using client certificate
 	    return 4;
 	}
     }
-    // seems to be sometimes used when 512bit rsa key is needed, weird export limitations
-    SSL_CTX_set_tmp_rsa_callback(ssl_ctx, tmp_rsa_cb);
-    // used to make DHE for DSA, enabled by SSL_OP_SINGLE_DH_USE
-    SSL_CTX_set_tmp_dh_callback(ssl_ctx, tmp_dh_cb);
+    // set DHE 2048 key, no support for variable key size
+    SSL_CTX_set_tmp_dh(ssl_ctx, get_dh2048());
 
     {
 #if OPENSSL_VERSION_NUMBER >= 0x10002000L
