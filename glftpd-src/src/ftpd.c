@@ -2178,7 +2178,7 @@ int check_fxp(int msgcode, struct sockaddr_in remote, signed char direction)
 	return 0;		/* if no suitable rule was found, allow all */
 
     if (strcasecmp(ARG2, "yes") == 0)	/* if logging is turned on */
-	sysoplog("'%s' attempting %s a foreign address %s", uf.name, direction ? "download to" : "upload from", inet_ntoa(remote.sin_addr));
+	transferlog("'%s' attempting %s a foreign address %s", uf.name, direction ? "download to" : "upload from", inet_ntoa(remote.sin_addr));
 
     if ((direction == 1 && strcasecmp(ARG0, "no") != 0) || (direction == 0 && strcasecmp(ARG1, "no") != 0))
 	return 0;		/* if setting isn't no (so it's yes), allow */

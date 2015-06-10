@@ -335,6 +335,7 @@ void statcmd(void);
 void statfilecmd(char *filename);
 void stringreply(int msgcode, int stringnum, char lreply_only, ...);
 void sysoplog(char *fmt, ...);
+void transferlog(char *fmt, ...);
 void take_credits(int msgcode, char *args);
 void unlock_groupfile(char *groupname);
 void unlock_userfile(char *username);

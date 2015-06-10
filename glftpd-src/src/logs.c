@@ -160,6 +160,37 @@ void sysoplog(char *fmt, ...)
     enable_signaling();
 }
 
+void transferlog(char *fmt, ...)
+{
+    char linebuf[BUFSIZ];
+    va_list argp;
+    FILE *lf;
+    char temppath[MAXPATHLEN];
+    time_t curtime = time(NULL) + zonecorr;
+    uid_t oldid = geteuid();
+
+    va_start(argp, fmt);
+    vsnprintf(linebuf, sizeof(linebuf), fmt, argp);
+    va_end(argp);
+
+
+    if (logging_initialized == 0) {
+	syslog(LOG_NOTICE, "%s", linebuf);
+	return;
+    }
+
+    delay_signaling();
+    seteuid(0);
+    snprintf(temppath, sizeof(temppath), "%s/logs/transfer.log", datapath);
+    lf = fopen(temppath, "a");
+    if (lf != NULL) {
+	fprintf(lf, "%.24s [%-8d] %s\n", ctime(&curtime), getpid(), linebuf);
+	fclose(lf);
+    }
+    seteuid(oldid);
+    enable_signaling();
+}
+
 void errorlog(char *fmt, ...)
 {
     char linebuf[BUFSIZ];
