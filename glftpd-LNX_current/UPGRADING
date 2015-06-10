@@ -14,6 +14,13 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
         use: cp -f glftpd /glftpd/bin
 
 --------------------------------------------------------------------------------
+2.05->2.06:
+REQUIRED:
+* Replace all the binaries (glftpd, nuker, reset, stats, gl_spy, useredit, etc), including glstrings.bin
+RECOMMENDED:
+* update your glftpd.conf based on permissions changes in the default one
+* update libcopy.sh and run it
+
 2.04->2.05:
 REQUIRED:
 * Replace all the binaries (glftpd, nuker, reset, stats, gl_spy, useredit, etc), including glstrings.bin
