@@ -1677,7 +1677,7 @@ int store(char *par_name, char *mode_ptr, int unique)
 
     if (fdout < 0) {
 	char errr[80] = "System Error- ";
-	strncat(errr, filename, sizeof(errr) - 1);
+	gl_strlcat(errr, filename, sizeof(errr) - 1);
 	perror_reply(550, errr);
 	return 1;
     }
@@ -1703,7 +1703,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     fout = fdopen(fdout, mode);
     if (fout == NULL) {
 	char errr[50] = "System Error- ";
-	strncat(errr, filename, sizeof(errr) - 1);
+	gl_strlcat(errr, filename, sizeof(errr) - 1);
 	if (!resume)
 	    unlink(storepath);
 	perror_reply(550, errr);
@@ -3813,9 +3813,7 @@ int makedir(char *name)
 
     if (mkdir(tempbuf, 0777) < 0) {
 	char errr[50] = "System Error- ";
-	strncat(errr, (char *) strip_homedir(tempbuf), sizeof(errr) - 15);
-	/*was showing homedir and also people now can see what they are making */
-	/*strncat(errr,workbuf, sizeof(errr)-15); */
+	gl_strlcat(errr, (char *) strip_homedir(tempbuf), sizeof(errr) - 1);
 	perror_reply(550, errr);
 	return 1;
     }

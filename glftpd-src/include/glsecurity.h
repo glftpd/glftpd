@@ -14,7 +14,7 @@ static inline char *gl_strncpy(char *dest, const char *src, size_t n)
     return dest;
 }
 
-static inline char *gl_strncat(char *dest, const char *src, size_t n)
+static inline char *gl_strlcat(char *dest, const char *src, size_t n)
 {
     strncat(dest, src, n - strlen(dest) - 1);	//-1 is needed so we dont write out of the string
     return dest;

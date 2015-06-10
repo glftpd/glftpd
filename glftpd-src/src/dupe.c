@@ -109,9 +109,9 @@ int add_dupe(char *filename_to_add)
     struct stat st;
 
     if (strrchr(filename_to_add, '/') == NULL)
-	strncpy(actname, filename_to_add, sizeof(actname));
+	gl_strncpy(actname, filename_to_add, sizeof(actname));
     else
-	strncpy(actname, strrchr(filename_to_add, '/') + 1, sizeof(actname));
+	gl_strncpy(actname, strrchr(filename_to_add, '/') + 1, sizeof(actname));
 
     entry = NULL;
     while (getaclentry("ignore_type", &entry)) {
@@ -191,8 +191,8 @@ int add_dupe(char *filename_to_add)
     log.timeup = time(NULL) + zonecorr;
     memset(log.uploader, '\0', sizeof(log.uploader));
     memset(log.filename, '\0', sizeof(log.filename));
-    strncpy(log.uploader, uf.name, 23);
-    strncpy(log.filename, actname, 254);
+    gl_strncpy(log.uploader, uf.name, 23);
+    gl_strncpy(log.filename, actname, 254);
     fwrite(&log, sizeof(struct dupefile), 1, file);
 
     unlock_dupefile(file);	/* release lock */
@@ -504,7 +504,7 @@ void sitefdupe(int msgcode, char *args)
 	return;
 
     /* Parse the options given by the client */
-    strncpy(tempbuf, args, sizeof(tempbuf));
+    gl_strncpy(tempbuf, args, sizeof(tempbuf));
     ptr = strtok(tempbuf, " ");
     if (!ptr)
 	return;
@@ -516,7 +516,7 @@ void sitefdupe(int msgcode, char *args)
     if (!ptr)
 	return;
 
-    strncpy(dupe, ptr, sizeof(dupe));
+    gl_strncpy(dupe, ptr, sizeof(dupe));
     for (ct = 0; ct < (int) strlen(dupe); ct++)
 	dupe[ct] = tolower(dupe[ct]);
 
@@ -530,7 +530,7 @@ void sitefdupe(int msgcode, char *args)
 	if (log.timeup == 0)
 	    continue;
 
-	strncpy(workbuf, log.filename, sizeof(workbuf));
+	gl_strncpy(workbuf, log.filename, sizeof(workbuf));
 	for (ct = 0; ct < (int) strlen(workbuf); ct++)
 	    workbuf[ct] = tolower(workbuf[ct]);
 
@@ -551,7 +551,7 @@ void sitefdupe(int msgcode, char *args)
 	    }
 	    strftime(frame_buf, 64, "%m%d%y", tmptr);
 	    snprintf(tempbuf, sizeof(tempbuf), "%s %s", frame_buf, log.filename);
-	    strncpy(list->word, tempbuf, sizeof(list->word));
+	    gl_strncpy(list->word, tempbuf, sizeof(list->word));
 	    listed++;
 	}
 	found++;
@@ -589,7 +589,7 @@ int run_pre_check(char *file_to_check)
 	    continue;
 	if (stat(ARG0, &st) != 0)
 	    break;		/* if script doesn't exist, move on to dupecheck */
-	strncpy(pathname, file_to_check, sizeof(pathname));
+	gl_strncpy(pathname, file_to_check, sizeof(pathname));
 	strptr = strrchr(pathname, '/');
 	if (strptr) {
 	    *strptr = '\0';	/* replace slash with null (for pathname) */
@@ -652,9 +652,9 @@ int check_dupe(char *file_to_check)
 	ignore_case = 1;	/* like windows, ignoring case, using strcasecmp */
 
     if (strrchr(file_to_check, '/') == NULL)
-	strncpy(dnbuff, file_to_check, sizeof(dnbuff));
+	gl_strncpy(dnbuff, file_to_check, sizeof(dnbuff));
     else
-	strncpy(dnbuff, strrchr(file_to_check, '/') + 1, sizeof(dnbuff));
+	gl_strncpy(dnbuff, strrchr(file_to_check, '/') + 1, sizeof(dnbuff));
 
     entry = NULL;
     while (getaclentry("ignore_type", &entry)) {
@@ -746,9 +746,9 @@ void delete_dupe(char *file_to_delete, int report)
 	return;			/* Dupe checker disabled */
 
     if (strrchr(file_to_delete, '/') == NULL)
-	strncpy(dnbuff, file_to_delete, sizeof(dnbuff));
+	gl_strncpy(dnbuff, file_to_delete, sizeof(dnbuff));
     else
-	strncpy(dnbuff, strrchr(file_to_delete, '/') + 1, sizeof(dnbuff));
+	gl_strncpy(dnbuff, strrchr(file_to_delete, '/') + 1, sizeof(dnbuff));
 
     entry = NULL;
     while (getaclentry("ignore_type", &entry)) {
