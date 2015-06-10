@@ -10,6 +10,14 @@ Change: changed default cipher (see default glftpd.conf, its pretty much the
 	same as before just written differently)
 Change: allow_fxp logging messages now go to transfer.log instead of
 	sysop.log
+Fix:	fixed some buffer overflows
+Change: libcopy.sh was updated to support ldconfig on newer debian (and
+	clones) dists
+Change: added support for rlinetd in installer
+Change: fixed some strings in glstrings
+Change: default permissions for some commands changed in the default
+	glftpd.conf
+Fix:	bigger uids/gids no longer crash glftpd
 
 glFTPd v2.05 (2014-12-24):
 Change:	try to print details about ssl handshake errors to control channel
