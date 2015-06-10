@@ -451,14 +451,14 @@ void list_detail(int msgcode, char *args)
 	}
 	gl_strncpy(sendstr, tempbuf, sizeof(sendstr));
 	snprintf(tempbuf, sizeof(tempbuf), "!e%-9.9s  ", ug.group_user[0]);
-	gl_strncat(sendstr, tempbuf, sizeof(sendstr));
+	gl_strlcat(sendstr, tempbuf, sizeof(sendstr));
 
 	if (ug.statsection[SECTION].bytes_up < 1)
 	    snprintf(tempbuf, sizeof(tempbuf), "0MB");
 	else
 	    snprintf(tempbuf, sizeof(tempbuf), "%5lluMB", (ug.statsection[SECTION].bytes_up / 1024U));
 	snprintf(tempbuf2, sizeof(tempbuf), "!gUL!G:!g%7.7s      ", tempbuf);
-	gl_strncat(sendstr, tempbuf2, sizeof(sendstr));
+	gl_strlcat(sendstr, tempbuf2, sizeof(sendstr));
 	uploaded += ug.statsection[SECTION].bytes_up / 1024;
 
 	if (ug.statsection[SECTION].bytes_down < 1)
@@ -466,7 +466,7 @@ void list_detail(int msgcode, char *args)
 	else
 	    snprintf(tempbuf, sizeof(tempbuf), "%5lluMB", (ug.statsection[SECTION].bytes_down / 1024U));
 	snprintf(tempbuf2, sizeof(tempbuf), "!gDL!G:!g%7.7s      ", tempbuf);
-	gl_strncat(sendstr, tempbuf2, sizeof(sendstr));
+	gl_strlcat(sendstr, tempbuf2, sizeof(sendstr));
 	downloaded += ug.statsection[SECTION].bytes_down / 1024;
 
 	if (ug.statsection[SECTION].ratio == 0 || (ug.statsection[SECTION].ratio == -1 && ug.statsection[0].ratio == 0)) {
@@ -474,7 +474,7 @@ void list_detail(int msgcode, char *args)
 	    snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g !G%5.0fMB", (float) (ug.statsection[CSECTION].credits / 1024.0));
 	} else
 	    snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g %5.0fMB", (float) (ug.statsection[CSECTION].credits / 1024.0));
-	gl_strncat(sendstr, tempbuf, sizeof(sendstr));
+	gl_strlcat(sendstr, tempbuf, sizeof(sendstr));
 //    lreply (msgcode, "%d", strlen(sendstr)); 
 	lreply(msgcode, "%s", sendstr);
 	memset(sendstr, '\0', sizeof(sendstr));
