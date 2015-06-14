@@ -6,6 +6,10 @@ Change: removed support for smaller built-in dhparam sizes and only support
 	2048bit now (just in case someone used non default cipher and
 	allowed export ciphers, please note glftpd doesnt support external
 	dhparam files so putting dhparam into your DSA cert has no effect)
+New:	it is now possible to override dhparam with a custom DHPARAM file
+	using DHPARAM_FILE config setting (its not really necessary but at least you now have
+	full control), if you really want one you can make one with 
+	"openssl dsaparam -out /glftpd/ftpd-dhparam.pem 2048"
 Change: changed default cipher (see default glftpd.conf, its pretty much the
 	same as before just written differently)
 Change: allow_fxp logging messages now go to transfer.log instead of

@@ -82,12 +82,12 @@ char *tls_key_file = NULL;
 char *tls_cipher_list = NULL;
 char *tls_cipher_dir_list = NULL;
 char *tls_cipher_data_list = NULL;
+char *tls_dhparam_file = NULL;
 
 CONN data_conn = { NULL, -1 };
 CONN ctrl_conn = { NULL, -1 };
 
 DH *tmp_dh = NULL;
-RSA *tmp_rsa = NULL;
 
 static SSL *SOCK_TO_SSL(int s)
 {
@@ -187,6 +187,8 @@ int tls_set_config(void)
     if (tls_cert_file == NULL) {
 	tls_cert_file = strdup(DEFCERTFILE);
     }
+
+    tls_dhparam_file = get_from_acl("DHPARAM_FILE", NULL);
 
     tls_cipher_dir_list = get_from_acl("CIPHERS_FOR_DIR", DEFAULTCIPHERDIRLIST);
     tls_cipher_data_list = get_from_acl("CIPHERS_FOR_DATA", DEFAULTCIPHERDATALIST);
@@ -503,7 +505,7 @@ as there is no authentification using client certificate
     if (tls_cert_file) {
 	err = SSL_CTX_use_certificate_file(ssl_ctx, tls_cert_file, X509_FILETYPE_PEM);
 	if (err <= 0) {
-	    errorlog("RSA SSL_CTX_use_certificate_file(%s) %s", tls_cert_file, (char *) ERR_error_string(ERR_get_error(), NULL));
+	    errorlog("SSL_CTX_use_certificate_file(%s) %s", tls_cert_file, (char *) ERR_error_string(ERR_get_error(), NULL));
 	    return 3;
 	}
     }
@@ -511,12 +513,31 @@ as there is no authentification using client certificate
     if (tls_key_file) {
 	err = SSL_CTX_use_PrivateKey_file(ssl_ctx, tls_key_file, X509_FILETYPE_PEM);
 	if (err <= 0) {
-	    errorlog("RSA SSL_CTX_use_PrivateKey_file(%s) %s", tls_key_file, (char *) ERR_error_string(ERR_get_error(), NULL));
+	    errorlog("SSL_CTX_use_PrivateKey_file(%s) %s", tls_key_file, (char *) ERR_error_string(ERR_get_error(), NULL));
 	    return 4;
 	}
     }
-    // set DHE 2048 key, no support for variable key size
-    SSL_CTX_set_tmp_dh(ssl_ctx, get_dh2048());
+
+    {
+	ASSERT(tmp_dh == NULL);
+	tmp_dh = get_dh2048();
+	if (tls_dhparam_file) {
+	    FILE *fp = NULL;
+	    if ((fp = fopen(tls_dhparam_file, "r")) != NULL) {
+		tmp_dh = PEM_read_DHparams(fp, NULL, NULL, NULL);
+		if (tmp_dh == NULL) {
+		    errorlog("PEM_read_DHparams(%s) %s", tls_dhparam_file, (char *) ERR_error_string(ERR_get_error(), NULL));
+		    return 7;
+		}
+		fclose(fp);
+	    } else {
+		errorlog("DHPARAM file defined but cannot be opened. %s", tls_dhparam_file);
+		return 7;
+	    }
+	}
+	// set DHE 2048 key, no support for variable key size
+	SSL_CTX_set_tmp_dh(ssl_ctx, tmp_dh);
+    }
 
     {
 #if OPENSSL_VERSION_NUMBER >= 0x10002000L
@@ -547,7 +568,6 @@ as there is no authentification using client certificate
 	SSL_CTX_set_cipher_list(ssl_ctx, tls_cipher_list);
     else
 	errorlog("NULL tls_cipher_list!");
-
     (*ssl_ctx_res) = ssl_ctx;
     return 0;
 }
@@ -566,30 +586,32 @@ int tls_init(void)
     const char id[] = "glftpd-tls";
     const char id_data[] = "glftpd-tls-data";
     const char id_dirlist[] = "glftpd-tls-dirlist";
-
 #ifdef DEBUG_OPENSSL_MEM
 #error this is not tested
     CRYPTO_malloc_debug_init();
     CRYPTO_mem_ctrl(CRYPTO_MEM_CHECK_ON);
 #endif				/* DEBUG_OPENSSL_MEM */
-
-
     /* let's find out which files are available */
     check_file_tls(&tls_cert_file);
     check_file_tls(&tls_key_file);
-
     if (!tls_cert_file) {
 	errorlog("No certificate files found!");
 //      syslog(LOG_ERR, "No certificate files found!");
 	return 2;
     }
 
+    if (tls_dhparam_file) {
+	check_file_tls(&tls_dhparam_file);
+	if (!tls_dhparam_file) {
+	    errorlog("DHPARAM certificate file not found!");
+	    return 2;
+	}
+    }
+
     if (!tls_key_file)
 	tls_key_file = strdup(tls_cert_file);
-
     log_debug("TLS using cert file %s and key file %s", tls_cert_file, tls_key_file);
     log_debug("ciphers %s dirlist ciphers %s data ciphers %s", tls_cipher_list, tls_cipher_dir_list, tls_cipher_data_list);
-
     err = tls_init_ctx(id, &ssl_ctx, tls_cipher_list);
     if (err != 0) {
 	errorlog("error creating main ssl ctx %d", err);
@@ -625,7 +647,6 @@ void tls_getconninfo(char *buf, int fd)
 {
     // empty
     buf[0] = 0;
-
     SSL *ssl = SOCK_TO_SSL(fd);
     if (!ssl) {
 	return;
@@ -644,10 +665,8 @@ void tls_dump_info(SSL * ssl, char *type)
 	      SSL_get_cipher_bits(ssl, NULL));
     /* this is nice to know, reused means lots cpu usage saved */
     log_debug("%s TLS data connection reused status : %s", type, SSL_session_reused(ssl) ? "yes" : "no");
-
     if (subject)
 	log_debug("Client: %s", subject);
-
 #ifdef OPENSSL_VERSION_NUMBER
 #if (OPENSSL_VERSION_NUMBER >= 0x00908000)
     {
@@ -666,7 +685,6 @@ void tls_dump_info(SSL * ssl, char *type)
 	    case 0x40:
 		result = "LZS";
 		break;
-
 	    default:
 		result = "UNKNOWN";
 		break;
@@ -687,7 +705,6 @@ void tls_dump_info(SSL * UNUSED(ssl), char *UNUSED(type))
 int tls_accept_ctrl(int s, char *errorBuffer)
 {
     int err;
-
     if (ctrl_conn.ssl) {
 	sprintf(errorBuffer, "Already TLS connected!");
 	return 1;
@@ -701,7 +718,6 @@ int tls_accept_ctrl(int s, char *errorBuffer)
 
     SSL_set_fd(ctrl_conn.ssl, s);
     ctrl_conn.sock = s;
-
   retry:
     err = SSL_accept(ctrl_conn.ssl);
     if (err < 1) {
@@ -722,7 +738,6 @@ int tls_accept_ctrl(int s, char *errorBuffer)
 int tls_accept_data(int s, int direction, char *errorBuffer)
 {
     int err;
-
     if (data_conn.ssl) {
 	sprintf(errorBuffer, "Already TLS connected!");
 	return 1;
@@ -736,7 +751,6 @@ int tls_accept_data(int s, int direction, char *errorBuffer)
     if (!data_conn.ssl) {
 	sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	log_debug(errorBuffer);
-
 	return 2;
     }
     // no compression if its not dirlist
@@ -746,7 +760,6 @@ int tls_accept_data(int s, int direction, char *errorBuffer)
 
     SSL_set_fd(data_conn.ssl, s);
     data_conn.sock = s;
-
   retry:
     err = SSL_accept(data_conn.ssl);
     if (err < 1) {
@@ -755,7 +768,6 @@ int tls_accept_data(int s, int direction, char *errorBuffer)
 	    goto retry;
 	sprintf(errorBuffer, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
 	log_debug(errorBuffer);
-
 	tls_close_session(&data_conn);
 	return 3;
     }
@@ -773,7 +785,6 @@ int tls_accept_data(int s, int direction, char *errorBuffer)
 int tls_connect_data(int s, char *errorBuffer)
 {
     int err;
-
     if (data_conn.ssl) {
 	sprintf(errorBuffer, "Already TLS connected!");
 	return 1;
@@ -790,10 +801,8 @@ int tls_connect_data(int s, char *errorBuffer)
     }
     // no compression for data files
     SSL_set_options(data_conn.ssl, SSL_OP_NO_COMPRESSION);
-
     SSL_set_fd(data_conn.ssl, s);
     data_conn.sock = s;
-
   retry:
     err = SSL_connect(data_conn.ssl);
     if (err < 1) {
@@ -802,7 +811,6 @@ int tls_connect_data(int s, char *errorBuffer)
 	    goto retry;
 	sprintf(errorBuffer, "SSL_connect(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
 	log_debug(errorBuffer);
-
 	tls_close_session(&data_conn);
 	return 3;
     }
@@ -810,7 +818,6 @@ int tls_connect_data(int s, char *errorBuffer)
 	SSL_SESSION_free(ssl_session);
     }
     ssl_session = SSL_get1_session(data_conn.ssl);
-
     tls_dump_info(data_conn.ssl, "data conn");
     return 0;
 }
@@ -855,10 +862,6 @@ void tls_cleanup(void)
 	DH_free(tmp_dh);
 	tmp_dh = NULL;
     }
-    if (tmp_rsa) {
-	RSA_free(tmp_rsa);
-	tmp_rsa = NULL;
-    }
     if (ssl_session) {
 	SSL_SESSION_free(ssl_session);
     }
@@ -867,7 +870,6 @@ void tls_cleanup(void)
     ERR_free_strings();
     ERR_remove_state(0);
     ENGINE_cleanup();
-
     if (tls_key_file) {
 	free(tls_key_file);
 	tls_key_file = NULL;
@@ -887,6 +889,10 @@ void tls_cleanup(void)
     if (tls_cipher_data_list) {
 	free(tls_cipher_data_list);
 	tls_cipher_data_list = NULL;
+    }
+    if (tls_dhparam_file) {
+	free(tls_dhparam_file);
+	tls_dhparam_file = NULL;
     }
 #ifdef DEBUG_OPENSSL_MEM
     {
@@ -951,7 +957,6 @@ static int select_read(int rfd)
 {
     fd_set rfds;
     struct timeval tv;
-
     FD_ZERO(&rfds);
     FD_SET(rfd, &rfds);
     tv.tv_sec = 10;
@@ -962,7 +967,6 @@ static int select_read(int rfd)
 ssize_t tls_read(int fd, void *buf, size_t count)
 {
     SSL *ssl = SOCK_TO_SSL(fd);
-
   retry:
     if (ssl) {
 	ssize_t c = SSL_read(ssl, buf, count);
@@ -1002,9 +1006,7 @@ ssize_t tls_write(int fd, const void *buf, size_t count)
     //do not write empty buffer
     if (count == 0)
 	return count;
-
     SSL *ssl = SOCK_TO_SSL(fd);
-
     if (ssl) {
 	ssize_t c = SSL_write(ssl, buf, count);
 	if (c < 0) {
@@ -1041,7 +1043,6 @@ va_dcl
 {
     SSL *ssl = SOCK_TO_SSL(fileno(stream));
     va_list ap;
-
 #ifdef __STDC__
     va_start(ap, fmt);
 #else
@@ -1079,7 +1080,6 @@ int tls_vfprintf(FILE * stream, const char *format, va_list ap)
 {
 #define SNP_MAXBUF 1024000
     SSL *ssl = SOCK_TO_SSL(fileno(stream));
-
     if (ssl) {
 	char *buf;
 	int sent = 0, w, size;
@@ -1098,7 +1098,6 @@ int tls_vfprintf(FILE * stream, const char *format, va_list ap)
 	while (sent != size);
 	free(buf);
 	return sent;
-
     } else			/*no ssl */
 	return vfprintf(stream, format, ap);
 }
@@ -1128,7 +1127,6 @@ int tls_vprintf(const char *format, va_list ap)
 int tls_fgetc(FILE * stream)
 {
     SSL *ssl = SOCK_TO_SSL(fileno(stream));
-
     if (ssl) {
 	unsigned char r;
 	int err;
@@ -1146,7 +1144,6 @@ int tls_fgetc(FILE * stream)
 int tls_fputc(int c, FILE * stream)
 {
     SSL *ssl = SOCK_TO_SSL(fileno(stream));
-
     if (ssl) {
 	unsigned char uc = c;
 	int err;
@@ -1164,7 +1161,6 @@ int tls_fputc(int c, FILE * stream)
 int tls_fclose(FILE * stream)
 {
     SSL *ssl = SOCK_TO_SSL(fileno(stream));
-
     if (ssl) {
 	SSL_shutdown(ssl);
 	SSL_free(ssl);
@@ -1182,7 +1178,6 @@ int tls_fclose(FILE * stream)
 int tls_close(int fd)
 {
     SSL *ssl = SOCK_TO_SSL(fd);
-
     if (ssl) {
 	SSL_shutdown(ssl);
 	SSL_free(ssl);
@@ -1209,10 +1204,9 @@ int tls_fflush(FILE * stream)
 
 static char *file_fullpath(char *fn)
 {
-    static char fp[256];
+    static char fp[MAXPATHLEN];
     FILE *file;
     char *dir;
-
     /* check if it is a full path already */
     if ((strchr(fn, '/'))) {
 	if ((file = fopen(fn, "r"))) {
