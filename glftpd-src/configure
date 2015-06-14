@@ -236,8 +236,13 @@ if [ ! -f $DH_INC_FILE ]; then
  echo Creating $DH_INC_FILE...
  rm -f $DH_INC_FILE
  for dhsize in $DH_SIZES; do
-  $SSLDIR/bin/openssl dhparam -noout -C $dhsize >>$DH_INC_FILE
-  res=$?
+  if [ "a$CROSSCOMP" = "a1" ]; then
+   openssl dhparam -noout -C $dhsize >>$DH_INC_FILE
+   res=$?
+  else
+   $SSLDIR/bin/openssl dhparam -noout -C $dhsize >>$DH_INC_FILE
+   res=$?
+  fi
   
   if [ ! $res -eq 0 ]; then
    rm -f $DH_INC_FILE
