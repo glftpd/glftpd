@@ -12,6 +12,7 @@ SANITIZE=0
 SANITIZE_FLAGS=""
 OPTIMIZE686=0
 TINFO=0
+CROSSCOMP=0
 
 if [ -z "$CC" ]; then
  GCC=gcc
@@ -49,6 +50,8 @@ for opt in $@; do
       LFS=0
    elif [ "$opt" = "--with-tls-path" ]; then
       TLS_PATH=1
+   elif [ "$opt" = "--with-crosscomp" ]; then
+      CROSSCOMP=1
    else
       if [ $TLS_PATH -eq 1 ]; then
 	TLS_PATH="$opt"

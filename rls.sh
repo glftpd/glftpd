@@ -1,9 +1,11 @@
 #!/bin/sh
 
 CROSSCOMP=0
+CCPAR=""
 
 if [ "$1" = "cc" ]; then
  CROSSCOMP=1
+ CCPAR="--with-crosscomp"
  shift
 fi
 
@@ -29,7 +31,7 @@ cd glftpd-src
 #generate new dhparam for each release
 rm -f include/tls_dh.h 
 
-./configure $os $3 $4 $5 $6
+./configure $os $3 $4 $5 $6 $CCPAR
 make clean
 make
 if [ $? != 0 ]; then
