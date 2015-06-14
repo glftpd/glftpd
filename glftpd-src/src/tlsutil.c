@@ -35,7 +35,6 @@
 //#define DEFDSACERTFILE                "ftpd-dsa.pem"
 //#define DEFDSAKEYFILE         "ftpd-dsa-key.pem"
 //#define DEFCRLFILE            "ftpd-crl.pem"
-//#define DEFDHPARAMFILE                "ftpd-dhparam.pem"
 
 #define DEFAULTCIPHERLIST       "HIGH+EECDH:HIGH+EDH"
 #define DEFAULTCIPHERDATALIST   "HIGH+EECDH:HIGH+EDH"
@@ -518,26 +517,8 @@ as there is no authentification using client certificate
 	}
     }
 
-    {
-	ASSERT(tmp_dh == NULL);
-	tmp_dh = get_dh2048();
-	if (tls_dhparam_file) {
-	    FILE *fp = NULL;
-	    if ((fp = fopen(tls_dhparam_file, "r")) != NULL) {
-		tmp_dh = PEM_read_DHparams(fp, NULL, NULL, NULL);
-		if (tmp_dh == NULL) {
-		    errorlog("PEM_read_DHparams(%s) %s", tls_dhparam_file, (char *) ERR_error_string(ERR_get_error(), NULL));
-		    return 7;
-		}
-		fclose(fp);
-	    } else {
-		errorlog("DHPARAM file defined but cannot be opened. %s", tls_dhparam_file);
-		return 7;
-	    }
-	}
-	// set DHE 2048 key, no support for variable key size
-	SSL_CTX_set_tmp_dh(ssl_ctx, tmp_dh);
-    }
+    ASSERT(tmp_dh != NULL);
+    SSL_CTX_set_tmp_dh(ssl_ctx, tmp_dh);
 
     {
 #if OPENSSL_VERSION_NUMBER >= 0x10002000L
@@ -600,11 +581,31 @@ int tls_init(void)
 	return 2;
     }
 
-    if (tls_dhparam_file) {
-	check_file_tls(&tls_dhparam_file);
-	if (!tls_dhparam_file) {
-	    errorlog("DHPARAM certificate file not found!");
-	    return 2;
+
+    {
+	if (tls_dhparam_file) {
+	    check_file_tls(&tls_dhparam_file);
+	    if (!tls_dhparam_file) {
+		errorlog("DHPARAM certificate file not found!");
+		return 2;
+	    }
+	}
+	// set DHE 2048 key, no support for variable key size, allow override from file
+	ASSERT(tmp_dh == NULL);
+	tmp_dh = get_dh2048();
+	if (tls_dhparam_file) {
+	    FILE *fp = NULL;
+	    if ((fp = fopen(tls_dhparam_file, "r")) != NULL) {
+		tmp_dh = PEM_read_DHparams(fp, NULL, NULL, NULL);
+		if (tmp_dh == NULL) {
+		    errorlog("PEM_read_DHparams(%s) %s", tls_dhparam_file, (char *) ERR_error_string(ERR_get_error(), NULL));
+		    return 3;
+		}
+		fclose(fp);
+	    } else {
+		errorlog("DHPARAM file defined but cannot be opened. %s", tls_dhparam_file);
+		return 3;
+	    }
 	}
     }
 

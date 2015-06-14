@@ -575,7 +575,7 @@ void print_trace(void)
     log_debug("Obtained %zd stack frames.", size);
 
     for (i = 0; i < size; i++)
-	errorlog("%s", strings[i]);
+	log_debug("%s", strings[i]);
 
     free(strings);
     log_debug("end of trace");
