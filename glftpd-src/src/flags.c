@@ -116,7 +116,7 @@ int has_access(char *command, int quiet, int argstart, struct aclmember *altentr
     }
     for (argct = argstart; entry->arg[argct] != NULL; argct++) {
 	thisargptr = thisarg;
-	strncpy(thisarg, entry->arg[argct], sizeof(thisarg));
+	gl_strncpy(thisarg, entry->arg[argct], sizeof(thisarg));
 	access = 1;
 	if (thisargptr[0] == '!') {	/* negate the result */
 	    access = 0;
@@ -125,7 +125,7 @@ int has_access(char *command, int quiet, int argstart, struct aclmember *altentr
 
 	if (thisargptr[0] == '=') {	/* if it's a group name */
 	    memset(argname, '\0', sizeof(argname));
-	    strncpy(argname, thisargptr + 1, sizeof(argname));
+	    gl_strncpy(argname, thisargptr + 1, sizeof(argname));
 	    for (i = 0; i < 10; i++) {
 		if (!strcmp(uf.group_user[i], argname) || !strcmp(uf.group_priv[i], argname)) {
 		    if (!access && !quiet)	/* if this arg was negated */
@@ -135,7 +135,7 @@ int has_access(char *command, int quiet, int argstart, struct aclmember *altentr
 	    }
 	} else if (thisargptr[0] == '-') {	/* if it's a user name */
 	    memset(argname, '\0', sizeof(argname));
-	    strncpy(argname, thisargptr + 1, sizeof(argname));
+	    gl_strncpy(argname, thisargptr + 1, sizeof(argname));
 	    if (!strcmp(uf.name, argname)) {
 		if (!access && !quiet)	/* if this arg was negated */
 		    nareply(command);

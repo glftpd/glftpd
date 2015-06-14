@@ -42,9 +42,9 @@ void add_lastonline(void)
     /* make the string for the stats entry */
     bzero(workbuff, sizeof(workbuff));
     if (ul_this_call)
-	strncpy(workbuff, "U", sizeof(workbuff));	/* User uploaded */
+	gl_strncpy(workbuff, "U", sizeof(workbuff));	/* User uploaded */
     else
-	strncpy(workbuff, "-", sizeof(workbuff));
+	gl_strncpy(workbuff, "-", sizeof(workbuff));
     if (dl_this_call)
 	strcat(workbuff, "D");	/* User downloaded */
     else
@@ -67,15 +67,15 @@ void add_lastonline(void)
 	strcat(workbuff, "-");
 
     /* fill the log struct */
-    strncpy(log.uname, uf.name, sizeof(log.uname));
-    strncpy(log.gname, uf.group_user[0], sizeof(log.gname));
-    strncpy(log.tagline, uf.tagline, sizeof(log.tagline));
+    gl_strncpy(log.uname, uf.name, sizeof(log.uname));
+    gl_strncpy(log.gname, uf.group_user[0], sizeof(log.gname));
+    gl_strncpy(log.tagline, uf.tagline, sizeof(log.tagline));
     log.logon = logintime;
     log.logoff = time(NULL);
     log.logoff += zonecorr;
     log.upload = ulbytes_this_call;
     log.download = dlbytes_this_call;
-    strncpy(log.stats, workbuff, sizeof(log.stats));
+    gl_strncpy(log.stats, workbuff, sizeof(log.stats));
 
     /* go to root, write the new info's to the file */
     delay_signaling();
@@ -109,7 +109,7 @@ int show_lastonline(int msgcode, char *args)
 	return 0;
     }
 
-    strncpy(tmpargs, args, MAXPATHLEN);
+    gl_strncpy(tmpargs, args, MAXPATHLEN);
     tmpptr = strtok(tmpargs, " ");
     while (tmpptr != NULL) {
 	if (!show_num && is_numeric(tmpptr))

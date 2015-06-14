@@ -70,7 +70,7 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	int exitcode = 1;	/* 1 means ip is good */
 	FILE *ipfile;
 	struct stat st;
-	strncpy(filename, ug.ip->host + 1, sizeof(filename));
+	gl_strncpy(filename, ug.ip->host + 1, sizeof(filename));
 	if (stat(filename, &st) < 0)	/* bad filename */
 	    goto breakout;
 	ipfile = fopen(filename, "r");
@@ -98,11 +98,11 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 
 	    if ((ipptr = strrchr(inputline, '@')) == NULL) {	/* no ident */
 		strcpy(usermask, "*\0");
-		strncpy(hostmask, inputline, sizeof(hostmask));
+		gl_strncpy(hostmask, inputline, sizeof(hostmask));
 	    } else {
 		*ipptr = '\0';
-		strncpy(usermask, inputline, sizeof(usermask));
-		strncpy(hostmask, ipptr + 1, sizeof(hostmask));
+		gl_strncpy(usermask, inputline, sizeof(usermask));
+		gl_strncpy(hostmask, ipptr + 1, sizeof(hostmask));
 	    }
 	    if (match(auth_user, usermask)) {
 		for (i = 0; i < (int) sizeof(hostmask); i++)
@@ -130,14 +130,14 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	bzero(usermask, sizeof(usermask));
 	bzero(hostmask, sizeof(hostmask));
 
-	strncpy(inputline, ip_ptr->host, sizeof(inputline));
+	gl_strncpy(inputline, ip_ptr->host, sizeof(inputline));
 	if ((ipptr = strrchr(inputline, '@')) == NULL) {	/* no ident */
 	    strcpy(usermask, "*");
-	    strncpy(hostmask, inputline, sizeof(hostmask));
+	    gl_strncpy(hostmask, inputline, sizeof(hostmask));
 	} else {
 	    *ipptr = '\0';
-	    strncpy(usermask, inputline, sizeof(usermask));
-	    strncpy(hostmask, ipptr + 1, sizeof(hostmask));
+	    gl_strncpy(usermask, inputline, sizeof(usermask));
+	    gl_strncpy(hostmask, ipptr + 1, sizeof(hostmask));
 	}
 
 	if (match(auth_user, usermask)) {
@@ -190,7 +190,7 @@ int check_ip(char *testip, int *dns_ip)
     bzero(hostmask, sizeof(hostmask));
 
     /* Parse usermask & hostmask */
-    strncpy(usermask, testip, sizeof(usermask));
+    gl_strncpy(usermask, testip, sizeof(usermask));
 
     ptr = strrchr(usermask, '@');
     if (ptr == NULL || ptr == usermask)
@@ -199,7 +199,7 @@ int check_ip(char *testip, int *dns_ip)
 	return 3;		/* Need a hostmask */
 
     *ptr = '\0';
-    strncpy(hostmask, ptr + 1, sizeof(hostmask));
+    gl_strncpy(hostmask, ptr + 1, sizeof(hostmask));
 
     /* if this matches, hostmask is probably * or *.*.*.* 
        if ( match( "XXX.XXX.XXX.XXX", hostmask ) )
@@ -319,7 +319,7 @@ int check_num_ip(char *theip)
 	ex. 24 would respresent an ip like *.2.3.? or 1.2.*.*,
 	33 would represent *.*.* or 25?.[12].*, etc.
 */
-    strncpy(localip, theip, sizeof(localip));
+    gl_strncpy(localip, theip, sizeof(localip));
     ptr = strtok(localip, ".");
     if (!ptr)
 	return 0;		/* ip is null? */

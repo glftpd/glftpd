@@ -62,10 +62,10 @@ void sitedupe(int msgcode, char *dupename)
     int hasnum = 1, i;
     long total = 0L;
 
-    strncpy(searchstr, dupename, sizeof(searchstr));
+    gl_strncpy(searchstr, dupename, sizeof(searchstr));
     for (ct = 0; ct < (int) strlen(searchstr); ct++)
 	searchstr[ct] = tolower(searchstr[ct]);
-/*	strncpy(searchstr, searchstrtemp, sizeof(searchstr) ); */
+/*	gl_strncpy(searchstr, searchstrtemp, sizeof(searchstr) ); */
 
     ptr = strtok(searchstr, " ");
     search_head = NULL;

@@ -46,7 +46,7 @@ int renuser(int msgcode, char *args)
 	/*reply(msgcode, "!GInvalid username!0"); */
 	return 0;
     }
-    strncpy(oldusername, tokptr, sizeof(oldusername));
+    gl_strncpy(oldusername, tokptr, sizeof(oldusername));
     oldusername[sizeof(oldusername) - 1] = '\0';
     if (!isuser(oldusername)) {
 	stringreply(msgcode, 311, 0, oldusername);
@@ -66,7 +66,7 @@ int renuser(int msgcode, char *args)
 	return 0;
     }
 
-    strncpy(newusername, tokptr, sizeof(newusername));
+    gl_strncpy(newusername, tokptr, sizeof(newusername));
     newusername[sizeof(newusername) - 1] = '\0';
     if ((strchr(newusername, '/')) || (strchr(newusername, ':'))) {
 	stringreply(msgcode, 377, 0);
@@ -89,7 +89,7 @@ int renuser(int msgcode, char *args)
 	unlock_userfile(oldusername);
 	return 0;
     }
-    strncpy(ug.name, newusername, sizeof(ug.name));
+    gl_strncpy(ug.name, newusername, sizeof(ug.name));
     delay_signaling();
     seteuid(0);
     if (!pw_lock()) {
@@ -219,7 +219,7 @@ int adduser(int msgcode, char *grpname, char *args)
      * Get username to add
      */
     tokptr = strtok(args, " ");
-    strncpy(newusername, tokptr, sizeof(newusername));
+    gl_strncpy(newusername, tokptr, sizeof(newusername));
 
     entry = NULL;
     while (getaclentry("banned_users", &entry) && ARG0) {
@@ -309,7 +309,7 @@ int adduser(int msgcode, char *grpname, char *args)
 	tokptr = strtok(NULL, " ");
 	if (tokptr == NULL)
 	    break;
-	strncpy(adduserip[cnt], tokptr, sizeof(adduserip[cnt]));
+	gl_strncpy(adduserip[cnt], tokptr, sizeof(adduserip[cnt]));
     }
 
     strcpy(tempbuf, "default.user");
@@ -334,17 +334,17 @@ int adduser(int msgcode, char *grpname, char *args)
 	    unlock_groupfile(groupname);
 	return 1;
     }
-    strncpy(ug.name, newusername, 24);
+    gl_strncpy(ug.name, newusername, 24);
     ug.last_on = time(NULL);
 
     /* gadmin stuff */
     if (groupadd) {
-	strncpy(ug.group_user[0], groupname, sizeof(ug.group_user[0]));
+	gl_strncpy(ug.group_user[0], groupname, sizeof(ug.group_user[0]));
 	change_flags(ug.flags, "+3");
     }
     snprintf(ug.custom, sizeof(ug.custom), "Added by %s", uf.name);
     ug.added_on = time(NULL);
-    strncpy(ug.added_by, uf.name, sizeof(ug.added_by));
+    gl_strncpy(ug.added_by, uf.name, sizeof(ug.added_by));
     delay_signaling();
     seteuid(0);
     close_files();
@@ -410,7 +410,7 @@ int deluser(int msgcode, char *args)
 	/*reply(msgcode, "!GInvalid username!0"); */
 	return 1;
     }
-    strncpy(username, tokptr, sizeof(username));
+    gl_strncpy(username, tokptr, sizeof(username));
     username[sizeof(username) - 1] = '\0';
     if (!isuser(username)) {	/* Does user exist? */
 	stringreply(msgcode, 311, 0, username);
@@ -542,7 +542,7 @@ void readd(int msgcode, char *args)
 	unlock_userfile(uf.name);
 	return;
     }
-    strncpy(username, tokptr, 23);
+    gl_strncpy(username, tokptr, 23);
 
     if (strcmp(uf.name, username) == 0) {
 	stringreply(msgcode, 389, 0);
@@ -679,7 +679,7 @@ void addip(int msgcode, char *args)
 	/*lreply(msgcode, "!GInvalid username!0"); */
 	return;
     }
-    strncpy(username, tokptr, 23);
+    gl_strncpy(username, tokptr, 23);
     if (!isuser(username)) {
 	stringreply(msgcode, 311, 1, username);
 	/*lreply( msgcode, "!GUnknown User.!0"); */
@@ -746,7 +746,7 @@ void addip(int msgcode, char *args)
 	    ip_ptr = ip_ptr->next;
 	}
 	ip_ptr->is_dns = dns_ip;
-	strncpy(ip_ptr->host, ip_to_add[ct2], sizeof(ip_ptr->host));
+	gl_strncpy(ip_ptr->host, ip_to_add[ct2], sizeof(ip_ptr->host));
 	ip_ptr->next = NULL;
 	trim(ip_ptr->host);
 
@@ -774,7 +774,7 @@ void delip(int msgcode, char *args)
 	/*reply(msgcode, "!GInvalid username!0"); */
 	return;
     }
-    strncpy(username, tokptr, 23);
+    gl_strncpy(username, tokptr, 23);
     if (!isuser(username)) {
 	stringreply(msgcode, 311, 0, username);
 	/*reply( msgcode, "!GInvalid User.!0"); */
@@ -822,7 +822,7 @@ void delip(int msgcode, char *args)
 	if (strlen(ip_to_del[i]) > 1 || !isdigit(ip_to_del[i][0])) {	/* It is a host */
 	    while (ip_ptr != NULL) {
 		if (strcmp(ip_ptr->host, ip_to_del[i]) == 0) {	/* Found the host */
-		    strncpy(old_ip, ip_ptr->host, sizeof(old_ip));
+		    gl_strncpy(old_ip, ip_ptr->host, sizeof(old_ip));
 		    ip_ptr->host[0] = '\0';
 		    found = 1;
 		    break;
@@ -839,7 +839,7 @@ void delip(int msgcode, char *args)
 	    whichip = atoi(ip_to_del[i]);
 	    while (ip_ptr != NULL) {
 		if (j == whichip) {	/* Found the ip */
-		    strncpy(old_ip, ip_ptr->host, sizeof(old_ip));
+		    gl_strncpy(old_ip, ip_ptr->host, sizeof(old_ip));
 		    ip_ptr->host[0] = '\0';
 		    found = 1;
 		    break;
@@ -1068,7 +1068,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	/*reply(msgcode, "!GInvalid username!0"); */
 	return 1;
     }
-    strncpy(user_name, tokptr, 23);
+    gl_strncpy(user_name, tokptr, 23);
 
     if (strncasecmp(user_name, "HELP", 4) == 0) {
 	if (!quiet) {
@@ -1098,7 +1098,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	    ufchange_help(msgcode);
 	return 1;
     }
-    strncpy(field, tokptr, sizeof(field));
+    gl_strncpy(field, tokptr, sizeof(field));
     if (strcmp(field, "flags") != 0 && strcmp(field, "ratio") != 0 &&
 	strcmp(field, "sratio") != 0 && strcmp(field, "homedir") != 0 && strcmp(field, "wkly_allotment") != 0) {
 	if (!has_access("-change", quiet, 0, NULL))
@@ -1459,13 +1459,13 @@ int ufchange(int msgcode, char *args, int quiet)
 	}
     } else if (strcmp(field, "startup_dir") == 0) {
 	sysoplog("'%s' changed startup_dir for '%s' from '%.64s' to '%.64s'", uf.name, user_name, ug.tagline, value);
-	strncpy(ug.startup_dir, value, sizeof(ug.startup_dir));
+	gl_strncpy(ug.startup_dir, value, sizeof(ug.startup_dir));
     } else if (strcmp(field, "tagline") == 0) {
 	sysoplog("'%.23s' changed tagline for '%.23s' from '%.64s' to '%.64s'", uf.name, user_name, ug.tagline, value);
-	strncpy(ug.tagline, value, sizeof(ug.tagline));
+	gl_strncpy(ug.tagline, value, sizeof(ug.tagline));
     } else if (strcmp(field, "comment") == 0) {
 	sysoplog("'%.23s' changed comment for '%.23s' from '%.50s' to '%.50s'", uf.name, user_name, ug.custom, value);
-	strncpy(ug.custom, value, sizeof(ug.custom));
+	gl_strncpy(ug.custom, value, sizeof(ug.custom));
     } else if (strcmp(field, "timeframe") == 0) {
 	char *val;
 	int t1, t2;
@@ -1779,7 +1779,7 @@ int gfchange(int msgcode, char *args, int quiet)
 	/*reply( msgcode, "'%.15s' is not a valid group.  SITE GROUP for a list.", group_name); */
 	return 1;
     }
-    strncpy(group_name, tokptr, 23);
+    gl_strncpy(group_name, tokptr, 23);
 
     if (strncasecmp(group_name, "HELP", 4) == 0) {
 	if (!quiet) {
@@ -1815,7 +1815,7 @@ int gfchange(int msgcode, char *args, int quiet)
 	    showgroup(msgcode, group_name);
 	return 1;
     }
-    strncpy(field, tokptr, sizeof(field));
+    gl_strncpy(field, tokptr, sizeof(field));
 
     /* Get <value> or show field help */
     value[0] = '\0';
@@ -1880,7 +1880,7 @@ int gfchange(int msgcode, char *args, int quiet)
     /* now we will match the field we are changing and then update the group file */
     if (strcmp(field, "comment") == 0) {
 	sysoplog("'%.23s' changed comment for '%.23s' from '%.50s' to '%.50s'", uf.name, group_name, gf.custom, value);
-	strncpy(gf.custom, value, sizeof(gf.custom));
+	gl_strncpy(gf.custom, value, sizeof(gf.custom));
     } else if (strcmp(field, "slots") == 0) {
 	char *e;
 	errno = 0;
@@ -1935,7 +1935,7 @@ int gfchange(int msgcode, char *args, int quiet)
 	gf.allot_amount = ultmp;
     } else if (strcmp(field, "comment") == 0) {
 	sysoplog("'%.23s' changed group comment for '%.23s' from '%.50s' to '%.50s'", uf.name, group_name, gf.custom, value);
-	strncpy(gf.custom, value, sizeof(ug.custom));
+	gl_strncpy(gf.custom, value, sizeof(ug.custom));
     } else if (strcmp(field, "max_logins") == 0) {
 	char *e;
 	errno = 0;

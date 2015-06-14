@@ -405,7 +405,7 @@ void extract_ident(char *ident)
 	return;
     }
 
-    strncpy(authuser, ident, sizeof(authuser));
+    gl_strncpy(authuser, ident, sizeof(authuser));
 
     tmptr = strrchr(authuser, '@');
 
@@ -415,13 +415,13 @@ void extract_ident(char *ident)
 
     //backup what bnc was used
     bncused = 1;
-    strncpy(bnchost, remoteip, sizeof(bnchost));
+    gl_strncpy(bnchost, remoteip, sizeof(bnchost));
 
-    strncpy(remoteip, strrchr(ident, '@') + 1, sizeof(remoteip));
+    gl_strncpy(remoteip, strrchr(ident, '@') + 1, sizeof(remoteip));
     if (strrchr(remoteip, ':'))
 	*(strrchr(remoteip, ':')) = '\0';
     if ((tmptr = strrchr(ident, ':'))) {
-	strncpy(remotehost, tmptr + 1, sizeof(remotehost));
+	gl_strncpy(remotehost, tmptr + 1, sizeof(remotehost));
 	if (inet_addr(remotehost) == (in_addr_t) - 1)	/* dike support */
 	    hostok = 1;
     }
@@ -439,9 +439,9 @@ void extract_ident(char *ident)
 		}
 	}
 	if (h)
-	    strncpy(remotehost, h->h_name, sizeof(remotehost));
+	    gl_strncpy(remotehost, h->h_name, sizeof(remotehost));
 	else
-	    strncpy(remotehost, remoteip, sizeof(remotehost));
+	    gl_strncpy(remotehost, remoteip, sizeof(remotehost));
     }
 
     authenticated = 1;
@@ -458,14 +458,14 @@ int match_dir(char *path)
     char dirmatch[MAXPATHLEN] = "";
     char matchstr[MAXPATHLEN] = "";
 
-    strncpy(dirmatch, path, sizeof(dirmatch));
+    gl_strncpy(dirmatch, path, sizeof(dirmatch));
   restart:
     if ((dirptr = strrchr(dirmatch, '/')) == NULL) {	/* if there are no slashes */
-	strncpy(matchstr, dirmatch, sizeof(matchstr));
+	gl_strncpy(matchstr, dirmatch, sizeof(matchstr));
 	strcpy(dirname, ".");
     } else {
 	if (dirptr == dirmatch) {	/* directory is absolute path */
-	    strncpy(matchstr, dirptr + 1, sizeof(matchstr));
+	    gl_strncpy(matchstr, dirptr + 1, sizeof(matchstr));
 	    gl_real_path("/", dirname, 1);
 /*          wu_real_path("/", dirname); */
 	    if (chdir(dirname) < 0)
@@ -477,10 +477,10 @@ int match_dir(char *path)
 	    goto restart;
 	}
 	if ((dirptr = strrchr(dirmatch, '/')) == NULL) {	/* if no more slashes */
-	    strncpy(matchstr, dirmatch, sizeof(matchstr));
+	    gl_strncpy(matchstr, dirmatch, sizeof(matchstr));
 	    strcpy(dirname, ".");
 	} else {		/* separate into path and destination directory */
-	    strncpy(matchstr, dirptr + 1, sizeof(matchstr));
+	    gl_strncpy(matchstr, dirptr + 1, sizeof(matchstr));
 	    *dirptr = '\0';
 	    /*wu_real_path(dirmatch, dirname); */
 	    gl_real_path(dirmatch, dirname, 1);
@@ -766,7 +766,7 @@ int has_access_user(char *command, char *name)
     }
     for (argct = 0; entry->arg[argct] != NULL; argct++) {
 	thisargptr = thisarg;
-	strncpy(thisarg, entry->arg[argct], sizeof(thisarg));
+	gl_strncpy(thisarg, entry->arg[argct], sizeof(thisarg));
 	access = 1;
 	if (thisargptr[0] == '!') {	/* negate the result */
 	    access = 0;
@@ -775,7 +775,7 @@ int has_access_user(char *command, char *name)
 
 	if (thisargptr[0] == '-') {	/* if it's a user name */
 	    memset(argname, '\0', sizeof(argname));
-	    strncpy(argname, thisargptr + 1, sizeof(argname));
+	    gl_strncpy(argname, thisargptr + 1, sizeof(argname));
 	    if (!strcmp(name, argname)) {
 		return access;
 	    }
@@ -1107,8 +1107,8 @@ void pass(char *passwd)
     }
 
     /* Fill missing ONLINE struct */
-    strncpy(online[PID].username, uf.name, sizeof(online[PID].username));
-    strncpy(online[PID].tagline, uf.tagline, sizeof(online[PID].tagline));
+    gl_strncpy(online[PID].username, uf.name, sizeof(online[PID].username));
+    gl_strncpy(online[PID].tagline, uf.tagline, sizeof(online[PID].tagline));
     home = pw->pw_dir;
 
     if (uf.startup_dir) {
@@ -1118,14 +1118,14 @@ void pass(char *passwd)
 	    errorlog("Error: can't start user %s in directory %s: %s", uf.name, uf.startup_dir, strerror(errno));
 	    goto bad;
 	}			/*  else
-				   strncpy(online[PID].currentdir, tempname,
+				   gl_strncpy(online[PID].currentdir, tempname,
 				   sizeof(online[PID].currentdir));
-				   strncpy(currentdir, tempname, sizeof(currentdir)); */
+				   gl_strncpy(currentdir, tempname, sizeof(currentdir)); */
     }
 
     if (getcwd(currentdir, MAXPATHLEN) == NULL)
-	strncpy(currentdir, home, MAXPATHLEN);
-    strncpy(online[PID].currentdir, currentdir, sizeof(online[PID].currentdir));
+	gl_strncpy(currentdir, home, MAXPATHLEN);
+    gl_strncpy(online[PID].currentdir, currentdir, sizeof(online[PID].currentdir));
     SECTION = get_sect_name(currentdir, tempname);
     CSECTION = get_credit_section(currentdir);
 
@@ -1484,7 +1484,7 @@ int check_crc(char *storepath)
     if (!getaclentry("calc_crc", &entry) || ARG0 == NULL)
 	return 0;
 
-    strncpy(path, storepath, sizeof(path));
+    gl_strncpy(path, storepath, sizeof(path));
     filename = strrchr(path, '/');
     if (filename)
 	filename++;
@@ -1828,7 +1828,7 @@ int store(char *par_name, char *mode_ptr, int unique)
 
     if (log_incoming_xfers) {
 	int loop;
-	strncpy(xferbuf, storepath, sizeof(xferbuf));
+	gl_strncpy(xferbuf, storepath, sizeof(xferbuf));
 	for (loop = 0; xferbuf[loop]; loop++)
 	    if (isspace(xferbuf[loop]) || iscntrl(xferbuf[loop]))
 		xferbuf[loop] = '_';
@@ -2649,8 +2649,8 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
     case TYPE_I:
     case TYPE_L:
 	memset(tempbuf, '\0', sizeof(tempbuf));
-	strncpy(tempbuf, online[PID].currentdir, 255);
-	strncpy(online[PID].currentdir, receivepath, 255);
+	gl_strncpy(tempbuf, online[PID].currentdir, 255);
+	gl_strncpy(online[PID].currentdir, receivepath, 255);
 	netfd = fileno(outstr);
 	filefd = fileno(instr);
 	alarm(120);
@@ -2737,7 +2737,7 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
 	}
     }
     (void) free(buf);
-    strncpy(online[PID].currentdir, tempbuf, 255);
+    gl_strncpy(online[PID].currentdir, tempbuf, 255);
     if (cnt != 0) {
 	if (cnt < 0) {
 	    perror_reply(551, "Error on input file");
@@ -2779,7 +2779,7 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize)
     } while (cnt > 0 && len > 0);
     munmap(buf, (size_t) filesize);
     usemmap = 1;
-    strncpy(online[PID].currentdir, tempbuf, 255);
+    gl_strncpy(online[PID].currentdir, tempbuf, 255);
     alarm(timeout);
     if (cnt < 0) {
 	perror_reply(426, "Data connection");
@@ -2864,7 +2864,7 @@ int dl_sendfile(char *temppath, int infd, int outfd, int blocksize)
     }
     alarm(timeout);
 
-    strncpy(online[PID].currentdir, temppath, 255);
+    gl_strncpy(online[PID].currentdir, temppath, 255);
 
 
     if (cnt < 0) {		/* An error occured */
@@ -2900,8 +2900,8 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
     case TYPE_I:
     case TYPE_L:
 	memset(temppath, '\0', sizeof(temppath));
-	strncpy(temppath, online[PID].currentdir, 255);
-	strncpy(online[PID].currentdir, storepath, 255);
+	gl_strncpy(temppath, online[PID].currentdir, 255);
+	gl_strncpy(online[PID].currentdir, storepath, 255);
 	netfd = fileno(instr);
 	filefd = fileno(outstr);
 	alarm(120);
@@ -2992,7 +2992,7 @@ int ul_normal(char *temppath, int netfd, int filefd)
 	check_rate(storepath, uf.traffic_up, 0);
     }
     alarm(timeout);
-    strncpy(online[PID].currentdir, temppath, 255);
+    gl_strncpy(online[PID].currentdir, temppath, 255);
     if (cnt != 0) {
 	if (cnt < 0) {
 	    perror_reply(426, "Data Connection");
@@ -3041,7 +3041,7 @@ int ul_buffered(char *temppath, int netfd, int filefd, size_t bufsize)
     (void) free(buffer);
 
     alarm(timeout);
-    strncpy(online[PID].currentdir, temppath, 255);
+    gl_strncpy(online[PID].currentdir, temppath, 255);
     if (cnt != 0) {
 	if (cnt < 0) {
 	    perror_reply(426, "Data Connection");
@@ -3257,8 +3257,8 @@ void ack(char *s)
 	    int i;
 	    SECTION = get_sect_name(path, sectname);
 	    CSECTION = get_credit_section(path);
-	    strncpy(online[PID].currentdir, path, sizeof(online[PID].currentdir));
-	    strncpy(currentdir, path, sizeof(currentdir));
+	    gl_strncpy(online[PID].currentdir, path, sizeof(online[PID].currentdir));
+	    gl_strncpy(currentdir, path, sizeof(currentdir));
 	    entry = NULL;
 	    snprintf(g_environment.section, sizeof(g_environment.section), "SECTION=%s", sectname);
 	    while (!seen_welcome && getaclentry("newsfile", &entry) && ARG1) {
@@ -3372,7 +3372,7 @@ int delcmd(char *name)
 	return 1;
     }
 
-    strncpy(dirpath, namebuff, sizeof(dirpath));
+    gl_strncpy(dirpath, namebuff, sizeof(dirpath));
     dirname = strrchr(dirpath, '/');
     if (dirname++)
 	*(dirname - 1) = '\0';
@@ -3727,7 +3727,7 @@ int makedir(char *name)
     uid_t oldid = geteuid();
 #endif
 
-    (void) strncpy(workbuf, name, MAXPATHLEN - 1);
+    (void) gl_strncpy(workbuf, name, MAXPATHLEN - 1);
     workbuf[sizeof(workbuf) - 1] = '\0';
 /* realpath does this
         if (workbuf[strlen(workbuf)-1] == '/')
@@ -3742,7 +3742,7 @@ int makedir(char *name)
 	/*reply(550, "Error: Not allowed to make directories here."); */
 	return 1;
     }
-    strncpy(dirpath, tempbuf, sizeof(dirpath) - 1);
+    gl_strncpy(dirpath, tempbuf, sizeof(dirpath) - 1);
     dirpath[sizeof(dirpath) - 1] = '\0';
 
     dirname = strrchr(dirpath, '/');
@@ -3885,7 +3885,7 @@ int removedir(char *name)
 	return 1;
     }
     /* owner check */
-    strncpy(dirpath, namebuff, sizeof(dirpath));
+    gl_strncpy(dirpath, namebuff, sizeof(dirpath));
     dirname = strrchr(dirpath, '/');
     if (dirname++)
 	*(dirname - 1) = '\0';
@@ -4080,11 +4080,11 @@ void dolog(struct sockaddr_in *sin)
     }
 
     if (hp)
-	(void) strncpy(remotehost, hp->h_name, sizeof(remotehost));
+	(void) gl_strncpy(remotehost, hp->h_name, sizeof(remotehost));
     else
-	(void) strncpy(remotehost, (char *) inet_ntoa(sin->sin_addr), sizeof(remotehost));
+	(void) gl_strncpy(remotehost, (char *) inet_ntoa(sin->sin_addr), sizeof(remotehost));
 
-    (void) strncpy(remoteip, (char *) inet_ntoa(sin->sin_addr), sizeof(remoteip));
+    (void) gl_strncpy(remoteip, (char *) inet_ntoa(sin->sin_addr), sizeof(remoteip));
 
     remotehost[sizeof(remotehost) - 1] = '\0';
     snprintf(proctitle, sizeof(proctitle), "%s: connected", remotehost);
@@ -4325,7 +4325,7 @@ void getpasvname(void)
 	    if ((hp = gethostbyname(ARG0)) != NULL) {
 		struct in_addr in;
 		memmove(&in, hp->h_addr, sizeof(in));
-		strncpy(pasv_addr->name, (char *) inet_ntoa(in), sizeof(pasv_addr->name));
+		gl_strncpy(pasv_addr->name, (char *) inet_ntoa(in), sizeof(pasv_addr->name));
 	    } else {
 		if (h_errno == TRY_AGAIN && ++tries <= 1) {
 		    sleep(3);
@@ -4336,7 +4336,7 @@ void getpasvname(void)
 		}
 	    }
 	} else
-	    strncpy(pasv_addr->name, ARG0, sizeof(pasv_addr->name));
+	    gl_strncpy(pasv_addr->name, ARG0, sizeof(pasv_addr->name));
 	if (ARG1 && atoi(ARG1) == 1)
 	    pasv_addr->allow_non_local = 1;
 	pasv_count++;
@@ -4373,7 +4373,7 @@ void getpasvname(void)
 	    if ((hp = gethostbyname(ARG0)) != NULL) {
 		struct in_addr in;
 		memmove(&in, hp->h_addr, sizeof(in));
-		strncpy(active_addr->name, (char *) inet_ntoa(in), sizeof(active_addr->name));
+		gl_strncpy(active_addr->name, (char *) inet_ntoa(in), sizeof(active_addr->name));
 	    } else {
 		if (h_errno == TRY_AGAIN && ++tries <= 1) {
 		    sleep(3);
@@ -4384,7 +4384,7 @@ void getpasvname(void)
 		}
 	    }
 	} else {
-	    strncpy(active_addr->name, ARG0, sizeof(active_addr->name));
+	    gl_strncpy(active_addr->name, ARG0, sizeof(active_addr->name));
 	}
 
 	if (ARG1)
@@ -4397,7 +4397,7 @@ void getpasvname(void)
 		if ((hp = gethostbyname(ARG3)) != NULL) {
 		    struct in_addr in;
 		    memmove(&in, hp->h_addr, sizeof(in));
-		    strncpy(active_addr->passive_name, (char *) inet_ntoa(in), sizeof(active_addr->passive_name));
+		    gl_strncpy(active_addr->passive_name, (char *) inet_ntoa(in), sizeof(active_addr->passive_name));
 		} else {
 		    if (h_errno == TRY_AGAIN && ++tries <= 1) {
 			sleep(3);
@@ -4408,7 +4408,7 @@ void getpasvname(void)
 		    }
 		}
 	    } else
-		strncpy(active_addr->passive_name, ARG3, sizeof(active_addr->passive_name));
+		gl_strncpy(active_addr->passive_name, ARG3, sizeof(active_addr->passive_name));
 	}
 
 	active_count++;
@@ -4578,7 +4578,7 @@ int passive(int tls_mode)
     if (cp)
 	*cp = '/';
 
-    (void) strncpy(news, local, MAXPATHLEN);
+    (void) gl_strncpy(news, local, MAXPATHLEN);
     cp = news + strlen(news);
     *cp++ = '.';
 
@@ -5220,7 +5220,7 @@ int main(int argc, char **argv, char **envp)
 	    ident = (char *) rfc931(&his_addr, &ctrl_addr);
 	    if (strcasecmp("UNKNOWN", ident)) {
 		authenticated++;
-		strncpy(authuser, ident, sizeof(authuser));
+		gl_strncpy(authuser, ident, sizeof(authuser));
 	    } else
 		strcpy(authuser, "*");
 	} else
@@ -5276,14 +5276,14 @@ int main(int argc, char **argv, char **envp)
 	errorlog("Invalid DATAPATH");
 	dologout(0);
     }
-    strncpy(datapath, ARG0, sizeof(datapath));
+    gl_strncpy(datapath, ARG0, sizeof(datapath));
     logging_initialized = 1;
 
     entry = NULL;
     if (!getaclentry("pwd_path", &entry) || ARG0 == NULL)
 	strcpy(pwd_path, "/etc/passwd");
     else
-	strncpy(pwd_path, ARG0, sizeof(pwd_path));
+	gl_strncpy(pwd_path, ARG0, sizeof(pwd_path));
 
     entry = NULL;
     if (getaclentry("timezone", &entry) && ARG0 != NULL)
@@ -5293,7 +5293,7 @@ int main(int argc, char **argv, char **envp)
     if (!getaclentry("grp_path", &entry) || ARG0 == NULL)
 	strcpy(grp_path, "/etc/group");
     else
-	strncpy(grp_path, ARG0, sizeof(grp_path));
+	gl_strncpy(grp_path, ARG0, sizeof(grp_path));
 
     if (!validip(remotehost, remoteip, authuser)) {
 	/* check whether we should write a log entry about someone connecting
@@ -5321,7 +5321,7 @@ int main(int argc, char **argv, char **envp)
     if (!getaclentry("botscript_path", &entry) || ARG0 == NULL)
 	strcpy(botscript_path, "/bin/botscript");
     else
-	strncpy(botscript_path, ARG0, sizeof(botscript_path));
+	gl_strncpy(botscript_path, ARG0, sizeof(botscript_path));
 
     mmap_amount = 5;
 
@@ -5375,7 +5375,7 @@ int main(int argc, char **argv, char **envp)
 
     entry = NULL;
     if (getaclentry("lslong", &entry) && ARG0) {
-	strncpy(switches, ARG0, sizeof(switches));
+	gl_strncpy(switches, ARG0, sizeof(switches));
 	if (ARG1)
 	    maxstars = atoi(ARG1);
     }
@@ -5398,14 +5398,14 @@ int main(int argc, char **argv, char **envp)
 	    cscript->next = NULL;
 	    memcpy(cscript->name, "\0", sizeof(cscript->name));
 	    memcpy(cscript->path, "\0", sizeof(cscript->path));
-	    strncpy(cscript->name, ARG0, sizeof(cscript->name));
+	    gl_strncpy(cscript->name, ARG0, sizeof(cscript->name));
 	    if (strcasecmp(ARG1, "pre") == 0)
 		cscript->when = 1;
 	    else if (strcasecmp(ARG1, "post") == 0)
 		cscript->when = 2;
 	    else
 		cscript->when = 0;
-	    strncpy(cscript->path, ARG2, sizeof(cscript->path));
+	    gl_strncpy(cscript->path, ARG2, sizeof(cscript->path));
 	} while (getaclentry("cscript", &entry) && ARG2);
     }
 

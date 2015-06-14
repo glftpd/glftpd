@@ -149,7 +149,7 @@ void show_bytes(int msgcode, int maxlines)
 	    tot_files++;
 	    tot_bytes += (float) st.st_size;
 
-	    strncpy(user, (char *) getuser(st.st_uid), sizeof(user));
+	    gl_strncpy(user, (char *) getuser(st.st_uid), sizeof(user));
 	    if (!isuser(user))
 		continue;
 	    else {
@@ -165,7 +165,7 @@ void show_bytes(int msgcode, int maxlines)
 			strcpy(uploader[ct].names, user);
 			count = st.st_gid % 100;
 			count = st.st_gid - count;
-			strncpy(uploader[ct].group, (char *) getgroup(count), 15);
+			gl_strncpy(uploader[ct].group, (char *) getgroup(count), 15);
 			uploader[ct].files = 1;
 			numnames++;
 			ct = maxlines;
@@ -270,7 +270,7 @@ void list_detail(int msgcode, char *args)
     init_user(&uftemp);
 
     memset(sendstr, '\0', sizeof(sendstr));
-    strncpy(args2, args, sizeof(args2));
+    gl_strncpy(args2, args, sizeof(args2));
     if ((tokptr = strtok(args2, " ")) != NULL) {
 	if (tokptr[0] == '=') {
 	    groupname = tokptr + 1;
@@ -652,7 +652,7 @@ void showuser(int msgcode, char *args)
     init_user(&user);
     tokptr = strtok(args, " ");
     if (tokptr)
-	strncpy(queryuser, tokptr, 23);
+	gl_strncpy(queryuser, tokptr, 23);
     else
 	strcpy(queryuser, "unknown.lock");
 
@@ -722,7 +722,7 @@ void showgroup(int msgcode, char *args)
 
     tokptr = strtok(args, " ");
     if (tokptr)
-	strncpy(querygroup, tokptr, 23);
+	gl_strncpy(querygroup, tokptr, 23);
     else
 	strcpy(querygroup, "unknown");
 
@@ -818,7 +818,7 @@ void give_credits(int msgcode, char *args)
 	/*reply( 200, "!BYou must specify the amount of credits to give!!!0"); */
 	return;
     }
-    strncpy(numcredits, tokptr, sizeof(numcredits));
+    gl_strncpy(numcredits, tokptr, sizeof(numcredits));
 
     i = strlen(numcredits) - 1;
     if (numcredits[i] == 'g' || numcredits[i] == 'G') {
@@ -935,7 +935,7 @@ void take_credits(int msgcode, char *args)
 	/*reply (200, "!BNo such user.!0"); */
 	return;
     }
-    strncpy(touser, tokptr, 23);
+    gl_strncpy(touser, tokptr, 23);
 
     /*
      * Get # of credits to xfer
@@ -951,7 +951,7 @@ void take_credits(int msgcode, char *args)
 	/*reply( 200, "!BYou must specify the amount of credits to take!!!0"); */
 	return;
     }
-    strncpy(numcredits, tokptr, sizeof(numcredits));
+    gl_strncpy(numcredits, tokptr, sizeof(numcredits));
 
     i = strlen(numcredits) - 1;
     if (numcredits[i] == 'g' || numcredits[i] == 'G') {
@@ -1258,7 +1258,7 @@ int send_msg(int msgcode, char *msgstr, int send_reply)
 	write(fdes, "\n", 1);
 
     if (empty_file || lastname[0] == '\0') {
-	strncpy(lastname, send_to, sizeof(lastname));
+	gl_strncpy(lastname, send_to, sizeof(lastname));
     } else {
 	if (strcmp(lastname, send_to) != 0) {
 	    bzero(lastname, sizeof(lastname));

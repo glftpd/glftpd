@@ -64,7 +64,7 @@ struct gl_group *sgetgrent(char *buf)
     int i;
     char *cp;
 
-    strncpy(grpbuf, buf, sizeof grpbuf);
+    gl_strncpy(grpbuf, buf, sizeof grpbuf);
     grpbuf[sizeof grpbuf - 1] = '\0';
 
     if ((cp = (void *) strrchr(grpbuf, '\n')))

@@ -28,7 +28,7 @@ void gl_readlink(char *source, char *dest, int dest_size)
 	*ptr = '\0';		/* remove last slash */
     if (*source == '/')
 	source++;		/* skip first slash */
-    strncpy(sourcebuf, source, sizeof(sourcebuf));	/* copy source to sourcebuf */
+    gl_strncpy(sourcebuf, source, sizeof(sourcebuf));	/* copy source to sourcebuf */
 
     nextpathptr = strchr(sourcebuf, '/');
     if (nextpathptr)		/* more than one component */
@@ -48,7 +48,7 @@ void gl_readlink(char *source, char *dest, int dest_size)
 	    gl_readlink(tempbuf, dest, dest_size);	/* use recursion to resolve tempbuf into dest */
 	    /*      strncat(dest, "/", dest_size - strlen(dest) - 1); *//* add slash to end of dest */
 	    if (nextpathptr) {	/* if there is another component */
-		//strncpy(sourcebuf, nextpathptr, sizeof(sourcebuf) - 1);       /* put it at the beginning of sourcebuf */
+		//gl_strncpy(sourcebuf, nextpathptr, sizeof(sourcebuf) - 1);       /* put it at the beginning of sourcebuf */
 		//sourcebuf[sizeof(sourcebuf) - 1] = '\0';
 		memmove(sourcebuf, nextpathptr, strlen(nextpathptr) + 1);
 	    }
@@ -59,7 +59,7 @@ void gl_readlink(char *source, char *dest, int dest_size)
 		strncat(tempbuf, "/", sizeof(tempbuf) - strlen(tempbuf) - 1);
 		strncat(tempbuf, nextpathptr, sizeof(tempbuf) - strlen(tempbuf) - 1);
 	    }
-	    strncpy(sourcebuf, tempbuf, sizeof(sourcebuf));	/* replace sourcebuf */
+	    gl_strncpy(sourcebuf, tempbuf, sizeof(sourcebuf));	/* replace sourcebuf */
 	    nextpathptr = sourcebuf;	/* start at the beginning */
 
 	    ptr = dest + strlen(dest) - 1;	/* find end of dest */
@@ -140,6 +140,6 @@ char *gl_real_path(const char *pathname, char *result, int sresolv)
     while (workptr > pathptr && *workptr == '/')
 	*workptr-- = '\0';	/* remove trailing slashes */
 
-    strncpy(result, pathptr, MAXPATHLEN);
+    gl_strncpy(result, pathptr, MAXPATHLEN);
     return (result);
 }

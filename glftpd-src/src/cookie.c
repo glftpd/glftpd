@@ -57,8 +57,8 @@ static int parseacl(char *aclbuf)
 
 	if (line[0] != '\0') {
 	    member = (struct aclcookie *) calloc(1, sizeof(struct aclcookie));
-	    (void) strncpy(member->keyword, acl_keyword, sizeof(member->keyword));
-	    (void) strncpy(member->arg, line, sizeof(member->arg));
+	    gl_strncpy(member->keyword, acl_keyword, sizeof(member->keyword));
+	    gl_strncpy(member->arg, line, sizeof(member->arg));
 	    if (acltail)
 		acltail->next = member;
 	    acltail = member;
@@ -84,7 +84,7 @@ int readcookies(char *aclpath)
     char buf[MAXPATHLEN];
     char *cantr = "Can't read ";
 
-    strncpy(acl_keyword, aclpath, sizeof(acl_keyword));
+    gl_strncpy(acl_keyword, aclpath, sizeof(acl_keyword));
     snprintf(buf, MAXPATHLEN, "%s/text/%s", datapath, aclpath);	/* keyword = filename */
     if ((aclfile = fopen(buf, "r")) != NULL) {
 	if (fstat(fileno(aclfile), &finfo) == 0) {

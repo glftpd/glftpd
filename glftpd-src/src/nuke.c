@@ -202,7 +202,7 @@ void nuke_style1(char *dirname, char *message)
 	    return;
 	}
 	rmdir(workbuf2);
-	strncpy(workbuf, workbuf2, sizeof(workbuf));
+	gl_strncpy(workbuf, workbuf2, sizeof(workbuf));
     }
 
     /* get nuke info's update the user_nuke stats and credits  */
@@ -289,7 +289,7 @@ void nuke_style2(char *dirname, char *message)
 	    return;
 	}
 	rmdir(workbuf2);
-	strncpy(workbuf, workbuf2, sizeof(workbuf));
+	gl_strncpy(workbuf, workbuf2, sizeof(workbuf));
     }
 
     /* get nuke info's update the user_nuke stats and credits */
@@ -409,7 +409,7 @@ void add_file_info(struct stat *st)
     if ((p = (struct passwd *) get_pw_uid(st->st_uid)) == NULL)
 	strcpy(temp_name, "UNKNOWN");
     else
-	strncpy(temp_name, p->pw_name, sizeof(temp_name));
+	gl_strncpy(temp_name, p->pw_name, sizeof(temp_name));
 
     /* Update the number of files we nuke */
     nukefiles++;
@@ -619,7 +619,7 @@ int nuke(int msgc, char *args)
 	    /*reply(msgcode, "!GDirectory not specified!0"); */
 	    return 1;
 	}
-	strncpy(nukedir, tokptr, sizeof(nukedir));
+	gl_strncpy(nukedir, tokptr, sizeof(nukedir));
     }
 
     /* Get nuke multiplier */
@@ -787,9 +787,9 @@ int unnuke(int msgc, char *args)
 	    /*reply(msgcode, "!GDirectory not specified!0"); */
 	    return 1;
 	}
-	strncpy(workbuf, tokptr, sizeof(workbuf));
+	gl_strncpy(workbuf, tokptr, sizeof(workbuf));
     }
-    strncpy(nukedir, workbuf, sizeof(nukedir));
+    gl_strncpy(nukedir, workbuf, sizeof(nukedir));
 
     /* Get message */
     do {

@@ -120,7 +120,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 		if (*inptr == ':') {	/* end of condition field */
 		    inptr++;
 		    if (allowed) {
-			strncpy(onecookie, inptr, sizeof(onecookie));
+			gl_strncpy(onecookie, inptr, sizeof(onecookie));
 			if ((ptr = strchr(onecookie, ':')) != NULL)
 			    *ptr = '\0';
 			while (*inptr && (*inptr != ':' || *(inptr + 1) != '?'))
@@ -128,7 +128,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 		    } else {	/* not allowed, get else cookie */
 			while (*inptr && *inptr != ':')	/* skip to else part */
 			    inptr++;
-			strncpy(onecookie, ++inptr, sizeof(onecookie));
+			gl_strncpy(onecookie, ++inptr, sizeof(onecookie));
 			if ((ptr = strchr(onecookie, ':')) != NULL)
 			    *ptr = '\0';
 			while (*inptr && (*inptr != ':' || *(inptr + 1) != '?'))
@@ -240,7 +240,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 
 		case 'd':	/* Current Dir stripped */
 		    if (strrchr(currentdir, '/') != NULL) {
-			strncpy(tempbuf, strrchr(currentdir, '/') + 1, sizeof(tempbuf));
+			gl_strncpy(tempbuf, strrchr(currentdir, '/') + 1, sizeof(tempbuf));
 			sprintf(outptr, format, tempbuf);
 		    } else
 			sprintf(outptr, format, online[PID].currentdir);
@@ -1038,7 +1038,7 @@ int show_flag_equal(int msgcode, char *fname)
     }
     if (!found)
 	return 0;
-    strncpy(showname, fname + ct, sizeof(showname));
+    gl_strncpy(showname, fname + ct, sizeof(showname));
 
     return (show_message(msgcode, showname));
 }
@@ -1067,7 +1067,7 @@ int show_group_equal(int msgcode, char *fname)
 
     if (!found)
 	return 0;
-    strncpy(showname, fname + ct, sizeof(showname));
+    gl_strncpy(showname, fname + ct, sizeof(showname));
     trim(showname);
 
     return (show_message(msgcode, showname));
@@ -1224,7 +1224,7 @@ int show_message(int msgcode, char *msgname)
     if (msgct) {
 	rnum = (time(NULL) + zonecorr) % msgct;
 	if (rnum == 0)
-	    strncpy(seekmsg, msgname, MAXPATHLEN);
+	    gl_strncpy(seekmsg, msgname, MAXPATHLEN);
 	else
 	    snprintf(seekmsg, MAXPATHLEN, "%s.%d", msgname, rnum);
     }

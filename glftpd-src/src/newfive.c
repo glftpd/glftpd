@@ -119,7 +119,7 @@ void slocate(int msgcode, char *string)
    lreply(msgcode, "!A(Values displayed after dir names are Files/Megs/Age)!0" );	
 */
 
-    strncpy(strname, string, MAXPATHLEN);
+    gl_strncpy(strname, string, MAXPATHLEN);
     for (ct = 0; ct < (int) strlen(strname); ct++)
 	strname[ct] = tolower(strname[ct]);
 
@@ -131,10 +131,10 @@ void slocate(int msgcode, char *string)
 	if (!check_gpath(npath.dirname) || !check_home(npath.dirname))
 	    continue;
 
-	strncpy(strname, string, MAXPATHLEN);
+	gl_strncpy(strname, string, MAXPATHLEN);
 	for (ct = 0; ct < (int) strlen(strname); ct++)
 	    strname[ct] = tolower(strname[ct]);
-	strncpy(actname, npath.dirname, MAXPATHLEN);
+	gl_strncpy(actname, npath.dirname, MAXPATHLEN);
 	for (ct = 0; ct < (int) strlen(actname); ct++)
 	    actname[ct] = tolower(actname[ct]);
 
@@ -236,9 +236,9 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
 	    sprintf(tempbuf, "%3.1fM", (double) (npath.bytes / 1024000.0L));
 	trim(tempbuf);
 	hms_format(npath.uptime);
-	strncpy(cc.cookie_temp5, dhmbuf, sizeof(cc.cookie_temp5));
+	gl_strncpy(cc.cookie_temp5, dhmbuf, sizeof(cc.cookie_temp5));
 
-	strncpy(cc.cookie_temp4, (char *) getuser(npath.uploader), sizeof(cc.cookie_temp4));
+	gl_strncpy(cc.cookie_temp4, (char *) getuser(npath.uploader), sizeof(cc.cookie_temp4));
 
 	/* If dir is empty, print Empty instead of 0/0.0  */
 	if (npath.files == 0)
@@ -246,11 +246,11 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
 	else
 	    sprintf(cc.cookie_temp3, "%3dF%7.7s", npath.files, tempbuf);
 
-	strncpy(cc.cookie_temp1, npath.dirname, sizeof(cc.cookie_temp1));
+	gl_strncpy(cc.cookie_temp1, npath.dirname, sizeof(cc.cookie_temp1));
 	if (strrchr(npath.dirname, '/') == NULL)
-	    strncpy(cc.cookie_temp2, npath.dirname, sizeof(cc.cookie_temp2));
+	    gl_strncpy(cc.cookie_temp2, npath.dirname, sizeof(cc.cookie_temp2));
 	else
-	    strncpy(cc.cookie_temp2, strrchr(npath.dirname, '/') + sizeof(char), sizeof(cc.cookie_temp2));
+	    gl_strncpy(cc.cookie_temp2, strrchr(npath.dirname, '/') + sizeof(char), sizeof(cc.cookie_temp2));
 	while (getacookie("new.body", &cookie) && COOKIE) {
 	    cookiefmt(msgcode, COOKIE, tempbuf2, NULL);
 	    lreply(msgcode, "%s", tempbuf2);

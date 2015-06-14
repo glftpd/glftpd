@@ -774,14 +774,14 @@ void who(int msgcode, int mode)
 	    online_xfer = online[i].txfer.tv_sec;
 
 	    if ((grp = (struct gl_group *) getgroupid(online[i].groupid)))
-		strncpy(cc.cookie_temp7, grp->gr_name, sizeof(cc.cookie_temp7));
+		gl_strncpy(cc.cookie_temp7, grp->gr_name, sizeof(cc.cookie_temp7));
 	    else
 		sprintf(cc.cookie_temp7, "%d", online[i].groupid);
 
-	    strncpy(cc.cookie_temp5, online[i].username, sizeof(cc.cookie_temp5));
-	    strncpy(cc.cookie_temp3, online[i].host, sizeof(cc.cookie_temp3));
-	    strncpy(cc.cookie_temp1, online[i].currentdir, sizeof(cc.cookie_temp1));
-	    strncpy(cc.cookie_temp4, online[i].tagline, sizeof(cc.cookie_temp4));
+	    gl_strncpy(cc.cookie_temp5, online[i].username, sizeof(cc.cookie_temp5));
+	    gl_strncpy(cc.cookie_temp3, online[i].host, sizeof(cc.cookie_temp3));
+	    gl_strncpy(cc.cookie_temp1, online[i].currentdir, sizeof(cc.cookie_temp1));
+	    gl_strncpy(cc.cookie_temp4, online[i].tagline, sizeof(cc.cookie_temp4));
 	    sprintf(cc.cookie_temp6, "%d", online[i].procid);
 
 #ifdef TLS
@@ -798,9 +798,9 @@ void who(int msgcode, int mode)
 	    if ((!strncasecmp(online[i].status, "STOR", 4) || !strncasecmp(online[i].status, "APPE", 4)) && online[i].bytes_xfer != 0) {
 		if ((ptr = strrchr(online[i].status + 5, '/')) != NULL)
 		    /* downloading /path/to/file.zip */
-		    strncpy(filename, ++ptr, sizeof(filename) - 1);
+		    gl_strncpy(filename, ++ptr, sizeof(filename) - 1);
 		else
-		    strncpy(filename, online[i].status + 5, sizeof(filename) - 1);
+		    gl_strncpy(filename, online[i].status + 5, sizeof(filename) - 1);
 		j = strlen(filename);
 		if (!isprint(filename[j - 2]))
 		    filename[j - 2] = '\0';
@@ -813,9 +813,9 @@ void who(int msgcode, int mode)
 	    } else if (strncasecmp(online[i].status, "RETR", 4) == 0 && online[i].bytes_xfer != 0) {
 		if ((ptr = strrchr(online[i].status + 5, '/')) != NULL)
 		    /* downloading /path/to/file.zip */
-		    strncpy(filename, ++ptr, sizeof(filename) - 1);
+		    gl_strncpy(filename, ++ptr, sizeof(filename) - 1);
 		else
-		    strncpy(filename, online[i].status + 5, sizeof(filename) - 1);
+		    gl_strncpy(filename, online[i].status + 5, sizeof(filename) - 1);
 		j = strlen(filename);
 		if (!isprint(filename[j - 2]))
 		    filename[j - 2] = '\0';
@@ -834,7 +834,7 @@ void who(int msgcode, int mode)
 		       == 0)	/* hide port commands from site who (to hide IP) */
 		strcpy(cc.cookie_temp2, "PORT");
 	    else {
-		strncpy(cc.cookie_temp2, actionbuf, sizeof(cc.cookie_temp2));
+		gl_strncpy(cc.cookie_temp2, actionbuf, sizeof(cc.cookie_temp2));
 	    }
 	    if (mode) {		/* who display */
 		while (getacookie("who.body", &cookie) && COOKIE) {
@@ -865,7 +865,7 @@ int killuser(int msgcode, char *args)
 
     tokptr = strtok(args, " ");
     if (tokptr)
-	strncpy(usertokill, tokptr, 23);
+	gl_strncpy(usertokill, tokptr, 23);
     else {			/* i don't think else is possible here */
 	reply(msgcode, "!GInvalid Entry!0");
 	return 1;

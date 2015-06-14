@@ -632,7 +632,7 @@ void userfile_parseval(struct USERRECORD lvalue)
 	return;
     }
     if (strcmp(lvalue.keyword, "DIR") == 0) {
-	strncpy(ug.startup_dir, lvalue.arg[0], sizeof(ug.startup_dir));
+	gl_strncpy(ug.startup_dir, lvalue.arg[0], sizeof(ug.startup_dir));
 	trim(ug.startup_dir);
 	return;
     }
@@ -640,7 +640,7 @@ void userfile_parseval(struct USERRECORD lvalue)
     if (strcmp(lvalue.keyword, "ADDED") == 0) {
 	ug.added_on = atol(lvalue.arg[0]);
 	if (lvalue.arg[1]) {
-	    strncpy(ug.added_by, lvalue.arg[1], sizeof(ug.added_by));
+	    gl_strncpy(ug.added_by, lvalue.arg[1], sizeof(ug.added_by));
 	    trim(ug.added_by);
 	}
 	return;
@@ -652,7 +652,7 @@ void userfile_parseval(struct USERRECORD lvalue)
     }
 
     if (strcmp(lvalue.keyword, "FLAGS") == 0) {
-	strncpy(ug.flags, lvalue.arg[0], sizeof(ug.flags));
+	gl_strncpy(ug.flags, lvalue.arg[0], sizeof(ug.flags));
 	trim(ug.flags);
 	return;
     }
@@ -850,7 +850,7 @@ void userfile_parseval(struct USERRECORD lvalue)
     if (strcmp(lvalue.keyword, "GROUP") == 0) {
 	for (ct = 0; ct < 10; ct++)
 	    if (ug.group_user[ct][0] == '\0') {
-		strncpy(ug.group_user[ct], lvalue.arg[0], sizeof(ug.group_user[ct]));
+		gl_strncpy(ug.group_user[ct], lvalue.arg[0], sizeof(ug.group_user[ct]));
 		trim(ug.group_user[ct]);
 		if (lvalue.arg[1])
 		    ug.group_admin[ct] = atoi(lvalue.arg[1]);
@@ -863,7 +863,7 @@ void userfile_parseval(struct USERRECORD lvalue)
     if (strcmp(lvalue.keyword, "PRIVATE") == 0) {
 	for (ct = 0; ct < 10; ct++)
 	    if (ug.group_priv[ct][0] == '\0') {
-		strncpy(ug.group_priv[ct], lvalue.arg[0], sizeof(ug.group_priv[ct]));
+		gl_strncpy(ug.group_priv[ct], lvalue.arg[0], sizeof(ug.group_priv[ct]));
 		trim(ug.group_priv[ct]);
 		return;
 	    }
@@ -896,13 +896,13 @@ void userfile_parseval(struct USERRECORD lvalue)
 	char *tmpptr;
 	if ((tmpptr = strstr(lvalue.arg[0], "$gluser"))) {
 	    *tmpptr++ = '\0';
-	    strncpy(defhomedir, lvalue.arg[0], sizeof(defhomedir));	/* copy 1st part */
-	    strncat(defhomedir, newusername, sizeof(defhomedir) - strlen(defhomedir) - 1);	/* append username */
+	    gl_strncpy(defhomedir, lvalue.arg[0], sizeof(defhomedir));	/* copy 1st part */
+	    gl_strlcat(defhomedir, newusername, sizeof(defhomedir));	/* append username */
 	    tmpptr = strchr(tmpptr, '/');	/* check if there are more directories */
 	    if (tmpptr)		/* if so */
-		strncat(defhomedir, tmpptr, sizeof(defhomedir) - strlen(defhomedir) - 1);	/* append them */
+		gl_strlcat(defhomedir, tmpptr, sizeof(defhomedir));	/* append them */
 	} else
-	    strncpy(defhomedir, lvalue.arg[0], sizeof(defhomedir));
+	    gl_strncpy(defhomedir, lvalue.arg[0], sizeof(defhomedir));
 	trim(defhomedir);
 	return;
     }
@@ -920,7 +920,7 @@ int load_userfile(char *username)
     struct USERRECORD record;
 
     clear_user_struct(&ug);
-    strncpy(ug.name, username, sizeof(ug.name));
+    gl_strncpy(ug.name, username, sizeof(ug.name));
 
     snprintf(fname_buff, sizeof(fname_buff), "%s/users/%s", datapath, ug.name);
     if ((userfile = fopen(fname_buff, "r")) == NULL) {
@@ -971,12 +971,12 @@ int load_userfile(char *username)
 	ptr = strtok(line, " \t");
 	if (ptr) {
 	    if (strcmp(ptr, "TAGLINE") == 0) {
-		strncpy(ug.tagline, line + 8, sizeof(ug.tagline));
+		gl_strncpy(ug.tagline, line + 8, sizeof(ug.tagline));
 		trim(ug.tagline);
 		continue;
 	    }
 	    if (strcmp(ptr, "USER") == 0) {
-		strncpy(ug.custom, line + 5, sizeof(ug.custom));
+		gl_strncpy(ug.custom, line + 5, sizeof(ug.custom));
 		trim(ug.custom);
 		continue;
 	    }

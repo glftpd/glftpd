@@ -684,7 +684,7 @@ int compare(char *wildcard, char *filename, int csens)
 } int statsection_match(char *wildcard, char *path)
 {
     char workbuf[MAXPATHLEN * 5], *ptr, *ptr2;
-    strncpy(workbuf, wildcard, sizeof(workbuf));
+    gl_strncpy(workbuf, wildcard, sizeof(workbuf));
     ptr = workbuf;
     while (ptr && *ptr) {	/* will always work first time */
 	if ((ptr2 = strstr(ptr, "[:and:]"))) {	/* if it's more than one path then... */

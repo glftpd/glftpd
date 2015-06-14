@@ -2436,7 +2436,7 @@ USER SP username CRLF
 		if ($4[0] == '/')
 			snprintf(fulldir, sizeof(fulldir), "%s%s", home, $4);
 		else
-			strncpy(fulldir, $4, sizeof(fulldir));
+			gl_strncpy(fulldir, $4, sizeof(fulldir));
 		if (stat(fulldir, &stbuf) < 0)
 			perror_reply(550, (char *) $4);
 		else if ((stbuf.st_mode&S_IFMT) != S_IFREG)
@@ -3075,7 +3075,7 @@ int yylex()
 				pre cscript for this command were successful */
 				struct custscript *cscript;
 				cscript = cscript_head;
-				strncpy(cbuf2, cbuf, sizeof(cbuf2));
+				gl_strncpy(cbuf2, cbuf, sizeof(cbuf2));
 				if (strlen(cbuf) < sizeof(cbuf2))
 					cbuf2[strlen(cbuf)-1] = '\0';
 				else
@@ -3181,7 +3181,7 @@ int yylex()
 					if (cbuf2[0] == '\0')
 					{ /* cbuf2 holds command minus CR/LF */
 						int i = strlen(cbuf);
-						strncpy(cbuf2, cbuf, sizeof(cbuf2));
+						gl_strncpy(cbuf2, cbuf, sizeof(cbuf2));
 						if (cbuf2[i-2] == '\r')
 							cbuf2[i-2] = '\0';
 						else if (cbuf2[i-1] == '\n')
@@ -3210,7 +3210,7 @@ int yylex()
 					*cp = '\0';
 				}
 
-				strncpy(mystatus, cbuf, sizeof(mystatus));
+				gl_strncpy(mystatus, cbuf, sizeof(mystatus));
 
                                 if ((cp = strchr(mystatus, '\n'))) {
                                  *cp=0;
@@ -3230,7 +3230,7 @@ int yylex()
 				*/
 
 				commandret = 0;
-				strncpy(tempbuf, mystatus, sizeof(tempbuf));
+				gl_strncpy(tempbuf, mystatus, sizeof(tempbuf));
 				upper(tempbuf);
 
 				//ugly but...
@@ -3248,7 +3248,7 @@ int yylex()
 					(strncmp(tempbuf, CMDPORT, strlen(CMDPORT)) != 0) &&
 					(strncmp(tempbuf, CMDGADDUSER, strlen(CMDGADDUSER)) != 0))
 				{
-					strncpy(online[PID].status, mystatus, sizeof(online[PID].status) );
+					gl_strncpy(online[PID].status, mystatus, sizeof(online[PID].status) );
 				}
 
 				p = lookup(cmdtab,cbuf);
@@ -3261,7 +3261,7 @@ int yylex()
 					struct custscript *cscript;
 					int len=0;
 					cscript = cscript_head;
-					strncpy(cbuf2, cbuf, sizeof(cbuf2));
+					gl_strncpy(cbuf2, cbuf, sizeof(cbuf2));
 					if (strlen(cbuf) < sizeof(cbuf2))
 						cbuf2[strlen(cbuf)-1] = '\0';
 					else
@@ -3291,7 +3291,7 @@ int yylex()
 								len = strlen(work_buff);
 								if (len>0 && work_buff[len-1]=='\n')
 									work_buff[--len] = '\0';
-								strncpy(smsgcode, work_buff, 3);
+								gl_strncpy(smsgcode, work_buff, 3);
 								smsgcode[3] = '\0';
 								msgcode = atoi(smsgcode);
 								strcpy(tmp, work_buff+3);
@@ -3725,7 +3725,7 @@ void tagline(char *five)
 	/* reply(200, "!GIllegal characters specified in new TAGLINE.!0"); */
 	else
 	{
-		strncpy( uf.tagline, five, sizeof(uf.tagline) );
+		gl_strncpy( uf.tagline, five, sizeof(uf.tagline) );
 		uf.tagline[sizeof(uf.tagline)-1] = '\0';
 		strcpy(online[PID].tagline, uf.tagline);
 		update_user(&uf);

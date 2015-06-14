@@ -884,7 +884,7 @@ static char *make_link_path(const char *path, const char *linkname)
 
     bufsiz = linkbuf - path + 1;
     linkbuf = malloc(bufsiz + strlen(linkname) + 1);
-    strncpy(linkbuf, path, bufsiz);
+    gl_strncpy(linkbuf, path, bufsiz);
     strcpy(linkbuf + bufsiz, linkname);
     return linkbuf;
 }
@@ -1118,7 +1118,7 @@ unsigned long long count_dir_size(char *dirname, const char *where)
     len = strlen(temppath);
     if (len > (int) sizeof(temppath) - 1)
 	return bytes;
-    /*strncpy(temppath, dirname, len); */
+    /*gl_strncpy(temppath, dirname, len); */
     ptr = temppath + len;	/* position pointer where filenames will go */
     len = sizeof(temppath) - len - 2;	/* how big filename can be */
     while (1) {

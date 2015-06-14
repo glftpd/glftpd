@@ -178,7 +178,7 @@ int load_groupfile(char *groupname)
     struct GROUPRECORD record;
 
     clear_gf_struct();
-    strncpy(gf.name, groupname, sizeof(gf.name));
+    gl_strncpy(gf.name, groupname, sizeof(gf.name));
 
     snprintf(fname_buff, sizeof(fname_buff), "%s/groups/%s", datapath, gf.name);
     if ((groupfile = fopen(fname_buff, "r")) == NULL) {
@@ -223,12 +223,12 @@ int load_groupfile(char *groupname)
 	ptr = strtok(line, " \t");
 	if (ptr) {
 	    if (strcmp(ptr, "GROUP") == 0) {
-		strncpy(gf.custom, line + 6, sizeof(gf.custom));
+		gl_strncpy(gf.custom, line + 6, sizeof(gf.custom));
 		trim(gf.custom);
 		continue;
 	    }
 	    if (strcmp(ptr, "GROUPNFO") == 0) {
-		strncpy(gf.groupinfo, line + 8, sizeof(gf.groupinfo));
+		gl_strncpy(gf.groupinfo, line + 8, sizeof(gf.groupinfo));
 		trim(gf.groupinfo);
 		continue;
 	    }

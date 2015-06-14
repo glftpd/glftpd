@@ -62,7 +62,7 @@ void update(char *dir)
 	    log.uptime = (time_t) st.st_mtime;
 	    log.uploader = (uid_t) st.st_uid;
 	    log.group = (gid_t) st.st_gid;
-	    strncpy(log.dirname, temppath, sizeof(log.dirname));
+	    gl_strncpy(log.dirname, temppath, sizeof(log.dirname));
 	    bytes = 0L;
 	    files = 0;
 	    get_dir_size(temppath, &files, &bytes);
