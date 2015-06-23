@@ -375,7 +375,7 @@ void display_userdata(int row, int user) {
 	mvwprintw(mainmenu, row, 15, action);
    } else {
 	trim(action);
-   	mvwprintw(mainmenu, row, 15, "%-64.64s", action);
+   	mvwprintw(mainmenu, row, 15, "%-*.*s", (max_x - 17), (max_x - 17), action);
    }
 }
 
