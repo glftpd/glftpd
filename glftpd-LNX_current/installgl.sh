@@ -1425,7 +1425,7 @@ elif [ "$netd" = "r" ]; then
         echo "directory \"/etc/rlinetd.d\"" >> /etc/rlinetd.conf
     }
     cat <<EOF > /etc/rlinetd.d/$servicename
-service $servicename
+service "$servicename"
 {
 	# allows unlimited instances
 	instances 0;
