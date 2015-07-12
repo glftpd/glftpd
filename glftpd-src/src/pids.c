@@ -798,9 +798,9 @@ void who(int msgcode, int mode)
 	    if ((!strncasecmp(online[i].status, "STOR", 4) || !strncasecmp(online[i].status, "APPE", 4)) && online[i].bytes_xfer != 0) {
 		if ((ptr = strrchr(online[i].status + 5, '/')) != NULL)
 		    /* downloading /path/to/file.zip */
-		    gl_strncpy(filename, ++ptr, sizeof(filename) - 1);
+		    gl_strncpy(filename, ++ptr, sizeof(filename));
 		else
-		    gl_strncpy(filename, online[i].status + 5, sizeof(filename) - 1);
+		    gl_strncpy(filename, online[i].status + 5, sizeof(filename));
 		j = strlen(filename);
 		if (!isprint(filename[j - 2]))
 		    filename[j - 2] = '\0';
@@ -813,9 +813,9 @@ void who(int msgcode, int mode)
 	    } else if (strncasecmp(online[i].status, "RETR", 4) == 0 && online[i].bytes_xfer != 0) {
 		if ((ptr = strrchr(online[i].status + 5, '/')) != NULL)
 		    /* downloading /path/to/file.zip */
-		    gl_strncpy(filename, ++ptr, sizeof(filename) - 1);
+		    gl_strncpy(filename, ++ptr, sizeof(filename));
 		else
-		    gl_strncpy(filename, online[i].status + 5, sizeof(filename) - 1);
+		    gl_strncpy(filename, online[i].status + 5, sizeof(filename));
 		j = strlen(filename);
 		if (!isprint(filename[j - 2]))
 		    filename[j - 2] = '\0';
@@ -865,7 +865,7 @@ int killuser(int msgcode, char *args)
 
     tokptr = strtok(args, " ");
     if (tokptr)
-	gl_strncpy(usertokill, tokptr, 23);
+	gl_strncpy(usertokill, tokptr, sizeof(usertokill));
     else {			/* i don't think else is possible here */
 	reply(msgcode, "!GInvalid Entry!0");
 	return 1;

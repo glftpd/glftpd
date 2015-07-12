@@ -1224,7 +1224,7 @@ int show_message(int msgcode, char *msgname)
     if (msgct) {
 	rnum = (time(NULL) + zonecorr) % msgct;
 	if (rnum == 0)
-	    gl_strncpy(seekmsg, msgname, MAXPATHLEN);
+	    gl_strncpy(seekmsg, msgname, sizeof(seekmsg));
 	else
 	    snprintf(seekmsg, MAXPATHLEN, "%s.%d", msgname, rnum);
     }

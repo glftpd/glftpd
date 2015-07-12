@@ -33,7 +33,6 @@ struct passwd *sgetpwent(char *buf)
     memset(pwdfields, 0, sizeof(pwdfields));
 
     gl_strncpy(buffer, buf, BUFSIZ);
-    pwdbuf[BUFSIZ - 1] = '\0';
     for (cp = buffer, i = 0; i < NFIELDS && cp; i++) {
 	fields[i] = cp;
 	while (*cp && *cp != ':')

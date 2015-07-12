@@ -3076,10 +3076,6 @@ int yylex()
 				struct custscript *cscript;
 				cscript = cscript_head;
 				gl_strncpy(cbuf2, cbuf, sizeof(cbuf2));
-				if (strlen(cbuf) < sizeof(cbuf2))
-					cbuf2[strlen(cbuf)-1] = '\0';
-				else
-					cbuf2[sizeof(cbuf2)-1] = '\0';
 
 				while (cscript)
 				{
@@ -3262,10 +3258,7 @@ int yylex()
 					int len=0;
 					cscript = cscript_head;
 					gl_strncpy(cbuf2, cbuf, sizeof(cbuf2));
-					if (strlen(cbuf) < sizeof(cbuf2))
-						cbuf2[strlen(cbuf)-1] = '\0';
-					else
-						cbuf2[sizeof(cbuf2)-1] = '\0';
+
 					while (cscript)
 					{
 						len=strlen(cscript->name);
@@ -3291,7 +3284,7 @@ int yylex()
 								len = strlen(work_buff);
 								if (len>0 && work_buff[len-1]=='\n')
 									work_buff[--len] = '\0';
-								gl_strncpy(smsgcode, work_buff, 4);
+								gl_strncpy(smsgcode, work_buff, sizeof(smsgcode));
 								msgcode = atoi(smsgcode);
 								strcpy(tmp, work_buff+3);
 							}
@@ -3724,8 +3717,7 @@ void tagline(char *five)
 	/* reply(200, "!GIllegal characters specified in new TAGLINE.!0"); */
 	else
 	{
-		gl_strncpy( uf.tagline, five, sizeof(uf.tagline) );
-		uf.tagline[sizeof(uf.tagline)-1] = '\0';
+		gl_strncpy(uf.tagline, five, sizeof(uf.tagline));
 		strcpy(online[PID].tagline, uf.tagline);
 		update_user(&uf);
 		stringreply(200, 235, 0, uf.tagline);

@@ -227,9 +227,9 @@ int print_down(void)
 
 void uf_into_user(void)
 {
-    gl_strncpy(uptr->user.username, ug.name, 24);
-    gl_strncpy(uptr->user.tagline, ug.tagline, 64);
-    gl_strncpy(uptr->user.group_user, ug.group_user[0], 15);
+    gl_strncpy(uptr->user.username, ug.name, sizeof(uptr->user.username));
+    gl_strncpy(uptr->user.tagline, ug.tagline, sizeof(uptr->user.tagline));
+    gl_strncpy(uptr->user.group_user, ug.group_user[0], sizeof(uptr->user.group_user));
     uptr->user.bytes_up = ug.statsection[section].bytes_up;
     uptr->user.bytes_down = ug.statsection[section].bytes_down;
 
@@ -253,9 +253,9 @@ void uf_into_user(void)
 
 void uf_into_user_wk(void)
 {
-    gl_strncpy(uptr->user.username, ug.name, 24);
-    gl_strncpy(uptr->user.tagline, ug.tagline, 64);
-    gl_strncpy(uptr->user.group_user, ug.group_user[0], 15);
+    gl_strncpy(uptr->user.username, ug.name, sizeof(uptr->user.username));
+    gl_strncpy(uptr->user.tagline, ug.tagline, sizeof(uptr->user.tagline));
+    gl_strncpy(uptr->user.group_user, ug.group_user[0], sizeof(uptr->user.group_user));
     uptr->user.bytes_up = ug.statsection[section].bytes_up_wk;
     uptr->user.bytes_down = ug.statsection[section].bytes_down_wk;
 
@@ -279,9 +279,9 @@ void uf_into_user_wk(void)
 
 void uf_into_user_month(void)
 {
-    gl_strncpy(uptr->user.username, ug.name, 24);
-    gl_strncpy(uptr->user.tagline, ug.tagline, 64);
-    gl_strncpy(uptr->user.group_user, ug.group_user[0], 15);
+    gl_strncpy(uptr->user.username, ug.name, sizeof(uptr->user.username));
+    gl_strncpy(uptr->user.tagline, ug.tagline, sizeof(uptr->user.tagline));
+    gl_strncpy(uptr->user.group_user, ug.group_user[0], sizeof(uptr->user.group_user));
     uptr->user.bytes_up = ug.statsection[section].bytes_up_month;
     uptr->user.bytes_down = ug.statsection[section].bytes_down_month;
 
@@ -305,9 +305,9 @@ void uf_into_user_month(void)
 
 void uf_into_user_day(void)
 {
-    gl_strncpy(uptr->user.username, ug.name, 24);
-    gl_strncpy(uptr->user.tagline, ug.tagline, 64);
-    gl_strncpy(uptr->user.group_user, ug.group_user[0], 15);
+    gl_strncpy(uptr->user.username, ug.name, sizeof(uptr->user.username));
+    gl_strncpy(uptr->user.tagline, ug.tagline, sizeof(uptr->user.tagline));
+    gl_strncpy(uptr->user.group_user, ug.group_user[0], sizeof(uptr->user.group_user));
     uptr->user.bytes_up = ug.statsection[section].bytes_up_day;
     uptr->user.bytes_down = ug.statsection[section].bytes_down_day;
 
@@ -383,9 +383,9 @@ int build_info(int build, char *group)
 
 void uf_into_user_nuke(void)
 {
-    gl_strncpy(uptr->user.username, ug.name, 24);
-    gl_strncpy(uptr->user.tagline, ug.tagline, 64);
-    gl_strncpy(uptr->user.group_user, ug.group_user[0], 15);
+    gl_strncpy(uptr->user.username, ug.name, sizeof(uptr->user.username));
+    gl_strncpy(uptr->user.tagline, ug.tagline, sizeof(uptr->user.tagline));
+    gl_strncpy(uptr->user.group_user, ug.group_user[0], sizeof(uptr->user.group_user));
     uptr->user.bytes_up = ug.statsection[section].times_nuked;
     uptr->user.bytes_nuked = (double) ug.statsection[section].bytes_nuked;
 }
@@ -635,7 +635,7 @@ void site_stats(int code, int stat, char *args)
     num_users = 0;
 
     keyword[0] = '\0';
-    gl_strncpy(tmpargs, args, MAXPATHLEN);
+    gl_strncpy(tmpargs, args, sizeof(tmpargs));
 
     display_num = 0;
     num = strtok(tmpargs, " ");

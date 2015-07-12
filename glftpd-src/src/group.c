@@ -110,7 +110,7 @@ void setgroup(int msgcode, char *args)
     for (ct = 0; ct < 9; ct++) {
 	for (cnt = 0; cnt < 9; cnt++) {
 	    if (uf.group_user[cnt][0] == '\0') {
-		gl_strncpy(uf.group_user[cnt], uf.group_user[cnt + 1], sizeof(uf.group_user[cnt + 1]));
+		gl_strncpy(uf.group_user[cnt], uf.group_user[cnt + 1], sizeof(uf.group_user[cnt]));
 		bzero(uf.group_user[cnt + 1], sizeof(uf.group_user[cnt + 1]));
 	    }
 	}
@@ -160,7 +160,7 @@ void sgroup(int msgcode, char *argus)
 	/*reply( msgcode, "!HYou must provide a username.!0" ); */
 	return;
     }
-    gl_strncpy(user_name, tokptr, 23);
+    gl_strncpy(user_name, tokptr, sizeof(user_name));
     if (!isuser(user_name)) {
 	stringreply(msgcode, 344, 0, user_name);
 	/*reply(msgcode, "!H'!D%.23s!H': user not found.!0", user_name); */
@@ -302,13 +302,13 @@ void sgroup(int msgcode, char *argus)
 	for (ct = 0; ct < 9; ct++)
 	    for (cnt = 0; cnt < 9; cnt++) {
 		if (ug.group_user[cnt][0] == '\0') {
-		    gl_strncpy(ug.group_user[cnt], ug.group_user[cnt + 1], sizeof(ug.group_user[cnt + 1]));
+		    gl_strncpy(ug.group_user[cnt], ug.group_user[cnt + 1], sizeof(ug.group_user[cnt]));
 		    ug.group_admin[cnt] = ug.group_admin[cnt + 1];
 		    bzero(ug.group_user[cnt + 1], sizeof(ug.group_user[cnt + 1]));
 		    ug.group_admin[cnt + 1] = 0;
 		}
 		if (ug.group_priv[cnt][0] == '\0') {
-		    gl_strncpy(ug.group_priv[cnt], ug.group_priv[cnt + 1], sizeof(ug.group_priv[cnt + 1]));
+		    gl_strncpy(ug.group_priv[cnt], ug.group_priv[cnt + 1], sizeof(ug.group_priv[cnt]));
 		    bzero(ug.group_priv[cnt + 1], sizeof(ug.group_priv[cnt + 1]));
 		}
 	    }			/* second for */
@@ -882,7 +882,7 @@ void changegroupadmin(int msgcode, char *argus)
 	/*reply( msgcode, "!HYou must provide a username.!0" ); */
 	return;
     } else
-	gl_strncpy(user_name, tokptr, 23);
+	gl_strncpy(user_name, tokptr, sizeof(user_name));
 
     if (!isuser(user_name)) {
 	stringreply(msgcode, 344, 0, user_name);
@@ -898,7 +898,7 @@ void changegroupadmin(int msgcode, char *argus)
 	/* reply( msgcode, "!HUse SITE CHGRPADMIN <username> <group> to toggle group admin for a group.!0" ); */
 	return;
     } else
-	gl_strncpy(group_name, tokptr, 23);
+	gl_strncpy(group_name, tokptr, sizeof(group_name));
 
     if (!isgroup(group_name, 0, 0, 0)) {
 	stringreply(msgcode, 339, 0, group_name);

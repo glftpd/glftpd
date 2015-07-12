@@ -64,8 +64,7 @@ struct gl_group *sgetgrent(char *buf)
     int i;
     char *cp;
 
-    gl_strncpy(grpbuf, buf, sizeof grpbuf);
-    grpbuf[sizeof grpbuf - 1] = '\0';
+    gl_strncpy(grpbuf, buf, sizeof(grpbuf));
 
     if ((cp = (void *) strrchr(grpbuf, '\n')))
 	*cp = '\0';
@@ -94,9 +93,9 @@ int putgrent(struct gl_group *g, FILE * f)
 	return -1;
 
     if (!g->gr_slots)
-	snprintf(buf, sizeof buf, "%s:%s:%d:\n", g->gr_name, g->gr_passwd, g->gr_gid);
+	snprintf(buf, sizeof(buf), "%s:%s:%d:\n", g->gr_name, g->gr_passwd, g->gr_gid);
     else
-	snprintf(buf, sizeof buf, "%s:%s:%d:%d\n", g->gr_name, g->gr_passwd, g->gr_gid, g->gr_slots);
+	snprintf(buf, sizeof(buf), "%s:%s:%d:%d\n", g->gr_name, g->gr_passwd, g->gr_gid, g->gr_slots);
 
 
     if (fputsx(buf, f) == EOF || ferror(f))
@@ -147,7 +146,7 @@ struct gl_group *fgetgrent(FILE * fp)
     char buf[BUFSIZ * 4];
     char *cp;
 
-    if (fgetsx(buf, sizeof buf, fp) != (char *) 0) {
+    if (fgetsx(buf, sizeof(buf), fp) != (char *) 0) {
 	if ((cp = (char *) strchr(buf, '\n')))
 	    *cp = '\0';
 	return (sgetgrent(buf));

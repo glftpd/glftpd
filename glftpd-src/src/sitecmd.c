@@ -165,7 +165,7 @@ void show_bytes(int msgcode, int maxlines)
 			strcpy(uploader[ct].names, user);
 			count = st.st_gid % 100;
 			count = st.st_gid - count;
-			gl_strncpy(uploader[ct].group, (char *) getgroup(count), 15);
+			gl_strncpy(uploader[ct].group, (char *) getgroup(count), sizeof(uploader[ct].group));
 			uploader[ct].files = 1;
 			numnames++;
 			ct = maxlines;
@@ -652,7 +652,7 @@ void showuser(int msgcode, char *args)
     init_user(&user);
     tokptr = strtok(args, " ");
     if (tokptr)
-	gl_strncpy(queryuser, tokptr, 23);
+	gl_strncpy(queryuser, tokptr, sizeof(queryuser));
     else
 	strcpy(queryuser, "unknown.lock");
 
@@ -722,7 +722,7 @@ void showgroup(int msgcode, char *args)
 
     tokptr = strtok(args, " ");
     if (tokptr)
-	gl_strncpy(querygroup, tokptr, 23);
+	gl_strncpy(querygroup, tokptr, sizeof(querygroup));
     else
 	strcpy(querygroup, "unknown");
 
@@ -935,7 +935,7 @@ void take_credits(int msgcode, char *args)
 	/*reply (200, "!BNo such user.!0"); */
 	return;
     }
-    gl_strncpy(touser, tokptr, 23);
+    gl_strncpy(touser, tokptr, sizeof(touser));
 
     /*
      * Get # of credits to xfer
@@ -1188,7 +1188,7 @@ int send_msg(int msgcode, char *msgstr, int send_reply)
 
 
     /* Parse out name, message */
-    gl_strncpy(send_to, msgstr, 1024);
+    gl_strncpy(send_to, msgstr, sizeof(send_to));
 
     for (ct = 0; ct < 1024; ct++)
 	if (send_to[ct] == ' ')
@@ -1200,7 +1200,7 @@ int send_msg(int msgcode, char *msgstr, int send_reply)
 	return 1;
     }
 
-    gl_strncpy(msg_text, strchr(msgstr, ' ') + 1, 1024);
+    gl_strncpy(msg_text, strchr(msgstr, ' ') + 1, sizeof(msg_text));
 
     for (ct = 0; ct < 1024; ct++)
 	if (msg_text[ct] == '\n')

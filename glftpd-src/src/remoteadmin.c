@@ -47,7 +47,6 @@ int renuser(int msgcode, char *args)
 	return 0;
     }
     gl_strncpy(oldusername, tokptr, sizeof(oldusername));
-    oldusername[sizeof(oldusername) - 1] = '\0';
     if (!isuser(oldusername)) {
 	stringreply(msgcode, 311, 0, oldusername);
 	/*reply(msgcode, "!GUser %s does not exist!0",oldusername); */
@@ -67,7 +66,6 @@ int renuser(int msgcode, char *args)
     }
 
     gl_strncpy(newusername, tokptr, sizeof(newusername));
-    newusername[sizeof(newusername) - 1] = '\0';
     if ((strchr(newusername, '/')) || (strchr(newusername, ':'))) {
 	stringreply(msgcode, 377, 0);
 	/*reply(msgcode, "!GIllegal characters in username!0"); */
@@ -334,7 +332,7 @@ int adduser(int msgcode, char *grpname, char *args)
 	    unlock_groupfile(groupname);
 	return 1;
     }
-    gl_strncpy(ug.name, newusername, 24);
+    gl_strncpy(ug.name, newusername, sizeof(ug.name));
     ug.last_on = time(NULL);
 
     /* gadmin stuff */
@@ -411,7 +409,6 @@ int deluser(int msgcode, char *args)
 	return 1;
     }
     gl_strncpy(username, tokptr, sizeof(username));
-    username[sizeof(username) - 1] = '\0';
     if (!isuser(username)) {	/* Does user exist? */
 	stringreply(msgcode, 311, 0, username);
 	/*reply( msgcode, "!GUser %s does not exist!0", username ); */
@@ -542,7 +539,7 @@ void readd(int msgcode, char *args)
 	unlock_userfile(uf.name);
 	return;
     }
-    gl_strncpy(username, tokptr, 23);
+    gl_strncpy(username, tokptr, sizeof(username));
 
     if (strcmp(uf.name, username) == 0) {
 	stringreply(msgcode, 389, 0);
@@ -679,7 +676,7 @@ void addip(int msgcode, char *args)
 	/*lreply(msgcode, "!GInvalid username!0"); */
 	return;
     }
-    gl_strncpy(username, tokptr, 23);
+    gl_strncpy(username, tokptr, sizeof(username));
     if (!isuser(username)) {
 	stringreply(msgcode, 311, 1, username);
 	/*lreply( msgcode, "!GUnknown User.!0"); */
@@ -774,7 +771,7 @@ void delip(int msgcode, char *args)
 	/*reply(msgcode, "!GInvalid username!0"); */
 	return;
     }
-    gl_strncpy(username, tokptr, 23);
+    gl_strncpy(username, tokptr, sizeof(username));
     if (!isuser(username)) {
 	stringreply(msgcode, 311, 0, username);
 	/*reply( msgcode, "!GInvalid User.!0"); */
@@ -1068,7 +1065,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	/*reply(msgcode, "!GInvalid username!0"); */
 	return 1;
     }
-    gl_strncpy(user_name, tokptr, 23);
+    gl_strncpy(user_name, tokptr, sizeof(user_name));
 
     if (strncasecmp(user_name, "HELP", 4) == 0) {
 	if (!quiet) {
@@ -1779,7 +1776,7 @@ int gfchange(int msgcode, char *args, int quiet)
 	/*reply( msgcode, "'%.15s' is not a valid group.  SITE GROUP for a list.", group_name); */
 	return 1;
     }
-    gl_strncpy(group_name, tokptr, 23);
+    gl_strncpy(group_name, tokptr, sizeof(group_name));
 
     if (strncasecmp(group_name, "HELP", 4) == 0) {
 	if (!quiet) {
@@ -1935,7 +1932,7 @@ int gfchange(int msgcode, char *args, int quiet)
 	gf.allot_amount = ultmp;
     } else if (strcmp(field, "comment") == 0) {
 	sysoplog("'%.23s' changed group comment for '%.23s' from '%.50s' to '%.50s'", uf.name, group_name, gf.custom, value);
-	gl_strncpy(gf.custom, value, sizeof(ug.custom));
+	gl_strncpy(gf.custom, value, sizeof(gf.custom));
     } else if (strcmp(field, "max_logins") == 0) {
 	char *e;
 	errno = 0;

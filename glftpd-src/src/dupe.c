@@ -191,8 +191,8 @@ int add_dupe(char *filename_to_add)
     log.timeup = time(NULL) + zonecorr;
     memset(log.uploader, '\0', sizeof(log.uploader));
     memset(log.filename, '\0', sizeof(log.filename));
-    gl_strncpy(log.uploader, uf.name, 23);
-    gl_strncpy(log.filename, actname, 254);
+    gl_strncpy(log.uploader, uf.name, sizeof(log.uploader));
+    gl_strncpy(log.filename, actname, sizeof(log.filename));
     fwrite(&log, sizeof(struct dupefile), 1, file);
 
     unlock_dupefile(file);	/* release lock */

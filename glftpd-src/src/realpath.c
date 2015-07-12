@@ -48,8 +48,7 @@ void gl_readlink(char *source, char *dest, int dest_size)
 	    gl_readlink(tempbuf, dest, dest_size);	/* use recursion to resolve tempbuf into dest */
 	    /*      strncat(dest, "/", dest_size - strlen(dest) - 1); *//* add slash to end of dest */
 	    if (nextpathptr) {	/* if there is another component */
-		//gl_strncpy(sourcebuf, nextpathptr, sizeof(sourcebuf) - 1);       /* put it at the beginning of sourcebuf */
-		//sourcebuf[sizeof(sourcebuf) - 1] = '\0';
+		/* gl_strncpy(sourcebuf, nextpathptr, sizeof(sourcebuf));     *//* put it at the beginning of sourcebuf */
 		memmove(sourcebuf, nextpathptr, strlen(nextpathptr) + 1);
 	    }
 	} else {		/* if relative link */

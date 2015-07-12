@@ -1124,7 +1124,7 @@ void pass(char *passwd)
     }
 
     if (getcwd(currentdir, MAXPATHLEN) == NULL)
-	gl_strncpy(currentdir, home, MAXPATHLEN);
+	gl_strncpy(currentdir, home, sizeof(currentdir));
     gl_strncpy(online[PID].currentdir, currentdir, sizeof(online[PID].currentdir));
     SECTION = get_sect_name(currentdir, tempname);
     CSECTION = get_credit_section(currentdir);
@@ -2649,8 +2649,8 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
     case TYPE_I:
     case TYPE_L:
 	memset(tempbuf, '\0', sizeof(tempbuf));
-	gl_strncpy(tempbuf, online[PID].currentdir, 255);
-	gl_strncpy(online[PID].currentdir, receivepath, 255);
+	gl_strncpy(tempbuf, online[PID].currentdir, sizeof(tempbuf));
+	gl_strncpy(online[PID].currentdir, receivepath, sizeof(online[PID].currentdir));
 	netfd = fileno(outstr);
 	filefd = fileno(instr);
 	alarm(120);
@@ -2737,7 +2737,7 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
 	}
     }
     (void) free(buf);
-    gl_strncpy(online[PID].currentdir, tempbuf, 255);
+    gl_strncpy(online[PID].currentdir, tempbuf, sizeof(online[PID].currentdir));
     if (cnt != 0) {
 	if (cnt < 0) {
 	    perror_reply(551, "Error on input file");
@@ -2779,7 +2779,7 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize)
     } while (cnt > 0 && len > 0);
     munmap(buf, (size_t) filesize);
     usemmap = 1;
-    gl_strncpy(online[PID].currentdir, tempbuf, 255);
+    gl_strncpy(online[PID].currentdir, tempbuf, sizeof(online[PID].currentdir));
     alarm(timeout);
     if (cnt < 0) {
 	perror_reply(426, "Data connection");
@@ -2864,7 +2864,7 @@ int dl_sendfile(char *temppath, int infd, int outfd, int blocksize)
     }
     alarm(timeout);
 
-    gl_strncpy(online[PID].currentdir, temppath, 255);
+    gl_strncpy(online[PID].currentdir, temppath, sizeof(online[PID].currentdir));
 
 
     if (cnt < 0) {		/* An error occured */
@@ -2900,8 +2900,8 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
     case TYPE_I:
     case TYPE_L:
 	memset(temppath, '\0', sizeof(temppath));
-	gl_strncpy(temppath, online[PID].currentdir, 255);
-	gl_strncpy(online[PID].currentdir, storepath, 255);
+	gl_strncpy(temppath, online[PID].currentdir, sizeof(temppath));
+	gl_strncpy(online[PID].currentdir, storepath, sizeof(online[PID].currentdir));
 	netfd = fileno(instr);
 	filefd = fileno(outstr);
 	alarm(120);
@@ -2992,7 +2992,7 @@ int ul_normal(char *temppath, int netfd, int filefd)
 	check_rate(storepath, uf.traffic_up, 0);
     }
     alarm(timeout);
-    gl_strncpy(online[PID].currentdir, temppath, 255);
+    gl_strncpy(online[PID].currentdir, temppath, sizeof(online[PID].currentdir));
     if (cnt != 0) {
 	if (cnt < 0) {
 	    perror_reply(426, "Data Connection");
@@ -3041,7 +3041,7 @@ int ul_buffered(char *temppath, int netfd, int filefd, size_t bufsize)
     (void) free(buffer);
 
     alarm(timeout);
-    gl_strncpy(online[PID].currentdir, temppath, 255);
+    gl_strncpy(online[PID].currentdir, temppath, sizeof(online[PID].currentdir));
     if (cnt != 0) {
 	if (cnt < 0) {
 	    perror_reply(426, "Data Connection");
@@ -3727,8 +3727,7 @@ int makedir(char *name)
     uid_t oldid = geteuid();
 #endif
 
-    (void) gl_strncpy(workbuf, name, MAXPATHLEN - 1);
-    workbuf[sizeof(workbuf) - 1] = '\0';
+    gl_strncpy(workbuf, name, sizeof(workbuf));
 /* realpath does this
         if (workbuf[strlen(workbuf)-1] == '/')
 		workbuf[strlen(workbuf)-1] = '\0';
@@ -3742,8 +3741,7 @@ int makedir(char *name)
 	/*reply(550, "Error: Not allowed to make directories here."); */
 	return 1;
     }
-    gl_strncpy(dirpath, tempbuf, sizeof(dirpath) - 1);
-    dirpath[sizeof(dirpath) - 1] = '\0';
+    gl_strncpy(dirpath, tempbuf, sizeof(dirpath));
 
     dirname = strrchr(dirpath, '/');
     if (dirname++)
@@ -4080,13 +4078,12 @@ void dolog(struct sockaddr_in *sin)
     }
 
     if (hp)
-	(void) gl_strncpy(remotehost, hp->h_name, sizeof(remotehost));
+	gl_strncpy(remotehost, hp->h_name, sizeof(remotehost));
     else
-	(void) gl_strncpy(remotehost, (char *) inet_ntoa(sin->sin_addr), sizeof(remotehost));
+	gl_strncpy(remotehost, (char *) inet_ntoa(sin->sin_addr), sizeof(remotehost));
 
-    (void) gl_strncpy(remoteip, (char *) inet_ntoa(sin->sin_addr), sizeof(remoteip));
+    gl_strncpy(remoteip, (char *) inet_ntoa(sin->sin_addr), sizeof(remoteip));
 
-    remotehost[sizeof(remotehost) - 1] = '\0';
     snprintf(proctitle, sizeof(proctitle), "%s: connected", remotehost);
     glsetproctitle("%s", proctitle);
     if (debug) {

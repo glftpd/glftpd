@@ -119,7 +119,7 @@ void slocate(int msgcode, char *string)
    lreply(msgcode, "!A(Values displayed after dir names are Files/Megs/Age)!0" );	
 */
 
-    gl_strncpy(strname, string, MAXPATHLEN);
+    gl_strncpy(strname, string, sizeof(strname));
     for (ct = 0; ct < (int) strlen(strname); ct++)
 	strname[ct] = tolower(strname[ct]);
 
@@ -131,10 +131,10 @@ void slocate(int msgcode, char *string)
 	if (!check_gpath(npath.dirname) || !check_home(npath.dirname))
 	    continue;
 
-	gl_strncpy(strname, string, MAXPATHLEN);
+	gl_strncpy(strname, string, sizeof(strname));
 	for (ct = 0; ct < (int) strlen(strname); ct++)
 	    strname[ct] = tolower(strname[ct]);
-	gl_strncpy(actname, npath.dirname, MAXPATHLEN);
+	gl_strncpy(actname, npath.dirname, sizeof(actname));
 	for (ct = 0; ct < (int) strlen(actname); ct++)
 	    actname[ct] = tolower(actname[ct]);
 

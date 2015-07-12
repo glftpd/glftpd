@@ -224,7 +224,7 @@ static void add_dir_to_cache(dirlog_cache * cache, char *dirpath, long filepos)
 	cache[a - 1] = cache[a];
     }
     i = DIRLOG_CACHE_SIZE - 1;
-  add:gl_strncpy(cache[i].name, dirpath, MAXPATHLEN);
+  add:gl_strncpy(cache[i].name, dirpath, sizeof(cache[i].name));
     cache[i].fpos = filepos;
     if (filepos == -1) {
 	cache[i].status = -1;
@@ -479,7 +479,7 @@ void dirlog_update(char *dirpath, unsigned long long bytes, int mode)
     log_debug("dirlog_update() %s", dirpath);
 
 #endif				/*  */
-    gl_strncpy(tmp_path, dirpath, MAXPATHLEN);
+    gl_strncpy(tmp_path, dirpath, sizeof(tmp_path));
 
     //strip ending /
     if (tmp_path[strlen(tmp_path) - 1] == '/') {

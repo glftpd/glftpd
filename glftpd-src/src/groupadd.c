@@ -191,7 +191,7 @@ int groupadd(int msgcode, char *args)
     }
 
     /* fill the value's for the new group that are missing and create the groupfile */
-    gl_strncpy(gf.name, group_name, 24);
+    gl_strncpy(gf.name, group_name, sizeof(gf.name));
     snprintf(gf.custom, sizeof(gf.custom), "Added by %s", uf.name);
     gl_strncpy(gf.groupinfo, group_passwd, sizeof(gf.groupinfo));
     update_groupfile(gf);
@@ -368,7 +368,7 @@ int group_rename(int msgcode, char *args)
     uid_t oldid = geteuid();
     int i, y, x;
 
-    gl_strncpy(tmpargs, args, MAXPATHLEN);
+    gl_strncpy(tmpargs, args, sizeof(tmpargs));
     tmpptr = strtok(tmpargs, " ");
     if (tmpptr == NULL)
 	return 1;

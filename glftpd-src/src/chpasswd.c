@@ -67,7 +67,7 @@ int pw_adduser(int msgcode, char *username, char *pass)
 	    user_id = pwd->pw_uid + 1;
     }
 
-    gl_strncpy(user_name, username, 23);
+    gl_strncpy(user_name, username, sizeof(user_name));
 
     ptr = localtime(&timenow);
     strftime(comment, 10, "%m-%d-%y", ptr);
@@ -220,14 +220,13 @@ int userpass(int msgcode, int chpass, char *args)
 	/*lreply(msgcode, "!HMissing username.!0"); */
 	return 1;
     }
-    gl_strncpy(user, ptr, 23);
+    gl_strncpy(user, ptr, sizeof(user));
     if ((ptr = strtok(NULL, " ")) == NULL) {
 	stringreply(msgcode, 241, 1);
 	/*lreply(msgcode, "!HMissing password entry.!0"); */
 	return 1;
     }
-    gl_strncpy(pass, ptr, MAX_PASS_SIZ);
-    pass[MAX_PASS_SIZ] = '\0';
+    gl_strncpy(pass, ptr, sizeof(pass));
     if (strlen(pass) > MAX_PASS_SIZ) {
 	stringreply(msgcode, 100, 1, MAX_PASS_SIZ);
 	/*lreply(msgcode, "Be advised only the first 8 characters of that password matter"); */

@@ -109,7 +109,7 @@ int show_lastonline(int msgcode, char *args)
 	return 0;
     }
 
-    gl_strncpy(tmpargs, args, MAXPATHLEN);
+    gl_strncpy(tmpargs, args, sizeof(tmpargs));
     tmpptr = strtok(tmpargs, " ");
     while (tmpptr != NULL) {
 	if (!show_num && is_numeric(tmpptr))
