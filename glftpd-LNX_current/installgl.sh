@@ -1061,8 +1061,8 @@ else
     exit 1
 fi
 
-# Only a dummyflag needed when not using tcpd and using inetd
-[ ! "$usetcpd" = "y" ] && [ "$netd" = "i" ] && dummyflag="glftpd"
+# Only a dummyflag needed when not using tcpd and using inetd or rlinetd
+[ ! "$usetcpd" = "y" ] && ( [ "$netd" = "i" ] || [ "$netd" = "r" ] ) && dummyflag="glftpd"
 
 ## Setup path to glstrings.bin if we're in a jailed enviroment.
 if [ -n "$jaildir" ]; then
@@ -1431,7 +1431,7 @@ service "$servicename"
 	instances 0;
 	port "$servicename";
 	user "root";
-	exec "${tcpd:+$jaildir$glroot/bin/glftpd} -l -o -i $confpath $glstrings $euroweek";
+	exec "${tcpd:+$jaildir$glroot/bin/glftpd} $dummyflag -l -o -i $confpath $glstrings $euroweek";
 	server "${tcpd:-$jaildir$glroot/bin/glftpd}";
 }
 EOF
