@@ -3076,6 +3076,13 @@ int yylex()
 				struct custscript *cscript;
 				cscript = cscript_head;
 				gl_strncpy(cbuf2, cbuf, sizeof(cbuf2));
+				int cbuf2len = strlen(cbuf2);
+				if (cbuf2[cbuf2len-1]=='\n') {
+					cbuf2[cbuf2len-1] = '\0';
+					if (cbuf2[cbuf2len-2]=='\r') {
+						cbuf2[cbuf2len-2] = '\0';
+					}
+				}
 
 				while (cscript)
 				{
@@ -3258,6 +3265,13 @@ int yylex()
 					int len=0;
 					cscript = cscript_head;
 					gl_strncpy(cbuf2, cbuf, sizeof(cbuf2));
+					int cbuf2len = strlen(cbuf2);
+					if (cbuf2[cbuf2len-1]=='\n') {
+						cbuf2[cbuf2len-1] = '\0';
+						if (cbuf2[cbuf2len-2]=='\r') {
+							cbuf2[cbuf2len-2] = '\0';
+						}
+					}
 
 					while (cscript)
 					{
