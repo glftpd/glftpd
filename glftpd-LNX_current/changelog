@@ -44,12 +44,6 @@ Fix:	fixed site ginfo text in the footer to be less confusing (ftp-data/text/gin
 Change:	Updated the CRC32 algo used when calculating realtime crc to use intel optimized SliceBy8
 	algo. (used when calc_crc option is enabled)
 Fix:	fixed crash on OSX 10.10
-Fix:    two glstrings entries previously showing !0 to the user
-Change: saner defaults for permissions -flags, -groups, -group in glftpd.conf
-Fix:    some fixes to sample undupe source
-Fix:    fixed a bug happening with very high uid/gid
-Fix:    libcopy.sh consolidated and now working when ldconfig is a script and not an executable
-New:    add support for rlinetd in installer
 
 glFTPd v2.04 (2014-01-26):
 Fix:	Fixed crash that might sometimes happen with "site change"
