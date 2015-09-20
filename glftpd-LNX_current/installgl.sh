@@ -260,8 +260,8 @@ case $(uname -s) in
         ;;
 esac
 
-if [ ! -f /etc/inetd.conf -a ! -f /etc/xinetd.conf -a ! -f /etc/rlinetd.conf -a "$os" != "darwin" ]; then
-  echo "You do not have xinetd, rlinetd or (openbsd-)inetd installed on your system."
+if [ ! -f /etc/inetd.conf -a ! -f /etc/xinetd.conf -a ! -f /etc/rlinetd.conf -a ! -d /etc/systemd/system -a "$os" != "darwin" ]; then
+  echo "You do not have xinetd, systemd, rlinetd or (openbsd-)inetd installed on your system."
   echo "Please install and start one of them, then re-run this installer."
   exit 1
 fi
@@ -1004,6 +1004,7 @@ echo ""
 [ -f /etc/inetd.conf ] && SUPERSERVERS="${SUPERSERVERS} inetd"
 [ -f /etc/xinetd.conf ] && SUPERSERVERS="${SUPERSERVERS} xinetd"
 [ -f /etc/rlinetd.conf ] && SUPERSERVERS="${SUPERSERVERS} rlinetd"
+[ -d /etc/systemd/system ] && SUPERSERVERS="${SUPERSERVERS} systemd"
 [ "${os}" = "darwin" ] && SUPERSERVERS="${SUPERSERVERS} launchd"
 COUNT_SUPERSERVERS=( $SUPERSERVERS )
 if [ ${#COUNT_SUPERSERVERS[@]} -eq 0 ]; then
@@ -1414,6 +1415,31 @@ EOF
     else
         echo -e '\033[1;31mFailed!\033[0m You must start rlinetd before using glftpd.\033[0m'
     fi
+elif [ "$netd" = "s" ]; then
+    echo -n "Configuring launchd for glftpd . . . "
+cat <<EOF > /etc/systemd/system/glftpd@.service
+[Unit]
+Description=glftpd per connection server
+[Service]
+ExecStart=-$jaildir$glroot/bin/glftpd -l -i -o $confpath $glstrings $euroweek
+StandardInput=socket
+SyslogFacility=ftp
+EOF
+cat <<EOF > /etc/systemd/system/glftpd.socket
+[Unit]
+Description=glftpd socket
+[Socket]
+ReusePort=true
+ListenStream=0.0.0.0:$port
+Accept=yes
+#MaxConnections=64
+[Install]
+WantedBy=sockets.target
+EOF
+systemctl daemon-reload
+systemctl enable glftpd.socket
+systemctl start glftpd.socket
+echo done && systemctl status glftpd.socket
 elif [ "$netd" = "l" ]; then
     echo -n "Configuring launchd for glftpd . . . "
 
