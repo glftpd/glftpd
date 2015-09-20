@@ -4203,38 +4203,35 @@ void myoob(int sig)
     sigset_t old_set;		/* used to store the old mask set.   */
     unsigned int oldalarm;
 
-    //log_debug("myoob %d", sig);
-
     /* was this real signal ? */
     if (sig > 0) {
 	/* mask any further signals while we're inside the handler. */
 	sigfillset(&mask_set);
 	sigprocmask(SIG_SETMASK, &mask_set, &old_set);
     }
-
-    // Only process if transfer occurring  or an pasv or active connection is active
-    // (guess this also means we dont support ABOR while connecting ?)
+    //Only process if transfer occurring  or an pasv or active connection is active
+    //(this also means we dont support ABOR while connecting data conn)
     //we can get here either from URG signal or command sent during transfer
     //if its from urg lets ignore it unless in transfer (is this ok ? i dont know)
     if (!transflag && pdata <= 0 && data <= 0) {
 	// this code is only called from signal or during transfer
 	// if there is no transfer then this was signal
 	ASSERT(sig > 0);
-
 	return;
     }
+    //if we got here we are transfering and either something appeared in control channel or SIGURG happened (not supported in ssl)
+
     //set timeout for reading this command
     oldalarm = alarm(timeout);
 
     if (gl_getline(tmpline, sizeof(tmpline) - 1, stdin) == NULL) {
+	log_debug("something triggered myoob ABOR check but nothing was found in control conn");
 	dologout(0);
     }
     //log_debug("myoob %d %s", sig, tmpline);
 
     upper(tmpline);
     if (strcmp(tmpline, "ABOR\r\n") == 0) {
-	tmpline[0] = '\0';
-
 	// should be moved to urgcatch too
 	stringreply(426, 565, 0);
 	/*reply( 426, "Transfer aborted. Data connection closed." ); */
@@ -4254,7 +4251,6 @@ void myoob(int sig)
     alarm(oldalarm);
 
     if (strcmp(tmpline, "STAT\r\n") == 0) {
-	tmpline[0] = '\0';
 	if (file_size != (off_t) - 1)
 	    stringreply(213, 567, 0, byte_count, file_size);
 	/*reply( 213, "Status: %lu of %lu bytes transferred",
@@ -4265,13 +4261,11 @@ void myoob(int sig)
 	return;
     }
     if (strcmp(tmpline, "NOOP\r\n") == 0) {
-	tmpline[0] = '\0';
 	stringreply(200, 9, 0, "NOOP");
 	return;
     }
     //else unknown command
     reply(500, "Unsupported command during transfer.");
-    tmpline[0] = '\0';
 }
 
 int is_ip(const char *text)
