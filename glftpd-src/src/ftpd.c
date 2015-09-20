@@ -667,11 +667,13 @@ void check_for_cmd(void)
     int retval;
 
     /* Watch the cmd connection on stdin (fd 0) to see when it has input. */
+    // this is NOT correct for SSL, ssl sometimes sends data outside normal times, but seems to work
     FD_ZERO(&rfds);
     FD_SET(0, &rfds);
     retval = select(1, &rfds, NULL, NULL, &tv);
-    if (retval)
-	myoob(0);		/* 'sigval' isn't used in myoob(); */
+    if (retval) {
+	myoob(0);
+    }
 }
 
 void lostconn(int UNUSED(sig))
@@ -1837,8 +1839,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     //only supported values
     //0 all seemed ok
     //-1 some error
-    //-2 timeout error
-    ASSERT((receiveres == 0) || (receiveres == -1) || (receiveres == -2));
+    ASSERT((receiveres == 0) || (receiveres == -1));
 
     log_debug("store() done will testfile() : %s, receiveres %d, filecrc %x ", storepath, receiveres, filecrc);
     /* Do file check */
@@ -1851,9 +1852,9 @@ int store(char *par_name, char *mode_ptr, int unique)
 
     added_dupe = 0;
 
-    if (receiveres != -1) {	//0 or -2 should display error
-	show_stats(0);		/* if it's -1, there was an error
-				   during receiving, so reply was already sent */
+    // if no error we can show stats (if there was error it already showed reply)
+    if (receiveres == 0) {
+	show_stats(0);
     }
 
     deltay = 0;
@@ -2892,9 +2893,11 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
     int netfd, filefd;
 
     if (sigsetjmp(urgcatch, 1)) {
+	// jump here from ABOR catcher
 	alarm(timeout);
-	return -2;
+	return -1;
     }
+
     transflag = 2;
     switch (type) {
     case TYPE_I:
@@ -4192,6 +4195,7 @@ void dologout(int status)
     _exit(status);
 }
 
+// sig is 0 if we call this with intent of looking for ABOR or STAT
 void myoob(int sig)
 {
     char tmpline[512] = "\0";
@@ -4208,61 +4212,42 @@ void myoob(int sig)
 	sigprocmask(SIG_SETMASK, &mask_set, &old_set);
     }
 
-    /* Only process if transfer occurring  or an pasv or active connection is active */
+    // Only process if transfer occurring  or an pasv or active connection is active
+    // (guess this also means we dont support ABOR while connecting ?)
     //we can get here either from URG signal or command sent during transfer
     //if its from urg lets ignore it unless in transfer (is this ok ? i dont know)
     if (!transflag && pdata <= 0 && data <= 0) {
-	//should we say something ?
+	// this code is only called from signal or during transfer
+	// if there is no transfer then this was signal
+	ASSERT(sig > 0);
+
 	return;
     }
     //set timeout for reading this command
     oldalarm = alarm(timeout);
 
-    if (gl_getline(tmpline, sizeof(tmpline) - 1, stdin) == NULL)
+    if (gl_getline(tmpline, sizeof(tmpline) - 1, stdin) == NULL) {
 	dologout(0);
-
+    }
     //log_debug("myoob %d %s", sig, tmpline);
 
     upper(tmpline);
     if (strcmp(tmpline, "ABOR\r\n") == 0) {
 	tmpline[0] = '\0';
 
+	// should be moved to urgcatch too
 	stringreply(426, 565, 0);
 	/*reply( 426, "Transfer aborted. Data connection closed." ); */
 
-	/* Since we are aborting, run the zipscript on the file if we are uploading */
-	if (transflag == 2) {
-	    filecrc = 0;	//we cant be sure if the really written stuff is what we computed
-	    //fclose on the file is done much later :(
-	    testfile(0);
-	}
-
 	stringreply(226, 566, 0);
 	/*lreply( 226, "Abort successful" ); */
-	//close connections
 
-	//the connection will normally be closed in the urgcatch
-	/*if (!transflag && pdata > 0) {
-	   if (pdata != -1) {
-	   CLOSE(pdata);
-	   pdata = -1;
-	   }
-	   } else if (!transflag && data > 0) {
-	   if (data != -1) {
-	   CLOSE(data);
-	   data = -1;
-	   }
-	   } */
-
-	{
-	    //fix up alarm when returning to main loop
-	    alarm(timeout);
-	}
-
+	// call corresponding ABOR code
 	if (transflag == 3)
 	    siglongjmp(urgcatch_list, 1);
 	else
 	    siglongjmp(urgcatch, 1);
+
 	return;
     }
     //set it back if it wasnt ABOR

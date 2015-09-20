@@ -95,8 +95,10 @@ void list(char *path, int nls)
 	simple = 1;
     }
 
-    if (sigsetjmp(urgcatch_list, 1))
+    if (sigsetjmp(urgcatch_list, 1)) {
+	alarm(timeout);
 	goto done;
+    }
 
     /* Make sure the sendbuffer ofset starts at the beginning */
     ascii_sendoffset = 0;
