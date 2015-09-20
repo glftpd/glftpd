@@ -1128,9 +1128,9 @@ proc_createcert() {
 
   if [ $type = "dsa" ]; then
     echo "Openssl doesnt seem to support ECDSA so creating DSA cert instead..."
-    $opensslbin rand -out gunk 1024 2>&1
-    $opensslbin dsaparam -rand gunk -out $base.dsaparam 1024 2>&1
-    $opensslbin dhparam -rand gunk -out $base.dh 1024 2>&1
+    $opensslbin rand -out gunk 2048 2>&1
+    $opensslbin dsaparam -rand gunk -out $base.dsaparam 2048 2>&1
+    $opensslbin dhparam -rand gunk -out $base.dh 2048 2>&1
     option=$base.dsaparam
     rm -f gunk
 
