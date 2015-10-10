@@ -805,6 +805,11 @@ void user(char *name)
     }
 
     if (!(pw = sgetpwnam(name))) {
+	if (loglogins != 2) {
+	    loginlog("%.23s: %s@%s (%s): User failure.", name, authuser, remotehost, remoteip);
+	} else {
+	    loginlog("%.23s: disabled@disabled (disabled): User failure.", name);
+	}
 /*		reply(530, "User %.23s access denied.", name); */
 	stringreply(530, 2, 0, name);
 	askpasswd = 0;
