@@ -122,6 +122,8 @@ char switches[30];		/* switches for lslong */
 char maxstars = 2;		/* maximum asterisks in ls arguments */
 char file_dl_count = 1;		/* by default, change files' GID by +1 each time
 				   a file is downloaded */
+char *temporary_user_name = NULL;
+
 environment_t g_environment;
 int logging_initialized = 0;	/* until we read glftpd.conf log to syslog */
 
@@ -793,62 +795,26 @@ int has_access_user(char *command, char *name)
 
 void user(char *name)
 {
-    if (*name == '!') {
-	name++;
-	ghostuser = 1;
-    }
-
     if (logged_in) {
 	/*reply(530, "Already logged in."); */
 	stringreply(530, 1, 0);
 	return;
     }
+    // reinit everything in case its not the first USER command
+    askpasswd = 0;
+    ghostuser = 0;
+    if (temporary_user_name)
+	free(temporary_user_name);
+    temporary_user_name = NULL;
 
-    if (!(pw = sgetpwnam(name))) {
-	if (loglogins != 2) {
-	    loginlog("%.23s: %s@%s (%s): User failure.", name, authuser, remotehost, remoteip);
-	} else {
-	    loginlog("%.23s: disabled@disabled (disabled): User failure.", name);
-	}
-/*		reply(530, "User %.23s access denied.", name); */
-	stringreply(530, 2, 0, name);
-	askpasswd = 0;
-	return;
-    }
-#ifdef TLS
-/* we check the rejectsecure and rejectinsecure settings in .conf file */
-/* if the user issued AUTH command before (tls_on_ctrl=1) then we check
-   if this user is allowed to log-in in secure mode (rejectsecure) and if
-   tls_on_ctrl=0 then we check the rejectinsecure setting ... this should
-   give as enuf policy to about control channel settings */
-
-    if (tls_on_ctrl == 1) {
-/* example : "userrejectsecure lamer !*"  will let everyone except "lamer" to log in */
-	if (has_access_user("userrejectsecure", name)) {
-	    stringreply(530, 500, 0, name);
-	    /*reply(530, "User %.23s access denied. Use insecure access", name); */
-	    pw = (struct passwd *) NULL;
-	    return;
-	}
-    } else {
-/* example : "userrejectinsecure !hoe *"  will let only hoe to log in */
-	if (has_access_user("userrejectinsecure", name)) {
-	    stringreply(530, 501, 0, name);
-	    /*reply(530, "User %.23s access denied. Use secure access", name); */
-	    pw = (struct passwd *) NULL;
-	    return;
-	}
+    if (*name == '!') {
+	name++;
+	ghostuser = 1;
     }
 
-#endif				/* TLS */
-
-
-    snprintf(g_environment.user, sizeof(g_environment.user), "USER=%s", name);
-    putenv(g_environment.user);
-
-    /*reply(331, "Password required for %.23s.", name); */
-    stringreply(331, 3, 0, name);
+    temporary_user_name = strdup(name);
     askpasswd = 1;
+
 
     /*
      * Delay before reading passwd after first failed
@@ -857,8 +823,9 @@ void user(char *name)
     if (login_attempts)
 	sleep((unsigned) login_attempts);
 
+    /*reply(331, "Password required for %.23s.", name); */
+    stringreply(331, 3, 0, name);
 }
-
 
 int check_email(char *pass)
 {
@@ -874,6 +841,26 @@ int check_email(char *pass)
     return 1;
 }
 
+void report_failed_login(const char *name)
+{
+    if (loglogins != 2) {
+	loginlog("%.23s: %s@%s (%s): Login failure.", name, authuser, remotehost, remoteip);
+    } else {
+	loginlog("%.23s: disabled@disabled (disabled): Login failure.", name);
+    }
+    /*reply(530, "Login incorrect."); */
+    stringreply(530, 6, 0);
+
+    if (login_attempts++ >= 3) {
+	if (loglogins != 2) {
+	    loginlog("%.23s: %s@%s (%s): Repeated login failures.", name, authuser, remotehost, remoteip);
+	} else {
+	    loginlog("%.23s: disabled@disabled  (disabled): Repeated login failures.", name);
+	}
+	dologout(0);
+    }
+}
+
 void pass(char *passwd)
 {
     struct aclmember *entry = NULL;
@@ -882,6 +869,28 @@ void pass(char *passwd)
     char tempname[MAXPATHLEN];
 
 
+    if (logged_in || askpasswd == 0) {
+	/*reply(503, "Login with USER first."); */
+	stringreply(503, 4, 0);
+	return;
+    }
+
+    askpasswd = 0;
+
+    ASSERT(pw == NULL);
+    ASSERT(temporary_user_name != NULL);
+
+    pw = sgetpwnam(temporary_user_name);
+    if (!pw) {
+	report_failed_login(temporary_user_name);
+	free(temporary_user_name);
+	temporary_user_name = NULL;
+	return;
+    }
+
+    free(temporary_user_name);
+    temporary_user_name = NULL;
+
 #ifdef TLS
     if (tls_pass_passthrough) {
 	tls_pass_passthrough = 0;
@@ -889,55 +898,60 @@ void pass(char *passwd)
     }
 #endif				/* TLS */
 
-    if (logged_in || askpasswd == 0) {
-	/*reply(503, "Login with USER first."); */
-	stringreply(503, 4, 0);
-	return;
-    }
-    askpasswd = 0;
     if (*passwd == '-') {	/* Added for lreply disabling. */
 	dolreplies = 0;
 	passwd++;
     }
-
-    if (pw == NULL) {
-	reply(503, "Error reading from password file");
-	dologout(0);
-    }
-
 
     if ((pw->pw_passwd[0] == '@' || pw->pw_passwd[0] == '*')
 	&& pw->pw_passwd[1] == '\0') {	/* email or any password */
 	if (pw->pw_passwd[0] == '*' || check_email(passwd) == 0) {
 	    emailpassok++;
 	    goto skip;
-	} else
-	    goto incor;		/* password doesn't look like an email address */
+	} else {
+	    /* password doesn't look like an email address */
+	    report_failed_login(pw->pw_name);
+	    pw = NULL;
+	    return;
+	}
     }
 
     /* The strcmp does not catch null passwords! */
     if (pw == NULL || pw->pw_passwd[0] == '\0' || pw_check(pw->pw_name, passwd, pw->pw_passwd)) {
-	if (loglogins != 2) {
-	    loginlog("%.23s: %s@%s (%s): Login failure.", pw->pw_name, authuser, remotehost, remoteip);
-	} else {
-	    loginlog("%.23s: disabled@disabled (disabled): Login failure.", pw->pw_name);
-	}
-	/*reply(530, "Login incorrect."); */
-	stringreply(530, 6, 0);
+	// bad password
+	report_failed_login(pw->pw_name);
 	pw = NULL;
-      incor:
-	if (login_attempts++ >= 3) {
-	    if (loglogins != 2) {
-		loginlog("%.23s: %s@%s (%s): Repeated login failures.", pw->pw_name, authuser, remotehost, remoteip);
-	    } else {
-		loginlog("%.23s: disabled@disabled  (disabled): Repeated login failures.", pw->pw_name);
-	    }
-	    goto bad;
-	}
 	return;
     }
 
   skip:
+
+#ifdef TLS
+/* we check the rejectsecure and rejectinsecure settings in .conf file */
+/* if the user issued AUTH command before (tls_on_ctrl=1) then we check
+   if this user is allowed to log-in in secure mode (rejectsecure) and if
+   tls_on_ctrl=0 then we check the rejectinsecure setting ... this should
+   give as enuf policy to about control channel settings */
+    if (tls_on_ctrl == 1) {
+/* example : "userrejectsecure lamer !*"  will let everyone except "lamer" to log in */
+	if (has_access_user("userrejectsecure", temporary_user_name)) {
+	    stringreply(530, 500, 0, temporary_user_name);
+	    /*reply(530, "User %.23s access denied. Use insecure access", temporary_user_name); */
+	    goto bad;
+	}
+    } else {
+/* example : "userrejectinsecure !hoe *"  will let only hoe to log in */
+	if (has_access_user("userrejectinsecure", temporary_user_name)) {
+	    stringreply(530, 501, 0, temporary_user_name);
+	    /*reply(530, "User %.23s access denied. Use secure access", temporary_user_name); */
+	    goto bad;
+	}
+    }
+#endif				/* TLS */
+
+    snprintf(g_environment.user, sizeof(g_environment.user), "USER=%s", pw->pw_name);
+    putenv(g_environment.user);
+
     login_attempts = 0;		/* this time successful */
 
     load_groups();
