@@ -841,12 +841,12 @@ int check_email(char *pass)
     return 1;
 }
 
-void report_failed_login(const char *name)
+void report_failed_login(const char *name, const char *reason)
 {
     if (loglogins != 2) {
-	loginlog("%.23s: %s@%s (%s): Login failure.", name, authuser, remotehost, remoteip);
+	loginlog("%.23s: %s@%s (%s): Login failure. (%s)", name, authuser, remotehost, remoteip, reason);
     } else {
-	loginlog("%.23s: disabled@disabled (disabled): Login failure.", name);
+	loginlog("%.23s: disabled@disabled (disabled): Login failure. (%s)", name, reason);
     }
     /*reply(530, "Login incorrect."); */
     stringreply(530, 6, 0);
@@ -882,7 +882,14 @@ void pass(char *passwd)
 
     pw = sgetpwnam(temporary_user_name);
     if (!pw) {
-	report_failed_login(temporary_user_name);
+
+	if (loglogins != 2) {
+	    loginlog("%.23s: %s@%s (%s): User failure.", temporary_user_name, authuser, remotehost, remoteip);
+	} else {
+	    loginlog("%.23s: disabled@disabled (disabled): User failure.", temporary_user_name);
+	}
+
+	report_failed_login(temporary_user_name, "user does not exist");
 	free(temporary_user_name);
 	temporary_user_name = NULL;
 	return;
@@ -910,7 +917,7 @@ void pass(char *passwd)
 	    goto skip;
 	} else {
 	    /* password doesn't look like an email address */
-	    report_failed_login(pw->pw_name);
+	    report_failed_login(pw->pw_name, "incorrect email address");
 	    pw = NULL;
 	    return;
 	}
@@ -919,7 +926,7 @@ void pass(char *passwd)
     /* The strcmp does not catch null passwords! */
     if (pw == NULL || pw->pw_passwd[0] == '\0' || pw_check(pw->pw_name, passwd, pw->pw_passwd)) {
 	// bad password
-	report_failed_login(pw->pw_name);
+	report_failed_login(pw->pw_name, "wrong password");
 	pw = NULL;
 	return;
     }
@@ -934,16 +941,16 @@ void pass(char *passwd)
    give as enuf policy to about control channel settings */
     if (tls_on_ctrl == 1) {
 /* example : "userrejectsecure lamer !*"  will let everyone except "lamer" to log in */
-	if (has_access_user("userrejectsecure", temporary_user_name)) {
-	    stringreply(530, 500, 0, temporary_user_name);
-	    /*reply(530, "User %.23s access denied. Use insecure access", temporary_user_name); */
+	if (has_access_user("userrejectsecure", pw->pw_name)) {
+	    stringreply(530, 500, 0, pw->pw_name);
+	    /*reply(530, "User %.23s access denied. Use insecure access", pw->pw_name); */
 	    goto bad;
 	}
     } else {
 /* example : "userrejectinsecure !hoe *"  will let only hoe to log in */
-	if (has_access_user("userrejectinsecure", temporary_user_name)) {
-	    stringreply(530, 501, 0, temporary_user_name);
-	    /*reply(530, "User %.23s access denied. Use secure access", temporary_user_name); */
+	if (has_access_user("userrejectinsecure", pw->pw_name)) {
+	    stringreply(530, 501, 0, pw->pw_name);
+	    /*reply(530, "User %.23s access denied. Use secure access", pw->pw_name); */
 	    goto bad;
 	}
     }
