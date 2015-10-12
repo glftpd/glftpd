@@ -882,13 +882,6 @@ void pass(char *passwd)
 
     pw = sgetpwnam(temporary_user_name);
     if (!pw) {
-
-	if (loglogins != 2) {
-	    loginlog("%.23s: %s@%s (%s): User failure.", temporary_user_name, authuser, remotehost, remoteip);
-	} else {
-	    loginlog("%.23s: disabled@disabled (disabled): User failure.", temporary_user_name);
-	}
-
 	report_failed_login(temporary_user_name, "user does not exist");
 	free(temporary_user_name);
 	temporary_user_name = NULL;
