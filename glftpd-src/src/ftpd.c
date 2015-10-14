@@ -179,7 +179,7 @@ int timeout = 900;		/* timeout after 15 minutes of inactivity */
 int defaulttimeout = 900;
 int maxtimeout = 7200;		/* 2 hours max */
 
-int login_attempts;		/* number of failed login attempts */
+int login_attempts = 0;		/* number of failed login attempts */
 int askpasswd;			/* had user command, ask for passwd */
 
 int stru;			/* avoid C keyword */
@@ -811,17 +811,32 @@ void user(char *name)
 	name++;
 	ghostuser = 1;
     }
+#ifdef TLS
+/* we check the rejectsecure and rejectinsecure settings in .conf file */
+/* if the user issued AUTH command before (tls_on_ctrl=1) then we check
+   if this user is allowed to log-in in secure mode (rejectsecure) and if
+   tls_on_ctrl=0 then we check the rejectinsecure setting ... this should
+   give as enuf policy to about control channel settings */
+    if (tls_on_ctrl == 1) {
+/* example : "userrejectsecure lamer !*"  will let everyone except "lamer" to log in */
+	if (has_access_user("userrejectsecure", name)) {
+	    stringreply(530, 500, 0, name);
+	    /*reply(530, "User %.23s access denied. Use insecure access", name); */
+	    dologout(0);
+	}
+    } else {
+/* example : "userrejectinsecure !hoe *"  will let only hoe to log in */
+	if (has_access_user("userrejectinsecure", name)) {
+	    stringreply(530, 501, 0, name);
+	    /*reply(530, "User %.23s access denied. Use secure access", name); */
+	    dologout(0);
+	}
+    }
+#endif				/* TLS */
 
     temporary_user_name = strdup(name);
     askpasswd = 1;
 
-
-    /*
-     * Delay before reading passwd after first failed
-     * attempt to slow down passwd-guessing programs.
-     */
-    if (login_attempts)
-	sleep((unsigned) login_attempts);
 
     /*reply(331, "Password required for %.23s.", name); */
     stringreply(331, 3, 0, name);
@@ -875,6 +890,13 @@ void pass(char *passwd)
 	return;
     }
 
+    /*
+     * Delay before reading passwd after first failed
+     * attempt to slow down passwd-guessing programs.
+     */
+    if (login_attempts)
+	sleep((unsigned) login_attempts);
+
     askpasswd = 0;
 
     ASSERT(pw == NULL);
@@ -925,29 +947,6 @@ void pass(char *passwd)
     }
 
   skip:
-
-#ifdef TLS
-/* we check the rejectsecure and rejectinsecure settings in .conf file */
-/* if the user issued AUTH command before (tls_on_ctrl=1) then we check
-   if this user is allowed to log-in in secure mode (rejectsecure) and if
-   tls_on_ctrl=0 then we check the rejectinsecure setting ... this should
-   give as enuf policy to about control channel settings */
-    if (tls_on_ctrl == 1) {
-/* example : "userrejectsecure lamer !*"  will let everyone except "lamer" to log in */
-	if (has_access_user("userrejectsecure", pw->pw_name)) {
-	    stringreply(530, 500, 0, pw->pw_name);
-	    /*reply(530, "User %.23s access denied. Use insecure access", pw->pw_name); */
-	    goto bad;
-	}
-    } else {
-/* example : "userrejectinsecure !hoe *"  will let only hoe to log in */
-	if (has_access_user("userrejectinsecure", pw->pw_name)) {
-	    stringreply(530, 501, 0, pw->pw_name);
-	    /*reply(530, "User %.23s access denied. Use secure access", pw->pw_name); */
-	    goto bad;
-	}
-    }
-#endif				/* TLS */
 
     snprintf(g_environment.user, sizeof(g_environment.user), "USER=%s", pw->pw_name);
     putenv(g_environment.user);
