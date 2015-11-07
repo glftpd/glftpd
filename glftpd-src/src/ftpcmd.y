@@ -2805,7 +2805,7 @@ struct tab cmdtab[] =
 	{ "PWD",  PWD,  ARGS, 1,	"(return current directory)" },
 	{ "XPWD", PWD,  ARGS, 1,	"(return current directory)" },
 	{ "CDUP", CDUP, ARGS, 1,	"(change to parent directory)" },
-	{ "XCDUP",CDUP, ARGS, 1,	"(change to parent directory)" },
+	{ "XCUP", CDUP, ARGS, 1,	"(change to parent directory)" },
 	{ "STOU", STOU, STR1, 1,	"<sp> file-name" },
 	{ "SIZE", SIZE, OSTR, 1,	"<sp> path-name" },
 	{ "MDTM", MDTM, OSTR, 1,	"<sp> path-name" },
