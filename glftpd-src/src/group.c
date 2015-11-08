@@ -472,6 +472,7 @@ void chpgroup(int msgcode, char *argus)
 	load_environ(1);	/* Reload the env if we chpgrp'd ourselves */
     }
 
+    sysoplog("'%.23s': changed primary group of %.23s to %.23s.", uf.name, user_name, group_name);
     stringreply(msgcode, 7, 0);
     /*reply(msgcode,"Command successful."); */
 }
