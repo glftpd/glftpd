@@ -27,6 +27,8 @@ Fix:	http://bugs.glftpd.eu/view.php?id=30 (ABOR returning too many
 	replies)
 Change: dont return error on USER command when the user doesnt exist (to avoid leaking info about
 	user existance)
+Fix:	XCUP instead of XDCUP according to rfc 775
+New: 	successful chpgrp sends an entry to sysop.log now
 
 glFTPd v2.05 (2014-12-24):
 Change:	try to print details about ssl handshake errors to control channel
