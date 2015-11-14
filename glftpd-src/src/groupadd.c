@@ -75,7 +75,7 @@ int check_new_name()
 {
     int i;
 
-    if (strlen(group_name) > 15)
+    if (strlen(group_name) > 14)
 	return 2;
 
     if (strlen(group_name) >= 1) {
