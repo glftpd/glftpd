@@ -511,7 +511,7 @@ Gadmins can only use this command on their own group.
 %332
 !HMissing New Group Name.!0
 %333
-!HGroup names must be at most 15 characters long.!0
+!HGroup names must be at most 14 characters long.!0
 %334
 Auto-removing useless IP '%s'...
 %335
