@@ -846,19 +846,21 @@ void give_credits(int msgcode, char *args)
 	strcat(message, " ");
     } while (1);
 
-    lockload_userfile(uf.name);
-    /* copy_user(&uf, &ug); */
     givecreds = strtoll(numcredits, (char **) NULL, 0) * multiplier;
     if (errno == ERANGE) {
 	stringreply(msgcode, 444, 0);
 	/*reply (200, "!BNumber too big!0"); */
+	return;
+    }
+    if (lockload_userfile(uf.name)) {
 	unlock_userfile(uf.name);
+	stringreply(msgcode, 370, 0, uf.name);
 	return;
     }
     if (uf.statsection[CSECTION].credits < givecreds && !has_type(uf.flags, _SITEOP_)) {
+	unlock_userfile(uf.name);
 	stringreply(msgcode, 445, 0);
 	/*reply (200, "!BYou don't have enough credits to do that!!!0"); */
-	unlock_userfile(uf.name);
 	return;
     }
 
@@ -866,20 +868,20 @@ void give_credits(int msgcode, char *args)
      * Perform the GIVE!
      */
     if (lockload_userfile(touser)) {
-	stringreply(msgcode, 370, 0, touser);
-	/*reply( 200, "!BUnable to load user data.!0"); */
 	unlock_userfile(touser);
 	unlock_userfile(uf.name);
+	stringreply(msgcode, 370, 0, touser);
+	/*reply( 200, "!BUnable to load user data.!0"); */
 	return;
     }
     tmp = ug.statsection[CSECTION].credits;
     if (tmp > 0) {
 	tmp += givecreds;
 	if (tmp < 0) {		/* overflow */
-	    stringreply(msgcode, 446, 0, ug.name);
-	    /*reply(200, "Error: giving %s this many credits results in overflow.", ug.name); */
 	    unlock_userfile(touser);
 	    unlock_userfile(uf.name);
+	    stringreply(msgcode, 446, 0, ug.name);
+	    /*reply(200, "Error: giving %s this many credits results in overflow.", ug.name); */
 	    return;
 	}
     }
@@ -888,8 +890,8 @@ void give_credits(int msgcode, char *args)
     if (!has_type(uf.flags, _SITEOP_)) {
 	uf.statsection[CSECTION].credits -= givecreds;
 	update_user(&uf);
-    }
-    unlock_userfile(uf.name);
+    } else
+        unlock_userfile(uf.name);
 
     sysoplog("'%.23s' %s transferred %lldK to %.23s", uf.name, (has_type(uf.flags, _SITEOP_)) ? "(siteop)" : "(non-siteop)", givecreds, touser);
 
@@ -989,18 +991,18 @@ void take_credits(int msgcode, char *args)
      * Perform the TAKE!
      */
     if (lockload_userfile(touser)) {
+	unlock_userfile(touser);
 	stringreply(msgcode, 370, 0, touser);
 	/*reply(200, "!BUnable to load user data.!0"); */
-	unlock_userfile(touser);
 	return;
     }
     tmp = ug.statsection[CSECTION].credits;
     if (tmp < 0) {
 	tmp -= takecreds;
 	if (tmp > 0) {		/* overflow */
+	    unlock_userfile(touser);
 	    stringreply(msgcode, 591, 0, ug.name);
 	    /*reply(200, "Error: taking this many credits from %s results in overflow.", ug.name); */
-	    unlock_userfile(touser);
 	    return;
 	}
     }

@@ -469,12 +469,16 @@ int group_rename(int msgcode, char *args)
 	snprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
 	stat(temppath, &st);
 	if (S_ISREG(st.st_mode)) {
-	    if (lockload_userfile(dn->d_name))
+	    if (lockload_userfile(dn->d_name)) {
+		unlock_userfile(dn->d_name);
+		stringreply(msgcode, 370, 1, dn->d_name);
 		continue;
+	    }
 	    y = 0;
 	    for (x = 0; x < 10; x++) {
 		if (strcmp(ug.group_user[x], oldname) == 0) {
 		    if (!strncmp(dn->d_name, "default.", 8)) {
+			unlock_userfile(dn->d_name);
 			lreply(msgcode, "WARNING : The file '%s' won't be changed since its a template file!", dn->d_name);
 			continue;
 		    }

@@ -51,14 +51,18 @@ void setgroup(int msgcode, char *args)
 
     trim(args);
 
-    lockload_userfile(uf.name);
 
     gl_strncpy(realgroup, args, sizeof(realgroup));
     ok = isgroup(realgroup, 0, 0, 0);
     if (!ok) {
 	stringreply(msgcode, 339, 0, args);
 	/*reply(msgcode, "!H'!D%.15s!H' is not a valid group. SITE GROUPS for a list.!0",args); */
+	return;
+    }
+
+    if (lockload_userfile(uf.name)) {
 	unlock_userfile(uf.name);
+	stringreply(msgcode, 370, 0, uf.name);
 	return;
     }
     /* Is the user currently a member of this group? */
@@ -69,9 +73,9 @@ void setgroup(int msgcode, char *args)
     /* Are they already in a group? */
     for (ct = 0; ct < 10 && uf.group_user[ct][0] != '\0'; ct++);
     if (ct && !member) {
+	unlock_userfile(uf.name);
 	stringreply(msgcode, 340, 0, uf.group_user[0], realgroup);
 	/*reply( msgcode, "!HYou must leave \"!D%.15s!H\" before you may join \"!D%.15s!H\".!0", uf.group_user[0], realgroup); */
-	unlock_userfile(uf.name);
 	return;
     }
 
@@ -90,9 +94,9 @@ void setgroup(int msgcode, char *args)
 	}
 
 	if (!added) {
+	    unlock_userfile(uf.name);
 	    stringreply(msgcode, 342, 0);
 	    /*reply( msgcode, "!HYou may only be a member in 10 groups.!0" ); */
-	    unlock_userfile(uf.name);
 	    return;
 	}
     } else {			/* Remove from group */
@@ -115,6 +119,9 @@ void setgroup(int msgcode, char *args)
 	    }
 	}
     }
+
+    update_user(&uf);
+
     delay_signaling();
     seteuid(0);
     if (uf.group_user[0][0] == '\0') {
@@ -138,7 +145,6 @@ void setgroup(int msgcode, char *args)
     }
     seteuid(oldid);
     enable_signaling();
-    update_user(&uf);
     online[PID].groupid = groupid;
     load_environ(1);
 }
@@ -193,9 +199,9 @@ void sgroup(int msgcode, char *argus)
 	}
 
 	if (lockload_userfile(user_name)) {
+	    unlock_userfile(user_name);
 	    stringreply(msgcode, 370, 0, user_name);
 	    /*reply( msgcode, "!BUnable to load user data.!0"); */
-	    unlock_userfile(user_name);
 	    return;
 	}
 
@@ -223,13 +229,13 @@ void sgroup(int msgcode, char *argus)
 			    continue;
 			}
 			if (gf.slots == 0) {
+			    unlock_userfile(uf.name);
+			    unlock_groupfile(group_name);
 			    stringreply(msgcode, 374, 0);
 			    /*
 			     * reply(msgcode, "!HSorry, no more open slots 
 			     * available.!0"); 
 			     */
-			    unlock_groupfile(group_name);
-			    unlock_userfile(uf.name);
 			    return;
 			}
 			if (gf.slots > 0)
@@ -244,9 +250,9 @@ void sgroup(int msgcode, char *argus)
 			break;
 		    }
 		if (!added) {
+		    unlock_userfile(uf.name);
 		    stringreply(msgcode, 347, 0);
 		    /*reply( msgcode, "A user may only be a member in 10 groups." ); */
-		    unlock_userfile(uf.name);
 		    return;
 		}
 	    } else		/* is a member - remove from group */
@@ -283,9 +289,9 @@ void sgroup(int msgcode, char *argus)
 			break;
 		    }
 		if (!added) {
+		    unlock_userfile(uf.name);
 		    stringreply(msgcode, 347, 0);
 		    /*reply( msgcode, "A user may only be a member in 10 priv groups." ); */
-		    unlock_userfile(uf.name);
 		    return;
 		}
 	    } else		/* is a member - Remove from group */
@@ -390,9 +396,9 @@ void chpgroup(int msgcode, char *argus)
     }
 
     if (lockload_userfile(user_name)) {
+	unlock_userfile(user_name);
 	stringreply(msgcode, 370, 0, user_name);
 	/*reply( msgcode, "!BUnable to load user data.!0"); */
-	unlock_userfile(user_name);
 	return;
     }
 

@@ -1911,22 +1911,29 @@ USER SP username CRLF
 {
 	if ($4 && has_access("-misc", 0, 0, NULL))
 	{
-		lockload_userfile(uf.name);
-		if ( usecolor != 0 )
+		if (lockload_userfile(uf.name))
 		{
-			usecolor = 0;
-			stringreply(200, 205, 0);
-			/*reply(200, "Color Mode Off.");*/
-			change_flags(uf.flags, "-5");
+			unlock_userfile(uf.name);
+			stringreply(200, 370, 0, uf.name);
 		}
 		else
 		{
-			usecolor = 1;
-			stringreply(200, 206, 0);
-			/*reply(200, "Color Mode On.");*/
-			change_flags(uf.flags, "+5");
+			if ( usecolor != 0 )
+			{
+				usecolor = 0;
+				stringreply(200, 205, 0);
+				/*reply(200, "Color Mode Off.");*/
+				change_flags(uf.flags, "-5");
+			}
+			else
+			{
+				usecolor = 1;
+				stringreply(200, 206, 0);
+				/*reply(200, "Color Mode On.");*/
+				change_flags(uf.flags, "+5");
+			}
+			update_user(&uf);
 		}
-		update_user(&uf);
 	}
 }
 
@@ -1934,31 +1941,38 @@ USER SP username CRLF
 {
 	if ($4 && has_access("-misc", 0, 0, NULL))
 	{
-		lockload_userfile(uf.name);
-		if (strcmp($6, "off") == 0)
+		if (lockload_userfile(uf.name))
 		{
-			usecolor = 0;
-			stringreply(200, 205, 0);
-			/*reply(200, "Color Mode Off.");*/
-			change_flags(uf.flags, "-5");
-		}
-		else if (strcmp($6, "on") == 0)
-		{
-			usecolor = 1;
-			stringreply(200, 206, 0);
-			/*reply(200, "Color Mode On.");*/
-			change_flags(uf.flags, "+5");
+			unlock_userfile(uf.name);
+			stringreply(200, 370, 0, uf.name);
 		}
 		else
-		{ /* just display status */
-			if (usecolor == 0)
+		{
+			if (strcmp($6, "off") == 0)
+			{
+				usecolor = 0;
 				stringreply(200, 205, 0);
-			/*reply(200, "Color Mode Off.");*/
-			else /* if (usecolor == 1) */
+				/*reply(200, "Color Mode Off.");*/
+				change_flags(uf.flags, "-5");
+			}
+			else if (strcmp($6, "on") == 0)
+			{
+				usecolor = 1;
 				stringreply(200, 206, 0);
-			/*reply(200, "Color Mode On.");*/
+				/*reply(200, "Color Mode On.");*/
+				change_flags(uf.flags, "+5");
+			}
+			else
+			{ /* just display status */
+				if (usecolor == 0)
+					stringreply(200, 205, 0);
+				/*reply(200, "Color Mode Off.");*/
+				else /* if (usecolor == 1) */
+					stringreply(200, 206, 0);
+				/*reply(200, "Color Mode On.");*/
+			}
+			update_user(&uf);
 		}
-		update_user(&uf);
 	}
 	free( $6 );
 }
@@ -3721,7 +3735,6 @@ void tagline(char *five)
 	if (!has_access("-user", 0, 0, NULL))
 		return;
 
-	lockload_userfile(uf.name);
 	for (; x < (int)strlen(five); x++)
 		if (!isprint(five[x]) || five[x] == '!' || five[x] == '"'
 			|| five[x] == '%')
@@ -3729,16 +3742,20 @@ void tagline(char *five)
 	if (y)
 		stringreply(200, 234, 0);
 	/* reply(200, "!GIllegal characters specified in new TAGLINE.!0"); */
+	else if (lockload_userfile(uf.name))
+	{
+		unlock_userfile(uf.name);
+		stringreply(200, 370, 0, uf.name);
+	}
 	else
 	{
 		gl_strncpy(uf.tagline, five, sizeof(uf.tagline));
-		strcpy(online[PID].tagline, uf.tagline);
 		update_user(&uf);
+		strcpy(online[PID].tagline, uf.tagline);
 		stringreply(200, 235, 0, uf.tagline);
 		/* reply(200, "!GNew Tagline: !D%s!0", uf.tagline); */
 		log_wtmp("TAGLINE: \"%.23s\" \"%s\" \"%s\"",uf.name, uf.group_user[0], uf.tagline);
 	}
-	unlock_userfile(uf.name);
 }
 
 int sizecmd(char *filename)

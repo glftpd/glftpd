@@ -105,7 +105,8 @@ void nuke_empty_dir(char *dirname, char *message)
 	ug.statsection[section].times_nuked++;
 	ug.statsection[section].bytes_nuked += (unsigned long long) (nukedbyt / 1048576U);
 	update_user(&ug);
-    }
+    } else
+	unlock_userfile(nukee);
 
     /* add the info to the nukelog  */
     trim(message);
@@ -128,7 +129,8 @@ void nuke_empty_dir(char *dirname, char *message)
 	    ct = get_credit_section(dirname);
 	    ug.statsection[ct].credits -= (long long) (nuke_credits);
 	    update_user(&ug);
-	}
+	} else
+	    unlock_userfile(nukee);
     }
     stringreply(msgcode, 266, 1, nukee, (float) (amnt / 1024.0), (float) (amnt / 1024.0) * multiplier);
     /* reply(msgcode,"Nukee: %-12.12s     Penalty: %5.1fMB      Credit Lost: %5.1fMB",nukee, (float)(amnt / 1024.0), (float)(amnt / 1024.0) * multiplier); */

@@ -974,9 +974,9 @@ void pass(char *passwd)
     }
 
     if (lockload_userfile(pw->pw_name)) {
+	unlock_userfile(pw->pw_name);
 	stringreply(550, 370, 0, pw->pw_name);
 	/*reply(550, "Can't load userfile."); */
-	unlock_userfile(pw->pw_name);
 	goto bad;
     }
 
@@ -1073,8 +1073,7 @@ void pass(char *passwd)
     if ((uf.num_logins) && (nu >= uf.num_logins)) {
 	stringreply(530, 509, 0, uf.num_logins);
 	/*reply(530, "!GSorry, your account is restricted to %d simultaneous logins.!0", uf.num_logins); */
-	unlock_userfile(uf.name);
-	return;
+	goto bad;
     }
 
     /* Check group restrictions for this user */
@@ -1113,16 +1112,13 @@ void pass(char *passwd)
 	} else {
 	    loginlog("%.23s: disabled@disabled (disabled): Deleted.", uf.name);
 	}
-	unlock_userfile(uf.name);
-	dologout(0);
+	goto bad;
     }
 
     if (chdir(pw->pw_dir) < 0) {
 	stringreply(530, 161, 0, pw->pw_name, pw->pw_dir);
-/*
-                reply(530, "User %.23s: can't change directory to %s.",
-                                        pw->pw_name, pw->pw_dir);
-*/
+	/* reply(530, "User %.23s: can't change directory to %s.",
+                                        pw->pw_name, pw->pw_dir); */
 	goto bad;
     }
 
@@ -1447,7 +1443,13 @@ void substract_creds()
     dlbytes_this_call += (long) byte_count;
 
     stats = rights_check("nostats", receivepath, 1);
-    if (!lockload_userfile(uf.name) && !stats) {
+    substr_creds = (unsigned long long) (byte_count / 1024U);
+    if (lockload_userfile(uf.name)) {
+	unlock_userfile(uf.name);
+	stringreply(550, 370, 0, uf.name);
+	return;
+    }
+    if (!stats) {
 /*			if (restart_point) {
 			  diffsecs = diffsecs * (st.st_size/byte_count);
 			  byte_count = st.st_size;
@@ -1456,22 +1458,22 @@ void substract_creds()
 	cnt = get_section(receivepath);
 	if (!restart_point)
 	    uf.statsection[cnt].files_down++;
-	uf.statsection[cnt].bytes_down += (unsigned long long) (byte_count / 1024U);
+	uf.statsection[cnt].bytes_down += substr_creds;
 	uf.statsection[cnt].seconds_down += diffsecs;
 	if (!restart_point)
 	    uf.statsection[cnt].files_down_wk++;
-	uf.statsection[cnt].bytes_down_wk += (unsigned long long) (byte_count / 1024U);
+	uf.statsection[cnt].bytes_down_wk += substr_creds;
 	uf.statsection[cnt].seconds_down_wk += diffsecs;
 	if (!restart_point)
 	    uf.statsection[cnt].files_down_month++;
-	uf.statsection[cnt].bytes_down_month += (unsigned long long) (byte_count / 1024U);
+	uf.statsection[cnt].bytes_down_month += substr_creds;
 	uf.statsection[cnt].seconds_down_month += diffsecs;
 	if (!restart_point)
 	    uf.statsection[cnt].files_down_day++;
-	uf.statsection[cnt].bytes_down_day += (unsigned long long) (byte_count / 1024U);
+	uf.statsection[cnt].bytes_down_day += substr_creds;
 	uf.statsection[cnt].seconds_down_day += diffsecs;
     }
-    substr_creds = (long) (byte_count / 1024U);
+
     entry = NULL;
     while (getaclentry("creditloss", &entry) && ARG3) {
 	if (compare(ARG2, receivepath, 1)) {
@@ -1944,7 +1946,7 @@ void testfile(int interactive)
 	    diffsecs = 100000;
 
 	/* don't load userfile if anonymous */
-	if (lockload_userfile(uf.name) != 0) {	/* failed */
+	if (lockload_userfile(uf.name) || has_type(uf.flags, _ANONYMOUS_)) {	/* failed */
 	    goto bad;
 	}
 	cnt = get_section(dirpath);
@@ -2002,6 +2004,7 @@ void testfile(int interactive)
 	ulbytes_this_call += (long) (byte_count);
     }
   bad:
+    unlock_userfile(uf.name);
     transflag = 0;
     signal(SIGPIPE, lostconn);
     testing_file = 0;
@@ -3466,10 +3469,9 @@ int delcmd(char *name)
 
     dirlog_update(tempbuff, st.st_size, 1);
 
-    if (lockload_userfile((char *) getuser(st.st_uid)))
-	goto contin;
-    if (has_type(ug.flags, _ANONYMOUS_)) {
-	unlock_userfile((char *) getuser(st.st_uid));
+    gl_strncpy(ug.name, (char *) getuser(st.st_uid), sizeof(ug.name));
+    if (lockload_userfile(ug.name) || has_type(ug.flags, _ANONYMOUS_)) {
+	unlock_userfile(ug.name);
 	goto contin;
     }
 /*	} */
@@ -4164,27 +4166,30 @@ void dologout(int status)
 	    }
 	}
 
-	lockload_userfile(uf.name);
+	if (lockload_userfile(uf.name)) {
+	    unlock_userfile(uf.name);
+	} else {
 
-	sprintf(fname, "%-24.24s", ctime(&logintime));
-	sprintf(datenow, "%-24.24s", ctime(&timenow));
+	    sprintf(fname, "%-24.24s", ctime(&logintime));
+	    sprintf(datenow, "%-24.24s", ctime(&timenow));
 
-	if (!memcmp(fname, datenow, 10))
-	    uf.time_on_today += (timenow - logintime);
-	/*else
-	   uf.time_on_today = (timenow - logintime); */
-	else {
-	    timebuf = localtime(&timenow);	/* Fill tm struct */
-	    timebuf->tm_hour = 0;	/*set tm struct to midnight */
-	    timebuf->tm_min = 0;
-	    timebuf->tm_sec = 0;
-	    midnight = mktime(timebuf);	/* Get time_t from tm struct */
-	    uf.time_on_today = (timenow - midnight);
+	    if (!memcmp(fname, datenow, 10))
+		uf.time_on_today += (timenow - logintime);
+	    /*else
+		uf.time_on_today = (timenow - logintime); */
+	    else {
+		timebuf = localtime(&timenow);	/* Fill tm struct */
+		timebuf->tm_hour = 0;	/*set tm struct to midnight */
+		timebuf->tm_min = 0;
+		timebuf->tm_sec = 0;
+		midnight = mktime(timebuf);	/* Get time_t from tm struct */
+		uf.time_on_today = (timenow - midnight);
+	    }
+
+	    update_user(&uf);
+	    if (!has_access("hideuser", 1, 0, NULL))	/* if we're not a hidden user */
+		add_lastonline();
 	}
-
-	update_user(&uf);
-	if (!has_access("hideuser", 1, 0, NULL))	/* if we're not a hidden user */
-	    add_lastonline();
     }
 
     cleanup_acl();
@@ -4198,7 +4203,11 @@ void dologout(int status)
 	pdata = -1;
     }
 
+    /* unlock possible locked userfiles as we dologout when getting a SIGNAL
+	 from outside, meaning we could have locked our own or another userfile
+    */
     unlock_userfile(uf.name);
+    unlock_userfile(ug.name);
 
     clear_user_struct(&ug);
     clear_user_struct(&uf);

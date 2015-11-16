@@ -267,7 +267,6 @@ int update_user(struct UF *user)
     gid_t group = (gid_t) 0;
     off_t fsize = (off_t) 4096;
     mode_t fmode;
-    struct UF user_temp;
 
     /* Don't update userfile if user is flagged ANONYMOUS */
     if (logged_in && has_type(uf.flags, _ANONYMOUS_)) {
@@ -351,8 +350,8 @@ int update_user(struct UF *user)
 	fmode = (S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
     } else {
 	if (!S_ISREG(st.st_mode)) {
-	    errorlog("Error: userfile %s is not a regular file", userfile);
 	    unlock_userfile(user->name);
+	    errorlog("Error: userfile %s is not a regular file", userfile);
 	    return 1;
 	}
 	fsize = st.st_size * 4;
@@ -367,8 +366,8 @@ int update_user(struct UF *user)
 
     file_buff = (char *) alloca(fsize);
     if (file_buff == NULL) {
-	errorlog("Couldn't allocate %d bytes while updating userfile %s", fsize, user->name);
 	unlock_userfile(user->name);
+	errorlog("Couldn't allocate %d bytes while updating userfile %s", fsize, user->name);
 	return 1;
     }
     memset(file_buff, '\0', fsize);
@@ -477,7 +476,9 @@ int update_user(struct UF *user)
     }
     delay_signaling();
     seteuid(0);
-    fdes = open(userlock, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+    /* use 0644 to counter racing conditions between the rename and chmod
+       As the file is final and meant to be used, there's no harm in it being worldreadable */
+    fdes = open(userlock, O_CREAT | O_WRONLY | O_TRUNC, 0644);
     if (fdes < 0) {
 	errorlog("Unable to create userfile %s", userlock);
 	result++;
@@ -499,13 +500,10 @@ int update_user(struct UF *user)
 	    errorlog("Chmod on userfile %s failed", userfile);
     }
   end:
-    if (strcmp(user->name, pw->pw_name) == 0) {
-	init_user(&user_temp);
-	copy_user(&user_temp, user);
-	copy_user(&uf, &user_temp);	/* Update our own struct */
-	clear_user_struct(&user_temp);
-    }
     unlock_userfile(user->name);
+    if (!strcmp(user->name, pw->pw_name) && user != &uf)
+	copy_user(&uf, user);	/* Update our own struct */
+
     seteuid(oldid);
     enable_signaling();
 
@@ -1111,8 +1109,6 @@ void unlock_userfile(char *username)
 
     seteuid(oldid);
     enable_signaling();
-
-    return;
 }
 
 int lock_userfile(char *username)

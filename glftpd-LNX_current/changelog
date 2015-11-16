@@ -29,6 +29,9 @@ Change: dont return error on USER command when the user doesnt exist (to avoid l
 	user existance)
 Fix:	XCUP instead of XDCUP according to rfc 775
 New: 	successful chpgrp sends an entry to sysop.log now
+Fix:	several cases of userfile lockups and unreadable userfiles
+Change:	new users are created with 0644 instead of the less secure 0666
+	external scripts needing write access and running as non-root should be re-evaluated
 
 glFTPd v2.05 (2014-12-24):
 Change:	try to print details about ssl handshake errors to control channel
