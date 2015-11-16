@@ -203,7 +203,7 @@ int init_shm(void)
 
     entry = NULL;
     if (getaclentry("ipc_key", &entry) && ARG0)
-	key = strtoul(ARG0, (char **) NULL, 16);
+	key = strtoul(ARG0, NULL, 16);
     else
 	key = KEY;
 
@@ -211,7 +211,7 @@ int init_shm(void)
 
     entry = NULL;
     if (getaclentry("ipc_key_dirlog", &entry) && ARG0)
-	dirlog_key = strtoul(ARG0, (char **) NULL, 16);
+	dirlog_key = strtoul(ARG0, NULL, 16);
     else
 	dirlog_key = key + 1;
 

@@ -129,7 +129,7 @@ int gr_lock()
 	return 0;
     }
     buf[len] = '\0';
-    if ((pid = strtol(buf, (char **) 0, 10)) == 0) {
+    if ((pid = strtol(buf, NULL, 10)) == 0) {
 	errno = EINVAL;
 	return 0;
     }

@@ -1397,11 +1397,10 @@ void init_cookie(void)
 char *hrsize(char *string, int replacestring)
 {
     static char tempbuf[12];
-    char *p;
     unsigned long long size;
     float tmpsize;
 
-    size = strtoull(string, &p, 10);
+    size = strtoull(string, NULL, 10);
 
     if (size > 2147483648ULL) {	/* More than 2gb */
 	tmpsize = size / 1073741824;

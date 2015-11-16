@@ -846,7 +846,7 @@ void give_credits(int msgcode, char *args)
 	strcat(message, " ");
     } while (1);
 
-    givecreds = strtoll(numcredits, (char **) NULL, 0) * multiplier;
+    givecreds = strtoll(numcredits, NULL, 0) * multiplier;
     if (errno == ERANGE) {
 	stringreply(msgcode, 444, 0);
 	/*reply (200, "!BNumber too big!0"); */
@@ -971,7 +971,7 @@ void take_credits(int msgcode, char *args)
 	    return;
 	}
     }
-    takecreds = strtoll(numcredits, (char **) NULL, 0) * multiplier;
+    takecreds = strtoll(numcredits, NULL, 0) * multiplier;
     if (errno == ERANGE) {
 	stringreply(msgcode, 444, 0);
 	/*reply (200, "!BNumber too big!0"); */

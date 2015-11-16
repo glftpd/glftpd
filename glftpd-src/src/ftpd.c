@@ -1478,9 +1478,7 @@ void substract_creds()
     while (getaclentry("creditloss", &entry) && ARG3) {
 	if (compare(ARG2, receivepath, 1)) {
 	    if (has_access("creditloss", 1, 3, entry)) {
-		char *p;
-		long long mult = strtoull(ARG0, &p, 10);
-		substr_creds = (((long long) byte_count * mult) / 1024U);
+		substr_creds = (((unsigned long long) byte_count * strtoull(ARG0, NULL, 10)) / 1024U);
 	    }
 	    break;
 	}

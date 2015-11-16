@@ -602,13 +602,13 @@ void userfile_parseval(struct USERRECORD lvalue)
 		ug.wkly_sec = lvalue.arg[0][0] - 48;
 	    lvalue.arg[0] += 2;
 	}
-	ug.weekly_allotment = strtoul(lvalue.arg[0], (char **) NULL, 0);
+	ug.weekly_allotment = strtoul(lvalue.arg[0], NULL, 0);
 	if (lvalue.arg[1])
 	    ug.idle_time = atoi(lvalue.arg[1]);
 	if (lvalue.arg[2])
-	    ug.traffic_down = strtoul(lvalue.arg[2], (char **) NULL, 0);
+	    ug.traffic_down = strtoul(lvalue.arg[2], NULL, 0);
 	if (lvalue.arg[3])
-	    ug.traffic_up = strtoul(lvalue.arg[3], (char **) NULL, 0);
+	    ug.traffic_up = strtoul(lvalue.arg[3], NULL, 0);
 	return;
     }
 
@@ -661,7 +661,7 @@ void userfile_parseval(struct USERRECORD lvalue)
 	entry = NULL;
 	while (cnt < 10 && getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].credits = strtoll(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].credits = strtoll(lvalue.arg[ct++], NULL, 0);
 	    cnt++;
 	}
 	return;
@@ -686,9 +686,9 @@ void userfile_parseval(struct USERRECORD lvalue)
 	    if (lvalue.arg[ct])
 		ug.statsection[cnt].files_up = atoi(lvalue.arg[ct++]);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].bytes_up = strtoull(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].bytes_up = strtoull(lvalue.arg[ct++], NULL, 0);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].seconds_up = strtoul(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].seconds_up = strtoul(lvalue.arg[ct++], NULL, 0);
 	    cnt++;
 	}
 	return;
@@ -702,9 +702,9 @@ void userfile_parseval(struct USERRECORD lvalue)
 	    if (lvalue.arg[ct])
 		ug.statsection[cnt].files_down = atoi(lvalue.arg[ct++]);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].bytes_down = strtoull(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].bytes_down = strtoull(lvalue.arg[ct++], NULL, 0);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].seconds_down = strtoul(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].seconds_down = strtoul(lvalue.arg[ct++], NULL, 0);
 	    cnt++;
 	}
 	return;
@@ -718,9 +718,9 @@ void userfile_parseval(struct USERRECORD lvalue)
 	    if (lvalue.arg[ct])
 		ug.statsection[cnt].files_up_wk = atoi(lvalue.arg[ct++]);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].bytes_up_wk = strtoull(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].bytes_up_wk = strtoull(lvalue.arg[ct++], NULL, 0);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].seconds_up_wk = strtoul(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].seconds_up_wk = strtoul(lvalue.arg[ct++], NULL, 0);
 	    cnt++;
 	}
 	return;
@@ -734,9 +734,9 @@ void userfile_parseval(struct USERRECORD lvalue)
 	    if (lvalue.arg[ct])
 		ug.statsection[cnt].files_down_wk = atoi(lvalue.arg[ct++]);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].bytes_down_wk = strtoull(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].bytes_down_wk = strtoull(lvalue.arg[ct++], NULL, 0);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].seconds_down_wk = strtoul(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].seconds_down_wk = strtoul(lvalue.arg[ct++], NULL, 0);
 	    cnt++;
 	}
 	return;
@@ -750,9 +750,9 @@ void userfile_parseval(struct USERRECORD lvalue)
 	    if (lvalue.arg[ct])
 		ug.statsection[cnt].files_up_day = atoi(lvalue.arg[ct++]);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].bytes_up_day = strtoull(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].bytes_up_day = strtoull(lvalue.arg[ct++], NULL, 0);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].seconds_up_day = strtoul(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].seconds_up_day = strtoul(lvalue.arg[ct++], NULL, 0);
 	    cnt++;
 	}
 	return;
@@ -766,9 +766,9 @@ void userfile_parseval(struct USERRECORD lvalue)
 	    if (lvalue.arg[ct])
 		ug.statsection[cnt].files_down_day = atoi(lvalue.arg[ct++]);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].bytes_down_day = strtoull(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].bytes_down_day = strtoull(lvalue.arg[ct++], NULL, 0);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].seconds_down_day = strtoul(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].seconds_down_day = strtoul(lvalue.arg[ct++], NULL, 0);
 	    cnt++;
 	}
 	return;
@@ -782,9 +782,9 @@ void userfile_parseval(struct USERRECORD lvalue)
 	    if (lvalue.arg[ct])
 		ug.statsection[cnt].files_up_month = atoi(lvalue.arg[ct++]);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].bytes_up_month = strtoull(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].bytes_up_month = strtoull(lvalue.arg[ct++], NULL, 0);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].seconds_up_month = strtoul(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].seconds_up_month = strtoul(lvalue.arg[ct++], NULL, 0);
 	    cnt++;
 	}
 	return;
@@ -798,9 +798,9 @@ void userfile_parseval(struct USERRECORD lvalue)
 	    if (lvalue.arg[ct])
 		ug.statsection[cnt].files_down_month = atoi(lvalue.arg[ct++]);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].bytes_down_month = strtoull(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].bytes_down_month = strtoull(lvalue.arg[ct++], NULL, 0);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].seconds_down_month = strtoul(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].seconds_down_month = strtoul(lvalue.arg[ct++], NULL, 0);
 	    cnt++;
 	}
 	return;
@@ -816,7 +816,7 @@ void userfile_parseval(struct USERRECORD lvalue)
 	    if (lvalue.arg[ct])
 		ug.statsection[cnt].times_nuked = atoi(lvalue.arg[ct++]);
 	    if (lvalue.arg[ct])
-		ug.statsection[cnt].bytes_nuked = strtoull(lvalue.arg[ct++], (char **) NULL, 0);
+		ug.statsection[cnt].bytes_nuked = strtoull(lvalue.arg[ct++], NULL, 0);
 	    cnt++;
 	}
 	return;
