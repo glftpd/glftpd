@@ -910,7 +910,7 @@ int update_nukees(void)
 	    return -1;
 
 	/* I hope u aint anonymous, eh ? */
-	if (lockload_userfile(q_ptr->nukee) || has_type(ug.flags, '8')) {
+	if (lockload_userfile(q_ptr->nukee) || has_type(ug.flags, _ANONYMOUS_)) {
 	    /* shit, u are! */
 	    unlock_userfile(q_ptr->nukee);	/* close the userfile */
 	    return -1;		/* goto hell */
