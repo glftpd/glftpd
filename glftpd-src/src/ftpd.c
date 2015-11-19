@@ -4627,13 +4627,17 @@ void glsetproctitle(char *fmt, ...)
      * Make "ps" print our process name
      */
     p = Argv[0];
-    *p++ = 'g';
-    *p++ = 'l';
-    *p++ = 'f';
-    *p++ = 't';
-    *p++ = 'p';
-    *p++ = 'd';
+
+    /* 1st pass, spaces in the cmdline are converted to NULL,
+       2nd and later passes we should check for our own set : */
+    while (*p != '\0' && *p != ':') {
+	/* replace nonprintable chars, prevents glftpd from crashing */
+	if (!isprint(*p))
+	    *p = '?';
+	++p;
+    }
     *p++ = ':';
+    *p++ = ' ';
 
     i = strlen(buf);
     if (i > LastArgv - p - 2) {

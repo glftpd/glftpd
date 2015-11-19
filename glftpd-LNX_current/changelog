@@ -32,6 +32,7 @@ New: 	successful chpgrp sends an entry to sysop.log now
 Fix:	several cases of userfile lockups and unreadable userfiles
 Change:	new users are created with 0644 instead of the less secure 0666
 	external scripts needing write access and running as non-root should be re-evaluated
+Change:	listing in 'ps' on Linux now uses the name of the executed binary, much alike on BSD
 
 glFTPd v2.05 (2014-12-24):
 Change:	try to print details about ssl handshake errors to control channel
