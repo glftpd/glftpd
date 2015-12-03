@@ -114,7 +114,7 @@ int add_oneliner(char *oneliner)
 	/*reply(200, "!HYour oneliner was too long! Only the first 57 characters were added.!0"); */
     } else {
 	stringreply(200, 577, 0);
-	/*reply (200, "!HYour oneliner has been added.!0"); */
+	/*reply(200, "!HYour oneliner has been added.!0"); */
     }
 
   end:

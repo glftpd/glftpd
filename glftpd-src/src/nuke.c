@@ -88,12 +88,12 @@ void nuke_empty_dir(char *dirname, char *message)
     /*delete the dir an all in it */
     if (delete_files(dirname) != 0) {
 	stringreply(msgcode, 262, 1);
-	/* reply(msgcode, "FAILED DELETING FILES"); */
+	/*lreply(msgcode, "!HFAILED DELETING FILES!0"); */
 	return;
     }
     if (rmdir(dirname) != 0) {	/* delete the nuked dir  */
 	stringreply(msgcode, 263, 1);
-	/* reply(msgcode, "FAILED DELETING DIR"); */
+	/*lreply(msgcode, "!HFAILED DELETING DIR!0"); */
 	return;
     }
 
@@ -117,9 +117,9 @@ void nuke_empty_dir(char *dirname, char *message)
 
     /*ouput the result of the nuke and remove the credits from the nukee */
     stringreply(msgcode, 264, 1);
+    /*lreply(msgcode, "!CEmpty DIR Nuke!0"); */
     stringreply(msgcode, 265, 1);
-    /* reply(msgcode, "Empty DIR Nuke"); */
-    /* reply(msgcode, "-------------------------------------------------------------------------"); */
+    /*lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
     nuke_credits = 0L;
     entry = NULL;
     if (getaclentry("empty_nuke", &entry) && ARG0) {
@@ -133,9 +133,9 @@ void nuke_empty_dir(char *dirname, char *message)
 	    unlock_userfile(nukee);
     }
     stringreply(msgcode, 266, 1, nukee, (float) (amnt / 1024.0), (float) (amnt / 1024.0) * multiplier);
-    /* reply(msgcode,"Nukee: %-12.12s     Penalty: %5.1fMB      Credit Lost: %5.1fMB",nukee, (float)(amnt / 1024.0), (float)(amnt / 1024.0) * multiplier); */
+    /*lreply(msgcode,"!gNukee: !G%-12.12s     !gPenalty: !G%5.1fMB      !gCredit Lost: !G%5.1fMB!0", nukee, (float) (amnt / 1024.0), (float) (amnt / 1024.0) * multiplier); */
     stringreply(msgcode, 265, 1);
-    /* reply(msgcode, "-------------------------------------------------------------------------"); */
+    /*lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
     entry = NULL;
     botscript_exec("NUKE", dirname);
 }
@@ -155,12 +155,12 @@ void nuke_style0(char *dirname, char *message)
     /*delete the dir an all in it */
     if (delete_files(dirname) != 0) {
 	stringreply(msgcode, 262, 1);
-	/* reply(msgcode, "FAILED DELETING FILES");  */
+	/*lreply(msgcode, "!HFAILED DELETING FILES!0"); */
 	return;
     }
     if (rmdir(dirname) != 0) {	/* delete the nuked dir  */
 	stringreply(msgcode, 263, 1);
-	/* reply(msgcode, "FAILED DELETING DIR"); */
+	/*lreply(msgcode, "!HFAILED DELETING DIR!0"); */
 	return;
     }
 
@@ -519,34 +519,32 @@ int output_result(void)
     }
 
     stringreply(msgcode, 265, 1);
-    /* lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
+    /*lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
     commafmt(bytesbuf, 24, nukebytes);
     if (nuke_flag == 1) {
 	stringreply(msgcode, 269, 1, numnukees, nukefiles, bytesbuf);
-	/* lreply(msgcode, "!gNukee(s): !G%-3d       !gFiles: !G%-5d       !gTotal bytes: !G%-s!0", numnukees, nuked, bytesbuf); */
+	/*lreply(msgcode, "!gNukee(s): !G%-3d       !gFiles: !G%-5d       !gTotal bytes: !G%-s!0", numnukees, nuked, bytesbuf); */
     } else {
 	stringreply(msgcode, 283, 1, numnukees, nukefiles, bytesbuf);
 	/*lreply(msgcode, "!gUser(s): !G%-4d       !gFiles: !G%-5d       !gTotal bytes: !G%-s!0", numnukees, nuked, bytesbuf); */
     }
 
     stringreply(msgcode, 265, 1);
-    /* lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
+    /*lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
     for (q_ptr = nuke_queue_head; q_ptr != NULL; q_ptr = q_ptr->next) {
 	cred = 0;
 	if (q_ptr->ratio && multiplier)
 	    cred = (q_ptr->bytes / 1048576.0) * (q_ptr->ratio + multiplier - 1);
 	if (nuke_flag == 1) {
 	    stringreply(msgcode, 270, 1, q_ptr->nukee, (float) (q_ptr->bytes / 1048576.0), cred);
-	    /* lreply(msgcode,"!gNukee: !G%-12.12s !gBytes: !G%5.1fMB     !gCredit Lost: !G%5.1fMB!0",
-	       q_ptr->nukee, (float)(q_ptr->bytes / 1048576.0), cred); */
+	    /*lreply(msgcode,"!gNukee: !G%-12.12s !gBytes: !G%5.1fMB     !gCredit Lost: !G%5.1fMB!0", q_ptr->nukee, (float) (q_ptr->bytes / 1048576.0), cred); */
 	} else {
 	    stringreply(msgcode, 284, 1, q_ptr->nukee, (float) (q_ptr->bytes / 1048576.0), cred);
-	    /*lreply(msgcode,"!gUser: !G%-13.13s !gBytes: !G%5.1fMB     !gCredit Gain: !G%5.1fMB!0",
-	       q_ptr->nukee, (float)(q_ptr->bytes / 1048576.0), cred); */
+	    /*lreply(msgcode,"!gUser: !G%-13.13s !gBytes: !G%5.1fMB     !gCredit Gain: !G%5.1fMB!0", q_ptr->nukee, (float) (q_ptr->bytes / 1048576.0), cred); */
 	}
     }
     stringreply(msgcode, 265, 1);
-    /* lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
+    /*lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
     botscript_exec((nuke_flag == 1) ? "NUKE" : "UNNUKE", namebuf);
     return 0;
 }
@@ -629,7 +627,8 @@ int nuke(int msgc, char *args)
     if (tokptr) {
 	for (i = 0; i < (int) strlen(tokptr); i++)
 	    if (strchr("0123456789", tokptr[i]) == NULL) {
-		reply(msgcode, "the nuke multiplier must be a number");
+		stringreply(msgcode, 598, 0);
+		/*reply(msgcode, "The nuke multiplier must be a number."); */
 		return 1;
 	    }
 	multiplier = atoi(tokptr);
@@ -643,7 +642,7 @@ int nuke(int msgc, char *args)
 	}
     } else {
 	stringreply(msgcode, 273, 0);
-	/*reply(msgcode, "!HFactor required.  Type !DSITE NUKE !Hfor help.!0" ); */
+	/*reply(msgcode, "!HFactor required.  Type !DSITE NUKE !Hfor help.!0"); */
 	return 1;
     }
 
@@ -664,15 +663,14 @@ int nuke(int msgc, char *args)
     }
     if (strlen(message) > 128) {
 	stringreply(msgcode, 275, 0);
-	/*reply(msgcode, "!HMessage cannot be longer than 60 characters.  Type !DSITE NUKE!H for help.!0"); */
+	/*reply(msgcode, "!HMessage cannot be longer than 127 characters.  Type !DSITE NUKE!H for help.!0"); */
 	return 1;
     }
 #ifdef S_ISLNK
     if (lstat(nukedir, &linkcheck) == 0) {
 	if (S_ISLNK(linkcheck.st_mode)) {	/* it's a symlink, so don't allow to nuke */
-	    stringreply(msgcode, 278, 0, nukedir);
-	    /*reply(msgcode, "!C%s!H: Invalid directory.!0", nukedir); */
-	    /* you might want to put a new message here ... */
+	    stringreply(msgcode, 277, 0, nukedir);
+	    /*reply(msgcode, "%s: You are not allowed to nuke symlinks.", nukedir); */
 	    return 1;
 	}
     }
@@ -683,14 +681,14 @@ int nuke(int msgc, char *args)
     gl_real_path(nukedir, namebuf, 1);
 
     if (!rights_check("nuke", namebuf, 2)) {
-	stringreply(msgcode, 512, 0, nukedir);
-	/*reply (msgcode, "%s: Restricted Path - Permission Denied.", nukedir); */
+	stringreply(msgcode, 276, 0, nukedir);
+	/*reply(msgcode, "%s: You are not allowed to nuke in this path.", nukedir); */
 	return 1;
     }
 
     if (!check_gpath(namebuf) || !check_home(namebuf)) {
 	stringreply(msgcode, 512, 0, nukedir);
-	/*reply (msgcode, "%s: Restricted Path - Permission Denied.", nukedir); */
+	/*reply(msgcode, "%s: Private Path - Permission Denied.", nukedir); */
 	return 1;
     }
 
@@ -731,7 +729,7 @@ int nuke(int msgc, char *args)
 	seteuid(oldid);
 	enable_signaling();
 	stringreply(msgcode, 7, 0);
-	/*reply(msgcode, "Command successful."); */
+	/*reply(msgcode, "!HCommand Successful.!0"); */
 	return 0;
     }
 
@@ -747,7 +745,7 @@ int nuke(int msgc, char *args)
     enable_signaling();
     connection_nuked = 1;
     stringreply(msgcode, 7, 0);
-    /*reply(msgcode, "Command successful."); */
+    /*reply(msgcode, "!HCommand Successful.!0"); */
     return 0;
 }
 
@@ -807,8 +805,8 @@ int unnuke(int msgc, char *args)
 	strcpy(message, "None");
 
     if (strlen(message) > 128) {
-	stringreply(msgcode, 275, 0);
-	/*reply(msgcode, "!HMessage cannot be longer than 275 characters.  Type !DSITE NUKE!H for help.!0"); */
+	stringreply(msgcode, 599, 0);
+	/*reply(msgcode, "!HMessage cannot be longer than 127 characters.  Type !DSITE UNNUKE!H for help.!0"); */
 	return 1;
     }
 
@@ -883,7 +881,7 @@ int unnuke(int msgc, char *args)
     enable_signaling();
     connection_nuked = 1;
     stringreply(msgcode, 7, 0);
-    /*reply(msgcode, "Command successful."); */
+    /*reply(msgcode, "!HCommand Successful.!0"); */
     return 0;
 }
 

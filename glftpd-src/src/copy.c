@@ -48,7 +48,8 @@ int filecopy(char *source, char *dest, struct stat *st)
     int res;
     res = glsendfile(out_fd, in_fd, (off_t *) 0, (size_t) st->st_size);
     if ((res >= 0) && (res != st->st_size)) {
-	reply(550, "filecopy with sendfile failed, written %lld, size should be %lld", res, st->st_size);
+	stringreply(550, 606, 0, res, st->st_size);
+	/*reply(550, "filecopy with sendfile failed, written %lld, size should be %lld", res, st->st_size); */
 	goto end;
     }
     if (res < 0) {
@@ -179,18 +180,21 @@ int glrename(char *source, char *dest)
 	    delay_signaling();
 	    seteuid(0);
 	    if (chown(dest, st.st_uid, st.st_gid) != 0)
-		lreply(550, "CHOWN on dest dir failed!! (%s)", strerror(errno));
+		stringreply(550, 607, 1, strerror(errno));
+	    /*lreply(550, "CHOWN on dest dir failed!! (%s)", strerror(errno)); */
 	    seteuid(oldid);
 	    enable_signaling();
 	} else {
 	    if (!S_ISDIR(dest_st.st_mode)) {
-		reply(550, "The destination %s already exists but isn't a directory.", destbuf);
+		stringreply(550, 608, 0, destbuf);
+		/*reply(550, "The destination %s already exists but isn't a directory.", destbuf); */
 		return 0;
 	    }
 	}
 
 	if ((dp = opendir(source)) == NULL) {
-	    reply(550, "error with opendir(%s) : %s", source, strerror(errno));
+	    stringreply(550, 609, 0, "opendir", source, strerror(errno));
+	    /*reply(550, "Error with %s(%s) : %s", "opendir", source, strerror(errno)); */
 	    errorlog("opendir(%s): %s", filebuf, strerror(errno));
 	    return 0;
 	}
@@ -199,7 +203,8 @@ int glrename(char *source, char *dest)
 		continue;
 	    snprintf(filebuf, MAXPATHLEN, "%s/%s", source, dir->d_name);
 	    if (stat(filebuf, &st) != 0) {
-		reply(550, "error with stat(%s) : %s", filebuf, strerror(errno));
+		stringreply(550, 609, 0, "stat", filebuf, strerror(errno));
+		/*reply(550, "Error with %s(%s) : %s", "stat", filebuf, strerror(errno)); */
 		errorlog("stat(%s): %s", filebuf, strerror(errno));
 		return 0;
 	    }
@@ -215,7 +220,8 @@ int glrename(char *source, char *dest)
 		if (filecopy(filebuf, destbuf, &st) == 0)
 		    return 0;
 		if (unlink(filebuf) < 0) {
-		    reply(550, "error with unlink(%s) : %s", filebuf, strerror(errno));
+		    stringreply(550, 609, 0, "unlink", filebuf, strerror(errno));
+		    /*reply(550, "Error with %s(%s) : %s", "unlink", filebuf, strerror(errno)); */
 		    errorlog("unlink(%s): %s", filebuf, strerror(errno));
 		    return 0;
 		}
@@ -224,7 +230,8 @@ int glrename(char *source, char *dest)
 	delay_signaling();
 	seteuid(0);
 	if (rmdir(source) < 0) {
-	    reply(550, "error with unlink(%s) : %s", source, strerror(errno));
+	    stringreply(550, 609, 0, "unlink", source, strerror(errno));
+	    /*reply(550, "Error with %s(%s) : %s", "unlink", source, strerror(errno)); */
 	    errorlog("unlink(%s): %s", source, strerror(errno));
 	    seteuid(oldid);
 	    enable_signaling();
@@ -237,7 +244,8 @@ int glrename(char *source, char *dest)
 	if (filecopy(source, dest, &st) == 0)
 	    return 0;
 	if (unlink(source) < 0) {
-	    reply(550, "error with unlink(%s) : %s", source, strerror(errno));
+	    stringreply(550, 609, 0, "unlink", source, strerror(errno));
+	    /*reply(550, "Error with %s(%s) : %s", "unlink", source, strerror(errno)); */
 	    return 0;
 	}
     }

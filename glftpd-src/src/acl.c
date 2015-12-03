@@ -230,7 +230,7 @@ int fn_check(char *name)
 	    if ((re_exec(path) != 1)) {
 		show_message(553, ARG1);
 		stringreply(553, 50, 0, name);
-		/* reply(553, "%s: path-filter denied permission. (Filename accept)", name);   */
+		/*reply(553, "%s: path-filter denied permission. (Filename accept)", name); */
 		return 0;
 	    }
 	    for (j = 3; j < MAXARGS && entry->arg[j]; ++j) {
@@ -255,7 +255,7 @@ int fn_check(char *name)
 	    if ((regexec(&reg, path, 0, NULL, 0)) != 0) {
 		show_message(553, ARG1);
 		stringreply(553, 50, 0, name);
-		/* reply(553, "%s: path-filter denied permission. (Filename accept)", name);   */
+		/*reply(553, "%s: path-filter denied permission. (Filename accept)", name); */
 		return 0;
 	    }
 	    regfree(&reg);

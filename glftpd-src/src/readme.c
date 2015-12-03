@@ -86,7 +86,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 		lreply_noflush(msgcode, "%s", outbuf);
 	    }
 	    stringreply(msgcode, 173, 0);
-	    /*reply(msgcode, "Good bye."); */
+	    /*reply(msgcode, "Goodbye."); */
 	    dologout(0);
 	}
 	if (*inptr != '%')
@@ -1134,20 +1134,20 @@ int show_log(int msgcode, char *args, char *logname)
 
     if (stat(logpath, &st) != 0) {
 	stringreply(msgcode, 154, 0, logname);
-	/*lreply(msgcode, "System error - can't open %s for reading!", logname); */
+	/*reply(msgcode, "!HSystem error - can't open %s for reading! !0", logname); */
 	return 0;
     }
 
     if (st.st_size == 0) {
 	stringreply(msgcode, 310, 0, logname);
-	/*lreply(msgcode, "%s is an empty file.", logname); */
+	/*reply(msgcode, "%s is an empty file.", logname); */
 	return 0;
     }
 
     infile = fopen(logpath, "r");
     if (!infile) {
 	stringreply(msgcode, 154, 0, logname);
-	/*lreply(msgcode, "System error - can't open %s for reading!", logname); */
+	/*reply(msgcode, "!HSystem error - can't open %s for reading! !0", logname); */
 	return 0;
     }
 
@@ -1176,7 +1176,7 @@ int show_log(int msgcode, char *args, char *logname)
 	    tmptime.tm_year = atoi(log_year) - 1900;
 	} else {
 	    stringreply(msgcode, 309, 1, logname);
-	    /*lreply(msgcode, "Error: %s log is corrupted", logname); */
+	    /*lreply(msgcode, "Error: log %s is corrupted.", logname); */
 	    reply(msgcode, "%s", linebuf);
 	    fclose(infile);
 	    errorlog("Error: %s log is corrupted: %s", logname, linebuf);
@@ -1186,7 +1186,7 @@ int show_log(int msgcode, char *args, char *logname)
 	if (logtime < 0) {
 	    fclose(infile);
 	    stringreply(msgcode, 309, 0, logname);
-	    /*reply(msgcode, "Error: %s log is corrupted", logname); */
+	    /*reply(msgcode, "Error: log %s is corrupted.", logname); */
 	    errorlog("Error: %s log is corrupted: %s", logname, linebuf);
 	    return 0;
 	}
@@ -1202,7 +1202,7 @@ int show_log(int msgcode, char *args, char *logname)
     /*reply_flush(); not needed, stringreply after */
     fclose(infile);
     stringreply(msgcode, 7, 0);
-    /*reply(msgcode, "Command Successful"); */
+    /*reply(msgcode, "!HCommand Successful.!0"); */
     return 1;
 }
 
@@ -1321,13 +1321,13 @@ void show_userfile(int msgcode, char *user)
 
     if (!isuser(user)) {
 	stringreply(msgcode, 311, 0, user);
-	/*reply(msgcode, "User '%s' does not exist.", user); */
+	/*reply(msgcode, "!GUser '%s' does not exist.!0", user); */
 	return;
     }
     snprintf(filename, sizeof(filename), "%s/users/%s", datapath, user);
     show_file(msgcode, filename);
     stringreply(msgcode, 7, 0);
-    /*reply(msgcode, "Command successful."); */
+    /*reply(msgcode, "!HCommand Successful.!0"); */
 }
 
 

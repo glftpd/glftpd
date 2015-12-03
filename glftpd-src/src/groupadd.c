@@ -153,9 +153,10 @@ int groupadd(int msgcode, char *args)
     if (check_new_name() > 0) {
 	if (check_new_name() == 2)
 	    stringreply(msgcode, 333, 0);
+	/*reply(msgcode, "!HGroup names must be at most 14 characters long.!0"); */
 	else
 	    stringreply(msgcode, 317, 0, group_name);
-	/*reply (msgcode, "!H(!B%.15s!H) is not a valid group name.!0", group_name);  */
+	/*reply(msgcode, "!H(!B%.15s!H) is not a valid group name.!0", group_name); */
 	return (1);
     }
     delay_signaling();
@@ -163,7 +164,7 @@ int groupadd(int msgcode, char *args)
     close_files();
     if (open_files() != 0) {
 	stringreply(msgcode, 318, 0);
-	/*reply (msgcode, "!HUnable to open group file.!0"); */
+	/*reply(msgcode, "!HUnable to open group file.!0"); */
 	goto bad;
     }
     if (isgroup(group_name, 1, 0, 0)) {
@@ -173,20 +174,20 @@ int groupadd(int msgcode, char *args)
     }
 
     if (load_groupfile("default.group")) {
-	stringreply(msgcode, 380, 0, group_name);
-	/*reply( msgcode, "!HThe %s file couldn't be loaded.!0", tempbuf); */
+	stringreply(msgcode, 380, 0, "default.group");
+	/*reply(msgcode, "!HThe %s file couldn't be loaded.!0", "default.group"); */
 	goto bad;
     }
 
     find_new_gid();
     if (grp_update() != 0) {
 	stringreply(msgcode, 320, 0);
-	/*reply(msgcode, "!HError updating group file.!0");  */
+	/*reply(msgcode, "!HError updating group file.!0"); */
 	goto bad;
     }
     if (close_files() != 0) {
 	stringreply(msgcode, 321, 0);
-	/*reply (msgcode, "!HCannot rewrite group file.!0"); */
+	/*reply(msgcode, "!HCannot rewrite group file.!0"); */
 	goto bad;
     }
 
@@ -230,7 +231,7 @@ int groupdel(int msgcode, char *args)
     }
     if (!(grp = gr_locate(group_name))) {
 	stringreply(msgcode, 323, 0, group_name);
-	/*reply (msgcode, "!HGroup (!B%.15s!H) does not exists.!0", group_name); */
+	/*reply(msgcode, "!HGroup (!B%.15s!H) does not exists.!0", group_name); */
 	goto bad;
     }
     if (group_busy(grp->gr_gid)) {
@@ -245,14 +246,14 @@ int groupdel(int msgcode, char *args)
     }
     if (close_files() != 0) {
 	stringreply(msgcode, 321, 0);
-	/*reply (msgcode, "!HCannot rewrite group file.!0"); */
+	/*reply(msgcode, "!HCannot rewrite group file.!0"); */
 	goto bad;
     }
 
     snprintf(tempbuf, sizeof(tempbuf), "%s/groups/%s", datapath, group_name);
     if (unlink(tempbuf))
-	/* some stringreply */
-	lreply(msgcode, "!HUnable to remove the groupfile for %s.!0", group_name);
+	stringreply(msgcode, 600, 1, group_name);
+    /*lreply(msgcode, "!HUnable to remove the groupfile for %s.!0", group_name); */
 
     stringreply(msgcode, 326, 0, group_name);
     /*reply(msgcode, "!HGroup (!B%.15s!H) successfully deleted.!0", group_name); */
@@ -288,7 +289,7 @@ int groupdesc(int msgcode, char *args)
     gl_strncpy(group_name, tempbuf, sizeof(group_name));
     if (has_type(uf.flags, _GADMIN_) && strcmp(uf.group_user[0], group_name)) {
 	stringreply(msgcode, 330, 0);
-	/*reply(msgcode, "Gadmins can only use this command on their own group"); */
+	/*reply(msgcode, "Gadmins can only use this command on their own group."); */
 	return 1;
     }
 
@@ -315,7 +316,7 @@ int groupdesc(int msgcode, char *args)
     }
     if (!(grp = gr_locate(group_name))) {
 	stringreply(msgcode, 323, 0, group_name);
-	/*reply (msgcode, "!HGroup (!B%.15s!H) does not exists.!0", group_name); */
+	/*reply(msgcode, "!HGroup (!B%.15s!H) does not exists.!0", group_name); */
 	goto bad;
     }
     gl_strncpy(group_name, grp->gr_name, sizeof(group_name));
@@ -324,12 +325,12 @@ int groupdesc(int msgcode, char *args)
     if (grp_update() != 0) {
 	(void) gr_unlock();
 	stringreply(msgcode, 320, 0);
-	/* reply(msgcode, "!HError updating group entry.!0"); */
+	/*reply(msgcode, "!HError updating group file.!0"); */
 	goto bad;
     }
     if (close_files() != 0) {
 	stringreply(msgcode, 321, 0);
-	/*reply (msgcode, "!HCannot rewrite group file.!0"); */
+	/*reply(msgcode, "!HCannot rewrite group file.!0"); */
 	goto bad;
     }
     stringreply(msgcode, 329, 0, group_name);
@@ -337,7 +338,7 @@ int groupdesc(int msgcode, char *args)
 
     if (lockload_groupfile(group_name)) {
 	stringreply(msgcode, 488, 0);
-	/* reply(msgcode, "!HUnable to load the groupfile for %s.!0", oldname); */
+	/*reply(msgcode, "!DFailed to lock and load the groupfile.!0"); */
 	goto bad;
     }
     gl_strncpy(gf.groupinfo, group_passwd, sizeof(gf.groupinfo));
@@ -386,9 +387,11 @@ int group_rename(int msgcode, char *args)
     i = check_new_name();
     if (i == 2) {
 	stringreply(msgcode, 333, 0);
+	/*reply(msgcode, "!HGroup names must be at most 14 characters long.!0"); */
 	return 1;
     } else if (i > 0) {
 	stringreply(msgcode, 317, 0, group_name);
+	/*reply(msgcode, "!H(!B%.15s!H) is not a valid group name.!0", group_name); */
 	return 1;
     }
 
@@ -404,7 +407,7 @@ int group_rename(int msgcode, char *args)
     }
     if (!(grp = gr_locate(oldname))) {
 	stringreply(msgcode, 323, 0, oldname);
-	/*reply (msgcode, "!HGroup (!B%.15s!H) does not exists.!0", oldname); */
+	/*reply(msgcode, "!HGroup (!B%.15s!H) does not exists.!0", oldname); */
 	close_files();
 	goto bad;
     }
@@ -415,13 +418,13 @@ int group_rename(int msgcode, char *args)
 	i = 0;
     if (isgroup(group_name, 1, 0, i)) {
 	stringreply(msgcode, 319, 0, group_name);
-	/*reply(msgcode, "!HGroup (!B%.15s!H) exists.!0", group_name); */
+	/*reply(msgcode, "!HGroup (!B%.15s!H) already exists.!0", group_name); */
 	close_files();
 	goto bad;
     }
     if (lockload_groupfile(oldname)) {
 	stringreply(msgcode, 488, 0);
-	/* reply(msgcode, "!HUnable to load the groupfile for %s.!0", oldname); */
+	/*reply(msgcode, "!DFailed to lock and load the groupfile.!0"); */
 	close_files();
 	goto bad;
     }
@@ -434,19 +437,20 @@ int group_rename(int msgcode, char *args)
 	errorlog("Out of memory during strdup() in group_rename");
 	(void) gr_unlock();
 	stringreply(msgcode, 320, 0);
+	/*reply(msgcode, "!HError updating group file.!0"); */
 	close_files();
 	goto bad;
     }
     if (!gr_update(grp)) {
 	(void) gr_unlock();
 	stringreply(msgcode, 320, 0);
-	/*reply(msgcode, "!HError updating group entry.!0"); */
+	/*reply(msgcode, "!HError updating group file.!0"); */
 	close_files();
 	goto bad;
     }
     if (close_files() != 0) {
 	stringreply(msgcode, 321, 0);
-	/*reply (msgcode, "!HCannot rewrite group file.!0"); */
+	/*reply(msgcode, "!HCannot rewrite group file.!0"); */
 	goto bad;
     }
 
@@ -472,6 +476,7 @@ int group_rename(int msgcode, char *args)
 	    if (lockload_userfile(dn->d_name)) {
 		unlock_userfile(dn->d_name);
 		stringreply(msgcode, 370, 1, dn->d_name);
+		/*lreply(msgcode, "!HError loading userfile for %s!0" dn->d_name); */
 		continue;
 	    }
 	    y = 0;
@@ -479,7 +484,8 @@ int group_rename(int msgcode, char *args)
 		if (strcmp(ug.group_user[x], oldname) == 0) {
 		    if (!strncmp(dn->d_name, "default.", 8)) {
 			unlock_userfile(dn->d_name);
-			lreply(msgcode, "WARNING : The file '%s' won't be changed since its a template file!", dn->d_name);
+			stringreply(msgcode, 370, 1, dn->d_name);
+			/*lreply(msgcode, "WARNING : The file '%s' won't be changed since its a template file!", dn->d_name); */
 			continue;
 		    }
 		    gl_strncpy(ug.group_user[x], group_name, sizeof(ug.group_user[x]));
@@ -496,8 +502,7 @@ int group_rename(int msgcode, char *args)
     (void) closedir(dirf);
 
     stringreply(msgcode, 335, 0, oldname, group_name);
-    /*reply(msgcode, "!HGroup (!B%.15s!H) successfully renamed to (!B%.15s!H).!0",
-       oldname, group_name); */
+    /*reply(msgcode, "!HGroup (!B%.15s!H) successfully renamed to (!B%.15s!H).!0", oldname, group_name); */
     sysoplog("'%s' changed group name of (%s) to (%s)", uf.name, oldname, group_name);
     seteuid(oldid);
     enable_signaling();

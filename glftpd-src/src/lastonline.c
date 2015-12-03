@@ -106,6 +106,7 @@ int show_lastonline(int msgcode, char *args)
 
     if (!getaclentry("lastonline", &entry) || !ARG0) {
 	stringreply(msgcode, 570, 1);
+	/*lreply(msgcode, "!GLastOnline Not Available!0"); */
 	return 0;
     }
 
@@ -139,6 +140,7 @@ int show_lastonline(int msgcode, char *args)
 
     if ((file = fopen(lastonlogpath, "rb")) == NULL) {
 	stringreply(msgcode, 570, 1);
+	/*lreply(msgcode, "!GLastOnline Not Available!0"); */
 	return 0;
     }
     /* Go to the end of the file */
@@ -182,7 +184,6 @@ int show_lastonline(int msgcode, char *args)
 
 	cookiefmt(msgcode, COOKIE, message, NULL);
 	lreply(msgcode, "%s", message);
-//              stringreply(msgcode, 25, 1, log.uname, log.gname, log.tagline, timeon, timeoff, log.stats);
 	shown++;
     }
     fclose(file);

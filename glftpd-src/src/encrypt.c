@@ -63,7 +63,8 @@ int pw_encrypt(const char *pwd, char *digest, unsigned char *salt)
     if (salt == NULL) {
 	salt = newsalt;
 	if (RAND_bytes(salt, SHA_SALT_LEN) != 1) {
-	    reply(503, "error getting rand bytes");
+	    stringreply(503, 602, 0);
+	    /*reply(503, "Error getting rand bytes while encrypting password."); */
 	}
     }
 

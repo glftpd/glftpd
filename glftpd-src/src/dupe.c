@@ -365,7 +365,9 @@ int dupechk_cache(char *dupename, time_t timenfo, char ignore_case, char *fullna
 	if (send_xdupe)
 	    show_xdupe(fullname, 553);
 	stringreply(553, 20, 1, dupename);
+	/*lreply(553, "!H%s!h: !BThis file looks like a dupe!!!0", dupename); */
 	stringreply(553, 21, 0, df_cache[i].uploader, dhmbuf);
+	/*reply(553, "!hIt was uploaded by %.23s !h(!E%s!h ago).!0", df_cache[i].uploader, dhmbuf); */
 
 	return 1;
     }
@@ -473,7 +475,7 @@ int dupechk(char *dupename, time_t timenfo, char ignore_case, char *fullname)
 	    stringreply(553, 20, 1, dupename);
 	    /*lreply(553, "!H%s!h: !BThis file looks like a dupe!!!0", dupename); */
 	    stringreply(553, 21, 0, df_buffer[i].uploader, dhmbuf);
-	    /*reply(553, "!hIt was uploaded by %.23s !h(!E%s!h ago).!0", log.uploader, dhmbuf); */
+	    /*reply(553, "!hIt was uploaded by %.23s !h(!E%s!h ago).!0", df_buffer[i].uploader, dhmbuf); */
 	    fclose(fp);
 	    return 1;
 
@@ -567,7 +569,7 @@ void sitefdupe(int msgcode, char *args)
 	    list = list_head;
 	}
 	stringreply(msgcode, 365, 1, listed, found, total);
-	/* lreply(msgcode,"!C%d !cof !C%d !cdupes listed. (!D%ld !ctotal)!0",listed, found, total) */
+	/*lreply(msgcode, " \n!C%d !cof !C%d !cdupes listed. (!D%ld !ctotal)!0", listed, found, total) */
     }
     return;
 }
@@ -618,7 +620,7 @@ int run_pre_check(char *file_to_check)
 
 	if (cnt >= 2) {
 	    stringreply(553, 55, 0, strptr);
-	    /*reply(553, "!H%s!h: !BUpload denied by dupescript.!0", strptr); */
+	    /*reply(553, "!H%s!h: !BUpload denied by pre_check script (also called dupescript).!0", strptr); */
 	    return 1;
 	}
 	if (cnt == 1 || cnt == 127) {
@@ -711,7 +713,7 @@ int dupedel(char *dupename, time_t datenfo, int report)
 	    fflush(fp);
 	    if (report)
 		stringreply(200, 245, 1, log.filename);
-	    /*lreply(200,"!gUnduped!G: !g%s!0",log.filename); */
+	    /*lreply(200, "!gUnduped!G: !g%s!0", log.filename); */
 	    found++;
 	}
     }
@@ -764,8 +766,7 @@ void delete_dupe(char *file_to_delete, int report)
     cnt = dupedel(dnbuff, curtime, report);
     if (report) {
 	stringreply(200, 246, 1, cnt);
-	/*lreply(200,"");
-	   lreply(200,"!G%d !gdupes deleted.!0",cnt); */
+	/*lreply(200, " \n!G%d !gdupes deleted.!0", cnt); */
     }
     return;
 }
@@ -775,10 +776,10 @@ void get_xdupemode(void)
 {				/* Answer to XDUPE command without parameter */
     if (send_xdupe)
 	stringreply(200, 247, 0, send_xdupe);
-    /*reply (200, "Extended dupe mode %d is enabled.", send_xdupe); */
+    /*reply(200, "Extended dupe mode %d is enabled.", send_xdupe); */
     else
 	stringreply(200, 248, 0);
-    /*reply (200, "Extended dupe mode is disabled."); */
+    /*reply(200, "Extended dupe mode is disabled."); */
     return;
 }
 
@@ -795,12 +796,12 @@ void set_xdupemode(char *mode)
 
     if (value) {
 	send_xdupe = ((value < 0) || (value > 4)) ? 3 : value;
-	/*reply (200, "Activated extended dupe mode %d.", send_xdupe); */
 	stringreply(200, 249, 0, send_xdupe);
+	/*reply(200, "Activated extended dupe mode %d.", send_xdupe); */
     } else {
 	send_xdupe = 0;
 	stringreply(200, 250, 0);
-	/*reply (200, "Disabled extended dupe mode."); */
+	/*reply(200, "Disabled extended dupe mode."); */
     }
     return;
 }

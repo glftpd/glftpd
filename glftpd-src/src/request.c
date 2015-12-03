@@ -35,7 +35,7 @@ int show_requests(int msgcode)
     fp = fopen(ARG0, "r");
     if (fp == NULL) {
 	stringreply(msgcode, 151, 1);
-	/*lreply( msgcode, "!H  No requests!0" ); */
+	/*lreply(msgcode, "!H No requests!0"); */
 	return 0;
     }
 
@@ -118,7 +118,7 @@ void request_filled(char *arg)
     fpout = fopen(tempfile, "w");
     if (fpout == NULL) {
 	stringreply(200, 153, 0, tempfile);
-	/*reply (200, "!System error - can't create %s!!0", tempfile); */
+	/*reply(200, "!HSystem error - can't create %s! !0", tempfile); */
 	seteuid(oldid);
 	enable_signaling();
 	return;
@@ -133,7 +133,7 @@ void request_filled(char *arg)
     if (fpin == NULL) {
 	unlink(tempfile);
 	stringreply(200, 154, 0, ARG0);
-	/*reply (200, "!System error - can't open %s for reading!!0", ARG0); */
+	/*reply(200, "!HSystem error - can't open %s for reading! !0", ARG0); */
 	seteuid(oldid);
 	enable_signaling();
 	return;
@@ -178,7 +178,7 @@ void request_filled(char *arg)
 		    break;
 	    }
 	    stringreply(200, 156, 0);
-	    /*reply(200, "Thank You For Filling The Request.!0", ""); */
+	    /*reply(200, "Thank You For Filling The Request.!0"); */
 	    if (logging)
 		log_wtmp("REQFILLED: \"%s\" \"%.23s\" \"%s\" \"%s\" \"%.23s\"", req, uf.name, uf.group_user[0], uf.tagline, requester);
 	}
@@ -196,7 +196,7 @@ void request_filled(char *arg)
 	requestlog("%s filled: %s, requested by %s", uf.name, req, requester);
     } else
 	stringreply(200, 157, 0);
-    /*reply(200, "Invalid Request!!", ""); */
+    /*reply(200, "Invalid Request!!"); */
     fclose(fpin);
     fclose(fpout);
     unlink(ARG0);
@@ -227,7 +227,8 @@ int add_request(char *requestmade)
 
 
     if (strlen(requestmade) < 3) {
-	reply(200, "!RRequest not added, the request is too short.!0");
+	stringreply(200, 148, 0);
+	/*reply(200, "!RRequest not added, the request is too short.!0"); */
 	return 1;
     }
 
@@ -245,7 +246,7 @@ int add_request(char *requestmade)
     fpout = fopen(tempfile, "w");
     if (fpout == NULL) {
 	stringreply(200, 158, 0, tempfile);
-	/*reply (200, "!RRequest not added -- can't create file %s.!0", tempfile); */
+	/*reply(200, "!RRequest not added -- can't create file %s.!0", tempfile); */
 	errorlog("Can't create file %s while adding a request. Permission problem? Disk full?", tempfile);
 	seteuid(oldid);
 	enable_signaling();
@@ -261,7 +262,7 @@ int add_request(char *requestmade)
     if (fpin == NULL) {
 	unlink(tempfile);
 	stringreply(200, 158, 0, ARG0);
-	/*reply (200, "!RRequest not added -- can't create file %s.!0", ARG0); */
+	/*reply(200, "!RRequest not added -- can't create file %s.!0", ARG0); */
 	errorlog("Can't create file %s while adding a request. Permission problem? Disk full?", ARG0);
 	seteuid(oldid);
 	enable_signaling();

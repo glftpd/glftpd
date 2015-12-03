@@ -652,7 +652,8 @@ void sigreloadconfig(int UNUSED(sig))
     if (!config_file)
 	config_file = "/etc/glftpd.conf";
     if (!readacl(config_file)) {
-	reply(530, "Error reading config file");
+	stringreply(530, 612, 0, config_file);
+	/*reply(530, "Error reading config file %s", config_file); */
 	errorlog("Error reading config file");
 	dologout(0);
     }
@@ -796,8 +797,8 @@ int has_access_user(char *command, char *name)
 void user(char *name)
 {
     if (logged_in) {
-	/*reply(530, "Already logged in."); */
 	stringreply(530, 1, 0);
+	/*reply(530, "Already logged in."); */
 	return;
     }
     // reinit everything in case its not the first USER command
@@ -837,9 +838,8 @@ void user(char *name)
     temporary_user_name = strdup(name);
     askpasswd = 1;
 
-
-    /*reply(331, "Password required for %.23s.", name); */
     stringreply(331, 3, 0, name);
+    /*reply(331, "Password required for %.23s.", name); */
 }
 
 int check_email(char *pass)
@@ -863,8 +863,8 @@ void report_failed_login(const char *name, const char *reason)
     } else {
 	loginlog("%.23s: disabled@disabled (disabled): Login failure. (%s)", name, reason);
     }
-    /*reply(530, "Login incorrect."); */
     stringreply(530, 6, 0);
+    /*reply(530, "Login incorrect."); */
 
     if (login_attempts++ >= 3) {
 	if (loglogins != 2) {
@@ -885,8 +885,8 @@ void pass(char *passwd)
 
 
     if (logged_in || askpasswd == 0) {
-	/*reply(503, "Login with USER first."); */
 	stringreply(503, 4, 0);
+	/*reply(503, "Log in with USER first."); */
 	return;
     }
 
@@ -976,7 +976,7 @@ void pass(char *passwd)
     if (lockload_userfile(pw->pw_name)) {
 	unlock_userfile(pw->pw_name);
 	stringreply(550, 370, 0, pw->pw_name);
-	/*reply(550, "Can't load userfile."); */
+	/*reply(550, "!HError loading userfile for %s!0", pw->pw_name); */
 	goto bad;
     }
 
@@ -1014,6 +1014,7 @@ void pass(char *passwd)
     /* Check if the user hasn't expired */
     if (uf.expires_on != 0 && time(NULL) > uf.expires_on) {
 	stringreply(550, 588, 0);
+	/*reply(550, "Your account expired."); */
 	loginlog("%.23s: user expired.", uf.name);
 	goto bad;
     }
@@ -1021,8 +1022,7 @@ void pass(char *passwd)
     /* Check to make sure user's IP is in the list of valid IP's */
     if ((nu = check_user_ip_list(remotehost, remoteip, authuser)) < 1) {
 	stringreply(530, 506, 0, authuser, remoteip);
-	/*reply(530, "\"%s@%s\" is not valid for the account specified.",
-	   authuser, remoteip); */
+	/*reply(530, "\"%s@%s\" is not valid for the account specified.", authuser, remoteip); */
 	if (loglogins != 2) {
 	    if (nu < 0)
 		loginlog("%.23s: %s@%s (%s): Banned user@host.", uf.name, authuser, remotehost, remoteip);
@@ -1105,7 +1105,7 @@ void pass(char *passwd)
 	snprintf(tempname, sizeof(tempname), "%s/byefiles/%s.bye", datapath, uf.name);
 	show_message(530, tempname);
 	stringreply(530, 160, 0);
-/*		reply(530, "!BGoodbye.!0"); */
+	/*reply(530, "!BGoodbye.!0"); */
 	errorlog("'%.23s' tried to login but has been deleted.", uf.name);
 	if (loglogins != 2) {
 	    loginlog("%.23s: %s@%s (%s): Deleted.", uf.name, authuser, remotehost, remoteip);
@@ -1117,8 +1117,7 @@ void pass(char *passwd)
 
     if (chdir(pw->pw_dir) < 0) {
 	stringreply(530, 161, 0, pw->pw_name, pw->pw_dir);
-	/* reply(530, "User %.23s: can't change directory to %s.",
-                                        pw->pw_name, pw->pw_dir); */
+	/*reply(530, "User %.23s: can't change directory to %s.", pw->pw_name, pw->pw_dir); */
 	goto bad;
     }
 
@@ -1186,10 +1185,11 @@ void pass(char *passwd)
     uf.login_times++;
     if (update_user(&uf) != 0) {
 	stringreply(550, 59, 0, uf.name);
+	/*reply(550, "Error updating userfile for %s.", uf.name); */
 	goto bad;
     }
-    /*reply(230, "User %.23s logged in.", pw->pw_name);      */
     stringreply(230, 11, 0, pw->pw_name);
+    /*reply(230, "User %.23s logged in.", pw->pw_name); */
     if (uf.idle_time > -1) {
 	timeout = uf.idle_time;
 	if (timeout > 0)
@@ -1227,25 +1227,25 @@ int retrieve(char *name)
     gl_real_path(name, receivepath, 1);
     if (check_tagline()) {
 	stringreply(550, 162, 0);
-/*         	reply( 550, "!BTaglines Enforced!  Use !CSITE TAGLINE !Bto change your tagline! !0"); */
+	/*reply(550, "!BTaglines Enforced!  Use !CSITE TAGLINE !Bto change your tagline! !0"); */
 	return 1;
     }
     if (!check_gpath(receivepath) || !check_home(receivepath)) {
 	stringreply(553, 512, 0, name);
-	/*reply (553, "%s: Private Path - Permission Denied.", name); */
+	/*reply(553, "%s: Private Path - Permission Denied.", name); */
 	return 1;
     }
     if (!rights_check("download", receivepath, 1)) {
-	stringreply(553, 163, 0, name);
-/*		reply(553, "Permission Denied: not allowed to download from this directory!", name); */
+	stringreply(553, 163, 0);
+	/*reply(553, "Permission Denied: not allowed to download from this directory!"); */
 	return 1;
     }
     fname = strrchr(receivepath, '/') + 1;
     if (fname == NULL)
 	fname = receivepath;
     if (check_noretrieve(fname) == 0) {
-/*                reply (553, "%s is marked unretrievable", name); */
 	stringreply(553, 164, 0, name);
+	/*reply(553, "%s is marked unretrievable", name); */
 	errorlog("WARNING: %.23s tried to retrieve (%s)", uf.name, name);
 	return 1;
     }
@@ -1257,7 +1257,7 @@ int retrieve(char *name)
     }
     if (fstat(fileno(fin), &st) < 0 || (st.st_mode & S_IFMT) != S_IFREG) {
 	stringreply(550, 165, 0, name);
-/*		reply( 550, "%s: not a plain file.", name ); */
+	/*reply(550, "%s: not a plain file.", name ); */
 	exitcode = 1;
 	goto done;
     }
@@ -1295,7 +1295,7 @@ int retrieve(char *name)
 
     if (load_userfile(uf.name) != 0)	/* so we get newest amount of credits info */
 	stringreply(550, 373, 0);
-    /* !HUnable to load your own user file!.!0 */
+    /*reply(550, "!HUnable to load your own user file!.!0"); */
 
     /* Check ratio */
     section = get_section(receivepath);
@@ -1309,7 +1309,8 @@ int retrieve(char *name)
 	if (compare(ARG2, receivepath, 1)) {
 	    if (has_access("creditloss", 1, 3, entry)) {
 		if (dlratio == 0 && (strcasecmp(ARG1, "no") == 0)) {
-		    stringreply(553, 163, 0, name);
+		    stringreply(553, 163, 0);
+		    /*reply(553, "Permission Denied: not allowed to download from this directory!"); */
 		    return 1;
 		}
 		if (atoi(ARG0) == 0)
@@ -1326,7 +1327,7 @@ int retrieve(char *name)
 	csection = get_credit_section(receivepath);
 	if ((long long) ((st.st_size - restart_point) / 1024) > uf.statsection[csection].credits) {
 	    stringreply(550, 166, 0);
-/*		reply(550, "!GInsufficient credits.!0"); */
+	    /*reply(550, "!GInsufficient credits.!0"); */
 	    exitcode = 1;
 	    goto done;
 	}
@@ -1447,6 +1448,7 @@ void substract_creds()
     if (lockload_userfile(uf.name)) {
 	unlock_userfile(uf.name);
 	stringreply(550, 370, 0, uf.name);
+	/*reply(550, "!HError loading userfile for %s!0", uf.name); */
 	return;
     }
     if (!stats) {
@@ -1564,13 +1566,15 @@ int store(char *par_name, char *mode_ptr, int unique)
 	filename++;
     } else {
 	//if there was no /
-	reply(550, "Invalid filename");
+	stringreply(550, 613, 0);
+	/*reply(550, "Invalid filename"); */
 	return 1;
     }
 
     //user specified for example "///"
     if (filename[0] == '\0') {
-	reply(550, "Invalid filename");
+	stringreply(550, 613, 0);
+	/*reply(550, "Invalid filename"); */
 	return 1;
     }
 
@@ -1578,7 +1582,7 @@ int store(char *par_name, char *mode_ptr, int unique)
 	change_file_name("dir_names", dirpath);
 	if (stat(dirpath, &st) < 0) {
 	    stringreply(550, 167, 0);
-	    /* reply(550, "No such directory."); */
+	    /*reply(550, "No such directory."); */
 	    return 1;
 	}
 	sprintf(storepath, "%s/%s", dirpath, filename);
@@ -1586,14 +1590,14 @@ int store(char *par_name, char *mode_ptr, int unique)
 
     if (!check_gpath(dirpath) || !check_home(dirpath) || !S_ISDIR(st.st_mode)) {
 	stringreply(550, 167, 0);
-/*		reply(550, "No such directory."); */
+	/*reply(550, "No such directory."); */
 	return 1;
     }
     if ((fn_check(filename)) == 0)
 	return 1;
     if (rights_check("upload", storepath, 1) == 0) {
 	stringreply(553, 168, 0);
-/*		reply(553, "Error: you have no upload rights for this directory!"); */
+	/*reply(553, "Error: you have no upload rights for this directory!"); */
 	return 1;
     }
 
@@ -1646,11 +1650,13 @@ int store(char *par_name, char *mode_ptr, int unique)
 		/* we can send the usual dupe info the user expects */
 		hms_format(dupestats.st_ctime);
 		stringreply(553, 20, 1, filename);	/* "looks like a dupe" */
-		/* "uploaded by (someone) (xxx mins ago) ago" */
+		/*lreply(553, "!H%s!h: !BThis file looks like a dupe!!!0", filename); */
 		stringreply(553, 21, 0, getuser(dupestats.st_uid), dhmbuf);
+		/*reply(553, "!hIt was uploaded by %.23s !h(!E%s!h ago).!0", getuser(dupestats.st_uid), dhmbuf); */
 		return 1;
 	    } else {		/* file is still being uploaded! */
-		reply(553, "File is being uploaded by %s", getuser(dupestats.st_uid));
+		stringreply(553, 614, 0, getuser(dupestats.st_uid));
+		/*reply(553, "File is being uploaded by %s", getuser(dupestats.st_uid)); */
 		return 1;
 	    }
 	} else {		/* file doesn't exist anymore since we checked last time, so
@@ -1913,7 +1919,7 @@ void testfile(int interactive)
 	    succ = 1;		/* 127 = can't execute? */
 	if (interactive && succ == 1) {
 	    stringreply(226, 517, 1);
-	    /*lreply(226, "Error: zipscript could not be executed, file not tested.");    */
+	    /*lreply(226, "Error: post_check script (zipscript) could not be executed, file not tested."); */
 	    errorlog("Error: zipscript could not be executed, file %s not tested. Return value %d", storepath, succ);
 	    chmod(storepath, 0644);
 	} else {
@@ -1924,7 +1930,7 @@ void testfile(int interactive)
 	}
 	if (interactive && (succ > 9) && (succ < 1011)) {
 	    stringreply(226, 518, 1, succ - 10);
-	    /*lreply(226, "Delaying for %d seconds", succ-10); */
+	    /*lreply(226, "Delaying for %d seconds", succ - 10); */
 	    sleep(succ - 10);
 	}
     } else {
@@ -1990,6 +1996,7 @@ void testfile(int interactive)
 	if (update_user(&uf) != 0) {
 	    if (interactive) {
 		stringreply(226, 59, 1, uf.name);
+		/*lreply(226, "Error updating userfile for %s.", uf.name); */
 	    }
 	}
 
@@ -2204,7 +2211,7 @@ int check_fxp(int msgcode, struct sockaddr_in remote, signed char direction)
 	return 0;		/* if setting isn't no (so it's yes), allow */
 
     stringreply(msgcode, 150, 0, direction ? "to" : "from");
-    /*reply(msgcode, "transfers to 3rd party addresses not supported"); */
+    /*reply(msgcode, "Transfers %s 3rd party addresses are not supported.", direction ? "to" : "from"); */
     return 1;
 }
 
@@ -2248,7 +2255,7 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
 /*		alarm((unsigned)timeout);   reset timeout */
     if (s < 0) {
 	stringreply(425, 519, 0);
-	/*reply( 425, "Can't open data connection." ); */
+	/*reply(425, "Can't open data connection."); */
 	if (pdata != -1) {
 	    CLOSE(pdata);
 	    pdata = -1;
@@ -2272,10 +2279,12 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
 
 #ifdef TLS
     if (tls_on_data) {
-	reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+	stringreply(150, 615, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+	/*reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf); */
     } else
 #endif
 	stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+    /*reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf); */
 
 #ifdef TLS
     if (tls_on_data) {
@@ -2285,7 +2294,8 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
 	     * disconnect if tls_connect_data() fails */
 	    char errorBuffer[MAXPATHLEN];
 	    if (tls_connect_data(pdata, errorBuffer)) {
-		reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer);
+		stringreply(435, 616, 0, errorBuffer);
+		/*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
 		if (pdata != -1) {
 		    CLOSE(pdata);
 		    pdata = -1;
@@ -2296,7 +2306,8 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
 	    /* disconnect if tls_accept_data() fails */
 	    char errorBuffer[MAXPATHLEN];
 	    if (tls_accept_data(pdata, direction, errorBuffer)) {
-		reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer);
+		stringreply(435, 616, 0, errorBuffer);
+		/*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
 		if (pdata != -1) {
 		    CLOSE(pdata);
 		    pdata = -1;
@@ -2313,7 +2324,7 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
 	    /* dirlist */
 	    if (has_access("denydiruncrypted", 1, 0, NULL)) {
 		stringreply(522, 583, 0);
-		/* reply(522, "You have to turn on secure data connection"); */
+		/*reply(522, "You have to turn on secure data connection."); */
 		if (pdata != -1) {
 		    CLOSE(pdata);
 		    pdata = -1;
@@ -2324,7 +2335,7 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
 	    /* normal data */
 	    if (has_access("denydatauncrypted", 1, 0, NULL)) {
 		stringreply(522, 583, 0);
-		/* reply(522, "You have to turn on secure data connection"); */
+		/*reply(522, "You have to turn on secure data connection."); */
 		if (pdata != -1) {
 		    CLOSE(pdata);
 		    pdata = -1;
@@ -2362,7 +2373,7 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
     /* int tos; */
     if (data >= 0) {
 	stringreply(125, 520, 0, name, sizebuf);
-	/*reply( 125, "Using existing data connection for %s%s.", name, sizebuf ); */
+	/*reply(125, "Using existing data connection for %s%s.", name, sizebuf); */
 	usedefault = 1;
 	return (fdopen(data, mode));
     }
@@ -2384,9 +2395,7 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
 
     if (file == NULL) {
 	stringreply(425, 522, 0, inet_ntoa(data_source.sin_addr), ntohs(data_source.sin_port), strerror(errno));
-	/*reply( 425, "Can't create data socket (%s,%d): %s.",
-	   inet_ntoa( data_source.sin_addr ),
-	   ntohs( data_source.sin_port ), strerror( errno ) ); */
+	/*reply(425, "Can't create data socket (%s,%d): %s.", inet_ntoa(data_source.sin_addr), ntohs(data_source.sin_port), strerror(errno)); */
 	return (NULL);
     }
 
@@ -2422,17 +2431,20 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
 
 #ifdef TLS
     if (tls_on_data) {
-	reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+	stringreply(150, 615, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+	/*reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf); */
     } else
 #endif
 	stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
+    /*reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf); */
 
 #ifdef TLS
     if (tls_on_data) {
 	if ((sscn_on) && (direction != -1)) {
 	    char errorBuffer[MAXPATHLEN];
 	    if (tls_connect_data(data, errorBuffer)) {
-		reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer);
+		stringreply(435, 616, 0, errorBuffer);
+		/*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
 		if (file) {
 		    fclose(file);
 		    file = NULL;
@@ -2444,7 +2456,8 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
 	    char errorBuffer[MAXPATHLEN];
 	    /* disconnect if tls_accept_data() fails */
 	    if (tls_accept_data(data, direction, errorBuffer)) {
-		reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer);
+		stringreply(435, 616, 0, errorBuffer);
+		/*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
 		if (file) {
 		    fclose(file);
 		    file = NULL;
@@ -2462,19 +2475,19 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
 	    /* dirlist */
 	    if (has_access("denydiruncrypted", 1, 0, NULL)) {
 		stringreply(522, 583, 0);
+		/*reply(522, "You have to turn on secure data connection."); */
 		if (file) {
 		    fclose(file);
 		    file = NULL;
 		}
 		data = -1;
-		/* reply(522, "You have to turn on secure data connection"); */
 		return (NULL);
 	    }
 	} else {
 	    /* normal data */
 	    if (has_access("denydatauncrypted", 1, 0, NULL)) {
 		stringreply(522, 583, 0);
-		/* reply(522, "You have to turn on secure data connection"); */
+		/*reply(522, "You have to turn on secure data connection."); */
 		if (file) {
 		    fclose(file);
 		    file = NULL;
@@ -2704,7 +2717,7 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 	return dl_oldway(tempbuf, netfd, filefd, blksize, buf);
     default:
 	stringreply(550, 523, 0, type, "send_data");
-	/*reply( 550, "Unimplemented TYPE %d in send_data", type ); */
+	/*reply(550, "Unimplemented TYPE %d in %s", type, "send_data"); */
 	return (-1);
     }
 
@@ -2935,7 +2948,7 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
 
     case TYPE_E:
 	stringreply(553, 175, 0);
-	/*reply( 553, "TYPE E not implemented." ); */
+	/*reply(553, "Type E not implemented."); */
 	return (-1);
 
     case TYPE_A:
@@ -2975,14 +2988,14 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
 	    goto file_err;
 	if (bare_lfs) {
 	    stringreply(226, 524, 1, bare_lfs);
+	    /*lreply(226, "WARNING! %d bare linefeeds received in ASCII mode", bare_lfs); */
 	    stringreply(226, 525, 1);
-	    /*lreply(226, "WARNING! %d bare linefeeds received in ASCII mode", bare_lfs );
-	       lreply(226, "   File may not have transferred correctly." ); */
+	    /*lreply(226, "   File may not have transferred correctly."); */
 	}
 	return (0);
     default:
 	stringreply(550, 523, 0, type, "receive_data");
-	/*reply( 550, "Unimplemented TYPE %d in receive_data", type ); */
+	/*reply(550, "Unimplemented TYPE %d in %s", type, "receive_data"); */
 	return -1;
     }
 
@@ -3087,71 +3100,49 @@ void statcmd(void)
 
     if (getaclentry("sitename_long", &entry) && ARG0 != NULL) {
 	ptr = ARG0;
-	/*lreply( 211, "%s server status:", ARG0 ); */
     } else {
 	ptr = "FTP";
-	/*lreply( 211, "FTP server status:"); */
     }
-
-/*	PRINTF( "     %s\r\n", version );
-	PRINTF( "     Connected to %s", remotehost ); 
-	if ( !isdigit( remotehost[ 0 ] ) )
-		PRINTF( " (%s)", inet_ntoa( his_addr.sin_addr ) ); 
-	PRINTF( "\r\n" ); */
 
     if (logged_in) {
 	snprintf(actionstr, sizeof(actionstr), "Logged in as %.23s", pw->pw_name);
-	/*PRINTF( "     Logged in as %.23s\r\n", pw->pw_name ); */
     } else if (askpasswd) {
 	strcpy(actionstr, "Waiting for password");
-	/*PRINTF( "     Waiting for password\r\n" ); */
     } else {
 	strcpy(actionstr, "Waiting for user name");
-	/*PRINTF( "     Waiting for user name\r\n" ); */
     }
-
-/*	PRINTF( "     TYPE: %s", typenames[ type ] ); 
-	
-	if ( type == TYPE_A || type == TYPE_E )
-		PRINTF( ", FORM: %s", formnames[ form ] );
-	PRINTF( "; STRUcture: %s; transfer MODE: %s\r\n",
-	    strunames[ stru ], modenames[ mode ] ); */
 
     if (data != -1) {
 	ptr2 = "Data connection open";
-	/*PRINTF( "     Data connection open\r\n" ); */
     } else if (pdata != -1) {
 	ptr2 = "in Passive mode";
-	/*PRINTF( "     in Passive mode" ); */
 	sin = &sock_addr;
 	goto printaddr;
     } else if (usedefault == 0) {
 	ptr2 = "PORT";
-	/*PRINTF( "     PORT" ); */
 	sin = &data_dest;
       printaddr:
 	a = (u_char *) & sin->sin_addr;
 	p = (u_char *) & sin->sin_port;
 #define UC(b) (((int) b) & 0xff)
-	/*PRINTF( " (%d,%d,%d,%d,%d,%d)\r\n", UC(a[0]), */
 	sprintf(portnum, " (%d,%d,%d,%d,%d,%d)", UC(a[0]), UC(a[1]), UC(a[2]), UC(a[3]), UC(p[0]), UC(p[1]));
 #undef UC
     } else {
 	ptr2 = "No data connection";
-	/*PRINTF( "     No data connection\r\n" ); */
     }
-    /*stringreply(211, 550, 1, ptr, version, remotehost, inet_ntoa(his_addr.sin_addr), */
     stringreply(211, 550, 1, ptr, GetGlVersion(), remotehost, remoteip, actionstr, typenames[type], strunames[stru], modenames[mode], ptr2, portnum);
+    /*lreply(211, "%s server status:\n     %s\n     Connected to %s (%s)\n     %s
+	TYPE: %s; STRUcture: %s; transfer MODE: %s\n     %s%s", ptr, GetGlVersion(), remotehost, remoteip, actionstr, typenames[type], strunames[stru], modenames[mode], ptr2, portnum); */
     stringreply(211, 551, 0);
-    /*reply( 211, "End of status" ); */
+    /*reply(211, "End of status"); */
 }
 
 void fatal(char *s)
 {
     stringreply(451, 552, 0, s);
+    /*reply(451, "Error in server: %s", s); */
     stringreply(221, 553, 0);
-    /*reply( 451, "Error in server: %s\n", s );
-       reply( 221, "Closing connection due to server error." ); */
+    /*reply( 221, "Closing connection due to server error."); */
     errorlog("called fatal() with %s", s);
     dologout(0);
     /* NOTREACHED */
@@ -3340,15 +3331,15 @@ void ack(char *s)
     }
     if (msg_waiting(1))
 	stringreply(250, 17, 1);
-    /*lreply( 250, "!GYou have messages in INBOX. Type !ESITE MSG READ!G to read them.!0"); */
+    /*lreply(250, "!GYou have messages in INBOX. Type !ESITE MSG READ!G to read them.!0"); */
     stringreply(250, 9, 0, s);
-    /*reply( 250, "%s command successful.", s ); */
+    /*reply(250, "%s command successful.", s); */
 }
 
 void nack(char *s)
 {
     stringreply(502, 555, 0, s);
-    /*reply( 502, "%s command not implemented.", s ); */
+    /*reply(502, "%s command not implemented.", s); */
 }
 
 int delcmd(char *name)
@@ -3428,9 +3419,11 @@ int delcmd(char *name)
 	cnt = ftpd_pclose(cmdf);
 	if (cnt) {
 	    if (cnt == 2)
-		reply(550, "Denied by delscript.");
+		stringreply(550, 617, 0);
+	    /*reply(550, "Denied by delscript."); */
 	    else
-		reply(550, "Delscript could not be executed!.");
+		stringreply(550, 618, 0);
+	    /*reply(550, "Delscript could not be executed!"); */
 	    return 1;
 	}
 	break;
@@ -3447,7 +3440,7 @@ int delcmd(char *name)
 		dirlog_edit(namebuff, NULL, 3);
 	}
 	stringreply(250, 9, 0, "DELE");
-	/*reply(250, "DELE command successful."); */
+	/*reply(250, "%s command successful.", "DELE"); */
 	return 0;
     }
 
@@ -3556,12 +3549,13 @@ int delcmd(char *name)
     }
     if (update_user(&ug) != 0) {
 	stringreply(550, 59, 0, ug.name);
+	/*reply(550, "Error updating userfile for %s.", ug.name); */
 	reply_sent++;
     }
   contin:
     if (!reply_sent)
 	stringreply(250, 9, 0, "DELE");
-    /*reply(250, "DELE command successful."); */
+    /*reply(250, "%s command successful.", "DELE"); */
     delete_dupe(namebuff, 0);
     return 0;
 }
@@ -3630,7 +3624,6 @@ int cwd(char *dir)
 	if (match_dir(dir) == 0) {
 	    stringreply(550, 556, 0, dir);
 	    /*reply(550, "%s: No such file or directory.", dir); */
-	    /* perror_reply( 550, dir ); */
 	    chdir(currentdir);
 	    return 1;
 	}
@@ -3647,7 +3640,7 @@ int cwd(char *dir)
 	}
 	if (!check_gpath(wannabe_path) || !check_home(wannabe_path)) {
 	    stringreply(550, 556, 0, dir);
-	    /*reply( 550, "%s: No such file or directory.", dir ); */
+	    /*reply(550, "%s: No such file or directory.", dir); */
 	    chdir(currentdir);
 	    return 1;
 	}
@@ -3664,7 +3657,7 @@ int cwd(char *dir)
     }
     if (!check_gpath(wannabe_path) || !check_home(wannabe_path)) {
 	stringreply(550, 556, 0, dir);
-	/*reply( 550, "%s: No such file or directory.", dir ); */
+	/*reply(550, "%s: No such file or directory.", dir); */
 	chdir(currentdir);
 	return 1;
     }
@@ -3824,7 +3817,7 @@ int makedir(char *name)
 	    /*reply(550, "MKD Denied by dirscript."); */
 	    else
 		stringreply(550, 561, 0);
-	    /*reply(550, "Dirscript could not be executed!."); */
+	    /*reply(550, "Dirscript could not be executed!"); */
 	    return 1;
 	}
 	break;
@@ -3844,8 +3837,8 @@ int makedir(char *name)
     } else if (logging == 2)
 	log_wtmp("NEWDIR: \"%s\" \"%.23s\" \"%.15s\" \"%.64s\"", tempbuf, uf.name, uf.group_user[0], uf.tagline);
     stringreply(257, 13, 0, strip_homedir(tempbuf));
-/*	reply(257, "\"%s\" created.", strip_homedir(tempbuf)); */
-/*	reply(257, "MKD command successful."); */
+    /*reply(257, "\"%s\" created.", strip_homedir(tempbuf)); */
+
 #ifndef LINUX
     oldid = geteuid();
     delay_signaling();
@@ -3938,9 +3931,11 @@ int removedir(char *name)
 	cnt = ftpd_pclose(cmdf);
 	if (cnt) {
 	    if (cnt == 2)
-		reply(550, "Denied by delscript.");
+		stringreply(550, 617, 0);
+	    /*reply(550, "Denied by delscript."); */
 	    else
-		reply(550, "Delscript could not be executed!.");
+		stringreply(550, 618, 0);
+	    /*reply(550, "Delscript could not be executed!"); */
 	    return 1;
 	}
 	break;
@@ -3970,14 +3965,11 @@ void pwd(void)
     nocolorformat = 1;		/* don't format directory names */
     if (home[i - 1] == '/')
 	stringreply(257, 14, 0, &currentdir[i]);
+    /*reply(257, "\"/%s\" is current directory.", &currentdir[i]); */
     else
 	stringreply(257, 14, 0, &currentdir[i + 1]);
+    /*reply(257, "\"/%s\" is current directory.", &currentdir[i + 1]); */
     nocolorformat = 0;
-/*
-		reply(257, "\"/%s\" is current directory.", &currentdir[i]);
-	else
-		reply(257, "\"/%s\" is current directory.", &currentdir[i+1]);
-*/
 }
 
 
@@ -3995,7 +3987,7 @@ char *renamefrom(char *name)
     }
     if (!check_gpath(namebuff) || !check_home(namebuff)) {
 	stringreply(550, 512, 0, name);
-	/*reply(550, "%s: Permission Denied.", name); */
+	/*reply(550, "%s: Private Path - Permission Denied.", name); */
 	return (char *) 0;
     }
     if (st.st_uid == geteuid()) {
@@ -4010,7 +4002,7 @@ char *renamefrom(char *name)
 	return (char *) 0;
     }
     stringreply(350, 563, 0);
-    /*reply( 350, "File exists, ready for destination name" ); */
+    /*reply(350, "File exists, ready for destination name"); */
     return name;
 }
 
@@ -4049,7 +4041,8 @@ int renamecmd(char *from, char *to)
     }
     if ((!ptr1 && ptr2) || (!ptr2 && ptr1) || strncmp(file1, file2, num) != 0) {
 	if (!rights_check("filemove", file1, 1)) {
-	    reply(550, "Not allowed to move from %s to %s", from, to);
+	    stringreply(550, 619, 0, from, to);
+	    /*reply(550, "Not allowed to move from %s to %s", from, to); */
 	    return 1;
 	}
     }
@@ -4061,7 +4054,7 @@ int renamecmd(char *from, char *to)
     }
     if (!check_gpath(file2) || !check_home(file2)) {
 	stringreply(550, 512, 0, to);
-	/*reply(550, "%s: Permission Denied. (rename)", to); */
+	/*reply(550, "%s: Private Path - Permission Denied.", to); */
 	return 1;
     }
 
@@ -4259,10 +4252,10 @@ void myoob(int sig)
     if (strcmp(tmpline, "ABOR\r\n") == 0) {
 	// should be moved to urgcatch too
 	stringreply(426, 565, 0);
-	/*reply( 426, "Transfer aborted. Data connection closed." ); */
+	/*reply(426, "Transfer aborted. Data connection closed."); */
 
 	stringreply(226, 566, 0);
-	/*lreply( 226, "Abort successful" ); */
+	/*reply(226, "Abort successful"); */
 
 	// call corresponding ABOR code
 	if (transflag == 3)
@@ -4278,19 +4271,20 @@ void myoob(int sig)
     if (strcmp(tmpline, "STAT\r\n") == 0) {
 	if (file_size != (off_t) - 1)
 	    stringreply(213, 567, 0, byte_count, file_size);
-	/*reply( 213, "Status: %lu of %lu bytes transferred",
-	   byte_count, file_size ); */
+	/*reply(213, "Status: %lu of %lu bytes transferred", byte_count, file_size); */
 	else
 	    stringreply(213, 568, 0, byte_count);
-	/*reply( 213, "Status: %lu bytes transferred", byte_count ); */
+	/*reply(213, "Status: %lu bytes transferred", byte_count); */
 	return;
     }
     if (strcmp(tmpline, "NOOP\r\n") == 0) {
 	stringreply(200, 9, 0, "NOOP");
+	/*reply(200, "%s command successful.", "NOOP"); */
 	return;
     }
     //else unknown command
-    reply(500, "Unsupported command during transfer.");
+    stringreply(500, 620, 0);
+    /*reply(500, "Unsupported command during transfer."); */
 }
 
 int is_ip(const char *text)
@@ -4441,7 +4435,7 @@ int passive(int tls_mode)
     }
     if (!logged_in) {
 	stringreply(530, 4, 0);
-/*		reply(530, "Login with USER first."); */
+	/*reply(530, "Log in with USER first."); */
 	return 1;
     }
     pdata = socket(AF_INET, SOCK_STREAM, 0);
@@ -4543,10 +4537,7 @@ int passive(int tls_mode)
 #define UC(b) (((int) b) & 0xff)
 
     stringreply(227, 15, 0, UC(a[0]), UC(a[1]), UC(a[2]), UC(a[3]), UC(p[0]), UC(p[1]));
-/*
-	reply( 227, "Entering Passive Mode (%d,%d,%d,%d,%d,%d)", UC(a[0]),
-		UC(a[1]), UC(a[2]), UC(a[3]), UC(p[0]), UC(p[1]) );
-*/
+    /*reply(227, "Entering Passive Mode (%d,%d,%d,%d,%d,%d)", UC(a[0]), UC(a[1]), UC(a[2]), UC(a[3]), UC(p[0]), UC(p[1])); */
 
     return 0;
 
@@ -4663,14 +4654,15 @@ void show_stats(int use_lreply)
     int ratio, cnt;
 
     if (msg_waiting(1))
-/*		lreply( 226, "!EYou have messages to read.!0"); */
 	stringreply(226, 12, 1);
+    /*lreply(226, "!EYou have messages to read.!0"); */
 
     if (icandositestat == 0) {
 	if (has_access("-stat", 1, 0, NULL))
 	    icandositestat = 1;
 	else {
 	    stringreply(226, 526, 0);
+	    /*reply(226, "Transfer complete."); */
 	    return;
 	}
     }
@@ -5144,58 +5136,14 @@ int main(int argc, char **argv, char **envp)
     if (!config_file)
 	config_file = "/etc/glftpd.conf";
     if (!readacl(config_file)) {
-	reply(530, "Error reading config file");
+	/* can't use stringreply yet as glstrings.bin isn't loaded yet */
+	reply(530, "Error reading config file %s", config_file);
 	errorlog("Error reading config file");
 	dologout(0);
     }
-#ifdef TLS
-    if (tls_set_config()) {
-	reply(530, "TLS subsystem failed. Check syslog for details...");
-	dologout(0);
-    }
-#endif
 
-    tls_preinit();
+    /* Moved bouncer checking a whole lot more up, reducing usage of resources by rejected connections */
 
-    if (seed_PRNG()) {
-	reply(530, "Wasn't able to properly seed the PRNG! Please report this problem...");
-	errorlog("Wasn't able to properly seed the PRNG! Please report this problem...");
-	dologout(0);
-    }
-#ifdef TLS
-    if (tls_init()) {
-	reply(530, "TLS subsystem failed. Check syslog for details...");
-	dologout(0);
-    }
-#endif				/* TLS */
-
-    cnt = 0;
-    while (getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {
-	cnt++;
-    }
-    if (cnt > 10) {
-	reply(530, "too many stat_sections in config file!!!");
-	dologout(0);
-    }
-
-
-    /* Verify IP */
-    entry = NULL;
-    if (getaclentry("valid_ip", &entry) && ARG0) {
-	bfound = 0;
-	for (argct = 0; entry->arg[argct] != NULL; argct++) {
-	    if (ctrl_addr.sin_addr.s_addr == inet_addr(entry->arg[argct])) {
-		bfound = 1;
-		break;
-	    }
-	}
-	if (bfound == 0) {
-	    errorlog("Invalid site IP (valid_ip set to another interface)");
-	    reply(530, "Invalid site IP (valid_ip set to another interface)");
-	    dologout(0);
-
-	}
-    }
     /* Check if connection is from a bouncer */
     entry = NULL;
     bfound = 0;
@@ -5258,26 +5206,87 @@ int main(int argc, char **argv, char **envp)
 	rootpath = ARG0;
 
     if (!strings_file) {
-	strings_file = malloc(strlen(ARG0) + 19);
-	sprintf(strings_file, "%s/bin/glstrings.bin", ARG0);
+	strings_file = malloc(strlen(rootpath) + 19);
+	sprintf(strings_file, "%s/bin/glstrings.bin", rootpath);
     }
     if (read_stringfile(strings_file)) {
+	/* can't use stringreply as glstrings.bin failed to load */
 	reply(530, "Couldn't load strings file %s", strings_file);
 	errorlog("Couldn't load strings file %s", strings_file);
 	dologout(0);
     }
     free(strings_file);
 
+    /* from here on we can use stringreply */
+
+#ifdef TLS
+    if (tls_set_config()) {
+	stringreply(530, 633, 0);
+	/*reply(530, "TLS subsystem failed. Check syslog for details..."); */
+	dologout(0);
+    }
+
+    tls_preinit();
+#endif
+
+    if (seed_PRNG()) {
+	stringreply(530, 634, 0);
+	/*reply(530, "Wasn't able to properly seed the PRNG! Please report this problem..."); */
+	errorlog("Wasn't able to properly seed the PRNG! Please report this problem...");
+	dologout(0);
+    }
+
+#ifdef TLS
+    if (tls_init()) {
+	stringreply(530, 633, 0);
+	/*reply(530, "TLS subsystem failed. Check syslog for details..."); */
+	dologout(0);
+    }
+#endif				/* TLS */
+
+    cnt = 0;
+    while (getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {
+	cnt++;
+    }
+    if (cnt > 10) {
+	errorlog("too many stat_sections in config file!!!");
+	stringreply(530, 635, 0);
+	/*reply(530, "too many stat_sections in config file!!!"); */
+	dologout(0);
+    }
+
+
+    /* Verify IP */
+    entry = NULL;
+    if (getaclentry("valid_ip", &entry) && ARG0) {
+	bfound = 0;
+	for (argct = 0; entry->arg[argct] != NULL; argct++) {
+	    if (ctrl_addr.sin_addr.s_addr == inet_addr(entry->arg[argct])) {
+		bfound = 1;
+		break;
+	    }
+	}
+	if (bfound == 0) {
+	    errorlog("Invalid site IP (valid_ip set to another interface)");
+	    stringreply(530, 636, 0);
+	    /*reply(530, "Invalid site IP (valid_ip set to another interface)"); */
+	    dologout(0);
+
+	}
+    }
+
     getpasvname();		/* for IP MASQ */
     if (chroot(rootpath) < 0) {
-	reply(530, "Chroot failed. Bad rootpath in glftpd.conf?");
+	stringreply(530, 621, 0);
+	/*reply(530, "Chroot failed. Bad rootpath in glftpd.conf?"); */
 	errorlog("Chroot failed. Bad rootpath in glftpd.conf?");
 	dologout(-1);
     }
 
     entry = NULL;
     if (!getaclentry("datapath", &entry) || ARG0 == NULL) {
-	reply(530, "Invalid DATAPATH");
+	stringreply(530, 622, 0);
+	/*reply(530, "Invalid DATAPATH"); */
 	errorlog("Invalid DATAPATH");
 	dologout(0);
     }

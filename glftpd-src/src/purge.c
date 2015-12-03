@@ -58,14 +58,16 @@ void purge_users(int msgcode, char *username)
 		    if (isonline)
 			continue;
 
-		    if (is_gadmin_of(&uf, &ug, 0) == 0)
-/*		  lreply(msgcode, "!GUser %s not in your group, skipping.!0", dn->d_name); */
+		    if (is_gadmin_of(&uf, &ug, 0) == 0) {
+			stringreply(msgcode, 596, 1, dn->d_name);
+			/*lreply(msgcode, "!GUser %s is not in your group, skipping.!0", dn->d_name); */
 			continue;
+		    }
 
 		    if (delete_user(dn->d_name) == 0) {
 			unlink(tempbuf);
 			stringreply(msgcode, 301, 1, dn->d_name);
-			/*lreply(msgcode, "!GUser (!H%.23s!G) purged.!0",dn->d_name); */
+			/*lreply(msgcode, "!GUser (!H%.23s!G) purged.!0", dn->d_name); */
 			sysoplog("'%.23s' purged '%.23s'", uf.name, dn->d_name);
 			snprintf(tempbuf, sizeof(tempbuf), "%s/byefiles/%s.bye", datapath, dn->d_name);
 			unlink(tempbuf);
@@ -74,16 +76,14 @@ void purge_users(int msgcode, char *username)
 			numusers++;
 		    } else
 			stringreply(msgcode, 302, 1, dn->d_name);
-		    /*lreply(msgcode, "!GFailed purge - can't delete (!H%.23s!G) from the passwd file.!0",dn->d_name); */
+		    /*lreply(msgcode, "!GFailed purge - can't delete (!H%.23s!G) from the passwd file.!0", dn->d_name); */
 		}
 	    }
 	}
 	stringreply(msgcode, 303, 0, numusers);
-/*
-		lreply(msgcode, "");
-		reply(msgcode, "!HCommand successful.  (!C%d!H Users Purged)!0", numusers);
-*/
+	/*reply(msgcode, " \n!HCommand successful.  (!C%d!H Users Purged)!0", numusers); */
 	goto end;
+
     } else {			/* purging just one user */
 	snprintf(tempbuf, sizeof(tempbuf), "%s/users/%s", datapath, username);
 	stat(tempbuf, &st);
@@ -105,7 +105,7 @@ void purge_users(int msgcode, char *username)
 	}
 	if (is_gadmin_of(&uf, &ug, 0) == 0) {
 	    stringreply(msgcode, 308, 0, username);
-	    /*reply(msgcode, "!GUser %s not in your group!!0", username); */
+	    /*reply(msgcode, "!GUser %s is not in your group!!0", username); */
 	    goto end;
 	}
 	if (!has_type(ug.flags, _DELETED_)) {
@@ -121,7 +121,7 @@ void purge_users(int msgcode, char *username)
 	    unlink(tempbuf);
 	} else {
 	    stringreply(msgcode, 302, 0, username);
-	    /*reply(msgcode, "!GFailed purge - can't delete (!H%.23s!G) from the passwd file.!0",username); */
+	    /*reply(msgcode, "!GFailed purge - can't delete (!H%.23s!G) from the passwd file.!0", username); */
 	    goto end;
 	}
 	sysoplog("'%.23s' purged '%.23s'", uf.name, username);

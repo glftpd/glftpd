@@ -61,9 +61,9 @@ Username too long! Must be <= 23 chars.
 %54
 !HPassword Changed...!0
 %55
-!H%s!h: !BUpload denied by pre_check script (also called dupescript).!0"
+!H%s!h: !BUpload denied by pre_check script (also called dupescript).!0
 %56
-!H%s!h: !BDupescript could not be executed.!0"
+!H%s!h: !BDupescript could not be executed.!0
 %57
 Not allowed to delete here.
 %58
@@ -97,7 +97,8 @@ IP '%s' not added: an equal or broader mask already exists.
 %104
 This file can't be downloaded in ASCII mode, please use BINARY.
 
-
+%148
+!RRequest not added, the request is too short.!0
 %149
 Requests are disabled.
 %150
@@ -213,7 +214,7 @@ Password change failed.
 %201
 Usage: SITE CHPASS <username> <password>
 %202
-#site seen, site chgrp
+#site seen, site chgrp, site take, site give
 !HYou must supply a username.!0
 %203
 #site user
@@ -247,22 +248,21 @@ Failed TLS negotiation on control channel, disconnected (%s)
 AUTH SSL successful
 %218
 AUTH %s unsupported
+#AUTH, PBSZ, PROT, SSCN, CPSV, STOU
 %219
-AUTH is not a supported command
+%s is not a supported command
 %220
 PBSZ 0 successful
 %221
 PBSZ %d unsupported
-%222
-PBSZ is not a supported command
+#%222
 %223
 Protection set to Clear
 %224
 Protection set to Private
 %225
 PROT %s unsupported
-%226
-PROT is not a supported command
+#%226
 %227
 #cscript failure
 Error with script (can't execute?)
@@ -331,9 +331,9 @@ Illegal arguments.
 %254
 #from list
 No files found.
-%255
+#%255
 #quote stat file
-status of %s:
+#status of %s:
 %256
 End of Status
 %257
@@ -349,7 +349,7 @@ End of Status
 %261
 #below is a space-only line
  
-!C%d!H directories found.!0
+!C%d!H director%s found.!0
 
 #nuker stuff below
 %262
@@ -379,11 +379,11 @@ End of Status
 %274
 !HPlease include a message describing why you nuked this release!!!0
 %275
-!HMessage cannot be longer than 60 characters.  Type !DSITE NUKE!H for help.!0
+!HMessage cannot be longer than 127 characters.  Type !DSITE NUKE!H for help.!0
 %276
 %s: You are not allowed to nuke in this path.
-#%277
-#
+%277
+%s: You are not allowed to nuke symlinks.
 %278
 !C%s!H: Invalid directory.!0
 %279
@@ -456,14 +456,14 @@ Failed purge: user '%s' doesn't exist.
 %307
 !GFailed purge: %s has not been deleted.!0
 %308
-!GUser %s not in your group!!!0
+!GUser %s is not in your group!!!0
 
 %309
 Error: log %s is corrupted.
 %310
 %s is an empty file.
 %311
-#site show, renuser, deluser, addip
+#site show, renuser, deluser, addip, give, take
 !GUser '%s' does not exist.!0
 %312
 User %s is already deleted.
@@ -544,7 +544,7 @@ Auto-removing useless IP '%s'...
 %344
 !H'!D%.23s!H': user not found.!0
 %345
-!HUSe SITE CHGRP <username> <group> to toggle groups.!0
+!HUse SITE CHGRP <username> <group> to toggle groups.!0
 %346
 !H'!D%.23s!H' has been successfully added to '!D%.15s!H'!0
 %347
@@ -689,7 +689,6 @@ User not added.
 !GUser does not have that IP (%i)!0
 %405
 !GIP (!H%s!G) removed from !H%.23s!G.!0
-
 %406
 !GDone!0
 
@@ -879,7 +878,7 @@ Unable to execute script '%s'
 %485
 !HYou are not allowed to add users to group %s.!0
 %486
-!HUnable to load your group file!.!0
+!HUnable to load your group file!!0
 %487
 !DInvalid Access. !GUser is not in a group you are gadmin of.!0
 %488
@@ -893,7 +892,7 @@ Unable to execute script '%s'
 %492
 !GError: you can't add any more allotments.!0
 %493
-!GError: Allotment size is bigger then allowed max (%lu KB)
+!GError: Allotment size is bigger than allowed max (%lu KB)
 %494
 !GUnable to load group data.!0
 #
@@ -953,11 +952,11 @@ WARNING! %d bare linefeeds received in ASCII mode
 Transfer complete.
 
 %550
-%s server status:\
-     %s\
-     Connected to %s (%s)\
-     %s\
-     TYPE: %s; STRUcture: %s; transfer MODE: %s\
+%s server status:
+     %s
+     Connected to %s (%s)
+     %s
+     TYPE: %s; STRUcture: %s; transfer MODE: %s
      %s%s
 %551
 End of status
@@ -980,7 +979,7 @@ No such file or directory.
 %560
 MKD Denied by dirscript.
 %561
-Dirscript could not be executed!.
+Dirscript could not be executed!
 %562
 %s: Not allowed to rename here.
 %563
@@ -1049,3 +1048,98 @@ Error: taking this many credits from %s results in overflow.
 #site chpgrp
 %592
 !HUse SITE CHPGRP <username> <group> to set primary group.!0
+
+%593
+Unknown protocol in ALLOWED_PROTOCOLS: %s.
+%594
+Unable to recognize the curve %s.
+#custom-cmd exec after max_sitecmd_lines
+%595
+*** Truncated ***
+%596
+!GUser %s is not in your group, skipping.!0
+%597
+!GInvalid Entry!0
+%598
+The nuke multiplier must be a number.
+%599
+!HMessage cannot be longer than 127 characters.  Type !DSITE UNNUKE!H for help.!0
+%600
+!HUnable to remove the groupfile for %s.!0
+%601
+WARNING : The file '%s' won't be changed since its a template file!
+%602
+Error getting rand bytes while encrypting password.
+
+%603
+Server Error: (SEMCTL) Failed!
+%604
+Server Error: (SEMGET) Failed!
+%605
+Server Error: (SEMOP) Failed: %d!
+%606
+filecopy with sendfile failed, written %lld, size should be %lld
+%607
+CHOWN on dest dir failed!! (%s)
+%608
+The destination %s already exists but isn't a directory.
+#copy's opendir, stat, unlink
+%609
+Error with %s(%s): %s
+%610
+Failed endpwent().
+%611
+Failed pw_close().
+%612
+Error reading config file %s
+%613
+Invalid filename
+%614
+File is being uploaded by %s
+%615
+Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.
+%616
+Failed TLS negotiation on data channel (%s), disconnected
+%617
+Denied by delscript.
+%618
+Delscript could not be executed!
+%619
+Not allowed to move from %s to %s
+%620
+Unsupported command during transfer.
+%621
+Chroot failed. Bad rootpath in glftpd.conf?
+%622
+Invalid DATAPATH
+%623
+!DInvalid Access. !GUsers primary group is not your gadmin group.!0
+%624
+!DFlag '2' : Use !HSITE CHGADMIN !Dto change.!0
+%625
+!DError: cannot give both anonymous and admin flags.!0
+%626
+The provided date should be in the format YYYY-M-D
+%627
+SSCN:CLIENT METHOD
+%628
+Wrong SSCN command. Only supported are SSCN ON and SSCN OFF
+#FEAT
+%629
+Extensions supported:\r\n%s
+#FEAT End
+%630
+End
+#site emulate
+%631
+You are now %s.
+%632
+SIZE not implemented for Type %c.
+%633
+TLS subsystem failed. Check syslog for details...
+%634
+Wasn't able to properly seed the PRNG! Please report this problem...
+%635
+too many stat_sections in config file!!!
+%636
+Invalid site IP (valid_ip set to another interface)

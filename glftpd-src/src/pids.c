@@ -62,7 +62,8 @@ static void print_val_sem()
     rv = semctl(semid, 0, GETVAL, arg);
     if (rv == -1) {
 	log_debug("semctl() failed");
-	reply(550, "semctl() failed");
+	/* can't use stringreply 603 yet as glstrings.bin isn't loaded yet */
+	reply(550, "Server Error: (SEMCTL) Failed!");
 	dologout(0);
     }
     log_debug("semval is %d", rv);
@@ -87,7 +88,8 @@ static void init_semlock(key_t key)
 	semid = semget(key, 1, IPC_CREAT | IPC_EXCL | 0644);
 	if (semid == -1) {
 	    errorlog("semget() failed");
-	    reply(550, "semget() failed");
+	    stringreply(550, 604, 0);
+	    /*reply(550, "Server Error: (SEMGET) Failed!"); */
 	    dologout(0);
 	}
 	//and initialize it
@@ -95,7 +97,8 @@ static void init_semlock(key_t key)
 	log_debug("initializing semid");
 	if (semctl(semid, 0, SETVAL, arg) == -1) {
 	    errorlog("semctl() failed");
-	    reply(550, "semctl() failed");
+	    stringreply(550, 603, 0);
+	    /*reply(550, "Server Error: (SEMCTL) Failed!"); */
 	    dologout(0);
 	}
     } else {
@@ -105,7 +108,8 @@ static void init_semlock(key_t key)
 	rv = semctl(semid, 0, GETVAL, arg);
 	if (rv == -1) {
 	    errorlog("semctl() failed");
-	    reply(550, "semctl() failed");
+	    stringreply(550, 603, 0);
+	    /*reply(550, "Server Error: (SEMCTL) Failed!"); */
 	    dologout(0);
 	}
 	if (rv > 1) {
@@ -113,7 +117,8 @@ static void init_semlock(key_t key)
 	    arg.val = 1;
 	    if (semctl(semid, 0, SETVAL, arg) == -1) {
 		errorlog("semctl() failed");
-		reply(550, "semctl() failed");
+		stringreply(550, 603, 0);
+		/*reply(550, "Server Error: (SEMCTL) Failed!"); */
 		dologout(0);
 	    }
 	}
@@ -156,7 +161,8 @@ void glftpd_lock()
 	    if (errno == EINTR)
 		continue;
 	    errorlog("semop() failed with errno %d", errno);
-	    reply(550, "semop() failed with errno %d", errno);
+	    stringreply(550, 605, 0, errno);
+	    /*reply(550, "Server Error: (SEMOP) Failed: %d!", errno); */
 	    dologout(0);
 	} else {
 	    break;
@@ -181,7 +187,8 @@ void glftpd_unlock()
 	    if (errno == EINTR)
 		continue;
 	    errorlog("semop() failed with errno %d", errno);
-	    reply(550, "semop() failed with errno %d", errno);
+	    /* can't use stringreply 605 yet as glstrings.bin isn't loaded yet */
+	    reply(550, "Server Error: (SEMOP) Failed: %d!", errno);
 	    dologout(0);
 	} else {
 	    break;
@@ -252,7 +259,7 @@ int init_shm(void)
     if ((shmid = shmget(key, (int) (sizeof(struct ONLINE) * max_users), IPC_CREAT | 0644)) == -1) {
 	glftpd_unlock();
 	stringreply(550, 285, 0);
-	/*reply(220, "Server Error: (SHMGET) Failed!"); */
+	/*reply(550, "Server Error: (SHMGET) Failed (check FAQ in docs for more info)"); */
 	assert(0);
 	dologout(0);
     }
@@ -262,7 +269,7 @@ int init_shm(void)
     if ((online = (struct ONLINE *) shmat(shmid, NULL, 0)) == (struct ONLINE *) -1) {
 	glftpd_unlock();
 	stringreply(550, 286, 0);
-	/*reply(220, "Server Error: (SHMAT) Failed!"); */
+	/*reply(550, "Server Error: (SHMAT) Failed!"); */
 	assert(0);
 	dologout(0);
     }
@@ -270,7 +277,7 @@ int init_shm(void)
     if ((shmextid = shmget(key_ext, (int) (sizeof(struct ONLINE_EXT) * max_users), IPC_CREAT | 0644)) == -1) {
 	glftpd_unlock();
 	stringreply(550, 285, 0);
-	/*reply(220, "Server Error: (SHMGET) Failed!"); */
+	/*reply(550, "Server Error: (SHMGET) Failed (check FAQ in docs for more info)"); */
 	assert(0);
 	dologout(0);
     }
@@ -280,7 +287,7 @@ int init_shm(void)
     if ((online_ext = (struct ONLINE_EXT *) shmat(shmextid, NULL, 0)) == (struct ONLINE_EXT *) -1) {
 	glftpd_unlock();
 	stringreply(550, 286, 0);
-	/*reply(220, "Server Error: (SHMAT) Failed!"); */
+	/*reply(550, "Server Error: (SHMAT) Failed!"); */
 	assert(0);
 	dologout(0);
     }
@@ -293,7 +300,7 @@ int init_shm(void)
 	if (shmid_dirlog == -1) {
 	    glftpd_unlock();
 	    stringreply(550, 285, 0);
-	    /*reply(220, "Server Error: (SHMGET) Failed!"); */
+	    /*reply(550, "Server Error: (SHMGET) Failed (check FAQ in docs for more info)"); */
 	    assert(0);
 	    dologout(0);
 	}
@@ -301,7 +308,7 @@ int init_shm(void)
 	if ((shm_dirlog_cache = (dirlog_cache *) shmat(shmid_dirlog, NULL, 0)) == (dirlog_cache *) - 1) {
 	    glftpd_unlock();
 	    stringreply(550, 286, 0);
-	    /*reply(220, "Server Error: (SHMAT) Failed!"); */
+	    /*reply(550, "Server Error: (SHMAT) Failed!"); */
 	    assert(0);
 	    dologout(0);
 	}
@@ -311,7 +318,7 @@ int init_shm(void)
 	if ((shm_dirlog_cache = (dirlog_cache *) shmat(shmid_dirlog, NULL, 0)) == (dirlog_cache *) - 1) {
 	    glftpd_unlock();
 	    stringreply(550, 286, 0);
-	    /*reply(220, "Server Error: (SHMAT) Failed!"); */
+	    /*reply(550, "Server Error: (SHMAT) Failed!"); */
 	    assert(0);
 	    dologout(0);
 	}
@@ -426,7 +433,7 @@ int dokill(int msgcode, char *args)
     lreply(msgcode, "");
     if (i == max_users) {
 	stringreply(msgcode, 288, 0, pidtokill);
-	/*reply (msgcode, "!C%ld!h: !BInvalid PiD.!0", pidtokill); */
+	/*reply(msgcode, "!C%ld!h: !BInvalid PiD.!0", pidtokill); */
 	return 1;
     }
     return 0;
@@ -507,55 +514,29 @@ void display_time(void)
     time_t utctime = time(NULL) + zonecorr;
     time_t temptime;
     time_t difftime;
-/*	char work_buf[BUFSIZ]; */
 
     stringreply(200, 289, 1);
     /*lreply(200, "!D!5+------------------------------------------------------------+!0"); */
     stringreply(200, 290, 1, trim(ctime(&utctime)));
-/*	sprintf(work_buf, "!G!5Current time:  %s", ctime(&utctime));
-	trim(work_buf);
-	while (strlen(work_buf) < 64)
-		strcat(work_buf, " ");
-	lreply(200, "!D!5|%s!D!5|!0",work_buf);	
-*/
+    /*lreply(200, "!D!5|!G!5Current time: %-46s!D!5|!0", trim(ctime(&utctime))); */
     stringreply(200, 291, 1, trim(ctime(&logintime)));
-/*
-	sprintf(work_buf, "!G!5Logged on at:  %s", ctime(&logintime));
-	trim(work_buf);
-	while (strlen(work_buf) < 64)
-		strcat(work_buf, " ");
-	lreply(200, "!D!5|%s!D!5|!0",work_buf);
-*/
+    /*lreply(200, "!D!5|!G!5Logged on at: %-46s!D!5|!0", trim(ctime(&logintime))); */
     (void) hms_format(logintime);
     stringreply(200, 292, 1, trim(dhmbuf));
-/*
-	trim(dhmbuf);
-	sprintf(work_buf, "!G!5Time Online :  %s", dhmbuf);
-	while (strlen(work_buf) < 64)
-		strcat(work_buf, " ");
- 	lreply(200, "!D!5|%s!D!5|!0",work_buf);
-*/
+    /*lreply(200, "!D!5|!G!5Time Online : %-46s!D!5|!0", trim(dhmbuf)); */
+
     difftime = weekstart();
     difftime += (time_t) 604800;
     temptime = difftime - utctime;
     temptime = utctime - temptime;
     ll_hms_format(temptime);
     stringreply(200, 293, 1, trim(lldhmbuf));
-/*
-	lreply(200, "!D!5|                                                            |!0");
-	trim(lldhmbuf);	
-	sprintf(work_buf, "!G!5Stats reset in:  %s", lldhmbuf);
-	while (strlen(work_buf) < 64)
-		strcat(work_buf, " ");
-	lreply(200, "!D!5|%s!D!5|!0", work_buf);
-*/
+    /*lreply(200, "!D!5|                                                            |!0
+	\n!D!5|!G!5Weekly stats reset in : %-36s!D!5|!0", trim(lldhmbuf)); */
     stringreply(200, 289, 1);
     /*lreply(200, "!D!5+------------------------------------------------------------+!0"); */
     stringreply(200, 7, 0);
-/*
-	lreply(200, "");
-	reply(200, "Command successful.");	
-*/
+    /*reply(200, "!HCommand Successful.!0"); */
 }
 
 void pid_hms_format(time_t testtime)
@@ -867,13 +848,14 @@ int killuser(int msgcode, char *args)
     if (tokptr)
 	gl_strncpy(usertokill, tokptr, sizeof(usertokill));
     else {			/* i don't think else is possible here */
-	reply(msgcode, "!GInvalid Entry!0");
+	stringreply(msgcode, 597, 0);
+	/*reply(msgcode, "!GInvalid Entry!0"); */
 	return 1;
     }
 
     if (!isuser(usertokill) || load_userfile(usertokill)) {
 	stringreply(msgcode, 370, 0, usertokill);
-	/*reply(msgcode, "!BUnable to load user data.!0"); */
+	/*reply(msgcode, "!HError loading userfile for %s!0", usertokill); */
 	return 1;
     }
     if (strcmp(uf.name, ug.name) && has_type(ug.flags, _SITEOP_)) {
@@ -914,10 +896,10 @@ int killuser(int msgcode, char *args)
     }
     if (found > 0)
 	stringreply(msgcode, 295, 0, found, (found > 1) ? "s" : "");
-    /*reply (msgcode, "!GKilled %d connection%s.!0", found, (found > 1) ? "s" : ""); */
+    /*reply(msgcode, "!GKilled %d connection%s.!0", found, (found > 1) ? "s" : ""); */
     else {
 	stringreply(msgcode, 296, 0);
-	/*reply (msgcode, "!GUser Not Found!0"); */
+	/*reply(msgcode, "!GUser Not Found!0"); */
 	return 1;
     }
 
@@ -952,12 +934,9 @@ void killghost(int msgcode, char *usertokill)
 	seteuid(oldid);
 	enable_signaling();
 	stringreply(msgcode, 297, 1, time(NULL) - idle, found, (found > 1) ? "s" : "");
-/*
-	  lreply(msgcode, "!GKilled 1 (idle %d sec) out of %d connection%s.!0",
-	    time(NULL)-idle, found, (found > 1) ? "s": "");
-*/
+	/*lreply(msgcode, "!GKilled 1 (idle %d sec) out of %d connection%s.!0", time(NULL) - idle, found, (found > 1) ? "s" : ""); */
     } else
 	stringreply(msgcode, 298, 1);
-    /*lreply (msgcode, "!GNo dead connections found.!0"); */
+    /*lreply(msgcode, "!GNo dead connections found.!0"); */
     return;
 }

@@ -47,7 +47,7 @@ void display_flags(char *username)
     }
     if (load_userfile(username)) {
 	stringreply(200, 370, 0, username);
-	/*reply(200, "Unable to load user file"); */
+	/*reply(200, "!HError loading userfile for %s!0", username); */
 	return;
     }
     if (is_gadmin_of(&uf, &ug, 0) == 0) {	/* uf is a gadmin, but not of ug */
@@ -276,12 +276,13 @@ void list_detail(int msgcode, char *args)
 	    groupname = tokptr + 1;
 	    if (!isgroup(groupname, 1, 1, 0)) {
 		stringreply(msgcode, 323, 0, groupname);
-		/*reply(msgcode, "Unable to find group: %s", groupname); */
+		/*reply(msgcode, "!HGroup (!B%.15s!H) does not exist.!0", groupname); */
 		return;
 	    }
 	} else if (strcasecmp(tokptr, "help") == 0) {
 	    show_help(msgcode, "site.users");
 	    stringreply(msgcode, 7, 0);
+	    /*reply(200, "!HCommand successful.!0"); */
 	    return;
 	}
     }
@@ -289,12 +290,12 @@ void list_detail(int msgcode, char *args)
     if (tokptr[strlen(tokptr) - 1] == '*')
 	namematch = strlen(tokptr) - 1;	/* how many characters to compare */
     stringreply(msgcode, 578, 1);
-/*  lreply(msgcode, "!GD!getailed !GU!gser !GL!gisting...!0");  */
+    /*lreply(msgcode, "!GD!getailed !GU!gser !GL!gisting...!0"); */
     snprintf(userpath, sizeof(userpath), "%s/users", datapath);
     dirg = opendir(userpath);
     if (!dirg) {
 	stringreply(msgcode, 299, 0, userpath);
-	/*reply(msgcode, "Error opening :%s", userpath); */
+	/*reply(msgcode, "!HCan't read user directory %s.!0", userpath); */
 	return;
     }
     while ((dn = readdir(dirg))) {
@@ -475,20 +476,17 @@ void list_detail(int msgcode, char *args)
 	} else
 	    snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g %5.0fMB", (float) (ug.statsection[CSECTION].credits / 1024.0));
 	gl_strlcat(sendstr, tempbuf, sizeof(sendstr));
-//    lreply (msgcode, "%d", strlen(sendstr)); 
 	lreply(msgcode, "%s", sendstr);
 	memset(sendstr, '\0', sizeof(sendstr));
     }				/* while */
 
     stringreply(msgcode, 579, 1, uploaded, downloaded, files_up, files_down);
+    /*lreply (msgcode, "!gUploaded:!G%8ulMB !gDownloaded:!G%8ulMB !gFiles Up:!G%6u !gFiles Down:!G%6u!0", uploaded, downloaded, files_up, files_down ); */
     stringreply(msgcode, 580, 1, siteops, gadmin, leech, deleted);
+    /*lreply (msgcode, "!HSITEOPS=%d, !hGADMINS=%d, !GLEECH=%d, !ADELETED=%d!0", siteops, gadmin, leech, deleted); */
     stringreply(msgcode, 581, 0, numusers);
-/*
-  lreply (msgcode, "!gUploaded:!G%8dMB !gDownloaded:!G%8dMB !gFiles Up:!G%6d !gFiles Down:!G%6d!0",
-    uploaded, downloaded, files_up, files_down ); 
-  lreply (msgcode, "!HSITEOPS=%d, !hGADMINS=%d, !GLEECH=%d, !ADELETED=%d!0",siteops, gadmin, leech, deleted);
-  reply (msgcode, "!g%d Total members.!0", numusers);
-*/
+    /*reply (msgcode, "!g%d Total members.!0", numusers); */
+
     if (dirg)
 	closedir(dirg);
 }
@@ -500,7 +498,6 @@ int userlist(int msgcode)
     DIR *dirf;
     char userpath[MAXPATHLEN];
     char sendstr[80];
-    /*char sendstr[80] = "!H!5 \0"; */
     char tempbuf[30];
     int hidden, on_item = 1, numusers = 0;
     struct aclmember *entry = NULL;
@@ -509,15 +506,10 @@ int userlist(int msgcode)
     init_user(&uftemp);
     getaclentry("sitename_short", &entry);
     stringreply(msgcode, 436, 1, (entry && ARG0) ? ARG0 : "");
+    /*lreply(msgcode, "!5!H                         -=[ %s User Listing ]=-                       !0", (entry && ARG0) ? ARG0 : ""); */
     stringreply(msgcode, 437, 1);
-/*
-	sprintf(tempbuf, "!5!H                      -=[ %s User Listing ]=-", ARG0 ? ARG0 : "");
-	while (strlen(tempbuf) < 77)
-		strcat(tempbuf, " ");
-	strcat(tempbuf, "!0");
-	lreply(msgcode, "%s", tempbuf);
-	lreply(msgcode,  "!5!H                                                                         !0");
-*/
+    /*lreply(msgcode, "!5!H                                                                         !0"); */
+
     memset(sendstr, '\0', sizeof(sendstr));
     snprintf(userpath, sizeof(userpath), "%s/users", datapath);
     dirf = opendir(userpath);
@@ -551,9 +543,8 @@ int userlist(int msgcode)
 	    } else {
 		strcat(sendstr, tempbuf);
 		stringreply(msgcode, 438, 1, sendstr);
-		/*lreply (msgcode, "%s", sendstr); */
+		/*lreply(msgcode, "!5!H%s", sendstr); */
 		memset(sendstr, '\0', sizeof(sendstr));
-		/*strcpy(sendstr, "!H!5 "); */
 		on_item = 1;
 	    }
 	}
@@ -562,12 +553,12 @@ int userlist(int msgcode)
 	while (strlen(sendstr) < 77)
 	    strcat(sendstr, " ");
 	stringreply(msgcode, 438, 1, sendstr);
-	/*lreply (msgcode, "%s", sendstr); */
+	/*lreply(msgcode, "!5!H%s", sendstr); */
     }
     stringreply(msgcode, 437, 1);
     /*lreply(msgcode, "!5!H                                                                         !0"); */
     stringreply(msgcode, 439, 1);
-    /*lreply(msgcode, "!5!H      - Use SITE USER <username> for a more informative listing. -       !0");  */
+    /*lreply(msgcode, "!5!H      - Use SITE USER <username> for a more informative listing. -       !0"); */
     lreply(msgcode, "");
     (void) closedir(dirf);
     return (numusers);
@@ -592,15 +583,15 @@ void show_xferstats(int msgcode, char *args)
 	return;
     }
     if (!isuser(tokptr)) {
-	stringreply(msgcode, 251, 0);
-	/*reply(msgcode, "!GInvalid User.!0"); */
+	stringreply(msgcode, 311, 0, tokptr);
+	/*reply(msgcode, "!GUser '%s' does not exist.!0", tokptr); */
 	return;
     }
     copy_user(&user, &uf);
     if (load_userfile(tokptr)) {
 	clear_user_struct(&user);
 	stringreply(msgcode, 370, 0, tokptr);
-	/*reply(msgcode, "!GUnable to load user data.!0"); */
+	/*reply(msgcode, "!HError loading userfile for %s!0", tokptr); */
 	return;
     }
 
@@ -658,13 +649,13 @@ void showuser(int msgcode, char *args)
 
     if (!isuser(queryuser)) {
 	stringreply(msgcode, 311, 0, queryuser);
-	/*reply(msgcode, "!GUser %s does not exist.!0", queryuser); */
+	/*reply(msgcode, "!GUser '%s' does not exist.!0", queryuser); */
 	return;
     }
 
     if (load_userfile(queryuser)) {
 	stringreply(msgcode, 370, 0, queryuser);
-	/*reply(msgcode, "!GUnable to load user data.!0"); */
+	/*reply(msgcode, "!HError loading userfile for %s!0", queryuser); */
 	return;
     }
 
@@ -692,7 +683,7 @@ void showuser(int msgcode, char *args)
 
     if (show == 0) {
 	stringreply(msgcode, 311, 0, queryuser);
-	/*reply(msgcode, "!GUser %s does not exist.!0", queryuser); */
+	/*reply(msgcode, "!GUser '%s' does not exist.!0", queryuser); */
 	return;
     }
 
@@ -728,19 +719,19 @@ void showgroup(int msgcode, char *args)
 
     if (!isgroup(querygroup, 0, 0, 0)) {
 	stringreply(msgcode, 323, 0, querygroup);
-	/*reply(msgcode, "!HGroup %s does not exist.!0", groupname); */
+	/*reply(msgcode, "!HGroup (!B%.15s!H) does not exist.!0", querygroup); */
 	return;
     }
 
     if (has_type(uf.flags, _GADMIN_) && !isgadmin(&uf, querygroup)) {
 	stringreply(msgcode, 22, 0);
-	/* reply(msgcode, "!GYou do not have access to this command.!0"); */
+	/*reply(msgcode, "You do not have access to this command."); */
 	return;
     }
 
     if (load_groupfile(querygroup)) {
 	stringreply(msgcode, 494, 0);
-	/* reply(msgcode, "!GUnable to load group data.!0"); */
+	/*reply(msgcode, "!GUnable to load group data.!0"); */
 	return;
     }
 
@@ -794,12 +785,12 @@ void give_credits(int msgcode, char *args)
     tokptr = strtok(args, " ");
     if (!tokptr) {
 	stringreply(msgcode, 202, 0);
-	/*reply (200, "!BYou must specify a username to give credits!!!0"); */
+	/*reply(200, "!HYou must supply a username.!0"); */
 	return;
     }
     if (!isuser(tokptr)) {
 	stringreply(msgcode, 311, 0, tokptr);
-	/*reply (200, "!BNo such user!0"); */
+	/*reply (200, "!GUser '%s' does not exist.!0", tokptr); */
 	return;
     }
     gl_strncpy(touser, tokptr, sizeof(touser));
@@ -808,11 +799,6 @@ void give_credits(int msgcode, char *args)
      * Get # of credits to xfer
      */
     tokptr = strtok(NULL, " ");
-    if (!tokptr) {
-	stringreply(msgcode, 442, 0);
-	return;
-    }
-
     if (!tokptr) {
 	stringreply(msgcode, 442, 0);
 	/*reply( 200, "!BYou must specify the amount of credits to give!!!0"); */
@@ -832,7 +818,7 @@ void give_credits(int msgcode, char *args)
     for (ct = 0; ct < (int) strlen(numcredits); ct++)
 	if (!isdigit(numcredits[ct])) {
 	    stringreply(msgcode, 443, 0);
-	    /*reply (200, "!BCredits must be numeric.!0"); */
+	    /*reply (200, "!BCredits must be a positive number.!0"); */
 	    return;
 	}
 
@@ -849,18 +835,19 @@ void give_credits(int msgcode, char *args)
     givecreds = strtoll(numcredits, NULL, 0) * multiplier;
     if (errno == ERANGE) {
 	stringreply(msgcode, 444, 0);
-	/*reply (200, "!BNumber too big!0"); */
+	/*reply(200, "!BNumber too big!0"); */
 	return;
     }
     if (lockload_userfile(uf.name)) {
 	unlock_userfile(uf.name);
 	stringreply(msgcode, 370, 0, uf.name);
+	/*reply(200, "!HError loading userfile for %s!0", uf.name); */
 	return;
     }
     if (uf.statsection[CSECTION].credits < givecreds && !has_type(uf.flags, _SITEOP_)) {
 	unlock_userfile(uf.name);
 	stringreply(msgcode, 445, 0);
-	/*reply (200, "!BYou don't have enough credits to do that!!!0"); */
+	/*reply(200, "!BYou don't have enough credits to do that!!!0"); */
 	return;
     }
 
@@ -871,7 +858,7 @@ void give_credits(int msgcode, char *args)
 	unlock_userfile(touser);
 	unlock_userfile(uf.name);
 	stringreply(msgcode, 370, 0, touser);
-	/*reply( 200, "!BUnable to load user data.!0"); */
+	/*reply(200, "!HError loading userfile for %s!0", touser); */
 	return;
     }
     tmp = ug.statsection[CSECTION].credits;
@@ -907,8 +894,7 @@ void give_credits(int msgcode, char *args)
     send_msg(200, message2, 2);
 
     stringreply(msgcode, 447, 0, givecreds, touser);
-    /*reply (200, "!HSuccessfully transferred !C%u!HK to !C%.23s!H.!0",
-       givecreds, touser); */
+    /*reply(200, "!HSuccessfully transferred !C%lld!HK to !C%.23s!H.!0", givecreds, touser); */
 }
 
 void take_credits(int msgcode, char *args)
@@ -929,12 +915,12 @@ void take_credits(int msgcode, char *args)
     tokptr = strtok(args, " ");
     if (!tokptr) {
 	stringreply(msgcode, 202, 0);
-	/*reply (200, "!BYou must specify a username to take credits from!!!0"); */
+	/*reply(200, "!HYou must supply a username.!0"); */
 	return;
     }
     if (!isuser(tokptr)) {
 	stringreply(msgcode, 311, 0, tokptr);
-	/*reply (200, "!BNo such user.!0"); */
+	/*reply(200, "!GUser '%s' does not exist.!0", tokptr); */
 	return;
     }
     gl_strncpy(touser, tokptr, sizeof(touser));
@@ -944,13 +930,8 @@ void take_credits(int msgcode, char *args)
      */
     tokptr = strtok(NULL, " ");
     if (!tokptr) {
-	stringreply(msgcode, 442, 0);
-	return;
-    }
-
-    if (!tokptr) {
 	stringreply(msgcode, 441, 0);
-	/*reply( 200, "!BYou must specify the amount of credits to take!!!0"); */
+	/*reply(200, "!BYou must specify the amount of credits to take!!!0"); */
 	return;
     }
     gl_strncpy(numcredits, tokptr, sizeof(numcredits));
@@ -967,14 +948,14 @@ void take_credits(int msgcode, char *args)
     for (ct = 0; ct < (int) strlen(numcredits); ct++) {
 	if (!isdigit(numcredits[ct])) {
 	    stringreply(msgcode, 443, 0);
-	    /*reply (200, "!BCredits must be numeric.!0"); */
+	    /*reply(200, "!BCredits must be a positive number.!0"); */
 	    return;
 	}
     }
     takecreds = strtoll(numcredits, NULL, 0) * multiplier;
     if (errno == ERANGE) {
 	stringreply(msgcode, 444, 0);
-	/*reply (200, "!BNumber too big!0"); */
+	/*reply(200, "!BNumber too big!0"); */
 	return;
     }
 
@@ -993,7 +974,7 @@ void take_credits(int msgcode, char *args)
     if (lockload_userfile(touser)) {
 	unlock_userfile(touser);
 	stringreply(msgcode, 370, 0, touser);
-	/*reply(200, "!BUnable to load user data.!0"); */
+	/*reply(200, "!HError loading userfile for %s!0", touser); */
 	return;
     }
     tmp = ug.statsection[CSECTION].credits;
@@ -1021,8 +1002,7 @@ void take_credits(int msgcode, char *args)
     send_msg(200, message2, 2);
 
     stringreply(msgcode, 448, 0, takecreds, touser);
-    /*reply(200, "!HSuccessfully took !C%luK !Hfrom !C%.23s!H.!0",
-       takecreds, touser); */
+    /*reply(200, "!HSuccessfully took !C%lldK !Hfrom !C%.23s!H.!0", takecreds, touser); */
 }
 
 void send_glob_msg(char *incoming)
@@ -1040,7 +1020,7 @@ void send_glob_msg(char *incoming)
     dirg = opendir(userpath);
     if (!dirg) {
 	stringreply(200, 299, 0, userpath);
-	/*reply(200, "Error opening :%s", userpath); */
+	/*reply(200, "!HCan't read user directory %s.!0", userpath); */
 	return;
     }
     while ((dn = readdir(dirg))) {
@@ -1060,7 +1040,7 @@ void send_glob_msg(char *incoming)
     if (dirg)
 	closedir(dirg);
     stringreply(200, 449, 0, usercount);
-    /*reply(200, "Message sent to %d users.",usercount); */
+    /*reply(200, "Message sent to %d users.", usercount); */
 }
 
 void send_grp_msg(char *incoming)
@@ -1077,13 +1057,13 @@ void send_grp_msg(char *incoming)
     gname = strtok(incoming, " ");
     if (gname == NULL) {
 	stringreply(200, 450, 0);
-	/*reply(200, "Error: group name not specified"); */
+	/*reply(200, "Error: group name not specified."); */
 	return;
     }
     msgtext = strtok(NULL, "\0");
     if (msgtext == NULL) {
 	stringreply(200, 451, 0);
-	/*reply(200, "Error: no message specified"); */
+	/*reply(200, "Error: no message specified."); */
 	return;
     }
     if (!has_access("-msg=", 1, 0, NULL)) {	/* if no access to send to any group,
@@ -1105,7 +1085,7 @@ void send_grp_msg(char *incoming)
     dirg = opendir(userpath);
     if (!dirg) {
 	stringreply(200, 299, 0, userpath);
-	/*reply(200, "Error opening :%s", userpath); */
+	/*reply(200, "!HCan't read user directory %s.!0", userpath); */
 	return;
     }
     while ((dn = readdir(dirg))) {
@@ -1155,7 +1135,7 @@ void send_mult_msg(char *incoming)
     }
     if (nameptr[2] == '\0') {
 	stringreply(530, 451, 0);
-	/*reply(530, "No message specified"); */
+	/*reply(530, "No message specified."); */
 	return;
     }
     for (; --i >= 0;) {
@@ -1168,7 +1148,7 @@ void send_mult_msg(char *incoming)
 	/*lreply(200, "Successfully sent message to %s", names[i]); */
     }
     stringreply(200, 406, 0);
-    /* reply(200, "Done"); */
+    /*reply(200, "!GDone!0"); */
 }
 
 int send_msg(int msgcode, char *msgstr, int send_reply)
@@ -1198,7 +1178,7 @@ int send_msg(int msgcode, char *msgstr, int send_reply)
 
     if (strchr(msgstr, ' ') == NULL) {
 	stringreply(200, 451, 0);
-	/*reply (200, "!BEmpty message text, nothing sent.!0"); */
+	/*reply(200, "Error: no message specified."); */
 	return 1;
     }
 
@@ -1218,7 +1198,7 @@ int send_msg(int msgcode, char *msgstr, int send_reply)
     if (!isuser(send_to)) {
 	if (send_reply == 1)
 	    stringreply(msgcode, 311, 0, send_to);
-	/*reply (msgcode, "!H'!C%.23s!H' is not a valid user on this site!!!0", send_to); */
+	/*reply (msgcode, "!GUser '%s' does not exist.!0", send_to); */
 	return 1;
     }
 
@@ -1234,7 +1214,7 @@ int send_msg(int msgcode, char *msgstr, int send_reply)
     if (fdes < 0) {
 	if (send_reply == 1)
 	    stringreply(msgcode, 455, 0, strerror(errno));
-	/*reply (msgcode, "Couldn't open msg file: %s", strerror (errno)); */
+	/*reply(msgcode, "Couldn't open msg file: %s", strerror(errno)); */
 	seteuid(oldid);
 	enable_signaling();
 	return 1;
@@ -1298,13 +1278,13 @@ int send_msg(int msgcode, char *msgstr, int send_reply)
     if (send_reply == 1) {
 	if (empty_file && append)
 	    stringreply(msgcode, 456, 0, send_to);
-	/*reply (msgcode, "!HMessage sent to !C%.23s!H. (Not appended, user had purged inbox)!0", send_to); */
+	/*reply(msgcode, "!HMessage sent to !C%.23s!H. (Not appended, user had purged inbox)!0", send_to); */
 	else if (append)
 	    stringreply(msgcode, 457, 0, send_to);
-	/*reply (msgcode, "!HMessage to !C%.23s !Happended to last.!0", send_to); */
+	/*reply(msgcode, "!HMessage to !C%.23s !Happended to last.!0", send_to); */
 	else
 	    stringreply(msgcode, 458, 0, send_to);
-	/*reply (msgcode, "!HMessage sent successfully to !C%.23s!H.!0", send_to); */
+	/*reply(msgcode, "!HMessage sent successfully to !C%.23s!H.!0", send_to); */
     }
     seteuid(oldid);
     enable_signaling();
@@ -1323,7 +1303,7 @@ void read_msgs(int msgcode, int inbox)
 
     if (!msg_waiting(inbox)) {
 	stringreply(msgcode, 459, 0);
-	/*    reply (msgcode, "!HYou do not have any messages waiting to be read.!0"); */
+	/*reply(msgcode, "!HYou do not have any messages waiting to be read.!0"); */
 	return;
     }
     lreply(msgcode, "");
@@ -1344,17 +1324,15 @@ void read_msgs(int msgcode, int inbox)
     fclose(infile);
     if (!inbox) {
 	stringreply(msgcode, 460, 0);
-	/*lreply(msgcode, "");
-	   reply(msgcode, "Type SITE MSG PURGE to delete these messages now."); */
+	/*reply(msgcode, " \nType SITE MSG PURGE to delete these messages now."); */
 	return;
     }
     snprintf(purgename, sizeof(purgename), "%s/msgs/%s.purge", datapath, uf.name);
     if (!stat(purgename, &st)) {
 	stringreply(msgcode, 461, 0);
-	/*lreply(msgcode, "");
-	   lreply(msgcode, "You have messages in TRASH.");
-	   lreply(msgcode, "Use SITE MSG PURGE to delete them or SITE MSG TREAD to read them.");
-	   reply(msgcode, "Your messages have NOT been removed from INBOX."); */
+	/*reply(msgcode, " \nYou have messages in TRASH.\n
+	    Use SITE MSG PURGE to delete them or SITE MSG TREAD to read them.\n
+	    Your messages have NOT been removed from INBOX."); */
 	return;
     }
     delay_signaling();
@@ -1363,8 +1341,7 @@ void read_msgs(int msgcode, int inbox)
     seteuid(oldid);
     enable_signaling();
     stringreply(msgcode, 462, 0);
-    /*lreply(msgcode, "");
-       reply(msgcode, "Messages moved to TRASH.  Type SITE MSG SAVE to keep them."); */
+    /*reply(msgcode, " \nMessages moved to TRASH.  Type SITE MSG SAVE to keep them."); */
 }
 
 void save_msgs(int msgcode)
@@ -1413,7 +1390,7 @@ void seen_user(int msgcode, char *user)
 
     if (!isuser(user)) {
 	stringreply(msgcode, 311, 0, user);
-	/*reply (msgcode, "!H'!C%.23s!H': !BUnknown user!H.!0", user); */
+	/*reply(msgcode, "!GUser '%s' does not exist.!0", user); */
 	return;
     }
     if (!strcmp(user, uf.name)) {
@@ -1421,7 +1398,7 @@ void seen_user(int msgcode, char *user)
     } else {
 	if (load_userfile(user)) {
 	    stringreply(msgcode, 370, 0, user);
-	    /*reply(msgcode, "!BUnable to load user data.!0"); */
+	    /*reply(msgcode, "!HError loading userfile for %s!0"); */
 	    return;
 	}
     }
@@ -1447,7 +1424,7 @@ int custom_cmd(int msgcode, char *cbuf, struct aclmember *entry)
 	if (strcasecmp("TEXT", ARG1) == 0) {
 	    show_file(msgcode, ARG2);
 	    stringreply(msgcode, 7, 0);
-	    /*reply(msgcode, "Command sucessful."); */
+	    /*reply(msgcode, "!HCommand Successful.!0"); */
 	    return 0;
 	}
 	if (strcasecmp("EXEC", ARG1) == 0) {
@@ -1469,7 +1446,8 @@ int custom_cmd(int msgcode, char *cbuf, struct aclmember *entry)
 			buf[--len] = '\0';
 		    lreply(msgcode, "%s", buf);
 		    if (++lines >= i) {
-			lreply(msgcode, "*** Truncated ***");
+			stringreply(msgcode, 595, 1);
+			/*lreply(msgcode, "*** Truncated ***"); */
 			break;
 		    }
 		}
@@ -1477,7 +1455,7 @@ int custom_cmd(int msgcode, char *cbuf, struct aclmember *entry)
 		if (retval == 0) {
 		    ret = 0;
 		    stringreply(msgcode, 7, 0);
-		    /*reply(msgcode, "!HCommand successful.!0"); */
+		    /*reply(msgcode, "!HCommand Successful.!0"); */
 		} else {
 		    stringreply(lines ? msgcode : 530, 467, 0);
 		    /*reply(530, "Error executing command."); */
@@ -1493,7 +1471,7 @@ int custom_cmd(int msgcode, char *cbuf, struct aclmember *entry)
 	/*reply(msgcode, "You do not have access to this command."); */
 	else
 	    stringreply(530, 8, 0);
-	/*reply(530, "Please Login First."); */
+	/*reply(530, "Please log in first."); */
     }
     return 1;
 }
@@ -1514,6 +1492,7 @@ int sitewipe(int msgcode, char *name)
 	    name++;		/* apparently wu_real_path assumes ' ' == '.'    */
 	if (*name == '\0') {
 	    stringreply(msgcode, 469, 0, name);
+	    /*reply(msgcode, "Can't wipe: %s does not exist or it's not a plain file/directory", name); */
 	    return 1;
 	}
     }

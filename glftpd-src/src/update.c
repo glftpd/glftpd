@@ -71,7 +71,7 @@ void update(char *dir)
 	    if (update_log(&log))
 		goto error;
 	    stringreply(200, 314, 1, log.dirname);
-	    /*lreply(200, "!gUpdating!G: !g%s!0",log.dirname); */
+	    /*lreply(200, "!gUpdating!G: !g%s!0", log.dirname); */
 	} else
 	    stringreply(200, 315, 1, temppath);
 	/*lreply(200, "Skipping %s: mode is not 7xx", temppath); */
@@ -83,8 +83,7 @@ void update(char *dir)
     seteuid(oldid);
     enable_signaling();
     stringreply(200, 7, 0);
-/*	lreply(200, "");
-	reply(200, "Command successful."); */
+    /*reply(200, "!HCommand Successful.!0"); */
     return;
   error:
     if (dirf)

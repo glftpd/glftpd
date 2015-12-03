@@ -66,7 +66,7 @@ int cwdx(char *UNUSED(reqdir), char *numtimes)
     snprintf(dirlog, sizeof(dirlog), "%s/logs/dirlog", datapath);
     if ((file = fopen(dirlog, "rb")) == NULL) {
 	stringreply(550, 257, 0);
-	/*reply( 550, "!GError opening dirlog database. Contact SITEOP.!0"); */
+	/*reply(550, "!GError opening dirlog database. Contact SITEOP.!0"); */
 	errorlog("Error opening dirlog database for user %s.", uf.name);
 	return 1;
     }
@@ -85,16 +85,11 @@ int cwdx(char *UNUSED(reqdir), char *numtimes)
 	howmany--;
     }
     fclose(file);
-/*   if (!check_gpath(npath.dirname) || !check_home(npath.dirname)) {
-	reply(550, "Invalid Directory");
-	return;
-   }	
-*/
     return cwd(strip_homedir(npath.dirname));
   bad:
     fclose(file);
     stringreply(550, 258, 0);
-    /*reply( 550, "!GError obtaining directory match.!0"); */
+    /*reply(550, "!GError obtaining directory match.!0"); */
     return 1;
 }
 
@@ -114,10 +109,8 @@ void slocate(int msgcode, char *string)
     fseek(file, 0L, SEEK_SET);
 
     stringreply(msgcode, 259, 1, string);
-/*
-   lreply(msgcode, "!HDoing case-insensitive search for '!C%s!H':!0", string );
-   lreply(msgcode, "!A(Values displayed after dir names are Files/Megs/Age)!0" );	
-*/
+    /*lreply(msgcode, "!A(Values displayed after dir names are Files/Megs/Age)!0
+	!HDoing case-insensitive search for '!C%s!H':!0", string ); */
 
     gl_strncpy(strname, string, sizeof(strname));
     for (ct = 0; ct < (int) strlen(strname); ct++)
@@ -161,14 +154,11 @@ void slocate(int msgcode, char *string)
 	}
 	shown++;
 	stringreply(msgcode, 260, 1, strip_homedir(npath.dirname), tempbuf3);
-	/*lreply( msgcode, "!H%s %s!0", strip_homedir(npath.dirname), tempbuf3); */
+	/*lreply(msgcode, "!H%s %s!0", strip_homedir(npath.dirname), tempbuf3); */
     }
     fclose(file);
-    stringreply(msgcode, 261, 0, shown);
-/*
-   lreply(msgcode, "");
-   reply( msgcode, "!C%d!H directories found.!0", shown );    
-*/
+    stringreply(msgcode, 261, 0, shown, shown > 1 ? "ies" : "y");
+    /*reply(msgcode, " \n!C%d!H director%s found.!0", shown, shown > 1 ? "ies" : "y"); */
 }
 
 char *strip_homedir(char *path)

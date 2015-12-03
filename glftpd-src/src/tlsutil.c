@@ -147,8 +147,9 @@ int read_tls_protocols(void)
 		continue;
 	    }
 	    tls_protocol = 0;
-	    errorlog("unknown protocol in ALLOWED_PROTOCOLS : %s", curProtocol);
-	    reply(530, "unknown protocol in ALLOWED_PROTOCOLS : %s", curProtocol);
+	    errorlog("Unknown protocol in ALLOWED_PROTOCOLS : %s", curProtocol);
+	    stringreply(530, 593, 0, curProtocol);
+	    /*reply(530, "unknown protocol in ALLOWED_PROTOCOLS : %s", curProtocol); */
 	    return 1;
 	}
     }
@@ -209,8 +210,9 @@ int tls_set_config(void)
 	ecdhe_manual = 1;
 	free(curve);
 	if (ecdhe_nid == NID_undef) {
-	    errorlog("unable to recognize the curve %s", curve);
-	    reply(530, "unable to recognize the curve %s", curve);
+	    errorlog("Unable to recognize the curve %s", curve);
+	    stringreply(530, 594, 0, curve);
+	    /*reply(530, "unable to recognize the curve %s", curve); */
 	    return 1;
 	}
     }

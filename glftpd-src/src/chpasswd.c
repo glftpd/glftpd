@@ -44,13 +44,13 @@ int pw_adduser(int msgcode, char *username, char *pass)
     seteuid(0);
     if (!pw_lock()) {
 	stringreply(msgcode, 93, 1);
-	/* lreply(msgcode, "!HLock on password file failed.!0"); */
+	/*lreply(msgcode, "!HLock on passwd file failed.!0"); */
 	goto bad;
     }
 
     if (!pw_open(O_RDWR)) {
 	stringreply(msgcode, 94, 1);
-	/*lreply(msgcode, "!HFailed to open password file.!0"); */
+	/*lreply(msgcode, "!HFailed to open passwd file.!0"); */
 	pw_unlock();
 	goto bad;
     }
@@ -94,17 +94,19 @@ int pw_adduser(int msgcode, char *username, char *pass)
 	pw_close();
 	pw_unlock();
 	stringreply(msgcode, 96, 1);
-	/*lreply(msgcode, "!HFailed to update password entry.!0"); */
+	/*lreply(msgcode, "!HFailed to update passwd entry.!0"); */
 	goto bad;
     }
     if (endpwent() != 0) {
-	lreply(msgcode, "Failed endpwent().");
+	stringreply(msgcode, 610, 1);
+	/*lreply(msgcode, "Failed endpwent()."); */
 	pw_close();
 	pw_unlock();
 	goto bad;
     }
     if (pw_close() != 1) {
-	lreply(msgcode, "Failed pw_close().");
+	stringreply(msgcode, 611, 1);
+	/*lreply(msgcode, "Failed pw_close()."); */
 	pw_close();
 	pw_unlock();
 	goto bad;
@@ -157,14 +159,14 @@ int homedir(int msgcode, int quiet, char *user, char *value)
     if (!pw_lock()) {
 	if (!quiet)
 	    stringreply(msgcode, 93, 0);
-	/*reply(msgcode, "!HLock on password file failed.!0"); */
+	/*reply(msgcode, "!HLock on passwd file failed.!0"); */
 	goto bad;
     }
 
     if (!pw_open(O_RDWR)) {
 	if (!quiet)
 	    stringreply(msgcode, 94, 0);
-	/* reply(msgcode, "!HFailed to open password file.!0"); */
+	/*reply(msgcode, "!HFailed to open passwd file.!0"); */
 	pw_unlock();
 	goto bad;
     }
@@ -190,7 +192,7 @@ int homedir(int msgcode, int quiet, char *user, char *value)
 	pw_unlock();
 	if (!quiet)
 	    stringreply(msgcode, 96, 0);
-	/*reply(msgcode, "!HFailed to update password entry.!0"); */
+	/*reply(msgcode, "!HFailed to update passwd entry.!0"); */
 	goto bad;
     }
     endpwent();
@@ -229,7 +231,7 @@ int userpass(int msgcode, int chpass, char *args)
     gl_strncpy(pass, ptr, sizeof(pass));
     if (strlen(pass) > MAX_PASS_SIZ) {
 	stringreply(msgcode, 100, 1, MAX_PASS_SIZ);
-	/*lreply(msgcode, "Be advised only the first 8 characters of that password matter"); */
+	/*lreply(msgcode, "Be advised only the first %d characters of that password matter", MAX_PASS_SIZ); */
     }
 
     /* below we check if passwords are secure */
@@ -260,7 +262,7 @@ int userpass(int msgcode, int chpass, char *args)
 	}			/* while */
 	if (resultcode) {
 	    stringreply(msgcode, 101, 1);
-	    /*lreply(msgcode, "ERR. Password not secure enough. It has to have at least:"); */
+	    /*lreply(msgcode, "Password not secure enough. It has to have at least:"); */
 	    lreply(msgcode, "%s", errmsgs[0]);
 	    free(errmsgs[0]);
 	    for (i = 1; i < 20; i++)
@@ -274,25 +276,25 @@ int userpass(int msgcode, int chpass, char *args)
 
     if (load_userfile(user)) {
 	stringreply(msgcode, 370, 1, user);
-	/*lreply(msgcode, "!HUnable to load user file.!0"); */
+	/*lreply(msgcode, "!HError loading userfile for %s!0", user); */
 	return 1;
     }
     if (is_gadmin_of(&uf, &ug, 0) == 0) {
 	stringreply(msgcode, 308, 1, user);
-	/*lreply(msgcode, "!HUser not in your group.!0"); */
+	/*lreply(msgcode, "!HUser %S is not in your group!!!0", user); */
 	return 1;
     }
     delay_signaling();
     seteuid(0);
     if (!pw_lock()) {
 	stringreply(msgcode, 93, 1);
-	/*lreply(msgcode, "!HLock on password file failed.!0"); */
+	/*lreply(msgcode, "!HLock on passwd file failed.!0"); */
 	goto bad;
     }
 
     if (!pw_open(O_RDWR)) {
 	stringreply(msgcode, 94, 1);
-	/*lreply(msgcode, "!HFailed to open password file.!0"); */
+	/*lreply(msgcode, "!HFailed to open passwd file.!0"); */
 	pw_unlock();
 	goto bad;
     }
@@ -312,7 +314,7 @@ int userpass(int msgcode, int chpass, char *args)
 	pw_close();
 	pw_unlock();
 	stringreply(msgcode, 96, 1);
-	/*lreply(msgcode, "!HFailed to update password entry.!0"); */
+	/*lreply(msgcode, "!HFailed to update passwd entry.!0"); */
 	goto bad;
     }
     endpwent();
@@ -339,13 +341,13 @@ int ch_usergrp(int msgcode, gid_t grpid, struct UF *user)
     seteuid(0);
     if (!pw_lock()) {
 	stringreply(msgcode, 93, 1);
-	/*lreply(msgcode, "!HLock on password file failed.!0"); */
+	/*lreply(msgcode, "!HLock on passwd file failed.!0"); */
 	goto bad;
     }
 
     if (!pw_open(O_RDWR)) {
-	stringreply(msgcode, 93, 1);
-	/*lreply(msgcode, "!HFailed to open password file.!0"); */
+	stringreply(msgcode, 94, 1);
+	/*lreply(msgcode, "!HFailed to open passwd file.!0"); */
 	pw_unlock();
 	goto bad;
     }
@@ -362,7 +364,7 @@ int ch_usergrp(int msgcode, gid_t grpid, struct UF *user)
 	pw_close();
 	pw_unlock();
 	stringreply(msgcode, 96, 1);
-	/*lreply(msgcode, "!HFailed to update password entry.!0"); */
+	/*lreply(msgcode, "!HFailed to update passwd entry.!0"); */
 	goto bad;
     }
     endpwent();

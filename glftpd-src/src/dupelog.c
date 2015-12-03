@@ -74,7 +74,7 @@ void sitedupe(int msgcode, char *dupename)
 	    ptr = strtok(NULL, " ");
 	    if (ptr == NULL) {
 		stringreply(msgcode, 359, 1, "-from");
-		/*lreply(msgcode, "-from parameter missing"); */
+		/*lreply(msgcode, "%s parameter missing", "-from"); */
 		return;
 	    }
 	    hasnum = 1;
@@ -93,7 +93,7 @@ void sitedupe(int msgcode, char *dupename)
 	    }
 	    if (hasnum == 0) {
 		stringreply(msgcode, 360, 1, "-from");
-		/*lreply(msgcode, "-from parameter must be mmddyy"); */
+		/*lreply(msgcode, "%s parameter must be mmddyy", "-from"); */
 		return;
 	    }
 	    from = dd + mm * 100 + yy * 10000;
@@ -107,7 +107,7 @@ void sitedupe(int msgcode, char *dupename)
 	    ptr = strtok(NULL, " ");
 	    if (ptr == NULL) {
 		stringreply(msgcode, 359, 1, "-to");
-		/*lreply(msgcode, "-to parameter missing"); */
+		/*lreply(msgcode, "%s parameter missing", "-to"); */
 		return;
 	    }
 	    hasnum = 1;
@@ -126,7 +126,7 @@ void sitedupe(int msgcode, char *dupename)
 	    }
 	    if (hasnum == 0) {
 		stringreply(msgcode, 360, 1, "-to");
-		/*lreply(msgcode, "-to parameter must be mmddyy"); */
+		/*lreply(msgcode, "%s parameter must be mmddyy", "-to"); */
 		return;
 	    }
 	    to = dd + mm * 100 + yy * 10000;
@@ -140,7 +140,7 @@ void sitedupe(int msgcode, char *dupename)
 	    ptr = strtok(NULL, " ");
 	    if (ptr == NULL) {
 		stringreply(msgcode, 359, 1, "-max");
-		/*lreply(msgcode, "-max parameter missing"); */
+		/*lreply(msgcode, "%s parameter missing", "-max"); */
 		return;
 	    }
 	    hasnum = 1;
@@ -156,7 +156,7 @@ void sitedupe(int msgcode, char *dupename)
 	    }
 	    if (max < 1) {
 		stringreply(msgcode, 362, 1);
-		/*lreply(msgcode, "-max parameter cannot be 0"); */
+		/*lreply(msgcode, "-max parameter cannot be smaller than 1"); */
 		return;
 	    }
 	    ptr = strtok(NULL, " ");
@@ -275,10 +275,7 @@ void sitedupe(int msgcode, char *dupename)
 	list = list_head;
     }
     stringreply(msgcode, 365, 1, listed, totfound, total);
-/*
-	lreply(msgcode,"");
-	lreply(msgcode,"!C%d !cof !C%d !cdupes listed. (!D%ld !ctotal)!0",listed, totfound, total);     
-*/
+    /*lreply(msgcode," \n!C%d !cof !C%d !cdupes listed. (!D%ld !ctotal)!0", listed, totfound, total); */
 
     search = search_head;
     while (search_head != NULL) {

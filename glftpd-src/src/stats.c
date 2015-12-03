@@ -954,7 +954,7 @@ void site_traffic(int msgcode)
     dirg = opendir(userpath);
     if (!dirg) {
 	stringreply(msgcode, 299, 0, userpath);
-	/*reply(msgcode, "Error opening :%s", userpath); */
+	/*reply(msgcode, "!HCan't read user directory %s.!0", userpath); */
 	return;
     }
     while ((dn = readdir(dirg))) {

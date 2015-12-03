@@ -43,13 +43,13 @@ int renuser(int msgcode, char *args)
     tokptr = strtok(args, " ");
     if (!tokptr) {		/* impossible? */
 	stringreply(msgcode, 251, 0);
-	/*reply(msgcode, "!GInvalid username!0"); */
+	/*reply(msgcode, "!GInvalid User.!0"); */
 	return 0;
     }
     gl_strncpy(oldusername, tokptr, sizeof(oldusername));
     if (!isuser(oldusername)) {
 	stringreply(msgcode, 311, 0, oldusername);
-	/*reply(msgcode, "!GUser %s does not exist!0",oldusername); */
+	/*reply(msgcode, "!GUser '%s' does not exist.!0", oldusername); */
 	return 0;
     }
     for (i = 0; i < max_users; i++)
@@ -73,18 +73,18 @@ int renuser(int msgcode, char *args)
     }
     if (isuser(newusername)) {
 	stringreply(msgcode, 368, 0, newusername);
-	/*reply(msgcode, "!GUser %s already exists!0",newusername); */
+	/*reply(msgcode, "!GUser %s already exists!0", newusername); */
 	return 0;
     }
     if (strlen(newusername) > 23) {
 	stringreply(msgcode, 52, 0);
-	/*reply(msgcode, "!GUsername too long, must be at most 23 characters!0"); */
+	/*reply(msgcode, "Username too long! Must be <= 23 chars."); */
 	return 0;
     }
     if (lockload_userfile(oldusername)) {
 	unlock_userfile(oldusername);
 	stringreply(msgcode, 370, 0, oldusername);
-	/*reply( msgcode, "!HError loading userfile for %s!0",oldusername); */
+	/*reply(msgcode, "!HError loading userfile for %s!0", oldusername); */
 	return 0;
     }
     gl_strncpy(ug.name, newusername, sizeof(ug.name));
@@ -92,18 +92,18 @@ int renuser(int msgcode, char *args)
     seteuid(0);
     if (!pw_lock()) {
 	stringreply(msgcode, 93, 0);
-	/*reply(msgcode, "!HLock on password file failed.!0"); */
+	/*reply(msgcode, "!HLock on passwd file failed.!0"); */
 	goto failure;
     }
     if (!pw_open(O_RDWR)) {
 	stringreply(msgcode, 94, 0);
-	/*reply(msgcode, "!HFailed to open password file.!0"); */
+	/*reply(msgcode, "!HFailed to open passwd file.!0"); */
 	pw_unlock();
 	goto failure;
     }
     if ((pw = pw_locate(oldusername)) == NULL) {
 	stringreply(msgcode, 371, 0, oldusername);
-	/*reply(msgcode, "!HUser %s not found in the password file.!0",oldusername); */
+	/*reply(msgcode, "!HUser %s not found in the password file.!0", oldusername); */
 	pw_close();
 	pw_unlock();
 	goto failure;
@@ -113,7 +113,7 @@ int renuser(int msgcode, char *args)
     pw->pw_name = strdup(newusername);
     if (!pw_update(pw)) {
 	stringreply(msgcode, 96, 0);
-	/*reply(msgcode, "!HFailed to change password entry.!0"); */
+	/*reply(msgcode, "!HFailed to update passwd entry.!0"); */
 	pw_close();
 	pw_unlock();
 	goto failure;
@@ -159,7 +159,7 @@ int adduser(int msgcode, char *grpname, char *args)
 
 	if (!isgroup(groupname, 0, 0, 0)) {
 	    stringreply(msgcode, 323, 0, groupname);
-	    /*reply(msgcode, "!HGroup %s does not exist.!0", groupname); */
+	    /*reply(msgcode, "!HGroup (!B%.15s!H) does not exist.!0", groupname); */
 	    return 1;
 	}
     }
@@ -176,7 +176,7 @@ int adduser(int msgcode, char *grpname, char *args)
 	} else {
 	    if (!isgadmin(&uf, groupname)) {
 		stringreply(msgcode, 485, 0, groupname);
-		/* reply(msgcode, "!HYou are not allowed to add users to group %s.!0", groupname); */
+		/*reply(msgcode, "!HYou are not allowed to add users to group %s.!0", groupname); */
 		return 1;
 	    }
 	}
@@ -189,7 +189,7 @@ int adduser(int msgcode, char *grpname, char *args)
     if (groupadd) {
 	if (lockload_groupfile(groupname)) {
 	    stringreply(msgcode, 486, 0);
-	    /* reply(msgcode, "!HUnable to load your group file!.!0"); */
+	    /*reply(msgcode, "!HUnable to load your group file!!0"); */
 	    return 1;
 	}
 
@@ -235,7 +235,7 @@ int adduser(int msgcode, char *grpname, char *args)
     }				/* while */
     if (isuser(newusername)) {
 	stringreply(msgcode, 368, 0, newusername);
-	/*reply(msgcode, "!GUser already exists!0"); */
+	/*reply(msgcode, "!GUser %s already exists!0", newusername); */
 	if (groupadd)
 	    unlock_groupfile(groupname);
 	return 1;
@@ -254,7 +254,7 @@ int adduser(int msgcode, char *grpname, char *args)
     tokptr = strtok(NULL, " ");
     if (tokptr == NULL) {
 	stringreply(msgcode, 378, 0);
-	/*reply( msgcode, "!GYou forgot a password!0"); */
+	/*reply(msgcode, "!GYou forgot a password!0"); */
 	if (groupadd)
 	    unlock_groupfile(groupname);
 	return 1;
@@ -263,7 +263,7 @@ int adduser(int msgcode, char *grpname, char *args)
 
     if (strlen(password) > MAX_PASS_SIZ) {
 	stringreply(msgcode, 100, 1, MAX_PASS_SIZ);
-	/*lreply(msgcode, "Be advised only the first %d characters of that password matter",MAX_PASS_SIZ); */
+	/*lreply(msgcode, "Be advised only the first %d characters of that password matter", MAX_PASS_SIZ); */
 	password[MAX_PASS_SIZ] = '\0';
     }
 
@@ -319,7 +319,7 @@ int adduser(int msgcode, char *grpname, char *args)
 
     if (load_userfile(tempbuf)) {
 	stringreply(msgcode, 380, 0, tempbuf);
-	/*reply( msgcode, "!HThe %s file couldn't be loaded.!0", tempbuf); */
+	/*reply(msgcode, "!HThe %s file couldn't be loaded.!0", tempbuf); */
 	if (groupadd)
 	    unlock_groupfile(groupname);
 	return 1;
@@ -374,12 +374,11 @@ int adduser(int msgcode, char *grpname, char *args)
     }
     if (groupadd) {
 	stringreply(msgcode, 383, 0, newusername, groupname);
-	/*reply( msgcode, "!GUser (!H%.23s!G) successfully added to group %s!0.",
-	   newusername, groupname); */
+	/*reply(msgcode, "!GUser (!H%.23s!G) successfully added to group %s!0.", newusername, groupname); */
 	sysoplog("'%s' added user '%s' to group '%s'.", uf.name, newusername, groupname);
     } else {
 	stringreply(msgcode, 384, 0, newusername);
-	/*reply(msgcode, "!GUser (!H%.23s!G) successfully added!0.", newusername);  */
+	/*reply(msgcode, "!GUser (!H%.23s!G) successfully added!0.", newusername); */
 	sysoplog("'%.23s' added user '%.23s'.", uf.name, newusername);
     }
 
@@ -405,19 +404,19 @@ int deluser(int msgcode, char *args)
     tokptr = strtok(args, " ");
     if (!tokptr) {		/* impossible? */
 	stringreply(msgcode, 251, 0);
-	/*reply(msgcode, "!GInvalid username!0"); */
+	/*reply(msgcode, "!GInvalid User!0"); */
 	return 1;
     }
     gl_strncpy(username, tokptr, sizeof(username));
     if (!isuser(username)) {	/* Does user exist? */
 	stringreply(msgcode, 311, 0, username);
-	/*reply( msgcode, "!GUser %s does not exist!0", username ); */
+	/*reply(msgcode, "!GUser '%s' does not exist.!0", username); */
 	return 1;
     }
 
     if (load_userfile(username)) {
 	stringreply(msgcode, 370, 0, username);
-	/*reply(msgcode, "!BUnable to load user data.!0"); */
+	/*reply(msgcode, "!HError loading userfile for %s!0", username); */
 	return 1;
     }
     if (has_type(ug.flags, _DELETED_)) {
@@ -445,16 +444,17 @@ int deluser(int msgcode, char *args)
     }
     if (noaccess) {
 	stringreply(msgcode, 385, 0);
-	/*reply( msgcode, "!DInvalid Access. !GYou cannot delete a SITEOP.!0" ); */
+	/*reply(msgcode, "!DInvalid Access. !GYou cannot delete a SITEOP.!0"); */
 	return 1;
     }
     /* gadmin check , lockload the groupfile is true */
     if ((i = is_gadmin_of(&uf, &ug, 2)) == 0) {
-	reply(msgcode, "!DInvalid Access. !GUsers primary group is not your gadmin group.!0");
+	stringreply(msgcode, 623, 0);
+	/*reply(msgcode, "!DInvalid Access. !GUsers primary group is not your gadmin group.!0"); */
 	return 1;
     } else if (i == 2) {
 	stringreply(msgcode, 488, 0);
-	/* reply(msgcode, "!DFailed to lock and load the groupfile!0"); */
+	/*reply(msgcode, "!DFailed to lock and load the groupfile.!0"); */
 	return 1;
     }
 
@@ -467,6 +467,7 @@ int deluser(int msgcode, char *args)
 	unlock_userfile(ug.name);
 	unlock_groupfile(gf.name);
 	stringreply(550, 59, 0, ug.name);
+	/*reply(550, "Error updating userfile for %s.", ug.name); */
 	return 1;
     }
 
@@ -513,7 +514,7 @@ int deluser(int msgcode, char *args)
 	dologout(1);
     } else
 	stringreply(msgcode, 388, 0, username);
-    /*reply( msgcode, "!GUser (!H%.23s!G) deleted.!0", username ); */
+    /*reply(msgcode, "!GUser (!H%.23s!G) deleted.!0", username); */
 
     return 0;
 }
@@ -535,7 +536,7 @@ void readd(int msgcode, char *args)
     tokptr = strtok(args, " ");
     if (!tokptr) {
 	stringreply(msgcode, 251, 0);
-	/*reply(msgcode, "!GInvalid username!0"); */
+	/*reply(msgcode, "!GInvalid User.!0"); */
 	return;
     }
     gl_strncpy(username, tokptr, sizeof(username));
@@ -549,18 +550,19 @@ void readd(int msgcode, char *args)
     if (lockload_userfile(username)) {
 	unlock_userfile(username);
 	stringreply(msgcode, 370, 0, username);
-	/*reply(msgcode, "!BUnable to load user data.!0"); */
+	/*reply(msgcode, "!HError loading userfile for %s!0", username); */
 	return;
     }
 
     if ((i = is_gadmin_of(&uf, &ug, 2)) == 0) {
 	unlock_userfile(username);
-	reply(msgcode, "!DInvalid Access. !GUsers primary group is not your gadmin group.!0");
+	stringreply(msgcode, 623, 0);
+	/*reply(msgcode, "!DInvalid Access. !GUsers primary group is not your gadmin group.!0"); */
 	return;
     } else if (i == 2) {
 	unlock_userfile(username);
 	stringreply(msgcode, 488, 0);
-	/* reply( msgcode, "!DFailed to lock and load the groupfile!0"); */
+	/*reply(msgcode, "!DFailed to lock and load the groupfile.!0"); */
 	return;
     }
 
@@ -595,7 +597,7 @@ void readd(int msgcode, char *args)
 	    unlock_userfile(username);
 	    unlock_groupfile(gf.name);
 	    stringreply(msgcode, 489, 0);
-	    /* reply(msgcode, "!DCan't readd user: he has an allot and you don't have enough allot slots.!0"); */
+	    /*reply(msgcode, "!DCan't readd user: he has an allot and you don't have enough allot slots.!0"); */
 	    return;
 	}
 
@@ -624,7 +626,7 @@ void readd(int msgcode, char *args)
     enable_signaling();
     sysoplog("'%.23s' readded '%.23s'.", uf.name, username);
     stringreply(msgcode, 393, 0, username);
-    /*reply( msgcode, "!GUser (!H%.23s!G) readded.!0",username); */
+    /*reply(msgcode, "!GUser (!H%.23s!G) readded.!0", username); */
 }
 
 
@@ -635,15 +637,11 @@ int ip_warning(int msgcode, int ipcheck)
 	break;
     case 2:			/* Needs a Usermask */
 	stringreply(msgcode, 394, 1);
-/*		lreply(msgcode,
-		"!BIP not added: it must contain an ident. !HType !DSITE ADDIP !Hfor help.!0");
-*/
+	/*lreply(msgcode, "!BIP not added: it must contain an ident. !HType !DSITE ADDIP !Hfor help.!0"); */
 	return 1;
     case 3:			/* Needs a Hostmask */
 	stringreply(msgcode, 395, 1);
-	/*lreply(msgcode,
-	   "!BIP not added: it must contain a hostname. !HType !DSITE ADDIP !Hfor help.!0");
-	 */
+	/*lreply(msgcode, "!BIP not added: it must contain a hostname. !HType !DSITE ADDIP !Hfor help.!0"); */
 	return 1;
     case 4:			/*Risky Usermask */
 	stringreply(msgcode, 396, 1);
@@ -655,7 +653,7 @@ int ip_warning(int msgcode, int ipcheck)
 	return 1;
     case 6:			/* IP too vague */
 	stringreply(msgcode, 398, 1);
-	/*lreply(msgcode, "!Bsecure_ip: IP mask not added: it is not specific enough.!0"); */
+	/*lreply(msgcode, "!BIP not added: it is not specific enough.!0"); */
 	return 1;
     }				/* switch */
     return 0;
@@ -671,13 +669,13 @@ void addip(int msgcode, char *args)
     tokptr = strtok(args, " ");
     if (!tokptr) {
 	stringreply(msgcode, 251, 1);
-	/*lreply(msgcode, "!GInvalid username!0"); */
+	/*lreply(msgcode, "!GInvalid User.!0"); */
 	return;
     }
     gl_strncpy(username, tokptr, sizeof(username));
     if (!isuser(username)) {
 	stringreply(msgcode, 311, 1, username);
-	/*lreply( msgcode, "!GUnknown User.!0"); */
+	/*lreply(msgcode, "!GUser '%s' does not exist.!0", username); */
 	return;
     }
 
@@ -695,7 +693,7 @@ void addip(int msgcode, char *args)
     if (lockload_userfile(username)) {
 	unlock_userfile(username);
 	stringreply(msgcode, 370, 1, username);
-	/*lreply(msgcode, "!BUnable to load user data.!0"); */
+	/*lreply(msgcode, "!HError loading userfile for %s!0", username); */
 	return;
     }
     if (is_gadmin_of(&uf, &ug, 0) == 0) {
@@ -714,13 +712,12 @@ void addip(int msgcode, char *args)
 	while (ip_ptr != NULL) {
 	    if (match(ip_to_add[ct2], ip_ptr->host)) {
 		stringreply(msgcode, 103, 1, ip_to_add[ct2]);
-		/*lreply(msgcode, "IP '%s' not added: an equal or broader mask already exists.",
-		   ip_to_add[ct2]); */
+		/*lreply(msgcode, "IP '%s' not added: an equal or broader mask already exists.", ip_to_add[ct2]); */
 		badip = 1;
 		break;
 	    } else if (match(ip_ptr->host, ip_to_add[ct2])) {
 		stringreply(msgcode, 334, 1, ip_ptr->host);
-		/*lreply(msgcode, "auto-removing %s", ug.ip[ct]); */
+		/*lreply(msgcode, "Auto-removing useless IP '%s'...", ip_ptr->host); */
 		sysoplog("'%.23s' auto-removed ip '%s' from '%.23s'", uf.name, ip_ptr->host, username);
 		ip_ptr->host[0] = '\0';
 	    }
@@ -747,7 +744,7 @@ void addip(int msgcode, char *args)
 
 	sysoplog("'%.23s' added ip '%s' to '%.23s'", uf.name, ip_to_add[ct2], username);
 	stringreply(msgcode, 401, 1, ip_to_add[ct2], username);
-	/*lreply( msgcode, "!GIP (!H%s!G) successfully added to !H%.23s.!0", ip_to_add[ct2], username); */
+	/*lreply(msgcode, "!GIP '!H%s!G' successfully added to !H%.23s.!0", ip_to_add[ct2], username); */
     }				/* for */
     update_user(&ug);
 }
@@ -766,13 +763,13 @@ void delip(int msgcode, char *args)
     tokptr = strtok(args, " ");
     if (!tokptr) {
 	stringreply(msgcode, 251, 0);
-	/*reply(msgcode, "!GInvalid username!0"); */
+	/*reply(msgcode, "!GInvalid User.!0"); */
 	return;
     }
     gl_strncpy(username, tokptr, sizeof(username));
     if (!isuser(username)) {
 	stringreply(msgcode, 311, 0, username);
-	/*reply( msgcode, "!GInvalid User.!0"); */
+	/*reply(msgcode, "!GUser '%s' does not exist.!0", username); */
 	return;
     }
 
@@ -788,7 +785,7 @@ void delip(int msgcode, char *args)
     tokptr = strtok(NULL, " ");
     if (tokptr == NULL) {
 	stringreply(msgcode, 402, 0);
-	/*reply( msgcode, "!GSpecify which IP(s) to delete (!g0-9 or user@host!G)!0"); */
+	/*reply(msgcode, "!GSpecify which IP(s) to delete (!g0-9 or user@host!G)!0"); */
 	return;
     }
     ip_to_del[0] = tokptr;
@@ -801,13 +798,13 @@ void delip(int msgcode, char *args)
     if (lockload_userfile(username)) {
 	unlock_userfile(username);
 	stringreply(msgcode, 370, 0, username);
-	/*reply(msgcode, "!BUnable to load user data.!0"); */
+	/*reply(msgcode, "!HError loading userfile for %s!0", username); */
 	return;
     }
     if (is_gadmin_of(&uf, &ug, 0) == 0) {
 	unlock_userfile(username);
 	stringreply(msgcode, 386, 0, uf.group_user[0]);
-/*	lreply( msgcode, "!DInvalid Access. !GUser is not in group (!D%.15s!G).!0", uf.group_user[0]); */
+	/*reply(msgcode, "!DInvalid Access. !GUser is not in group (!D%.15s!G).!0", uf.group_user[0]); */
 	return;
     }
 
@@ -826,7 +823,7 @@ void delip(int msgcode, char *args)
 	    }
 	    if (!found) {
 		stringreply(msgcode, 403, 1, ip_to_del[i]);
-		/*lreply(msgcode, "!GIP %s not found.!0",ip_to_del[i]);  */
+		/*lreply(msgcode, "!GIP %s not found.!0", ip_to_del[i]); */
 		continue;
 	    }
 	} else {		/* It is a pos. number */
@@ -844,7 +841,7 @@ void delip(int msgcode, char *args)
 	    }
 	    if (!found) {
 		stringreply(msgcode, 404, 1, whichip);
-		/*lreply( msgcode, "!GUser does not have that IP (%i)!0",whichip); */
+		/*lreply(msgcode, "!GUser does not have that IP (%i)!0", whichip); */
 		continue;
 	    }
 	}
@@ -852,12 +849,12 @@ void delip(int msgcode, char *args)
 	if (found) {
 	    sysoplog("'%.23s' removed ip '%s' from '%.23s'", uf.name, old_ip, username);
 	    stringreply(msgcode, 405, 1, old_ip, username);
-	    /*lreply( msgcode, "!GIP (!H%s!G) removed from !H%.23s!G.!0", old_ip, username); */
+	    /*lreply(msgcode, "!GIP (!H%s!G) removed from !H%.23s!G.!0", old_ip, username); */
 	}
     }				/* end of main loop (for)  */
     update_user(&ug);
     stringreply(msgcode, 406, 0);
-    /*reply(msgcode,"!GDone!0"); */
+    /*reply(msgcode, "!GDone!0"); */
 }
 
 #define NUM_FIELDS 18
@@ -929,7 +926,7 @@ int ufchange_grp(char *incoming)
     dirg = opendir(userpath);
     if (!dirg) {
 	stringreply(200, 299, 0, userpath);
-	/*reply(200, "Error opening :%s", userpath); */
+	/*reply(200, "!HCan't read user directory %s.!0", userpath); */
 	return 1;
     }
     while ((dn = readdir(dirg))) {
@@ -974,7 +971,7 @@ int ufchange_all(char *incoming)
     dirg = opendir(userpath);
     if (!dirg) {
 	stringreply(200, 299, 0, userpath);
-	/*reply(200, "Error opening :%s", userpath); */
+	/*reply(200, "!HCan't read user directory %s.!0", userpath); */
 	return 1;
     }
     while ((dn = readdir(dirg))) {
@@ -1030,7 +1027,7 @@ int ufchange_mult(char *incoming)
 	}
     }
     stringreply(200, 406, 0);
-    /*reply(200, "Done"); */
+    /*reply(200, "!GDone!0"); */
     return exitcode;
 }
 
@@ -1039,14 +1036,12 @@ void ufchange_help(int msgcode)
     int ct;
 
     stringreply(msgcode, 413, 1);
-    /*lreply(msgcode, "Valid fields & descriptions:");
-       lreply(msgcode, ""); */
+    /*lreply(msgcode, "Valid fields & descriptions:\n "); */
     for (ct = 0; ct < NUM_FIELDS; ct++)
 	stringreply(msgcode, 414, 1, fields[ct], field_help[ct]);
-    /*lreply(msgcode, "!G%-17.17s !g%s!0", fields[ct], field_help[ct]); 
-       lreply(msgcode, ""); */
+    /*lreply(msgcode, "!G%-17.17s !g%s!0", fields[ct], field_help[ct]); */
     stringreply(msgcode, 7, 0);
-    /*reply(msgcode, "Command successful."); */
+    /*reply(msgcode, "!HCommand Successful.!0"); */
 }
 
 int ufchange(int msgcode, char *args, int quiet)
@@ -1060,7 +1055,7 @@ int ufchange(int msgcode, char *args, int quiet)
     tokptr = strtok(args, " ");
     if (!tokptr) {
 	stringreply(msgcode, 251, 0);
-	/*reply(msgcode, "!GInvalid username!0"); */
+	/*reply(msgcode, "!GInvalid User.!0"); */
 	return 1;
     }
     gl_strncpy(user_name, tokptr, sizeof(user_name));
@@ -1076,7 +1071,7 @@ int ufchange(int msgcode, char *args, int quiet)
     if (!isuser(user_name)) {
 	if (!quiet)
 	    stringreply(msgcode, 311, 0, user_name);
-	/*reply(msgcode, "!GInvalid User!0"); */
+	/*reply(msgcode, "!GUser '%s' does not exist.!0", user_name); */
 	return 1;
     }
     if (strncmp(user_name, "default.", 8) == 0) {
@@ -1123,8 +1118,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	}
 	if (!quiet) {
 	    stringreply(msgcode, 413, 1);
-	    /*lreply(msgcode, "!GValid fields:!0");
-	       lreply(msgcode, ""); */
+	    /*lreply(msgcode, "Valid fields & descriptions:\n "); */
 	    for (ct = 0; ct < NUM_FIELDS; ct++)
 		stringreply(msgcode, 414, 1, fields[ct], field_help[ct]);
 	    /*lreply(msgcode, "!E%-17.17s !g%s!0", fields[ct], field_help[ct]); */
@@ -1142,10 +1136,9 @@ int ufchange(int msgcode, char *args, int quiet)
     if (okay == 0) {
 	if (!quiet) {
 	    stringreply(msgcode, 417, 1);
-	    /*reply(msgcode, "!GInvalid Field!0"); */
+	    /*lreply(msgcode, "!GInvalid Field!0\n "); */
 	    stringreply(msgcode, 413, 1);
-	    /*lreply(msgcode, "!GValid fields:!0"); */
-	    lreply(msgcode, "");
+	    /*lreply(msgcode, "Valid fields & descriptions:\n "); */
 	    for (ct = 0; ct < NUM_FIELDS; ct++)
 		stringreply(msgcode, 414, 1, fields[ct], field_help[ct]);
 	    /*lreply(msgcode, "!E%-17.17s !g%s!0", fields[ct], field_help[ct]); */
@@ -1158,7 +1151,7 @@ int ufchange(int msgcode, char *args, int quiet)
     if (load_userfile(uf.name)) {
 	if (!quiet)
 	    stringreply(msgcode, 373, 0);
-	/*reply(msgcode, "!BUnable to load user data.!0"); */
+	/*reply(msgcode, "!BUnable to load your own user file!.!0"); */
 	return 1;
     }
 
@@ -1166,6 +1159,7 @@ int ufchange(int msgcode, char *args, int quiet)
     if (load_userfile("default.user")) {
 	if (!quiet)
 	    stringreply(msgcode, 370, 0, user_name);
+	/*reply(msgcode, "!HError loading userfile for %s!0", user_name); */
 	return 1;
     }
     init_user(&default_user);
@@ -1175,7 +1169,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	unlock_userfile(user_name);
 	if (!quiet)
 	    stringreply(msgcode, 370, 0, user_name);
-	/*reply(msgcode, "!BUnable to load user data.!0"); */
+	/*reply(msgcode, "!HError loading userfile for %s!0", user_name); */
 	return 1;
     }
 
@@ -1183,7 +1177,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	unlock_userfile(user_name);
 	if (!quiet)
 	    stringreply(msgcode, 590, 0, user_name);
-	/*reply(msgcode, "!BYou can not modify deleted user '%s'.!0"); */
+	/*reply(msgcode, "!BYou can not modify deleted user '%s'.!0", user_name); */
 	return 1;
     }
 
@@ -1223,8 +1217,8 @@ int ufchange(int msgcode, char *args, int quiet)
 	if (strchr(value, '2')) {
 	    unlock_userfile(user_name);
 	    if (!quiet)
-		/* some stringreply */
-		reply(msgcode, "!DFlag '2' : Use !HSITE CHGADMIN !Dto change.!0");
+		stringreply(msgcode, 624, 0);
+	    /*reply(msgcode, "!DFlag '2' : Use !HSITE CHGADMIN !Dto change.!0"); */
 	    return 1;
 	}
 	if (value[0] != '-' && value[0] != '+') {
@@ -1234,10 +1228,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	    /*reply(msgcode, "!DError: you need to use + or - in front of flags.!0"); */
 	    return 1;
 	}
-/*		if (!quiet && strchr(value, '2') && strchr(value, '+') &&
-		   (strchr(value, '1') || has_type(ug.flags, _SITEOP_)))
-		  lreply(msgcode, "!DWARNING: looks like %s is a SiteOp. Flag 2 will cripple a SiteOp!!0", ug.name);
-*/
+
 	strcpy(oldflags, ug.flags);
 	if (!change_flags(ug.flags, value)) {
 	    if (!quiet)
@@ -1247,14 +1238,15 @@ int ufchange(int msgcode, char *args, int quiet)
 	    sysoplog("'%.23s' changed flags for '%.23s' from '%s' to '%s'", uf.name, user_name, oldflags, ug.flags);
 	if (!quiet && has_type(ug.flags, _SITEOP_) && has_type(ug.flags, _GADMIN_))
 	    stringreply(msgcode, 422, 1, ug.name);
+	/*lreply(msgcode, "!DWARNING: %s is a SiteOp. Flag 2 will cripple a SiteOp, better remove it!!!0", ug.name); */
 	if (has_type(ug.flags, _ANONYMOUS_) && (has_type(ug.flags, _SITEOP_) || has_type(ug.flags, _GADMIN_))) {
 	    unlock_userfile(user_name);
 	    if (!quiet)
-		lreply(msgcode, "!DError: cannot give both anonymous and admin flags.!0");
+		stringreply(msgcode, 625, 1);
+	    /*lreply(msgcode, "!DError: cannot give both anonymous and admin flags.!0"); */
 	    strcpy(ug.flags, oldflags);
 	    return 1;
 	}
-	/*lreply(msgcode, "!DWARNING: %s is a SiteOp. Flag 2 will cripple a SiteOp, better remove it!!0", ug.name); */
     } else if (strcmp(field, "sratio") == 0) {
 	int rat = -2;
 	int sect = 0, found = 0;
@@ -1299,7 +1291,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	    unlock_userfile(user_name);
 	    if (!quiet)
 		stringreply(msgcode, 426, 0, -1);
-	    /*reply(msgcode, "Ratio out of range (range is -1 to 9)"); */
+	    /*reply(msgcode, "Ratio out of range (range is %d to 9)", -1); */
 	    return 1;
 	}
 	sysoplog("'%.23s' changed %s ratio for '%.23s' from '%d' to '%d'", uf.name, secname, user_name, ug.statsection[sect].ratio, rat);
@@ -1316,7 +1308,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	    unlock_userfile(user_name);
 	    if (!quiet)
 		stringreply(msgcode, 426, 0, 0);
-	    /*reply(msgcode, "!GInvalid Ratio.!0"); */
+	    /*reply(msgcode, "Ratio out of range (range is %d to 9)", 0); */
 	    return 1;
 	}
 
@@ -1325,19 +1317,20 @@ int ufchange(int msgcode, char *args, int quiet)
 		unlock_userfile(user_name);
 		if (!quiet)
 		    stringreply(msgcode, 479, 0);
-		/*reply(msgcode, "!GError: You can't do this to a siteop or user editor.!0"); */
+		/*reply(msgcode, "GError: Gadmins can't modify siteops or user editors.!0"); */
 		return 1;
 	    }
 	    if ((ct = is_gadmin_of(&uf, &ug, 1)) == 0) {
 		unlock_userfile(user_name);
 		if (!quiet)
 		    stringreply(msgcode, 308, 0, user_name);
+		/*reply(msgcode, "!GUser %s is not in your group!!!0", user_name); */
 		return 1;
 	    } else if (ct == 2) {
 		unlock_userfile(user_name);
 		if (!quiet)
 		    stringreply(msgcode, 488, 0);
-		/* reply(msgcode, "!DFailed to lock and load the groupfile.!0"); */
+		/*reply(msgcode, "!DFailed to lock and load the groupfile.!0"); */
 		return 1;
 	    }
 	    if (gf.leech_slots == -2) {
@@ -1353,7 +1346,7 @@ int ufchange(int msgcode, char *args, int quiet)
 		unlock_groupfile(gf.name);
 		if (!quiet)
 		    stringreply(msgcode, 428, 0, default_user.statsection[0].ratio);
-		/*reply(msgcode, "!GError: you can only change ratio to 0 or default_user.statsection[0].ratio.!0"); */
+		/*reply(msgcode, "!GError: you can only change ratio to 0 or %d.!0", default_user.statsection[0].ratio); */
 		return 1;
 	    }
 	    if (itmp == 0 && ug.statsection[0].ratio != 0 && gf.leech_slots < 1 && gf.leech_slots != -1) {
@@ -1384,12 +1377,12 @@ int ufchange(int msgcode, char *args, int quiet)
 	    unlock_userfile(user_name);
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
-	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
+	    /*reply(msgcode, "!GThe value specified is out of range.!0"); */
 	    return 1;
 	}
 	if (!quiet)
 	    stringreply(msgcode, 431, 1, "download", ug.name, ultmp);
-	/*lreply(msgcode, "Changed max download speed for %s to %lu KB/s", ug.name, ultmp); */
+	/*lreply(msgcode, "Changed max %s speed for %s to %lu KB/s", "download", ug.name, ultmp); */
 	ultmp = ultmp * 1024;
 	sysoplog("'%.23s' changed max_dlspeed for '%.23s' from '%lu' to '%lu'", uf.name, user_name, ug.traffic_down, ultmp);
 	ug.traffic_down = ultmp;
@@ -1401,12 +1394,12 @@ int ufchange(int msgcode, char *args, int quiet)
 	    unlock_userfile(user_name);
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
-	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
+	    /*reply(msgcode, "!GThe value specified is out of range.!0"); */
 	    return 1;
 	}
 	if (!quiet)
 	    stringreply(msgcode, 431, 1, "upload", ug.name, ultmp);
-	/*lreply(msgcode, "Changed max upload speed for %s to %lu KB/s", ug.name, ultmp); */
+	/*lreply(msgcode, "Changed max %s speed for %s to %lu KB/s", "upload", ug.name, ultmp); */
 	ultmp = ultmp * 1024;
 	sysoplog("'%.23s' changed max_ulspeed for '%.23s' from '%lu' to '%lu'", uf.name, user_name, ug.traffic_up, ultmp);
 	ug.traffic_up = ultmp;
@@ -1416,12 +1409,12 @@ int ufchange(int msgcode, char *args, int quiet)
 	    unlock_userfile(user_name);
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
-	    /*reply(msgcode, "Invalid value."); */
+	    /*reply(msgcode, "!GThe value specified is out of range.!0"); */
 	    return 1;
 	}
 	if (!quiet)
 	    stringreply(msgcode, 432, 1, "upload", ug.name, num);
-	/*lreply(msgcode, "Changed max simultaneous uploads for %s to %d.", ug.name, num); */
+	/*lreply(msgcode, "Changed max simultaneous %ss for %s to %d.", "upload", ug.name, num); */
 	sysoplog("'%.23s' changed max_sim_up for '%.23s' from '%d' to '%d'", uf.name, user_name, ug.max_uploads, num);
 	ug.max_uploads = num;
     } else if (strcmp(field, "max_sim_down") == 0) {
@@ -1430,12 +1423,12 @@ int ufchange(int msgcode, char *args, int quiet)
 	    unlock_userfile(user_name);
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
-	    /*reply(msgcode, "Invalid value."); */
+	    /*reply(msgcode, "!GThe value specified is out of range.!0"); */
 	    return 1;
 	}
 	if (!quiet)
 	    stringreply(msgcode, 432, 1, "download", ug.name, num);
-	/*lreply(msgcode, "Changed max simultaneous downloads for %s to %d.", ug.name, num); */
+	/*lreply(msgcode, "Changed max simultaneous %ss for %s to %d.", "download", ug.name, num); */
 	sysoplog("'%.23s' changed max_sim_down for '%.23s' from '%d' to '%d'", uf.name, user_name, ug.max_downloads, num);
 	ug.max_downloads = num;
     } else if (strcmp(field, "homedir") == 0) {
@@ -1446,7 +1439,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	if (homedir(msgcode, quiet, user_name, value)) {
 	    if (!quiet)
 		stringreply(msgcode, 433, 1, user_name, value);
-	    /*lreply(msgcode, "!HHomedir for %s changed to %s!0",user_name,value); */
+	    /*lreply(msgcode, "!HHomedir for %s changed to %s!0", user_name, value); */
 	    sysoplog("'%s' changed homedir for '%s' to %s", uf.name, user_name, value);
 	} else {
 	    unlock_userfile(user_name);
@@ -1497,7 +1490,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	    unlock_userfile(user_name);
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
-	    /*reply(msgcode, "!GInvalid first number.!0"); */
+	    /*reply(msgcode, "!GThe value specified is out of range.!0"); */
 	    return 1;
 	}
 	if ((tokptr = strtok(NULL, " "))) {
@@ -1506,7 +1499,7 @@ int ufchange(int msgcode, char *args, int quiet)
 		unlock_userfile(user_name);
 		if (!quiet)
 		    stringreply(msgcode, 430, 0);
-		/*reply(msgcode, "!GInvalid second number.!0"); */
+		/*reply(msgcode, "!GThe value specified is out of range.!0"); */
 		return 1;
 	    }
 	} else
@@ -1520,7 +1513,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	    unlock_userfile(user_name);
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
-	    /*reply(msgcode, "!GInvalid Value."); */
+	    /*reply(msgcode, "!GThe value specified is out of range.!0"); */
 	    return 1;
 	}
 	sysoplog("'%.23s' changed time_limit for '%.23s' from '%d' to '%d'", uf.name, user_name, ug.time_limit, itmp);
@@ -1547,7 +1540,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	    unlock_userfile(user_name);
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
-	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
+	    /*reply(msgcode, "!GThe value specified is out of range.!0"); */
 	    return 1;
 	}
 
@@ -1557,19 +1550,20 @@ int ufchange(int msgcode, char *args, int quiet)
 		unlock_userfile(user_name);
 		if (!quiet)
 		    stringreply(msgcode, 479, 0);
-		/*reply(msgcode, "!GError: You can't do this to a siteop or user editor.!0"); */
+		/*reply(msgcode, "!GError: Gadmins can't modify siteops or user editors.!0"); */
 		return 1;
 	    }
 	    if ((ct = is_gadmin_of(&uf, &ug, 1)) == 0) {
 		unlock_userfile(user_name);
 		if (!quiet)
 		    stringreply(msgcode, 308, 0, user_name);
+		/*reply(msgcode, "!GUser %s is not in your group!!!0", user_name); */
 		return 1;
 	    } else if (ct == 2) {
 		unlock_userfile(user_name);
 		if (!quiet)
 		    stringreply(msgcode, 488, 0);
-		/* reply(msgcode, "!DFailed to lock and load the groupfile for %s.!0"); */
+		/*reply(msgcode, "!DFailed to lock and load the groupfile.!0"); */
 		return 1;
 	    }
 	    if (gf.allot_slots == -2) {
@@ -1577,7 +1571,7 @@ int ufchange(int msgcode, char *args, int quiet)
 		unlock_groupfile(gf.name);
 		if (!quiet)
 		    stringreply(msgcode, 490, 0);
-		/* reply(msgcode, "!GError: Your allotment slots setting is not enabled.!0"); */
+		/*reply(msgcode, "!GError: Your allotment slots setting is not enabled.!0"); */
 		return 1;
 	    }
 	    if (sec != 0) {
@@ -1585,7 +1579,7 @@ int ufchange(int msgcode, char *args, int quiet)
 		unlock_groupfile(gf.name);
 		if (!quiet)
 		    stringreply(msgcode, 491, 0);
-		/* reply(msgcode, "!GError: You can only add global allotments.!0"); */
+		/*reply(msgcode, "!GError: You can only add global allotments.!0"); */
 		return 1;
 	    }
 	    if (ultmp > 0 && gf.allot_slots == 0) {
@@ -1593,7 +1587,7 @@ int ufchange(int msgcode, char *args, int quiet)
 		unlock_groupfile(gf.name);
 		if (!quiet)
 		    stringreply(msgcode, 492, 0);
-		/* reply(msgcode, "!GError: you can't add any more allotments.!0"); */
+		/*reply(msgcode, "!GError: you can't add any more allotments.!0"); */
 		return 1;
 	    }
 	    if (ultmp > gf.allot_amount && gf.allot_amount != 0) {
@@ -1601,7 +1595,7 @@ int ufchange(int msgcode, char *args, int quiet)
 		unlock_groupfile(gf.name);
 		if (!quiet)
 		    stringreply(msgcode, 493, 0, gf.allot_amount);
-		/* reply(msgcode, "!GError: Allotment size is bigger then allowed max (%lu KB)", gf.allot_amount); */
+		/*reply(msgcode, "!GError: Allotment size is bigger than allowed max (%lu KB)", gf.allot_amount); */
 		return 1;
 	    }
 	    if (ultmp == 0 && ug.weekly_allotment != 0 && gf.allot_slots >= 0 && gf.allot_slots != -1) {
@@ -1633,7 +1627,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	    unlock_userfile(user_name);
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
-	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
+	    /*reply(msgcode, "!GThe value specified is out of range.!0"); */
 	    return 1;
 	}
 	sysoplog("'%.23s' changed credits for '%.23s' from '%lld' to '%lld'", uf.name, user_name, ug.statsection[CSECTION].credits, lltmp);
@@ -1651,7 +1645,8 @@ int ufchange(int msgcode, char *args, int quiet)
 		// wrong
 		unlock_userfile(user_name);
 		if (!quiet)
-		    stringreply(msgcode, 0, 0);
+		    stringreply(msgcode, 626, 0);
+		/*reply(msgcode, "The provided date should be in the format YYYY-M-D"); */
 		return 1;
 	    }
 	    ug.expires_on = mktime(&tm);
@@ -1701,7 +1696,7 @@ int gfchange_all(char *incoming)
     dirg = opendir(grouppath);
     if (!dirg) {
 	stringreply(200, 299, 0, grouppath);
-	/*reply(200, "Error opening :%s", grouppath); */
+	/*reply(200, "!HCan't read user directory %s.!0", grouppath); */
 	return 1;
     }
     while ((dn = readdir(dirg))) {
@@ -1721,7 +1716,7 @@ int gfchange_all(char *incoming)
     if (dirg)
 	closedir(dirg);
     stringreply(200, 586, 0, groupcount);
-    /*reply(200, "Change command applied to %d groups.", usercount); */
+    /*reply(200, "Change command applied to %d groups.", groupcount); */
     if (groupcount)
 	return 0;
     return 1;
@@ -1757,7 +1752,7 @@ int gfchange_mult(char *incoming)
 	}
     }
     stringreply(200, 406, 0);
-    /*reply(200, "Done"); */
+    /*reply(200, "!GDone!0"); */
     return exitcode;
 }
 
@@ -1771,7 +1766,7 @@ int gfchange(int msgcode, char *args, int quiet)
     tokptr = strtok(args, " ");
     if (!tokptr) {
 	stringreply(msgcode, 339, 0, group_name);
-	/*reply( msgcode, "'%.15s' is not a valid group.  SITE GROUP for a list.", group_name); */
+	/*reply(msgcode, "!H'!D%.15s!H' is not a valid group. SITE GROUPS for a list.!0", group_name); */
 	return 1;
     }
     gl_strncpy(group_name, tokptr, sizeof(group_name));
@@ -1779,12 +1774,12 @@ int gfchange(int msgcode, char *args, int quiet)
     if (strncasecmp(group_name, "HELP", 4) == 0) {
 	if (!quiet) {
 	    stringreply(msgcode, 413, 1);
-	    /*lreply(msgcode, "Valid fields & descriptions:"); lreply(msgcode, ""); */
+	    /*lreply(msgcode, "Valid fields & descriptions:\n "); */
 	    for (ct = 0; ct < NUM_GRP_FIELDS; ct++)
 		stringreply(msgcode, 414, 1, grp_fields[ct], grp_field_help[ct]);
 	    /*lreply(msgcode, "!G%-17.17s !g%s!0", fields[ct], field_help[ct]); */
 	    stringreply(msgcode, 7, 0);
-	    /*reply(msgcode, "Command successful."); */
+	    /*reply(msgcode, "!HCommand Successful.!0"); */
 	}
 	return 1;
     }
@@ -1793,7 +1788,7 @@ int gfchange(int msgcode, char *args, int quiet)
     if (!isgroup(group_name, 0, 0, 0)) {
 	if (!quiet)
 	    stringreply(msgcode, 323, 0, group_name);
-	/*reply(msgcode, "!HGroup %s does not exist.!0", groupname); */
+	/*reply(msgcode, "!HGroup (!B%.15s!H) does not exist.!0", group_name); */
 	return 1;
     }
     /* check if we are trying to edit default.* files */
@@ -1834,7 +1829,7 @@ int gfchange(int msgcode, char *args, int quiet)
 	}
 	if (!quiet) {
 	    stringreply(msgcode, 413, 1);
-	    /*lreply(msgcode, "!GValid fields:!0"); */
+	    /*lreply(msgcode, "Valid fields & descriptions:\n "); */
 	    for (ct = 0; ct < NUM_GRP_FIELDS; ct++)
 		stringreply(msgcode, 414, 1, grp_fields[ct], grp_field_help[ct]);
 	    /*lreply(msgcode, "!E%-17.17s !g%s!0", fields[ct], field_help[ct]); */
@@ -1852,13 +1847,12 @@ int gfchange(int msgcode, char *args, int quiet)
     if (okay == 0) {
 	if (!quiet) {
 	    stringreply(msgcode, 417, 1);
-	    /*reply(msgcode, "!GInvalid Field!0"); */
+	    /*lreply(msgcode, "!GInvalid Field!0\n "); */
 	    stringreply(msgcode, 413, 1);
-	    /*lreply(msgcode, "!GValid fields:!0"); */
-	    lreply(msgcode, "");
+	    /*lreply(msgcode, "Valid fields & descriptions:\n "); */
 	    for (ct = 0; ct < NUM_GRP_FIELDS; ct++)
 		stringreply(msgcode, 414, 1, grp_fields[ct], grp_field_help[ct]);
-	    /*lreply(msgcode, "!E%-17.17s !g%s!0", fields[ct], field_help[ct]); */
+	    /*lreply(msgcode, "!E%-17.17s !g%s!0", grp_fields[ct], grp_field_help[ct]); */
 	    reply(msgcode, "");
 	}
 	return 1;
@@ -1867,7 +1861,7 @@ int gfchange(int msgcode, char *args, int quiet)
     /* save old values and load in values for the group we are modding */
     if (lockload_groupfile(group_name)) {
 	stringreply(msgcode, 494, 0);
-	/* reply(msgcode, "!GUnable to load group data.!0"); */
+	/*reply(msgcode, "!GUnable to load group data.!0"); */
 	unlock_groupfile(group_name);
 	return 1;
     }
@@ -1883,7 +1877,7 @@ int gfchange(int msgcode, char *args, int quiet)
 	if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
-	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
+	    /*reply(msgcode, "!GThe value specified is out of range.!0"); */
 	    unlock_groupfile(group_name);
 	    return 1;
 	}
@@ -1896,7 +1890,7 @@ int gfchange(int msgcode, char *args, int quiet)
 	if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
-	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
+	    /*reply(msgcode, "!GThe value specified is out of range.!0"); */
 	    unlock_groupfile(group_name);
 	    return 1;
 	}
@@ -1909,7 +1903,7 @@ int gfchange(int msgcode, char *args, int quiet)
 	if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
-	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
+	    /*reply(msgcode, "!GThe value specified is out of range.!0"); */
 	    unlock_groupfile(group_name);
 	    return 1;
 	}
@@ -1922,7 +1916,7 @@ int gfchange(int msgcode, char *args, int quiet)
 	if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
-	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
+	    /*reply(msgcode, "!GThe value specified is out of range.!0"); */
 	    unlock_groupfile(group_name);
 	    return 1;
 	}
@@ -1938,7 +1932,7 @@ int gfchange(int msgcode, char *args, int quiet)
 	if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
 	    if (!quiet)
 		stringreply(msgcode, 430, 0);
-	    /*reply(msgcode, "!GInvalid Value. Resize.!0"); */
+	    /*reply(msgcode, "!GThe value specified is out of range.!0"); */
 	    unlock_groupfile(group_name);
 	    return 1;
 	}
@@ -1951,6 +1945,6 @@ int gfchange(int msgcode, char *args, int quiet)
     unlock_groupfile(group_name);
     if (!quiet)
 	stringreply(msgcode, 7, 0);
-    /*reply(msgcode, "!GCommand Successful.!0"); */
+    /*reply(msgcode, "!HCommand Successful.!0"); */
     return 0;
 }

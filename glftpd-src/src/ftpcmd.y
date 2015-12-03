@@ -172,7 +172,7 @@ USER SP username CRLF
 			pdata = -1;
 		}
 		stringreply(200, 9, 0, "PORT");
-		/*reply(200, "PORT command successful."); */
+		/*reply(200, "%s command successful.", "PORT"); */
 	}
 }
 
@@ -191,15 +191,18 @@ USER SP username CRLF
 		commandret = 0;
 		if (sscn_on)
 		{
-			reply(200,"SSCN:CLIENT METHOD");
+			stringreply(200, 627, 0, "CLIENT");
+			/*reply(200, "SSCN:%s METHOD", "CLIENT"); */
 		}
 		else
 		{
-			reply(200,"SSCN:SERVER METHOD");
+			stringreply(200, 627, 0, "SERVER");
+			/*reply(200, "SSCN:%s METHOD", "SERVER"); */
 		}
 	}
 #else
-	reply(504, "SSCN is not a supported command");
+	stringreply(504, 219, 0, "SSCN");
+	/*reply(504, "%s is not a supported command", "SSCN"); */
 #endif /*TLS*/
 }
 |	SSCN check_login SP STRING CRLF
@@ -213,23 +216,27 @@ USER SP username CRLF
 		if (strcasecmp($4, "ON")==0)
 		{
 			sscn_on = 1;
-			reply(200,"SSCN:CLIENT METHOD");
+			stringreply(200, 627, 0, "CLIENT");
+			/*reply(200, "SSCN:%s METHOD", "CLIENT"); */
 		}
 		else
 			if (strcasecmp($4, "OFF")==0)
 			{
 				sscn_on = 0;
-				reply(200,"SSCN:SERVER METHOD");
+				stringreply(200, 627, 0, "SERVER");
+				/*reply(200, "SSCN:%s METHOD", "SERVER"); */
 			}
 			else
 			{
-				reply(504,"Wrong SSCN command. Only supported are SSCN ON and SSCN OFF");
+				stringreply(504, 628, 0);
+				/*reply(504, "Wrong SSCN command. Only supported are SSCN ON and SSCN OFF"); */
 				commandret = 1;
 			}
 
 	}
 #else
-	reply(504, "SSCN is not a supported command");
+	stringreply(504, 219, 0, "SSCN");
+	/*reply(504, "%s is not a supported command", "SSCN"); */
 #endif /*TLS*/
 }
 |	CPSV check_login CRLF
@@ -239,8 +246,8 @@ USER SP username CRLF
 	if ($2)
 		commandret = passive(1);
 #else
-	//TODO : stringreply this
-	reply(504, "CPSV is not a supported command");
+	stringreply(504, 219, 0, "CPSV");
+	/*reply(504, "%s is not a supported command", "CPSV"); */
 #endif /*TLS*/
 }
 |	TYPE SP type_code CRLF
@@ -252,23 +259,23 @@ USER SP username CRLF
 		if (cmd_form == FORM_N)
 		{
 			stringreply(200, 16, 0, 'A');
-			/*reply(200, "Type set to A.");*/
+			/*reply(200, "Type set to %c.", 'A'); */
 			type = cmd_type;
 			commandret = 0;
 		}
 		else
 			stringreply(504, 174, 0);
-		/*reply(504, "Form must be N.");*/
+		/*reply(504, "Form must be N."); */
 		break;
 
 	case TYPE_E:
 		stringreply(504, 175, 0);
-		/*reply(504, "Type E not implemented.");*/
+		/*reply(504, "Type E not implemented."); */
 		break;
 
 	case TYPE_I:
 		stringreply(200, 16, 0, 'I');
-		/*reply(200, "Type set to I.");*/
+		/*reply(200, "Type set to %c.", 'I'); */
 		type = cmd_type;
 		commandret = 0;
 		break;
@@ -279,13 +286,13 @@ USER SP username CRLF
 		if (cmd_bytesz == 8)
 		{
 			stringreply(200, 177, 0);
-			/*reply(200, "Type set to L (byte size 8).");*/
+			/*reply(200, "Type set to L (byte size 8)."); */
 			type = cmd_type;
 			commandret = 0;
 		}
 		else
 			stringreply(504, 178, 0);
-		/*reply(504, "Byte size must be 8.");*/
+		/*reply(504, "Byte size must be 8."); */
 #else /* NBBY == 8 */
 
 		UNIMPLEMENTED for NBBY != 8
@@ -300,13 +307,13 @@ USER SP username CRLF
 
 	case STRU_F:
 		stringreply(200, 179, 0);
-		/*reply(200, "STRU F ok.");*/
+		/*reply(200, "STRU F ok."); */
 		break;
 
 	default:
 		stringreply(504, 180, 0);
+		/*reply(504, "Unimplemented STRU type."); */
 		commandret = 1;
-		/*reply(504, "Unimplemented STRU type.");*/
 	}
 }
 |	MODE SP mode_code CRLF
@@ -316,24 +323,24 @@ USER SP username CRLF
 
 	case MODE_S:
 		stringreply(200, 181, 0);
-		/*reply(200, "MODE S ok.");*/
+		/*reply(200, "MODE S ok."); */
 		break;
 
 	default:
 		stringreply(502, 182, 0);
+		/*reply(502, "Unimplemented MODE type."); */
 		commandret = 1;
-		/*reply(502, "Unimplemented MODE type.");*/
 	}
 }
 |	ALLO SP NUMBER CRLF
 {
 	stringreply(202, 183, 0);
-	/*reply(202, "ALLO command ignored.");*/
+	/*reply(202, "ALLO command ignored."); */
 }
 |	ALLO SP NUMBER SP R SP NUMBER CRLF
 {
 	stringreply(202, 183, 0);
-	/*reply(202, "ALLO command ignored.");*/
+	/*reply(202, "ALLO command ignored."); */
 }
 |	RETR check_login SP pathname CRLF
 {
@@ -343,11 +350,11 @@ USER SP username CRLF
 		if (uf.max_downloads >= 0 &&
 			check_simul_xfers(uf.name, uf.max_downloads, 0) != 0)
 			stringreply(553, 172, 0);
-		/*reply(553, "You have reached your maximum simultaneous downloads allowed.");*/
+		/*reply(553, "You have reached your maximum simultaneous downloads allowed."); */
 		else if (total_sim_downloads >= 0 && !has_type(uf.flags, _EXEMPT_) &&
 			check_simul_xfers(NULL, total_sim_downloads, 0) != 0)
 			stringreply(553, 170, 0);
-		/*reply(553, "Too many downloads in progress, try again later.");*/
+		/*reply(553, "Too many downloads in progress, try again later."); */
 		else
 			commandret = retrieve((char *) $4);
 	}
@@ -362,11 +369,11 @@ USER SP username CRLF
 		if (uf.max_uploads >= 0 &&
 			check_simul_xfers(uf.name, uf.max_uploads, 1) != 0)
 			stringreply(553, 171, 0);
-		/*reply(553, "You have reached your maximum simultaneous uploads allowed.");*/
+		/*reply(553, "You have reached your maximum simultaneous uploads allowed."); */
 		else if (total_sim_uploads >= 0 && !has_type(uf.flags, _EXEMPT_) &&
 			check_simul_xfers(NULL, total_sim_uploads, 1) != 0)
 			stringreply(553, 169, 0);
-		/*reply(553, "Too many uploads in progress, try again later.");*/
+		/*reply(553, "Too many uploads in progress, try again later."); */
 		else
 			commandret = store((char *) $4, "w", 0);
 	}
@@ -381,11 +388,11 @@ USER SP username CRLF
 		if (uf.max_uploads >= 0 &&
 			check_simul_xfers(uf.name, uf.max_uploads, 1) != 0)
 			stringreply(553, 171, 0);
-		/*reply(553, "You have reached your maximum simultaneous uploads allowed.");*/
+		/*reply(553, "You have reached your maximum simultaneous uploads allowed."); */
 		else if (total_sim_uploads >= 0 && !has_type(uf.flags, _EXEMPT_) &&
 			check_simul_xfers(NULL, total_sim_uploads, 1) != 0)
 			stringreply(553, 169, 0);
-		/*reply(553, "Too many uploads in progress, try again later.");*/
+		/*reply(553, "Too many uploads in progress, try again later."); */
 		else
 			commandret = store((char *) $4, "a", 0);
 	}
@@ -451,25 +458,27 @@ USER SP username CRLF
 		}
 		else
 			stringreply(503, 184, 0);
-		/*reply(503, "Bad sequence of commands.");*/
+		/*reply(503, "Bad sequence of commands."); */
 	}
 	free( $4);
 }
 |	ABOR CRLF
 {
 	stringreply(225, 9, 0, "ABOR");
-	/*reply(225, "ABOR command successful.");*/
+	/*reply(225, "%s command successful.", "ABOR"); */
 }
 |  FEAT CRLF
 {
 #ifdef TLS
-	lreply(211, "Extensions supported:\r\n AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST");
+	stringreply(211, 629, 1, "AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST");
+	/*lreply(211, "Extensions supported:\r\n%s", " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST"); */
 #else
-
-	lreply(211, "Extensions supported:\r\n MDTM\r\n SIZE\r\n SYST\r\n REST STREAM");
+	stringreply(211, 629, 1, "MDTM\r\n SIZE\r\n SYST\r\n REST STREAM");
+	/*lreply(211, "Extensions supported:\r\n%s", " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM"); */
 #endif /*TLS*/
 
-	reply(211,"END");
+	stringreply(211, 630, 0);
+	/*reply(211, "End"); */
 }
 |	CWD check_login CRLF
 {
@@ -516,7 +525,7 @@ USER SP username CRLF
 |	NOOP CRLF
 {
 	stringreply(200, 9, 0, "NOOP");
-	/*reply(200, "NOOP command successful.");*/
+	/*reply(200, "%s command successful.", "NOOP"); */
 }
 |	MKD check_login SP pathname CRLF
 {
@@ -585,7 +594,7 @@ USER SP username CRLF
 		{
 			show_help( 200, "site.help" );
 			stringreply(200, 187, 0);
-			/*reply(200, "Use \"SITE HELP <command>\" for syntax help.");*/
+			/*reply(200, "Use \"SITE HELP <command>\" for syntax help."); */
 		}
 	}
 }
@@ -611,8 +620,8 @@ USER SP username CRLF
 	{
 		show_help( 200, "site.kill" );
 		stringreply(200, 7, 0);
+		/*reply(200, "!HCommand Successful.!0"); */
 		commandret = 0;
-		/*reply(200, "Command successful.");*/
 	}
 }
 
@@ -634,7 +643,7 @@ USER SP username CRLF
 		commandret = 0;
 		show_help( 200, "site.kick" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -655,6 +664,7 @@ USER SP username CRLF
 		{
 			if (load_userfile($6) != 0)
 				stringreply(200, 370, 0, $6);
+			/*reply(200, "!HError loading userfile for %s!0", $6); */
 			else
 			{
 				emulator = 1;
@@ -662,11 +672,13 @@ USER SP username CRLF
 					uf.name, ug.name);
 				copy_user(&uf, &ug);
 				load_environ(1);
-				reply(200, "You are now %s.", $6);
+				stringreply(200, 631, 0, $6);
+				/*reply(200, "You are now %s.", $6); */
 			}
 		}
 		else
 			stringreply(200, 22, 0); /* no access */
+		/*reply(200, "You do not have access to this command."); */
 	}
 	free($6);
 }
@@ -677,7 +689,7 @@ USER SP username CRLF
 	{
 		show_help(200, "site.grpdel");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -694,7 +706,7 @@ USER SP username CRLF
 	{
 		show_help(200, "site.grpren");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -714,7 +726,7 @@ USER SP username CRLF
 	{
 		show_help(200, "site.grpadd");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -731,7 +743,7 @@ USER SP username CRLF
 	{
 		show_help(200,"site.grpnfo");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -748,6 +760,7 @@ USER SP username CRLF
 	{
 		show_help(200,"site.grp");
 		stringreply(200, 7, 0);
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -764,6 +777,7 @@ USER SP username CRLF
 	{
 		show_help(200, "site.grpchange");
 		stringreply(200, 7, 0);
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -790,7 +804,7 @@ USER SP username CRLF
 		commandret = 0;
 		show_help( 200, "site.adduser" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -806,7 +820,7 @@ USER SP username CRLF
 {
 	if ($4 && has_access("-renuser", 0, 0, NULL))
 		stringreply(200, 191, 0);
-	/*reply(200, "USAGE: SITE RENUSER <old_username> <new_username>");*/
+	/*reply(200, "USAGE: SITE RENUSER <old_username> <new_username>"); */
 }
 
 |  SITE SP RENUSER check_login SP STRING CRLF
@@ -824,7 +838,7 @@ USER SP username CRLF
 		commandret = 0;
 		show_help( 200, "site.gadduser" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -849,7 +863,7 @@ USER SP username CRLF
 		}
 		else
 			stringreply(530, 192, 0);
-		/*reply(530, "Username not specified.");*/
+		/*reply(530, "Username not specified."); */
 	}
 	free($6);
 }
@@ -862,7 +876,7 @@ USER SP username CRLF
 		commandret = 0;
 		show_help( 200, "site.deluser" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -883,10 +897,10 @@ USER SP username CRLF
 		show_help( 200, "site.readd.top" );
 		if ( !list_deleted_users( 200 ) )
 			stringreply(200, 193, 1);
-		/*lreply( 200, "<None>" );*/
+		/*lreply( 200, "<None>"); */
 		show_help( 200, "site.readd.bottom" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -906,7 +920,7 @@ USER SP username CRLF
 		show_lastonline(200, "");
 		show_text(200, "laston.foot");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -918,7 +932,7 @@ USER SP username CRLF
 		show_lastonline(200, $6);
 		show_text(200, "laston.foot");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -929,7 +943,7 @@ USER SP username CRLF
 	{
 		show_help(200, "site.update");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -938,7 +952,6 @@ USER SP username CRLF
 	if ($4 && has_access("-update", 0, 0, NULL))
 		update($6);
 	free($6);
-//	reply(500,"Not supported anymore.");
 }
 
 |  SITE SP CHGRP check_login CRLF
@@ -947,7 +960,7 @@ USER SP username CRLF
 	{
 		show_help( 200, "site.chgrp" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -964,7 +977,7 @@ USER SP username CRLF
 	{
 		show_help( 200, "site.chpgrp" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -981,6 +994,7 @@ USER SP username CRLF
 	{
 		show_help(200, "site.chgadmin");
 		stringreply(200, 7, 0);
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -995,7 +1009,7 @@ USER SP username CRLF
 {
 	if ($4 && has_access("-misc", 0, 0, NULL))
 		stringreply(200, 194, 0, GetGlVersion());
-	/*reply(200, "%s", version );*/
+	/*reply(200, "%s", GetGLVersion()); */
 }
 
 |  SITE SP UNNUKES check_login CRLF
@@ -1006,7 +1020,7 @@ USER SP username CRLF
 		list_unnukes(200, "10");
 		show_text(200, "unnukes.foot");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1018,7 +1032,7 @@ USER SP username CRLF
 		list_unnukes(200, $6);
 		show_text(200, "unnukes.foot");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -1031,7 +1045,7 @@ USER SP username CRLF
 		list_nukes(200, "10" );
 		show_text(200, "nukes.foot");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1043,7 +1057,7 @@ USER SP username CRLF
 		list_nukes(200, $6 );
 		show_text(200, "nukes.foot");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -1054,7 +1068,7 @@ USER SP username CRLF
 	{
 		show_help( 200, "site.purge" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1124,7 +1138,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 11, $6);
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -1135,7 +1149,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 11, "10");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1145,7 +1159,7 @@ USER SP username CRLF
 	{
 		site_traffic(200);
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1155,7 +1169,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 1, $6);
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free ($6);
 }
@@ -1166,7 +1180,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 1, "10");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1176,7 +1190,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 2, $6);
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -1187,7 +1201,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 2, "10");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1197,7 +1211,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 3, $6);
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -1208,7 +1222,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 3, "10");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1218,7 +1232,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 4, $6);
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -1229,7 +1243,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 4, "10");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1239,7 +1253,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 9, $6);
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -1250,7 +1264,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 9, "10");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1260,7 +1274,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 10, $6);
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -1271,7 +1285,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 10, "10");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1281,7 +1295,7 @@ USER SP username CRLF
 	{
 		site_stats( 200, 12, $6);
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -1292,7 +1306,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 12, "10");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1302,7 +1316,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 13, $6);
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -1313,7 +1327,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 13, "10");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1323,7 +1337,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 7, $6);
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -1334,7 +1348,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 7, "10");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1344,7 +1358,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 8, $6);
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -1354,7 +1368,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 8, "10");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1364,6 +1378,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 14, $6);
 		stringreply(200, 7, 0);
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -1374,6 +1389,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 14, "10");
 		stringreply(200, 7, 0);
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1383,6 +1399,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 15, $6);
 		stringreply(200, 7, 0);
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -1393,6 +1410,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 15, "10");
 		stringreply(200, 7, 0);
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1402,7 +1420,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 5, $6);
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -1413,7 +1431,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 5, "10");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1423,7 +1441,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 6, $6);
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free($6);
 }
@@ -1434,7 +1452,7 @@ USER SP username CRLF
 	{
 		site_stats(200, 6, "10");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1444,7 +1462,7 @@ USER SP username CRLF
 	{
 		who( 200, 1);
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1454,7 +1472,7 @@ USER SP username CRLF
 	{
 		who( 200, 0 );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1462,7 +1480,7 @@ USER SP username CRLF
 {
 	if ($4 && has_access("-user", 0, 0, NULL))
 		stringreply(200, 195, 0, uf.tagline);
-	/*reply( 200, "!GCurrent Tagline: !D%s!0", uf.tagline );*/
+	/*reply(200, "!GCurrent Tagline: !D%s!0", uf.tagline); */
 }
 
 |  SITE SP TAGLINE check_login SP STRING CRLF
@@ -1478,7 +1496,7 @@ USER SP username CRLF
 	{
 		show_help(200, "site.msg");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1497,7 +1515,7 @@ USER SP username CRLF
 		{
 			del_msgs();
 			stringreply(200, 196, 0);
-			/*reply(200, "Your TRASH has been emptied.");*/
+			/*reply(200, "Your TRASH has been emptied."); */
 		}
 		else if ($6[0] == '{' && $6[1] == ' ')
 			send_mult_msg($6);
@@ -1523,11 +1541,11 @@ USER SP username CRLF
 			{
 				if (!show_message( 200, ARG0 ))
 					stringreply(200, 197, 1);
-				/*reply( 200, "No welcome message found!" );*/
+				/*reply(200, "No welcome message found!"); */
 			}
 		}
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1544,7 +1562,7 @@ USER SP username CRLF
 			commandret = 1;
 		show_text( 200, "onel.foot" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1561,7 +1579,7 @@ USER SP username CRLF
 {
 	if ($4 && has_access("-passwd", 0, 0, NULL))
 		stringreply(200, 198, 0);
-	/*reply(200, "Usage: SITE PASSWD <password>");*/
+	/*reply(200, "Usage: SITE PASSWD <password>"); */
 }
 
 |  SITE SP PASSWD check_login SP STRING CRLF
@@ -1571,7 +1589,7 @@ USER SP username CRLF
 		char tempbuf[BUFSIZ];
 		if (strlen($6) > MAX_PASS_SIZ) /* DES limit */
 			stringreply(200, 199, 0, MAX_PASS_SIZ);
-		/*reply(200, "Password too long: max 8 chars");*/
+		/*reply(200, "Password too long: max %d chars", MAX_PASS_SIZ); */
 		else
 		{
 			strcpy(tempbuf, uf.name);
@@ -1579,10 +1597,10 @@ USER SP username CRLF
 			strncat(tempbuf, $6, sizeof(tempbuf) - strlen(tempbuf) - 2);
 			if (userpass(200, 0, tempbuf) == 0)
 				stringreply(200, 7, 0);
-			/*reply(200, "Command successful.");*/
+			/*reply(200, "!HCommand Successful.!0"); */
 			else
 				stringreply(200, 200, 0);
-			/*reply(200, "Password change failed.");*/
+			/*reply(200, "Password change failed."); */
 		}
 	}
 	free($6);
@@ -1592,7 +1610,7 @@ USER SP username CRLF
 {
 	if ($4 && has_access("-chpass", 0, 0, NULL))
 		stringreply(200, 201, 0);
-	/*reply(200, "Usage: SITE CHPASS <username> <password>");*/
+	/*reply(200, "Usage: SITE CHPASS <username> <password>"); */
 }
 
 |  SITE SP CHPASS check_login SP STRING CRLF
@@ -1601,10 +1619,10 @@ USER SP username CRLF
 	{
 		if (userpass( 200, 1, $6) == 0)
 			stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 		else
 			stringreply(200, 200, 0);
-		/*reply(200, "Password change failed.");*/
+		/*reply(200, "Password change failed."); */
 	}
 	free($6);
 }
@@ -1630,7 +1648,7 @@ USER SP username CRLF
 			commandret = 1;
 		show_text( 200, "request.foot" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1640,7 +1658,7 @@ USER SP username CRLF
 	{
 		show_help( 200, "site.reqfilled");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1657,7 +1675,7 @@ USER SP username CRLF
 {
 	if ($4 && has_access("-seen", 0, 0, NULL))
 		stringreply(200, 202, 0);
-	/*reply( 200, "You must supply a username.");*/
+	/*reply(200, "You must supply a username."); */
 }
 |  SITE SP SEEN check_login SP STRING CRLF
 {
@@ -1672,7 +1690,7 @@ USER SP username CRLF
 	{
 		show_help(200, "site.take" );
 		stringreply(200, 7, 0);
-		/*reply (200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 |  SITE SP TAKE check_login SP STRING CRLF
@@ -1688,7 +1706,7 @@ USER SP username CRLF
 	{
 		show_help( 200, "site.give" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1708,7 +1726,7 @@ USER SP username CRLF
 		commandret = 0;
 		show_help(200, "site.unnuke");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1728,7 +1746,7 @@ USER SP username CRLF
 		commandret = 0;
 		show_help( 200, "site.nuke" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1747,7 +1765,7 @@ USER SP username CRLF
 	{
 		show_help( 200, "site.search" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1766,7 +1784,7 @@ USER SP username CRLF
 	{
 		show_help( 200, "site.addip" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1777,7 +1795,7 @@ USER SP username CRLF
 	{
 		addip( 200, $6 );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free( $6 );
 }
@@ -1788,7 +1806,7 @@ USER SP username CRLF
 	{
 		show_help( 200, "site.delip" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	else
 	{
@@ -1815,7 +1833,7 @@ USER SP username CRLF
 	{
 		show_help( 200, "site.change" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1856,7 +1874,7 @@ USER SP username CRLF
 		int retval;
 		retval = userlist( 200 );
 		stringreply(200, 203, 0, retval);
-		/*reply(200, "%d total users on site.", retval );*/
+		/*reply(200, "%d total users on site.", retval); */
 	}
 }
 
@@ -1873,7 +1891,7 @@ USER SP username CRLF
 	if ($4 && has_access("-show", 0, 0, NULL))
 	{
 		show_help(200, "site.show");
-		stringreply(200, 7, 0);
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1896,7 +1914,7 @@ USER SP username CRLF
 	{
 		list_groups( 200 );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -1915,6 +1933,7 @@ USER SP username CRLF
 		{
 			unlock_userfile(uf.name);
 			stringreply(200, 370, 0, uf.name);
+			/*reply(200, "!HError loading userfile for %s!0", uf.name); */
 		}
 		else
 		{
@@ -1922,14 +1941,14 @@ USER SP username CRLF
 			{
 				usecolor = 0;
 				stringreply(200, 205, 0);
-				/*reply(200, "Color Mode Off.");*/
+				/*reply(200, "Color Mode Off."); */
 				change_flags(uf.flags, "-5");
 			}
 			else
 			{
 				usecolor = 1;
 				stringreply(200, 206, 0);
-				/*reply(200, "Color Mode On.");*/
+				/*reply(200, "Color Mode On."); */
 				change_flags(uf.flags, "+5");
 			}
 			update_user(&uf);
@@ -1945,6 +1964,7 @@ USER SP username CRLF
 		{
 			unlock_userfile(uf.name);
 			stringreply(200, 370, 0, uf.name);
+			/*reply(200, "!HError loading userfile for %s!0", uf.name); */
 		}
 		else
 		{
@@ -1952,24 +1972,24 @@ USER SP username CRLF
 			{
 				usecolor = 0;
 				stringreply(200, 205, 0);
-				/*reply(200, "Color Mode Off.");*/
+				/*reply(200, "Color Mode Off."); */
 				change_flags(uf.flags, "-5");
 			}
 			else if (strcmp($6, "on") == 0)
 			{
 				usecolor = 1;
 				stringreply(200, 206, 0);
-				/*reply(200, "Color Mode On.");*/
+				/*reply(200, "Color Mode On."); */
 				change_flags(uf.flags, "+5");
 			}
 			else
 			{ /* just display status */
 				if (usecolor == 0)
 					stringreply(200, 205, 0);
-				/*reply(200, "Color Mode Off.");*/
+				/*reply(200, "Color Mode Off."); */
 				else /* if (usecolor == 1) */
 					stringreply(200, 206, 0);
-				/*reply(200, "Color Mode On.");*/
+				/*reply(200, "Color Mode On."); */
 			}
 			update_user(&uf);
 		}
@@ -1988,7 +2008,7 @@ USER SP username CRLF
 		{
 			show_help( 200, "site.ginfo" );
 			stringreply(200, 7, 0);
-			/*reply(200, "Command successful.");*/
+			/*reply(200, "!HCommand Successful.!0"); */
 		}
 	}
 }
@@ -2005,7 +2025,7 @@ USER SP username CRLF
 				groupinfo(200, tempbuf);
 			else
 				stringreply(200, 207, 0, $6);
-			/*reply(200, "You are not GADMIN for %s", $6);*/
+			/*reply(200, "You are not GADMIN for %s", $6); */
 		}
 		else
 			groupinfo(200, $6);
@@ -2019,7 +2039,7 @@ USER SP username CRLF
 	{
 		show_help( 200, "site.dupe" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -2030,7 +2050,7 @@ USER SP username CRLF
 	{
 		(void)sitedupe( 200, $6 );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free( $6 );
 }
@@ -2041,7 +2061,7 @@ USER SP username CRLF
 	{
 		show_help( 200, "site.undupe" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 |  SITE SP UNDUPE check_login SP STRING CRLF
@@ -2050,7 +2070,7 @@ USER SP username CRLF
 	{
 		delete_dupe( $6, 1 );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free( $6 );
 }
@@ -2061,7 +2081,7 @@ USER SP username CRLF
 	{
 		show_help( 200, "site.predupe" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 |  SITE SP PREDUPE check_login SP STRING CRLF
@@ -2073,7 +2093,7 @@ USER SP username CRLF
 		/*reply(200, "Error adding %s to dupefile.", $6); */
 		else
 			stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free( $6 );
 }
@@ -2083,7 +2103,7 @@ USER SP username CRLF
 	{
 		show_help( 200, "site.fdupe");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 | SITE SP FDUPE check_login SP STRING CRLF
@@ -2092,7 +2112,7 @@ USER SP username CRLF
 	{
 		(void)sitefdupe( 200, $6 );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 |  SITE SP TIME check_login CRLF
@@ -2109,7 +2129,7 @@ USER SP username CRLF
 		show_newx( 200, NULL, "10" );
 		show_text(200, "new.foot");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -2129,7 +2149,7 @@ USER SP username CRLF
 			show_newx( 200, NULL, $6 );
 		show_text(200, "new.foot");
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 	free( $6 );
 }
@@ -2169,7 +2189,7 @@ USER SP username CRLF
 		commandret = 0;
 		show_help( 200, "site.wipe" );
 		stringreply(200, 7, 0);
-		/*reply(200, "Command successful.");*/
+		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
 
@@ -2190,7 +2210,7 @@ USER SP username CRLF
 		seteuid(0);
 		if ($6 > 0777)
 			stringreply(501, 208, 0);
-		/*reply(501, "CHMOD: Mode value must be between 0 and 0777");*/
+		/*reply(501, "CHMOD: Mode value must be between 0 and 0777"); */
 		else
 		{
 			char fulldir[MAXPATHLEN];
@@ -2201,12 +2221,12 @@ USER SP username CRLF
 					perror_reply(550, (char *) $8);
 				else
 					stringreply(200, 9, 0, "CHMOD");
-				/*reply(200, "CHMOD command successful.");*/
+				/*reply(200, "%s command successful.", "CHMOD"); */
 			}
 			else
 			{
 				stringreply(501, 584, 0);
-				/* reply(200, "CHMOD: It is not possible to CHMOD outside your homedir!"); */
+				/*reply(501, "CHMOD: It is not possible to CHMOD outside your homedir!"); */
 			}
 		}
 		seteuid(oldid);
@@ -2219,8 +2239,7 @@ USER SP username CRLF
 {
 	if ($4 && has_access("-misc", 0, 0, NULL))
 		stringreply(200, 210, 0, timeout, maxtimeout);
-	/*reply(200, "Current IDLE time limit is %d seconds; max %d",
-	timeout, maxtimeout);*/
+	/*reply(200, "Current IDLE time limit is %d seconds; max %d", timeout, maxtimeout); */
 }
 
 |  SITE SP IDLE check_login SP NUMBER CRLF
@@ -2247,14 +2266,14 @@ USER SP username CRLF
 		if (check_ok==0)
 		{
 			stringreply(501, 211, 0, maxtimeout);
-			/*reply(501, "Maximum IDLE time must be between 1 and %d seconds", maxtimeout);*/
+			/*reply(501, "Maximum IDLE time must be between 1 and %d seconds", maxtimeout); */
 		}
 		else
 		{
 			timeout = $6;
 			alarm((unsigned) timeout);
 			stringreply(200, 212, 0, timeout);
-			/*reply(200, "Maximum IDLE time set to %d seconds", timeout);*/
+			/*reply(200, "Maximum IDLE time set to %d seconds", timeout); */
 		}
 	}
 }
@@ -2275,16 +2294,17 @@ USER SP username CRLF
 {
 	commandret = 1;
 	//unique doesnt work properly anyway
-	reply(504,"STOU is not a supported command");
-	//if ($2 && $4 != NULL)
-		//commandret = store((char *) $4, "w", 1);
+	stringreply(504, 219, 0, "STOU");
+	/*reply(504,"%s is not a supported command", "STOU"); */
+	/*if ($2 && $4 != NULL)
+		commandret = store((char *) $4, "w", 1); */
 	if ($4 != NULL)
 		free( $4);
 }
 |  SYST CRLF
 {
 	stringreply(215, 213, 0);
-	/*reply(215, "UNIX Type: L8");*/
+	/*reply(215, "UNIX Type: L8"); */
 }
 
 /*
@@ -2318,19 +2338,19 @@ USER SP username CRLF
 		if(tls_on_ctrl)
 		{
 			stringreply(534, 214, 0);
-			/*reply(534, "Already in TLS mode");*/
+			/*reply(534, "Already in TLS mode"); */
 		}
 		else
 		{
 			stringreply(234, 215, 0);
-			/*reply(234, "AUTH TLS successful");*/
+			/*reply(234, "AUTH TLS successful"); */
 			char errorBuffer[MAXPATHLEN];
 			if (tls_accept_ctrl(fileno(stdin), errorBuffer))
 			{
-				//reply(421, "Failed TLS negotiation on control channel, disconnected (%s)", errorBuffer);
 				errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);
 				
 				stringreply(421, 216, 0, errorBuffer);
+				/*reply(421, "Failed TLS negotiation on control channel, disconnected (%s)", errorBuffer); */
 				/* TODO: is this _really_ a clean shutdown? */
 				/* exit if we fail */				
 				dologout(1);
@@ -2344,18 +2364,18 @@ USER SP username CRLF
 		if(tls_on_ctrl)
 		{
 			stringreply(534, 214, 0);
-			/*reply(534, "Already in TLS mode");*/
+			/*reply(534, "Already in TLS mode"); */
 		}
 		else
 		{
 			stringreply(234, 217, 0);
-			/*reply(234, "AUTH SSL successful");*/
+			/*reply(234, "AUTH SSL successful"); */
 			char errorBuffer[MAXPATHLEN];
 			if (tls_accept_ctrl(fileno(stdin), errorBuffer))
 			{
-				//reply(421, "Failed TLS negotiation on control channel, disconnected (%s)", errorBuffer);
 				errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);
 				stringreply(421, 216, 0, errorBuffer);
+				/*reply(421, "Failed TLS negotiation on control channel, disconnected (%s)", errorBuffer); */
 				/* TODO: is this _really_ a clean shutdown? */
 				/* exit if we fail */
 				dologout(1);
@@ -2367,11 +2387,11 @@ USER SP username CRLF
 	}
 	else
 		stringreply(504, 218, 0, $3);
-	/*reply(504, "AUTH %s unsupported", $3);*/
+	/*reply(504, "AUTH %s unsupported", $3); */
 #else
 
-	stringreply(504, 219, 0);
-	/*reply(504, "AUTH is not a supported command");*/
+	stringreply(504, 219, 0, "AUTH");
+	/*reply(504, "%s is not a supported command", "AUTH"); */
 #endif /* !TLS */
 
 }
@@ -2382,14 +2402,14 @@ USER SP username CRLF
 	/* we only accept "PBSZ 0" */
 	if ($3 == 0)
 		stringreply(200, 220, 0);
-	/*reply(200, "PBSZ 0 successful");*/
+	/*reply(200, "PBSZ 0 successful"); */
 	else
 		stringreply(504, 221, 0, $3);
-	/*reply(504, "PBSZ %d unsupported", $3);*/
+	/*reply(504, "PBSZ %d unsupported", $3); */
 #else
 
-	stringreply(504, 222, 0);
-	/*reply(504, "PBSZ is not a supported command");*/
+	stringreply(504, 219, 0, "PBSZ");
+	/*reply(504, "%s is not a supported command", "PBSZ"); */
 #endif /* !TLS */
 
 }
@@ -2408,24 +2428,24 @@ USER SP username CRLF
 	if (!strcmp($3, "C"))
 	{
 		stringreply(200, 223, 0);
-		/*reply(200, "Protection set to Clear");*/
+		/*reply(200, "Protection set to Clear"); */
 		tls_on_data = 0;
 		online[PID].ssl_flag = 1;
 	}
 	else if (!strcmp($3, "P"))
 	{
 		stringreply(200, 224, 0);
-		/*reply(200, "Protection set to Private");*/
+		/*reply(200, "Protection set to Private"); */
 		tls_on_data = 1;
 		online[PID].ssl_flag = 2;
 	}
 	else
 		stringreply(504, 225, 0, $3);
-	/*reply(504, "PROT %s unsupported", $3);*/
+	/*reply(504, "PROT %s unsupported", $3); */
 #else
 
-	stringreply(504, 226, 0);
-	/*reply(504, "PROT is not a supported command");*/
+	stringreply(504, 219, 0, "PROT");
+	/*reply(504, "%s is not a supported command", "PROT"); */
 #endif /* !TLS */
 
 }
@@ -2456,8 +2476,7 @@ USER SP username CRLF
 		else if ((stbuf.st_mode&S_IFMT) != S_IFREG)
 		{
 			stringreply(550, 165, 0, (char *) $4);
-			/* reply(550, "%s: not a plain file.",
-			(char *) $4); */
+			/*reply(550, "%s: not a plain file.", (char *) $4); */
 		}
 		else
 		{
@@ -2469,10 +2488,8 @@ USER SP username CRLF
 				t->tm_year -= 100;
 			if (t->tm_year > 70)
 				century = 19;
-			reply(213,
-				"%02d%02d%02d%02d%02d%02d%02d", century,
-				t->tm_year, t->tm_mon+1, t->tm_mday,
-				t->tm_hour, t->tm_min, t->tm_sec);
+			/* can't use stringreply due to the prefixing %02 */
+			reply(213, "%02d%02d%02d%02d%02d%02d%02d", century, t->tm_year, t->tm_mon+1, t->tm_mday, t->tm_hour, t->tm_min, t->tm_sec);
 		}
 	}
 	if ($4 != NULL)
@@ -2496,7 +2513,7 @@ USER SP username CRLF
 	}
 	else
 		stringreply(221, 173, 0);
-	/* reply(221, "Goodbye."); */
+	/*reply(221, "Goodbye."); */
 	dologout(0);
 }
 |	error CRLF
@@ -2523,13 +2540,13 @@ RNFR check_login SP pathname CRLF
 	/*			fromname = (char *) 0;  */
 	rp = strtoull($3,&endptr,10);
 	if(*endptr!='\0')
-		stringreply(350,585,0,$3);
+		stringreply(350, 585, 0, $3);
+		/*reply(200, "Invalid restart point %s!", $3); */
 	else
 	{
 		restart_point = rp;
 		stringreply(350, 176, 0, restart_point);
-		/* reply(350, "Restarting at %ld. %s",(long)restart_point,
-		"Send STORE or RETRIEVE to initiate transfer."); */
+		/*reply(350, "Restarting at %llu. Send STORE or RETRIEVE to initiate transfer.", restart_point); */
 	}
 }
 ;
@@ -2733,7 +2750,7 @@ check_login:	/* empty */
 	else
 	{
 		stringreply(530, 8, 0);
-		/*reply(530, "Please Login First.");*/
+		/*reply(530, "Please log in first."); */
 		$$ = 0;
 		yyerrorcalled = 1;
 	}
@@ -3034,7 +3051,7 @@ void toolong(int UNUSED(sig))
 	log_debug("toolong() with timeout of %d",timeout);
 
 	stringreply(421, 185, 0, timeout);
-	/* reply(421, "Timeout (%d seconds): closing control connection.", timeout); */
+	/*reply(421, "Timeout (%d seconds): closing control connection.", timeout); */
 	(void)time( &now );
 	now += zonecorr;
 
@@ -3135,8 +3152,7 @@ int yylex()
 				if ( (now - logintime) > (uf.time_limit * 60) )
 				{
 					stringreply(421, 186, 0, uf.time_limit);
-					/* reply(421, "Time Limit Expired (%d minutes): closing control connection.",
-					uf.time_limit); */
+					/*reply(421, "Time Limit Expired (%d minutes): closing control connection.", uf.time_limit); */
 					connection_timeout = 1;
 					dologout ( 1 );
 				}
@@ -3324,7 +3340,7 @@ int yylex()
 									reply(msgcode, "%s", tmp);
 								else
 									stringreply(500, 227, 0);
-								/*  reply(500, "Error with script (can't execute?)"); */
+								/*reply(500, "Error with script (can't execute?)"); */
 								yyerrorcalled = 1;
 								state = CMD;
 								return (CRLF);
@@ -3658,8 +3674,7 @@ int help(struct tab *ctab, char *s)
 		struct aclmember *entry;
 		int columns, lines;
 		stringreply(214, 228, 1, type);
-		/* lreply(214, "The following %scommands are recognized %s.",
-		type, "(* =>'s unimplemented)"); */
+		/*lreply(214, "The following %scommands are recognized (* => unimplemented).", type); */
 		columns = 76 / width;
 		if (columns == 0)
 			columns = 1;
@@ -3702,7 +3717,7 @@ int help(struct tab *ctab, char *s)
 		entry = NULL;
 		getaclentry("email", &entry);
 		stringreply(214, 230, 0, entry ? ARG0 : "root@127.0.0.1");
-		/* reply(214, "Direct comments to %s.", entry ? ARG0 : "root@127.0.0.1"); */
+		/*reply(214, "Direct comments to %s.", entry ? ARG0 : "root@127.0.0.1"); */
 		return 0;
 	}
 	upper(s);
@@ -3710,16 +3725,15 @@ int help(struct tab *ctab, char *s)
 	if (c == (struct tab *)NULL)
 	{
 		stringreply(502, 231, 0, s);
-		/* reply(502, "Unknown command %s.", s); */
+		/*reply(502, "Unknown command %s.", s); */
 		return 0;
 	}
 	if (c->implemented)
 		stringreply(214, 232, 0, type, c->name, c->help);
-	/* reply(214, "Syntax: %s%s %s", type, c->name, c->help); */
+	/*reply(214, "Syntax: %s%s %s", type, c->name, c->help); */
 	else
 		stringreply(214, 233, 0, type, width, c->name, c->help);
-	/* reply(214, "%s%-*s\t%s; unimplemented.", type, width,
-	c->name, c->help); */
+	/*reply(214, "%s%-*s	%s; unimplemented.", type, width, c->name, c->help); */
 	return 0;
 }
 
@@ -3729,7 +3743,7 @@ void tagline(char *five)
 	if ( !logged_in )
 	{
 		stringreply(530, 8, 0);
-		/*reply(530, "Please Login First.");*/
+		/*reply(530, "Please log in first."); */
 		return;
 	}
 	if (!has_access("-user", 0, 0, NULL))
@@ -3741,11 +3755,12 @@ void tagline(char *five)
 			y++;
 	if (y)
 		stringreply(200, 234, 0);
-	/* reply(200, "!GIllegal characters specified in new TAGLINE.!0"); */
+	/*reply(200, "!GIllegal characters specified in new TAGLINE.!0"); */
 	else if (lockload_userfile(uf.name))
 	{
 		unlock_userfile(uf.name);
 		stringreply(200, 370, 0, uf.name);
+		/*reply(200, "!HError loading userfile for %s!0", uf.name); */
 	}
 	else
 	{
@@ -3753,7 +3768,7 @@ void tagline(char *five)
 		update_user(&uf);
 		strcpy(online[PID].tagline, uf.tagline);
 		stringreply(200, 235, 0, uf.tagline);
-		/* reply(200, "!GNew Tagline: !D%s!0", uf.tagline); */
+		/*reply(200, "!GNew Tagline: !D%s!0", uf.tagline); */
 		log_wtmp("TAGLINE: \"%.23s\" \"%s\" \"%s\"",uf.name, uf.group_user[0], uf.tagline);
 	}
 }
@@ -3773,7 +3788,7 @@ int sizecmd(char *filename)
 			if (stat(filebuf, &stbuf) < 0 ||
 				(stbuf.st_mode&S_IFMT) != S_IFREG)
 				stringreply(550, 165, 0, filename);
-			/* reply(550, "%s: not a plain file.", filename); */
+			/*reply(550, "%s: not a plain file.", filename); */
 			else
 				reply(213, "%llu", (unsigned long long)stbuf.st_size);
 			break;
@@ -3794,7 +3809,7 @@ int sizecmd(char *filename)
 				(stbuf.st_mode&S_IFMT) != S_IFREG)
 			{
 				stringreply(550, 165, 0, filename);
-				/* reply(550, "%s: not a plain file.", filename); */
+				/*reply(550, "%s: not a plain file.", filename); */
 				(void) fclose(fin);
 				return 1;
 			}
@@ -3810,7 +3825,8 @@ int sizecmd(char *filename)
 			break;
 		}
 	default:
-		reply(504, "SIZE not implemented for Type %c.", "?AEIL"[type]);
+		stringreply(504, 632, 0, "?AEIL"[type]);
+		/*reply(504, "SIZE not implemented for Type %c.", "?AEIL"[type]); */
 	}
 	return 0;
 }
@@ -3819,7 +3835,7 @@ int cdpath()
 {
 	struct aclmember *entry = NULL;
 	stringreply(214, 236, 1);
-	/* lreply(214, "The cdpath is:"); */
+	/*lreply(214, "The cdpath is:"); */
 	while (getaclentry("cdpath", &entry) && ARG0 != NULL)
 		PRINTF("  %s\r\n", ARG0);
 	(void)FFLUSH(stdout);
@@ -3837,15 +3853,15 @@ void alias (char *s)
 			if (!strcmp(ARG0, s))
 			{
 				stringreply(214, 237, 0, ARG0, ARG1);
-				/* reply(214, "%s is an alias for %s.", ARG0, ARG1); */
+				/*reply(214, "%s is an alias for %s.", ARG0, ARG1); */
 				return;
 			}
 			stringreply(502, 238, 0, s);
-			/* reply(502, "Unknown alias %s.", s); */
+			/*reply(502, "Unknown alias %s.", s); */
 			return;
 	}
 	stringreply(214, 239, 1);
-	/* lreply(214, "The following aliases are available."); */
+	/*lreply(214, "The following aliases are available:"); */
 	while (getaclentry("alias", &entry) && ARG0 && ARG1 != NULL)
 		PRINTF("   %-8s %s\r\n", ARG0, ARG1);
 	(void)FFLUSH(stdout);
@@ -3872,12 +3888,12 @@ void yyerror(char *s)
 	if (!logged_in)
 	{
 		stringreply(530, 8, 0);
-		/*reply(530, "Please Login First.");*/
+		/*reply(530, "Please log in first."); */
 	}
 	else
 	{
 		stringreply(500, 5, 0, mystatus);
-		/*reply(500,"'%s': command not understood.", mystatus);*/
+		/*reply(500, "'%s': Command not understood.", mystatus); */
 	}
 	commandret=1;
 	yyerrorcalled = 1;    
