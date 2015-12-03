@@ -1,7 +1,6 @@
 %1
 Already logged in.
-%2
-User %.23s access denied.
+#%2
 %3
 Password required for %.23s.
 %4
@@ -46,9 +45,7 @@ You do not have access to this command.
 !0Matched %s
 %24
 !0Jumped To %s
-%25
-#last online format
-%-11.11s %-9.9s %-21.21s %-5.5s %-5.5s %-18.18s
+#%25
 
 %50
 %s: path-filter denied permission. (Filename accept)
@@ -70,7 +67,6 @@ Not allowed to delete here.
 DELE command successful. (!H%s!0 credits removed from !H%.23s!0)
 %59
 Error updating userfile for %s.
-
 
 %93
 !HLock on passwd file failed.!0
@@ -183,12 +179,9 @@ Timeout (%d seconds): closing control connection.
 Time Limit Expired (%d minutes): closing control connection.
 %187
 Use "SITE HELP <command>" for syntax help.
-%188
-Usage: SITE NFO Zipfile [something.nfo]
-%189
-Usage:  'site zipchk filename'
-%190
-Usage:  'site ziplist filename'
+#%188
+#%189
+#%190
 %191
 USAGE: SITE RENUSER <old_username> <new_username>
 %192
@@ -498,10 +491,8 @@ Skipping %s: mode is not 7xx
 !HFailed to delete group entry.!0
 %326
 !HGroup (!B%.15s!H) successfully deleted.!0
-%327
-!HMissing group name.!0
-%328
-!HMissing group login restriction.!0
+#%327
+#%328
 %329
 !HGroup (!B%.15s!H) successfully changed.!0
 %330
@@ -516,20 +507,9 @@ Gadmins can only use this command on their own group.
 Auto-removing useless IP '%s'...
 %335
 !HGroup (!B%.15s!H) successfully renamed to (!B%.15s!H).!0
-
-#grplog
-%336
-!G!5-----------------------------------------------------------!0
-!H!5    GROUP Login Restrictions!C:   !G0 = Unlimited              !0
-!G!5-----------------------------------------------------------!0
-%337
-!h!5 [!G!5%02d!h!5]  %-52.52s!0
-%338
-!G!5-----------------------------------------------------------!0
-#one-space line below
- 
-%file:/ftp-data/help/site.grplog
-
+#%336
+#%337
+#%338
 # site group
 %339
 !H'!D%.15s!H' is not a valid group. SITE GROUPS for a list.!0
@@ -610,7 +590,6 @@ Dupelog file not found.
 %368
 !GUser %s already exists!0
 #%369
-#!GUsername too long, must be at most 23 characters!0
 %370
 !HError loading userfile for %s!0
 %371
@@ -659,8 +638,7 @@ User not added.
 !BCan't readd yourself.!0
 %390
 !BUser %.23s has not been deleted.!0
-%391
-!DInvalid Access. !GUser was not in group %.15s.
+#%391
 %392
 !DCan't readd user: ratio is 0 and you don't have enough leech slots.!0
 %393
@@ -677,8 +655,7 @@ User not added.
 !BIP not added: it is not specific enough.!0
 %399
 !BYou need to specify a username@IP to add.!0
-%400
-!GUser has maximum number of IPS currently (!g10!G)!0
+#%400
 %401
 !GIP '!H%s!G' successfully added to !H%.23s.!0
 %402
@@ -761,9 +738,7 @@ Changed max simultaneous %ss for %s to %d.
 !HHomedir for %s changed to %s!0
 %434
 Invalid hour
-%435
-!GInvalid value for leech slots. Ignored.!0
-
+#%435
 #site user
 %436
 !5!H                         -=[ %s User Listing ]=-                       !0
@@ -837,9 +812,7 @@ Your TRASH is empty, aborting....
 Your messages have been moved to the INBOX.
 %466
 I last saw %.23s on %s
-%467
-Error executing command.
-
+#%467
 %468
 Sorry, you can't wipe the whole site!
 %469
@@ -879,8 +852,7 @@ Unable to execute script '%s'
 !HYou are not allowed to add users to group %s.!0
 %486
 !HUnable to load your group file!!0
-%487
-!DInvalid Access. !GUser is not in a group you are gadmin of.!0
+#%487
 %488
 !DFailed to lock and load the groupfile.!0
 %489
@@ -895,7 +867,7 @@ Unable to execute script '%s'
 !GError: Allotment size is bigger than allowed max (%lu KB)
 %494
 !GUnable to load group data.!0
-#
+
 %500
 User %.23s access denied. Use insecure access
 %501
@@ -998,16 +970,12 @@ Status: %lu bytes transferred
 Unique file name cannot be created.
 %570
 !GLastOnline Not Available!0
-%571
-!GNo Oneliners.!0
-%572
-!E[!0!g%s!E] !g%-57.57s!0
+#%571
+#%572
 %573
 Oneliners are turned off, sorry.
-%574
-!BOneliner not added - can't create temp file.!0
-%575
-!BOneliner not added - can't read oneliners file.!0
+#%574
+#%575
 %576
 !HYour oneliner was too long! Only the first 57 characters were added.!0
 %577
