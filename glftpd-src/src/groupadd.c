@@ -472,32 +472,32 @@ int group_rename(int msgcode, char *args)
 	    break;
 	snprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
 	stat(temppath, &st);
-	if (S_ISREG(st.st_mode)) {
-	    if (lockload_userfile(dn->d_name)) {
-		unlock_userfile(dn->d_name);
-		stringreply(msgcode, 370, 1, dn->d_name);
-		/*lreply(msgcode, "!HError loading userfile for %s!0" dn->d_name); */
-		continue;
-	    }
-	    y = 0;
-	    for (x = 0; x < 10; x++) {
-		if (strcmp(ug.group_user[x], oldname) == 0) {
-		    if (!strncmp(dn->d_name, "default.", 8)) {
-			unlock_userfile(dn->d_name);
-			stringreply(msgcode, 601, 1, dn->d_name);
-			/*lreply(msgcode, "WARNING : The file '%s' won't be changed since its a template file!", dn->d_name); */
-			continue;
-		    }
-		    gl_strncpy(ug.group_user[x], group_name, sizeof(ug.group_user[x]));
-		    y = 1;
-		}
-	    }
-
-	    if (y)
-		update_user(&ug);
-	    else
-		unlock_userfile(ug.name);
+	if (invaliduser(dn->d_name, 0))
+	    continue;
+	if (lockload_userfile(dn->d_name)) {
+	    unlock_userfile(dn->d_name);
+	    stringreply(msgcode, 370, 1, dn->d_name);
+	    /*lreply(msgcode, "!HError loading userfile for %s!0" dn->d_name); */
+	    continue;
 	}
+	y = 0;
+	for (x = 0; x < 10; x++) {
+	    if (strcmp(ug.group_user[x], oldname) == 0) {
+		if (!strncmp(dn->d_name, "default.", 8)) {
+		    unlock_userfile(dn->d_name);
+		    stringreply(msgcode, 601, 1, dn->d_name);
+		    /*lreply(msgcode, "WARNING : The file '%s' won't be changed since its a template file!", dn->d_name); */
+		    continue;
+		}
+		gl_strncpy(ug.group_user[x], group_name, sizeof(ug.group_user[x]));
+		y = 1;
+	    }
+	}
+
+	if (y)
+	    update_user(&ug);
+	else
+	    unlock_userfile(ug.name);
     }
     (void) closedir(dirf);
 

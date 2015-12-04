@@ -36,14 +36,12 @@ int validip(char *host_name, char *host_ip, char *auth_user)
     char userpath[MAXPATHLEN];
     DIR *dirf;
     struct dirent *dn;
-    struct stat st;
 
     snprintf(userpath, MAXPATHLEN, "%s/users", datapath);
     dirf = opendir(userpath);
     while ((dn = readdir(dirf))) {
 	snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
-	stat(userpath, &st);
-	if (!S_ISREG(st.st_mode))
+	if (invaliduser(dn->d_name, 0))
 	    continue;
 	if (load_userfile(dn->d_name))
 	    continue;

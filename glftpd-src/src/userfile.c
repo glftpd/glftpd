@@ -93,7 +93,15 @@ void load_environ(int p_complete)
     putenv(g_environment.section);
 }
 
-int isuser(char *checkname)
+/*
+ * Checks different things about a username
+ * Returns 0 if the username exists in datapath/users/,
+ * 1 if the username contains illegal characters (/:)
+ * 2 if the username has an illegal part (*.lock, default.*)
+ * 3 if the username should be hidden from stats (when hideuser==1)
+ * 4 if the username file failed to stat or is not a regular file
+ */
+int invaliduser(char *checkname, int hideuser)
 {
     struct stat st;
     char userpath[MAXPATHLEN];
@@ -101,16 +109,21 @@ int isuser(char *checkname)
 
     len = strlen(checkname);
     if (len > 4 && strncasecmp(".lock", checkname + len - 5, 5) == 0)
-	return 0;
+	return 2;
+    if (strncasecmp("default.", checkname, 8) == 0)
+	return 2;
     /* check for ../ breaks and shit */
     if (strchr(checkname, '/') != NULL)
-	return 0;
-    if (strchr(checkname, ':') != NULL)
-	return 0;
-    snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, checkname);
-    if (stat(userpath, &st) == 0 && S_ISREG(st.st_mode))
 	return 1;
-    return 0;
+    if (strchr(checkname, ':') != NULL)
+	return 1;
+    snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, checkname);
+    if (stat(userpath, &st) == 0 && S_ISREG(st.st_mode)) {
+	if (hideuser && st.st_uid == 99 && st.st_gid == 99)
+	    return 3;
+	return 0;
+    }
+    return 4;
 }
 
 time_t monthstart(void)
@@ -1117,7 +1130,7 @@ int lock_userfile(char *username)
     FILE *lockfile;
     uid_t oldid = geteuid();
 
-    if (!isuser(username))
+    if (invaliduser(username, 0))
 	return 1;		/* failure */
 
     sprintf(lockfilename, "%s/users/%s.lock", datapath, username);
@@ -1154,10 +1167,7 @@ int lockload_userfile(char *username)
        calling update_user() after reading and modifying the userfile, for
        example after a file transfer is finished and stats get updated. */
 
-/*  if (!isuser(username))
-    return 1;  
-    commented out because lock_userfile() already does isuser() */
-
+    /* lock_userfile() already does invaliduser() */
     if (lock_userfile(username))	/* calls wait_for_unlock first itself */
 	return 1;		/* couldn't lock */
     return load_userfile(username);	/* wow, now that's a surprise =) */

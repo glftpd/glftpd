@@ -89,7 +89,7 @@ char *trim( char *str );
 time_t daystart( void );
 time_t weekstart( void );
 time_t monthstart( void );
-int isuser( char *checkname );
+int invaliduser( char *checkname, int hideuser );
 size_t commafmt( char *buf, int	bufsize, unsigned long N );
 void wait_for_unlock ( char *username );
 void unlock_userfile ( char *username );

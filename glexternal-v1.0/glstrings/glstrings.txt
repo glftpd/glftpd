@@ -589,7 +589,8 @@ Dupelog file not found.
 !GNew username not provided!0
 %368
 !GUser %s already exists!0
-#%369
+%369
+!GIllegal part in username!0
 %370
 !HError loading userfile for %s!0
 %371

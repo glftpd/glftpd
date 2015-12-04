@@ -39,7 +39,7 @@ void display_flags(char *username)
     init_user(&user);
 
     if (strcmp(username, uf.name) != 0) {
-	if (!isuser(username)) {
+	if (invaliduser(username, 0)) {
 	    stringreply(200, 251, 0);
 	    /*reply(200, "!GInvalid User.!0"); */
 	    return;
@@ -150,7 +150,7 @@ void show_bytes(int msgcode, int maxlines)
 	    tot_bytes += (float) st.st_size;
 
 	    gl_strncpy(user, (char *) getuser(st.st_uid), sizeof(user));
-	    if (!isuser(user))
+	    if (invaliduser(user, 0))
 		continue;
 	    else {
 		for (ct = 0; ct < maxlines; ct++) {
@@ -219,6 +219,8 @@ int list_deleted_users(int msgcode)
 	return numusers;
 
     while ((dn = readdir(dirf))) {
+	if (invaliduser(dn->d_name, 0))
+	    continue;
 	if (load_userfile(dn->d_name))
 	    continue;
 
@@ -254,7 +256,6 @@ int list_deleted_users(int msgcode)
 
 void list_detail(int msgcode, char *args)
 {
-    struct stat st;
     struct dirent *dn;
     DIR *dirg;
     //sendstr can get easily over 80
@@ -300,13 +301,7 @@ void list_detail(int msgcode, char *args)
     }
     while ((dn = readdir(dirg))) {
 	snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
-	if (stat(userpath, &st) != 0)
-	    continue;
-	if (!S_ISREG(st.st_mode))
-	    continue;
-	if (st.st_uid == 99 && st.st_gid == 99)
-	    continue;
-	if (strncasecmp("default.", dn->d_name, 8) == 0)
+	if (invaliduser(dn->d_name, 1))
 	    continue;
 	if (load_userfile(dn->d_name))
 	    continue;
@@ -494,7 +489,6 @@ void list_detail(int msgcode, char *args)
 int userlist(int msgcode)
 {
     struct dirent *dn;
-    struct stat st;
     DIR *dirf;
     char userpath[MAXPATHLEN];
     char sendstr[80];
@@ -515,13 +509,7 @@ int userlist(int msgcode)
     dirf = opendir(userpath);
     while ((dn = readdir(dirf))) {
 	snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
-	if (stat(userpath, &st) != 0)
-	    continue;
-	if (!S_ISREG(st.st_mode))
-	    continue;
-	if (st.st_uid == 99 && st.st_gid == 99)
-	    continue;
-	if (strncasecmp("default.", dn->d_name, 8) == 0)
+	if (invaliduser(dn->d_name, 1))
 	    continue;
 	if (load_userfile(dn->d_name))
 	    continue;
@@ -582,7 +570,7 @@ void show_xferstats(int msgcode, char *args)
 	/*reply(msgcode, "!GInvalid User.!0"); */
 	return;
     }
-    if (!isuser(tokptr)) {
+    if (invaliduser(tokptr, 0)) {
 	stringreply(msgcode, 311, 0, tokptr);
 	/*reply(msgcode, "!GUser '%s' does not exist.!0", tokptr); */
 	return;
@@ -647,7 +635,7 @@ void showuser(int msgcode, char *args)
     else
 	strcpy(queryuser, "unknown.lock");
 
-    if (!isuser(queryuser)) {
+    if (invaliduser(queryuser, 0)) {
 	stringreply(msgcode, 311, 0, queryuser);
 	/*reply(msgcode, "!GUser '%s' does not exist.!0", queryuser); */
 	return;
@@ -788,7 +776,7 @@ void give_credits(int msgcode, char *args)
 	/*reply(200, "!HYou must supply a username.!0"); */
 	return;
     }
-    if (!isuser(tokptr)) {
+    if (invaliduser(tokptr, 0)) {
 	stringreply(msgcode, 311, 0, tokptr);
 	/*reply (200, "!GUser '%s' does not exist.!0", tokptr); */
 	return;
@@ -918,7 +906,7 @@ void take_credits(int msgcode, char *args)
 	/*reply(200, "!HYou must supply a username.!0"); */
 	return;
     }
-    if (!isuser(tokptr)) {
+    if (invaliduser(tokptr, 0)) {
 	stringreply(msgcode, 311, 0, tokptr);
 	/*reply(200, "!GUser '%s' does not exist.!0", tokptr); */
 	return;
@@ -1008,7 +996,6 @@ void take_credits(int msgcode, char *args)
 void send_glob_msg(char *incoming)
 {
     struct dirent *dn;
-    struct stat st;
     DIR *dirg;
     char userpath[MAXPATHLEN];
     char sendmsg[1024];
@@ -1025,11 +1012,7 @@ void send_glob_msg(char *incoming)
     }
     while ((dn = readdir(dirg))) {
 	snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
-	if (stat(userpath, &st) != 0)
-	    continue;
-	if (!S_ISREG(st.st_mode))
-	    continue;
-	if (strncasecmp("default.", dn->d_name, 8) == 0)
+	if (invaliduser(dn->d_name, 0))
 	    continue;
 	if (load_userfile(dn->d_name))
 	    continue;
@@ -1046,7 +1029,6 @@ void send_glob_msg(char *incoming)
 void send_grp_msg(char *incoming)
 {
     struct dirent *dn;
-    struct stat st;
     DIR *dirg;
     char userpath[MAXPATHLEN];
     char sendmsg[1024];
@@ -1090,11 +1072,7 @@ void send_grp_msg(char *incoming)
     }
     while ((dn = readdir(dirg))) {
 	snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
-	if (stat(userpath, &st) != 0)
-	    continue;
-	if (!S_ISREG(st.st_mode))
-	    continue;
-	if (strncasecmp("default.", dn->d_name, 8) == 0)
+	if (invaliduser(dn->d_name, 0))
 	    continue;
 	if (load_userfile(dn->d_name))
 	    continue;
@@ -1195,7 +1173,7 @@ int send_msg(int msgcode, char *msgstr, int send_reply)
 	return 1;
     }
 
-    if (!isuser(send_to)) {
+    if (invaliduser(send_to, 0)) {
 	if (send_reply == 1)
 	    stringreply(msgcode, 311, 0, send_to);
 	/*reply (msgcode, "!GUser '%s' does not exist.!0", send_to); */
@@ -1388,7 +1366,7 @@ void seen_user(int msgcode, char *user)
 {
     char tempbuf[255];
 
-    if (!isuser(user)) {
+    if (invaliduser(user, 0)) {
 	stringreply(msgcode, 311, 0, user);
 	/*reply(msgcode, "!GUser '%s' does not exist.!0", user); */
 	return;

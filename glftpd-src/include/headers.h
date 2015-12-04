@@ -180,7 +180,7 @@ int in_timeframe(short int, short int);
 int is_numeric(char *str);
 int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int check_case);
 int isingroup(char *whichgrp);
-int isuser(char *checkname);
+int invaliduser(char *checkname, int hideuser);
 int killuser(int msgcode, char *user);
 int load_groupfile(char *groupname);
 int load_userfile(char *username);

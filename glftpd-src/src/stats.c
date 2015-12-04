@@ -332,7 +332,6 @@ void uf_into_user_day(void)
 int build_info(int build, char *group)
 {
     DIR *dirf;
-    struct stat st;
     struct dirent *dn;
     char userpath[MAXPATHLEN];
 
@@ -342,8 +341,7 @@ int build_info(int build, char *group)
     dirf = opendir(userpath);
     while ((dn = readdir(dirf))) {
 	snprintf(userpath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
-	stat(userpath, &st);
-	if (!S_ISREG(st.st_mode) || st.st_uid == 99 || st.st_gid == 99)
+	if (invaliduser(dn->d_name, 1))
 	    continue;
 	if (load_userfile(dn->d_name))
 	    continue;
@@ -573,7 +571,6 @@ void output_grouptops(void)
 
 void accum_stats(int method)
 {
-    struct stat st;
     struct dirent *dn;
     char userpath[MAXPATHLEN];
     DIR *dirf;
@@ -601,8 +598,7 @@ void accum_stats(int method)
     dirf = opendir(userpath);
     while ((dn = readdir(dirf))) {
 	snprintf(userpath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
-	stat(userpath, &st);
-	if (!S_ISREG(st.st_mode) || st.st_uid == 99 || st.st_gid == 99)
+	if (invaliduser(dn->d_name, 1))
 	    continue;
 	if (load_userfile(dn->d_name))
 	    continue;
@@ -933,7 +929,6 @@ void site_stats(int code, int stat, char *args)
 void site_traffic(int msgcode)
 {
     struct dirent *dn;
-    struct stat st;
     DIR *dirg;
     double total_kbytes_up = 1, total_kbytes_dn = 1;
     time_t total_seconds_up = 1L, total_seconds_dn = 1L;
@@ -959,11 +954,7 @@ void site_traffic(int msgcode)
     }
     while ((dn = readdir(dirg))) {
 	snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
-	if (stat(userpath, &st) != 0)
-	    continue;
-	if (!S_ISREG(st.st_mode))
-	    continue;
-	if (strncasecmp("default.", dn->d_name, 8) == 0)
+	if (invaliduser(dn->d_name, 0))
 	    continue;
 	if (load_userfile(dn->d_name))
 	    continue;

@@ -166,7 +166,7 @@ void sgroup(int msgcode, char *argus)
 	return;
     }
     gl_strncpy(user_name, tokptr, sizeof(user_name));
-    if (!isuser(user_name)) {
+    if (invaliduser(user_name, 0)) {
 	stringreply(msgcode, 344, 0, user_name);
 	/*reply(msgcode, "!H'!D%.23s!H': user not found.!0", user_name); */
 	return;
@@ -366,7 +366,7 @@ void chpgroup(int msgcode, char *argus)
     }
 
     gl_strncpy(user_name, tokptr, sizeof(user_name));
-    if (!isuser(user_name)) {
+    if (invaliduser(user_name, 0)) {
 	stringreply(msgcode, 344, 0, user_name);
 	/*reply(msgcode, "!H'!D%.23s!H': user not found.!0", user_name); */
 	return;
@@ -482,7 +482,6 @@ void list_available_groups(int msgcode)
     int group_total = 0, priv_total = 0, ct;
     char outbuf[100], temppath[MAXPATHLEN], username[24];
     DIR *dirf;
-    struct stat st;
     struct dirent *dn;
 
     stringreply(msgcode, 349, 1);
@@ -507,13 +506,7 @@ void list_available_groups(int msgcode)
     while ((dn = readdir(dirf))) {
 	snprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
 	gl_strncpy(username, dn->d_name, sizeof(username));
-	if (stat(temppath, &st) != 0)
-	    continue;
-	if (!S_ISREG(st.st_mode))
-	    continue;
-	if (st.st_uid == 99 && st.st_gid == 99)
-	    continue;
-	if (strncasecmp("default.", username, 8) == 0)
+	if (invaliduser(dn->d_name, 1))
 	    continue;
 	if (load_userfile(username) != 0)
 	    continue;
@@ -712,7 +705,6 @@ void groupinfo(int msgcode, char *args)
 {
     DIR *dirf;
     struct dirent *dn;
-    struct stat st;
     char temppath[MAXPATHLEN], whichgrp[BUFSIZ];
     unsigned long total_bytes_dn = 0UL, total_bytes_up = 0UL;
     char tempbuf[BUFSIZ], username[24];
@@ -748,62 +740,57 @@ void groupinfo(int msgcode, char *args)
 
 	snprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
 	gl_strncpy(username, dn->d_name, sizeof(username));
-	stat(temppath, &st);
+	if (invaliduser(dn->d_name, 1))
+	    continue;
+	if (load_userfile(username))
+	   continue;
 
-	if (S_ISREG(st.st_mode) && st.st_uid != 99 && st.st_gid != 99) {
-	    if (strncasecmp(username, "default.", 8) == 0)
-		continue;
+	if ((ratio = ug.statsection[SECTION].ratio) == -1)
+	    ratio = ug.statsection[0].ratio;
+	if (ratio)
+	    sprintf(tempbuf, " 1:%1d ", ratio);
+	else
+	    strcpy(tempbuf, "leech");
 
-	    if (load_userfile(username))
-		continue;
+	if (isingroup(whichgrp)) {
+	    char tagline[80];
+	    char uname[26];
 
-	    if ((ratio = ug.statsection[SECTION].ratio) == -1)
-		ratio = ug.statsection[0].ratio;
-	    if (ratio)
-		sprintf(tempbuf, " 1:%1d ", ratio);
+	    if (ratio == 0)
+		leeches++;
+	    numusers++;
+
+	    if (has_type(ug.flags, _DELETED_))
+		strcpy(tagline, "   ***DELETED***\0");
 	    else
-		strcpy(tempbuf, "leech");
+		gl_strncpy(tagline, ug.tagline, sizeof(tagline));
 
-	    if (isingroup(whichgrp)) {
-		char tagline[80];
-		char uname[26];
+	    sprintf(uname, " %s", ug.name);
+	    if (has_type(ug.flags, _SITEOP_))
+		uname[0] = '*';
+	    else if (isgadmin(&ug, whichgrp))
+		uname[0] = '+';
 
-		if (ratio == 0)
-		    leeches++;
-		numusers++;
+	    strcpy(cc.cookie_temp1, uname);
+	    sprintf(cc.cookie_temp2, "%d", ug.statsection[SECTION].files_up);
+	    sprintf(cc.cookie_temp3, "%f", ug.statsection[SECTION].bytes_up / 1024.0);
+	    sprintf(cc.cookie_temp4, "%d", ug.statsection[SECTION].files_down);
+	    sprintf(cc.cookie_temp5, "%f", ug.statsection[SECTION].bytes_down / 1024.0);
+	    strcpy(cc.cookie_temp6, tempbuf);
+	    strcpy(cc.cookie_temp7, tagline);
+	    if (ug.wkly_sec == SECTION)
+		sprintf(cc.cookie_temp8, "%f", (float) (ug.weekly_allotment / 1024.0));
+	    else
+		sprintf(cc.cookie_temp8, "%f", (float) 0);
 
-		if (has_type(ug.flags, _DELETED_))
-		    strcpy(tagline, "   ***DELETED***\0");
-		else
-		    gl_strncpy(tagline, ug.tagline, sizeof(tagline));
+	    if (!show_text(msgcode, "ginfo.body"))
+		stringreply(msgcode, 358, 1, "ginfo.body");
+	    /*lreply(msgcode, "Couldn't find file %s.", "ginfo.body"); */
 
-		sprintf(uname, " %s", ug.name);
-		if (has_type(ug.flags, _SITEOP_))
-		    uname[0] = '*';
-		else if (isgadmin(&ug, whichgrp))
-		    uname[0] = '+';
-
-		strcpy(cc.cookie_temp1, uname);
-		sprintf(cc.cookie_temp2, "%d", ug.statsection[SECTION].files_up);
-		sprintf(cc.cookie_temp3, "%f", ug.statsection[SECTION].bytes_up / 1024.0);
-		sprintf(cc.cookie_temp4, "%d", ug.statsection[SECTION].files_down);
-		sprintf(cc.cookie_temp5, "%f", ug.statsection[SECTION].bytes_down / 1024.0);
-		strcpy(cc.cookie_temp6, tempbuf);
-		strcpy(cc.cookie_temp7, tagline);
-		if (ug.wkly_sec == SECTION)
-		    sprintf(cc.cookie_temp8, "%f", (float) (ug.weekly_allotment / 1024.0));
-		else
-		    sprintf(cc.cookie_temp8, "%f", (float) 0);
-
-		if (!show_text(msgcode, "ginfo.body"))
-		    stringreply(msgcode, 358, 1, "ginfo.body");
-		/*lreply(msgcode, "Couldn't find file %s.", "ginfo.body"); */
-
-		total_bytes_dn += ug.statsection[SECTION].bytes_down;
-		total_bytes_up += ug.statsection[SECTION].bytes_up;
-		total_files_dn += ug.statsection[SECTION].files_down;
-		total_files_up += ug.statsection[SECTION].files_up;
-	    }
+	    total_bytes_dn += ug.statsection[SECTION].bytes_down;
+	    total_bytes_up += ug.statsection[SECTION].bytes_up;
+	    total_files_dn += ug.statsection[SECTION].files_down;
+	    total_files_up += ug.statsection[SECTION].files_up;
 	}
     }
 
@@ -875,7 +862,7 @@ void changegroupadmin(int msgcode, char *argus)
     } else
 	gl_strncpy(user_name, tokptr, sizeof(user_name));
 
-    if (!isuser(user_name)) {
+    if (invaliduser(user_name, 0)) {
 	stringreply(msgcode, 344, 0, user_name);
 	/*reply(msgcode, "!H'!D%.23s!H': user not found.!0", user_name); */
 	return;

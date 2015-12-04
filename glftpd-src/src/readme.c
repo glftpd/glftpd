@@ -1319,7 +1319,7 @@ void show_userfile(int msgcode, char *user)
 {
     char filename[MAXPATHLEN];
 
-    if (!isuser(user)) {
+    if (invaliduser(user, 0)) {
 	stringreply(msgcode, 311, 0, user);
 	/*reply(msgcode, "!GUser '%s' does not exist.!0", user); */
 	return;

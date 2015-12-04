@@ -387,7 +387,7 @@ int users_online(int hide)
 		me = 1;
 	    if (!me && rights_check("hideinwho", online[i].currentdir, 2) && !showhidden)
 		continue;
-	    if (!me && isuser(online[i].username) && !load_userfile(online[i].username)) {
+	    if (!me && !invaliduser(online[i].username, 0) && !load_userfile(online[i].username)) {
 		struct UF uftemp;
 		init_user(&uftemp);
 		copy_user(&uftemp, &uf);	/* has_access only works on yourself */
@@ -735,7 +735,7 @@ void who(int msgcode, int mode)
 	    me = 0;
 	if (!me && rights_check("hideinwho", online[i].currentdir, 2) && !showhidden)
 	    continue;
-	if (isuser(online[i].username) && !load_userfile(online[i].username)) {
+	if (!invaliduser(online[i].username, 0) && !load_userfile(online[i].username)) {
 	    struct UF uftemp;
 	    init_user(&uftemp);
 	    copy_user(&uftemp, &uf);	/* has_access only works on yourself */
@@ -853,7 +853,7 @@ int killuser(int msgcode, char *args)
 	return 1;
     }
 
-    if (!isuser(usertokill) || load_userfile(usertokill)) {
+    if (invaliduser(usertokill, 0) || load_userfile(usertokill)) {
 	stringreply(msgcode, 370, 0, usertokill);
 	/*reply(msgcode, "!HError loading userfile for %s!0", usertokill); */
 	return 1;

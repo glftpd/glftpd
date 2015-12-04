@@ -47,7 +47,7 @@ int renuser(int msgcode, char *args)
 	return 0;
     }
     gl_strncpy(oldusername, tokptr, sizeof(oldusername));
-    if (!isuser(oldusername)) {
+    if (invaliduser(oldusername, 0)) {
 	stringreply(msgcode, 311, 0, oldusername);
 	/*reply(msgcode, "!GUser '%s' does not exist.!0", oldusername); */
 	return 0;
@@ -58,6 +58,7 @@ int renuser(int msgcode, char *args)
 	    /*reply(msgcode, "!GUser %s is currently online, can't rename!0", oldusername); */
 	    return 0;
 	}
+
     tokptr = strtok(NULL, " ");
     if (tokptr == NULL) {
 	stringreply(msgcode, 367, 0);
@@ -66,12 +67,16 @@ int renuser(int msgcode, char *args)
     }
 
     gl_strncpy(newusername, tokptr, sizeof(newusername));
-    if ((strchr(newusername, '/')) || (strchr(newusername, ':'))) {
+    i = invaliduser(newusername, 0);
+    if (i == 1) {
 	stringreply(msgcode, 377, 0);
 	/*reply(msgcode, "!GIllegal characters in username!0"); */
 	return 0;
-    }
-    if (isuser(newusername)) {
+    } else if (i == 2) {
+	stringreply(msgcode, 369, 0);
+	/*reply(msgcode, "!GIllegal part in username!0"); */
+	return 0;
+    } else if (!i) {
 	stringreply(msgcode, 368, 0, newusername);
 	/*reply(msgcode, "!GUser %s already exists!0", newusername); */
 	return 0;
@@ -221,7 +226,6 @@ int adduser(int msgcode, char *grpname, char *args)
 
     entry = NULL;
     while (getaclentry("banned_users", &entry) && ARG0) {
-	int i;
 	for (i = 0; entry->arg[i] != NULL; i++) {
 	    if (strcasecmp(entry->arg[i], newusername) == 0) {
 		show_help(200, "site.adduser.banned");
@@ -233,16 +237,23 @@ int adduser(int msgcode, char *grpname, char *args)
 	    }			/* if */
 	}			/* for */
     }				/* while */
-    if (isuser(newusername)) {
-	stringreply(msgcode, 368, 0, newusername);
-	/*reply(msgcode, "!GUser %s already exists!0", newusername); */
+
+    i = invaliduser(newusername, 0);
+    if (i == 1) {
+	stringreply(msgcode, 377, 0);
+	/*reply(msgcode, "!GIllegal characters in username!0"); */
 	if (groupadd)
 	    unlock_groupfile(groupname);
 	return 1;
-    }
-    if ((strchr(newusername, '/')) || (strchr(newusername, ':'))) {
-	stringreply(msgcode, 377, 0);
-	/*reply(msgcode, "!GIllegal characters in username!0"); */
+    } else if (i == 2) {
+	stringreply(msgcode, 369, 0);
+	/*reply(msgcode, "!GIllegal part in username!0"); */
+	if (groupadd)
+	    unlock_groupfile(groupname);
+	return 1;
+    } else if (!i) {
+	stringreply(msgcode, 368, 0, newusername);
+	/*reply(msgcode, "!GUser %s already exists!0", newusername); */
 	if (groupadd)
 	    unlock_groupfile(groupname);
 	return 1;
@@ -408,7 +419,7 @@ int deluser(int msgcode, char *args)
 	return 1;
     }
     gl_strncpy(username, tokptr, sizeof(username));
-    if (!isuser(username)) {	/* Does user exist? */
+    if (invaliduser(username, 0)) {	/* Does user exist? */
 	stringreply(msgcode, 311, 0, username);
 	/*reply(msgcode, "!GUser '%s' does not exist.!0", username); */
 	return 1;
@@ -673,7 +684,7 @@ void addip(int msgcode, char *args)
 	return;
     }
     gl_strncpy(username, tokptr, sizeof(username));
-    if (!isuser(username)) {
+    if (invaliduser(username, 0)) {
 	stringreply(msgcode, 311, 1, username);
 	/*lreply(msgcode, "!GUser '%s' does not exist.!0", username); */
 	return;
@@ -767,7 +778,7 @@ void delip(int msgcode, char *args)
 	return;
     }
     gl_strncpy(username, tokptr, sizeof(username));
-    if (!isuser(username)) {
+    if (invaliduser(username, 0)) {
 	stringreply(msgcode, 311, 0, username);
 	/*reply(msgcode, "!GUser '%s' does not exist.!0", username); */
 	return;
@@ -903,7 +914,6 @@ char *field_help[NUM_FIELDS] = { "[0-9] The user's ratio",
 int ufchange_grp(char *incoming)
 {
     struct dirent *dn;
-    struct stat st;
     DIR *dirg;
     char userpath[MAXPATHLEN];
     char ufchangetext[1024];
@@ -931,11 +941,7 @@ int ufchange_grp(char *incoming)
     }
     while ((dn = readdir(dirg))) {
 	snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
-	if (stat(userpath, &st) != 0)
-	    continue;
-	if (!S_ISREG(st.st_mode))
-	    continue;
-	if (strncasecmp("default.", dn->d_name, 8) == 0)
+	if (invaliduser(dn->d_name, 0))
 	    continue;
 	if (load_userfile(dn->d_name))
 	    continue;
@@ -961,7 +967,6 @@ int ufchange_grp(char *incoming)
 int ufchange_all(char *incoming)
 {
     struct dirent *dn;
-    struct stat st;
     DIR *dirg;
     char userpath[MAXPATHLEN];
     char ufchangetext[1024];
@@ -976,11 +981,7 @@ int ufchange_all(char *incoming)
     }
     while ((dn = readdir(dirg))) {
 	snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
-	if (stat(userpath, &st) != 0)
-	    continue;
-	if (!S_ISREG(st.st_mode))
-	    continue;
-	if (strncasecmp("default.", dn->d_name, 8) == 0)
+	if (invaliduser(dn->d_name, 0))
 	    continue;
 	if (load_userfile(dn->d_name))
 	    continue;
@@ -1068,16 +1069,16 @@ int ufchange(int msgcode, char *args, int quiet)
     }
 
     /* check if user exists, may not need to continue */
-    if (!isuser(user_name)) {
-	if (!quiet)
-	    stringreply(msgcode, 311, 0, user_name);
-	/*reply(msgcode, "!GUser '%s' does not exist.!0", user_name); */
-	return 1;
-    }
-    if (strncmp(user_name, "default.", 8) == 0) {
+    i = invaliduser(user_name, 0);
+    if (i == 2 && strncmp(user_name, "default.", 8) == 0) {
 	if (!quiet)
 	    stringreply(msgcode, 415, 0);
 	/*reply(msgcode, "Modifying default.* files this way is bad. Use vi."); */
+	return 1;
+    } else if (i != 4) {
+	if (!quiet)
+	    stringreply(msgcode, 311, 0, user_name);
+	/*reply(msgcode, "!GUser '%s' does not exist.!0", user_name); */
 	return 1;
     }
 

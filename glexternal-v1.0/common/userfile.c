@@ -83,23 +83,29 @@ int check_tagline(void) {
 	return 0;
 }
 
-int isuser( char *checkname ) {
-	struct stat st;
-	char userpath[MAXPATHLEN];
-	char len;
+int invaliduser(char *checkname, int hideuser)
+{
+    struct stat st;
+    char userpath[MAXPATHLEN];
+    char len;
 
-	len = strlen(checkname);
-	if (len > 4 && strncasecmp(".lock", checkname+len-5, 5) == 0)
-	    return 0;
-	/* check for ../ breaks and shit */
-	if (strchr(checkname,'/') != NULL)
-	    return 0;
-	if (strchr(checkname,':') != NULL)
-	    return 0;
-	snprintf(userpath, sizeof(userpath), "%s%s/users/%s", rootpath, datapath, checkname);
-	if (stat(userpath, &st) == 0 && S_ISREG(st.st_mode))
-			return 1;
-	return 0;		
+    len = strlen(checkname);
+    if (len > 4 && strncasecmp(".lock", checkname + len - 5, 5) == 0)
+	return 2;
+    if (strncasecmp("default.", checkname, 8) == 0)
+	return 2;
+    /* check for ../ breaks and shit */
+    if (strchr(checkname, '/') != NULL)
+	return 1;
+    if (strchr(checkname, ':') != NULL)
+	return 1;
+    snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, checkname);
+    if (stat(userpath, &st) == 0 && S_ISREG(st.st_mode)) {
+	if (hideuser && st.st_uid == 99 && st.st_gid == 99)
+	    return 3;
+	return 0;
+    }
+    return 4;
 }
 
 time_t monthstart( void ) {
@@ -969,9 +975,9 @@ int lock_userfile (char *username) {
   FILE *lockfile;
   uid_t oldid = geteuid();
 
-  if (!isuser(username))
+  if (invaliduser(username, 0))
     return 1; /* failure */
-  
+
   sprintf (lockfilename, "%s%s/users/%s.lock", rootpath, datapath, username);
 
   wait_for_unlock (username);
@@ -997,18 +1003,15 @@ int lock_userfile (char *username) {
 }
 
 int lockload_userfile ( char *username ) {
-  /* now this one is the same as load_userfile() except that it´s locking
-     the userfile before reading it. Use this function if and just if you´re
+  /* now this one is the same as load_userfile() except that it's locking
+     the userfile before reading it. Use this function if and just if you're
      calling update_user() after reading and modifying the userfile, for
      example after a file transfer is finished and stats get updated. */
-  
-/*  if (!isuser(username))
-    return 1;  
-    commented out because lock_userfile() already does isuser() */
 
-  if (lock_userfile(username)) /* calls wait_for_unlock first itself */
-    return 1; /* couldn't lock */
-  return load_userfile(username); /* wow, now that´s a surprise =) */
+    /* lock_userfile() already does invaliduser() */
+    if (lock_userfile(username)) /* calls wait_for_unlock first itself */
+	return 1; /* couldn't lock */
+    return load_userfile(username); /* wow, now that's a surprise =) */
 }
 
 

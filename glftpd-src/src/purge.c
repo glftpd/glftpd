@@ -22,7 +22,6 @@ void purge_users(int msgcode, char *username)
     char tempbuf[MAXPATHLEN];
     DIR *dirf;
     struct dirent *dn;
-    struct stat st;
     int numusers = 0, i, isonline;
     uid_t oldid = geteuid();
 
@@ -42,8 +41,7 @@ void purge_users(int msgcode, char *username)
 	    if (!dn)
 		break;
 	    snprintf(tempbuf, sizeof(tempbuf), "%s/users/%s", datapath, dn->d_name);
-	    stat(tempbuf, &st);
-	    if (S_ISREG(st.st_mode)) {
+	    if (!invaliduser(dn->d_name, 0)) {
 		if (load_userfile(dn->d_name))
 		    continue;
 		if (has_type(ug.flags, _DELETED_)) {
@@ -86,8 +84,7 @@ void purge_users(int msgcode, char *username)
 
     } else {			/* purging just one user */
 	snprintf(tempbuf, sizeof(tempbuf), "%s/users/%s", datapath, username);
-	stat(tempbuf, &st);
-	if (!S_ISREG(st.st_mode)) {
+	if (invaliduser(username, 0)) {
 	    stringreply(msgcode, 304, 0, username);
 	    /*reply(msgcode, "Failed purge: user '%s' doesn't exist.", username); */
 	    goto end;
