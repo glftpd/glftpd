@@ -39,6 +39,7 @@ Fix:	Remove unnecessary logging of failures to open temp lockfiles
 Fix:	Do not include default.* userfiles in certain stats anymore (no in no stats anymore at all)
 Fix:	Disallow renaming a user to default.* or *.lock
 Fix:	Remove errors and typos from the help files at ftp-data/help/ and use consistent format and style.
+Fix:	Correct site fdupe help in glftpd.docs.
 
 glFTPd v2.05 (2014-12-24):
 Change:	try to print details about ssl handshake errors to control channel

@@ -1965,32 +1965,25 @@ USAGE: site errlog [<number>] [<searchstring>]
 	See info about "site syslog" for syntax.
 
 
-USAGE: site fdupe [-max <num>] [-from <mmddyy>] [-to <mmddyy>] <string> [<string2> ... ]
+USAGE: site fdupe [<max>] <searchstr>
 
-        Searches the dupe database (ftp-data/logs/dupelog) for a match.
+        Searches the filedupe database (ftp-data/logs/dupefile) for a match.
         Searching a big database can take quite some time so please
         be patient. Do NOT include wildcards! 
-	We will only search for filenames!
+	This will only search for filenames!
 
-        If -max is not specified, glftpd defaults to 20 matches.
-        Matches are taken from the bottom of the dupelog (newest entries are
+        If max is not specified, glftpd defaults to 20 matches.
+        Matches are taken from the bottom of the dupefile (newest entries are
         at the bottom).
 
-        If you specify more than one search string, glftpd will only show
-        entries with ALL the search strings present.
+        If you want to use an integer as searchstring,
+        you have to specify max as well.
 
-        ex. site dupe quake
-        This will search the database for the string quake.
+        ex. site fdupe sample
+        This will search the database for the string sample.
 
-        ex. site dupe quake arena
-        This will find "Quake_Arena" but not just "Quake".
-
-        ex. site dupe -from 010199 -to 010100 duke nukem 3D
-        This will search for "duke", "nukem", and "3d" in all of 1999.
-
-        ex. site dupe -max 50 linux glftpd 1.
-        This will show up to 50 entries with "glftpd", "linux" and "1." in the
-        name, like "Glftpd.for.linux.v1.20" or "glftpd.v1.19_for_linux".
+        ex. site fdupe 10 vivaldi
+        This will show only the 10 newest files with vivaldi in them.
 
 
 USAGE: site flags [<user>]
