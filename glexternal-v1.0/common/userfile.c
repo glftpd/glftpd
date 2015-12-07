@@ -415,7 +415,7 @@ int update_user(struct UF user) {
 	    ip_ptr = ip_ptr->next;
 	}
         seteuid(0);
-        fdes = open(userlock, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        fdes = open(userlock, O_CREAT | O_WRONLY | O_TRUNC, 0644);
         if (fdes < 0) {
 		errorlog("Unable to create userfile %s", userlock);
 		result++;
