@@ -1,8 +1,18 @@
- .-------------------------------------------------------------.
-| USAGE: SITE GIVE <username> <kbytes>[gGmM] <message>          |
-|        (NOTE: The message part is optional)                   |
-|                                                               |
-| Example: SITE GIVE user 1000 Here's some credits for ya, pal! |
-|          (This would give user 'user' 1 meg of your credits)  |
-|          The g/m suffix is to specify gigabytes or megabytes  |
- `-------------------------------------------------------------'
+ ,--------------------------------------------------------.
+| USAGE: SITE GIVE <username> <kbytes>[gGmM] [<message>]   |
+|                                                          |
+| <username>     The username to give to.                  |
+| <kbytes>[gGmM] Amount of kibibytes to give, add m or M   |
+|                to specifiy it's mebibytes and g or G for |
+|                gibibytes.                                |
+| <message>      Optional message the user will receive.   |
+|                                                          |
+| NOTE: unless you are a siteop, the credits given will    |
+| be taken from your account. This might prove to be       |
+| difficult if you have leech.                             |
+|                                                          |
+| EXAMPLE: SITE GIVE user 1000 Here's some credits for ya! |
+|          This would give user 'user' 1000 kibibytes of   |
+|          your credits and send the user the message      |
+|          "Here's some credits for ya!".                  |
+ `--------------------------------------------------------'

@@ -209,7 +209,7 @@ int list_deleted_users(int msgcode)
 {
     struct dirent *dn;
     DIR *dirf;
-    char sendstr[80] = "!B!5 \0";
+    char sendstr[80] = "|!B!5 \0";
     char userpath[MAXPATHLEN], tempbuf[BUFSIZ];
     int on_item = 1, numusers = 0;
 
@@ -233,20 +233,19 @@ int list_deleted_users(int msgcode)
 	numusers++;
 	sprintf(tempbuf, "%-11.11s ", ug.name);
 
-	if (on_item < 6) {
+	/* TODO: fix truncation and use dynamic cols */
+	/* usernames are truncated to 11 chars + 1 space, we have 60-3 = 57 chars free for cols,
+	 * 57 / 12 = 4 cols */
+	if (on_item < 4) {
 	    strcat(sendstr, tempbuf);
 	    on_item++;
 	} else {
 	    strcat(sendstr, tempbuf);
 	    lreply(msgcode, "%s", sendstr);
 	    memset(sendstr, '\0', sizeof(sendstr));
-	    strcpy(sendstr, "!B!5 ");
+	    strcpy(sendstr, "|!B!5 ");
 	    on_item = 1;
 	}
-    }
-    if (sendstr[6] != '\0') {
-	while (strlen(sendstr) < 77)
-	    strcat(sendstr, " ");
     }
     lreply(msgcode, "%s", sendstr);
     closedir(dirf);

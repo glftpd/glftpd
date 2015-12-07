@@ -1,7 +1,15 @@
-.-----------------------------------------------------.
-| USAGE:  SITE UPDATE <string>                        |
-|                                                     |
-| Example: SITE UPDATE A*                             |
-|  Enters all dirs begining with 'A' in the           |
-|  current working directory into the dirlog database.|
-`-----------------------------------------------------'
+ ,--------------------------------------------------------.
+| USAGE: SITE UPDATE <dirmask>                             |
+|                                                          |
+| <dirmask> Mask to match directories in the current       |
+|           working directory with to add to the database  |
+|           used for search directories. Can contain *, ?  |
+|           and [] to match multiple directories.          |
+|                                                          |
+| NOTE: this does not work recursively and skips dirs      |
+| which don't have perms higher than 0700.                 |
+|                                                          |
+| EXAMPLE: SITE UPDATE A*                                  |
+|          Adds all dirs begining with 'A' in the current  |
+|          working directory to the dirlog database.       |
+ `--------------------------------------------------------'

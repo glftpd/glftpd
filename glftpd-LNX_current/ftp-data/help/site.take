@@ -1,8 +1,14 @@
- .-------------------------------------------------------------.
-| USAGE: SITE TAKE <user> <kbytes>[gGmM] <message>              |
-|        (NOTE: The message part is optional)                   |
-|                                                               |
-| Example: SITE TAKE 1000 user                                  |
-|          (This would take 1meg of credits from user.)         |
-|          The g/m suffix is to specify gigabytes or megabytes  |
- `-------------------------------------------------------------'
+ ,--------------------------------------------------------.
+| USAGE: SITE TAKE <username> <kbytes>[gGmM] [<message>]   |
+|                                                          |
+| <username>     The username to take from.                |
+| <kbytes>[gGmM] Amount of kibibytes to take, add m or M   |
+|                to specifiy it's mebibytes and g or G for |
+|                gibibytes.                                |
+| <message>      Optional message the user will receive.   |
+|                                                          |
+| NOTE: the taken credits are not added to your own.       |
+|                                                          |
+| EXAMPLE: SITE TAKE 1000 user                             |
+|          This would take 1OOO KiB of credits from user.  |
+ `--------------------------------------------------------'

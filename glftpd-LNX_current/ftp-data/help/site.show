@@ -1,6 +1,8 @@
- .-------------------------------------------------------.
-| USAGE: SITE SHOW <user>                                 |
-|                                                         |
-| Displays userfile for <user> as it appears on the hard  |
-| drive (without parsing it like for "site user").        |
- `-------------------------------------------------------'
+ ,--------------------------------------------------------.
+| USAGE: SITE SHOW <username>                              |
+|                                                          |
+| <username> The username to show the userfile of.         |
+|                                                          |
+| Displays the userfile as it appears on the filesystem,   |
+| without parsing it like for "site user".                 |
+ `--------------------------------------------------------'

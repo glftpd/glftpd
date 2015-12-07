@@ -1,7 +1,7 @@
- .-----------------------------------------.
-| USAGE: SITE KICK <user>                   |
-|                                           |
-|  <user> The USERNAME to kick.             |
-|                                           |
-| To list Users Online, use the SITE WHO.   |
- `-----------------------------------------'
+ ,--------------------------------------------------------.
+| USAGE: SITE KICK <username>                              |
+|                                                          |
+| <username> The username to kick.                         |
+|                                                          |
+| To list users online, use the SITE WHO command.          |
+ `--------------------------------------------------------'
