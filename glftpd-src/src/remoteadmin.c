@@ -1075,7 +1075,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	    stringreply(msgcode, 415, 0);
 	/*reply(msgcode, "Modifying default.* files this way is bad. Use vi."); */
 	return 1;
-    } else if (i != 4) {
+    } else if (i) {
 	if (!quiet)
 	    stringreply(msgcode, 311, 0, user_name);
 	/*reply(msgcode, "!GUser '%s' does not exist.!0", user_name); */
