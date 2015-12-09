@@ -813,7 +813,8 @@ Your TRASH is empty, aborting....
 Your messages have been moved to the INBOX.
 %466
 I last saw %.23s on %s
-#%467
+%467
+Error executing command.
 %468
 Sorry, you can't wipe the whole site!
 %469
