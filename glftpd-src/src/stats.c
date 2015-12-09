@@ -430,6 +430,13 @@ void update_group(int method)
 		gptr->group.bytes_up += ug.statsection[section].bytes_up_month;
 		gptr->group.files_down += ug.statsection[section].files_down_month;
 		gptr->group.bytes_down += ug.statsection[section].bytes_down_month;
+		break;
+	    case 4:
+		gptr->group.files_up += ug.statsection[section].files_up_day;
+		gptr->group.bytes_up += ug.statsection[section].bytes_up_day;
+		gptr->group.files_down += ug.statsection[section].files_down_day;
+		gptr->group.bytes_down += ug.statsection[section].bytes_down_day;
+		break;
 	    }
 	    return;
 	}			/* if */
@@ -602,17 +609,7 @@ void accum_stats(int method)
 	    continue;
 	if (load_userfile(dn->d_name))
 	    continue;
-	switch (method) {
-	case 1:
-	    update_group(1);
-	    break;
-	case 2:
-	    update_group(2);
-	    break;
-	case 3:
-	    update_group(3);
-	    break;
-	}
+	update_group(method);
     }
     closedir(dirf);
 }
@@ -906,6 +903,36 @@ void site_stats(int code, int stat, char *args)
 	show_text(msgcode, "%sgpmd.head", keyword);
 	output_groupdown();
 	show_text(msgcode, "%sgpmd.foot", keyword);
+	break;
+
+	/* day up group */
+    case 16:
+	accum_stats(4);
+	if (ghead != NULL)
+	    qs_list_gup();
+	if (!getacookie("gpdu.body", &cookie) && COOKIE) {
+	    readcookies("gpdu.body");
+	    getacookie("gpdu.body", &cookie);
+	}
+	gl_strncpy(statsline, COOKIE, sizeof(statsline));
+	show_text(msgcode, "%sgpdu.head", keyword);
+	output_grouptops();
+	show_text(msgcode, "%sgpdu.foot", keyword);
+	break;
+
+	/* day down group */
+    case 17:
+	accum_stats(4);
+	if (ghead != NULL)
+	    qs_list_gdn();
+	if (!getacookie("gpdd.body", &cookie) && COOKIE) {
+	    readcookies("gpdd.body");
+	    getacookie("gpdd.body", &cookie);
+	}
+	gl_strncpy(statsline, COOKIE, sizeof(statsline));
+	show_text(msgcode, "%sgpdd.head", keyword);
+	output_groupdown();
+	show_text(msgcode, "%sgpdd.foot", keyword);
 	break;
 
     }

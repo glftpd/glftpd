@@ -8,6 +8,8 @@
 !D!5   MONTHDN!B!5:!h!5 Show This Month's Top Downloaders                            
 !D!5      ALUP!B!5:!h!5 Show Alltime Top Uploaders                                   
 !D!5      ALDN!B!5:!h!5 Show Alltime Top Downloaders                                 
+!D!5   GPDAYUP!B!5:!h!5 Show Today's Top Group Uploaders                        
+!D!5   GPDAYDN!B!5:!h!5 Show Today's Top Group Downloaders                      
 !D!5      GPWK!B!5:!h!5 Show This Week's Top Group Uploaders                         
 !D!5      GPWD!B!5:!h!5 Show This Week's Top Group Downloaders                       
 !D!5 GPMONTHUP!B!5:!h!5 Show This Month's Top Group Uploaders                        

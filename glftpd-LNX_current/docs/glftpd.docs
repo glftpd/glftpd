@@ -2062,6 +2062,12 @@ USAGE: site gpwd [number] [<section>]
 USAGE: site gpad [number] [<section>]
 	Display alltime group download.
 
+USAGE: site gpdayup [number] [<section>]
+	Display today group upload.
+
+USAGE: site gpdaydn [number] [<section>]
+	Display today group download.
+
 USAGE: site grp <group>
 	Display the group info.
 

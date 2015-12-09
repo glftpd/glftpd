@@ -113,7 +113,7 @@ GINFO     LOGINS    COLOR     UNDUPE    GPAD      USERS     WIPE
 TAKE      UPDATE    NUKETOP   GPWD      LASTON    ERRLOG    XDUPE
 GRPADD    GRPDEL    GRPNFO    UNNUKE    UNNUKES   PASSWD    PURGE
 CDPATH    SHOW      GRPREN    GADDUSER  RENUSER   PREDUPE   GRP
-GRPCHANGE CHGADMIN  GPMONTHUP GPMONTHDN CHPGRP
+GRPCHANGE CHGADMIN  GPMONTHUP GPMONTHDN CHPGRP    GPDAYUP   GPDAYDN
 
 LEXERR
 
@@ -1451,6 +1451,48 @@ USER SP username CRLF
 	if ($4 && has_access("-stats", 0, 0, NULL))
 	{
 		site_stats(200, 6, "10");
+		stringreply(200, 7, 0);
+		/*reply(200, "!HCommand Successful.!0"); */
+	}
+}
+
+|  SITE SP GPDAYUP check_login SP STRING CRLF
+{
+	if ($4 && has_access("-stats", 0, 0, NULL))
+	{
+		site_stats(200, 16, $6);
+		stringreply(200, 7, 0);
+		/*reply(200, "!HCommand Successful.!0"); */
+	}
+	free($6);
+}
+
+|  SITE SP GPDAYUP check_login CRLF
+{
+	if ($4 && has_access("-stats", 0, 0, NULL))
+	{
+		site_stats(200, 16, "10");
+		stringreply(200, 7, 0);
+		/*reply(200, "!HCommand Successful.!0"); */
+	}
+}
+
+|  SITE SP GPDAYDN check_login SP STRING CRLF
+{
+	if ($4 && has_access("-stats", 0, 0, NULL))
+	{
+		site_stats(200, 17, $6);
+		stringreply(200, 7, 0);
+		/*reply(200, "!HCommand Successful.!0"); */
+	}
+	free($6);
+}
+
+|  SITE SP GPDAYDN check_login CRLF
+{
+	if ($4 && has_access("-stats", 0, 0, NULL))
+	{
+		site_stats(200, 17, "10");
 		stringreply(200, 7, 0);
 		/*reply(200, "!HCommand Successful.!0"); */
 	}
@@ -2928,6 +2970,8 @@ struct tab sitetab[] =
 	{ "GPMONTHDN", GPMONTHDN, OSTR, 1, "[num] [section]: Month's Top Downloader Groups." },
 	{ "DAYUP", DAYUP, OSTR, 1, "[num] [section] [=group]: Day's Top Uploaders." },
 	{ "DAYDN", DAYDN, OSTR, 1, "[num] [section] [=group]: Day's Top Downloaders." },
+	{ "GPDAYUP", GPDAYUP, OSTR, 1, "[num] [section]: Today's Top Uploader Groups." },
+	{ "GPDAYDN", GPDAYDN, OSTR, 1, "[num] [section]: Today's Top Downloader Groups." },
 	{ "IDLE", IDLE, ARGS, 1, "[ <sp> maximum-idle-time ]" },
 	{ "SHOW", SHOW, OSTR, 1, "[ <sp> user ]: Show RAW UserFile." },
 	{ "ALIAS", ALIAS, OSTR, 1, "[ <sp> alias ] " },
