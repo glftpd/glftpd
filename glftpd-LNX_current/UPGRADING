@@ -21,6 +21,9 @@ RECOMMENDED:
 * update your glftpd.conf based on permissions changes in the default one
 * update libcopy.sh and run it
 * remove ftp-data/help/ and cp the new ftp-data/help/
+* replace ftp-data/text/gp*.foot
+* replace ftp-data/text/gp*.head
+* cp new files ftp-data/text/gpd*
 
 2.04->2.05:
 REQUIRED:
