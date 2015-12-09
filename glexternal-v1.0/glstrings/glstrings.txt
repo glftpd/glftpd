@@ -924,12 +924,14 @@ WARNING! %d bare linefeeds received in ASCII mode
 %526
 Transfer complete.
 
+# fake a oneline string with \ as stringreply only fills args
+# in the last line of a real multiline string
 %550
-%s server status:
-     %s
-     Connected to %s (%s)
-     %s
-     TYPE: %s; STRUcture: %s; transfer MODE: %s
+%s server status:\
+     %s\
+     Connected to %s (%s)\
+     %s\
+     TYPE: %s; STRUcture: %s; transfer MODE: %s\
      %s%s
 %551
 End of status
