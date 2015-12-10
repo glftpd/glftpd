@@ -362,7 +362,6 @@ int group_rename(int msgcode, char *args)
     DIR *dirf;
     struct gl_group *grp;
     struct dirent *dn;
-    struct stat st;
     char oldname[BUFSIZ];
     char tmpargs[MAXPATHLEN], *tmpptr = NULL;
     char temppath[MAXPATHLEN];
@@ -466,28 +465,31 @@ int group_rename(int msgcode, char *args)
     dirf = opendir(temppath);
     if (!dirf)
 	goto bad;
-    while (1) {
-	dn = readdir(dirf);
-	if (!dn)
-	    break;
-	snprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
-	stat(temppath, &st);
-	if (invaliduser(dn->d_name, 0))
+    snprintf(temppath, sizeof(temppath), "default.%s", oldname);
+    while ((dn = readdir(dirf))) {
+	i = invaliduser(dn->d_name, 0);
+	/* proceed if i == 0 or i == 2 and userfile == default.oldname */
+	if (i && !(i == 2 && !strcmp(dn->d_name, temppath)))
 	    continue;
-	if (lockload_userfile(dn->d_name)) {
+	if (i && load_userfile(dn->d_name)) {
+	    /* if i then matches default.oldname and no need to lock (would fail locking as it's an invalid username */
+	    stringreply(msgcode, 370, 1, dn->d_name);
+	    /*lreply(msgcode, "!HError loading userfile for %s!0" dn->d_name); */
+	    continue;
+	} else if (!i && lockload_userfile(dn->d_name)) {
 	    unlock_userfile(dn->d_name);
 	    stringreply(msgcode, 370, 1, dn->d_name);
 	    /*lreply(msgcode, "!HError loading userfile for %s!0" dn->d_name); */
 	    continue;
 	}
 	y = 0;
-	for (x = 0; x < 10; x++) {
+	for (x = 0; x < 10 && !y; ++x) {
 	    if (strcmp(ug.group_user[x], oldname) == 0) {
-		if (!strncmp(dn->d_name, "default.", 8)) {
-		    unlock_userfile(dn->d_name);
-		    stringreply(msgcode, 601, 1, dn->d_name);
-		    /*lreply(msgcode, "WARNING : The file '%s' won't be changed since its a template file!", dn->d_name); */
-		    continue;
+		/* if i then we had match with default.oldname */
+		if (i) {
+		    snprintf(ug.name, sizeof(ug.name), "default.%s", group_name);
+		    snprintf(temppath, sizeof(temppath), "%s/users/default.%s", datapath, oldname);
+		    unlink(temppath);
 		}
 		gl_strncpy(ug.group_user[x], group_name, sizeof(ug.group_user[x]));
 		y = 1;

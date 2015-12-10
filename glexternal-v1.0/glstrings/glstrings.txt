@@ -1038,8 +1038,7 @@ The nuke multiplier must be a number.
 !HMessage cannot be longer than 127 characters.  Type !DSITE UNNUKE!H for help.!0
 %600
 !HUnable to remove the groupfile for %s.!0
-%601
-WARNING : The file '%s' won't be changed since its a template file!
+#%601
 %602
 Error getting rand bytes while encrypting password.
 
