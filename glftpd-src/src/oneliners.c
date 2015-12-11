@@ -82,6 +82,7 @@ int add_oneliner(char *oneliner)
     struct aclmember *entry = NULL;
     struct oneliner onel;
     char onelinerpath[MAXPATHLEN];
+    unsigned int siz = sizeof(onel.message);
     uid_t oldid = geteuid();
 
     /* No oneliners entry in the conf */
@@ -98,7 +99,7 @@ int add_oneliner(char *oneliner)
     gl_strncpy(onel.gname, uf.group_user[0], sizeof(onel.gname));
     gl_strncpy(onel.tagline, uf.tagline, sizeof(onel.tagline));
     onel.timestamp = time(NULL);
-    gl_strncpy(onel.message, oneliner, sizeof(onel.message));
+    gl_strncpy(onel.message, oneliner, siz);
 
     /* go to root, write the new info's to the file */
     delay_signaling();
@@ -109,9 +110,9 @@ int add_oneliner(char *oneliner)
     fflush(file);
     fclose(file);
 
-    if (strlen(oneliner) > sizeof(onel.message)) {
-	stringreply(200, 576, 0);
-	/*reply(200, "!HYour oneliner was too long! Only the first 57 characters were added.!0"); */
+    if (strlen(oneliner) > siz) {
+	stringreply(200, 576, 0, siz);
+	/*reply(200, "!HYour oneliner was too long! Only the first %u characters were added.!0", siz); */
     } else {
 	stringreply(200, 577, 0);
 	/*reply(200, "!HYour oneliner has been added.!0"); */

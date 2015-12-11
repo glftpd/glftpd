@@ -43,6 +43,7 @@ Fix:	Correct site fdupe help in glftpd.docs.
 New:	Added gpdayup and gpdaydn site commands.
 Fix:	Fixed headers of all gp* site commands and centered footers.
 Fix:	site grpren now also renames default.oldgroupname
+Fix:	Correct warning message for too long oneliner added.
 
 glFTPd v2.05 (2014-12-24):
 Change:	try to print details about ssl handshake errors to control channel

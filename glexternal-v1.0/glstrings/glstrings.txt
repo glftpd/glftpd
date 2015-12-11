@@ -981,7 +981,7 @@ Oneliners are turned off, sorry.
 #%574
 #%575
 %576
-!HYour oneliner was too long! Only the first 57 characters were added.!0
+!HYour oneliner was too long! Only the first %u characters were added.!0
 %577
 !HYour oneliner has been added.!0
 
