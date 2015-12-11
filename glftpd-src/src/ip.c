@@ -59,7 +59,7 @@ int validip(char *host_name, char *host_ip, char *auth_user)
 int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 {
     struct IPS *ip_ptr;
-    int i;
+    unsigned int i;
     char usermask[95], hostmask[95], inputline[100], *ipptr;
     char host_name_ci[MAXHOSTNAMELEN], hostmask_ci[95];
 
@@ -76,11 +76,12 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	    goto breakout;	/* can't open file */
 	bzero(inputline, sizeof(inputline));
 	while (fgets(inputline, sizeof(inputline), ipfile) != NULL) {
-	    inputline[strlen(inputline) - 1] = '\0';
+	    i = strlen(inputline);
+	    inputline[i - 1] = '\0';
 	    if ((ipptr = strchr(inputline, '#')) != NULL)	/* comment */
 		*ipptr = '\0';
 
-	    ipptr = inputline + strlen(inputline) - 1;	/* end of line */
+	    ipptr = inputline + i - 1;	/* end of line */
 	    while (ipptr && (*ipptr == ' ' || *ipptr == '\t'))
 		*ipptr-- = '\0';	/* remove trailing spaces and tabs */
 
@@ -103,14 +104,17 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 		gl_strncpy(hostmask, ipptr + 1, sizeof(hostmask));
 	    }
 	    if (match(auth_user, usermask)) {
-		for (i = 0; i < (int) sizeof(hostmask); i++)
+		for (i = 0; hostmask[i]; ++i)
 		    hostmask_ci[i] = tolower(hostmask[i]);
-		for (i = 0; i <= (int) strlen(host_name); i++)
+		for (i = 0; host_name[i]; ++i)
 		    host_name_ci[i] = tolower(host_name[i]);
 
 		/* if the last char of the ip is a . we add a '*' */
-		if (hostmask_ci[strlen(hostmask_ci) - 1] == '.')
-		    hostmask_ci[strlen(hostmask_ci)] = '*';
+		i = strlen(hostmask_ci);
+		if (hostmask_ci[i-1] == '.' && i + 1 < sizeof(hostmask_ci)) {
+		    hostmask_ci[i] = '*';
+		    hostmask_ci[i+1] = '\0';
+		}
 		//removed for security breach possibilty, can be fixed if requested
 		if ( /*match(host_name_ci, hostmask_ci) || */ match(host_ip, hostmask_ci)) {
 		    fclose(ipfile);
@@ -139,14 +143,17 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	}
 
 	if (match(auth_user, usermask)) {
-	    for (i = 0; i < (int) sizeof(hostmask); i++)
+	    for (i = 0; hostmask[i]; ++i)
 		hostmask_ci[i] = tolower(hostmask[i]);
-	    for (i = 0; i <= (int) strlen(host_name); i++)
+	    for (i = 0; host_name[i]; ++i)
 		host_name_ci[i] = tolower(host_name[i]);
 
 	    /* if the last char of the ip is a . we add a '*' */
-	    if (hostmask_ci[strlen(hostmask_ci) - 1] == '.')
-		hostmask_ci[strlen(hostmask_ci)] = '*';
+	    i = strlen(hostmask_ci);
+	    if (hostmask_ci[i-1] == '.' && i + 1 < sizeof(hostmask_ci)) {
+		hostmask_ci[i] = '*';
+		hostmask_ci[i+1] = '\0';
+	    }
 	    if (ip_ptr->is_dns) {
 		if (match(host_name_ci, hostmask_ci)) {
 		    return 1;
@@ -239,7 +246,7 @@ int check_ip(char *testip, int *dns_ip)
 int ipatoi(char *str)
 {
     int i, foundmeta = 0;
-    for (i = 0; i < (int) strlen(str); i++) {
+    for (i = 0; str[i]; ++i) {
 	if (str[i] == '*' || str[i] == '[' || str[i] == ']' || str[i] == '?' || str[i] == '-')
 	    foundmeta++;
 	else if (!isdigit(str[i]))

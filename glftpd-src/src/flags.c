@@ -158,10 +158,10 @@ int has_type(char *flags, int type)
 {
     register int i = 0, flag_result = 0;
 
-    while ((i < (int) strlen(flags)) && (flag_result == 0)) {
+    while ((flags[i]) && !(flag_result)) {
 	if (flag_type(flags[i]) == type)
-	    flag_result++;
-	i++;
+	    ++flag_result;
+	++i;
     }
 
     return (flag_result);
@@ -172,8 +172,8 @@ static void sort_flags(char *flags)
     register int i, j;
     char tmp;
 
-    for (i = 0; i < (int) strlen(flags); i++)
-	for (j = i + 1; j < (int) strlen(flags); j++)
+    for (i = 0; flags[i]; ++i)
+	for (j = i + 1; flags[j]; ++j)
 	    if (flags[j] < flags[i]) {
 		tmp = flags[i];
 		flags[i] = flags[j];
@@ -185,9 +185,10 @@ static int flag_exists(char *flags, char flag)
 {
     register int result = 0, i = 0;
 
-    while (i < (int) strlen(flags) && (!result)) {
-	result = (flags[i] == flag);
-	i++;
+    while (flags[i] && (!result)) {
+	if (flags[i] == flag)
+	    ++result;
+	++i;
     }
     return result;
 }
@@ -221,7 +222,7 @@ int remove_flag(char *flags, char flag)
 
     if (flag_exists(flags, flag)) {
 	int newpos = 0;
-	for (i = 0; i < (int) strlen(flags); i++) {
+	for (i = 0; flags[i]; ++i) {
 	    if (flags[i] != flag) {
 		tmpflags[newpos] = flags[i];
 		newpos++;
@@ -238,7 +239,7 @@ int change_flags(char *flags, char *new_flags)
 {
     register int i = 0, adding = -1, status = 0;
 
-    for (i = 0; i < (int) strlen(new_flags); i++) {
+    for (i = 0; new_flags[i]; ++i) {
 	switch (toupper(new_flags[i])) {
 	case '+':
 	    adding = 1;

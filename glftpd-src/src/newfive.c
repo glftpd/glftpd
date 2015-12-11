@@ -113,7 +113,7 @@ void slocate(int msgcode, char *string)
 	!HDoing case-insensitive search for '!C%s!H':!0", string ); */
 
     gl_strncpy(strname, string, sizeof(strname));
-    for (ct = 0; ct < (int) strlen(strname); ct++)
+    for (ct = 0; strname[ct]; ++ct)
 	strname[ct] = tolower(strname[ct]);
 
     while (1) {
@@ -125,10 +125,10 @@ void slocate(int msgcode, char *string)
 	    continue;
 
 	gl_strncpy(strname, string, sizeof(strname));
-	for (ct = 0; ct < (int) strlen(strname); ct++)
+	for (ct = 0; strname[ct]; ++ct)
 	    strname[ct] = tolower(strname[ct]);
 	gl_strncpy(actname, npath.dirname, sizeof(actname));
-	for (ct = 0; ct < (int) strlen(actname); ct++)
+	for (ct = 0; actname[ct]; ++ct)
 	    actname[ct] = tolower(actname[ct]);
 
 	ptr = strtok(strname, " ");
@@ -165,11 +165,13 @@ char *strip_homedir(char *path)
 {
     char *thedir;
     struct passwd *p;
+    int len;
 
     thedir = path;
     p = (struct passwd *) pw_locate(uf.name);
-    if ((strlen(p->pw_dir) > 1 || *p->pw_dir != '/') && strncmp(p->pw_dir, thedir, strlen(p->pw_dir)) == 0)
-	thedir += strlen(p->pw_dir);	/* if homedir is '/' we don't want to strip it */
+    len = strlen(p->pw_dir);
+    if ((len > 1 || *p->pw_dir != '/') && strncmp(p->pw_dir, thedir, len) == 0)
+	thedir += len;	/* if homedir is '/' we don't want to strip it */
     if (thedir[0] == '\0')
 	return "/\0";
     return thedir;

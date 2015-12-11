@@ -73,12 +73,12 @@ int find_new_gid()
 
 int check_new_name()
 {
-    int i;
+    int i = strlen(group_name);
 
-    if (strlen(group_name) > 14)
+    if (i > 14)
 	return 2;
 
-    if (strlen(group_name) >= 1) {
+    if (i >= 1) {
 	for (i = 1; group_name[i] && isprint(group_name[i]); i++)
 	    if (group_name[i] == ':' || group_name[i] == ' ' || group_name[i] == '\n')
 		return 1;
@@ -281,7 +281,7 @@ int groupdesc(int msgcode, char *args)
     bzero(group_name, sizeof(group_name));
     bzero(group_passwd, sizeof(group_passwd));
     y = 0;
-    for (x = 0; x < (int) strlen(args) && args[x] != ' '; x++)
+    for (x = 0; args[x] && args[x] != ' '; ++x)
 	if (isprint(args[x]) && args[x] != ':')
 	    tempbuf[y++] = args[x];
 	else
@@ -295,10 +295,12 @@ int groupdesc(int msgcode, char *args)
 
     bzero(tempbuf, sizeof(tempbuf));
     y = 0;
-    x++;
-    for (; x < (int) strlen(args) && args[x] != '\0'; x++)
-	if (isprint(args[x]) && args[x] != ':')
-	    tempbuf[y++] = args[x];
+    if (args[x]) {
+	/* skip space token */
+	for (++x; args[x]; ++x)
+	    if (isprint(args[x]) && args[x] != ':')
+		tempbuf[y++] = args[x];
+    }
     if (tempbuf[0] != '\0')
 	gl_strncpy(group_passwd, tempbuf, sizeof(group_passwd));
     else {

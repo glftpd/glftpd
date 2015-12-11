@@ -822,7 +822,7 @@ void delip(int msgcode, char *args)
     for (i = 0; i < numips; i++) {	/* main loop starts here */
 	ip_ptr = ug.ip;
 	found = 0;
-	if (strlen(ip_to_del[i]) > 1 || !isdigit(ip_to_del[i][0])) {	/* It is a host */
+	if ((ip_to_del[i][0] && ip_to_del[i][1]) || !isdigit(ip_to_del[i][0])) {	/* It is a host */
 	    while (ip_ptr != NULL) {
 		if (strcmp(ip_ptr->host, ip_to_del[i]) == 0) {	/* Found the host */
 		    gl_strncpy(old_ip, ip_ptr->host, sizeof(old_ip));

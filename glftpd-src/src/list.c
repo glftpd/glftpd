@@ -156,10 +156,8 @@ void list(char *path, int nls)
 
 	    while ((dir = readdir(dirp)) != NULL) {
 		char nbuf[MAXPATHLEN];
-		if (dir->d_name[0] == '.' && strlen(dir->d_name) == 1)
-		    continue;
-
-		if ((strlen(dir->d_name) == 2) && dir->d_name[0] == '.' && dir->d_name[1] == '.')
+		/* skip . and .. */
+		if (dir->d_name[0] == '.' && (!(dir->d_name[1]) || (dir->d_name[1] == '.' && !(dir->d_name[2]))))
 		    continue;
 
 		if (strlen(file_home) + strlen(dir->d_name) + 2 > MAXPATHLEN)
@@ -249,6 +247,7 @@ char *restrict_home(char *file, char *dest)
 {
 /*	char *ptr = file;
 	register char *path; */
+    int len;
     char workbuf[MAXPATHLEN + 1];
 
     /* first check to see if file is equal to the homedir */
@@ -276,16 +275,17 @@ char *restrict_home(char *file, char *dest)
 		ptr = path;
 	}
 */
-    /* converts the path with . and .. to an absolute path in variable
-       workbuf */
+    /* converts the path with . and .. to an absolute path in variable workbuf */
 /*	real_path(ptr, workbuf); */
     gl_real_path(file, workbuf, 1);
-    if (strncmp(workbuf, home, strlen(home)) == 0) {	/* if it was an absolute link, it might not start with homedir */
+    len = strlen(home);
+    if (strncmp(workbuf, home, len) == 0) {
+	/* if it was an absolute link, it might not start with homedir */
 	/*if ((*(workbuf + strlen(home)) == '/') && (*(home + strlen(home))=='\0')) { */
 	if ((strcmp(home, "/") == 0) ||	/* all paths are allowed in this case */
 	    /* we have to be careful not to allow /blah if homedir is /bl,
 	       we just allow /bl/....  */
-	    (*(workbuf + strlen(home)) == '/')) {
+	    (*(workbuf + len) == '/')) {
 	    strcpy(dest, workbuf);
 	    return (dest);
 	}

@@ -456,6 +456,7 @@ int match_dir(char *path)
     struct dirent *dir;
     struct stat st;
     char *dirptr;
+    unsigned int len;
     char dirname[MAXPATHLEN] = "";
     char dirmatch[MAXPATHLEN] = "";
     char matchstr[MAXPATHLEN] = "";
@@ -536,9 +537,10 @@ int match_dir(char *path)
 	    continue;
 	if (!S_ISDIR(st.st_mode))	/* skip if it's not a dir */
 	    continue;
-	if (strlen(matchstr) > strlen(dir->d_name))
+	len = strlen(matchstr);
+	if (len > strlen(dir->d_name))
 	    continue;
-	if (strncasecmp(dir->d_name, matchstr, strlen(matchstr)) == 0) {
+	if (strncasecmp(dir->d_name, matchstr, len) == 0) {
 	    snprintf(matchstr, sizeof(matchstr), "%s/%s", dirptr, dir->d_name);
 	    /*wu_real_path(dir->d_name, matchdir); */
 	    gl_real_path(matchstr, matchdir, 1);
@@ -846,10 +848,11 @@ int check_email(char *pass)
 {
     int at = 0, i;
 
-    for (i = 0; i < (int) strlen(pass) - 1; i++)
+    for (i = 0; pass[i+1]; ++i)
 	if (pass[i] == '@')
-	    at++;
-    if (pass[0] != '@' && pass[strlen(pass) - 1] != '@' && at == 1)
+	    ++at;
+    /* i = strlen(pass) - 1 */
+    if (pass[0] != '@' && pass[i] != '@' && at == 1)
 	return 0;
     stringreply(530, 502, 0);
     /*reply(530, "That is not a valid email address."); */
@@ -3350,7 +3353,7 @@ int delcmd(char *name)
     char namebuff[MAXPATHLEN], tempbuff[MAXPATHLEN + 1];
     char *actname, numbuff[65], rightsnum = 1;
     uid_t myuid = geteuid();
-    int cnt, ratio, reply_sent = 0, deleteown = 0;
+    int cnt, ratio, reply_sent = 0, deleteown = 0, len;
     char responseline[BUFSIZ];
     FILE *cmdf;
     char dirpath[MAXPATHLEN], *scriptname, *dirname;
@@ -3407,7 +3410,7 @@ int delcmd(char *name)
 	    return 1;
 	}
 	while (fgets(responseline, sizeof(responseline), cmdf)) {
-	    int len = strlen(responseline);
+	    len = strlen(responseline);
 	    if (len > 0 && responseline[len - 1] == '\n')
 		responseline[len - 1] = '\0';
 	    if (responseline[0] == '#' && responseline[1] == '0')
@@ -3602,7 +3605,8 @@ int cwd(char *dir)
 		return 0;
 	    }
 	}
-	if (strlen(dir) < 3 && isdigit(dir[0]) && (dir[1] == '\0' || isdigit(dir[1]))) {	/* cd to one of the newest dirs */
+	if (isdigit(dir[0]) && (!dir[1] || (isdigit(dir[1]) && !dir[2]))) {
+	/* cd to one of the newest dirs */
 	    numchk = atoi(dir);
 	    if ((numchk > 0) && (numchk < 100)) {
 		int ret;
@@ -3733,7 +3737,7 @@ int makedir(char *name)
     char tempbuf[MAXPATHLEN], workbuf[MAXPATHLEN];
     char dirpath[MAXPATHLEN], *scriptname, *dirname;
     char responseline[BUFSIZ];
-    int cnt = 0;
+    int cnt = 0, len;
     struct stat st;
     struct aclmember *entry;
     FILE *cmdf;
@@ -3801,7 +3805,7 @@ int makedir(char *name)
 	    return 1;
 	}
 	while (fgets(responseline, sizeof(responseline), cmdf)) {
-	    int len = strlen(responseline);
+	    len = strlen(responseline);
 	    if (len > 0 && responseline[len - 1] == '\n')
 		responseline[len - 1] = '\0';
 	    if (responseline[0] == '#' && responseline[1] == '0')
@@ -3867,7 +3871,7 @@ int removedir(char *name)
     FILE *cmdf;
     char dirpath[MAXPATHLEN], *scriptname, *dirname;
     char responseline[BUFSIZ];
-    int cnt = 0;
+    int cnt = 0, len;
     struct aclmember *entry = NULL;
 
     /*wu_real_path(name, namebuff); */
@@ -3919,7 +3923,7 @@ int removedir(char *name)
 	    return 1;
 	}
 	while (fgets(responseline, sizeof(responseline), cmdf)) {
-	    int len = strlen(responseline);
+	    len = strlen(responseline);
 	    if (len > 0 && responseline[len - 1] == '\n')
 		responseline[len - 1] = '\0';
 	    if (responseline[0] == '#' && responseline[1] == '0')
@@ -4701,13 +4705,15 @@ void show_stats(int use_lreply)
 int get_idnt_from_bnc()
 {
     char *tmptr;
+    int len;
 
     //get one line
     if (gl_getline(cbuf, 511, stdin) == NULL) {
 	return 0;
     }
-    //make sure there is something useful    
-    if (strlen(cbuf) <= 5) {
+    //make sure there is something useful
+    len = strlen(cbuf);
+    if (len <= 5) {
 	return 0;
     }
     //check for "IDNT "
@@ -4715,10 +4721,10 @@ int get_idnt_from_bnc()
 	return 0;
     }
 
-    if (cbuf[strlen(cbuf) - 2] == '\r')
-	cbuf[strlen(cbuf) - 2] = '\0';
+    if (cbuf[len - 2] == '\r')
+	cbuf[len - 2] = '\0';
     else
-	cbuf[strlen(cbuf) - 1] = '\0';
+	cbuf[len - 1] = '\0';
 
     tmptr = strchr(cbuf + 5, '@');
     if (tmptr == NULL) {

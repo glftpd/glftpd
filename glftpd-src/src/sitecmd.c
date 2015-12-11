@@ -262,8 +262,7 @@ void list_detail(int msgcode, char *args)
     char *tokptr, *groupname = NULL, args2[128];
     int numusers = 0, leech = 0, siteops = 0, gadmin = 0;
     int deleted = 0, namematch = 0, found = 0, hidden;
-    unsigned int files_up = 0;
-    unsigned int files_down = 0;
+    unsigned int files_up = 0, files_down = 0, len;
     unsigned long uploaded = 0L, downloaded = 0L;
     struct UF uftemp;
 
@@ -287,8 +286,9 @@ void list_detail(int msgcode, char *args)
 	}
     }
 
-    if (tokptr[strlen(tokptr) - 1] == '*')
-	namematch = strlen(tokptr) - 1;	/* how many characters to compare */
+    len = strlen(tokptr);
+    if (tokptr[len - 1] == '*')
+	namematch = len - 1;	/* how many characters to compare */
     stringreply(msgcode, 578, 1);
     /*lreply(msgcode, "!GD!getailed !GU!gser !GL!gisting...!0"); */
     snprintf(userpath, sizeof(userpath), "%s/users", datapath);
@@ -411,7 +411,7 @@ void list_detail(int msgcode, char *args)
 		continue;
 	    found++;
 	}
-	if (!found && strlen(tokptr) == 1) {
+	if (!found && len == 1) {
 	    if (strchr(ug.flags, toupper(*tokptr)) == NULL)
 		continue;
 	    found++;
@@ -802,7 +802,7 @@ void give_credits(int msgcode, char *args)
 	numcredits[i] = '\0';
     }
 
-    for (ct = 0; ct < (int) strlen(numcredits); ct++)
+    for (ct = 0; numcredits[ct]; ++ct)
 	if (!isdigit(numcredits[ct])) {
 	    stringreply(msgcode, 443, 0);
 	    /*reply (200, "!BCredits must be a positive number.!0"); */
@@ -932,7 +932,7 @@ void take_credits(int msgcode, char *args)
 	numcredits[i] = '\0';
     }
 
-    for (ct = 0; ct < (int) strlen(numcredits); ct++) {
+    for (ct = 0; numcredits[ct]; ++ct) {
 	if (!isdigit(numcredits[ct])) {
 	    stringreply(msgcode, 443, 0);
 	    /*reply(200, "!BCredits must be a positive number.!0"); */
@@ -1411,14 +1411,14 @@ int custom_cmd(int msgcode, char *cbuf, struct aclmember *entry)
 	    if (!cmdf)
 		perror_reply(550, ARG0);
 	    else {
-		int lines = 0, retval;
+		int lines = 0, retval, len;
 		entry = NULL;
 		if (getaclentry("max_sitecmd_lines", &entry) && ARG0)
 		    i = atoi(ARG0);
 		else
 		    i = 9999;
 		while (fgets(buf, sizeof buf, cmdf)) {
-		    int len = strlen(buf);
+		    len = strlen(buf);
 		    if (len > 0 && buf[len - 1] == '\n')
 			buf[--len] = '\0';
 		    lreply(msgcode, "%s", buf);

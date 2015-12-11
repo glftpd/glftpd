@@ -78,7 +78,7 @@ void gl_readlink(char *source, char *dest, int dest_size)
 	    *ptr = 0;
 	    //strcat(ptr, ptr + 1);
 	    // only memmove is allowed to work in overlapping memory
-	    memmove(ptr + strlen(ptr), ptr + 1, strlen(ptr + 1) + 1);
+	    memmove(ptr, ptr + 1, strlen(ptr + 1) + 1);
 	}
 
 	/* now copy next component to tempbuf */
@@ -94,6 +94,7 @@ char *gl_real_path(const char *pathname, char *result, int sresolv)
 {
 /* NOTE: size of result should always be >= MAXPATHLEN  !!! */
     const char *ptr = pathname;
+    int len;
     char *workptr, *workptr2, *pathptr, tempbuf[MAXPATHLEN];
 
     symlinkcount = 0;
@@ -119,9 +120,10 @@ char *gl_real_path(const char *pathname, char *result, int sresolv)
 	*workptr = 0;		/* remove the first / from /../ */
 	workptr += 3;
 	workptr2 = strrchr(pathptr, '/');
+	len = strlen(home);
 	if (workptr2 == NULL ||	/* couldn't find a slash - replace from the beginning */
-	    workptr2 < pathptr + strlen(home))	/* we're outside of homedir */
-	    workptr2 = pathptr + strlen(home);
+	    workptr2 < pathptr + len)	/* we're outside of homedir */
+	    workptr2 = pathptr + len;
 	if (workptr > workptr2) {	/* stuff to copy is further down the buffer */
 	    //strcpy(workptr2, workptr);        /* same-buffer copy */
 	    // only memmove is allowed to work in overlapping memory
@@ -132,7 +134,7 @@ char *gl_real_path(const char *pathname, char *result, int sresolv)
 	*workptr = 0;
 	//strcat(workptr, workptr + 2);
 	// only memmove is allowed to work in overlapping memory
-	memmove(workptr + strlen(workptr), workptr + 2, strlen(workptr + 2) + 1);
+	memmove(workptr, workptr + 2, strlen(workptr + 2) + 1);
     }
 
     workptr = pathptr + strlen(pathptr) - 1;	/* position at the end */

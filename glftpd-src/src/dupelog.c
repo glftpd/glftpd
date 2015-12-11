@@ -63,9 +63,8 @@ void sitedupe(int msgcode, char *dupename)
     long total = 0L;
 
     gl_strncpy(searchstr, dupename, sizeof(searchstr));
-    for (ct = 0; ct < (int) strlen(searchstr); ct++)
+    for (ct = 0; searchstr[ct]; ++ct)
 	searchstr[ct] = tolower(searchstr[ct]);
-/*	gl_strncpy(searchstr, searchstrtemp, sizeof(searchstr) ); */
 
     ptr = strtok(searchstr, " ");
     search_head = NULL;
@@ -78,10 +77,11 @@ void sitedupe(int msgcode, char *dupename)
 		return;
 	    }
 	    hasnum = 1;
-	    for (i = 0; i < (int) strlen(ptr); i++)
+	    for (i = 0; ptr[i]; ++i)
 		if (!isdigit(ptr[i]))
 		    hasnum = 0;
-	    if (strlen(ptr) != 6)
+	    /* ptr[6] = strlen(ptr) != 6 */
+	    if (ptr[6])
 		hasnum = 0;
 	    yy = atoi(ptr + 4);
 	    ptr[4] = '\0';
@@ -111,10 +111,10 @@ void sitedupe(int msgcode, char *dupename)
 		return;
 	    }
 	    hasnum = 1;
-	    for (i = 0; i < (int) strlen(ptr); i++)
+	    for (i = 0; ptr[i]; ++i)
 		if (!isdigit(ptr[i]))
 		    hasnum = 0;
-	    if (strlen(ptr) != 6)
+	    if (ptr[6])
 		hasnum = 0;
 	    yy = atoi(ptr + 4);
 	    ptr[4] = '\0';
@@ -144,7 +144,7 @@ void sitedupe(int msgcode, char *dupename)
 		return;
 	    }
 	    hasnum = 1;
-	    for (i = 0; i < (int) strlen(ptr); i++)
+	    for (i = 0; ptr[i]; ++i)
 		if (!isdigit(ptr[i]))
 		    hasnum = 0;
 	    if (hasnum) {
@@ -197,7 +197,7 @@ void sitedupe(int msgcode, char *dupename)
 	if (strlen(dupebuff) <= 7)
 	    continue;		/* short line in dupelog ? */
 
-	for (ct = 0; ct < (int) strlen(dupebuff); ct++)
+	for (ct = 0; dupebuff[ct]; ++ct)
 	    work_buff[ct] = tolower(dupebuff[ct]);
 	work_buff[ct - 1] = '\0';	/* remove EOL from the line */
 	ptr = work_buff;

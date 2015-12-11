@@ -112,7 +112,8 @@ int update_groupfile(struct GF group)
     }
 
     lseek(fdes, 0, L_SET);
-    if (write(fdes, p, strlen(p)) != (ssize_t) strlen(p) || close(fdes) != 0) {
+    len = strlen(p);
+    if (write(fdes, p, len) != (ssize_t) len || close(fdes) != 0) {
 	if (unlink(grouplock) != 0)
 	    errorlog("Unable to remove temp groupfile %s: %d", grouplock, errno);
 	errorlog("Creation of groupfile for %s failed.", groupfile);

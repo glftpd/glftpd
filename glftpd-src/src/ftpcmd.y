@@ -3148,6 +3148,7 @@ int yylex()
 			{
 				/* if there are custom scripts defined, and both the glftpd function and
 				pre cscript for this command were successful */
+				int len=0;
 				struct custscript *cscript;
 				cscript = cscript_head;
 				gl_strncpy(cbuf2, cbuf, sizeof(cbuf2));
@@ -3161,7 +3162,6 @@ int yylex()
 
 				while (cscript)
 				{
-					int len=0;
 					len=strlen(cscript->name);
 					if (cscript->when == 2 && strncasecmp(cbuf, cscript->name, len)
 						== 0 && (cbuf[len] == '\n' || cbuf[len] == ' '))
@@ -3793,10 +3793,11 @@ void tagline(char *five)
 	if (!has_access("-user", 0, 0, NULL))
 		return;
 
-	for (; x < (int)strlen(five); x++)
-		if (!isprint(five[x]) || five[x] == '!' || five[x] == '"'
-			|| five[x] == '%')
-			y++;
+	while (five[x] && !y) {
+		if (!isprint(five[x]) || five[x] == '!' || five[x] == '"' || five[x] == '%')
+			++y;
+		++x;
+	}
 	if (y)
 		stringreply(200, 234, 0);
 	/*reply(200, "!GIllegal characters specified in new TAGLINE.!0"); */

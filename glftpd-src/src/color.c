@@ -55,8 +55,10 @@
 void strcatesc(char *dest, const char *scr)
 {
     char *pos;
-    if ((strlen(dest) + strlen(scr) + 2) < BUFSIZ) {
-	pos = dest + strlen(dest);
+    int dlen = strlen(dest);
+
+    if ((dlen + strlen(scr) + 2) < BUFSIZ) {
+	pos = dest + dlen;
 	pos[0] = 27;
 	pos[1] = '\0';
 	gl_strlcat(dest, scr, BUFSIZ);
@@ -67,6 +69,7 @@ void colorformat(void *buffer, size_t bufsize, off_t * offset, int netfd, char *
 {
     char buf[BUFSIZ], *pos;
     int ct = 0;
+    unsigned int buflen;
     if (nocolorformat) {
 	buffered_printf(buffer, bufsize, offset, netfd, "%s", outbuf);
 	return;
@@ -74,8 +77,9 @@ void colorformat(void *buffer, size_t bufsize, off_t * offset, int netfd, char *
     buf[0] = '\0';
     while (ct < (int) strlen(outbuf)) {
 	if (outbuf[ct] != '!') {
-	    if ((strlen(buf) + 1) < sizeof(buf)) {
-		pos = buf + strlen(buf);
+	    buflen = strlen(buf);
+	    if ((buflen + 1) < sizeof(buf)) {
+		pos = buf + buflen;
 		pos[0] = outbuf[ct++];
 		pos[1] = '\0';
 	    } else

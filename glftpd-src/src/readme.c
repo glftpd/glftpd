@@ -1120,7 +1120,7 @@ int show_log(int msgcode, char *args, char *logname)
     if (args && *args) {
 	int allnums = 1;
 	tokptr = strtok(args, " ");
-	for (i = 0; i < (int) strlen(tokptr); i++)
+	for (i = 0; tokptr[i]; ++i)
 	    if (!isdigit(tokptr[i]))
 		allnums = 0;
 	if (allnums) {
@@ -1295,7 +1295,7 @@ int show_message(int msgcode, char *msgname)
 		numbuff[0] = linebuf[4];
 		numbuff[1] = linebuf[5];
 		numbuff[2] = '\0';
-		for (rnum = 0; rnum < (int) strlen(linebuf) && linebuf[rnum] != '/' && linebuf[rnum] != '.'; rnum++);
+		for (rnum = 0; linebuf[rnum] && linebuf[rnum] != '/' && linebuf[rnum] != '.'; ++rnum);
 		show_newx(msgcode, linebuf + rnum, numbuff);
 	    } else if (!memcmp(linebuf, "%=", 2))
 		lines_disp += show_flag_equal(msgcode, linebuf + 2);
@@ -1363,14 +1363,14 @@ void exec_cookie(int msgcode, char *filename)
 {
     char buf[BUFSIZ];
     FILE *cmdf;
-    int lines = 0;
+    int lines = 0, len;
 
     trim(filename);
     cmdf = glftpd_tokenize_popen(filename, 0);
     if (!cmdf)
 	return;
     while (fgets(buf, sizeof buf, cmdf)) {
-	int len = strlen(buf);
+	len = strlen(buf);
 	if (len > 0 && buf[len - 1] == '\n')
 	    buf[--len] = '\0';
 	lreply_noflush(msgcode, "%s", buf);

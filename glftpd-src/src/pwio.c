@@ -138,14 +138,14 @@ int pw_lock()
     if (islocked && lock_pid == getpid())
 	return 1;
 
-    int file_buf_size = strlen(pwd_path) + 32;
-    file = (char *) alloca(file_buf_size);
-    memset(file, 0, file_buf_size);
+    len = strlen(pwd_path) + 32;
+    file = (char *) alloca(len);
+    memset(file, 0, len);
     sprintf(file, "%s.%d", pwd_path, lock_pid = getpid());
 
-    int lock_buf_size = strlen(pwd_path) + 6;
-    lock = (char *) alloca(lock_buf_size);
-    memset(lock, 0, lock_buf_size);
+    len = strlen(pwd_path) + 6;
+    lock = (char *) alloca(len);
+    memset(lock, 0, len);
     sprintf(lock, "%s.lock", pwd_path);
 
     /*
@@ -156,7 +156,8 @@ int pw_lock()
 	return 0;
 
     sprintf(buf, "%d", lock_pid);
-    if (write(fd, buf, strlen(buf) + 1) != (ssize_t) strlen(buf) + 1) {
+    len = strlen(buf) + 1;
+    if (write(fd, buf, len) != (ssize_t) len) {
 	(void) close(fd);
 	(void) unlink(file);
 	return 0;
@@ -213,6 +214,7 @@ int pw_lock()
 int pw_unlock()
 {
     char *lock;
+    int len;
 
     if (isopen) {
 	open_modes = O_RDONLY;
@@ -224,9 +226,9 @@ int pw_unlock()
 	if (lock_pid != getpid())
 	    return 0;
 
-	int lock_buf_size = strlen(pwd_path) + 6;
-	lock = (char *) alloca(lock_buf_size);
-	memset(lock, 0, lock_buf_size);
+	len = strlen(pwd_path) + 6;
+	lock = (char *) alloca(len);
+	memset(lock, 0, len);
 	sprintf(lock, "%s.lock", pwd_path);
 	(void) unlink(lock);
 	return 1;
@@ -301,6 +303,7 @@ int pw_close()
     char *backup, *newfile;
     int mask;
     int c;
+    int len;
     int errors = 0;
     FILE *bkfp;
     struct pw_file_entry *pwf;
@@ -317,14 +320,14 @@ int pw_close()
 	return 0;
     }
 
-    int backup_buf_size = strlen(pwd_path) + 2;
-    backup = (char *) alloca(backup_buf_size);
-    memset(backup, 0, backup_buf_size);
+    len = strlen(pwd_path) + 2;
+    backup = (char *) alloca(len);
+    memset(backup, 0, len);
     sprintf(backup, "%s-", pwd_path);
 
-    int newfile_buf_size = strlen(pwd_path) + 2;
-    newfile = (char *) alloca(newfile_buf_size);
-    memset(newfile, 0, newfile_buf_size);
+    len = strlen(pwd_path) + 2;
+    newfile = (char *) alloca(len);
+    memset(newfile, 0, len);
     sprintf(newfile, "%s+", pwd_path);
 
     if (open_modes == O_RDWR && __pw_changed) {

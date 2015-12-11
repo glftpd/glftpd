@@ -470,6 +470,7 @@ void dirlog_update(char *dirpath, unsigned long long bytes, int mode)
     uid_t oldid = geteuid();
     struct dirlog log;
     char tmp_path[MAXPATHLEN];
+    int len;
     assert(dirpath);
     delay_signaling();
     seteuid(0);
@@ -482,8 +483,9 @@ void dirlog_update(char *dirpath, unsigned long long bytes, int mode)
     gl_strncpy(tmp_path, dirpath, sizeof(tmp_path));
 
     //strip ending /
-    if (tmp_path[strlen(tmp_path) - 1] == '/') {
-	tmp_path[strlen(tmp_path) - 1] = '\0';
+    len = strlen(tmp_path);
+    if (tmp_path[len - 1] == '/') {
+	tmp_path[len - 1] = '\0';
     }
     //go thru all dirs and always remove last /
     //so /a/b/c -> /a/b ...

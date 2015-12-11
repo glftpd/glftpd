@@ -625,7 +625,7 @@ int nuke(int msgc, char *args)
     /* Get nuke multiplier */
     tokptr = strtok(NULL, " ");
     if (tokptr) {
-	for (i = 0; i < (int) strlen(tokptr); i++)
+	for (i = 0; tokptr[i]; ++i)
 	    if (strchr("0123456789", tokptr[i]) == NULL) {
 		stringreply(msgcode, 598, 0);
 		/*reply(msgcode, "The nuke multiplier must be a number."); */

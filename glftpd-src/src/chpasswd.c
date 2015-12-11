@@ -235,7 +235,7 @@ int userpass(int msgcode, int chpass, char *args)
     }
 
     /* below we check if passwords are secure */
-    if (chpass && (pass[0] == '*' || pass[0] == '@') && pass[1] == '\0' && has_type(uf.flags, _SITEOP_)) {
+    if (chpass && (pass[0] == '*' || pass[0] == '@') && !pass[1] && has_type(uf.flags, _SITEOP_)) {
 	/* skip anonymous passwords if the user is
 	   a siteop and using the chpass command   */
 	stringreply(msgcode, 242, 1);
@@ -305,7 +305,7 @@ int userpass(int msgcode, int chpass, char *args)
 	pw_unlock();
 	goto bad;
     }
-    if (has_type(uf.flags, _SITEOP_) && (pass[0] == '*' || pass[0] == '@') && strlen(pass) == 1)
+    if (has_type(uf.flags, _SITEOP_) && (pass[0] == '*' || pass[0] == '@') && !pass[1])
 	gl_strncpy(epasswd, pass, sizeof(epasswd));
     else
 	pw_encrypt(pass, epasswd, NULL);
@@ -381,8 +381,8 @@ int ch_usergrp(int msgcode, gid_t grpid, struct UF *user)
 
 char *secure_pass(char *pass, struct aclmember *entry)
 {
-    int i = 0, cap = 0, low = 0, num = 0, other = 0;
-    int cap2 = 0, low2 = 0, num2 = 0, other2 = 0;
+    unsigned int i = 0, cap = 0, low = 0, num = 0, other = 0;
+    unsigned int cap2 = 0, low2 = 0, num2 = 0, other2 = 0;
     char *spec;
 
     if (!entry)
@@ -399,9 +399,10 @@ char *secure_pass(char *pass, struct aclmember *entry)
 	i++;
     }
     spec = (char *) malloc(255);
-    snprintf(spec, 255, "%d capital letter%s, %d lowercase letter%s, %d digit%s, %d other%s, %d length.",
-	     cap, cap == 1 ? "" : "s", low, low == 1 ? "" : "s", num, num == 1 ? "" : "s", other, other == 1 ? "" : "s", (int) strlen(ARG0));
-    if (strlen(pass) < strlen(ARG0))
+    i = strlen(ARG0);
+    snprintf(spec, 255, "%d capital letter%s, %d lowercase letter%s, %d digit%s, %d other%s, %u length.",
+	     cap, cap == 1 ? "" : "s", low, low == 1 ? "" : "s", num, num == 1 ? "" : "s", other, other == 1 ? "" : "s", i);
+    if (strlen(pass) < i)
 	return spec;
     i = 0;
     while (pass[i] != '\0') {

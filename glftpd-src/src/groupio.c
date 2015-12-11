@@ -90,10 +90,11 @@ int gr_lock()
     if (islocked)
 	return 1;
 
-    file = (char *) alloca(strlen(grp_path) + 32);
+    len = strlen(grp_path);
+    file = (char *) alloca(len + 32);
     sprintf(file, "%s.%d", grp_path, lock_pid = getpid());
 
-    lock = (char *) alloca(strlen(grp_path) + 6);
+    lock = (char *) alloca(len + 6);
     sprintf(lock, "%s.lock", grp_path);
 
 /*	oldmask = umask(0000);  */
@@ -102,7 +103,8 @@ int gr_lock()
 	return 0;
     }
     sprintf(buf, "%d", lock_pid);
-    if (write(fd, buf, strlen(buf) + 1) != (ssize_t) strlen(buf) + 1) {
+    len = strlen(buf) + 1;
+    if (write(fd, buf, len) != (ssize_t) len) {
 	(void) close(fd);
 	(void) unlink(file);
 /*		umask(oldmask); */
@@ -248,7 +250,7 @@ int gr_close()
 {
     char *backup, *newfile;
     int mask;
-    int c;
+    int c, len;
     int errors = 0;
     FILE *bkfp;
     struct gr_file_entry *grf;
@@ -264,14 +266,14 @@ int gr_close()
 	errno = EACCES;
 	return 0;
     }
-    int backup_buf_size = strlen(grp_path) + 2;
-    backup = (char *) alloca(backup_buf_size);
-    memset(backup, 0, backup_buf_size);
+    len = strlen(grp_path) + 2;
+    backup = (char *) alloca(len);
+    memset(backup, 0, len);
     sprintf(backup, "%s-", grp_path);
 
-    int newfile_buf_size = strlen(grp_path) + 2;
-    newfile = (char *) alloca(newfile_buf_size);
-    memset(newfile, 0, newfile_buf_size);
+    len = strlen(grp_path) + 2;
+    newfile = (char *) alloca(len);
+    memset(newfile, 0, len);
     sprintf(newfile, "%s+", grp_path);
 
     if (open_modes == O_RDWR && __gr_changed) {

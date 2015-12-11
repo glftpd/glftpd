@@ -657,7 +657,7 @@ void site_stats(int code, int stat, char *args)
 	section = get_sect_name(online[PID].currentdir, keyword);
 	if (strcmp(keyword, "DEFAULT") == 0)
 	    keyword[0] = '\0';
-    } else if (strlen(sect) > 1) {	/* get section from "sect" */
+    } else if (sect[0] && sect[1]) {	/* get section from "sect" */
 	while (getaclentry("stat_section", &entry) && ARG1) {
 	    if (strcasecmp(ARG0, sect) == 0) {
 		section = cnt;

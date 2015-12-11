@@ -519,7 +519,7 @@ void sitefdupe(int msgcode, char *args)
 	return;
 
     gl_strncpy(dupe, ptr, sizeof(dupe));
-    for (ct = 0; ct < (int) strlen(dupe); ct++)
+    for (ct = 0; dupe[ct]; ++ct)
 	dupe[ct] = tolower(dupe[ct]);
 
     list_head = NULL;
@@ -533,7 +533,7 @@ void sitefdupe(int msgcode, char *args)
 	    continue;
 
 	gl_strncpy(workbuf, log.filename, sizeof(workbuf));
-	for (ct = 0; ct < (int) strlen(workbuf); ct++)
+	for (ct = 0; workbuf[ct]; ++ct)
 	    workbuf[ct] = tolower(workbuf[ct]);
 
 	if (!strstr(workbuf, dupe))
@@ -607,9 +607,9 @@ int run_pre_check(char *file_to_check)
 	    return 0;
 	}
 	while (fgets(work_buff, sizeof work_buff, cmdf)) {
-	    int len = strlen(work_buff);
-	    if (len > 0 && work_buff[len - 1] == '\n')
-		work_buff[--len] = '\0';
+	    cnt = strlen(work_buff);
+	    if (cnt > 0 && work_buff[cnt - 1] == '\n')
+		work_buff[--cnt] = '\0';
 	    if (work_buff[0] == '#' && work_buff[1] == '0')
 		lreply(150, "%s", work_buff + 2);
 	    else

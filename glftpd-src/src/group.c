@@ -819,13 +819,16 @@ void groupinfo(int msgcode, char *args)
 int check_gpath(const char *checkpath)
 {
     struct aclmember *entry = NULL;
+    int len;
 
-    while (getaclentry("privpath", &entry) && ARG1)
-	if (strncmp(ARG0, checkpath, strlen(ARG0)) == 0) {
-	    char c = checkpath[strlen(ARG0)];
+    while (getaclentry("privpath", &entry) && ARG1) {
+	len = strlen(ARG0);
+	if (strncmp(ARG0, checkpath, len) == 0) {
+	    char c = checkpath[len];
 	    if (c == '/' || c == '\0')
 		return has_access("privpath", 1, 1, entry);
 	}
+    }
 
     return 1;			/* access to all by default */
 }
