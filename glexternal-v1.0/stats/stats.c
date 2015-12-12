@@ -509,7 +509,7 @@ static int build_info(int which)
 	{
 		if(strncmp(dn->d_name,"default.",8)==0)
 			continue;
-		if (dn->d_name[strlen(dn->d_name)]=='~')
+		if (dn->d_name[strlen(dn->d_name)-1]=='~')
 			continue;
 		if(stringlist_find(exclude_users,dn->d_name)!=-1)
 			continue;

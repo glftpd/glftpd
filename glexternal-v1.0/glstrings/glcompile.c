@@ -16,7 +16,7 @@ int main(int argc, char *argv[]) {
   struct glstringrec rec;
   char *inputfilename, *outputfname;
   char oneline[1024];
-  int len = 0;
+  int len = 0, onelen;
 
   if (argc > 1) {
     if (strcmp(argv[1], "-h") == 0) {
@@ -56,15 +56,15 @@ int main(int argc, char *argv[]) {
       len = 0;
     } else if (oneline[0] == '\n' || oneline[0] == '#') { /* comment */
       continue;
-    } else if (oneline[strlen(oneline)-2] == '\\') { /* multi-line line */
-      oneline[strlen(oneline)-2] = '\0';
-      len = len + strlen(oneline) + 4;  /* extra 4 for \r and \n */
+    } else if ((onelen = strlen(oneline)) && oneline[onelen-2] == '\\') { /* multi-line line */
+      oneline[onelen-2] = '\0';
+      len = len + onelen + 4;  /* extra 4 for \r and \n */
       if (len < sizeof(text)) {
         strcat(text, oneline);
         strcat(text, "\\r\\n");
       }
     } else {
-      len += strlen(oneline);
+      len += onelen);
       if (len < sizeof(text)) {
         strcat(text, oneline);
         rec.numlines++;

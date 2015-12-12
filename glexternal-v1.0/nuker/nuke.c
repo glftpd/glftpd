@@ -565,7 +565,7 @@ void nuke (int msg, char *args) {
     */
 	tokptr = strtok( '\0', " " );
 	if ( tokptr ) {
-		for(i=0;i<strlen(tokptr);i++)
+		for(i=0;tokptr[i];++i)
 			if(strchr("0123456789",tokptr[i])==NULL)
 			{
 				printf("invalid multiplier: %s\n",tokptr);

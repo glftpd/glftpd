@@ -309,12 +309,14 @@ void mvparse(int pos) {
 void display_userdata(int row, int user) {
    char action[BUFSIZ];
    char filename[100];
+   int len;
       
    memset(action, '\0', sizeof(action));
    memset(filename, '\0', sizeof(filename));
    strncpy(action, online[user].status, sizeof(action));
-   if (action[strlen(action)-2] == '\r')
-     action[strlen(action)-2] = '\0';
+   len = strlen(action) - 2;
+   if (action[len] == '\r')
+     action[len] = '\0';
 
    if ((!strncasecmp(action, "STOR", 4) ||
        !strncasecmp(action, "APPE", 4)) && online[user].bytes_xfer != 0) {

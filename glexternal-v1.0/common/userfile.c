@@ -421,9 +421,10 @@ int update_user(struct UF user) {
 		result++;
                 goto end;
 	}
-	
+
         lseek(fdes, 0, L_SET);
-	if (write(fdes, p, strlen(p)) != strlen(p) || close(fdes) != 0) {
+	len = strlen(p);
+	if (write(fdes, p, len) != len || close(fdes) != 0) {
 		if (unlink(userlock) != 0)
 		  errorlog("Unable to remove temp userfile %s: %d", userlock, errno);
 		errorlog("Creation of userfile for %s failed.", userfile);

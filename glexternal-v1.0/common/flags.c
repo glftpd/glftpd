@@ -90,11 +90,11 @@ int has_access(char *command, int quiet, int argstart, struct aclmember *altentr
 int has_type(char *flags, int type) {
   register int i = 0, flag_result = 0;
 
-  while ( (i < strlen(flags)) && (flag_result == 0) ) {
-      if ( flag_type(flags[i]) == type)
-	flag_result++;
-      i++;
-    }
+  while ((flags[i]) && !(flag_result)) {
+    if (flag_type(flags[i]) == type)
+      ++flag_result;
+    ++i;
+  }
 
   return (flag_result);
 }
@@ -103,21 +103,22 @@ static void sort_flags(char *flags) {
   register int i, j;
   char tmp;
 
-  for ( i = 0; i < strlen(flags); i++ )
-    for ( j = i+1; j < strlen(flags); j++ )
-      if ( flags[j] < flags[i] ) {
-	  tmp = flags[i];
-	  flags[i] = flags[j];
-	  flags[j] = tmp;
+  for (i = 0; flags[i]; ++i)
+    for (j = i + 1; flags[j]; ++j)
+      if (flags[j] < flags[i]) {
+        tmp = flags[i];
+        flags[i] = flags[j];
+        flags[j] = tmp;
       }
 }
 
 static int flag_exists(char *flags, char flag) {
   register int result = 0, i = 0;
 
-  while ( i < strlen(flags) && (!result) ) {
-      result = (flags[i] == flag);
-      i++;
+  while (flags[i] && (!result)) {
+    if (flags[i] == flag)
+      ++result;
+    ++i;
   }
   return result;
 }
@@ -147,20 +148,25 @@ int remove_flag(char *flags, char flag) {
 
   strcpy(tmpflags,"");
 
-  if ( flag_exists(flags,flag) ) {
-      for (i = 0; i < strlen(flags); i++)
-	if ( flags[i] != flag )
-	  sprintf(tmpflags,"%s%c",tmpflags,flags[i]);
-      strcpy(flags,tmpflags);
-      return 1;
-  } 
+  if (flag_exists(flags,flag)) {
+    int newpos = 0;
+    for (i = 0; flags[i]; ++i) {
+      if (flags[i] != flag) {
+        tmpflags[newpos] = flags[i];
+        ++newpos;
+      }
+    }
+    tmpflags[newpos] = 0;
+    strcpy(flags,tmpflags);
+    return 1;
+  }
   return 0;
 }
 
 int change_flags(char *flags, char *new_flags) {
   register int i = 0, adding = -1, status = 0;
 
-  for ( i = 0; i < strlen(new_flags); i++ ) {
+  for (i = 0; new_flags[i]; ++i) {
       switch (toupper(new_flags[i])) {
 	case '+':
 	  adding = 1;
