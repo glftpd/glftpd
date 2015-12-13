@@ -470,10 +470,10 @@ USER SP username CRLF
 |  FEAT CRLF
 {
 #ifdef TLS
-	stringreply(211, 629, 1, "AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST");
+	stringreply(211, 629, 1, " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST");
 	/*lreply(211, "Extensions supported:\r\n%s", " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST"); */
 #else
-	stringreply(211, 629, 1, "MDTM\r\n SIZE\r\n SYST\r\n REST STREAM");
+	stringreply(211, 629, 1, " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM");
 	/*lreply(211, "Extensions supported:\r\n%s", " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM"); */
 #endif /*TLS*/
 
