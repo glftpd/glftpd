@@ -470,7 +470,7 @@ Skipping %s: mode is not 7xx
 %316
 !GError updating directory database.!0
 
-# group commands (site grpadd/grpdel/grplog/etc)
+# group commands (site grpadd/grpdel/etc)
 %317
 !H(!B%.15s!H) is not a valid group name.!0
 %318

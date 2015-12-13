@@ -44,13 +44,9 @@ int flag_type(char flag) {
 
 int has_access(char *command, int quiet, int argstart, struct aclmember *altentry) {
   struct aclmember *entry;
-  char argname[25], noaccess[MAXPATHLEN], thisarg[30], *thisargptr;
+  char argname[25], thisarg[30], *thisargptr;
   int argct, i, access=1;
 
-  entry = NULL; noaccess[0] = '\0';
-  if (getaclentry("-noaccess", &entry) && ARG0 != NULL) {
-    strncpy(noaccess, ARG0, sizeof(noaccess));
-  }
   entry = altentry;
   if (entry == NULL && (!getaclentry(command, &entry) || entry->arg[argstart] == NULL)) {
     return 0;

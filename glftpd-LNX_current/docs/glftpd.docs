@@ -1485,13 +1485,13 @@ Note: by default, gadmins have access to the following commands:
 -change          1 7
 -changeallot	 1 2 7		#(who should be able to change users allotments)
 -changeflags     1
+-changehomedir   1
 -changeratio	 1 2 7
 -changesratio    1 7
--changehomedir   1
--chmod           1
 -chgadmin	 1 7		#(who can set/unset gadmins)
 -chgrp           1 7
 -chgrp-priv      1		#(chgrp for private groups)
+-chmod           1
 -chpass          1 2 7
 -chpgrp          1 7
 -delip           1 2 7
@@ -1505,13 +1505,12 @@ Note: by default, gadmins have access to the following commands:
 -ginfo           2 H
 -give            G
 -group           !3 *
+-groupcomment	 1		#(who should see group.comment when doing site grp)
 -groups          *
 -grp		 *		#(who should be able to do site grp)
--groupcomment	 1		#(who should see group.comment when doing site grp)
 -grpadd          1
 -grpchange	 1 		#(who should be able to change a grp)
 -grpdel          1
--grplog          1
 -grpnfo          1 2
 -grpren          1
 -grpstats	 *
@@ -1528,7 +1527,6 @@ Note: by default, gadmins have access to the following commands:
 -msg{            *		#(msg to several users, msg { a b c } blah)
 -nuke            A
 -onel		!8 *		#(viewing oneliners with site onel)
--userothers	!8 *		#(viewing xfer stats ed form other users)
 -oneladd	!8 *		#(adding oneliners with site onel something)
 -passwd          *
 -predupe	 C
@@ -1544,16 +1542,17 @@ Note: by default, gadmins have access to the following commands:
 -stat		 *		#(site stat, displaying of statline after transfers)
 -stats		!8 *		#(wkup wkdn alup aldn monthup monthdn dayup daydn stats nuketop traffic gpal gpwk gpwd gpad)
 -swho           =STAFF 1 E
--take            F
 -syslog          1 =STAFF
+-take            F
 -traffic	 1 7
 -undupe          C
 -unnuke          B
 -update          1
 -user		!8 *		#(user seen unfo tagline)
--users           H
 -usercomment     1 7		#(who should see user.comment when doing site user)
 -userextra       1 2 7		#(who should see user's IPs when doing site user)
+-userothers	!8 *		#(viewing xfer stats ed form other users)
+-users           H
 -who             *
 -wipe		-trusteduser
 

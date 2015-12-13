@@ -158,7 +158,6 @@ custom-locate	!8 *
 -groups          !8 *
 -grpadd          1
 -grpdel          1
--grplog          1
 -grpnfo          1 2
 -grpren          1
 -help		!8 *
