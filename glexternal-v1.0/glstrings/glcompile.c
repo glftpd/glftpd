@@ -64,7 +64,7 @@ int main(int argc, char *argv[]) {
         strcat(text, "\\r\\n");
       }
     } else {
-      len += onelen);
+      len += onelen;
       if (len < sizeof(text)) {
         strcat(text, oneline);
         rec.numlines++;
