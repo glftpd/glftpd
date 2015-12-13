@@ -99,7 +99,7 @@ int invaliduser(char *checkname, int hideuser)
 	return 1;
     if (strchr(checkname, ':') != NULL)
 	return 1;
-    snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, checkname);
+    snprintf(userpath, sizeof(userpath), "%s%s/users/%s", rootpath, datapath, checkname);
     if (stat(userpath, &st) == 0 && S_ISREG(st.st_mode)) {
 	if (hideuser && st.st_uid == 99 && st.st_gid == 99)
 	    return 3;

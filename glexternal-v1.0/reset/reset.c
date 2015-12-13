@@ -13,6 +13,7 @@
 #include <acl.h>
 #include "userfile.h"
 #include "extensions.h"
+#include "flagdefs.h"
 
 char newusername[24];
 
@@ -29,13 +30,12 @@ void reset_stats(void);
 int main ( int argc, char **argv, char **envp ) {
 	DIR *dirf;
 	struct dirent *dn;
-	struct stat st;
 	char userpath[MAXPATHLEN];
 	char userfile[MAXPATHLEN];
 	int c;
 	extern int optopt;
 	extern char *optarg;
-	
+
 	while ((c = getopt(argc, argv, "r:AaEeDdWwMmHh?")) != -1) {
 		switch(c) {
 			case 'd':
@@ -61,34 +61,31 @@ int main ( int argc, char **argv, char **envp ) {
 			case 'r':
 			case 'R':
 				config_file = strdup(optarg);
-				break;		
+				break;
 			case '?':
 			case 'h':
 			case 'H':
 			default:
 				print_help();
- 
-		}		
+
+		}
 	}
 	sysconfig();
-	
+
 	if (a_reset || d_reset || w_reset || m_reset)
 	  switches++;
 	snprintf(userpath, MAXPATHLEN, "%s%s/users", rootpath, datapath);
 	dirf = opendir(userpath);
 	while((dn = readdir(dirf))!=NULL) {
 		snprintf(userfile, MAXPATHLEN, "%s/%s", userpath, dn->d_name);
-		stat(userfile, &st);
-		if (!S_ISREG(st.st_mode))
+		if (invaliduser(dn->d_name, 0))
 			continue;
-		if (!strncmp(dn->d_name + strlen(dn->d_name) - 5, ".lock", 5)) continue;
-		if (!strncmp(dn->d_name, "default.", 8)) continue;
 		if (lockload_userfile(dn->d_name)) {
 			printf("Failed to load userfile for (%s)\n", dn->d_name);
 			unlock_userfile(dn->d_name);
 			continue;
-		}		
-       		if (strchr(ug.flags, '8') != NULL) {
+		}
+       		if (has_type(ug.flags, _ANONYMOUS_)) {
 			unlock_userfile(dn->d_name);
 			continue;
 		}
