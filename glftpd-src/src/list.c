@@ -52,8 +52,8 @@ void list(char *path, int nls)
     static char **sdirlist;
     char **volatile dirlist;
     char *file;
-    DIR * volatile dirp;
-    FILE * volatile out;
+    DIR *volatile dirp;
+    FILE *volatile out;
     struct stat st;
     struct dirent *dir;
     volatile int simple = 0;
