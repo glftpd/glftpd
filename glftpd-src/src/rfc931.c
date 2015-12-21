@@ -77,7 +77,7 @@ char *rfc931(struct sockaddr_in *rmt_sin, struct sockaddr_in *our_sin)
     static char user[256];	/* XXX */
     char buffer[512];		/* XXX */
     char *cp;
-    char *result = "UNKNOWN";	/* XXX */
+    char * volatile result = "UNKNOWN";	/* XXX */
     FILE *fp;
 
 

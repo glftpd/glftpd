@@ -3127,7 +3127,7 @@ int yylex()
 	struct aclmember *entry = NULL;
 	char cbuf2[sizeof(cbuf)];
 	time_t now;
-	char c = '\0';
+	char volatile c = '\0';
 	char *copy(), idlecommand = 0;
 
 	oldalarm=0;
