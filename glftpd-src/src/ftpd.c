@@ -2220,7 +2220,7 @@ int check_fxp(int msgcode, struct sockaddr_in remote, signed char direction)
 
 FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_type, char *xfer_addr, char *sizebuf)
 {
-    int retry = 0;
+    int volatile retry = 0;
     /* int tos; */
     int sflags;
     struct sockaddr_in from;
@@ -2372,7 +2372,7 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
 
 FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_type, char *xfer_addr, char *sizebuf)
 {
-    int retry = 0;
+    int volatile retry = 0;
     /* int tos; */
     if (data >= 0) {
 	stringreply(125, 520, 0, name, sizebuf);
@@ -2923,7 +2923,7 @@ int dl_sendfile(char *temppath, int infd, int outfd, int blocksize)
 int receive_data(FILE * instr, FILE * outstr, int buffered_size)
 {
     register int c;
-    int bare_lfs = 0;
+    int volatile bare_lfs = 0;
     char temppath[256];		/* Temp buf to store CWD */
     int netfd, filefd;
 
