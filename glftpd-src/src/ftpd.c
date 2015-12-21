@@ -456,7 +456,6 @@ int match_dir(char *path)
     struct dirent *dir;
     struct stat st;
     char *dirptr;
-    unsigned int len;
     char dirname[MAXPATHLEN] = "";
     char dirmatch[MAXPATHLEN] = "";
     char matchstr[MAXPATHLEN] = "";
@@ -537,7 +536,7 @@ int match_dir(char *path)
 	    continue;
 	if (!S_ISDIR(st.st_mode))	/* skip if it's not a dir */
 	    continue;
-	len = strlen(matchstr);
+	unsigned int len = strlen(matchstr);
 	if (len > strlen(dir->d_name))
 	    continue;
 	if (strncasecmp(dir->d_name, matchstr, len) == 0) {
@@ -3353,7 +3352,7 @@ int delcmd(char *name)
     char namebuff[MAXPATHLEN], tempbuff[MAXPATHLEN + 1];
     char *actname, numbuff[65], rightsnum = 1;
     uid_t myuid = geteuid();
-    int cnt, ratio, reply_sent = 0, deleteown = 0, len;
+    int cnt, ratio, reply_sent = 0, deleteown = 0;
     char responseline[BUFSIZ];
     FILE *cmdf;
     char dirpath[MAXPATHLEN], *scriptname, *dirname;
@@ -3410,7 +3409,7 @@ int delcmd(char *name)
 	    return 1;
 	}
 	while (fgets(responseline, sizeof(responseline), cmdf)) {
-	    len = strlen(responseline);
+	    int len = strlen(responseline);
 	    if (len > 0 && responseline[len - 1] == '\n')
 		responseline[len - 1] = '\0';
 	    if (responseline[0] == '#' && responseline[1] == '0')
@@ -3737,7 +3736,7 @@ int makedir(char *name)
     char tempbuf[MAXPATHLEN], workbuf[MAXPATHLEN];
     char dirpath[MAXPATHLEN], *scriptname, *dirname;
     char responseline[BUFSIZ];
-    int cnt = 0, len;
+    int cnt = 0;
     struct stat st;
     struct aclmember *entry;
     FILE *cmdf;
@@ -3805,7 +3804,7 @@ int makedir(char *name)
 	    return 1;
 	}
 	while (fgets(responseline, sizeof(responseline), cmdf)) {
-	    len = strlen(responseline);
+	    int len = strlen(responseline);
 	    if (len > 0 && responseline[len - 1] == '\n')
 		responseline[len - 1] = '\0';
 	    if (responseline[0] == '#' && responseline[1] == '0')
@@ -3871,7 +3870,7 @@ int removedir(char *name)
     FILE *cmdf;
     char dirpath[MAXPATHLEN], *scriptname, *dirname;
     char responseline[BUFSIZ];
-    int cnt = 0, len;
+    int cnt = 0;
     struct aclmember *entry = NULL;
 
     /*wu_real_path(name, namebuff); */
@@ -3923,7 +3922,7 @@ int removedir(char *name)
 	    return 1;
 	}
 	while (fgets(responseline, sizeof(responseline), cmdf)) {
-	    len = strlen(responseline);
+	    int len = strlen(responseline);
 	    if (len > 0 && responseline[len - 1] == '\n')
 		responseline[len - 1] = '\0';
 	    if (responseline[0] == '#' && responseline[1] == '0')
@@ -4705,26 +4704,28 @@ void show_stats(int use_lreply)
 int get_idnt_from_bnc()
 {
     char *tmptr;
-    int len;
 
     //get one line
     if (gl_getline(cbuf, 511, stdin) == NULL) {
 	return 0;
     }
-    //make sure there is something useful
-    len = strlen(cbuf);
-    if (len <= 5) {
-	return 0;
-    }
-    //check for "IDNT "
-    if (strncmp(cbuf, "IDNT ", 5) != 0) {
-	return 0;
-    }
 
-    if (cbuf[len - 2] == '\r')
-	cbuf[len - 2] = '\0';
-    else
-	cbuf[len - 1] = '\0';
+    {
+	//make sure there is something useful
+	int len = strlen(cbuf);
+	if (len <= 5) {
+	    return 0;
+	}
+	//check for "IDNT "
+	if (strncmp(cbuf, "IDNT ", 5) != 0) {
+	    return 0;
+	}
+
+	if (cbuf[len - 2] == '\r')
+	    cbuf[len - 2] = '\0';
+	else
+	    cbuf[len - 1] = '\0';
+    }
 
     tmptr = strchr(cbuf + 5, '@');
     if (tmptr == NULL) {

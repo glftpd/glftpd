@@ -819,10 +819,9 @@ void groupinfo(int msgcode, char *args)
 int check_gpath(const char *checkpath)
 {
     struct aclmember *entry = NULL;
-    int len;
 
     while (getaclentry("privpath", &entry) && ARG1) {
-	len = strlen(ARG0);
+	int len = strlen(ARG0);
 	if (strncmp(ARG0, checkpath, len) == 0) {
 	    char c = checkpath[len];
 	    if (c == '/' || c == '\0')
