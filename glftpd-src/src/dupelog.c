@@ -56,14 +56,14 @@ void sitedupe(int msgcode, char *dupename)
     FILE *fp;
     char searchstr[MAXPATHLEN], work_buff[MAXPATHLEN], *ptr;
     char dupebuff[MAXPATHLEN], dupefile[MAXPATHLEN];
-    int totfound = 0, found = 0, listed = 0, ct, max = 20;
+    int totfound = 0, found = 0, listed = 0, max = 20;
     long from = 0, to = 0, current;
     int yy, mm, dd;
-    int hasnum = 1, i;
+    int hasnum = 1;
     long total = 0L;
 
     gl_strncpy(searchstr, dupename, sizeof(searchstr));
-    for (ct = 0; searchstr[ct]; ++ct)
+    for (int ct = 0; searchstr[ct]; ++ct)
 	searchstr[ct] = tolower(searchstr[ct]);
 
     ptr = strtok(searchstr, " ");
@@ -77,20 +77,24 @@ void sitedupe(int msgcode, char *dupename)
 		return;
 	    }
 	    hasnum = 1;
-	    for (i = 0; ptr[i]; ++i)
+	    for (int i = 0; ptr[i]; ++i)
 		if (!isdigit(ptr[i]))
 		    hasnum = 0;
-	    /* ptr[6] = strlen(ptr) != 6 */
-	    if (ptr[6])
+
+	    if (strlen(ptr) != 6)
 		hasnum = 0;
-	    yy = atoi(ptr + 4);
-	    ptr[4] = '\0';
-	    dd = atoi(ptr + 2);
-	    ptr[2] = '\0';
-	    mm = atoi(ptr);
-	    if ((dd == 0) || (dd > 31) || (mm == 0) || (mm > 12)) {
-		hasnum = 0;
+
+	    if (hasnum != 0) {
+		yy = atoi(ptr + 4);
+		ptr[4] = '\0';
+		dd = atoi(ptr + 2);
+		ptr[2] = '\0';
+		mm = atoi(ptr);
+		if ((dd == 0) || (dd > 31) || (mm == 0) || (mm > 12)) {
+		    hasnum = 0;
+		}
 	    }
+
 	    if (hasnum == 0) {
 		stringreply(msgcode, 360, 1, "-from");
 		/*lreply(msgcode, "%s parameter must be mmddyy", "-from"); */
@@ -111,7 +115,7 @@ void sitedupe(int msgcode, char *dupename)
 		return;
 	    }
 	    hasnum = 1;
-	    for (i = 0; ptr[i]; ++i)
+	    for (int i = 0; ptr[i]; ++i)
 		if (!isdigit(ptr[i]))
 		    hasnum = 0;
 	    if (ptr[6])
@@ -144,7 +148,7 @@ void sitedupe(int msgcode, char *dupename)
 		return;
 	    }
 	    hasnum = 1;
-	    for (i = 0; ptr[i]; ++i)
+	    for (int i = 0; ptr[i]; ++i)
 		if (!isdigit(ptr[i]))
 		    hasnum = 0;
 	    if (hasnum) {
@@ -197,9 +201,13 @@ void sitedupe(int msgcode, char *dupename)
 	if (strlen(dupebuff) <= 7)
 	    continue;		/* short line in dupelog ? */
 
-	for (ct = 0; dupebuff[ct]; ++ct)
-	    work_buff[ct] = tolower(dupebuff[ct]);
-	work_buff[ct - 1] = '\0';	/* remove EOL from the line */
+	{
+	    int ct;
+	    for (ct = 0; dupebuff[ct]; ++ct)
+		work_buff[ct] = tolower(dupebuff[ct]);
+	    work_buff[ct - 1] = '\0';	/* remove EOL from the line */
+	}
+
 	ptr = work_buff;
 	search = search_head;
 	found = 1;
@@ -211,7 +219,7 @@ void sitedupe(int msgcode, char *dupename)
 	if (((found == 1) && (from != 0)) || (to != 0)) {
 	    work_buff[6] = '\0';
 	    hasnum = 1;
-	    for (i = 0; i < 6; i++)
+	    for (int i = 0; i < 6; i++)
 		if (!isdigit(ptr[i]))
 		    hasnum = 0;
 	    yy = atoi(ptr + 4);
