@@ -310,7 +310,7 @@ static void calc_speed_kbs(unsigned int *upload, unsigned int *download, struct 
 #endif
 
 	/* Specific active address ? */
-	if (active_addr && online_ext[i].xfer_addr) {
+	if (active_addr && online_ext[i].xfer_addr[0]) {
 	    /* Active transfer */
 	    if ((online_ext[i].xfer_type == 2) && strcmp(active_addr->name, online_ext[i].xfer_addr)) {
 #ifdef DEBUG_CALC_SPEED
@@ -1128,16 +1128,16 @@ void pass(char *passwd)
     gl_strncpy(online[PID].tagline, uf.tagline, sizeof(online[PID].tagline));
     home = pw->pw_dir;
 
-    if (uf.startup_dir) {
+    if (uf.startup_dir[0]) {
 	/*wu_real_path(uf.startup_dir, tempname); */
 	gl_real_path(uf.startup_dir, tempname, 1);
 	if (chdir(tempname) != 0) {
 	    errorlog("Error: can't start user %s in directory %s: %s", uf.name, uf.startup_dir, strerror(errno));
 	    goto bad;
-	}			/*  else
-				   gl_strncpy(online[PID].currentdir, tempname,
-				   sizeof(online[PID].currentdir));
-				   gl_strncpy(currentdir, tempname, sizeof(currentdir)); */
+	}
+    } else {
+	// do we support this ?
+	ASSERT(0);
     }
 
     if (getcwd(currentdir, MAXPATHLEN) == NULL)

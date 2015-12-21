@@ -62,7 +62,7 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
     char usermask[95], hostmask[95], inputline[100], *ipptr;
     char host_name_ci[MAXHOSTNAMELEN], hostmask_ci[95];
 
-    if (ug.ip->host != NULL && ug.ip->host[0] == '!') {	/* read file with ips in it */
+    if (ug.ip->host[0] == '!') {	/* read file with ips in it */
 	char filename[MAXPATHLEN];
 	int exitcode = 1;	/* 1 means ip is good */
 	FILE *ipfile;

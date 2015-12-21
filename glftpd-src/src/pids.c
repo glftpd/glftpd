@@ -459,7 +459,7 @@ int howmanytimes(char *which)
     for (num = 0, i = 0; i < max_users; i++) {
 	if (online[i].procid == 0)
 	    continue;
-	if (online[i].username != NULL && !strcmp(online[i].username, which))
+	if (!strcmp(online[i].username, which))
 	    num++;
     }
     return (num);
