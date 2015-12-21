@@ -581,8 +581,6 @@ int run_pre_check(char *file_to_check)
     FILE *cmdf;
     char pathname[MAXPATHLEN];
     char *strptr;
-    int cnt;
-    //static int cnt = 0;               /* Counter */
     char work_buff[BUFSIZ];
 
     entry = NULL;
@@ -607,16 +605,16 @@ int run_pre_check(char *file_to_check)
 	    return 0;
 	}
 	while (fgets(work_buff, sizeof work_buff, cmdf)) {
-	    cnt = strlen(work_buff);
-	    if (cnt > 0 && work_buff[cnt - 1] == '\n')
-		work_buff[--cnt] = '\0';
+	    int len = strlen(work_buff);
+	    if (len > 0 && work_buff[len - 1] == '\n')
+		work_buff[--len] = '\0';
 	    if (work_buff[0] == '#' && work_buff[1] == '0')
 		lreply(150, "%s", work_buff + 2);
 	    else
 		lreply(553, "%s", work_buff);
 	    /*FFLUSH(stdout); */
 	}
-	cnt = ftpd_pclose(cmdf);
+	int cnt = ftpd_pclose(cmdf);
 
 	if (cnt >= 2) {
 	    stringreply(553, 55, 0, strptr);
@@ -640,7 +638,6 @@ int check_dupe(char *file_to_check)
     char dnbuff[255];		/* File_to_check stripped off dir */
     int days = 0;
     char ignore_case = 0;	/* act like UNIX by default */
-    int cnt;
 
     curtime += zonecorr;
 
@@ -660,7 +657,7 @@ int check_dupe(char *file_to_check)
 
     entry = NULL;
     while (getaclentry("ignore_type", &entry)) {
-	for (cnt = 0; cnt < MAXARGS; cnt++) {
+	for (int cnt = 0; cnt < MAXARGS; cnt++) {
 	    if (entry->arg[cnt] == NULL)
 		break;
 	    if (match(dnbuff, entry->arg[cnt]))
@@ -733,7 +730,6 @@ void delete_dupe(char *file_to_delete, int report)
 {
     time_t curtime = time(NULL);	/* Current time */
     char dnbuff[255];
-    static int cnt;		/* Counter */
     int days = 0;
     struct aclmember *entry;
 
@@ -754,7 +750,7 @@ void delete_dupe(char *file_to_delete, int report)
 
     entry = NULL;
     while (getaclentry("ignore_type", &entry)) {
-	for (cnt = 0; cnt < MAXARGS; cnt++) {
+	for (int cnt = 0; cnt < MAXARGS; cnt++) {
 	    if (entry->arg[cnt] == NULL)
 		break;
 	    if (match(dnbuff, entry->arg[cnt]))
@@ -763,10 +759,10 @@ void delete_dupe(char *file_to_delete, int report)
     }
 
     curtime -= 86400 * days;
-    cnt = dupedel(dnbuff, curtime, report);
+    int dupe_res = dupedel(dnbuff, curtime, report);
     if (report) {
-	stringreply(200, 246, 1, cnt);
-	/*lreply(200, " \n!G%d !gdupes deleted.!0", cnt); */
+	stringreply(200, 246, 1, dupe_res);
+	/*lreply(200, " \n!G%d !gdupes deleted.!0", dupe_res); */
     }
     return;
 }
