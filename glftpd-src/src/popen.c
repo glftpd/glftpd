@@ -148,9 +148,7 @@ FILE *glftpd_tokenize_popen(char *command, int count, ...)
     va_list ap;
     int i, cnt = 0;
 
-    if (count > 0) {
-	va_start(ap, count);
-    }
+    va_start(ap, count);
 
     for (i = -1; i < count; i++) {
 	if (i == -1) {
@@ -176,9 +174,7 @@ FILE *glftpd_tokenize_popen(char *command, int count, ...)
     }
     args[cnt] = NULL;
 
-    if (count > 0) {
-	va_end(ap);
-    }
+    va_end(ap);
 
     ret = glftpd_args_popen(args[0], args);
 
