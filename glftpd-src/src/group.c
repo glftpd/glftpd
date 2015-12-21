@@ -543,8 +543,8 @@ void list_available_groups(int msgcode)
 
 	stringreply(msgcode, 352, 0, group_total, priv_total);
 	/*reply(msgcode, " \n!EA '!g*!E' denotes a private group.  Type SITE CHGRP to add !0
-		!Eor remove users from these groups.  !0
-		 \n!G%d !guser groups, !G%d !gprivileged groups.!0", group_total, priv_total ); */
+	   !Eor remove users from these groups.  !0
+	   \n!G%d !guser groups, !G%d !gprivileged groups.!0", group_total, priv_total ); */
     } else
 	stringreply(msgcode, 353, 0, group_total);
     /*reply(msgcode, "!G%d !ggroups listed.!0", group_total); */
@@ -743,7 +743,7 @@ void groupinfo(int msgcode, char *args)
 	if (invaliduser(dn->d_name, 1))
 	    continue;
 	if (load_userfile(username))
-	   continue;
+	    continue;
 
 	if ((ratio = ug.statsection[SECTION].ratio) == -1)
 	    ratio = ug.statsection[0].ratio;

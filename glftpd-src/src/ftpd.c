@@ -848,7 +848,7 @@ int check_email(char *pass)
 {
     int at = 0, i;
 
-    for (i = 0; pass[i+1]; ++i)
+    for (i = 0; pass[i + 1]; ++i)
 	if (pass[i] == '@')
 	    ++at;
     /* i = strlen(pass) - 1 */
@@ -3135,7 +3135,7 @@ void statcmd(void)
     }
     stringreply(211, 550, 1, ptr, GetGlVersion(), remotehost, remoteip, actionstr, typenames[type], strunames[stru], modenames[mode], ptr2, portnum);
     /*lreply(211, "%s server status:\n     %s\n     Connected to %s (%s)\n     %s
-	TYPE: %s; STRUcture: %s; transfer MODE: %s\n     %s%s", ptr, GetGlVersion(), remotehost, remoteip, actionstr, typenames[type], strunames[stru], modenames[mode], ptr2, portnum); */
+       TYPE: %s; STRUcture: %s; transfer MODE: %s\n     %s%s", ptr, GetGlVersion(), remotehost, remoteip, actionstr, typenames[type], strunames[stru], modenames[mode], ptr2, portnum); */
     stringreply(211, 551, 0);
     /*reply(211, "End of status"); */
 }
@@ -3606,7 +3606,7 @@ int cwd(char *dir)
 	    }
 	}
 	if (isdigit(dir[0]) && (!dir[1] || (isdigit(dir[1]) && !dir[2]))) {
-	/* cd to one of the newest dirs */
+	    /* cd to one of the newest dirs */
 	    numchk = atoi(dir);
 	    if ((numchk > 0) && (numchk < 100)) {
 		int ret;
@@ -4171,7 +4171,7 @@ void dologout(int status)
 	    if (!memcmp(fname, datenow, 10))
 		uf.time_on_today += (timenow - logintime);
 	    /*else
-		uf.time_on_today = (timenow - logintime); */
+	       uf.time_on_today = (timenow - logintime); */
 	    else {
 		timebuf = localtime(&timenow);	/* Fill tm struct */
 		timebuf->tm_hour = 0;	/*set tm struct to midnight */
@@ -4199,8 +4199,8 @@ void dologout(int status)
     }
 
     /* unlock possible locked userfiles as we dologout when getting a SIGNAL
-	 from outside, meaning we could have locked our own or another userfile
-    */
+       from outside, meaning we could have locked our own or another userfile
+     */
     unlock_userfile(uf.name);
     unlock_userfile(ug.name);
 
@@ -5241,7 +5241,6 @@ int main(int argc, char **argv, char **envp)
 	errorlog("Wasn't able to properly seed the PRNG! Please report this problem...");
 	dologout(0);
     }
-
 #ifdef TLS
     if (tls_init()) {
 	stringreply(530, 633, 0);
