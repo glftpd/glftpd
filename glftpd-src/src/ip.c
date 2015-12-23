@@ -62,6 +62,8 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
     char usermask[95], hostmask[95], inputline[100], *ipptr;
     char host_name_ci[MAXHOSTNAMELEN], hostmask_ci[95];
 
+    ASSERT(strlen(host_name) < MAXHOSTNAMELEN);
+
     if (ug.ip->host[0] == '!') {	/* read file with ips in it */
 	char filename[MAXPATHLEN];
 	int exitcode = 1;	/* 1 means ip is good */
@@ -104,11 +106,15 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 		gl_strncpy(usermask, inputline, sizeof(usermask));
 		gl_strncpy(hostmask, ipptr + 1, sizeof(hostmask));
 	    }
+
 	    if (match(auth_user, usermask)) {
-		for (int i = 0; hostmask[i]; ++i)
-		    hostmask_ci[i] = tolower(hostmask[i]);
-		for (int i = 0; host_name[i]; ++i)
-		    host_name_ci[i] = tolower(host_name[i]);
+		gl_strncpy(hostmask_ci, hostmask, sizeof(hostmask_ci));
+		for (int i = 0; hostmask_ci[i]; ++i)
+		    hostmask_ci[i] = tolower(hostmask_ci[i]);
+
+		gl_strncpy(host_name_ci, host_name, sizeof(host_name_ci));
+		for (int i = 0; host_name_ci[i]; ++i)
+		    host_name_ci[i] = tolower(host_name_ci[i]);
 
 		/* if the last char of the ip is a . we add a '*' */
 		{
