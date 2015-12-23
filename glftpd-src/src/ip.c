@@ -154,10 +154,13 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	}
 
 	if (match(auth_user, usermask)) {
-	    for (int i = 0; hostmask[i]; ++i)
-		hostmask_ci[i] = tolower(hostmask[i]);
-	    for (int i = 0; host_name[i]; ++i)
-		host_name_ci[i] = tolower(host_name[i]);
+	    gl_strncpy(hostmask_ci, hostmask, sizeof(hostmask_ci));
+	    for (int i = 0; hostmask_ci[i]; ++i)
+		hostmask_ci[i] = tolower(hostmask_ci[i]);
+
+	    gl_strncpy(host_name_ci, host_name, sizeof(host_name_ci));
+	    for (int i = 0; host_name_ci[i]; ++i)
+		host_name_ci[i] = tolower(host_name_ci[i]);
 
 	    /* if the last char of the ip is a . we add a '*' */
 	    {
