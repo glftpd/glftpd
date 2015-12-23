@@ -64,7 +64,7 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 
     ASSERT(strlen(host_name) < MAXHOSTNAMELEN);
 
-    if (ug.ip->host[0] == '!') {	/* read file with ips in it */
+    if (ug.ip && ug.ip->host[0] == '!') {	/* read file with ips in it */
 	char filename[MAXPATHLEN];
 	int exitcode = 1;	/* 1 means ip is good */
 	FILE *ipfile;
