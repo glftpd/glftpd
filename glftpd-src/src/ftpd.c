@@ -3350,7 +3350,7 @@ int delcmd(char *name)
     struct aclmember *entry = NULL;
     long avg_sec;
     char namebuff[MAXPATHLEN], tempbuff[MAXPATHLEN + 1];
-    char *actname, numbuff[65], rightsnum = 1;
+    char *actname, numbuff[65], rightsnum = 1, tempname[24];
     uid_t myuid = geteuid();
     int cnt, ratio, reply_sent = 0, deleteown = 0;
     char responseline[BUFSIZ];
@@ -3462,9 +3462,9 @@ int delcmd(char *name)
 
     dirlog_update(tempbuff, st.st_size, 1);
 
-    gl_strncpy(ug.name, (char *) getuser(st.st_uid), sizeof(ug.name));
-    if (lockload_userfile(ug.name) || has_type(ug.flags, _ANONYMOUS_)) {
-	unlock_userfile(ug.name);
+    gl_strncpy(tempname, (char *) getuser(st.st_uid), sizeof(tempname));
+    if (lockload_userfile(tempname) || has_type(ug.flags, _ANONYMOUS_)) {
+	unlock_userfile(tempname);
 	goto contin;
     }
 /*	} */
