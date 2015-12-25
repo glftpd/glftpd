@@ -3346,7 +3346,7 @@ void nack(char *s)
 
 int delcmd(char *name)
 {
-    struct stat st;
+    struct stat st, st2;
     struct aclmember *entry = NULL;
     long avg_sec;
     char namebuff[MAXPATHLEN], tempbuff[MAXPATHLEN + 1];
@@ -3398,7 +3398,7 @@ int delcmd(char *name)
     while (getaclentry("pre_del_check", &entry) && ARG0) {
 	if (ARG1 != NULL && !compare(ARG1, namebuff, 1))	/* match current dir */
 	    continue;
-	if (stat(ARG0, &st) != 0)
+	if (stat(ARG0, &st2) != 0)
 	    break;		/* no script = we skip it */
 	scriptname = strrchr(ARG0, '/') + 1;
 	cmdf = glftpd_popen(ARG0, 2, dirname, dirpath);
