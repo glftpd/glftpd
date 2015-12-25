@@ -3346,11 +3346,11 @@ void nack(char *s)
 
 int delcmd(char *name)
 {
-    struct stat st, st2;
+    struct stat st;
     struct aclmember *entry = NULL;
     long avg_sec;
     char namebuff[MAXPATHLEN], tempbuff[MAXPATHLEN + 1];
-    char *actname, numbuff[65], rightsnum = 1, tempname[24];
+    char *actname, numbuff[65], rightsnum = 1;
     uid_t myuid = geteuid();
     int cnt, ratio, reply_sent = 0, deleteown = 0;
     char responseline[BUFSIZ];
@@ -3398,6 +3398,8 @@ int delcmd(char *name)
     while (getaclentry("pre_del_check", &entry) && ARG0) {
 	if (ARG1 != NULL && !compare(ARG1, namebuff, 1))	/* match current dir */
 	    continue;
+	    
+        struct stat st2;
 	if (stat(ARG0, &st2) != 0)
 	    break;		/* no script = we skip it */
 	scriptname = strrchr(ARG0, '/') + 1;
@@ -3408,6 +3410,7 @@ int delcmd(char *name)
 	    errorlog("Unable to execute pre_del_check script '%s'", ARG0);
 	    return 1;
 	}
+	
 	while (fgets(responseline, sizeof(responseline), cmdf)) {
 	    int len = strlen(responseline);
 	    if (len > 0 && responseline[len - 1] == '\n')
@@ -3451,23 +3454,18 @@ int delcmd(char *name)
 	return 1;
     }
 
-    /*Subtract from dirlog
-       someone tell me why the hell we had this check before?
-       it's a BIG problem since userfile wasn't being loaded
-       for small files, but it was SAVED from memory at the end
-       if (st.st_size > (off_t)51200) { */
     strcpy(tempbuff, namebuff);
     actname = strrchr(tempbuff, '/');
     *actname = '\0';
 
     dirlog_update(tempbuff, st.st_size, 1);
-
+    
+    char tempname[24];
     gl_strncpy(tempname, (char *) getuser(st.st_uid), sizeof(tempname));
     if (lockload_userfile(tempname) || has_type(ug.flags, _ANONYMOUS_)) {
 	unlock_userfile(tempname);
 	goto contin;
     }
-/*	} */
 
     cnt = get_section(namebuff);
     /* Bypass stats for nostats */

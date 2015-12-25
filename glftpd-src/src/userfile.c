@@ -931,6 +931,8 @@ int load_userfile(char *username)
     char fname_buff[MAXPATHLEN + 1];
     struct USERRECORD record;
 
+    ASSERT(username != ug.name); // if this happens we will clear up the data of username parameter too
+    
     clear_user_struct(&ug);
     gl_strncpy(ug.name, username, sizeof(ug.name));
 
