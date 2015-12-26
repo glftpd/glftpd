@@ -1,7 +1,7 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-glFTPd v2.06 ():
+glFTPd v2.06.1 (2015-12-25):
 Change: removed support for smaller built-in dhparam sizes and only support
 	2048bit now (just in case someone used non default cipher and
 	allowed export ciphers)
@@ -44,6 +44,7 @@ New:	Added gpdayup and gpdaydn site commands.
 Fix:	Fixed headers of all gp* site commands and centered footers.
 Fix:	site grpren now also renames default.oldgroupname
 Fix:	Correct warning message for too long oneliner added.
+Fix:	Credits were not removed after deleting a file.
 
 glFTPd v2.05 (2014-12-24):
 Change:	try to print details about ssl handshake errors to control channel
