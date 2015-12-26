@@ -267,13 +267,13 @@ void wait_for_gunlock(char *groupname) {
      if ( getpid() == atoi (locktext) ) return;
      
      /* if we are here, the lockfile was created by another
-        process, so we큞l have to wait and try again... */
+        process, so we'll have to wait and try again... */
 	
      usleep (retry_delay); /* delay next try a bit */
   } /* timeout loop */
 	
   /* if we are here, we got a timeout waiting for the lockfile
-     to vanish. So we큞l force an unlock and return... */
+     to vanish. So we'll force an unlock and return... */
   
   unlock_groupfile(groupname);
   report_error(" --> WARNING: Forcing unlock for group %s! <--- ", groupname);
@@ -309,7 +309,7 @@ int lock_groupfile(char *groupname) {
   wait_for_gunlock(groupname);
   seteuid(0);
   
-  /* now, let큦 lock it ourselves */
+  /* now, let's lock it ourselves */
   for (i=0; i<5; i++) { /* loop here, in case someone locked it again */
     lockfile = fopen (lockfilename, "wt");
     if (lockfile != NULL)
@@ -331,7 +331,7 @@ int lock_groupfile(char *groupname) {
 int lockload_groupfile(char *groupname) {
   if (lock_groupfile(groupname)) /* calls wait_for_gunlock first itself */
     return 1; /* couldn't lock */
-  return load_groupfile(groupname); /* wow, now that큦 a surprise =) */
+  return load_groupfile(groupname); /* wow, now that's a surprise =) */
 }
 
 
