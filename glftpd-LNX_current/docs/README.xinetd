@@ -10,6 +10,9 @@ service glftpd
 	user			= root
 	server			= /usr/sbin/tcpd
 	server_args		= /glftpd/bin/glftpd -l -o -i
+	#if you do not want to add anything to /etc/services you can use
+	#type = UNLISTED
+	#port = 1337
 }
 
 
@@ -31,5 +34,7 @@ service glftpd
         user                    = root
         server                  = /glftpd/bin/glftpd
         server_args             = glftpd -l -o -i
+	#if you do not want to add anything to /etc/services you can use
+	#type = UNLISTED
+	#port = 1337
 }
-
