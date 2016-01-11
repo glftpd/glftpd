@@ -97,7 +97,7 @@ void load_environ(int p_complete)
  * Checks different things about a username
  * Returns 0 if the username exists in datapath/users/,
  * 1 if the username contains illegal characters (/:)
- * 2 if the username has an illegal part (*.lock, default.*)
+ * 2 if the username has an illegal part (*.lock, default.*, *.[0-9]+)
  * 3 if the username should be hidden from stats (when hideuser==1)
  * 4 if the username file failed to stat or is not a regular file
  */
@@ -105,12 +105,17 @@ int invaliduser(char *checkname, int hideuser)
 {
     struct stat st;
     char userpath[MAXPATHLEN];
+    char *dot, *errdot;
     char len;
 
     len = strlen(checkname);
     if (len > 4 && strncasecmp(".lock", checkname + len - 5, 5) == 0)
 	return 2;
     if (strncasecmp("default.", checkname, 8) == 0)
+	return 2;
+    /* check for a dot, convert the part after it to long
+	 and if there's no error, it's a valid long aka PID aka temp userfile */
+    if ((dot = strrchr(checkname, '.')) && strtol(dot + 1, &errdot, 10) && !(*errdot))
 	return 2;
     /* check for ../ breaks and shit */
     if (strchr(checkname, '/') != NULL)

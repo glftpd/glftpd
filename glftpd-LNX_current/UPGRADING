@@ -16,7 +16,7 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 --------------------------------------------------------------------------------
 2.06->2.07:
 REQUIRED:
-* Replace glftpd, nuker and glstrings.bin
+* Replace glftpd, nuker, reset and glstrings.bin
 RECOMMENDED:
 * update your glftpd.conf to include the "unnuke" right
 
