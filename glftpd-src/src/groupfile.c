@@ -32,9 +32,8 @@ int isgroupfile(char *checkname)
 {
     struct stat st;
     char grouppath[MAXPATHLEN];
-    char len;
 
-    len = strlen(checkname);
+    int len = strlen(checkname);
     if (len > 4 && strncasecmp(".lock", checkname + len - 5, 5) == 0)
 	return 0;
     /* check for ../ breaks and shit */

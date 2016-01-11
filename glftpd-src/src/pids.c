@@ -459,7 +459,7 @@ int howmanytimes(char *which)
     for (num = 0, i = 0; i < max_users; i++) {
 	if (online[i].procid == 0)
 	    continue;
-	if (online[i].username != NULL && !strcmp(online[i].username, which))
+	if (!strcmp(online[i].username, which))
 	    num++;
     }
     return (num);
@@ -532,7 +532,7 @@ void display_time(void)
     ll_hms_format(temptime);
     stringreply(200, 293, 1, trim(lldhmbuf));
     /*lreply(200, "!D!5|                                                            |!0
-	\n!D!5|!G!5Weekly stats reset in : %-36s!D!5|!0", trim(lldhmbuf)); */
+       \n!D!5|!G!5Weekly stats reset in : %-36s!D!5|!0", trim(lldhmbuf)); */
     stringreply(200, 289, 1);
     /*lreply(200, "!D!5+------------------------------------------------------------+!0"); */
     stringreply(200, 7, 0);

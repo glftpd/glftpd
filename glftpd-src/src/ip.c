@@ -59,11 +59,12 @@ int validip(char *host_name, char *host_ip, char *auth_user)
 int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 {
     struct IPS *ip_ptr;
-    unsigned int i;
     char usermask[95], hostmask[95], inputline[100], *ipptr;
     char host_name_ci[MAXHOSTNAMELEN], hostmask_ci[95];
 
-    if (ug.ip->host != NULL && ug.ip->host[0] == '!') {	/* read file with ips in it */
+    ASSERT(strlen(host_name) < MAXHOSTNAMELEN);
+
+    if (ug.ip && ug.ip->host[0] == '!') {	/* read file with ips in it */
 	char filename[MAXPATHLEN];
 	int exitcode = 1;	/* 1 means ip is good */
 	FILE *ipfile;
@@ -76,12 +77,14 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	    goto breakout;	/* can't open file */
 	bzero(inputline, sizeof(inputline));
 	while (fgets(inputline, sizeof(inputline), ipfile) != NULL) {
-	    i = strlen(inputline);
-	    inputline[i - 1] = '\0';
+	    unsigned int input_len = strlen(inputline);
+	    inputline[input_len - 1] = '\0';
+	    input_len -= 1;
+
 	    if ((ipptr = strchr(inputline, '#')) != NULL)	/* comment */
 		*ipptr = '\0';
 
-	    ipptr = inputline + i - 1;	/* end of line */
+	    ipptr = inputline + input_len - 1;	/* end of line */
 	    while (ipptr && (*ipptr == ' ' || *ipptr == '\t'))
 		*ipptr-- = '\0';	/* remove trailing spaces and tabs */
 
@@ -103,18 +106,26 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 		gl_strncpy(usermask, inputline, sizeof(usermask));
 		gl_strncpy(hostmask, ipptr + 1, sizeof(hostmask));
 	    }
+
 	    if (match(auth_user, usermask)) {
-		for (i = 0; hostmask[i]; ++i)
-		    hostmask_ci[i] = tolower(hostmask[i]);
-		for (i = 0; host_name[i]; ++i)
-		    host_name_ci[i] = tolower(host_name[i]);
+		gl_strncpy(hostmask_ci, hostmask, sizeof(hostmask_ci));
+		for (int i = 0; hostmask_ci[i]; ++i)
+		    hostmask_ci[i] = tolower(hostmask_ci[i]);
+
+		gl_strncpy(host_name_ci, host_name, sizeof(host_name_ci));
+		for (int i = 0; host_name_ci[i]; ++i)
+		    host_name_ci[i] = tolower(host_name_ci[i]);
 
 		/* if the last char of the ip is a . we add a '*' */
-		i = strlen(hostmask_ci);
-		if (hostmask_ci[i-1] == '.' && i + 1 < sizeof(hostmask_ci)) {
-		    hostmask_ci[i] = '*';
-		    hostmask_ci[i+1] = '\0';
+		{
+		    unsigned int hostmask_len = strlen(hostmask_ci);
+		    if (hostmask_ci[hostmask_len - 1] == '.' && hostmask_len + 1 < sizeof(hostmask_ci)) {
+			hostmask_ci[hostmask_len] = '*';
+			hostmask_ci[hostmask_len + 1] = '\0';
+			hostmask_len += 1;
+		    }
 		}
+
 		//removed for security breach possibilty, can be fixed if requested
 		if ( /*match(host_name_ci, hostmask_ci) || */ match(host_ip, hostmask_ci)) {
 		    fclose(ipfile);
@@ -143,16 +154,21 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	}
 
 	if (match(auth_user, usermask)) {
-	    for (i = 0; hostmask[i]; ++i)
-		hostmask_ci[i] = tolower(hostmask[i]);
-	    for (i = 0; host_name[i]; ++i)
-		host_name_ci[i] = tolower(host_name[i]);
+	    gl_strncpy(hostmask_ci, hostmask, sizeof(hostmask_ci));
+	    for (int i = 0; hostmask_ci[i]; ++i)
+		hostmask_ci[i] = tolower(hostmask_ci[i]);
+
+	    gl_strncpy(host_name_ci, host_name, sizeof(host_name_ci));
+	    for (int i = 0; host_name_ci[i]; ++i)
+		host_name_ci[i] = tolower(host_name_ci[i]);
 
 	    /* if the last char of the ip is a . we add a '*' */
-	    i = strlen(hostmask_ci);
-	    if (hostmask_ci[i-1] == '.' && i + 1 < sizeof(hostmask_ci)) {
-		hostmask_ci[i] = '*';
-		hostmask_ci[i+1] = '\0';
+	    {
+		unsigned int hostmask_len = strlen(hostmask_ci);
+		if (hostmask_ci[hostmask_len - 1] == '.' && hostmask_len + 1 < sizeof(hostmask_ci)) {
+		    hostmask_ci[hostmask_len] = '*';
+		    hostmask_ci[hostmask_len + 1] = '\0';
+		}
 	    }
 	    if (ip_ptr->is_dns) {
 		if (match(host_name_ci, hostmask_ci)) {

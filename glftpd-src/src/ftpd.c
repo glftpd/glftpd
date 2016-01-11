@@ -314,7 +314,7 @@ static void calc_speed_kbs(unsigned int *upload, unsigned int *download, struct 
 #endif
 
 	/* Specific active address ? */
-	if (active_addr && online_ext[i].xfer_addr) {
+	if (active_addr && online_ext[i].xfer_addr[0]) {
 	    /* Active transfer */
 	    if ((online_ext[i].xfer_type == 2) && strcmp(active_addr->name, online_ext[i].xfer_addr)) {
 #ifdef DEBUG_CALC_SPEED
@@ -460,7 +460,6 @@ int match_dir(char *path)
     struct dirent *dir;
     struct stat st;
     char *dirptr;
-    unsigned int len;
     char dirname[MAXPATHLEN] = "";
     char dirmatch[MAXPATHLEN] = "";
     char matchstr[MAXPATHLEN] = "";
@@ -541,7 +540,7 @@ int match_dir(char *path)
 	    continue;
 	if (!S_ISDIR(st.st_mode))	/* skip if it's not a dir */
 	    continue;
-	len = strlen(matchstr);
+	unsigned int len = strlen(matchstr);
 	if (len > strlen(dir->d_name))
 	    continue;
 	if (strncasecmp(dir->d_name, matchstr, len) == 0) {
@@ -852,7 +851,7 @@ int check_email(char *pass)
 {
     int at = 0, i;
 
-    for (i = 0; pass[i+1]; ++i)
+    for (i = 0; pass[i + 1]; ++i)
 	if (pass[i] == '@')
 	    ++at;
     /* i = strlen(pass) - 1 */
@@ -1133,16 +1132,16 @@ void pass(char *passwd)
     gl_strncpy(online[PID].tagline, uf.tagline, sizeof(online[PID].tagline));
     home = pw->pw_dir;
 
-    if (uf.startup_dir) {
+    if (uf.startup_dir[0]) {
 	/*wu_real_path(uf.startup_dir, tempname); */
 	gl_real_path(uf.startup_dir, tempname, 1);
 	if (chdir(tempname) != 0) {
 	    errorlog("Error: can't start user %s in directory %s: %s", uf.name, uf.startup_dir, strerror(errno));
 	    goto bad;
-	}			/*  else
-				   gl_strncpy(online[PID].currentdir, tempname,
-				   sizeof(online[PID].currentdir));
-				   gl_strncpy(currentdir, tempname, sizeof(currentdir)); */
+	}
+    } else {
+	// do we support this ?
+	ASSERT(0);
     }
 
     if (getcwd(currentdir, MAXPATHLEN) == NULL)
@@ -2223,7 +2222,7 @@ int check_fxp(int msgcode, struct sockaddr_in remote, signed char direction)
 
 FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_type, char *xfer_addr, char *sizebuf)
 {
-    int retry = 0;
+    int volatile retry = 0;
     /* int tos; */
     int sflags;
     struct sockaddr_in from;
@@ -2375,7 +2374,7 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
 
 FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_type, char *xfer_addr, char *sizebuf)
 {
-    int retry = 0;
+    int volatile retry = 0;
     /* int tos; */
     if (data >= 0) {
 	stringreply(125, 520, 0, name, sizebuf);
@@ -2926,7 +2925,7 @@ int dl_sendfile(char *temppath, int infd, int outfd, int blocksize)
 int receive_data(FILE * instr, FILE * outstr, int buffered_size)
 {
     register int c;
-    int bare_lfs = 0;
+    int volatile bare_lfs = 0;
     char temppath[256];		/* Temp buf to store CWD */
     int netfd, filefd;
 
@@ -3138,7 +3137,7 @@ void statcmd(void)
     }
     stringreply(211, 550, 1, ptr, GetGlVersion(), remotehost, remoteip, actionstr, typenames[type], strunames[stru], modenames[mode], ptr2, portnum);
     /*lreply(211, "%s server status:\n     %s\n     Connected to %s (%s)\n     %s
-	TYPE: %s; STRUcture: %s; transfer MODE: %s\n     %s%s", ptr, GetGlVersion(), remotehost, remoteip, actionstr, typenames[type], strunames[stru], modenames[mode], ptr2, portnum); */
+       TYPE: %s; STRUcture: %s; transfer MODE: %s\n     %s%s", ptr, GetGlVersion(), remotehost, remoteip, actionstr, typenames[type], strunames[stru], modenames[mode], ptr2, portnum); */
     stringreply(211, 551, 0);
     /*reply(211, "End of status"); */
 }
@@ -3356,7 +3355,7 @@ int delcmd(char *name)
     char namebuff[MAXPATHLEN], tempbuff[MAXPATHLEN + 1];
     char *actname, numbuff[65], rightsnum = 1;
     uid_t myuid = geteuid();
-    int cnt, ratio, reply_sent = 0, deleteown = 0, len;
+    int cnt, ratio, reply_sent = 0, deleteown = 0;
     char responseline[BUFSIZ];
     FILE *cmdf;
     char dirpath[MAXPATHLEN], *scriptname, *dirname;
@@ -3402,7 +3401,9 @@ int delcmd(char *name)
     while (getaclentry("pre_del_check", &entry) && ARG0) {
 	if (ARG1 != NULL && !compare(ARG1, namebuff, 1))	/* match current dir */
 	    continue;
-	if (stat(ARG0, &st) != 0)
+	    
+        struct stat st2;
+	if (stat(ARG0, &st2) != 0)
 	    break;		/* no script = we skip it */
 	scriptname = strrchr(ARG0, '/') + 1;
 	cmdf = glftpd_popen(ARG0, 2, dirname, dirpath);
@@ -3412,8 +3413,9 @@ int delcmd(char *name)
 	    errorlog("Unable to execute pre_del_check script '%s'", ARG0);
 	    return 1;
 	}
+	
 	while (fgets(responseline, sizeof(responseline), cmdf)) {
-	    len = strlen(responseline);
+	    int len = strlen(responseline);
 	    if (len > 0 && responseline[len - 1] == '\n')
 		responseline[len - 1] = '\0';
 	    if (responseline[0] == '#' && responseline[1] == '0')
@@ -3454,23 +3456,18 @@ int delcmd(char *name)
 	return 1;
     }
 
-    /*Subtract from dirlog
-       someone tell me why the hell we had this check before?
-       it's a BIG problem since userfile wasn't being loaded
-       for small files, but it was SAVED from memory at the end
-       if (st.st_size > (off_t)51200) { */
     strcpy(tempbuff, namebuff);
     actname = strrchr(tempbuff, '/');
     *actname = '\0';
 
     dirlog_update(tempbuff, st.st_size, 1);
-
-    gl_strncpy(ug.name, (char *) getuser(st.st_uid), sizeof(ug.name));
-    if (lockload_userfile(ug.name) || has_type(ug.flags, _ANONYMOUS_)) {
-	unlock_userfile(ug.name);
+    
+    char tempname[24];
+    gl_strncpy(tempname, (char *) getuser(st.st_uid), sizeof(tempname));
+    if (lockload_userfile(tempname) || has_type(ug.flags, _ANONYMOUS_)) {
+	unlock_userfile(tempname);
 	goto contin;
     }
-/*	} */
 
     cnt = get_section(namebuff);
     /* Bypass stats for nostats */
@@ -3608,7 +3605,7 @@ int cwd(char *dir)
 	    }
 	}
 	if (isdigit(dir[0]) && (!dir[1] || (isdigit(dir[1]) && !dir[2]))) {
-	/* cd to one of the newest dirs */
+	    /* cd to one of the newest dirs */
 	    numchk = atoi(dir);
 	    if ((numchk > 0) && (numchk < 100)) {
 		int ret;
@@ -3739,7 +3736,7 @@ int makedir(char *name)
     char tempbuf[MAXPATHLEN], workbuf[MAXPATHLEN];
     char dirpath[MAXPATHLEN], *scriptname, *dirname;
     char responseline[BUFSIZ];
-    int cnt = 0, len;
+    int cnt = 0;
     struct stat st;
     struct aclmember *entry;
     FILE *cmdf;
@@ -3807,7 +3804,7 @@ int makedir(char *name)
 	    return 1;
 	}
 	while (fgets(responseline, sizeof(responseline), cmdf)) {
-	    len = strlen(responseline);
+	    int len = strlen(responseline);
 	    if (len > 0 && responseline[len - 1] == '\n')
 		responseline[len - 1] = '\0';
 	    if (responseline[0] == '#' && responseline[1] == '0')
@@ -3872,7 +3869,7 @@ int removedir(char *name)
     FILE *cmdf;
     char dirpath[MAXPATHLEN], *scriptname, *dirname;
     char responseline[BUFSIZ];
-    int cnt = 0, len;
+    int cnt = 0;
     struct aclmember *entry = NULL;
 
     /*wu_real_path(name, namebuff); */
@@ -3924,7 +3921,7 @@ int removedir(char *name)
 	    return 1;
 	}
 	while (fgets(responseline, sizeof(responseline), cmdf)) {
-	    len = strlen(responseline);
+	    int len = strlen(responseline);
 	    if (len > 0 && responseline[len - 1] == '\n')
 		responseline[len - 1] = '\0';
 	    if (responseline[0] == '#' && responseline[1] == '0')
@@ -4171,7 +4168,7 @@ void dologout(int status)
 	    if (!memcmp(fname, datenow, 10))
 		uf.time_on_today += (timenow - logintime);
 	    /*else
-		uf.time_on_today = (timenow - logintime); */
+	       uf.time_on_today = (timenow - logintime); */
 	    else {
 		timebuf = localtime(&timenow);	/* Fill tm struct */
 		timebuf->tm_hour = 0;	/*set tm struct to midnight */
@@ -4199,8 +4196,8 @@ void dologout(int status)
     }
 
     /* unlock possible locked userfiles as we dologout when getting a SIGNAL
-	 from outside, meaning we could have locked our own or another userfile
-    */
+       from outside, meaning we could have locked our own or another userfile
+     */
     unlock_userfile(uf.name);
     unlock_userfile(ug.name);
 
@@ -4705,26 +4702,28 @@ void show_stats(int use_lreply)
 int get_idnt_from_bnc()
 {
     char *tmptr;
-    int len;
 
     //get one line
     if (gl_getline(cbuf, 511, stdin) == NULL) {
 	return 0;
     }
-    //make sure there is something useful
-    len = strlen(cbuf);
-    if (len <= 5) {
-	return 0;
-    }
-    //check for "IDNT "
-    if (strncmp(cbuf, "IDNT ", 5) != 0) {
-	return 0;
-    }
 
-    if (cbuf[len - 2] == '\r')
-	cbuf[len - 2] = '\0';
-    else
-	cbuf[len - 1] = '\0';
+    {
+	//make sure there is something useful
+	int len = strlen(cbuf);
+	if (len <= 5) {
+	    return 0;
+	}
+	//check for "IDNT "
+	if (strncmp(cbuf, "IDNT ", 5) != 0) {
+	    return 0;
+	}
+
+	if (cbuf[len - 2] == '\r')
+	    cbuf[len - 2] = '\0';
+	else
+	    cbuf[len - 1] = '\0';
+    }
 
     tmptr = strchr(cbuf + 5, '@');
     if (tmptr == NULL) {
@@ -5241,7 +5240,6 @@ int main(int argc, char **argv, char **envp)
 	errorlog("Wasn't able to properly seed the PRNG! Please report this problem...");
 	dologout(0);
     }
-
 #ifdef TLS
     if (tls_init()) {
 	stringreply(530, 633, 0);

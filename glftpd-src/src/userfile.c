@@ -931,6 +931,8 @@ int load_userfile(char *username)
     char fname_buff[MAXPATHLEN + 1];
     struct USERRECORD record;
 
+    ASSERT(username != ug.name); // if this happens we will clear up the data of username parameter too
+    
     clear_user_struct(&ug);
     gl_strncpy(ug.name, username, sizeof(ug.name));
 
@@ -948,20 +950,20 @@ int load_userfile(char *username)
 	fclose(userfile);
 	errorlog("Err: Userfile for %s is null size.", ug.name);
 	return 1;
-	//aclbuf = (char *) calloc(1, 1);
-    } else {
-	if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
-	    (void) fclose(userfile);
-	    errorlog("Err: Userfile for %s failed malloc.", ug.name);
-	    return 1;
-	}
-	if (!fread(aclbuf, (size_t) finfo.st_size, 1, userfile)) {
-	    (void) fclose(userfile);
-	    free(aclbuf);
-	    errorlog("Err: Userfile for %s failed to read.", ug.name);
-	    return 1;
-	}
     }
+
+    if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
+	fclose(userfile);
+	errorlog("Err: Userfile for %s failed malloc.", ug.name);
+	return 1;
+    }
+    if (!fread(aclbuf, (size_t) finfo.st_size, 1, userfile)) {
+	fclose(userfile);
+	free(aclbuf);
+	errorlog("Err: Userfile for %s failed to read.", ug.name);
+	return 1;
+    }
+
     aclbuf[finfo.st_size] = '\0';
     (void) fclose(userfile);
 

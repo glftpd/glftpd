@@ -3149,7 +3149,7 @@ int yylex()
 	struct aclmember *entry = NULL;
 	char cbuf2[sizeof(cbuf)];
 	time_t now;
-	char c = '\0';
+	char volatile c = '\0';
 	char *copy(), idlecommand = 0;
 
 	oldalarm=0;
@@ -3170,7 +3170,6 @@ int yylex()
 			{
 				/* if there are custom scripts defined, and both the glftpd function and
 				pre cscript for this command were successful */
-				int len=0;
 				struct custscript *cscript;
 				cscript = cscript_head;
 				gl_strncpy(cbuf2, cbuf, sizeof(cbuf2));
@@ -3184,7 +3183,7 @@ int yylex()
 
 				while (cscript)
 				{
-					len=strlen(cscript->name);
+					int len=strlen(cscript->name);
 					if (cscript->when == 2 && strncasecmp(cbuf, cscript->name, len)
 						== 0 && (cbuf[len] == '\n' || cbuf[len] == ' '))
 					{

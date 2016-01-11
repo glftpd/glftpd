@@ -17,7 +17,7 @@
 #define IS_64BIT "32BiT"
 #endif
 
-#define GLVER "glFTPd 2.06 BETA3.2"
+#define GLVER "glFTPd 2.07 dev"
 
 #ifdef LINUX
 #define OS "Linux"
@@ -48,7 +48,7 @@
 #endif
 
 // hide it from outside use
-#define VERSION_FORMAT GLVER IS_DEBUG " ("__DATE__") " IS_64BIT " " OS "+TLS(%s - %s)" SSP_VER
+#define VERSION_FORMAT GLVER IS_DEBUG " ("__DATE__") " IS_64BIT " " OS "+TLS(%s)" SSP_VER
 char *GetGlVersion(void)
 {
     static char builtVersion[MAXPATHLEN];
@@ -58,7 +58,6 @@ char *GetGlVersion(void)
     }
     isBuiltVersion = 1;
     const char *sslVersionCaption = SSLeay_version(SSLEAY_VERSION);
-    const char *sslVersionDate = SSLeay_version(SSLEAY_BUILT_ON);
-    snprintf(builtVersion, MAXPATHLEN, VERSION_FORMAT, sslVersionCaption, sslVersionDate);
+    snprintf(builtVersion, MAXPATHLEN, VERSION_FORMAT, sslVersionCaption);
     return builtVersion;
 }

@@ -110,7 +110,7 @@ void slocate(int msgcode, char *string)
 
     stringreply(msgcode, 259, 1, string);
     /*lreply(msgcode, "!A(Values displayed after dir names are Files/Megs/Age)!0
-	!HDoing case-insensitive search for '!C%s!H':!0", string ); */
+       !HDoing case-insensitive search for '!C%s!H':!0", string ); */
 
     gl_strncpy(strname, string, sizeof(strname));
     for (ct = 0; strname[ct]; ++ct)
@@ -171,7 +171,7 @@ char *strip_homedir(char *path)
     p = (struct passwd *) pw_locate(uf.name);
     len = strlen(p->pw_dir);
     if ((len > 1 || *p->pw_dir != '/') && strncmp(p->pw_dir, thedir, len) == 0)
-	thedir += len;	/* if homedir is '/' we don't want to strip it */
+	thedir += len;		/* if homedir is '/' we don't want to strip it */
     if (thedir[0] == '\0')
 	return "/\0";
     return thedir;

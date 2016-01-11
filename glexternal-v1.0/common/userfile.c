@@ -936,13 +936,13 @@ void wait_for_unlock (char *username) {
      if ( getpid() == atoi (locktext) ) return;
      
      /* if we are here, the lockfile was created by another
-        process, so we큞l have to wait and try again... */
+        process, so we'll have to wait and try again... */
 	
      usleep (retry_delay); /* delay next try a bit */
   } /* timeout loop */
 	
   /* if we are here, we got a timeout waiting for the lockfile
-     to vanish. So we큞l force an unlock and return... */
+     to vanish. So we'll force an unlock and return... */
   
   unlock_userfile (username);
   errorlog(" --> WARNING: Forcing unlock for %s! <--- ", username);
@@ -957,7 +957,7 @@ void unlock_userfile (char *username)
   
   /* all we have to do is to get the lockfile removed. 
      Unfortunately (?) we have to become root to do so
-     because the lockfiles get created by user root who큦
+     because the lockfiles get created by user root who's
      the only one with write access in the users-dir. */
   
   sprintf (lockfilename, "%s%s/users/%s.lock", rootpath, datapath, username);
@@ -984,7 +984,7 @@ int lock_userfile (char *username) {
   wait_for_unlock (username);
   seteuid(0);
   
-  /* now, let큦 lock it ourselves */
+  /* now, let's lock it ourselves */
   for (i=0; i<5; i++) { /* loop here, in case someone locked it again */
     lockfile = fopen (lockfilename, "wt");
     if (lockfile != NULL)

@@ -863,7 +863,7 @@ void give_credits(int msgcode, char *args)
 	uf.statsection[CSECTION].credits -= givecreds;
 	update_user(&uf);
     } else
-        unlock_userfile(uf.name);
+	unlock_userfile(uf.name);
 
     sysoplog("'%.23s' %s transferred %lldK to %.23s", uf.name, (has_type(uf.flags, _SITEOP_)) ? "(siteop)" : "(non-siteop)", givecreds, touser);
 
@@ -1306,8 +1306,8 @@ void read_msgs(int msgcode, int inbox)
     if (!stat(purgename, &st)) {
 	stringreply(msgcode, 461, 0);
 	/*reply(msgcode, " \nYou have messages in TRASH.\n
-	    Use SITE MSG PURGE to delete them or SITE MSG TREAD to read them.\n
-	    Your messages have NOT been removed from INBOX."); */
+	   Use SITE MSG PURGE to delete them or SITE MSG TREAD to read them.\n
+	   Your messages have NOT been removed from INBOX."); */
 	return;
     }
     delay_signaling();

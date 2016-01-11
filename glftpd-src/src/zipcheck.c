@@ -25,7 +25,7 @@ int check_file(char *name, uint32_t lcrc, int interactive)
     char buf[BUFSIZ];
     char pathname[MAXPATHLEN];
     char *strptr, scrc[10];
-    int sys_retval = 0, len;
+    int sys_retval = 0;
     FILE *cmdf;
 
     if ((actfilename = strrchr(name, '/')) == NULL)
@@ -53,7 +53,7 @@ int check_file(char *name, uint32_t lcrc, int interactive)
 	return 0;
     } else {
 	while (fgets(buf, sizeof buf, cmdf)) {
-	    len = strlen(buf);
+	    int len = strlen(buf);
 	    if (len > 0 && buf[len - 1] == '\n')
 		buf[--len] = '\0';
 	    if (interactive) {
