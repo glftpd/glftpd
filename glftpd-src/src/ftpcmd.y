@@ -685,8 +685,10 @@ USER SP username CRLF
 
 |  SITE SP GRPDEL check_login CRLF
 {
+	commandret = 1;
 	if ($4 && has_access("-grpdel", 0, 0, NULL))
 	{
+		commandret = 0;
 		show_help(200, "site.grpdel");
 		stringreply(200, 7, 0);
 		/*reply(200, "!HCommand Successful.!0"); */
@@ -695,15 +697,18 @@ USER SP username CRLF
 
 |  SITE SP GRPDEL check_login SP STRING CRLF
 {
+	commandret = 1;
 	if ($4 && has_access("-grpdel", 0, 0, NULL))
-		groupdel(200, $6);
+		commandret = groupdel(200, $6);
 	free($6);
 }
 
 |  SITE SP GRPREN check_login CRLF
 {
+	commandret = 1;
 	if ($4 && has_access("-grpren", 0, 0, NULL))
 	{
+		commandret = 0;
 		show_help(200, "site.grpren");
 		stringreply(200, 7, 0);
 		/*reply(200, "!HCommand Successful.!0"); */
@@ -712,18 +717,20 @@ USER SP username CRLF
 
 |  SITE SP GRPREN check_login SP STRING CRLF
 {
+	commandret = 1;
 	if ($4 && has_access("-grpren", 0, 0, NULL))
 	{
-		group_rename(200, $6);
-		load_groups();
+		commandret = group_rename(200, $6);
 	}
 	free($6);
 }
 
 |  SITE SP GRPADD check_login CRLF
 {
+	commandret = 1;
 	if ($4 && has_access("-grpadd", 0, 0, NULL))
 	{
+		commandret = 0;
 		show_help(200, "site.grpadd");
 		stringreply(200, 7, 0);
 		/*reply(200, "!HCommand Successful.!0"); */
@@ -732,8 +739,9 @@ USER SP username CRLF
 
 |  SITE SP GRPADD check_login SP STRING CRLF
 {
+	commandret = 1;
 	if ($4 && has_access("-grpadd", 0, 0, NULL))
-		groupadd(200, $6);
+		commandret = groupadd(200, $6);
 	free($6);
 }
 
@@ -773,8 +781,10 @@ USER SP username CRLF
 
 |  SITE SP GRPCHANGE check_login CRLF
 {
+	commandret = 1;
 	if ($4 && has_access("-grpchange", 0, 0, NULL))
 	{
+		commandret = 0;
 		show_help(200, "site.grpchange");
 		stringreply(200, 7, 0);
 		/*reply(200, "!HCommand Successful.!0"); */
@@ -818,15 +828,19 @@ USER SP username CRLF
 
 |  SITE SP RENUSER check_login CRLF
 {
-	if ($4 && has_access("-renuser", 0, 0, NULL))
+	commandret = 1;
+	if ($4 && has_access("-renuser", 0, 0, NULL)) {
+		commandret = 0;
 		stringreply(200, 191, 0);
-	/*reply(200, "USAGE: SITE RENUSER <old_username> <new_username>"); */
+		/*reply(200, "USAGE: SITE RENUSER <old_username> <new_username>"); */
+	}
 }
 
 |  SITE SP RENUSER check_login SP STRING CRLF
 {
+	commandret = 1;
 	if ($4 && has_access("-renuser", 0, 0, NULL))
-		renuser(200, $6);
+		commandret = renuser(200, $6);
 	free($6);
 }
 
@@ -892,8 +906,10 @@ USER SP username CRLF
 
 |  SITE SP READD check_login CRLF
 {
+	commandret = 1;
 	if ($4 && has_access("-readd", 0, 0, NULL))
 	{
+		commandret = 0;
 		show_help( 200, "site.readd.top" );
 		if ( !list_deleted_users( 200 ) )
 			stringreply(200, 193, 1);
@@ -906,8 +922,9 @@ USER SP username CRLF
 
 |  SITE SP READD check_login SP STRING CRLF
 {
+	commandret = 1;
 	if ($4 && has_access("-readd", 0, 0, NULL))
-		readd(200, $6);
+		commandret = readd(200, $6);
 
 	free($6);
 }
@@ -1696,8 +1713,10 @@ USER SP username CRLF
 
 | SITE SP REQFILLED check_login CRLF
 {
+	commandret = 1;
 	if ($4 && has_access("-request", 0, 0, NULL))
 	{
+		commandret = 0;
 		show_help( 200, "site.reqfilled");
 		stringreply(200, 7, 0);
 		/*reply(200, "!HCommand Successful.!0"); */
@@ -1707,8 +1726,9 @@ USER SP username CRLF
 
 |  SITE SP REQFILLED check_login SP STRING CRLF
 {
+	commandret = 1;
 	if ($4 && has_access("-request", 0, 0, NULL))
-		request_filled($6);
+		commandret = request_filled($6);
 
 	free($6);
 }
@@ -1871,8 +1891,10 @@ USER SP username CRLF
 
 |  SITE SP CHANGE check_login CRLF
 {
+	commandret = 1;
 	if ($4 && has_access("-change", 0, 0, NULL))
 	{
+		commandret = 0;
 		show_help( 200, "site.change" );
 		stringreply(200, 7, 0);
 		/*reply(200, "!HCommand Successful.!0"); */

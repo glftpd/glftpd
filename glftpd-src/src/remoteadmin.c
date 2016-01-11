@@ -44,26 +44,26 @@ int renuser(int msgcode, char *args)
     if (!tokptr) {		/* impossible? */
 	stringreply(msgcode, 251, 0);
 	/*reply(msgcode, "!GInvalid User.!0"); */
-	return 0;
+	return 1;
     }
     gl_strncpy(oldusername, tokptr, sizeof(oldusername));
     if (invaliduser(oldusername, 0)) {
 	stringreply(msgcode, 311, 0, oldusername);
 	/*reply(msgcode, "!GUser '%s' does not exist.!0", oldusername); */
-	return 0;
+	return 1;
     }
     for (i = 0; i < max_users; i++)
 	if (!strcmp(oldusername, online[i].username)) {
 	    stringreply(msgcode, 366, 0, oldusername);
 	    /*reply(msgcode, "!GUser %s is currently online, can't rename!0", oldusername); */
-	    return 0;
+	    return 1;
 	}
 
     tokptr = strtok(NULL, " ");
     if (tokptr == NULL) {
 	stringreply(msgcode, 367, 0);
 	/*reply(msgcode, "!GNew username not provided!0"); */
-	return 0;
+	return 1;
     }
 
     gl_strncpy(newusername, tokptr, sizeof(newusername));
@@ -71,26 +71,26 @@ int renuser(int msgcode, char *args)
     if (i == 1) {
 	stringreply(msgcode, 377, 0);
 	/*reply(msgcode, "!GIllegal characters in username!0"); */
-	return 0;
+	return 1;
     } else if (i == 2) {
 	stringreply(msgcode, 369, 0);
 	/*reply(msgcode, "!GIllegal part in username!0"); */
-	return 0;
+	return 1;
     } else if (!i) {
 	stringreply(msgcode, 368, 0, newusername);
 	/*reply(msgcode, "!GUser %s already exists!0", newusername); */
-	return 0;
+	return 1;
     }
     if (strlen(newusername) > 23) {
 	stringreply(msgcode, 52, 0);
 	/*reply(msgcode, "Username too long! Must be <= 23 chars."); */
-	return 0;
+	return 1;
     }
     if (lockload_userfile(oldusername)) {
 	unlock_userfile(oldusername);
 	stringreply(msgcode, 370, 0, oldusername);
 	/*reply(msgcode, "!HError loading userfile for %s!0", oldusername); */
-	return 0;
+	return 1;
     }
     gl_strncpy(ug.name, newusername, sizeof(ug.name));
     delay_signaling();
@@ -136,12 +136,12 @@ int renuser(int msgcode, char *args)
     sysoplog("'%.23s' renamed user '%.23s' to '%.23s'.", uf.name, oldusername, newusername);
     stringreply(msgcode, 372, 0, oldusername);
     /*reply(msgcode, "!GUser (!H%.23s!G) successfully renamed!0.", oldusername); */
-    return 1;
+    return 0;
   failure:
     unlock_userfile(oldusername);
     seteuid(oldid);
     enable_signaling();
-    return 0;
+    return 1;
 }
 
 int adduser(int msgcode, char *grpname, char *args)
@@ -530,7 +530,7 @@ int deluser(int msgcode, char *args)
     return 0;
 }
 
-void readd(int msgcode, char *args)
+int readd(int msgcode, char *args)
 {
     char *tokptr;
     char username[24];
@@ -541,40 +541,40 @@ void readd(int msgcode, char *args)
     if (load_userfile(uf.name)) {
 	stringreply(msgcode, 373, 0);
 	/*reply(msgcode, "!HUnable to load your own user file!.!0"); */
-	return;
+	return 1;
     }
 
     tokptr = strtok(args, " ");
     if (!tokptr) {
 	stringreply(msgcode, 251, 0);
 	/*reply(msgcode, "!GInvalid User.!0"); */
-	return;
+	return 1;
     }
     gl_strncpy(username, tokptr, sizeof(username));
 
     if (strcmp(uf.name, username) == 0) {
 	stringreply(msgcode, 389, 0);
 	/*reply(msgcode, "!BCan't readd yourself.!0"); */
-	return;
+	return 1;
     }
 
     if (lockload_userfile(username)) {
 	unlock_userfile(username);
 	stringreply(msgcode, 370, 0, username);
 	/*reply(msgcode, "!HError loading userfile for %s!0", username); */
-	return;
+	return 1;
     }
 
     if ((i = is_gadmin_of(&uf, &ug, 2)) == 0) {
 	unlock_userfile(username);
 	stringreply(msgcode, 623, 0);
 	/*reply(msgcode, "!DInvalid Access. !GUsers primary group is not your gadmin group.!0"); */
-	return;
+	return 1;
     } else if (i == 2) {
 	unlock_userfile(username);
 	stringreply(msgcode, 488, 0);
 	/*reply(msgcode, "!DFailed to lock and load the groupfile.!0"); */
-	return;
+	return 1;
     }
 
     if (!has_type(ug.flags, _DELETED_)) {
@@ -582,7 +582,7 @@ void readd(int msgcode, char *args)
 	unlock_groupfile(gf.name);
 	stringreply(msgcode, 390, 0, username);
 	/*reply(msgcode, "!BUser %.23s has not been deleted.!0", username); */
-	return;
+	return 1;
     }
 
 
@@ -593,7 +593,7 @@ void readd(int msgcode, char *args)
 	    unlock_groupfile(gf.name);
 	    stringreply(msgcode, 374, 0);
 	    /*reply(msgcode, "!HSorry, no more open slots available.!0"); */
-	    return;
+	    return 1;
 	}
 	/* if user has leech but gadmin doesn't have enough leech slots */
 	if (gf.leech_slots == 0 && ug.statsection[0].ratio == 0) {
@@ -601,7 +601,7 @@ void readd(int msgcode, char *args)
 	    unlock_groupfile(gf.name);
 	    stringreply(msgcode, 392, 0);
 	    /*reply(msgcode, "!DCan't readd user: ratio is 0 and you don't have enough leech slots.!0"); */
-	    return;
+	    return 1;
 	}
 	/* if user has an allot but gadmin doesn't have enough allot slots */
 	if (gf.allot_slots == 0 && ug.wkly_sec == 0 && ug.weekly_allotment > 0) {
@@ -609,7 +609,7 @@ void readd(int msgcode, char *args)
 	    unlock_groupfile(gf.name);
 	    stringreply(msgcode, 489, 0);
 	    /*reply(msgcode, "!DCan't readd user: he has an allot and you don't have enough allot slots.!0"); */
-	    return;
+	    return 1;
 	}
 
 	if (gf.slots > 0)
@@ -638,6 +638,7 @@ void readd(int msgcode, char *args)
     sysoplog("'%.23s' readded '%.23s'.", uf.name, username);
     stringreply(msgcode, 393, 0, username);
     /*reply(msgcode, "!GUser (!H%.23s!G) readded.!0", username); */
+    return 0;
 }
 
 

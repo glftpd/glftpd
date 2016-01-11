@@ -18,7 +18,8 @@ typedef unsigned short ushort;
 #define HAVE_SENDFILE
 #define SVR4
 #define HAVE_PWD
-#define HAVE_RE_EXEC
+/* This is now obsolete
+#define HAVE_RE_EXEC */
 #undef VIRTUAL
 
 #define NEED_SIGFIX

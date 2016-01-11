@@ -106,9 +106,13 @@ struct data_addr *active_addr = NULL;
 
 //struct aclmember *entry = NULL;
 
-char datapath[MAXPATHLEN] = "/glftpd/ftp-data", storepath[MAXPATHLEN], dirpath[MAXPATHLEN];
-char receivepath[MAXPATHLEN], pwd_path[MAXPATHLEN];
-char grp_path[MAXPATHLEN], botscript_path[MAXPATHLEN];
+/* default paths */
+char datapath[MAXPATHLEN] = "/ftp-data";
+char pwd_path[MAXPATHLEN] = "/etc/passwd";
+char grp_path[MAXPATHLEN] = "/etc/group";
+char botscript_path[MAXPATHLEN] = "/bin/botscript";
+
+char storepath[MAXPATHLEN], dirpath[MAXPATHLEN], receivepath[MAXPATHLEN];
 char remoteip[17], bnchost[MAXHOSTNAMELEN];
 int bncused = 0;
 char hostname[MAXHOSTNAMELEN], remotehost[MAXHOSTNAMELEN];
@@ -146,7 +150,7 @@ int port_bouncer = 0, data = -1, logged_in = 0, debug = 0, color_mode = 0;
 int log_incoming_xfers = 0, log_outbound_xfers = 0;
 int logging = 0, type, mode, transflag = 0;
 int loglogins = 0;		/* 0 log all,1 log errors,2 log nothing */
-int min_freespace, calc_crc = 0, authenticated = 0;
+int min_freespace = 10, calc_crc = 0, authenticated = 0;
 int dl_this_call = 0, ul_this_call = 0, deltay = 0;
 int usecolor = 0, ghostuser = 0, nocolorformat = 0;
 int pasv_port_index = -1;
@@ -1282,10 +1286,6 @@ int retrieve(char *name)
     }
 
     freedl = 0;
-    /* check if in a freedownload area */
-/*	if (rights_check("freedl", receivepath, 1)) 
-		freedl = 1;     THIS IS NOW DONE VIA CREDITLOSS */
-
     /* check if file matches a free file mask */
     entry = NULL;
     while (getaclentry("freefile", &entry) && ARG1) {
@@ -1316,6 +1316,7 @@ int retrieve(char *name)
 		    /*reply(553, "Permission Denied: not allowed to download from this directory!"); */
 		    return 1;
 		}
+		/* check if in a freedownload area */
 		if (atoi(ARG0) == 0)
 		    freedl = 1;
 	    }
@@ -1693,8 +1694,10 @@ int store(char *par_name, char *mode_ptr, int unique)
     entry = NULL;
     if (getaclentry("ul_buffered_force", &entry) && ARG0 != NULL) {
 	buffered_size = atoi(ARG0);
-	if ((buffered_size < 0) || (buffered_size > 50))
-	    buffered_size = 4;
+	if (buffered_size < 0)
+	    buffered_size = 0;
+	else if (buffered_size > MAX_UL_BUFFERED_SIZE)
+	    buffered_size = MAX_UL_BUFFERED_SIZE;
     }
     //create or open the file
     entry = NULL;
@@ -2131,7 +2134,7 @@ FILE *getdatasock(char *mode, signed char direction, char *name, char *xfer_addr
 		portnum = active_ports[active_port_index][0];
 	    else {		/* range */
 		ct++;
-		thisrange = active_ports[active_port_index][1] - active_ports[active_port_index][0];
+		thisrange = active_ports[active_port_index][1] - active_ports[active_port_index][0] + 1;
 		portnum = active_ports[active_port_index][0] + (rand() % thisrange);
 	    }
 	} else
@@ -3419,14 +3422,13 @@ int delcmd(char *name)
 		lreply(550, "%s", responseline);
 	    //FFLUSH(stdout);
 	}
-	cnt = ftpd_pclose(cmdf);
-	if (cnt) {
-	    if (cnt == 2)
-		stringreply(550, 617, 0);
-	    /*reply(550, "Denied by delscript."); */
-	    else
+	if ((cnt = ftpd_pclose(cmdf))) {
+	    if (cnt == 1 || cnt == 127)
 		stringreply(550, 618, 0);
 	    /*reply(550, "Delscript could not be executed!"); */
+	    else
+		stringreply(550, 617, 0);
+	    /*reply(550, "Denied by delscript."); */
 	    return 1;
 	}
 	break;
@@ -3814,14 +3816,13 @@ int makedir(char *name)
 		lreply(550, "%s", responseline);
 	    //FFLUSH(stdout);
 	}
-	cnt = ftpd_pclose(cmdf);
-	if (cnt) {
-	    if (cnt == 2)
-		stringreply(550, 560, 0);
-	    /*reply(550, "MKD Denied by dirscript."); */
-	    else
+	if ((cnt = ftpd_pclose(cmdf))) {
+	    if (cnt == 1 || cnt == 127)
 		stringreply(550, 561, 0);
 	    /*reply(550, "Dirscript could not be executed!"); */
+	    else
+		stringreply(550, 560, 0);
+	    /*reply(550, "MKD Denied by dirscript."); */
 	    return 1;
 	}
 	break;
@@ -3932,14 +3933,13 @@ int removedir(char *name)
 		lreply(550, "%s", responseline);
 	    //FFLUSH(stdout);
 	}
-	cnt = ftpd_pclose(cmdf);
-	if (cnt) {
-	    if (cnt == 2)
-		stringreply(550, 617, 0);
-	    /*reply(550, "Denied by delscript."); */
-	    else
+	if ((cnt = ftpd_pclose(cmdf))) {
+	    if (cnt == 1 || cnt == 127)
 		stringreply(550, 618, 0);
 	    /*reply(550, "Delscript could not be executed!"); */
+	    else
+		stringreply(550, 617, 0);
+	    /*reply(550, "Denied by delscript."); */
 	    return 1;
 	}
 	break;
@@ -4470,7 +4470,7 @@ int passive(int tls_mode)
 		portnum = pasv_ports[pasv_port_index][0];
 	    else {		/* range */
 		ct++;
-		thisrange = pasv_ports[pasv_port_index][1] - pasv_ports[pasv_port_index][0];
+		thisrange = pasv_ports[pasv_port_index][1] - pasv_ports[pasv_port_index][0] + 1;
 		portnum = pasv_ports[pasv_port_index][0] + (rand() % thisrange);
 	    }
 	} else
@@ -5290,29 +5290,21 @@ int main(int argc, char **argv, char **envp)
     }
 
     entry = NULL;
-    if (!getaclentry("datapath", &entry) || ARG0 == NULL) {
-	stringreply(530, 622, 0);
-	/*reply(530, "Invalid DATAPATH"); */
-	errorlog("Invalid DATAPATH");
-	dologout(0);
-    }
-    gl_strncpy(datapath, ARG0, sizeof(datapath));
+    if (getaclentry("datapath", &entry) && ARG0)
+	gl_strncpy(datapath, ARG0, sizeof(datapath));
+
     logging_initialized = 1;
 
     entry = NULL;
-    if (!getaclentry("pwd_path", &entry) || ARG0 == NULL)
-	strcpy(pwd_path, "/etc/passwd");
-    else
+    if (getaclentry("pwd_path", &entry) && ARG0)
 	gl_strncpy(pwd_path, ARG0, sizeof(pwd_path));
 
     entry = NULL;
-    if (getaclentry("timezone", &entry) && ARG0 != NULL)
+    if (getaclentry("timezone", &entry) && ARG0)
 	zonecorr = 3600 * atoi(ARG0);
 
     entry = NULL;
-    if (!getaclentry("grp_path", &entry) || ARG0 == NULL)
-	strcpy(grp_path, "/etc/group");
-    else
+    if (getaclentry("grp_path", &entry) && ARG0)
 	gl_strncpy(grp_path, ARG0, sizeof(grp_path));
 
     if (!validip(remotehost, remoteip, authuser)) {
@@ -5338,16 +5330,16 @@ int main(int argc, char **argv, char **envp)
 
     init_shm();			/* Initialize shared memory area */
     entry = NULL;
-    if (!getaclentry("botscript_path", &entry) || ARG0 == NULL)
-	strcpy(botscript_path, "/bin/botscript");
-    else
+    if (getaclentry("botscript_path", &entry) && ARG0)
 	gl_strncpy(botscript_path, ARG0, sizeof(botscript_path));
 
-    mmap_amount = 5;
-
     entry = NULL;
-    if (getaclentry("mmap_amount", &entry) && ARG0 != NULL) {
+    if (getaclentry("mmap_amount", &entry) && ARG0) {
 	mmap_amount = atoi(ARG0);
+	if (mmap_amount < 0)
+	    mmap_amount = 0;
+	else if (mmap_amount > MAX_MMAP_AMOUNT)
+	    mmap_amount = MAX_MMAP_AMOUNT;
     }
 
     entry = NULL;

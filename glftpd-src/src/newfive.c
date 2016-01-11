@@ -225,7 +225,7 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
 	if (npath.bytes > 1073741824)	/* if more than a gig */
 	    sprintf(tempbuf, "%3.3fG", (double) (npath.bytes / 1073741824.0L));
 	else
-	    sprintf(tempbuf, "%3.1fM", (double) (npath.bytes / 1024000.0L));
+	    sprintf(tempbuf, "%3.1fM", (double) (npath.bytes / 1048576.0L));
 	trim(tempbuf);
 	hms_format(npath.uptime);
 	gl_strncpy(cc.cookie_temp5, dhmbuf, sizeof(cc.cookie_temp5));

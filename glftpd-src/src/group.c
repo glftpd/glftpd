@@ -24,20 +24,12 @@
 
 struct ONLINE *online;
 
-/*char dividerline[80]; */
 void list_user_groups();
 void load_groups();
 
 
 void load_groups(void)
 {
-/*
-	struct aclmember *entry = NULL;
-	if (getaclentry("dividerline", &entry) && ARG0)
-		gl_strncpy(dividerline, ARG0, sizeof(dividerline));
-	else
-		strcpy(dividerline, "----------------------------------------------------------------------");
-*/
     gr_open(O_RDONLY);
     return;
 }

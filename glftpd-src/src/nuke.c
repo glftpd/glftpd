@@ -458,8 +458,10 @@ void add_file_info(struct stat *st)
 	if (ug.statsection[k].ratio == -1)
 	    k = 0;		/* if cant find section, use default (0) */
 	nuke_queue->ratio = ug.statsection[k].ratio;
-	while (getaclentry("creditcheck", &entry) && ARG2) {
-	    if (compare(ARG0, namebuf, 1) && has_access("creditcheck", 1, 2, entry)) {
+	while (getaclentry("creditcheck", &entry) && ARG1) {
+	    if (ARG2 && !has_access("creditcheck", 1, 2, entry))
+		continue;
+	    if (compare(ARG0, namebuf, 1)) {
 		nuke_queue->ratio = atoi(ARG1);
 		break;
 	    }

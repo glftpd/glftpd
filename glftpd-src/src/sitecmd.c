@@ -136,12 +136,10 @@ void show_bytes(int msgcode, int maxlines)
 
 	if (S_ISREG(st.st_mode)) {
 	    entry = NULL;
-	    while (getaclentry("ignore_type", &entry)) {
-		for (ct = 0; ct < MAXARGS; ct++) {
-		    if (entry->arg[ct] == NULL)
-			break;
+	    while (getaclentry("ignore_type", &entry) && !discount_file) {
+		for (ct = 0; ct < MAXARGS && entry->arg[ct] && !discount_file; ++ct) {
 		    if (match(dn->d_name, entry->arg[ct]))
-			discount_file++;
+			++discount_file;
 		}
 	    }
 	    if (discount_file)

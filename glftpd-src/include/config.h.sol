@@ -15,7 +15,8 @@
 #define HAVE_REALPATH
 #define HAVE_LSTAT
 #define HAVE_SENDFILE
-#define HAVE_RE_EXEC
+/* This is now obsolete
+#define HAVE_RE_EXEC */
 #define HAVE_SETPROCTITLE
 
 #define NEED_SIGFIX

@@ -26,7 +26,7 @@ int show_requests(int msgcode)
     int shown = 0;
     int curline = 1;
 
-    if (!getaclentry("requests", &entry) || !ARG0) {
+    if (!getaclentry("requests", &entry) || !ARG0 || !ARG1 || !atoi(ARG1)) {
 	stringreply(msgcode, 149, 1);
 	/*lreply(msgcode, "Requests are disabled."); */
 	return 0;
@@ -87,7 +87,7 @@ void requestlog(char *fmt, ...)
     enable_signaling();
 }
 
-void request_filled(char *arg)
+int request_filled(char *arg)
 {
     struct aclmember *entry = NULL;
     char *requester = "", *req = "";
@@ -107,10 +107,10 @@ void request_filled(char *arg)
     /*
      * (Attempt to) open the temp file
      */
-    if (!getaclentry("requests", &entry) || !ARG0) {
+    if (!getaclentry("requests", &entry) || !ARG0 || !ARG1 || !atoi(ARG1)) {
 	stringreply(200, 149, 0);
 	/*reply(200, "Requests are disabled."); */
-	return;
+	return 1;
     }
     snprintf(tempfile, sizeof(tempfile), "%s.%u.temp", ARG0, getpid());
     delay_signaling();
@@ -121,7 +121,7 @@ void request_filled(char *arg)
 	/*reply(200, "!HSystem error - can't create %s! !0", tempfile); */
 	seteuid(oldid);
 	enable_signaling();
-	return;
+	return 1;
     }
 
     /*
@@ -136,7 +136,7 @@ void request_filled(char *arg)
 	/*reply(200, "!HSystem error - can't open %s for reading! !0", ARG0); */
 	seteuid(oldid);
 	enable_signaling();
-	return;
+	return 1;
     }
     /*
      * Read & write...
@@ -185,6 +185,7 @@ void request_filled(char *arg)
     }
     reqfilled++;
     if (gotit == 1) {
+	gotit = 0; /* reuse for return code */
 	if (strcmp(requester, uf.name) != 0) {	/* don't bother if you fill your own */
 	    sprintf(msgbuf, "%.23s Your request was filled by %.23s: ", requester, uf.name);
 	    send_msg(200, msgbuf, 2);
@@ -194,15 +195,18 @@ void request_filled(char *arg)
 	    send_msg(200, msgbuf, 2);
 	}
 	requestlog("%s filled: %s, requested by %s", uf.name, req, requester);
-    } else
+    } else {
+	gotit = 1; /* reuse for return code */
 	stringreply(200, 157, 0);
-    /*reply(200, "Invalid Request!!"); */
+	/*reply(200, "Invalid Request!!"); */
+    }
     fclose(fpin);
     fclose(fpout);
     unlink(ARG0);
     rename(tempfile, ARG0);
     seteuid(oldid);
     enable_signaling();
+    return gotit;
 }
 
 int add_request(char *requestmade)
@@ -235,7 +239,7 @@ int add_request(char *requestmade)
     /*
      * (Attempt to) open the temp file
      */
-    if (!getaclentry("requests", &entry) || !ARG0) {
+    if (!getaclentry("requests", &entry) || !ARG0 || !ARG1 || !atoi(ARG1)) {
 	stringreply(200, 149, 0);
 	/*reply(200, "Requests are disabled."); */
 	return 1;

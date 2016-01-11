@@ -181,9 +181,12 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 
 		case 'M':	/* %M: Max # of users allowed online */
 		    entry = NULL;
-		    if (getaclentry("max_users", &entry) && ARG0)
-			sprintf(outptr, format, atoi(ARG0));
-		    else
+		    if (getaclentry("max_users", &entry) && ARG0) {
+			int mu = atoi(ARG0);
+			if (ARG1)
+			    mu += atoi(ARG1);
+			sprintf(outptr, format, mu);
+		    } else
 			sprintf(outptr, format, max_users);
 		    break;
 
@@ -268,6 +271,11 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 			break;
 		    case 'm':	/* message */
 			sprintf(outptr, format, cc.cookie_temp7);
+			break;
+		    default:
+			*outptr++ = '%';
+			*outptr++ = '?';
+			*outptr = '\0';
 			break;
 		    }
 		    break;
@@ -361,7 +369,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 		    case 'N':	/* nuker */
 			sprintf(outptr, format, cc.cookie_temp7);
 			break;
-		    case 's':	/* size */
+		    case 's':	/* Multiplier and size */
 			sprintf(outptr, format, cc.cookie_temp3);
 			break;
 		    default:
@@ -424,7 +432,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 		    case 'a':	/* age */
 			sprintf(outptr, format, cc.cookie_temp5);
 			break;
-		    case 's':	/* sizes */
+		    case 's':	/* files an size */
 			sprintf(outptr, format, cc.cookie_temp3);
 			break;
 		    default:
@@ -599,7 +607,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 			break;
 
 		    case 'H':	/* # of bytes uploaded this call */
-			sprintf(outptr, format, (float) (ulbytes_this_call / 1024000.0));
+			sprintf(outptr, format, (float) (ulbytes_this_call / 1048576.0));
 			break;
 
 		    case 'I':	/*  # of files downloaded this week */
@@ -611,7 +619,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 			break;
 
 		    case 'K':	/*  # of bytes downloaded this call */
-			sprintf(outptr, format, (float) (dlbytes_this_call / 1024000.0));
+			sprintf(outptr, format, (float) (dlbytes_this_call / 1048576.0));
 			break;
 
 		    case 'L':	/* Total number of times logged in */
@@ -913,8 +921,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 		    case 't':	/* Users tagline */
 			sprintf(outptr, format, cc.cookie_temp7);
 			break;
-		    case 'W':
-		    case 'A':	/* Users allotment */
+		    case 'W':	/* Users allotment */
 			sprintf(outptr, format, atof(cc.cookie_temp8));
 			break;
 		    case 'h':	/* free slots */

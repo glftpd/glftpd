@@ -34,6 +34,10 @@
 #define MAXARGS         50
 #define MAXKWLEN        20
 
+/* lots of mem around now, allow files up to 100MiB */
+#define MAX_MMAP_AMOUNT 100
+#define MAX_UL_BUFFERED_SIZE 100
+
 struct aclmember {
     struct aclmember *next;
     char keyword[MAXKWLEN];

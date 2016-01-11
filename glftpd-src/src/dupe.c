@@ -116,9 +116,7 @@ int add_dupe(char *filename_to_add)
     entry = NULL;
     while (getaclentry("ignore_type", &entry)) {
 	int cnt;
-	for (cnt = 0; cnt < MAXARGS; cnt++) {
-	    if (entry->arg[cnt] == NULL)
-		break;
+	for (cnt = 0; cnt < MAXARGS && entry->arg[cnt]; ++cnt) {
 	    if (match(actname, entry->arg[cnt]))
 		return 0;
 	}
@@ -616,16 +614,14 @@ int run_pre_check(char *file_to_check)
 		lreply(553, "%s", work_buff);
 	    /*FFLUSH(stdout); */
 	}
-	cnt = ftpd_pclose(cmdf);
 
-	if (cnt >= 2) {
-	    stringreply(553, 55, 0, strptr);
-	    /*reply(553, "!H%s!h: !BUpload denied by pre_check script (also called dupescript).!0", strptr); */
-	    return 1;
-	}
-	if (cnt == 1 || cnt == 127) {
-	    stringreply(553, 56, 0, strptr);
+	if ((cnt = ftpd_pclose(cmdf))) {
+	    if (cnt == 1 || cnt == 127)
+		stringreply(553, 56, 0, strptr);
 	    /*reply(553, "!H%s!h: !BDupescript could not be executed.!0", strptr); */
+	    else
+		stringreply(553, 55, 0, strptr);
+	    /*reply(553, "!H%s!h: !BUpload denied by pre_check script (also called dupescript).!0", strptr); */
 	    return 1;
 	}
 	break;
@@ -660,9 +656,7 @@ int check_dupe(char *file_to_check)
 
     entry = NULL;
     while (getaclentry("ignore_type", &entry)) {
-	for (cnt = 0; cnt < MAXARGS; cnt++) {
-	    if (entry->arg[cnt] == NULL)
-		break;
+	for (cnt = 0; cnt < MAXARGS && entry->arg[cnt]; ++cnt) {
 	    if (match(dnbuff, entry->arg[cnt]))
 		return 0;
 	}
@@ -754,9 +748,7 @@ void delete_dupe(char *file_to_delete, int report)
 
     entry = NULL;
     while (getaclentry("ignore_type", &entry)) {
-	for (cnt = 0; cnt < MAXARGS; cnt++) {
-	    if (entry->arg[cnt] == NULL)
-		break;
+	for (cnt = 0; cnt < MAXARGS && entry->arg[cnt]; ++cnt) {
 	    if (match(dnbuff, entry->arg[cnt]))
 		return;
 	}

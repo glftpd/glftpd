@@ -159,8 +159,9 @@ int print_up(void)
 
     while (getaclentry("max_ustats", &entry) && ARG1) {
 	if (has_access("max_ustats", 1, 1, entry)) {
-	    if (atoi(ARG0) >= 0 && atoi(ARG0) < display_num)
-		display_num = atoi(ARG0);
+	    int y = atoi(ARG0);
+	    if (y >= 0 && y < display_num)
+		display_num = y;
 	    break;
 	}
     }
@@ -198,8 +199,9 @@ int print_down(void)
 
     while (getaclentry("max_ustats", &entry) && ARG1) {
 	if (has_access("max_ustats", 1, 1, entry)) {
-	    if (atoi(ARG0) >= 0 && atoi(ARG0) < display_num)
-		display_num = atoi(ARG0);
+	    int y = atoi(ARG0);
+	    if (y >= 0 && y < display_num)
+		display_num = y;
 	    break;
 	}
     }
@@ -515,8 +517,9 @@ void output_groupdown(void)
 
     while (getaclentry("max_gstats", &entry) && ARG1) {
 	if (has_access("max_gstats", 1, 1, entry)) {
-	    if (atoi(ARG0) >= 0 && atoi(ARG0) < display_num)
-		display_num = atoi(ARG0);
+	    int y = atoi(ARG0);
+	    if (y >= 0 && y < display_num)
+		display_num = y;
 	    break;
 	}
     }
@@ -552,8 +555,9 @@ void output_grouptops(void)
 
     while (getaclentry("max_gstats", &entry) && ARG1) {
 	if (has_access("max_gstats", 1, 1, entry)) {
-	    if (atoi(ARG0) >= 0 && atoi(ARG0) < display_num)
-		display_num = atoi(ARG0);
+	    int y = atoi(ARG0);
+	    if (y >= 0 && y < display_num)
+		display_num = y;
 	    break;
 	}
     }
