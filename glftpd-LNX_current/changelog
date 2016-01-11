@@ -2,6 +2,15 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.07 ():
+Change:	The path-filter setting can now handle more advanced regexes.
+Change:	A few more site commands won't execute their post cscript when failing.
+Fix:	Rewrite of glftpd.docs including several typofixes, inconsistencies,
+	unlisted settings, incorrect arguments etc...
+Fix:	The pasv_ and active_ports now use endpoints as well.
+Fix:	Slightly incorrect sizes were shown in "site new" and the %IH and %IK cookies.
+Fix:	The "Max users" cookie (%M) did not take exempted users into account.
+Fix:	The oneliners and requests settings were not properly disabled when setting to 0.
+New:	An example script for the pre_del_check script setting.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.
