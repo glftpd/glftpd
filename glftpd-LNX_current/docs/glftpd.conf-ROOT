@@ -44,6 +44,7 @@ dirlog		*				*
 rename		*				1 =STAFF
 renameown	*				*
 nuke	        *				*
+unnuke	        *				*
 delete		*				1
 deleteown	*				*
 

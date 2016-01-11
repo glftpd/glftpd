@@ -1016,6 +1016,9 @@ rename			/site/GRP_PRE/*		=GRP 1 =STAFF
 renameown		/site/*			=TRUSTED
 	Who can rename their own files where.
 
+unnuke			/site/incoming/????/*	*
+	Who with access to the unnuke command can unnuke where.
+
 upload			/site/incoming/????/*/*	*
 	Who can upload files to where.
 

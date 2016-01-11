@@ -824,6 +824,12 @@ int unnuke(int msgc, char *args)
      */
     gl_real_path(nukedir, namebuf, 1);
 
+    if (!rights_check("unnuke", namebuf, 2)) {
+	stringreply(msgcode, 226, 0, nukedir);
+	/*reply(msgcode, "%s: You are not allowed to unnuke in this path.", nukedir); */
+	return 1;
+    }
+
     delay_signaling();
     seteuid(0);
 

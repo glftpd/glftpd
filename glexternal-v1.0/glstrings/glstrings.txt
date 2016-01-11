@@ -255,7 +255,8 @@ Protection set to Clear
 Protection set to Private
 %225
 PROT %s unsupported
-#%226
+%226
+%s: You are not allowed to unnuke in this path.
 %227
 #cscript failure
 Error with script (can't execute?)

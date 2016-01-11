@@ -733,6 +733,12 @@ void unnuke (int msgcode, char *args) {
 	 * number of credits to add back to user...
 	 */
 	real_path(nukedir, namebuf);		
+
+	if (!rights_check("unnuke", namebuf, 0)) {
+    	    printf("%s does not have unnuke rights for %s.\n", uf.name, nukedir);
+	    return;
+	}
+
 	nuke_cookie_fmt(namebuf, tempbuf);
 	if (rename(tempbuf, namebuf) != 0) {     /*	if (rename(namebuf, tempbuf) != 0) { */
 	    	printf( "%s: This directory was not nuked.\n", nukedir);

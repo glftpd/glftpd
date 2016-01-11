@@ -82,10 +82,12 @@ resume		/site/bigfiles/*		*
 download	/site/private/*			1 =STAFF
 download	*				!-viewer *
 
-#Only nukers, siteops or people in group STAFF can nuke in /site/incoming
-#Only siteops or people in group STAFF can nuke anywhere in /site
+#Only un/nukers, siteops or people in group STAFF can un/nuke in /site/incoming
+#Only siteops or people in group STAFF can un/nuke anywhere in /site
 nuke	        /site/incoming/* 		A 1 =STAFF
 nuke	        /site/*		 		1 =STAFF
+unnuke	        /site/incoming/* 		B 1 =STAFF
+unnuke	        /site/*		 		1 =STAFF
 
 #Everyone but anonymous users can make dirs in /site/incoming
 #Only siteops, people in group STAFF or people in group CoSiteops

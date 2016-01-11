@@ -1282,6 +1282,14 @@ int show_message(int msgcode, char *msgname)
 		site_stats(msgcode, 12, linebuf + 8);
 	    else if (!memcmp(linebuf, "%GALLDOWN", 9))
 		site_stats(msgcode, 13, linebuf + 9);
+	    else if (!memcmp(linebuf, "%GMONTHUP", 9))
+		site_stats(msgcode, 14, linebuf + 9);
+	    else if (!memcmp(linebuf, "%GMONTHDN", 9))
+		site_stats(msgcode, 15, linebuf + 9);
+	    else if (!memcmp(linebuf, "%GDAYUP", 7))
+		site_stats(msgcode, 16, linebuf + 7);
+	    else if (!memcmp(linebuf, "%GDAYDN", 7))
+		site_stats(msgcode, 17, linebuf + 7);
 	    else if (!memcmp(linebuf, "%NUKETOP", 8))
 		site_stats(msgcode, 11, linebuf + 8);
 	    else if (!memcmp(linebuf, "%NUKES", 6)) {
