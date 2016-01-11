@@ -1305,7 +1305,7 @@ allow_fxp <"yes"|"no"> <"yes"|"no"> <"yes"|"no"> [[!]permission ...]
 	The first argument controls if fxp downloads are allowed, the second if
 	uploads are allowed. The third argument, if set to yes, will log all
 	attempted transfers (whether successful or not) to foreign addresses to
-	sysop.log for users that match permissions.
+	transfer.log for users that match permissions.
 
 	Defaults are: allow_fxp yes yes no *
 
@@ -1319,7 +1319,7 @@ allow_fxp <"yes"|"no"> <"yes"|"no"> <"yes"|"no"> [[!]permission ...]
 
 	Example: allow_fxp yes yes yes *
 	This will allow everyone to do site-to-site transfers, but it will log
-	all of them to login.log.
+	all of them to transfer.log.
 
 	Example: allow_fxp yes yes no =STAFF
 		 allow_fxp no yes no *
@@ -3269,6 +3269,7 @@ USAGE: site xdupe [mode]
      -sysop.log: Contains all siteop-made changes like adding or removing users,
                  ips, purging, killing, etc. Viewable through the 'site syslog'
                  command and used by a lot of commands.
+     -transfer.log: Contains fxp transfer info when allow_fxp is set to log.
      -xferlog: Contains all the upload/download information for all transferred
                files (if logging is enabled). The format is the following:
                current date and time, transfer duration, user's hostname, number
