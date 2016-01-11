@@ -5356,6 +5356,8 @@ int main(int argc, char **argv, char **envp)
 	    use_dir_size = 1;
 	else if (toupper(ARG0[0]) == 'M')
 	    use_dir_size = 3;
+	else if (toupper(ARG0[0]) == 'G')
+	    use_dir_size = 4;
 	else
 	    use_dir_size = 0;
     }

@@ -1141,13 +1141,20 @@ unsigned long long count_dir_size(char *dirname, const char *where)
 
     if (use_dir_size == 1 || bytes == 0)
 	return bytes;
-    if (use_dir_size == 2)
-	bytes = bytes / 1024;
-    else if (use_dir_size == 3)
-	bytes = bytes / 1048576;
 
-    if (bytes == 0)
-	bytes = 1;		/* don't report empty dirs if files are very small */
+    switch (use_dir_size) {
+    case 4:	/* GiB */
+	bytes /= 1024;
+    case 3:	/* MiB */
+	bytes /= 1024;
+    case 2:	/* KiB */
+	bytes /= 1024;
+    case 1:	/* Bytes, should not happen */
+    default:
+	if (!bytes)
+	    bytes = 1;	/* don't report empty dirs if files are very small */
+    }
+
     return bytes;
 }
 

@@ -1259,12 +1259,12 @@ timezone <+|-><#>
 	It's best to use the 'localtime fix' instead of this setting - search
 	the FAQ for how to do that.
 
-use_dir_size <"k"|"b"|"m"> <path> [path ...]
+use_dir_size <"b"|"g"|"k"|"m"> <path> [path ...]
 	This will make glftpd show directories' size (the total size of all
 	files in that directory), instead of the number of bytes the directory
 	itself takes up, when a user does a "LIST".
 
-	The size can be shown in k = kilobytes, b = bytes, m = megabytes.
+	The size can be shown in b = bytes, k = KiB, m = MiB or g = GiB.
 
 	Note: For slow processors/harddrives, this might cause slow dir listing.
 
