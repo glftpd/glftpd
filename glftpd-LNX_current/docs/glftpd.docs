@@ -1329,6 +1329,17 @@ allow_fxp <"yes"|"no"> <"yes"|"no"> <"yes"|"no"> [[!]permission ...]
 	This will allow users in group STAFF to both download and upload using
 	fxp, and it will deny downloads for everyone else.
 
+pre_fxp_check <filepath> [pathmask]
+        Can additionally control allow_fxp by a script
+
+        Parameters are:
+        # $1 = Direction of FXP "from" or "to"
+        # $2 = IPv4
+        # $3 = Name of the file
+        # $4 = Actual path the file is stored in
+ 
+        See "pre_check" for pathmask info, echoing and exitcodes.
+
 ascii_downloads <#> [filemask ...]
 	The maximum byte size that can be downloaded in ASCII mode.
 	Set it to 0 or any string (like 'disabled') to disable size check.
