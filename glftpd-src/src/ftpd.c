@@ -2200,6 +2200,53 @@ int check_fxp(int msgcode, struct sockaddr_in remote, signed char direction)
 	}
     }
 
+    struct stat st;
+    FILE *cmdf;
+    char *strptr;
+    char pathname[MAXPATHLEN];
+    char responseline[BUFSIZ];
+    while (getaclentry("pre_fxp_check", &entry) && ARG0) {
+	if (ARG1 != NULL && !compare(ARG1, direction ? receivepath : storepath, 1))
+	    continue;
+	if (stat(ARG0, &st) != 0)
+	    break;		/* if script doesn't exist, move on to allow_fxp */
+	gl_strncpy(pathname, direction ? receivepath : storepath, sizeof(pathname));
+	strptr = strrchr(pathname, '/');
+	if (strptr) {
+	    *strptr = '\0';	/* replace slash with null (for pathname) */
+	    strptr++;
+	} else {		/* i can't imagine why this would happen, but just in case */
+	    strptr = direction ? receivepath : storepath;
+	    pathname[0] = '/';
+	    pathname[1] = '\0';
+	}
+	cmdf = glftpd_popen(ARG0, 4, direction ? "to" : "from", inet_ntoa(remote.sin_addr), strptr, pathname);
+	if (!cmdf) {
+	    errorlog("Unable to execute pre_fxp_check script '%s'", ARG0);
+	    return 0;
+	}
+	while (fgets(responseline, sizeof responseline, cmdf)) {
+	    int len = strlen(responseline);
+	    if (len > 0 && responseline[len - 1] == '\n')
+		responseline[--len] = '\0';
+	    if (responseline[0] == '#' && responseline[1] == '0')
+		lreply(150, "%s", responseline + 2);
+	    else
+		lreply(553, "%s", responseline);
+	}
+	int cnt = ftpd_pclose(cmdf);
+	if (cnt) {
+	    if (cnt == 1 || cnt == 127)
+		stringreply(550, 637, 0);
+	    /*reply(550, "Check FXP Script could not be executed!"); */
+	    else
+		stringreply(msgcode, 150, 0, direction ? "to" : "from");
+	    /*reply(msgcode, "Transfers %s 3rd party addresses are not supported.", direction ? "to" : "from"); */
+	    return 1;
+	}
+	break;
+    }
+
     while (getaclentry("allow_fxp", &entry) && ARG3) {	/* 3 yes/no and 1+ permission args */
 	if (has_access("allow_fxp", 1, 3, entry)) {
 	    found = 1;
@@ -3401,8 +3448,8 @@ int delcmd(char *name)
     while (getaclentry("pre_del_check", &entry) && ARG0) {
 	if (ARG1 != NULL && !compare(ARG1, namebuff, 1))	/* match current dir */
 	    continue;
-	    
-        struct stat st2;
+
+	struct stat st2;
 	if (stat(ARG0, &st2) != 0)
 	    break;		/* no script = we skip it */
 	scriptname = strrchr(ARG0, '/') + 1;
@@ -3413,7 +3460,7 @@ int delcmd(char *name)
 	    errorlog("Unable to execute pre_del_check script '%s'", ARG0);
 	    return 1;
 	}
-	
+
 	while (fgets(responseline, sizeof(responseline), cmdf)) {
 	    int len = strlen(responseline);
 	    if (len > 0 && responseline[len - 1] == '\n')
@@ -3461,7 +3508,7 @@ int delcmd(char *name)
     *actname = '\0';
 
     dirlog_update(tempbuff, st.st_size, 1);
-    
+
     char tempname[24];
     gl_strncpy(tempname, (char *) getuser(st.st_uid), sizeof(tempname));
     if (lockload_userfile(tempname) || has_type(ug.flags, _ANONYMOUS_)) {

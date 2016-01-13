@@ -1115,3 +1115,5 @@ Wasn't able to properly seed the PRNG! Please report this problem...
 too many stat_sections in config file!!!
 %636
 Invalid site IP (valid_ip set to another interface)
+%637
+Check FXP Script could not be executed!

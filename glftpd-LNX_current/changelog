@@ -14,6 +14,7 @@ New:	An example script for the pre_del_check script setting.
 New:	Extra stat-cookies to be used: %GMONTHUP, %GMONTHDN, %GDAYUP and %GDAYDN.
 New:	Addition of an unnuke-right alike the nuke-right in glftpd.conf.
 New:	The use_dir_size setting now takes 'g' for GiB as argument too.
+New:	A pre_fxp_check script can control allow_fxp now. (tittof)
 Change:	The stats-bin now works for all public groups, not just primary.
 	Output also doesn't cut usernames and groupnames anymore.
 New:	Added option -o <group> to stats-bin to only show user or groupstats of certain groups.
