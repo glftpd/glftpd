@@ -17,7 +17,7 @@
 #include <acl.h>
 #include <extensions.h>
 
-char version[] = "glFTPd Stats (v2.0)";
+char version[] = "glFTPd Stats (v2.1)";
 
 #define		DAY_STATS	1
 #define		WEEK_STATS	2
@@ -40,7 +40,7 @@ typedef struct xferstat_t
 
 typedef struct userstat_t
 {
-	char			username[25];
+	char			username[24];
 	char			tagline[64];
 	unsigned int		nukes;
 	unsigned long long	bytes_up;
@@ -65,7 +65,7 @@ groupstat	**groups = NULL;
 
 int			section = 0;
 enum direction_e	direction = BOTH;
-int			display_num = 10, display_order = 1,print_zero_bytes = 1;
+int			display_num = 10, display_order = 1, print_zero_bytes = 1, onlygroups = 0;
 
 static int		(*grp_compare)(const groupstat*,const groupstat*);
 static int		(*usr_compare)(const userstat*,const userstat*);
@@ -76,7 +76,7 @@ struct stringlist
 	struct stringlist	*next;
 };
 
-static struct stringlist	*exclude_users,*exclude_groups;
+static struct stringlist	*exclude_users,*exclude_groups,*only_groups;
 
 static void stringlist_pushfront(struct stringlist **l,const char *s)
 {
@@ -146,11 +146,10 @@ static void print_groupstat(char *title,int which)
 {
 	groupstat **p,**last;
 	int i,index;
-	printf ("\
-                         %-s\n\
-------------------------------------------------------------------------\n\
- ##  Group       Group Description                  Files     Mbytes  M#\n\
-------------------------------------------------------------------------\n",title);
+	printf ("                         %-s\n\
+--------------------------------------------------------------------------------\n\
+ ##  Group          Group Description                  # Files        Mbytes  M#\n\
+--------------------------------------------------------------------------------\n",title);
 	index = (display_order==1) ? 1 : num_groups;
 	for(p=groups,last=groups+num_groups,i=0;p!=last && i < display_num;p++)
 	{
@@ -166,7 +165,7 @@ static void print_groupstat(char *title,int which)
 		}
 		if(xs->bytes > 0 || print_zero_bytes)
 		{
-			printf("[%02d] %-10.10s %-34.34s %6d %8.0fMB %3d \n",index,g->groupname,g->groupinfo,xs->files,(xs->bytes==0) ? 0.0f : (double)xs->bytes/1024.0f,g->members);
+			printf("[%02d] %-14.14s %-34.34s %7d %10.0fMiB %3d\n",index,g->groupname,g->groupinfo,xs->files,(xs->bytes==0) ? 0.0f : (double)xs->bytes/1024.0f,g->members);
 			index += display_order;
 			i++;
 		}
@@ -177,16 +176,16 @@ static void print_user_nukes()
 {
 	userstat **p,**last;
 	int i;
-	printf("                             - Nuke Top -           \n\
-------------------------------------------------------------------------\n\
- ##  User        Tagline                              # Nuked   Total MB\n\
-------------------------------------------------------------------------\n");
+	printf("                                  - Nuke Top -\n\
+--------------------------------------------------------------------------------\n\
+ ##  Username                 Tagline                        # Nuked   Total MiB\n\
+--------------------------------------------------------------------------------\n");
 
 	for(p=users,last=users+num_users,i=0;p!=last && i < display_num;p++)
 	{
 		userstat *u = (*p);
 		i++;
-		printf("[%02d] %-11.11s %-35.35s %8d %8.0fMB\n",i,u->username,u->tagline,u->nukes,(double)u->bytes_nuked);
+		printf("[%02d] %-24.24s %-30.30s %7d %8.0fMiB\n",i,u->username,u->tagline,u->nukes,(double)u->bytes_nuked);
 	}
 }
 
@@ -194,11 +193,10 @@ static void print_userstat(char *title,int which)
 {
 	userstat **p,**last;
 	int i,index;
-	printf ("\
-                          %-s\n\
-------------------------------------------------------------------------\n\
- ##  Username        Tagline                    Files     Mbytes   K/sec\n\
-------------------------------------------------------------------------\n",title);
+	printf ("                          %-s\n\
+--------------------------------------------------------------------------------\n\
+ ##  Username                 Tagline               # Files      Mbytes  KiB/sec\n\
+--------------------------------------------------------------------------------\n",title);
 	index = (display_order==1) ? 1 : num_users;
 	for(p=users,last=users+num_users,i=0;p!=last && i < display_num;p++)
 	{
@@ -215,10 +213,10 @@ static void print_userstat(char *title,int which)
 		if(xs->bytes > 0 || print_zero_bytes)
 		{
 			if(xs->seconds==0)
-				printf("[%02d] %-10.10s %-34.34s %6d %8.0fMB Unknown \n",index,u->username,u->tagline,xs->files,
+				printf("[%02d] %-24.24s %-21.21s %7d %8.0fMiB  Unknown\n",index,u->username,u->tagline,xs->files,
 						(xs->bytes==0) ? 0.0f : (double)(xs->bytes)/1024.0f);
 			else
-				printf("[%02d] %-10.10s %-34.34s %6d %8.0fMB %3d \n",index,u->username,u->tagline,xs->files,
+				printf("[%02d] %-24.24s %-21.21s %7d %8.0fMiB %8d\n",index,u->username,u->tagline,xs->files,
 						(xs->bytes==0) ? 0.0f : (double)(xs->bytes)/1024.0f,(int)((xs->bytes > 0) ? (xs->bytes / xs->seconds) : 0));
 			i++;
 			index += display_order;
@@ -247,10 +245,12 @@ Options:  -u [Uploads only]\n\
 	     DEFAULT: /etc/glftpd.conf\n\
 	  -s # [Stat section number]\n\
 	     DEFAULT: 0 (the first section)\n\
-	  -e <user> exclude user from stats\n\
-	  -g <group> exclude group from stats\n\
+	  -e <user> [exclude user from stats]\n\
+	  -g <group> [exclude group from stats]\n\
+	  -o <group> [only show group in stats]\n\
 	  -0 [omit users/groups with zero bytes]\n\
 	  -h Shows this help screen.\n\
+	Multiple -e, -g, and -o options can be used and mixed\n\
 \n\
 Sample:  stats -r /etc/glftpd.conf -u -w\n\
 	{ Displays Top Uploaders for the Week using /etc/glftpd.conf }\n", version);
@@ -408,7 +408,7 @@ static void groups_sort()
 static userstat *user_new(char *name,char *tagline)
 {
 	userstat *n = (userstat*)calloc(1,sizeof(userstat));
-	strncpy(n->username,name,25);
+	strncpy(n->username,name,24);
 	strncpy(n->tagline,tagline,64);
 	if(num_users==alloc_users)
 	{
@@ -494,7 +494,6 @@ static int build_info(int which)
 {
 	DIR *dirf;
 	struct dirent *dn;
-	struct stat st;
 	char temppath[MAXPATHLEN + 1];
 
 	snprintf(temppath,sizeof(temppath),"%s%s/users",rootpath,datapath);
@@ -505,94 +504,104 @@ static int build_info(int which)
 		return 1;
 	}
 
-	for(dn=readdir(dirf);dn!=NULL;dn=readdir(dirf))
+	while((dn=readdir(dirf)))
 	{
-		if(strncmp(dn->d_name,"default.",8)==0)
-			continue;
-		if (dn->d_name[strlen(dn->d_name)-1]=='~')
+		struct USERSTATS *ustat;
+		userstat *usr;
+		groupstat *grp;
+		char *groupname;
+		int gmatch = 0;
+
+		if(invaliduser(dn->d_name, 1))
 			continue;
 		if(stringlist_find(exclude_users,dn->d_name)!=-1)
 			continue;
-		
-		snprintf (temppath, sizeof (temppath), "%s%s/users/%s", rootpath, datapath, dn->d_name);
-		stat (temppath, &st);
+		if (load_userfile(dn->d_name))
+			continue;
 
-		if (S_ISREG (st.st_mode) && st.st_uid != 99 && st.st_gid != 99)
-		{
-			struct USERSTATS *ustat;
-			userstat *usr;
-			groupstat *grp;
-			char *groupname;
-			
-			if (load_userfile (dn->d_name) != 0)
-				continue;
-	
-			groupname = (ug.group_user[0][0]==0) ? "NoGroup" : &ug.group_user[0][0];
-			
-			usr = user_new(ug.name,ug.tagline);
+		/* loop over all groups a user's in */
+		for (int i = 0; i < 10 && gmatch != 1; ++i) {
+			if (!(ug.group_user[0][0])) {
+				groupname = "NoGroup";
+				/* will make the forloop stop, but not necessarily the statsgathering */
+				gmatch = 1;
+			} else if (!(ug.group_user[i][0]))
+				break; /* no more groups */
+			else
+				groupname = &ug.group_user[i][0];
 
-			ustat = &ug.statsection[section];
-		
-			usr->nukes = ustat->times_nuked;
-			usr->bytes_nuked = ustat->bytes_nuked;
-			usr->bytes_up = ustat->bytes_up;
-			
-			if(which & DAY_STATS)
-				xferstat_set(&usr->day,
+			if (stringlist_find(exclude_groups, groupname) != -1)
+				break; /* don't include this user */
+			if (onlygroups && stringlist_find(only_groups, groupname) == -1)
+				continue; /* continue with next group */
+
+			/* only add userstats once for all user's (matching) groups */
+			if (gmatch != 2) {
+				usr = user_new(ug.name,ug.tagline);
+				ustat = &ug.statsection[section];
+				usr->nukes = ustat->times_nuked;
+				usr->bytes_nuked = ustat->bytes_nuked;
+				usr->bytes_up = ustat->bytes_up;
+
+				if(which & DAY_STATS)
+					xferstat_set(&usr->day,
 						ustat->bytes_up_day,ustat->bytes_down_day,
 						ustat->seconds_up_day,ustat->seconds_down_day,
 						ustat->files_up_day,ustat->files_down_day);
-			if(which & WEEK_STATS)
-				xferstat_set(&usr->week,
+				if(which & WEEK_STATS)
+					xferstat_set(&usr->week,
 						ustat->bytes_up_wk,ustat->bytes_down_wk,
 						ustat->seconds_up_wk,ustat->seconds_down_wk,
 						ustat->files_up_wk,ustat->files_down_wk);
-			if(which & MONTH_STATS)
-				xferstat_set(&usr->month,
+				if(which & MONTH_STATS)
+					xferstat_set(&usr->month,
 						ustat->bytes_up_month,ustat->bytes_down_month,
 						ustat->seconds_up_month,ustat->seconds_down_month,
 						ustat->files_up_month,ustat->files_down_month);
-			if(which & ALL_STATS)
-				xferstat_set(&usr->all,
+				if(which & ALL_STATS)
+					xferstat_set(&usr->all,
 						ustat->bytes_up,ustat->bytes_down,
 						ustat->seconds_up,ustat->seconds_down,
 						ustat->files_up,ustat->files_down);
-
-			if(stringlist_find(exclude_groups,groupname)==-1)
-			{
-				grp = group_get(groupname);
-				if(grp==NULL)
-					grp = group_new(groupname);
-
-				grp->members++;
-				
-				grp->bytes_nuked += ustat->bytes_nuked;
-				grp->bytes_up += ustat->bytes_up;
-					grp->nukes += ustat->times_nuked;
-				if(which & GRP_DAY_STATS)	
-					xferstat_add(&grp->day,
-							ustat->bytes_up_day,ustat->bytes_down_day,
-							ustat->seconds_up_day,ustat->seconds_down_day,
-							ustat->files_up_day,ustat->files_down_day);
-				if(which & GRP_WEEK_STATS)
-					xferstat_add(&grp->week,
-							ustat->bytes_up_wk,ustat->bytes_down_wk,
-							ustat->seconds_up_wk,ustat->seconds_down_wk,
-							ustat->files_up_wk,ustat->files_down_wk);
-				if(which & GRP_MONTH_STATS)
-					xferstat_add(&grp->month,
-							ustat->bytes_up_month,ustat->bytes_down_month,
-							ustat->seconds_up_month,ustat->seconds_down_month,
-							ustat->files_up_month,ustat->files_down_month);
-				if(which & GRP_ALL_STATS)
-					xferstat_add(&grp->all,
-							ustat->bytes_up,ustat->bytes_down,
-							ustat->seconds_up,ustat->seconds_down,
-							ustat->files_up,ustat->files_down);			
 			}
+
+			if (!gmatch)
+				gmatch = 2;
+
+			grp = group_get(groupname);
+			if (!grp)
+				grp = group_new(groupname);
+
+			++(grp->members);
+			/* this'll generate a warning that ustat might be undeclared,
+			 but it is 100% cause gmatch is never 2 at first run above */
+			grp->bytes_nuked += ustat->bytes_nuked;
+			grp->bytes_up += ustat->bytes_up;
+			grp->nukes += ustat->times_nuked;
+
+			if(which & GRP_DAY_STATS)
+				xferstat_add(&grp->day,
+					ustat->bytes_up_day,ustat->bytes_down_day,
+					ustat->seconds_up_day,ustat->seconds_down_day,
+					ustat->files_up_day,ustat->files_down_day);
+			if(which & GRP_WEEK_STATS)
+				xferstat_add(&grp->week,
+					ustat->bytes_up_wk,ustat->bytes_down_wk,
+					ustat->seconds_up_wk,ustat->seconds_down_wk,
+					ustat->files_up_wk,ustat->files_down_wk);
+			if(which & GRP_MONTH_STATS)
+				xferstat_add(&grp->month,
+					ustat->bytes_up_month,ustat->bytes_down_month,
+					ustat->seconds_up_month,ustat->seconds_down_month,
+					ustat->files_up_month,ustat->files_down_month);
+			if(which & GRP_ALL_STATS)
+				xferstat_add(&grp->all,
+					ustat->bytes_up,ustat->bytes_down,
+					ustat->seconds_up,ustat->seconds_down,
+					ustat->files_up,ustat->files_down);
 		}
 	}
-	closedir (dirf);
+	closedir(dirf);
 	return 0;
 }
 
@@ -606,7 +615,7 @@ int main (int argc, char **argv)
 
 	int	which = 0;
 	
-	while ((c = getopt (argc, argv, ":r:x:s:e:g:0wtmaAWnNTMuUdDhH?")) != -1)
+	while ((c = getopt (argc, argv, ":r:x:s:e:g:o:0wtmaAWnNTMuUdDhH?")) != -1)
 	{
 		switch (c)
 		{
@@ -680,6 +689,12 @@ int main (int argc, char **argv)
 			//	section = section * 3;
 				match = 1;
 				break;
+			case 'o':
+				stringlist_pushfront(&only_groups,optarg);
+				onlygroups = 1;
+				break;
+			case ':':
+				printf("You forgot an argument to an option\n");
 			case 'h':
 			case 'H':
 			case '?':
