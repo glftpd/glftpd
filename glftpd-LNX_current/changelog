@@ -20,6 +20,9 @@ Change:	The stats-bin now works for all public groups, not just primary.
 New:	Added option -o <group> to stats-bin to only show user or groupstats of certain groups.
 	The -e and -g options now work interchangeably in both user and groupstats.
 Fix:	Files matching ignore_type are now properly ignored when un/nuking.
+Fix:	Output of "site users keyword", with keyword any of "nuke, unnuke, undupe, kill, kick, take, give, users"
+	now gives the correct users when any of those listed -keyword permissions in glftpd.conf doesn't have
+	the default flags.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.

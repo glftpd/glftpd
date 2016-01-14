@@ -356,42 +356,42 @@ void list_detail(int msgcode, char *args)
 	    found++;
 	}
 	if (!found && strcasecmp(tokptr, "nuke") == 0) {
-	    if (!has_type(ug.flags, _NUKE_))
+	    if (!has_access_ug("-nuke", 1, 0, NULL))
 		continue;
 	    found++;
 	}
 	if (!found && strcasecmp(tokptr, "unnuke") == 0) {
-	    if (!has_type(ug.flags, _UNNUKE_))
+	    if (!has_access_ug("-unnuke", 1, 0, NULL))
 		continue;
 	    found++;
 	}
 	if (!found && strcasecmp(tokptr, "undupe") == 0) {
-	    if (!has_type(ug.flags, _UNDUPE_))
+	    if (!has_access_ug("-undupe", 1, 0, NULL))
 		continue;
 	    found++;
 	}
 	if (!found && strcasecmp(tokptr, "kick") == 0) {
-	    if (!has_type(ug.flags, _KICK_))
+	    if (!has_access_ug("-kick", 1, 0, NULL))
 		continue;
 	    found++;
 	}
 	if (!found && strcasecmp(tokptr, "kill") == 0) {
-	    if (!has_type(ug.flags, _KILL_))
+	    if (!has_access_ug("-kill", 1, 0, NULL))
 		continue;
 	    found++;
 	}
 	if (!found && strcasecmp(tokptr, "take") == 0) {
-	    if (!has_type(ug.flags, _TAKE_))
+	    if (!has_access_ug("-take", 1, 0, NULL))
 		continue;
 	    found++;
 	}
 	if (!found && strcasecmp(tokptr, "give") == 0) {
-	    if (!has_type(ug.flags, _GIVE_))
+	    if (!has_access_ug("-give", 1, 0, NULL))
 		continue;
 	    found++;
 	}
 	if (!found && strcasecmp(tokptr, "users") == 0) {
-	    if (!has_type(ug.flags, _USERS_))
+	    if (!has_access_ug("-users", 1, 0, NULL))
 		continue;
 	    found++;
 	}
