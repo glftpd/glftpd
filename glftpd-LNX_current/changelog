@@ -19,6 +19,7 @@ Change:	The stats-bin now works for all public groups, not just primary.
 	Output also doesn't cut usernames and groupnames anymore.
 New:	Added option -o <group> to stats-bin to only show user or groupstats of certain groups.
 	The -e and -g options now work interchangeably in both user and groupstats.
+Fix:	Files matching ignore_type are now properly ignored when un/nuking.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.

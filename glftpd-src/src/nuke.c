@@ -383,8 +383,18 @@ unsigned long long get_total_dir_size(char *dirname)
 		if (S_ISDIR(st->st_mode))	/* recurse subdirectories */
 		    total += get_total_dir_size(filebuf);
 		else {		/* files */
-		    total += st->st_size;
-		    add_file_info(st);
+		    int discount_file = 0;
+		    struct aclmember *entry = NULL;
+		    while (getaclentry("ignore_type", &entry) && !discount_file) {
+			for (int ct = 0; ct < MAXARGS && entry->arg[ct] && !discount_file; ++ct) {
+			   if (match(dn->d_name, entry->arg[ct]))
+				discount_file = 1;
+			}
+		    }
+		    if (!discount_file) {
+			total += st->st_size;
+			add_file_info(st);
+		    }
 		}
 	    }
 	}
