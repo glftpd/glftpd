@@ -172,6 +172,7 @@ int group_rename(int msgcode, char *args);
 int groupadd(int msgcode, char *args);
 int groupdel(int msgcode, char *args);
 int has_access(char *command, int quiet, int argstart, struct aclmember *altentry);
+int has_access_ug(char *command, int quiet, int argstart, struct aclmember *altentry);
 int has_type(char *flags, int type);
 int homedir(int msgcode, int quiet, char *user, char *value);
 int howmanygrp(gid_t which);

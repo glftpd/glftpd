@@ -373,7 +373,7 @@ void clear_pid(void)
 
 int users_online(int hide)
 {
-    register int i, num, me, hidden, showhidden;
+    register int i, num, me, showhidden;
 
     showhidden = has_access("-showhiddenusers", 1, 0, NULL);
 
@@ -382,22 +382,13 @@ int users_online(int hide)
 	    continue;
 	if (hide) {
 	    me = 0;
-	    hidden = 0;
 	    if (getpid() == online[i].procid)
 		me = 1;
 	    if (!me && rights_check("hideinwho", online[i].currentdir, 2) && !showhidden)
 		continue;
-	    if (!me && !invaliduser(online[i].username, 0) && !load_userfile(online[i].username)) {
-		struct UF uftemp;
-		init_user(&uftemp);
-		copy_user(&uftemp, &uf);	/* has_access only works on yourself */
-		copy_user(&uf, &ug);	/* so we become that user for a second */
-		if (has_access("hideuser", 1, 0, NULL))
-		    hidden = 1;
-		copy_user(&uf, &uftemp);	/* now we become ourselves again */
-		clear_user_struct(&uftemp);
-	    }
-	    if (hidden && !showhidden)
+	    if (!me && !invaliduser(online[i].username, 0) &&
+		 !load_userfile(online[i].username) &&
+		 has_access_ug("hideuser", 1, 0, NULL) && !showhidden)
 		continue;
 	}
 	num++;
@@ -735,16 +726,9 @@ void who(int msgcode, int mode)
 	    me = 0;
 	if (!me && rights_check("hideinwho", online[i].currentdir, 2) && !showhidden)
 	    continue;
-	if (!invaliduser(online[i].username, 0) && !load_userfile(online[i].username)) {
-	    struct UF uftemp;
-	    init_user(&uftemp);
-	    copy_user(&uftemp, &uf);	/* has_access only works on yourself */
-	    copy_user(&uf, &ug);	/* so we become that user for a second */
-	    if (has_access("hideuser", 1, 0, NULL) && !showhidden)
-		hidden++;
-	    copy_user(&uf, &uftemp);	/* now we become ourselves again */
-	    clear_user_struct(&uftemp);
-	}
+	if (!invaliduser(online[i].username, 0) && !load_userfile(online[i].username) &&
+	    has_access_ug("hideuser", 1, 0, NULL) && !showhidden)
+		++hidden;
 	snprintf(actionbuf, 18, "\%s", online[i].status);
 	trim(actionbuf);
 

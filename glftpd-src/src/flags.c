@@ -101,6 +101,22 @@ void nareply(char *command)
     /*reply(200, "You do not have access to this command."); */
 }
 
+/* returns 1 if user loaded as ug has access, 0 if not */
+int has_access_ug(char *command, int quiet, int argstart, struct aclmember *altentry)
+{
+    struct UF uftemp;
+    int result;
+
+    init_user(&uftemp);
+    copy_user(&uftemp, &uf); /* has_access only works on yourself */
+    copy_user(&uf, &ug); /* so we become that user for a second */
+    result = has_access(command, quiet, argstart, altentry);
+    copy_user(&uf, &uftemp); /* now we become ourself again */
+    clear_user_struct(&uftemp);
+
+    return result;
+}
+
 /* returns 1 if user has access, 0 if not */
 int has_access(char *command, int quiet, int argstart, struct aclmember *altentry)
 {

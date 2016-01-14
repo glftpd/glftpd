@@ -259,12 +259,9 @@ void list_detail(int msgcode, char *args)
     char sendstr[500], tempbuf[100], tempbuf2[100], userpath[MAXPATHLEN];
     char *tokptr, *groupname = NULL, args2[128];
     int numusers = 0, leech = 0, siteops = 0, gadmin = 0;
-    int deleted = 0, namematch = 0, found = 0, hidden;
+    int deleted = 0, namematch = 0, found = 0;
     unsigned int files_up = 0, files_down = 0, len;
     unsigned long uploaded = 0L, downloaded = 0L;
-    struct UF uftemp;
-
-    init_user(&uftemp);
 
     memset(sendstr, '\0', sizeof(sendstr));
     gl_strncpy(args2, args, sizeof(args2));
@@ -303,14 +300,8 @@ void list_detail(int msgcode, char *args)
 	if (load_userfile(dn->d_name))
 	    continue;
 
-	found = 0, hidden = 0;
-	copy_user(&uftemp, &uf);
-	copy_user(&uf, &ug);	/* this is to trick has_access, which looks at uf, not ug */
-	if (has_access("hideuser", 1, 0, NULL))
-	    hidden++;
-	copy_user(&uf, &uftemp);
-	clear_user_struct(&uftemp);	//deallocate memory !!!
-	if (hidden && !has_type(uf.flags, _SITEOP_))
+	found = 0;
+	if (has_access_ug("hideuser", 1, 0, NULL) && !has_type(uf.flags, _SITEOP_))
 	    continue;
 	if (groupname) {
 	    if (!isingroup(groupname))
@@ -490,11 +481,9 @@ int userlist(int msgcode)
     char userpath[MAXPATHLEN];
     char sendstr[80];
     char tempbuf[30];
-    int hidden, on_item = 1, numusers = 0;
+    int on_item = 1, numusers = 0;
     struct aclmember *entry = NULL;
-    struct UF uftemp;
 
-    init_user(&uftemp);
     getaclentry("sitename_short", &entry);
     stringreply(msgcode, 436, 1, (entry && ARG0) ? ARG0 : "");
     /*lreply(msgcode, "!5!H                         -=[ %s User Listing ]=-                       !0", (entry && ARG0) ? ARG0 : ""); */
@@ -512,14 +501,7 @@ int userlist(int msgcode)
 	    continue;
 	if (has_type(ug.flags, _DELETED_))
 	    continue;
-	hidden = 0;
-	copy_user(&uftemp, &uf);
-	copy_user(&uf, &ug);
-	if (has_access("hideuser", 1, 0, NULL))
-	    hidden++;
-	copy_user(&uf, &uftemp);
-	clear_user_struct(&uftemp);
-	if (!hidden || (hidden && has_type(uf.flags, _SITEOP_))) {
+	if (!has_access_ug("hideuser", 1, 0, NULL) || has_type(uf.flags, _SITEOP_)) {
 	    numusers++;
 	    sprintf(tempbuf, "%-11.11s ", ug.name);
 	    if (on_item < 6) {
