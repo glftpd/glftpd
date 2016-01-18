@@ -45,7 +45,6 @@ static int multiplier = 1;
 static int numnukees;
 static int nukefiles;
 static long nukebytes;
-static unsigned long nuke_credits;
 
 int nuke_flag = 0;		/* 1=nuke -1=unnuke */
 static int msgcode;
@@ -62,20 +61,12 @@ void nuke_empty_dir(char *dirname, char *message)
 {
     struct aclmember *entry = NULL;
     unsigned long long amnt = 0;
+    unsigned long long nuke_credits = 0;
     int ct;
     float bytes;
     struct passwd *p;
     struct stat st;
     char nukee[24];
-    unsigned long long nukedbyt;
-    nuke_credits = 0;
-
-
-    /* get the empty_dir nuke penalty */
-    if (getaclentry("empty_nuke", &entry) && ARG0)
-	nukedbyt = (unsigned long long) (atol(ARG0) * 1024);
-    else
-	nukedbyt = 0;
 
     /* get the name of the nukee */
     stat(namebuf, &st);
@@ -83,7 +74,6 @@ void nuke_empty_dir(char *dirname, char *message)
 	strcpy(nukee, "[UNKNOWN]");
     else
 	strcpy(nukee, p->pw_name);
-    entry = NULL;
 
     /*delete the dir an all in it */
     if (delete_files(dirname) != 0) {
@@ -101,39 +91,42 @@ void nuke_empty_dir(char *dirname, char *message)
 
     /* update the user_nuke stats */
     if (!lockload_userfile(nukee)) {
+	/* get the empty_dir nuke penalty */
+	entry = NULL;
+	if (getaclentry("empty_nuke", &entry) && ARG0) {
+	    amnt = atol(ARG0);
+	if (get_ratio(&ug, namebuf, section)) {
+	    /* remove credits from the nukee */
+	    nuke_credits = amnt * multiplier;
+	    ct = get_credit_section(dirname);
+	    ug.statsection[ct].credits -= nuke_credits;
+	    update_user(&ug);
+	}
+    } else
+	unlock_userfile(nukee);
+
+	/* update stats */
 	ug.statsection[section].last_nuked = time(NULL);
 	ug.statsection[section].times_nuked++;
-	ug.statsection[section].bytes_nuked += (unsigned long long) (nukedbyt / 1048576U);
+	ug.statsection[section].bytes_nuked += (unsigned long long) (amnt / 1024U);
 	update_user(&ug);
     } else
 	unlock_userfile(nukee);
 
     /* add the info to the nukelog  */
     trim(message);
-    bytes = (float) (nukedbyt / 1048576.0);
-    nukelog_update(uf.name, nukee, multiplier, (float) bytes, dirname, message);
+    bytes = (float) (amnt / 1024.0);
+    nukelog_update(uf.name, nukee, multiplier, bytes, dirname, message);
     if (logging)
-	log_wtmp("NUKE: \"%s\" \"%s\" \"%d\" \"%s\" \"%s %3.1f\"", namebuf, uf.name, multiplier, message, nukee, (float) (bytes * 1024));
+	log_wtmp("NUKE: \"%s\" \"%s\" \"%d\" \"%s\" \"%s %3.1f\"", namebuf, uf.name, multiplier, message, nukee, (float) (amnt));
 
-    /*ouput the result of the nuke and remove the credits from the nukee */
+    /* ouput the result of the nuke */
     stringreply(msgcode, 264, 1);
     /*lreply(msgcode, "!CEmpty DIR Nuke!0"); */
     stringreply(msgcode, 265, 1);
     /*lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
-    nuke_credits = 0L;
-    entry = NULL;
-    if (getaclentry("empty_nuke", &entry) && ARG0) {
-	amnt = atol(ARG0);
-	nuke_credits = amnt * multiplier;
-	if (!lockload_userfile(nukee)) {
-	    ct = get_credit_section(dirname);
-	    ug.statsection[ct].credits -= (long long) (nuke_credits);
-	    update_user(&ug);
-	} else
-	    unlock_userfile(nukee);
-    }
-    stringreply(msgcode, 266, 1, nukee, (float) (amnt / 1024.0), (float) (amnt / 1024.0) * multiplier);
-    /*lreply(msgcode,"!gNukee: !G%-12.12s     !gPenalty: !G%5.1fMB      !gCredit Lost: !G%5.1fMB!0", nukee, (float) (amnt / 1024.0), (float) (amnt / 1024.0) * multiplier); */
+    stringreply(msgcode, 266, 1, nukee, bytes, (float) (nuke_credits / 1024.0));
+    /*lreply(msgcode,"!gNukee: !G%-12.12s     !gPenalty: !G%5.1fMB      !gCredit Lost: !G%5.1fMB!0", nukee, bytes, (float) (nuke_credits / 1024.0)); */
     stringreply(msgcode, 265, 1);
     /*lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
     entry = NULL;
@@ -595,7 +588,6 @@ int nuke(int msgc, char *args)
     numnukees = 0;
     nukefiles = 0;
     nukebytes = 0L;
-    nuke_credits = 0L;
     size_limit = 0;
     msgcode = msgc;
 
@@ -765,7 +757,6 @@ int unnuke(int msgc, char *args)
     numnukees = 0;
     nukefiles = 0;
     nukebytes = 0L;
-    nuke_credits = 0L;
     nuke_flag = -1;		/* -1 = unnuke */
     msgcode = msgc;
 
@@ -926,9 +917,7 @@ int update_nukees(void)
 
 	ct2 = get_credit_section(namebuf);
 	if (multiplier && q_ptr->ratio != 0) {
-	    nuke_credits = (unsigned long) ((q_ptr->bytes / 1024U) * (q_ptr->ratio + multiplier - 1));
-	    /*printf("credits: %ld , nuke_credits: %ld\n", (long)ug.statsection[ct2].credits, (long)( nuke_credits )); //DEBUG */
-	    ug.statsection[ct2].credits -= nuke_flag * (unsigned long long) (nuke_credits);
+	    ug.statsection[ct2].credits -= nuke_flag * (unsigned long long) ((q_ptr->bytes / 1024U) * (q_ptr->ratio + multiplier - 1));
 	}
 
 	if (nuke_flag == 1)
