@@ -23,6 +23,10 @@ Fix:	Files matching ignore_type are now properly ignored when un/nuking.
 Fix:	Output of "site users keyword", with keyword any of "nuke, unnuke, undupe, kill, kick, take, give, users"
 	now gives the correct users when any of those listed -keyword permissions in glftpd.conf doesn't have
 	the default flags.
+Fix:	When nuking or deleting files in a path matching a "creditcheck"-setting for the logged in user,
+	the ratio of the nuking or deleting user were used instead of from the user owning the file(s).
+Fix:	Statline didn't show correct ratio when in a path matching a "creditcheck"-setting for the logged in user,
+	when that user has ratio 0 for the current stat_section.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.

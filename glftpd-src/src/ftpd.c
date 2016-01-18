@@ -1901,7 +1901,6 @@ int store(char *par_name, char *mode_ptr, int unique)
 void testfile(int interactive)
 {
     int succ, stats, cnt = 0, ratio;
-    struct aclmember *entry = NULL;
 
     if (transflag != 2) {
 	errorlog("testfile() was called but transflag wasnt set to 2, transflag was %d", transflag);
@@ -1980,24 +1979,15 @@ void testfile(int interactive)
 	    uf.statsection[cnt].bytes_up_month += (unsigned long long) (byte_count / 1024U);
 	    uf.statsection[cnt].seconds_up_month += diffsecs;
 	}
+
+	ratio = get_ratio(&uf, storepath, cnt);
 	if (uf.statsection[cnt].ratio == -1)
 	    cnt = 0;
-	ratio = uf.statsection[cnt].ratio;
-/*		if (!overwrite) { */
-	entry = (struct aclmember *) NULL;
-	while (getaclentry("creditcheck", &entry) && ARG1) {
-	    if (ARG2 && !has_access("creditcheck", 1, 2, entry))
-		continue;
-	    if (compare(ARG0, storepath, 1)) {
-		ratio = atoi(ARG1);
-		break;
-	    }
-	}
 	if (ratio != 0 && uf.statsection[cnt].ratio != 0) {
 	    cnt = get_credit_section(dirpath);
 	    uf.statsection[cnt].credits += (((long) byte_count * (long) ratio) / 1024U);
 	}
-/*		} */
+
 	if (update_user(&uf) != 0) {
 	    if (interactive) {
 		stringreply(226, 59, 1, uf.name);
@@ -3576,18 +3566,9 @@ int delcmd(char *name)
 	    ug.statsection[cnt].seconds_up_day = 0L;
     }
   credits:
+    ratio = get_ratio(&ug, namebuff, cnt);
     if (ug.statsection[cnt].ratio == -1)
 	cnt = 0;
-    ratio = ug.statsection[cnt].ratio;
-    entry = (struct aclmember *) NULL;
-    while (getaclentry("creditcheck", &entry) && ARG1) {
-	if (ARG2 && !has_access("creditcheck", 1, 2, entry))
-	    continue;
-	if (compare(ARG0, namebuff, 1)) {
-	    ratio = atoi(ARG1);
-	    break;
-	}
-    }
     if (ratio != 0 && ug.statsection[cnt].ratio != 0) {
 	cnt = get_credit_section(namebuff);
 	ug.statsection[cnt].credits -= ((long) st.st_size * (long) ratio) / 1024U;

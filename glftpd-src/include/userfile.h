@@ -97,6 +97,7 @@ time_t daystart(void);
 time_t weekstart(void);
 time_t monthstart(void);
 int invaliduser(char *checkname, int hideuser);
+int get_ratio(struct UF *user, char *path, int section);
 size_t commafmt(char *buf, int bufsize, unsigned long n);
 void wait_for_unlock(char *username);
 void unlock_userfile(char *username);

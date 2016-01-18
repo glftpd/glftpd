@@ -413,10 +413,8 @@ Returns: Nothing.
 void add_file_info(struct stat *st)
 {
     char temp_name[24];
-    struct aclmember *entry = NULL;
     struct nuke_queue *q_ptr;
     struct passwd *p;
-    int k;
 
     if ((p = (struct passwd *) get_pw_uid(st->st_uid)) == NULL)
 	strcpy(temp_name, "UNKNOWN");
@@ -464,18 +462,8 @@ void add_file_info(struct stat *st)
 
     /* Handle ratio, need only one time because it depens on the user ratio on that section */
     if (!load_userfile(nuke_queue->nukee)) {	/* Just load user file to ug */
-	k = get_section(namebuf);	/* get section by path */
-	if (ug.statsection[k].ratio == -1)
-	    k = 0;		/* if cant find section, use default (0) */
-	nuke_queue->ratio = ug.statsection[k].ratio;
-	while (getaclentry("creditcheck", &entry) && ARG1) {
-	    if (ARG2 && !has_access("creditcheck", 1, 2, entry))
-		continue;
-	    if (compare(ARG0, namebuf, 1)) {
-		nuke_queue->ratio = atoi(ARG1);
-		break;
-	    }
-	}
+	/* get section by path and then ratio */
+	nuke_queue->ratio = get_ratio(&ug, namebuf, get_section(namebuf));
     } else
 	nuke_queue->ratio = 0;	/* if it cant load userfile, ratio is 0... */
 

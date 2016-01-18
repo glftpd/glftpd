@@ -67,7 +67,41 @@ int check_tagline(void)
     return 0;
 }
 
+int get_ratio(struct UF *user, char *path, int section) {
+    int ratio = 0;
+    struct aclmember *entry = NULL;
+    struct UF uftemp;
+    int uftempused = 0;
 
+    if (user->statsection[section].ratio != -1)
+	ratio = user->statsection[section].ratio;
+    else
+	ratio = user->statsection[0].ratio; /* default ratio */
+
+    /* needed for has_access which only works on uf */
+    if (strcmp(user->name, uf.name)) {
+	init_user(&uftemp);
+	copy_user(&uftemp, &uf);
+	copy_user(&uf, user);
+	uftempused = 1;
+    }
+
+    while (getaclentry("creditcheck", &entry) && ARG1) {
+	if (ARG2 && !has_access("creditcheck", 1, 2, entry))
+	    continue;
+	if (comparedir(ARG0, path, 1)) {
+	    ratio = atoi(ARG1);
+	    break;
+	}
+    }
+
+    if (uftempused) {
+	copy_user(&uf, &uftemp);
+	clear_user_struct(&uftemp);
+    }
+
+    return ratio;
+}
 void load_environ(int p_complete)
 {
     if (p_complete) {

@@ -792,25 +792,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 			break;
 
 		    case 'r':	/* Ratio (in format 1:x or "unlimited") */
-			if (uf.statsection[SECTION].ratio != -1)
-			    aratio = uf.statsection[SECTION].ratio;
-			else
-			    aratio = uf.statsection[0].ratio;
-			entry = NULL;
-			while (aratio && getaclentry("creditcheck", &entry) && ARG1) {
-			    if (ARG2 && !has_access("creditcheck", 1, 2, entry))
-				continue;
-			    if (comparedir(ARG0, currentdir, 1)) {
-				aratio = atoi(ARG1);
-				break;
-			    }
-			}
-/*
-				while (aratio && getaclentry("creditcheck", &entry) && ARG1) {
-					if (compare(ARG0, currentdir, 0))
-						aratio = atoi(ARG1);
-				}		
-*/
+			aratio = get_ratio(&uf, currentdir, SECTION);
 			if (aratio) {
 			    sprintf(tempbuf, "1:%d", aratio);
 			    sprintf(outptr, format, tempbuf);
