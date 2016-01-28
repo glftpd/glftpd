@@ -28,6 +28,8 @@ Fix:	When nuking or deleting files in a path matching a "creditcheck"-setting fo
 Fix:	Statline didn't show correct ratio when in a path matching a "creditcheck"-setting for the logged in user,
 	when that user has ratio 0 for the current stat_section.
 Fix:	The empty_dir penalty is not removed anymore from the credits of users with ratio 0.
+Fix:	When changing ratio as gadmin for a user in your group, the ratio of the
+	default.group file now takes precedence over the one in default.user.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.

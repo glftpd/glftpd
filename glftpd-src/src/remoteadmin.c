@@ -1051,7 +1051,6 @@ int ufchange(int msgcode, char *args, int quiet)
     char *tokptr, user_name[24];
     char field[BUFSIZ], value[BUFSIZ];
     int ct, i, okay = 0;
-    struct UF default_user;
 
     /* Get/check user_name */
     tokptr = strtok(args, " ");
@@ -1156,16 +1155,6 @@ int ufchange(int msgcode, char *args, int quiet)
 	/*reply(msgcode, "!BUnable to load your own user file!.!0"); */
 	return 1;
     }
-
-    /* Get default.user file entries */
-    if (load_userfile("default.user")) {
-	if (!quiet)
-	    stringreply(msgcode, 370, 0, user_name);
-	/*reply(msgcode, "!HError loading userfile for %s!0", user_name); */
-	return 1;
-    }
-    init_user(&default_user);
-    copy_user(&default_user, &ug);
 
     if (lockload_userfile(user_name)) {
 	unlock_userfile(user_name);
@@ -1315,6 +1304,10 @@ int ufchange(int msgcode, char *args, int quiet)
 	}
 
 	if (has_type(uf.flags, _GADMIN_)) {
+	    struct UF tempuser;
+	    int defratio;
+	    char defname[24];
+
 	    if (has_type(ug.flags, _SITEOP_) || has_type(ug.flags, _USEREDIT_)) {
 		unlock_userfile(user_name);
 		if (!quiet)
@@ -1343,14 +1336,36 @@ int ufchange(int msgcode, char *args, int quiet)
 		/*reply(msgcode, "!GError: Your leech slots setting is not enabled.!0"); */
 		return 1;
 	    }
-	    if (itmp != 0 && itmp != default_user.statsection[0].ratio) {
+
+	    init_user(&tempuser);
+	    copy_user(&tempuser, &ug);
+	    /* Get default.groupname or default.user file entries */
+	    snprintf(defname, sizeof(defname), "default.%s", gf.name);
+	    if (load_userfile(defname)) {
+		if (load_userfile("default.user")) {
+		    unlock_userfile(user_name);
+		    unlock_groupfile(gf.name);
+		    copy_user(&ug, &tempuser);
+		    clear_user_struct(&tempuser);
+		    if (!quiet)
+			stringreply(msgcode, 370, 0, "default.[user|group]");
+		    /*reply(msgcode, "!HError loading userfile for %s!0", "default.[user|group]"); */
+		    return 1;
+		}
+	    }
+	    defratio = ug.statsection[0].ratio;
+	    copy_user(&ug, &tempuser);
+	    clear_user_struct(&tempuser);
+
+	    if (itmp != 0 && itmp != defratio) {
 		unlock_userfile(user_name);
 		unlock_groupfile(gf.name);
 		if (!quiet)
-		    stringreply(msgcode, 428, 0, default_user.statsection[0].ratio);
-		/*reply(msgcode, "!GError: you can only change ratio to 0 or %d.!0", default_user.statsection[0].ratio); */
+		    stringreply(msgcode, 428, 0, defratio);
+		/*reply(msgcode, "!GError: you can only change ratio to 0 or %d.!0", defratio); */
 		return 1;
 	    }
+
 	    if (itmp == 0 && ug.statsection[0].ratio != 0 && gf.leech_slots < 1 && gf.leech_slots != -1) {
 		unlock_userfile(user_name);
 		unlock_groupfile(gf.name);

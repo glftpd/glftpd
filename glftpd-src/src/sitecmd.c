@@ -33,10 +33,8 @@ int wipedir(int recurse, char *dirname);
 
 void display_flags(char *username)
 {
-    int isme = 0;
+    int isme = 1;
     struct UF user;
-
-    init_user(&user);
 
     if (strcmp(username, uf.name) != 0) {
 	if (invaliduser(username, 0)) {
@@ -56,20 +54,22 @@ void display_flags(char *username)
 	return;
     }
 
-
-    copy_user(&user, &uf);
-    if (strcmp(username, uf.name) == 0)
-	isme = 1;
+    if (strcmp(username, uf.name)) {
+	isme = 0;
+	init_user(&user);
+	copy_user(&user, &uf);
+    }
+    /* ug == uf, but most up2date (ie when userfile edits are done) */
     copy_user(&uf, &ug);
 
     show_text(200, "flags.txt");
     stringreply(200, 7, 0);
     /*reply(200, "!HCommand successful.!0"); */
 
-    if (!isme)
+    if (!isme) {
 	copy_user(&uf, &user);
-
-    clear_user_struct(&user);
+	clear_user_struct(&user);
+    }
 }
 
 /*char *strrev (char *str)
@@ -541,8 +541,6 @@ void show_xferstats(int msgcode, char *args)
     int oldsection = SECTION;
     int oldcsection = CSECTION;
 
-    init_user(&user);
-
     tokptr = strtok(args, " ");
     if (tokptr == NULL) {
 	stringreply(msgcode, 251, 0);
@@ -554,9 +552,8 @@ void show_xferstats(int msgcode, char *args)
 	/*reply(msgcode, "!GUser '%s' does not exist.!0", tokptr); */
 	return;
     }
-    copy_user(&user, &uf);
+
     if (load_userfile(tokptr)) {
-	clear_user_struct(&user);
 	stringreply(msgcode, 370, 0, tokptr);
 	/*reply(msgcode, "!HError loading userfile for %s!0", tokptr); */
 	return;
@@ -573,12 +570,13 @@ void show_xferstats(int msgcode, char *args)
 	show = 1;
 
     if (show == 0) {
-	clear_user_struct(&user);
 	stringreply(msgcode, 251, 0);
 	/*reply(msgcode, "!GInvalid User.!0"); */
 	return;
     }
 
+    init_user(&user);
+    copy_user(&user, &uf);
     copy_user(&uf, &ug);
     while (count < 10 && getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {
 	SECTION = count;
@@ -607,7 +605,6 @@ void showuser(int msgcode, char *args)
     char *tokptr;
     int gadmin, show = 0, showcomment = 0, showextra = 0;
 
-    init_user(&user);
     tokptr = strtok(args, " ");
     if (tokptr)
 	gl_strncpy(queryuser, tokptr, sizeof(queryuser));
@@ -654,6 +651,7 @@ void showuser(int msgcode, char *args)
 	return;
     }
 
+    init_user(&user);
     copy_user(&user, &uf);	/* Save current User data  */
     copy_user(&uf, &ug);	/* load user data */
 

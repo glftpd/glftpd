@@ -4812,9 +4812,6 @@ int main(int argc, char **argv, char **envp)
     test_crc32();
 #endif
 
-    init_user(&uf);
-    init_user(&ug);
-
     memset(&g_environment, 0x00, sizeof(g_environment));
 
     addrlen = sizeof(his_addr);
@@ -5165,6 +5162,9 @@ int main(int argc, char **argv, char **envp)
 
 */
 
+
+    init_user(&uf);
+    init_user(&ug);
 
     if (!config_file)
 	config_file = "/etc/glftpd.conf";
