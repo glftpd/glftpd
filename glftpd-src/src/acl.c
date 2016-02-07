@@ -259,7 +259,7 @@ int fn_check(char *name)
 #else
 	    if ((sp = regcomp(&reg, ARG2, REG_NOSUB | REG_EXTENDED)) != 0) {
 		regerror(sp, &reg, errbuf, ERRBUFSIZE);
-		perror_reply(553, errbuf);
+		reply(553, errbuf);
 		return 0;
 	    }
 	    if ((regexec(&reg, path, 0, NULL, 0)) != 0) {
@@ -274,7 +274,7 @@ int fn_check(char *name)
 	    for (j = 3; j < MAXARGS && entry->arg[j]; ++j) {
 		if ((sp = regcomp(&reg, entry->arg[j], REG_NOSUB | REG_EXTENDED)) != 0) {
 		    regerror(sp, &reg, errbuf, ERRBUFSIZE);
-		    perror_reply(553, errbuf);
+		    reply(553, errbuf);
 		    return 0;
 		}
 		if ((regexec(&reg, path, 0, NULL, 0)) == 0) {
