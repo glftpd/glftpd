@@ -2,7 +2,7 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.07 ():
-Change:	The path-filter setting can now handle more advanced regexes.
+Change:	The path-filter setting now handles Extended Regular Expressions.
 Change:	A few more site commands won't execute their post cscript when failing.
 Fix:	Rewrite of glftpd.docs including several typofixes, inconsistencies,
 	unlisted settings, incorrect arguments etc...

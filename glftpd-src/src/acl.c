@@ -211,17 +211,28 @@ int check_noretrieve(char *name)
 int fn_check(char *name)
 {
     struct aclmember *entry = NULL;
-    int j;
-    char *sp, *path;
 
     copy_user(&ug, &uf);	/* so isingroup works */
     while (getaclentry("path-filter", &entry) && ARG0 != NULL) {
 /*	    if (compare(ARG0, uf.group_user[i], 0) && ARG1 && ARG2) { */
 	if (ARG1 && ARG2 && (strcmp(ARG0, "*") == 0 || isingroup(ARG0))) {
+	    int j;
+	    char *path;
+
+#ifdef HAVE_RE_EXEC
+	    char *sp;
+#else
+#define ERRBUFSIZE 256
+	    int sp;
+	    char errbuf[ERRBUFSIZE];
+	    regex_t reg;
+#endif
+
 	    if ((path = strrchr(name, '/')))
 		++path;
 	    else
 		path = name;
+
 #ifdef HAVE_RE_EXEC
 	    if ((sp = (char *) re_comp(ARG2)) != 0) {
 		perror_reply(553, sp);
@@ -246,13 +257,13 @@ int fn_check(char *name)
 		}
 	    }
 #else
-	    regex_t reg;
-	    sp = NULL;
-	    if ((regcomp(&reg, ARG2, REG_NOSUB)) != 0) {
-		perror_reply(553, sp);
+	    if ((sp = regcomp(&reg, ARG2, REG_NOSUB | REG_EXTENDED)) != 0) {
+		regerror(sp, &reg, errbuf, ERRBUFSIZE);
+		perror_reply(553, errbuf);
 		return 0;
 	    }
 	    if ((regexec(&reg, path, 0, NULL, 0)) != 0) {
+		regfree(&reg);
 		show_message(553, ARG1);
 		stringreply(553, 50, 0, name);
 		/*reply(553, "%s: path-filter denied permission. (Filename accept)", name); */
@@ -261,11 +272,13 @@ int fn_check(char *name)
 	    regfree(&reg);
 
 	    for (j = 3; j < MAXARGS && entry->arg[j]; ++j) {
-		if ((regcomp(&reg, entry->arg[j], REG_NOSUB)) != 0) {
-		    perror_reply(553, sp);
+		if ((sp = regcomp(&reg, entry->arg[j], REG_NOSUB | REG_EXTENDED)) != 0) {
+		    regerror(sp, &reg, errbuf, ERRBUFSIZE);
+		    perror_reply(553, errbuf);
 		    return 0;
 		}
 		if ((regexec(&reg, path, 0, NULL, 0)) == 0) {
+		    regfree(&reg);
 		    show_message(553, ARG1);
 		    stringreply(553, 51, 0, name);
 		    /*reply(553, "%s: path-filter denied permission. (Filename deny)", name); */
