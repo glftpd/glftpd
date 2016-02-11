@@ -1178,10 +1178,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	int noaccess = 0;
 	char oldflags[sizeof(uf.flags)];
 	struct aclmember *entry = NULL;
-	if (!has_access("-changeflags", quiet, 0, NULL)) {
-	    unlock_userfile(user_name);
-	    return 1;
-	}
+
 	if (strcmp(uf.name, ug.name) != 0 && has_type(ug.flags, _SITEOP_)) {
 	    noaccess++;
 	    if (getaclentry("master", &entry) && ARG0 != NULL) {
@@ -1246,10 +1243,6 @@ int ufchange(int msgcode, char *args, int quiet)
 	char *secname, *rati;
 	struct aclmember *entry;
 
-	if (!has_access("-changesratio", quiet, 0, NULL)) {
-	    unlock_userfile(user_name);
-	    return 1;
-	}
 	secname = strtok(value, " ");
 	if (!strcmp(secname, "DEFAULT")) {
 	    unlock_userfile(user_name);
@@ -1293,10 +1286,7 @@ int ufchange(int msgcode, char *args, int quiet)
 
     else if (strcmp(field, "ratio") == 0) {
 	int itmp = atoi(value);
-	if (!has_access("-changeratio", quiet, 0, NULL)) {
-	    unlock_userfile(user_name);
-	    return 1;
-	}
+
 	if ((itmp < 0) || (itmp > 9)) {
 	    unlock_userfile(user_name);
 	    if (!quiet)
@@ -1451,10 +1441,6 @@ int ufchange(int msgcode, char *args, int quiet)
 	sysoplog("'%.23s' changed max_sim_down for '%.23s' from '%d' to '%d'", uf.name, user_name, ug.max_downloads, num);
 	ug.max_downloads = num;
     } else if (strcmp(field, "homedir") == 0) {
-	if (!has_access("-changehomedir", quiet, 0, NULL)) {
-	    unlock_userfile(user_name);
-	    return 1;
-	}
 	if (homedir(msgcode, quiet, user_name, value)) {
 	    if (!quiet)
 		stringreply(msgcode, 433, 1, user_name, value);
@@ -1542,11 +1528,6 @@ int ufchange(int msgcode, char *args, int quiet)
 	char *val = value;
 	unsigned long ultmp;
 	char *e;
-
-	if (!has_access("-changeallot", quiet, 0, NULL)) {
-	    unlock_userfile(user_name);
-	    return 1;
-	}
 
 	if (val[1] == ',') {
 	    if (isdigit(val[0]))
