@@ -595,7 +595,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 			    sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_down / uf.statsection[SECTION].seconds_down));
 			break;
 		    case 'E':	/* Timeframe */
-			sprintf(tempbuf, "%d %d", uf.inhour, uf.outhour);
+			sprintf(tempbuf, "%02d:00-%02d:00", uf.inhour, uf.outhour);
 			sprintf(outptr, format, tempbuf);
 			break;
 		    case 'F':	/* # of files uploaded this call */

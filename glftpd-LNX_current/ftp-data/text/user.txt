@@ -11,6 +11,7 @@
 !e| !gTimes Nuked!G: !C%[%-5d]IO                 !gBytes Nuked!G: !C%[%6.0f]Ix MB             !e|!0
 !e| !gWeekly Allotment!G: !C%[%5.0f]IW MB         !gMessages Waiting!G: !C%[%-10s]Id       !e|!0
 !e| !gTime Limit!G: !C%[%4d]Iw minutes.          (0 = Unlimited)                    !e|!0
+!e| !gTimeframe!G: !C%[%s]IE             (24 hour format)                   !e|!0
 !e| !gTagline!G: !C%[%-55s]It      !e|!0
 !e| !gGroups!G:!C%[%-62s]Iy !e|!0
 !e| !gPriv Groups!G:!C%[%-57s]IY !e|!0
