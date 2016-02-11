@@ -1061,12 +1061,28 @@ int ufchange(int msgcode, char *args, int quiet)
     }
     gl_strncpy(user_name, tokptr, sizeof(user_name));
 
-    if (strncasecmp(user_name, "HELP", 4) == 0) {
-	if (!quiet) {
+    /* Get <field> value or show user info */
+    if ((tokptr = strtok(NULL, " ")) == NULL) {
+	//no parameter=show help, only when having axx
+	if (!quiet && has_access("-change", quiet, 0, NULL))
 	    ufchange_help(msgcode);
-	}
 	return 1;
     }
+
+    /* check if user has axx first */
+    gl_strncpy(field, tokptr, sizeof(field));
+    if (!strcmp(field, "flags") && (!has_access("-changeflags", quiet, 0, NULL) || !has_access("-change", quiet, 0, NULL)))
+	return 1;
+    else if (!strcmp(field, "ratio") && (!has_access("-changeratio", quiet, 0, NULL) || !has_access("-change", quiet, 0, NULL)))
+	return 1;
+    else if (!strcmp(field, "sratio") && (!has_access("-changesratio", quiet, 0, NULL) || !has_access("-change", quiet, 0, NULL)))
+	return 1;
+    else if (!strcmp(field, "homedir") && (!has_access("-changehomedir", quiet, 0, NULL) || !has_access("-change", quiet, 0, NULL)))
+	return 1;
+    else if (!strcmp(field, "wkly_allotment") && (!has_access("-changeallot", quiet, 0, NULL) || !has_access("-change", quiet, 0, NULL)))
+	return 1;
+    else if (!has_access("-change", quiet, 0, NULL))
+	return 1;
 
     /* check if user exists, may not need to continue */
     i = invaliduser(user_name, 0);
@@ -1080,20 +1096,6 @@ int ufchange(int msgcode, char *args, int quiet)
 	    stringreply(msgcode, 311, 0, user_name);
 	/*reply(msgcode, "!GUser '%s' does not exist.!0", user_name); */
 	return 1;
-    }
-
-    /* Get <field> value or show user info */
-    if ((tokptr = strtok(NULL, " ")) == NULL) {
-	//no parameter=show help
-	if (!quiet)
-	    ufchange_help(msgcode);
-	return 1;
-    }
-    gl_strncpy(field, tokptr, sizeof(field));
-    if (strcmp(field, "flags") != 0 && strcmp(field, "ratio") != 0 &&
-	strcmp(field, "sratio") != 0 && strcmp(field, "homedir") != 0 && strcmp(field, "wkly_allotment") != 0) {
-	if (!has_access("-change", quiet, 0, NULL))
-	    return 1;
     }
 
     /* Get <value> or show field help */

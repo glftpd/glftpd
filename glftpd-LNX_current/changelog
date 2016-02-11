@@ -30,6 +30,8 @@ Fix:	Statline didn't show correct ratio when in a path matching a "creditcheck"-
 Fix:	The empty_dir penalty is not removed anymore from the credits of users with ratio 0.
 Fix:	When changing ratio as gadmin for a user in your group, the ratio of the
 	default.group file now takes precedence over the one in default.user.
+Fix:	A user named "help" can now have it's settings changed.
+Fix:	Tighten access control on the 'site change" command.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.
