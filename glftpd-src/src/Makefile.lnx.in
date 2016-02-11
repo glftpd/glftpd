@@ -1,7 +1,7 @@
 include ../Makefile.include
 IFLAGS 	= -I../include ${SSLINCLUDE}
 LFLAGS 	= ${SSLLIBS}
-CFLAGS 	= ${CCFLAGS_ADD} ${LFSFLAGS} -D_REGEX_RE_COMP -fPIE -W -Wno-format-y2k -fno-omit-frame-pointer ${SSLCFLAG} ${IFLAGS}
+CFLAGS 	= ${CCFLAGS_ADD} ${LFSFLAGS} -fPIE -W -Wno-format-y2k -fno-omit-frame-pointer ${SSLCFLAG} ${IFLAGS}
 LIBES 	= -lcrypt ${SSLLIBES} -lcrypto ${LZLIBS}
 DYN-LIBES = -rdynamic -lcrypt ${SSLLIBES} -lcrypto ${LZLIBS}
 

@@ -1,6 +1,6 @@
 CC = gcc 
 YACC=bison -y
-CFLAGS = ${LFSFLAGS} -D_REGEX_RE_COMP -Wall -Wno-format-y2k -O2 -fomit-frame-pointer -fno-strength-reduce  ${SSLCFLAG} -I../include ${SSLINCLUDE} ${SSLLIBS}
+CFLAGS = ${LFSFLAGS} -Wall -Wno-format-y2k -O2 -fomit-frame-pointer -fno-strength-reduce  ${SSLCFLAG} -I../include ${SSLINCLUDE} ${SSLLIBS}
 LDFLAGS = 
 LDLIBS = -lsocket -lnsl ${SSLLIBES} -lcrypto
 
