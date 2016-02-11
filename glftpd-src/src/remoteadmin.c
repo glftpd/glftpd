@@ -1468,10 +1468,10 @@ int ufchange(int msgcode, char *args, int quiet)
 	sysoplog("'%s' changed startup_dir for '%s' from '%.64s' to '%.64s'", uf.name, user_name, ug.tagline, value);
 	gl_strncpy(ug.startup_dir, value, sizeof(ug.startup_dir));
     } else if (strcmp(field, "tagline") == 0) {
-	sysoplog("'%.23s' changed tagline for '%.23s' from '%.64s' to '%.64s'", uf.name, user_name, ug.tagline, value);
+	sysoplog("'%.23s' changed tagline for '%.23s' from '%.*s' to '%.*s'", uf.name, user_name, sizeof(ug.tagline) - 1, ug.tagline, sizeof(ug.tagline) - 1, value);
 	gl_strncpy(ug.tagline, value, sizeof(ug.tagline));
     } else if (strcmp(field, "comment") == 0) {
-	sysoplog("'%.23s' changed comment for '%.23s' from '%.50s' to '%.50s'", uf.name, user_name, ug.custom, value);
+	sysoplog("'%.23s' changed comment for '%.23s' from '%.*s' to '%.*s'", uf.name, user_name, sizeof(ug.custom) - 1, ug.custom, sizeof(ug.custom) - 1,value);
 	gl_strncpy(ug.custom, value, sizeof(ug.custom));
     } else if (strcmp(field, "timeframe") == 0) {
 	char *val;
