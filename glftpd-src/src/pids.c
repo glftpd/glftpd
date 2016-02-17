@@ -373,7 +373,7 @@ void clear_pid(void)
 
 int users_online(int hide)
 {
-    register int i, num, me, showhidden;
+    register int i, num, showhidden;
 
     showhidden = has_access("-showhiddenusers", 1, 0, NULL);
 
@@ -381,14 +381,13 @@ int users_online(int hide)
 	if (online[i].procid == 0)
 	    continue;
 	if (hide) {
-	    me = 0;
+	    int me = 0;
 	    if (getpid() == online[i].procid)
 		me = 1;
-	    if (!me && rights_check("hideinwho", online[i].currentdir, 2) && !showhidden)
+	    if (!me && !showhidden && rights_check("hideinwho", online[i].currentdir, 2))
 		continue;
-	    if (!me && !invaliduser(online[i].username, 0) &&
-		 !load_userfile(online[i].username) &&
-		 has_access_ug("hideuser", 1, 0, NULL) && !showhidden)
+	    if (!me && !showhidden && !invaliduser(online[i].username, 0) &&
+		 !load_userfile(online[i].username) && has_access_ug("hideuser", 1, 0, NULL))
 		continue;
 	}
 	num++;
@@ -699,7 +698,7 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 
 void who(int msgcode, int mode)
 {
-    int me, hidden, i, j, showhidden;
+    int hidden, i, j, showhidden;
     char filename[13], actionbuf[35], work_buff[255], *ptr;
     struct gl_group *grp;
     struct aclcookie *cookie = NULL;
@@ -716,18 +715,17 @@ void who(int msgcode, int mode)
     if (mode == 0)
 	show_text(200, "swho.head");
     for (i = 0; i < max_users; i++) {
+	int me = 0;
 	speed = 0;
 	if (online[i].procid == 0)
 	    continue;
 	hidden = 0;
 	if (getpid() == online[i].procid)
 	    me = 1;
-	else
-	    me = 0;
-	if (!me && rights_check("hideinwho", online[i].currentdir, 2) && !showhidden)
+	if (!me && !showhidden && rights_check("hideinwho", online[i].currentdir, 2))
 	    continue;
-	if (!invaliduser(online[i].username, 0) && !load_userfile(online[i].username) &&
-	    has_access_ug("hideuser", 1, 0, NULL) && !showhidden)
+	if (!me && !showhidden && !invaliduser(online[i].username, 0) &&
+	     !load_userfile(online[i].username) && has_access_ug("hideuser", 1, 0, NULL))
 		++hidden;
 	snprintf(actionbuf, 18, "\%s", online[i].status);
 	trim(actionbuf);
