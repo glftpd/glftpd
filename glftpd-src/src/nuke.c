@@ -928,8 +928,7 @@ int update_nukees(void)
 	else
 	    ug.statsection[ct2].bytes_nuked += nuke_flag * (unsigned long long) (q_ptr->bytes / 1048576U);
 
-	ct2 = rights_check("nostats", namebuf, 1);
-	if (ct2 == 0) {
+	if (!rights_check_ug("nostats", namebuf, 1)) {
 	    ct2 = get_section(namebuf);
 	    section = ct2;	/* Nuke stats */
 

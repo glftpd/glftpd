@@ -1431,7 +1431,7 @@ void substract_creds()
 {
     unsigned long long substr_creds;
     struct aclmember *entry = NULL;
-    int stats, cnt;
+    int cnt;
 
     if (diffsecs < 1)
 	diffsecs = 1;
@@ -1446,7 +1446,6 @@ void substract_creds()
 
     dlbytes_this_call += (long) byte_count;
 
-    stats = rights_check("nostats", receivepath, 1);
     substr_creds = (unsigned long long) (byte_count / 1024U);
     if (lockload_userfile(uf.name)) {
 	unlock_userfile(uf.name);
@@ -1454,7 +1453,7 @@ void substract_creds()
 	/*reply(550, "!HError loading userfile for %s!0", uf.name); */
 	return;
     }
-    if (!stats) {
+    if (!rights_check("nostats", receivepath, 1)) {
 /*			if (restart_point) {
 			  diffsecs = diffsecs * (st.st_size/byte_count);
 			  byte_count = st.st_size;
@@ -1598,7 +1597,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     }
     if ((fn_check(filename)) == 0)
 	return 1;
-    if (rights_check("upload", storepath, 1) == 0) {
+    if (!rights_check("upload", storepath, 1)) {
 	stringreply(553, 168, 0);
 	/*reply(553, "Error: you have no upload rights for this directory!"); */
 	return 1;
@@ -1900,7 +1899,7 @@ int store(char *par_name, char *mode_ptr, int unique)
 
 void testfile(int interactive)
 {
-    int succ, stats, cnt = 0, ratio;
+    int succ, cnt = 0, ratio;
 
     if (transflag != 2) {
 	errorlog("testfile() was called but transflag wasnt set to 2, transflag was %d", transflag);
@@ -1940,7 +1939,6 @@ void testfile(int interactive)
     } else {
 	chmod(storepath, 0644);
 
-	stats = rights_check("nostats", storepath, 1);
 /*		if ((actname = strrchr(storepath, '/')) != NULL) 
 			*actname = '\0';
 */
@@ -1958,7 +1956,7 @@ void testfile(int interactive)
 	    goto bad;
 	}
 	cnt = get_section(dirpath);
-	if (stats == 0) {
+	if (!rights_check("nostats", storepath, 1)) {
 	    /* if restart_point, then this is a resume, so we don't increment
 	       the files-uploaded counters, since it was incremented the first
 	       time, when file was uploaded incomplete */
@@ -3474,13 +3472,14 @@ int delcmd(char *name)
     }
 
     if ((st.st_mode & S_IFMT) == S_IFDIR) {
+	int dirright;
 	if (rmdir(namebuff) < 0) {
 	    perror_reply(550, name);
 	    return 1;
 	}
-	if ((logging == 2) || (logging && rights_check("dirlog", namebuff, 2))) {
+	if ((logging == 2) || (logging && (dirright = rights_check("dirlog", namebuff, 2)))) {
 	    log_wtmp("DELDIR: \"%s\" \"%.23s\" \"%s\" \"%s\"", namebuff, uf.name, uf.group_user[0], uf.tagline);
-	    if (rights_check("dirlog", namebuff, 2))
+	    if (dirright)
 		dirlog_edit(namebuff, NULL, 3);
 	}
 	stringreply(250, 9, 0, "DELE");
@@ -3508,7 +3507,7 @@ int delcmd(char *name)
 
     cnt = get_section(namebuff);
     /* Bypass stats for nostats */
-    if (rights_check("nostats", namebuff, 1))
+    if (rights_check_ug("nostats", namebuff, 1))
 	goto credits;
 
     if (ug.statsection[cnt].files_up > 0) {
@@ -3897,7 +3896,7 @@ int removedir(char *name)
     FILE *cmdf;
     char dirpath[MAXPATHLEN], *scriptname, *dirname;
     char responseline[BUFSIZ];
-    int cnt = 0;
+    int cnt = 0, dirright;
     struct aclmember *entry = NULL;
 
     /*wu_real_path(name, namebuff); */
@@ -3977,9 +3976,9 @@ int removedir(char *name)
 	    perror_reply(550, name);
 	return 1;
     }
-    if (logging == 2 || (logging && rights_check("dirlog", namebuff, 2))) {
+    if (logging == 2 || (logging && (dirright = rights_check("dirlog", namebuff, 2)))) {
 	log_wtmp("DELDIR: \"%s\" \"%.23s\" \"%s\" \"%s\"", namebuff, uf.name, uf.group_user[0], uf.tagline);
-	if (rights_check("dirlog", namebuff, 2))
+	if (dirright)
 	    dirlog_edit(namebuff, NULL, 3);
     }
     ack("RMD");

@@ -337,6 +337,25 @@ int rights_check(char *right, char *name, int strip)
     return 0;			/* access denied by default */
 }
 
+/* rights_check for the ug-user
+   strip == 2 means we add a / to the end; if 1, we remove everything
+   that follows the last / 
+ */
+int rights_check_ug(char *right, char *name, int strip)
+{
+    struct UF uftemp;
+    int result;
+
+    init_user(&uftemp);
+    copy_user(&uftemp, &uf); /* rights_check only works on yourself */
+    copy_user(&uf, &ug); /* so we become that user for a second */
+    result = rights_check(right, name, strip);
+    copy_user(&uf, &uftemp); /* now we become ourself again */
+    clear_user_struct(&uftemp);
+
+    return result;
+}
+
 int get_section(char *cwd)
 {
     struct aclmember *entry = NULL;

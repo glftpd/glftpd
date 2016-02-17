@@ -33,6 +33,8 @@ Fix:	When changing ratio as gadmin for a user in your group, the ratio of the
 Fix:	A user named "help" can now have it's settings changed.
 Fix:	Tighten access control on the 'site change" command.
 Change:	Add timeframe to 'site user' output and change it's appearance.
+Fix:	Stats were wrongly deducted in certain cases with paths matching nostats
+	when deleting or nuking.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.
