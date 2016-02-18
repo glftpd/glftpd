@@ -1117,14 +1117,8 @@ int ufchange(int msgcode, char *args, int quiet)
 		return 1;
 	    }
 	}
-	if (!quiet) {
-	    stringreply(msgcode, 413, 1);
-	    /*lreply(msgcode, "Valid fields & descriptions:\n "); */
-	    for (ct = 0; ct < NUM_FIELDS; ct++)
-		stringreply(msgcode, 414, 1, fields[ct], field_help[ct]);
-	    /*lreply(msgcode, "!E%-17.17s !g%s!0", fields[ct], field_help[ct]); */
-	    reply(msgcode, "");
-	}
+	if (!quiet)
+	    ufchange_help(msgcode);
 	return 1;
     }
 
@@ -1138,12 +1132,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	if (!quiet) {
 	    stringreply(msgcode, 417, 1);
 	    /*lreply(msgcode, "!GInvalid Field!0\n "); */
-	    stringreply(msgcode, 413, 1);
-	    /*lreply(msgcode, "Valid fields & descriptions:\n "); */
-	    for (ct = 0; ct < NUM_FIELDS; ct++)
-		stringreply(msgcode, 414, 1, fields[ct], field_help[ct]);
-	    /*lreply(msgcode, "!E%-17.17s !g%s!0", fields[ct], field_help[ct]); */
-	    reply(msgcode, "");
+	    ufchange_help(msgcode);
 	}
 	return 1;
     }
