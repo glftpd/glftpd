@@ -1754,6 +1754,19 @@ int gfchange_mult(char *incoming)
     return exitcode;
 }
 
+void gfchange_help(int msgcode)
+{
+    int ct;
+
+    stringreply(msgcode, 413, 1);
+    /*lreply(msgcode, "Valid fields & descriptions:\n "); */
+    for (ct = 0; ct < NUM_GRP_FIELDS; ct++)
+	stringreply(msgcode, 414, 1, grp_fields[ct], grp_field_help[ct]);
+    /*lreply(msgcode, "!G%-17.17s !g%s!0", fields[ct], field_help[ct]); */
+    stringreply(msgcode, 7, 0);
+    /*reply(msgcode, "!HCommand Successful.!0"); */
+}
+
 int gfchange(int msgcode, char *args, int quiet)
 {
     char *tokptr, group_name[24];
@@ -1769,18 +1782,14 @@ int gfchange(int msgcode, char *args, int quiet)
     }
     gl_strncpy(group_name, tokptr, sizeof(group_name));
 
-    if (strncasecmp(group_name, "HELP", 4) == 0) {
-	if (!quiet) {
-	    stringreply(msgcode, 413, 1);
-	    /*lreply(msgcode, "Valid fields & descriptions:\n "); */
-	    for (ct = 0; ct < NUM_GRP_FIELDS; ct++)
-		stringreply(msgcode, 414, 1, grp_fields[ct], grp_field_help[ct]);
-	    /*lreply(msgcode, "!G%-17.17s !g%s!0", fields[ct], field_help[ct]); */
-	    stringreply(msgcode, 7, 0);
-	    /*reply(msgcode, "!HCommand Successful.!0"); */
-	}
+    /* get field info or help */
+    if ((tokptr = strtok(NULL, " ")) == NULL) {
+	/* No <field>, show help */
+	if (!quiet)
+	    gfchange_help(msgcode);
 	return 1;
     }
+    gl_strncpy(field, tokptr, sizeof(field));
 
     /* check if group exists, otherwise there is no need to continue */
     if (!isgroup(group_name, 0, 0, 0)) {
@@ -1795,15 +1804,6 @@ int gfchange(int msgcode, char *args, int quiet)
 	    stringreply(msgcode, 415, 0);
 	/*reply(msgcode, "Modifying default.* files this way is bad. Use vi."); */
     }
-
-    /* get field info or show group info */
-    if ((tokptr = strtok(NULL, " ")) == NULL) {
-	/* No <field>, show group info's */
-	if (!quiet)
-	    showgroup(msgcode, group_name);
-	return 1;
-    }
-    gl_strncpy(field, tokptr, sizeof(field));
 
     /* Get <value> or show field help */
     value[0] = '\0';
@@ -1825,14 +1825,8 @@ int gfchange(int msgcode, char *args, int quiet)
 		return 1;
 	    }
 	}
-	if (!quiet) {
-	    stringreply(msgcode, 413, 1);
-	    /*lreply(msgcode, "Valid fields & descriptions:\n "); */
-	    for (ct = 0; ct < NUM_GRP_FIELDS; ct++)
-		stringreply(msgcode, 414, 1, grp_fields[ct], grp_field_help[ct]);
-	    /*lreply(msgcode, "!E%-17.17s !g%s!0", fields[ct], field_help[ct]); */
-	    reply(msgcode, "");
-	}
+	if (!quiet)
+	    gfchange_help(msgcode);
 	return 1;
     }
 
@@ -1846,12 +1840,7 @@ int gfchange(int msgcode, char *args, int quiet)
 	if (!quiet) {
 	    stringreply(msgcode, 417, 1);
 	    /*lreply(msgcode, "!GInvalid Field!0\n "); */
-	    stringreply(msgcode, 413, 1);
-	    /*lreply(msgcode, "Valid fields & descriptions:\n "); */
-	    for (ct = 0; ct < NUM_GRP_FIELDS; ct++)
-		stringreply(msgcode, 414, 1, grp_fields[ct], grp_field_help[ct]);
-	    /*lreply(msgcode, "!E%-17.17s !g%s!0", grp_fields[ct], grp_field_help[ct]); */
-	    reply(msgcode, "");
+	    gfchange_help(msgcode);
 	}
 	return 1;
     }
