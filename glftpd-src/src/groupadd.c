@@ -150,8 +150,8 @@ int groupadd(int msgcode, char *args)
     else
 	gl_strncpy(group_passwd, tempbuf, sizeof(group_passwd));
 
-    if (check_new_name() > 0) {
-	if (check_new_name() == 2)
+    if ((x = check_new_name())) {
+	if (x == 2)
 	    stringreply(msgcode, 333, 0);
 	/*reply(msgcode, "!HGroup names must be at most 14 characters long.!0"); */
 	else
