@@ -1844,7 +1844,7 @@ int gfchange(int msgcode, char *args, int quiet)
 
     /* now we will match the field we are changing and then update the group file */
     if (strcmp(field, "comment") == 0) {
-	sysoplog("'%.23s' changed comment for '%.23s' from '%.50s' to '%.50s'", uf.name, group_name, gf.custom, value);
+	sysoplog("'%.23s' changed comment for '%.23s' from '%.*s' to '%.*s'", uf.name, group_name, sizeof(gf.custom) - 1, gf.custom, sizeof(gf.custom) - 1, value);
 	gl_strncpy(gf.custom, value, sizeof(gf.custom));
     } else if (strcmp(field, "slots") == 0) {
 	char *e;
@@ -1898,9 +1898,6 @@ int gfchange(int msgcode, char *args, int quiet)
 	}
 	sysoplog("'%.23s' changed group max_allot_size for '%.23s' from '%lu' to '%lu'", uf.name, group_name, gf.allot_amount, ultmp);
 	gf.allot_amount = ultmp;
-    } else if (strcmp(field, "comment") == 0) {
-	sysoplog("'%.23s' changed group comment for '%.23s' from '%.50s' to '%.50s'", uf.name, group_name, gf.custom, value);
-	gl_strncpy(gf.custom, value, sizeof(gf.custom));
     } else if (strcmp(field, "max_logins") == 0) {
 	char *e;
 	errno = 0;
