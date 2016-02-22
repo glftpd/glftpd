@@ -655,7 +655,7 @@ int nuke(int msgc, char *args)
     }
     if (strlen(message) > 128) {
 	stringreply(msgcode, 275, 0);
-	/*reply(msgcode, "!HMessage cannot be longer than 127 characters.  Type !DSITE NUKE!H for help.!0"); */
+	/*reply(msgcode, "!HMessage cannot be longer than 128 characters.  Type !DSITE NUKE!H for help.!0"); */
 	return 1;
     }
 #ifdef S_ISLNK
@@ -797,7 +797,7 @@ int unnuke(int msgc, char *args)
 
     if (strlen(message) > 128) {
 	stringreply(msgcode, 599, 0);
-	/*reply(msgcode, "!HMessage cannot be longer than 127 characters.  Type !DSITE UNNUKE!H for help.!0"); */
+	/*reply(msgcode, "!HMessage cannot be longer than 128 characters.  Type !DSITE UNNUKE!H for help.!0"); */
 	return 1;
     }
 

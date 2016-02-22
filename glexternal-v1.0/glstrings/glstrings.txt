@@ -373,7 +373,7 @@ End of Status
 %274
 !HPlease include a message describing why you nuked this release!!!0
 %275
-!HMessage cannot be longer than 127 characters.  Type !DSITE NUKE!H for help.!0
+!HMessage cannot be longer than 128 characters.  Type !DSITE NUKE!H for help.!0
 %276
 %s: You are not allowed to nuke in this path.
 %277
@@ -1036,7 +1036,7 @@ Unable to recognize the curve %s.
 %598
 The nuke multiplier must be a number.
 %599
-!HMessage cannot be longer than 127 characters.  Type !DSITE UNNUKE!H for help.!0
+!HMessage cannot be longer than 128 characters.  Type !DSITE UNNUKE!H for help.!0
 %600
 !HUnable to remove the groupfile for %s.!0
 #%601
