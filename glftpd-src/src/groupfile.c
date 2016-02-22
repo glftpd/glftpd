@@ -228,7 +228,7 @@ int load_groupfile(char *groupname)
 		continue;
 	    }
 	    if (strcmp(ptr, "GROUPNFO") == 0) {
-		gl_strncpy(gf.groupinfo, line + 8, sizeof(gf.groupinfo));
+		gl_strncpy(gf.groupinfo, line + 9, sizeof(gf.groupinfo));
 		trim(gf.groupinfo);
 		continue;
 	    }
