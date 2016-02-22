@@ -31,7 +31,7 @@ Fix:	The empty_dir penalty is not removed anymore from the credits of users with
 Fix:	When changing ratio as gadmin for a user in your group, the ratio of the
 	default.group file now takes precedence over the one in default.user.
 Fix:	A user named "help" can now have it's settings changed.
-Fix:	Tighten access control on the 'site change" command.
+Fix:	Tighten access control on the 'site change' command.
 Change:	Add timeframe to 'site user' output and change it's appearance.
 Fix:	Stats were wrongly deducted in certain cases with paths matching nostats
 	when deleting or nuking.
