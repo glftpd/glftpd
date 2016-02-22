@@ -203,7 +203,7 @@ int add_dupe(char *filename_to_add)
     if (random < 5) {		// 1:1000 chance
 
 	/* compress the dupefile */
-	log_wtmp("DEBUG: \"compressing dupefile\"");
+	/* log_wtmp("DEBUG: \"compressing dupefile\""); */
 	snprintf(newfilename, MAXPATHLEN, "%s.%d", dupefile, getpid());
 	snprintf(backupfile, MAXPATHLEN, "%s.old", dupefile);
 
