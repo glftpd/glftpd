@@ -3477,11 +3477,10 @@ int delcmd(char *name)
 	    perror_reply(550, name);
 	    return 1;
 	}
-	if ((logging == 2) || (logging && (dirright = rights_check("dirlog", namebuff, 2)))) {
+	if ((dirright = rights_check("dirlog", namebuff, 2)))
+	    dirlog_edit(namebuff, NULL, 3);
+	if ((logging == 2) || (logging && dirright))
 	    log_wtmp("DELDIR: \"%s\" \"%.23s\" \"%s\" \"%s\"", namebuff, uf.name, uf.group_user[0], uf.tagline);
-	    if (dirright)
-		dirlog_edit(namebuff, NULL, 3);
-	}
 	stringreply(250, 9, 0, "DELE");
 	/*reply(250, "%s command successful.", "DELE"); */
 	return 0;
@@ -3763,7 +3762,7 @@ int makedir(char *name)
     char tempbuf[MAXPATHLEN], workbuf[MAXPATHLEN];
     char dirpath[MAXPATHLEN], *scriptname, *dirname;
     char responseline[BUFSIZ];
-    int cnt = 0;
+    int cnt = 0, dirright;
     struct stat st;
     struct aclmember *entry;
     FILE *cmdf;
@@ -3858,13 +3857,13 @@ int makedir(char *name)
 	perror_reply(550, errr);
 	return 1;
     }
-    if (rights_check("dirlog", tempbuf, 2)) {
+    if ((dirright = rights_check("dirlog", tempbuf, 2))) {
 	logdir(tempbuf);
 	dupelog(tempbuf);
-	if (logging)
-	    log_wtmp("NEWDIR: \"%s\" \"%.23s\" \"%.15s\" \"%.64s\"", tempbuf, uf.name, uf.group_user[0], uf.tagline);
-    } else if (logging == 2)
+    }
+    if ((logging == 2) || (logging && dirright))
 	log_wtmp("NEWDIR: \"%s\" \"%.23s\" \"%.15s\" \"%.64s\"", tempbuf, uf.name, uf.group_user[0], uf.tagline);
+
     stringreply(257, 13, 0, strip_homedir(tempbuf));
     /*reply(257, "\"%s\" created.", strip_homedir(tempbuf)); */
 
@@ -3976,11 +3975,10 @@ int removedir(char *name)
 	    perror_reply(550, name);
 	return 1;
     }
-    if (logging == 2 || (logging && (dirright = rights_check("dirlog", namebuff, 2)))) {
+    if ((dirright = rights_check("dirlog", namebuff, 2)))
+	dirlog_edit(namebuff, NULL, 3);
+    if ((logging == 2) || (logging && dirright))
 	log_wtmp("DELDIR: \"%s\" \"%.23s\" \"%s\" \"%s\"", namebuff, uf.name, uf.group_user[0], uf.tagline);
-	if (dirright)
-	    dirlog_edit(namebuff, NULL, 3);
-    }
     ack("RMD");
     return 0;
 }
