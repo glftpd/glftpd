@@ -37,6 +37,7 @@ Fix:	Stats were wrongly deducted in certain cases with paths matching nostats
 	when deleting or nuking.
 Fix:	A group named "help" can now have it's settings changed.
 Fix:	Dirlog is properly updated when a dir is deleted when -l or -L isn't present on commandline.
+Fix:	Don't log NUKE, UNNUKE and TAGLINE anymore when -l or -L isn't present on commandline.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.

@@ -549,13 +549,15 @@ int add_nukelog(char *message)
     char msglog[MAXPATHLEN];
     char tmpstring[1024];
 
-    /* Add line(s) to nukelog */
-    if (nuke_flag == 1) {	/* nuke */
-	snprintf(msglog, sizeof(msglog), "NUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
-    } else {			/* unnuke */
-	snprintf(msglog, sizeof(msglog), "UNNUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
+    if (logging) {
+	if (nuke_flag == 1) {	/* nuke */
+	    snprintf(msglog, sizeof(msglog), "NUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
+	} else {		/* unnuke */
+	    snprintf(msglog, sizeof(msglog), "UNNUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
+	}
     }
 
+    /* Add line(s) to nukelog */
     for (q_ptr = nuke_queue_head; q_ptr != NULL; q_ptr = q_ptr->next) {
 	trim(message);
 	bytes = (float) (q_ptr->bytes / 1048576.0);
@@ -564,11 +566,14 @@ int add_nukelog(char *message)
 	} else {		/* unnuke */
 	    nukelog_edit(namebuf, uf.name, message);
 	}
-	snprintf(tmpstring, sizeof(tmpstring), " \"%s %3.1f\"", q_ptr->nukee, (float) (bytes * 1024));
-	strcat(msglog, tmpstring);
+	if (logging) {
+	    snprintf(tmpstring, sizeof(tmpstring), " \"%s %3.1f\"", q_ptr->nukee, (float) (bytes * 1024));
+	    strcat(msglog, tmpstring);
+	}
     }
 
-    log_wtmp(msglog);
+    if (logging)
+	log_wtmp(msglog);
     return 0;
 }
 

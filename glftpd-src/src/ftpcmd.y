@@ -3835,7 +3835,8 @@ void tagline(char *five)
 		strcpy(online[PID].tagline, uf.tagline);
 		stringreply(200, 235, 0, uf.tagline);
 		/*reply(200, "!GNew Tagline: !D%s!0", uf.tagline); */
-		log_wtmp("TAGLINE: \"%.23s\" \"%s\" \"%s\"",uf.name, uf.group_user[0], uf.tagline);
+		if (logging)
+			log_wtmp("TAGLINE: \"%.23s\" \"%s\" \"%s\"",uf.name, uf.group_user[0], uf.tagline);
 	}
 }
 
