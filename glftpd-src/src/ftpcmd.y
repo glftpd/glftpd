@@ -941,7 +941,7 @@ USER SP username CRLF
 	}
 }
 
-| SITE SP LASTON check_login SP STRING CRLF
+|  SITE SP LASTON check_login SP STRING CRLF
 {
 	if ($4 && has_access("-laston", 0, 0, NULL))
 	{
@@ -1711,7 +1711,7 @@ USER SP username CRLF
 	}
 }
 
-| SITE SP REQFILLED check_login CRLF
+|  SITE SP REQFILLED check_login CRLF
 {
 	commandret = 1;
 	if ($4 && has_access("-request", 0, 0, NULL))
@@ -2119,7 +2119,7 @@ USER SP username CRLF
 	free( $6 );
 }
 
-| SITE SP UNDUPE check_login CRLF
+|  SITE SP UNDUPE check_login CRLF
 {
 	if ($4 && has_access("-undupe", 0, 0, NULL))
 	{
@@ -2139,7 +2139,7 @@ USER SP username CRLF
 	free( $6 );
 }
 
-| SITE SP PREDUPE check_login CRLF
+|  SITE SP PREDUPE check_login CRLF
 {
 	if ($4 && has_access("-predupe", 0, 0, NULL))
 	{
@@ -2161,7 +2161,7 @@ USER SP username CRLF
 	}
 	free( $6 );
 }
-| SITE SP FDUPE check_login CRLF
+|  SITE SP FDUPE check_login CRLF
 {
 	if ($4 && has_access("-dirs", 0, 0, NULL))
 	{
@@ -2170,7 +2170,7 @@ USER SP username CRLF
 		/*reply(200, "!HCommand Successful.!0"); */
 	}
 }
-| SITE SP FDUPE check_login SP STRING CRLF
+|  SITE SP FDUPE check_login SP STRING CRLF
 {
 	if ($4 && has_access("-dirs", 0, 0, NULL))
 	{
@@ -2605,7 +2605,7 @@ RNFR check_login SP pathname CRLF
 	rp = strtoull($3,&endptr,10);
 	if(*endptr!='\0')
 		stringreply(350, 585, 0, $3);
-		/*reply(200, "Invalid restart point %s!", $3); */
+		/*reply(350, "Invalid restart point %s!", $3); */
 	else
 	{
 		restart_point = rp;

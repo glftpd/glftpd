@@ -464,7 +464,7 @@ void list_detail(int msgcode, char *args)
     }				/* while */
 
     stringreply(msgcode, 579, 1, uploaded, downloaded, files_up, files_down);
-    /*lreply (msgcode, "!gUploaded:!G%8ulMB !gDownloaded:!G%8ulMB !gFiles Up:!G%6u !gFiles Down:!G%6u!0", uploaded, downloaded, files_up, files_down ); */
+    /*lreply (msgcode, "!gUploaded:!G%8luMB !gDownloaded:!G%8luMB !gFiles Up:!G%6u !gFiles Down:!G%6u!0", uploaded, downloaded, files_up, files_down ); */
     stringreply(msgcode, 580, 1, siteops, gadmin, leech, deleted);
     /*lreply (msgcode, "!HSITEOPS=%d, !hGADMINS=%d, !GLEECH=%d, !ADELETED=%d!0", siteops, gadmin, leech, deleted); */
     stringreply(msgcode, 581, 0, numusers);
@@ -510,7 +510,7 @@ int userlist(int msgcode)
 	    } else {
 		strcat(sendstr, tempbuf);
 		stringreply(msgcode, 438, 1, sendstr);
-		/*lreply(msgcode, "!5!H%s", sendstr); */
+		/*lreply(msgcode, "!5!H%s!0", sendstr); */
 		memset(sendstr, '\0', sizeof(sendstr));
 		on_item = 1;
 	    }
@@ -520,7 +520,7 @@ int userlist(int msgcode)
 	while (strlen(sendstr) < 77)
 	    strcat(sendstr, " ");
 	stringreply(msgcode, 438, 1, sendstr);
-	/*lreply(msgcode, "!5!H%s", sendstr); */
+	/*lreply(msgcode, "!5!H%s!0", sendstr); */
     }
     stringreply(msgcode, 437, 1);
     /*lreply(msgcode, "!5!H                                                                         !0"); */

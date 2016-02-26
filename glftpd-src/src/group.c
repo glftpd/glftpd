@@ -517,7 +517,7 @@ void list_available_groups(int msgcode)
     grf = __grf_head;
     while (grf != NULL) {
 	stringreply(msgcode, 350, 1, grf->grf_entry->gr_slots, grf->grf_entry->gr_name, grf->grf_entry->gr_passwd);
-	/*lreply(msgcode, "!G(!C%4d!G)  !F%-15.15s  !d%s", grf->grf_entry->gr_slots, grf->grf_entry->gr_name, grf->grf_entry->gr_passwd); */
+	/*lreply(msgcode, "!G(!C%4d!G)  !F%-15.15s  !d%s!0", grf->grf_entry->gr_slots, grf->grf_entry->gr_name, grf->grf_entry->gr_passwd); */
 	grf = grf->grf_next;
 	group_total++;
     }

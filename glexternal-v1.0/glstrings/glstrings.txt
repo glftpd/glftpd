@@ -104,15 +104,15 @@ Transfers %s 3rd party addresses are not supported.
 %152
 !e<!E%-2.2d!e> !H[!F%-9.9s!H] !C%-55.55s !e!0
 %153
-!HSystem error - can't create %s! !0
+!HSystem error - can't create %s!!!0
 %154
-!HSystem error - can't open %s for reading! !0
+!HSystem error - can't open %s for reading!!!0
 %155
 Request Found. Notifying %.23s!0
 %156
 Thank You For Filling The Request.!0
 %157
-Invalid Request!!
+Invalid Request!
 %158
 !RRequest not added -- can't create file %s.!0
 %159
@@ -124,7 +124,7 @@ Invalid Request!!
 #bad home directory
 User %.23s: can't change directory to %s.
 %162
-!BTaglines Enforced!  Use !CSITE TAGLINE !Bto change your tagline! !0
+!BTaglines Enforced!  Use !CSITE TAGLINE !Bto change your tagline!!!0
 %163
 Permission Denied: not allowed to download from this directory!
 %164
@@ -538,7 +538,7 @@ A user may only be a member in 10 groups.
 !C#users  !FGroup Abbr.      !dGroup Description!0
 %350
 # public group listing
-!G(!C%4d!G)  !F%-15.15s  !d%s
+!G(!C%4d!G)  !F%-15.15s  !d%s!0
 %351
 # private group listing
  *%-15.15s %s
@@ -601,7 +601,7 @@ Dupelog file not found.
 
 # adduser
 %373
-!HUnable to load your own user file!.!0
+!HUnable to load your own user file!!!0
 %374
 !HSorry, no more open slots available.!0
 %375
@@ -747,7 +747,7 @@ Invalid hour
 %437
 !5!H                                                                         !0
 %438
-!5!H%s 
+!5!H%s!0
 %439
 !5!H      - Use SITE USER <username> for a more informative listing. -       !0
 
@@ -854,7 +854,7 @@ Unable to execute script '%s'
 %485
 !HYou are not allowed to add users to group %s.!0
 %486
-!HUnable to load your group file!!0
+!HUnable to load your group file!!!0
 #%487
 %488
 !DFailed to lock and load the groupfile.!0
@@ -867,7 +867,7 @@ Unable to execute script '%s'
 %492
 !GError: you can't add any more allotments.!0
 %493
-!GError: Allotment size is bigger than allowed max (%lu KB)
+!GError: Allotment size is bigger than allowed max (%lu KB)!0
 %494
 !GUnable to load group data.!0
 
@@ -990,7 +990,7 @@ Oneliners are turned off, sorry.
 %578
 !GD!getailed !GU!gser !GL!gisting...!0
 %579
-!gUploaded:!G%8ulMB !gDownloaded:!G%8ulMB !gFiles Up:!G%6u !gFiles Down:!G%6u!0
+!gUploaded:!G%8luMB !gDownloaded:!G%8luMB !gFiles Up:!G%6u !gFiles Down:!G%6u!0
 %580
 !HSITEOPS=%d, !hGADMINS=%d, !GLEECH=%d, !ADELETED=%d!0
 %581
@@ -1052,7 +1052,7 @@ Server Error: (SEMOP) Failed: %d!
 %606
 filecopy with sendfile failed, written %lld, size should be %lld
 %607
-CHOWN on dest dir failed!! (%s)
+CHOWN on dest dir failed! (%s)
 %608
 The destination %s already exists but isn't a directory.
 #copy's opendir, stat, unlink
@@ -1112,7 +1112,7 @@ TLS subsystem failed. Check syslog for details...
 %634
 Wasn't able to properly seed the PRNG! Please report this problem...
 %635
-too many stat_sections in config file!!!
+too many stat_sections in config file!
 %636
 Invalid site IP (valid_ip set to another interface)
 %637
