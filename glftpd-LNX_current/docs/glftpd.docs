@@ -1,4 +1,4 @@
-glFTPD Docs for v2.06
+glFTPD Docs for v2.07
 	Original docs composed by icetrain
 	Previous maintainers: Archimede, Usurper and Bloody_A
 	Maintained by: the team at #glftpd (efnet)
@@ -168,8 +168,9 @@ PREREQUISITES:
                  (connecting from localhost [127.0.0.1] will still work)
    -b            This allows connections from a port bouncer or direct connections.
    -e            This will use european week (Mon-Sun) when modifying stats
-   -l            Logs new dirs,deleted dirs,nukes,unnukes,logins,logouts to
-                 /glftpd/ftp-data/logs/glftpd.log and login.log in ascii.
+   -l            Logs DELDIR, NEWDIR, NUKE, REQUEST, REQFILLED, TAGLINE, UNNUKE,
+		 WIPE and WIPE-r to "rootpath/datapath/logs/glftpd.log" and
+		 LOGIN, LOGOUT and TIMEOUT to "rootpath/datapath/logs/login.log" in ASCII.
    -L            Works just like -l, but it will always log creation and
                  deletion of directories to glftpd.log. The -l option only logs
                  those if they are in dirlog path (specified in glftpd.conf).
@@ -271,12 +272,15 @@ PREREQUISITES:
    - if between [], then it is optional
    - ... after an argument means it can be used again
    - if |, then one can choose between the left and right value
-   - a -, +, !, * or digit are literally those symbols
+   - a -, +, !, *, {, } or digit are literally those symbols
    - #: any integral number, can have restrictions
    - X and Y: two different numbers or symbols
-   - string: any sequence of symbols
+   - string: any non-zero sequence of symbols excluding space
+   - stringlist: multiple strings divided by spaces
    - path: an absolute path
    - pathmask: an absolute path with masking symbols
+   - dir: a directoryname, has no '/'
+   - dirmask: a dir with masking symbols
    - file: a filename
    - filemask: a file with masking symbols
    - filepath: an absolute path to a file
@@ -347,7 +351,7 @@ include	<filepath>
 
  TLS SETTINGS:
  -------------
-allowed_protocols <string> [string ...]
+allowed_protocols <stringlist>
 	Put here the TLS protocols that are allowed to be used by clients.
 	Possible options are TLSv1, TLSv1.1 and/or TLSv1.2.
 	By default only TLSv1.2 is allowed.
@@ -399,7 +403,7 @@ tls_ftps <0|1>
 	the IDNT command first. This should not be used for a regular ftp server.
 	Default 0.
 
-tls_ops <string>
+tls_ops <stringlist>
 	The options that you set here are used to change the protocol behaviour
 	of the SSL library. See "man SSL_CTX_set_options" and the openssl/ssl.h
 	header file located on your system for the options that you can use.
@@ -698,9 +702,13 @@ cscript <string> <"pre"|"post"> <filepath>
 	If using a command with a space in it, like a site command, you need to
 	use "[:space:]" between the words, e.g. site[:space:]who.
 
+	CScripts for "pre" mode are run without checking the permissions of the
+	command they are executed before.
+
 	CScripts run in "post" mode won't be able to echo anything to the client
-	because they are executed after glftpd sends the response to the client,
+	because they are executed after glftpd sends the response to the client;
 	output to a logfile is however still possible.
+
 	If a CScript in "pre" mode exits with anything bigger than 0 (or if it
 	can't be executed), then the command which should run after the CScript
 	will NOT be executed, neither the command's "post" CScript.
@@ -996,7 +1004,8 @@ filemove		/site/incoming/*	=STAFF
 	Who can move files (rename to other directories) from where.
 
 hideinwho		/private/pre/directory*	!1 !=STAFF *
-	Which users will be hidden from 'site who' while in which paths.
+	For who are users hidden (via the "hideuser" setting) from 'site who'
+	while in which paths.
 
 makedir			/site*			*
 	Who can create directories where.
@@ -1054,7 +1063,7 @@ multiplier_max <#>
 	The highest multiplier a nuker can use, default is "unlimited".
 
 nukedir_style <string> <0|1|2> <#>
-	Settings for the 'site NUKE' command.
+	Settings for the 'site nuke' command.
 
 	The default is: nukedir_style %N 2 50000
 
@@ -1531,7 +1540,7 @@ dupe_check <#> ["yes"|"no"]
 	1000th added file in average by removing all entries older than your
 	days limit.
 
-idle_commands <string> [string ...]
+idle_commands <stringlist>
 	This sets which commands to ignore when resetting the idle counter.
 
 	The 'STOR', 'APPE' and 'RETR' commands can't be used as idle commands
@@ -1701,7 +1710,7 @@ xdupe <filemask> [filemask ...]
 
 -addip           1 2 7
 -adduser         1 2 7
--change          1 7
+-change          1 7		#who can change a user's settings, except those listed below
 -changeallot	 1 2 7		#who can change a user's allotment
 -changeflags     1
 -changehomedir   1
@@ -1781,996 +1790,880 @@ xdupe <filemask> [filemask ...]
 |   III. Complete list of site commands                                        |
  `----------------------------------------------------------------------------'
 
-USAGE: site adduser <user> <password> [<ident@ip#1> ... <ident@ip#5>]
-	Adds a user. You can have wild cards for users that have dynamic ips
-	Examples: *@192.168.1.* , frank@192.168.*.* , bob@192.*.*.*
-	(*@192.168.1.1[5-9] will allow only 192.168.1.15-19 to connect but no one else)
+   The same argument naming conventions are used here as for glftpd.conf.
 
-	If a user is added by a groupadmin, that user will have the GLOCK
-	flag enabled and will inherit the home directory from the default.user
-	or default.<groupname> file.
+ USERMANAGEMENT COMMANDS:
+ ------------------------
+site adduser <string> <string> [string@<IPmask|hostmask> ...]
+	Adds a user with first argument as username and second as password.
+
+	See "site renuser" for info and restrictions for the username.
+
+	See "site chpass" for info and restrictions for the password.
+
+	The optional arguments can be max 5 and are ident@IP's for the user.
+
+	If a user is added by a groupadmin, that user will have the GLOCK flag
+	enabled and will inherit default values from the "default."<groupname>
+	file if existing, or "default.user" otherwise. The latter will also be
+	used for users not being added by a groupadmin.
 	
-	All default values for the user are read from file default.user in
-	/glftpd/ftp-data/users. Comments inside describe what is what.
-	Gadmins can be assigned their own default.<group> userfiles
-	as templates to be used when they add a user, if one is not found,
-	default.user will be used.
-	default.groupname files will also be used for "site gadduser".
+	Example: site adduser Archimede mypassword
+	This would add the user "Archimede" with the password "mypassword".
 
-	ex. site ADDUSER Archimede mypassword 
-
-	This would add the user 'Archimede' with the password 'mypassword'.
-
-	ex. site ADDUSER Archimede mypassword *@127.0.0.1
-	
-	This would do the same as above + add the ip '*@127.0.0.1' at the
+	Example: site adduser Archimede mypassword *@127.0.0.1
+	This would do the same as above and add the ip '*@127.0.0.1' at the
 	same time.
 
-	HOMEDIRS:
-	After login, the user will automatically be transferred into his/her
-	homedir. As of 1.16.x this dir is now "kinda" chroot'ed and they are
-	now unable to "cd ..".
+site addip <user> <string@IPmask|hostmask> [string@IPmask|hostmask ...]
+	Add an ident@IP to the user. Max 10 at a time.
 
+	Example: site addip Archimede Archimede@127.0.0.1 *@10.10. no@*.isp.net
+	This would add the ident@IP "Archimede@127.0.0.1", ipmask "*@10.10.*"
+	and hostmask "no@*.isp.net" to user "Archimede". The * at the end is
+	optional and auto-added.
 
-USAGE: site addip <user> <ident@ip#1 ... ident@ip#10>
-	Add IP to user.
-
-	Note: if you don't know what ident is, you need to read your
-	internet-for-dummies book first.
-
-	ex. site addip Archimede Archimede@127.0.0.1 *@10.10.
-	This would add the ident@ip 'Archimede@127.0.0.1' and mask '*@10.10.*'
-	to user 'Archimede'. (* at the end is optional in this case)
-
-	ex. site addip Archimede Archimede@blah.net Archimede@209.44.* *@24.1.64.20
-	This would add all 3 ip masks to user 'Archimede'.
-
-	ex. site addip lamer someident@3.1.2.1[2-5]?
-	This mask will match IPs 3.1.2.120 through 3.1.2.159
-	Warning: You can't use [] to declare range of numbers > 9, so [10-79]
-	will not work. Use [1-7]? or [1-7][0-9] instead. Ranges that don't start
+	Example: site addip lamer someident@3.1.2.1[2-5]?
+	This will add the mask matching IP's 3.1.2.120 through 3.1.2.159.
+	Warning: you can't use [] to declare a range of numbers > 9, so [20-59]
+	will not work. Use [2-5]? or [2-5][0-9] instead. Ranges that don't start
 	at a power of 10 or don't end at 9 are not possible unless you add
 	more than 1 mask.
 
-	UPDATE :: No more limits
-	NOTE: There is a maximum of 10 IPs that can go into the userfile.
-	If you need more than 10, you need to add them to a text file, each one
-	on a line by itself, in the format ident@ip.  To make glftpd use this
-	file, the first IP in the userfile (IP0 in site user) has to look like
-	this:
-	IP !/path/to/iplist.txt
-	Glftpd won't let you add an IP like that; you need to edit the userfile
-	manually (in /glftpd/ftp-data/users) and add it.
-	Make sure there are no DOS carriage returns at the end of each line in
-	the file containing the list of IPs.
-	If an entry in that file starts with !, it will be banned (meaning if
-	the user connects from that ident@ip, he will NOT be allowed to log in,
-	even if there is a different IP below that would let him in).
+site change <user> <string> <string>
+site change <=group> <string> <string>
+site change <{> <user> [user ...] <}> <string> <string>
+site change <*> <string> <string>
+	Changes a setting for a user or users.
+	The second argument in any of these commands is a user's setting.
+	The argument following it will be the new value, if accepted.
 
-	The file can contain comments following each IP. Separate the comment
-	from the IP with spaces/tabs followed by the # character. Exmp:
-	!1.2.3.4	#this user is not allowed to connect from this ip
-	2.3.4. 		#user's home ip mask (same as 2.3.4.*)
+	The first command changes the value for one user, the second for all
+	users in the group, the third for all users in the list (max 30) and the
+	fourth command is for all users.
 
+	Available settings:
 
-USAGE: site aldn [number] [<section>] [<=group>]
-	Display alltime downloaders.
+	Setting		Value	Description
+	------------------------------------------------------------------------
+	ratio		<#>	Upload/Download ratio, max 9, min 0 = Unlimited.
+	wkly_allotment	[#,]<#>	Number of KiB this user will be given once a
+				week; needs the reset binary enabled in crontab.
+				First number is the section number (default 0),
+				second the number of KiB to give.
+				User's credits are replaced, not added to.
+				Only one section at a time is supported.
+				Changing this immediately replaces the amount if
+				the user had less credits.
+	homedir		[path]	Changes the user's homedir.
+				This command is disabled by default, see the
+				"min_homedir" setting in glftpd.conf to enable.
+				Important: don't use a trailing '/' in the path!
+				Users CANNOT cd, list, upload/download, etc,
+				outside of their homedir. It acts similarly to
+				chroot() (try man chroot).
+				When no value is given, the current homedir is
+				shown.
+	startup_dir	<path>	The directory to start in when logging in.
+				This is /rootpath/homedir/path.
+				Example: if path is "/incoming", rootpath is
+				"/glftpd" and homedir is "/site", then the user
+				will start in "/glftpd/site/incoming".
+				Users CAN cd, list, upload/download, etc,
+				outside of startup_dir.
+	idle_time	<#>	Sets the default and maximum idle time for this
+				user (overrides the -t and -T settings on glftpd
+				command line). If -1, it is disabled; if 0, it
+				is the same as the idler flag.
+	expires		<string> The date a user expires, after this date a user
+				will no longer be able to login. Format used is
+				"yyyy-mm-dd", use "never" or "0" to disable.
+	credits		<#>	Replace credits in KiB left to download.
+	flags		<-|+><flag>[[-|+flag][flag ...] ...]
+				Type 'site flags' for a list of flags.
+	num_logins	<#> [#]	Number of simultaneous logins allowed, second
+				number is number of simultaneous logins from the
+				same IP. Max is 30000.
+	timeframe	<#> [#]	The hour from which to allow logins and the hour
+				when logins from this user will be rejected.
+				This is set in 24 hour format, min 0 and max 23.
+				If a user is online past its timeframe, the user
+				will be disconnected at the next 'CWD'.
+	time_limit	<#>	Time limits, per LOGIN SESSION, in minutes.
+				0 = Unlimited.
+	tagline		<stringlist> User's tagline (max 63 symbols).
+	comment		<stringlist> Changes the user's comment (max 49 symbols).
+	max_dlspeed	<#>	Downstream bandwidth control in KiB/s.
+				0 = Unlimited.
+	max_ulspeed	<#>	Same but for upstream.
+	max_sim_down	<#>	Maximum number of simultaneous downloads for the
+				user (-1 = Unlimited, 0 = None, max 30000).
+	max_sim_up	<#>	Same but for uploads.
+	sratio		<string> <#> Changes the ratio of a section, given as
+				first argument by its name (other than DEFAULT).
+				Use -1 to use the DEFAULT ratio, max is 9.
 
-	Number is optional - it controls the number of output lines.
-
-	Section is optional. It can be either a section's name or number (0-9).
-	If section is numeric, you need to preceed it by the number of output
-	lines, e.g.:
-	site aldn 10 2
-
-	This is the same for all statistic commands (wkup,gpal,nuketop,etc)
-
-	<=group> is also optional. Specifying it will only show users who
-	belong to that group, but the user doing it has to have special
-	access in glftpd.conf to do it. This is controlled by the -grpstats
-	setting.
-
-	Exmp: -grpstats *
-	site aldn =Friends
-	site aldn 20 LinuxSection =Leechers
-
-USAGE: site alup [number] [<section>] [<=group>]
-	Display alltime uploaders.
-
-USAGE: site dayup [number] [<section>] [<=group>]
-	Display daytop upload.
-
-USAGE: site daydn [number] [<section>] [<=group>]
-	Display daytop download.
-
-USAGE: site monthup [number] [<section>] [<=group>]
-	Display monthtop upload.
-
-USAGE: site monthdn [number] [<section>] [<=group>]
-	Display monthtop download.
-
-USAGE: site nuketop [number] [<section>] [<=group>]
-	Display alltime nuketop.
-
-USAGE: site wkup [number] [<section>] [<=group>]
-	Display weektop uploaders.
-
-USAGE: site wkdn [number] [<section>] [<=group>]
-	Display weektop downloaders.
-
-
-USAGE: site alias
-	Show current aliases.
-
-USAGE: site cdpath
-	Show current cdpaths.
-
-USAGE: site chpass <user> <password> 
-	Change users password.
-
-	ex. site chpass Archimede newpassword
-	This would change the password to 'newpassword' for the 
-	user 'Archimede'.
-
-	See "site passwd" for more info if you get a "Password is not secure
-	enough" error.
-
-	* Denotes any password, ex. site chpass arch *
-	This will allow arch to login with any password
-
-	@ Denotes any email-like password, ex. site chpass arch @
-	This will allow arch to login with a@b.com but not ab.com
-
-USAGE: chgadmin <user> <group>
-	Toggle the users gadmin status for the given group.
-
-	NOTE: When a user becomes a gadmin he will automaticly get
-              flag 2 added. When a user stops to become a gadmin of 
-              any of his groups the gadmin flag will be automaticly
-	      removed.
-
-USAGE: site change <user> <field> <value> - change a field for a user
-       site change =<group> <field> <value> - change a field for each member of group <group>
-       site change { <user1> <user2> .. } <field> <value> - change a field for each user in the list
-       site change * <field> <value>     - change a field for everyone
-
-	Type "site change user help" in glftpd for syntax.
-
-	Fields available:
-
-	Field			Description
-	-------------------------------------------------------------
-	ratio		Upload/Download ratio. 0 = Unlimited (Leech)
-	wkly_allotment 	The number of kilobytes that this user will be given once a week
-			(you need the reset binary enabled in your crontab).
-			Syntax: site change user wkly_allotment "#,###"
-			The first number is the section number (0=default section),
-			the second is the number of kilobytes to give.
-			(user's credits are replaced, not added to, with this value)
-			Only one section at a time is supported,
-	homedir		This will change the user's homedir.
-			NOTE: This command is disabled by default.  To enable it, add
-			"min_homedir /site" to your config file, where "/site" is the
-			minimum directory that users can have, i.e. you can't change
-			a user's home directory to /ftp-data or anything that doesn't
-			have "/site" at the beginning.
-			Important: don't use a trailing slash for homedir!
-			Users CAN NOT cd, list, upload/download, etc, outside of their
-                        home dir. It acts similarly to chroot() (try man chroot).
-	startup_dir	The directory to start in. ex: /incoming will start the user
-			in /glftpd/site/incoming if rootpath is /glftpd and homedir is /site.
-			Users CAN cd, list, upload/download, etc, outside of startup_dir.
-	idle_time	Sets the default and maximum idle time for this user (overrides
-			the -t and -T settings on glftpd command line). If -1, it is disabled;
-			if 0, it is the same as the idler flag.
-	expires		yyyy-mm-dd : The date a user expires, after this date a user will no
-			longer be able to login. To never let a user expire use "never" instead
-			of yyyy-mm-dd.
-	credits		Credits left to download.
-	flags		+1ABC or +H or -3, type "site flags" for a list of flags.
-	num_logins	# # : number of simultaneous logins allowed. The second
-			number is number of sim. logins from the same IP.
-	timeframe	# # : the hour from which to allow logins and the hour when logins from
-        		this user will start being rejected. This is set in a 24 hour format.
-			If a user is online past his timeframe, he'll be disconnected the
-			next time he does a 'CWD'.
-	time_limit	Time limits, per LOGIN SESSION. (set in minutes. 0 = Unlimited)
-	tagline		User's tagline.
-	comment		Changes the user's comment (max 50 characters).
-			Comments are displayed by the comment cookie (see below).
-	max_dlspeed	Downstream bandwidth control (KBytes/sec) (0 = Unlimited)
-	max_ulspeed	Same but for uploads
-	max_sim_down	Maximum number of simultaneous downloads for this user
-			(-1 = unlimited, 0 = zero [user can't download])
-	max_sim_up	Maximum number of simultaneous uploads for this user
-			(-1 = unlimited, 0 = zero [user can't upload])
-	sratio		<SECTIONNAME> <#>
-			This is to change the ratio of a section (other than default).
-
-	Flags available:
+	Available flags:
 
 	Flagname       	Flag	Description
-	-------------------------------------------------------------
-	SITEOP		1	User is siteop.
-	GADMIN		2	User is Groupadmin of one of his/her groups
-				(doesn't work for private groups).
+	------------------------------------------------------------------------
+	SITEOP		1	Siteoperator, has access to most commands.
+	GADMIN		2	Groupadmin of at least one of the user's public
+				groups,	private groups have no such thing.
+				Use 'site chgadmin' to give or take this flag.
 	GLOCK		3	User cannot change group.
-	EXEMPT		4	Allows to log in when site is full. Also allows
-				user to do "site idle 0", which is the same as
-				having the idler flag. Also exempts the user
-				from the sim_xfers limit in config file.
-	COLOR		5	Enable/Disable the use of color (toggle with "site color").
+	EXEMPT		4	By default allows to log in when site is full,
+				to do 'site idle 0' (same as IDLER flag) and
+				exempts from the sim_xfers limit in config file.
+	COLOR		5	Enables having colors in listings and other
+				serverreplies. Can also be changed via the
+				'site color' command.
 	DELETED		6	User is deleted.
+				Use 'site deluser' to give or 'site readd' to
+				take this flag.
 	USEREDIT	7	"Co-Siteop"
-	ANON		8	User is anonymous (per-session like login).
-	
-	*NOTE* The 1 flag is not GOD mode, you must have the correct flags for the actions you wish to perform.
-	*NOTE* If you have flag 1 then you DO NOT WANT flag 2
-	*NOTE* As of version 2.00 the gadmin flag can not be changed by using site change anylonger. The only
-               way to set/unset a gadmin is not with site chgadmin.
-	
-	Restrictions placed on users flagged ANONYMOUS.
-		1.  '!' on login is ignored.
-		2.  They cannot DELETE, RMDIR, or RENAME. 
-		3.  Userfiles do not update like usual, meaning no stats will
-	    	    be kept for these users.  The userfile only serves as a template for the starting 
-		    environment of the logged in user. 
-	    	    Use external scripts if you must keep records of their transfer stats.
-
-	NUKE		A	User is allowed to use site NUKE.
-	UNNUKE		B	User is allowed to use site UNNUKE.
-	UNDUPE		C	User is allowed to use site UNDUPE.
-	KICK		D	User is allowed to use site KICK.
-	KILL		E	User is allowed to use site KILL/SWHO.
-	TAKE		F	User is allowed to use site TAKE.
-	GIVE		G	User is allowed to use site GIVE.
-	USERS/USER	H	This allows you to view users ( site USER/USERS )
-	IDLER		I	User is allowed to idle forever.
+	ANONYMOUS	8	Anonymous user (per-session like login).
+				No DELE, RMD or RNTO/RNFR; '!' on login is
+				ignored and the userfile doesn't get updated
+				with stats (serves as template - use external
+				scripts if transfer stats must be recorded).
+	NUKE		A	Allows to use 'site nuke/reqlog'.
+	UNNUKE		B	Allows to use 'site unnuke/reqlog'.
+	UNDUPE		C	Allows to use 'site undupe/predupe'.
+	KICK		D	Allows to use 'site kick'.
+	KILL		E	Allows to use 'site kill/swho'.
+	TAKE		F	Allows to use 'site take'.
+	GIVE		G	Allows to use 'site give'.
+	USERS		H	Allows to use 'site user/users/ginfo'.
+	IDLER		I	Allows to idle forever.
 	CUSTOM1		J	Custom flag 1
 	CUSTOM2		K	Custom flag 2
 	CUSTOM3		L	Custom flag 3
 	CUSTOM4		M	Custom flag 4
 	CUSTOM5		N	Custom flag 5
 
-	You can use custom flags in the config file to give some users access
-	to certain things without having to use private groups.  These flags
-	will only show up in "site flags" if they're turned on.
+	Custom flags can be used in the config file to give some users access to
+	certain things without having to use private groups. These flags will
+	only show up in 'site flags' if they're turned on. Custom flags up to
+	'Z' can be used.
 
-	ex. site change Archimede ratio 5
+	Note: flag 1 is not GOD mode, you must have the correct flags for the
+	actions you wish to perform.
+	Note: a user with flag 1 DOES NOT WANT flag 2.
+	Note: flags A-H can have their access changed through the -flag
+	permissions in the config file.
 
-	This would set the ratio to 1:5 for the user 'Archimede'.
+	Example: site change Archimede ratio 5
+	This would set the ratio to 1:5 for the user "Archimede".
 
+site chgadmin <user> <group>
+	Toggle the users gadmin status for the given group.
 
-	NOTE: The flag DELETED can not be changed with site change, it
-	      will change when someone does a site deluser/readd.
+	When a user becomes a gadmin he will automatically get flag 2 added.
+	When a user stops to become a gadmin of any of his groups the gadmin
+	flag will be automatically removed.
 
+site chgrp <user> [group ...]
+	Adds and/or removes a user from (a) group(s), max 20 at a time (10 to
+	remove from and 10 to add to; put groups to remove first). When adding a
+	user to a group, the group must have available slots left, even when
+	being a siteop.
+
+	When no group is provided, lists the groups the user is member of.
+
+	Example: site chgrp archimede ftp
+	This would add "archimede" to the "ftp" group if not already a member,
+	otherwise "archimede" is removed from "ftp".
+
+site chpass <user> <string> 
+	Change user's password to the second argument.
+
+	See the "secure_pass" setting if a password can't be changed with error
+	"Password is not secure enough".
+
+	The password should be max 20 symbols or can be the special symbols '*'
+	or '@'. The first means any password will let the user log in, the
+	second that the password has to be an email address.
+
+site chpgrp <user> <group>
+	Sets the primary group for a user. If the user is not yet a member, the
+	user is added to the group and the group is set as primary group. When
+	adding a user to a group, the group must have available slots left, even
+	when being a siteop.
+
+	Example: site chpgrp archimede ftp
+	This would change the primary group to 'ftp' for the user 'archimede',
+	adding the user to it if not yet a member and with slots available.
+
+site delip <user> <#|string@<IPmask|hostmask>> [#|string@<IPmask|hostmask> ...]
+	Delete an IP from user by giving the exact "string@IPmask" or
+	"string@hostmask" as added to the user, or use the ranknumber (see
+	'site user "user"'). Max. 10 arguments, excluding the user-argument.
+
+	Example: site delip Archimede Archimede@127.0.0.1
+	This removes the ident@ip 'Archimede@127.0.0.1' from user "Archimede".
+
+	Example: site delip Archimede 1
+	This removes ident@ip #1 from user "Archimede".
+
+site deluser <user>
+	Delete a user, may be readded with 'site readd'.
+	In order to delete a user permanently, 'site purge' must be used.
+
+	Example: site deluser Archimede
+	This will activate the DELETED (6) flag for user "Archimede".
+
+site gadduser <group> <string> <string> [string@<IPmask|hostmask> ...]
+	Adds a user and adds it to the given group at the same time. If a
+	"datapath/users/default.group" file exists, it will be used as a base
+	instead of "default.user".
+
+        Only public groups can be used as group. When adding a user to a group,
+	the group must have available slots left, even when being a siteop.
+
+	See "site adduser" for more info on syntax.
+
+site purge [user]
+	Removes deleted users permanently, readding with 'site readd' will NOT
+	work for purged users.
+
+	If no argument is given, then all the deleted users will be removed.
+
+site readd [user]
+	Shows a list of deleted users who can be readded (same as
+	'site users deleted') or readds the given user (have flag 6 removed).
+
+	Note: when readding a user, all groups the user was member of need to
+	have available slots, even when being a siteop.
+
+	ex. site readd Archimede
+	This will remove the DELETED flag for user "Archimede".
 	
-USAGE: site chgrp <user> <group> [<group>]
-	Adds/removes a user from group(s).
+site renuser <user> <string>
+	Rename a user to the second argument.
 
-	ex. site chgrp archimede ftp
-	This would change the group to 'ftp' for the user 'archimede'.
+	Username can be max 23 symbols and may not contain '/' or ':', not start
+	with "default." or end with ".lock" or ".[1-9][0-9]*".
 
-	ex1. site chgrp archimede ftp
-	This would remove the group ftp from the user 'archimede'.
+	Example: site renuser usurper Usurper
+	This will make usurper look bigger and meaner.
 
-	ex2. site chgrp archimede ftp eleet
-	This moves archimede from ftp group to eleet group.
+site seen <user>
+	Check when a user was last online.
 
-	NOTE: When adding a user to a group the group must have available slots
-	      left, even when you are a siteop.
+	Example: site seen Archimede
+	This will display the last time "Archimede" logged in.
 
+site show <user>
+	Displays the given user's userfile in raw format as it exists on disk.
 
-USAGE: site chpgrp <user> <group>
-	Sets the primary group for a user.
+site user [user]
+	Lists all non-deleted users or shows detailed info about the given user,
+	definable in "rootpath/datapath/text/user.{comment,txt,extra}".
 
-	ex. site chpgrp archimede ftp
-	This would change the primary group to 'ftp' for the user 'archimede'.
+site users [string[*]|flag|=group]
+	Lists users and shows their primary group, UL/DL stats and credits.
+	Without an argument, all users except deleted are listed.
+	Deleted users are never shown except when using "deleted" as argument.
 
-	NOTE: When adding a user to a group the group must have available slots
-	      left, even when you are a siteop.
+	When the argument is a group, only members of that group are listed.
+	When it is a flag, only users with that flag are listed.
 
+	When the argument ends with a '*' (and does not start with a "="), the
+	symbols before it are interpreted as the first part of a username. All
+	users with a username starting with those symbols will then be listed.
 
-USAGE: site chmod <mask> <pathname>
-	Changes a file's permissions to mask.
+	If the argument is "help", usage info is shown.
 
-	ex. site chmod 444 file.zip
-	ex. site chmod 777 /site/incoming
+	Other possible arguments, apart from flag, group and partial username:
+	"*", "all", "anonymous", "deleted", "exempt", "gadmin", "give", "glock",
+	"idler", "kick", "kill", "leech", "nuke", "siteop", "take", "undupe",
+	"unnuke", "useredit" and "users".
 
-USAGE: site color [on/off/show]
-	Enable/Disable the use of colors.
-
-	If no arguments are specified, this will toggle color.
-
-* NOTE: This will screw up many windows clients if enabled *
-
-
-USAGE: site delip <user> <ident@ip> ...
-	Delete IP from user, you can also use the ip number.
-	(Takes up to 10 arguments)
-
-	ex. site delip Archimede Archimede@127.0.0.1
-
-	This would remove the ident@ip 'Archimede@127.0.0.1' from the 
-	user 'Archimede'.
-
-	ex. site delip Archimede 1
-
-	This would remove ident@ip #1 from the user 'Archimede'.
-	(Get list with site user <user>)
+	Example: site users f*
+	This will list all usernames starting with "f": frank, frog, ...
 
 
-USAGE: site deluser <user>
-	Delete a user, may be readded with site READD.
+ GROUPMANAGEMENT COMMANDS:
+ -------------------------
+site ginfo [group]
+	Shows detailed info about a group.
+	If no argument is given and the logged in user is gadmin, then the first
+	group where the logged in user is gadmin of is used.
 
-	ex. site deluser Archimede
+	Deleted users have their tagline replaced with "   ***DELETED***".
 
-	This will activate the flag DELETED (6) for the user 'Archimede'.
-	In order to fully delete this user you will need to do a 'site purge'
+site groups
+	Shows available groups.
 
-USAGE: site dupe [-max <num>] [-from <mmddyy>] [-to <mmddyy>] <string> [<string2> ... ]
+site grp <group>
+	Display group settings, only for public groups.
 
-	Searches the dupe database (ftp-data/logs/dupelog) for a match.
-	Searching a big database can take quite some time so please
-	be patient. Do NOT include wildcards!
-	This will only search for directories!
+site grpadd <string> [stringlist]
+	Add a new group, max 14 symbols excluding non-printable, space and ':'.
+	Second argument is the group description, max 39 symbols also excluding
+	any non-printable and ':'. By default the groupname is used.
+
+	Example: site grpadd group new_group
+	This would add the group "group" with the description "new_group".
+
+site grpchange <group> <string> <string>
+site grpchange <{> <group> [group ...] <}> <string> <string>
+site grpchange <*> <string> <string>
+	Changes a setting for a group or groups.
+	The second argument in any of these commands is a group's setting.
+	The argument following it will be the new value, if accepted.
+
+	The first command changes the value for one group, the second for all
+	groups in the list (max 30) and the third command is for all groups.
+
+	Available settings:
+
+	Setting		Value	Description
+	------------------------------------------------------------------------
+	slots		<#>	The available number of slots, this includes
+				leech and allot slots. -1 is Unlimited.
+	leech_slots	<#>	The available number of leech slots.
+				-1 is Unlimited, -2 is Disabled.
+	allot_slots	<#>	The available number of weekly allotment slots.
+				-1 is Unlimited, -2 is Disabled.
+	max_allot_size	<#>	The max weekly allotment size that a gadmin can
+				give to a member of the group. 0 is Unlimited.
+	max_logins	<#>	The max number of members of the group that can
+				login simultaneously.
+	comment		<stringlist> The comment for this group, max 63 symbols.
+
+site grpdel <group>
+	Delete a group, only possible when there are no members anymore.
+
+site grpnfo <group> <stringlist>
+	Change description for a group, see "site grpadd" for restrictions.
+
+site grpren <group> <string>
+	Renames a group, see "site grpadd" for naming restrictions.
+
+	Example: site grpren ftp new_ftp
+	This would change the group name "ftp" to "new_ftp".
+	All users in group "ftp" will now automatically belong to "new_ftp".
+
+
+ STATISTIC COMMANDS:
+ -------------------
+site aldn [#] [#|string] [=group]
+	Display alltime downloaders. All arguments can be left out or used in
+	almost any combination or order.
+
+	First argument controls the number of users shown.
+	Second argument is a section name or number (0-9). If section is a
+	number, it needs to be preceeded by the number of users shown.
+
+	This is the same for all statistic commands (wkup, gpal, nuketop, etc).
+
+	Specifying a group will only show users who belong to that group, but
+	the user doing it has to have special access in glftpd.conf to do it.
+	This is controlled by the -grpstats permission.
+
+	This is the same for all user statistic commands (wkup, nuketop, etc).
+
+	Example: site aldn =Friends
+	Shows top 10 of alltime downloaders in group "Friends".
+
+	Example: site aldn 20 LinuxSection =Leechers
+	Shows top 20 of alltime downloaders in group "Leechers" for the
+	"LinuxSection" section.
+
+site alup [#] [#|string] [=group]
+	Display alltime uploaders. See "site aldn" for info.
+
+site daydn [#] [#|string] [=group]
+	Display daytop downloaders. See "site aldn" for info.
+
+site dayup [#] [#|string] [=group]
+	Display daytop uploaders. See "site aldn" for info.
+
+site gpad [#] [#|string]
+	Display alltime group downloaders. See "site aldn" for info.
+
+site gpal [#] [#|string]
+	Display alltime group uploaders. See "site aldn" for info.
+
+site gpdaydn [#] [#|string]
+	Display daytop group downloaders. See "site aldn" for info.
+
+site gpdayup [#] [#|string]
+	Display daytop group uploaders. See "site aldn" for info.
+
+site gpmonthdn [#] [#|string]
+	Display monthtop group downloaders. See "site aldn" for info.
+
+site gpmonthup [#] [#|string]
+	Display monthtop group uploaders. See "site aldn" for info.
+
+site gpwd [#] [#|string]
+	Display weektop group downloaders. See "site aldn" for info.
+
+site gpwk [#] [#|string]
+	Display weektop group uploaders. See "site aldn" for info.
+
+site monthdn [#] [#|string] [=group]
+	Display monthtop downloaders. See "site aldn" for info.
+
+site monthup [#] [#|string] [=group]
+	Display monthtop uploaders. See "site aldn" for info.
+
+site nuketop [#] [#|string] [=group]
+	Display alltime nuketop. See "site aldn" for info.
+
+site stats [user]
+	Display the logged in or given user's upload and download statistics
+	for all sections.
+
+	Definable in "rootpath/datapath/text/user.stats"; for other sections
+	than DEFAULT, filenames called "SECTIONuser.stats" must exist.
+
+site traffic
+	Display total, month, week and day uploads/downloads by all existing
+	users in all sections.
+
+site wkdn [#] [#|string] [=group]
+	Display weektop downloaders. See "site aldn" for info.
+
+site wkup [#] [#|string] [=group]
+	Display weektop uploaders. See "site aldn" for info.
+
+
+ DATABASE COMMANDS:
+ ------------------
+site dupe [-"max" <#>] [-"from" <string>] [-"to" <string>] <stringlist>
+	Searches the dupe database ("rootpath/datapath/logs/dupelog") for
+	directories that have been created on site matching ALL search strings.
+	Searching a big database can take quite some time so please be patient
+	and try not to use common words. Do NOT include wildcards!
+	Searchstrings are case insensitive.
 	
-	If -max is not specified, glftpd defaults to 20 matches.
-	Matches are taken from the bottom of the dupelog (newest entries are
-        at the bottom).
+	If -max is not specified, glftpd defaults to 20 matches. Matches are
+	taken from the bottom of the dupelog (newest entries are at the bottom).
 
-	If you specify more than one search string, glftpd will only show
-        entries with ALL the search strings present.
+	The format for the "-from" and "-to" options is "MMDDYY".
 
-	ex. site dupe quake
-	This will search the database for the string quake.
+	Example: site dupe quake
+	This will search the database for the string "quake".
 
-	ex. site dupe quake arena
+	Example: site dupe quake arena
 	This will find "Quake_Arena" but not just "Quake".
 
-	ex. site dupe -from 010199 -to 010100 duke nukem 3D
-	This will search for "duke", "nukem", and "3d" in all of 1999.
+	Example: site dupe -from 010199 -to 010100 duke nukem 3D
+	This will search for "duke", "nukem", and "3D" in all of 1999.
 
-	ex. site dupe -max 50 linux glftpd 1.
+	Example: site dupe -max 50 linux glftpd 1.
 	This will show up to 50 entries with "glftpd", "linux" and "1." in the
 	name, like "Glftpd.for.linux.v1.20" or "glftpd.v1.19_for_linux".
 
+site fdupe [#] <string>
+	Searches the dupe database ("rootpath/datapath/logs/dupefile") for files
+	that have been created on site matching the search string.
+	Searching a big database can take quite some time so please be patient
+	and try not to use common words. Do NOT include wildcards!
+	Searchstring is case insensitive.
 
-USAGE: site emulate <user>
+	The first argument limits the results, default 20 matches. Matches begin
+	at the bottom of the dupefile (newest entries are at the bottom).
+	A limit must be used if the searchstring is an integer as well.
+
+	Example: site fdupe sample
+	This will search the database for the string "sample".
+
+	Example: site fdupe 10 vivaldi
+	This will show only the 10 newest files with vivaldi in them.
+
+site predupe [stringlist/]<file>
+	Adds the given file to to the file dupe database located at
+	"rootpath/datapath/logs/dupefile" (rest is ignored).
+
+	Only files not matching any filemasks at "ignore_type" settings in
+	config file are added.
+
+	The file dupe database is automatically "compressed" after every 1000th
+	added file in average by removing all entries older than your days limit.
+
+site search <stringlist>
+	Searches the directory database ("rootpath/datapath/logs/dirlog") for
+	directories on site matching ALL search strings.
+	Searchstrings are case insensitive.
+
+	If this command finds old non-existing directories, you need to run the
+	"olddirclean2" utility to clean your dirlog. Best run it from crontab.
+
+	Example: site search quake
+	This searches the database for directories containing "quake".
+
+	Example: site search linux gnu
+	This will find all directories that contain both "linux" and "gnu".
+
+site undupe [stringlist/]<filemask>
+	Removes all files matching the filemask from the file dupe database
+	located at "rootpath/datapath/logs/dupefile" (rest is ignored).
+
+	Removal is only done for files not older than the "dupe_check" setting's
+	first argument and not matching any filemasks at "ignore_type" settings
+	in config file.
+
+	Example: site undupe cls*
+	This removes all files starting with "cls" from the file dupe database.
+
+site update <dirmask>
+	Adds all directories matching the given argument in the current working
+	directory to the dirlog database.
+
+	Note: this does not work recursively and skips directories without
+	permissions higher than 0700.
+
+	Example: site update A*
+	This adds all directories beginning with "A" in the current working
+	directory to the dirlog database.
+
+
+ LOG COMMANDS:
+ -------------
+site errlog [#] [string]
+	Display the error log ("rootpath/datapath/logs/error.log").
+	See "site syslog" info for syntax.
+
+site laston [#] [-user] [=group] ["A"|"D"|"L"|"N"|"T"|"U"]
+	Displays certain infos about the last users that were online (from
+	"rootpath/datapath/logs/laston.log").
+	Only works when the "lastonline" setting is enabled in config file.
+
+	First argument is number of entries, second only shows entries from the
+	given user, third only from users with the given group as primary group
+	and the third argument filters entries for type.
+	All arguments can be combined as chosen, only one of each at a time.
+	By default 10 entries are shown without any filters.
+
+	The types can be: A (Added user), D (Download), L (Lost connection), 
+			  N (Nuked a dir), T (Timed out), U (Upload).
+
+site logins [#] [string]
+	Display the login log ("rootpath/datapath/logs/login.log").
+	See "site syslog" info for syntax.
+
+site new ["."] [#]
+	Shows newest created directories (from "rootpath/datapath/logs/dirlog").
+
+	If first argument is given (single dot), then only newest directories
+	in the current directory tree are shown.
+	The last argument limits the amount of directories shown, default 10.
+
+	Note: users only see directories created under their home directory.
+	For a homedir being /site/public, no directories created in
+	/site/private are shown by using site new.
+	To achieve this, put a %NEW cookie in a text file with "/site/private"
+	as a parameter  and use msgpath or a custom command to display it.
+
+	Example: site new . 20
+	This will show the last 20 dirs made in the current dir tree.
+
+site nukes [#]
+	Show recently nuked releases (from "rootpath/datapath/logs/nukelog").
+
+	Argument limits amount of shown releases, default 10.
+
+site reqlog [#] [string]
+	Display the request log ("rootpath/datapath/logs/request.log").
+	See "site syslog" info for syntax.
+
+site syslog [#] [string]
+	Display the user changes log ("rootpath/datapath/logs/sysop.log").
+
+	Without any arguments, the whole log is shown. Use the first argument to
+	only show those lines that are at max that many days old.
+
+	If anything else than a number is used, only those lines containing the
+	string are shown; this also matches the date and timestamps.
+	Use two arguments if the string is a number. If the first argument is 0,
+	all entries are shown.
+
+	Example: site syslog 5
+	This shows all entries from 5 days ago to now.
+
+	Example: site syslog 10 deleted
+	This show all entries with "deleted" in from 10 days ago to now.
+
+	Example: site syslog 0 1999
+	This shows all entries with "1999" in from the start of the log to now.
+
+site unnukes [#]
+	Show recently unnuked releases (from "rootpath/datapath/logs/nukelog").
+
+	Argument limits amount of shown releases, default 10.
+
+
+ SITE-INFORMATION COMMANDS:
+ ---------------------
+site alias [string]
+	Show current aliases. If an argument is provided, it will give the path
+	where the argument is an alias for if it's an existing alias.
+
+site cdpath
+	Show current cdpaths.
+
+site help [string]
+	Display helpscreen.
+	If a sitecommand is given as argument, it's syntax is shown.
+
+site stat
+	Display your current status line, definable in
+	"rootpath/datapath/text/statline.txt".
+
+site time
+	Display current time on the site.
+
+site vers
+	Show current glFTPd version.
+
+site welcome
+	Display the welcome screen.
+	See the "welcome_msg" setting in config file.
+
+
+ USERSETTINGS COMMANDS:
+ ----------------------
+site color ["on"|"off"|"show"]
+	Enables, disables or shows the current mode for having colors in
+	listings and other serverreplies. Depends however on the "color_mode"
+	setting in config.
+
+	If no arguments are specified, this will toggle colormode.
+
+	Note: this will screw up many Windows FTP clients if enabled.
+
+site flags [user]
+	Display the logged in or given user's flags, definable in
+	"rootpath/datapath/text/flags.txt".
+
+	Example: site flags
+	This will show the logged in user's flags.
+
+	Example: site flags Archimede
+	This will show flags of user "Archimede".
+
+site group [group]
+	Shows the logged in user's current public groups or joins/parts a group.
+	All groups must be parted before a new one can be joined, no slots must
+	be available in the group.
+	Only via 'site chgrp' can private groups be joined/parted.
+
+	Example: site group
+	This will display the groups the logged in user is in.
+
+	Example: site group ftp
+	With this the logged in user joins or parts "ftp".
+
+site idle [#]
+	Sets the idle time limit in seconds for this session only. If no
+	argument is provided, the current idle time limit is shown and the max
+	that can be set. Default idle time is 900 and default max is 7200.
+	See 'site change user idle_time', the IDLER (I) flag and the "-t" and
+	"-T" flags for the daemon for altering the defaults.
+
+site passwd <string>
+	Change password for the logged in user.
+	See "site chpass" for info and restrictions.
+
+site tagline [stringlist]
+	Shows the logged in user's tagline or sets it to the given argument.
+	Only printable symbols and no '!', '"' and '%' allowed.
+
+site xdupe [#]
+	Shows the current xdupe mode or sets it to the given argument.
+	See "xdupe" setting in config file.
+
+	Possible values are:
+	  0 = disabled, the default.
+	  1 = several filenames per line divied by a space, up to 66 symbols;
+	      filenames longer than 66 symbols are truncated.
+	  2 = one filename per line; filenames londer than 66 are truncated.
+	  3 = one filename per line; filenames are not truncated.
+
+	Xdupe will allow clients that keep queues of files to be uploaded to
+	quickly remove files from their queue if they already exist in the
+	upload directory, without the need to refresh. This should minimize the
+	number of "dupe"' errors as clients try to upload files that have
+	already been uploaded by someone else to the current directory. When
+	this is turned on, glFTPd will give a list of files, preceded by the
+	string "X-DUPE: ", right before the usual "this file is a dupe" message.
+	The files are first matched against a list of file masks on the "xdupe"
+	line in glftpd.conf. See the included x-dupe-info.txt for more details.
+	Known client to support this is pftp.
+
+
+ FILE & DIRECTORY COMMANDS:
+ ------------------------
+site chmod <#> <path|filepath>
+	Changes a directory's or file's permissions to the first argument. This
+	should be a number in octal form ranging from 000 to 777.
+
+	Example: site chmod 444 file.zip
+	This makes "file.zip" in the current directory read-only.
+
+	Example: site chmod 777 /site/incoming
+	This makes the "/site/incoming" directory read and writeable by anyone.
+
+site nuke <path|dir> <#> <stringlist>
+	Nukes the first argument being a directory, either absolute or relative.
+	If the directory contains spaces, use '{' and '}' around it.
+
+	The second argument is the multiplier, which removes an extra amount of
+	credits from the nukees. Total amount of credits removed follows this
+	scheme: (ratio + multiplier - 1) x uploaded bytes. If the multiplier or
+	ratio is 0, then no credits are removed at all.
+	Also see the "multiplier_max" setting in the config file.
+
+	The third argument is the reason for the nuke.
+
+	Example: site nuke shit 2 CRAP
+	This will nuke the directory "shit" with multiplier 2 and reason "CRAP".
+
+	Example: site nuke {/incoming/A dir with spaces} 0 test
+	This nukes "/incoming/A dir with spaces" which is an absolute path
+	with spaces relative to the nuker's $HOME, with no punishment (nukees
+	keep al gained credits) and reason "test".
+
+site unnuke <path|dir> [stringlist]
+	Unnukes the first argument being a directory, either absolute or
+	relative, without the possible prefix and/or suffix thatcan be defined
+	by the "nukedir_style" setting's first argument.
+	If the directory contains spaces, use '{' and '}' around it.
+	Also see the "nukedir_style" setting to allow unnuking.
+
+	The second argument is the reason for the unnuke, by default "None".
+
+	Example: site unnuke shit NOT CRAP
+	This will unnuke the directory "shit" with reason "NOT CRAP".
+
+site wipe [-"r"] <path|filepath|file|dir>
+	BE CAREFUL TO WHO ACCESS TO THIS COMMAND IS GIVEN.
+
+	This is the same as deleting a file, except the fileowner doesn't lose
+	credits and upload stats.
+
+	If the argument is a file, it will simply be deleted. If it's a
+	directory, it and the files it contains will be deleted. If the
+	directory contains other directories, the deletion will be aborted.
+	Symlinks are treated like normal files, they are not followed.
+
+	To remove a directory containing subdirectories, the optinal argument
+	needs to be used. The parent directory of the file/directory being wiped
+	will be checked for owner write permissions, otherwise wipe will abort.
+
+	Delete permission is needed, see "delete" permission in config file.
+
+	Wiped directories are also removed from the dirlog database, wiped files
+	however are not removed fro mthe file dupe database.
+	
+
+ OTHER COMMANDS:
+ ---------------
+site emulate <user>
 	Load user's userfile into your process' memory, essentially becoming
 	that user (although some things, like home directory or 'site who'
-	display, won't change). Need -emulate permission in config file.
+	display, won't change). Needs -emulate permission in config file.
 	This was created for special scripts, so they can act as some user
-	without having to know his password and logging in as that user. Most
+	without having to know the password and logging in as that user. Most
 	siteops will find no use for this.
 
-	Note: This isn't TRUE emulation, you shouldn't use this to do serious
+	To stop emulating, either logout or 'site emulate YOU'.
+
+	Note: this isn't TRUE emulation and shouldn't be used to do serious
 	things. Some things won't work, and some will work incorrectly. The
 	only way to achieve 'true' emulation is to log in as that user.
 
-
-USAGE: site errlog [<number>] [<searchstring>]
-	Display the error log.
-
-	This displays '/glftpd/ftp-data/logs/error.log'
-	See info about "site syslog" for syntax.
-
-
-USAGE: site fdupe [<max>] <searchstr>
-
-        Searches the filedupe database (ftp-data/logs/dupefile) for a match.
-        Searching a big database can take quite some time so please
-        be patient. Do NOT include wildcards! 
-	This will only search for filenames!
-
-        If max is not specified, glftpd defaults to 20 matches.
-        Matches are taken from the bottom of the dupefile (newest entries are
-        at the bottom).
-
-        If you want to use an integer as searchstring,
-        you have to specify max as well.
-
-        ex. site fdupe sample
-        This will search the database for the string sample.
-
-        ex. site fdupe 10 vivaldi
-        This will show only the 10 newest files with vivaldi in them.
-
-
-USAGE: site flags [<user>]
-	Display a user's flags.
-
-	ex. site flags
-	
-	This will show your own flags.
-
-	ex. site flags Archimede
-
-	This will show flags of user Archimede.
-
-
-USAGE: site gadduser <group> <user> <password> [<ident@ip#1 .. ident@ip#5>]
-	Adds a user and changes his/her group to <group>.  If default.group
-	exists, it will be used as a base instead of default.user.
-
-        Only public groups can be used as <group>.
-
-	NOTE: When adding a user to a group the group must have available slots
-	      left, even when you are a siteop.
-
-USAGE: site group [<group>]
-	Shows your current groups or leaves/joins a group.
-	To join a group simply pass the groupname as a parameter to the
-	command. You must leave all groups before you can join a new one.
-	Only users with the siteop flag enabled can change private
-	groups (see site CHGRP).
-
-	ex. site group
-	
-	This will display the groups you are in.
-
-	ex. site group ftp
-
-	With this you will join/leave group 'ftp'.
-
-USAGE: site groups
-	Shows available groups.
-	
-USAGE: site ginfo <group>
-	Shows detailed info on a group.
-
-	ex. site ginfo ftp
-
-	This will show detailed info on the group 'ftp'.
-	
-	If a user is deleted, his tagline will be replaced by "***DELETED***".
-
-
-USAGE: site give <user> <kbytes>[gGmM] [<message>]
-	Gives credits to user (Taken from you)
-
-	ex. site give Archimede 100000 there you go
-	The optional g/m suffix will take the number to be gigabytes or megabytes.
-	This will give around 100mb of credits to user 'Archimede' and send 
-	the message 'there you go'.
-
-
-USAGE: site gpal [number] [<section>]
-	Display alltime group upload.
-
-USAGE: site gpmonthup [number] [<section>]
-	Display month group upload.
-
-USAGE: site gpmonthdn [number] [<section>]
-	Display month group download.
-
-USAGE: site gpwk [number] [<section>]
-	Display weektop group upload.
-
-USAGE: site gpwd [number] [<section>]
-	Display weektop group download.
-
-USAGE: site gpad [number] [<section>]
-	Display alltime group download.
-
-USAGE: site gpdayup [number] [<section>]
-	Display today group upload.
-
-USAGE: site gpdaydn [number] [<section>]
-	Display today group download.
-
-USAGE: site grp <group>
-	Display the group info.
-
-USAGE: site grpchange <group> <field> <value> - change a field for one group
-       site grpchange { <group1> <group2> }  <field> <value> - change a field for multiple groups
-       site grpchange * <field> <value> - change a field for all groups
-
-	Type "site grpchange group help" in glftpd for syntax.
-
-        Fields available:
-
-        Field                   Description
-        -------------------------------------------------------------
-	slots			Change the available number of slots for this group. -1 is unlimited.
-	leech_slots		Change the available number of leech slots for this group. -1 is unlimited, -2 is disabled.
-	allot_slots		Change the available number of allotment slots for this group. -1 is unlimited, -2 is disabled.
-	max_allot_size		Change the max allotment size that a gadmin can give
-				for this group. 0 is unlimited.
-	max_logins		Change the maximum number of users from this group that 
-				can simultanious login.
-	comment			Change the comment for this group.
-
-
-USAGE: site grpadd <group> [<description>]
-	Add a new group.
-
-	ex. site grpadd group new_group
-
-	This would add the group 'group' with the description 'new_group'.
-
-
-USAGE: site grpdel <group>
-	Delete a group.
-
-	ex. site grpdel group
-
-	This would delete the group 'group'.
-
-
-USAGE: site grpren <groupname> <NEWgroupname> 
-	Rename a group.
-
-	ex. site grpren ftp new_ftp
-
-	This would change the group name 'ftp' to 'new_ftp'.
-	All users in group 'ftp' will now automatically belong to 'new_ftp'.
-
-
-USAGE: site grpnfo <group> <description>
-	Change description for a group.
-
-	ex. site grpnfo ftp new_description
-
-	This will change the current description for the group 'ftp' to
-	'new_description'.
-
-
-USAGE: site help
-	Display helpscreen.
-
-
-USAGE: site idle [<idletime>]
-	Set your idle-time (per-session only).
-	This sets your idle-time (the amount of time you can be online without
-	doing something). Max idle-time is 7200 sec.
-
-	ex. site idle
-
-	This will show you current idle-time settings.
-
-	ex. site idle 7200
-
-	This will set your idle-timeout to 7200 sec.
-
-	"site idle 0" for users that have the exempt flag will allow them to idle forever
-
-### NOTE: If you assign a user the +I flag he will idle forever without needing to perform the above command.
-
-USAGE: site kick <user>
+site give <user> <#>["m"|"M"|"g"|"G"] [stringlist]
+	Gives credits equal to the second argument to user, taking these from
+	the logged in user. Amount is in KiB, use the suffixes for MiB or GiB.
+	Last argument is a message to be sent.
+
+	Example: site give Archimede 100000 there you go
+	This will give 100000 KiB of credits to user "Archimede" and send the
+	message "there you go".
+
+site kick <user>
 	Kick a user off the site.
 
-	ex. site kick Archimede
+	Example: site kick Archimede
+	This will kill all connections for the user "Archimede"
 
-	This will kill all connections for the user 'Archimede'
+site kill <#>
+	Kill a PID belonging to a glFTPd user, obtainable via 'site swho'.
 
-USAGE: site kill <pid>
-	Kill a PID.
+	Example: site kill 345
+	This will kill PID #345 (if it belongs to a glFTPd user).
 
-	ex. site kill 345
+site msg <"read"|"save"|"purge"|"tread">
+site msg <user> <stringlist>
+site msg <=group> <stringlist>
+site msg <{> <user> [user ...] <}> <stringlist>
+site msg <*> <stringlist>
+	Every user has a mailbox with an inbox and a trashbin. With the first
+	command, a user can read and manage it's messages. With the other
+	commands, a user can send a message to other users.
 
-	This will kill pid# 345 (if it belongs to a glftpd user).
+	With "read", messages in the inbox are shown and moved to the trashbin.
+	Use "save" to return messages from the trashbin to the inbox.
+	To see which messages are in the trashbin, "tread" can be used.
+	And finally the trashbin can be emptied with "purge", this also happens
+	when the user logs out (not when the connection times out).
 
-USAGE: site logins [<number>] [<searchstring>]
-	Display failed logins.
+	The other commands respectively send a message to the given user, all
+	members of the given group, all users listed (max 30) or all users.
 
-	This displays '/glftpd/ftp-data/logs/login.log'
-	See info about "site syslog" for syntax.
+	Example: site msg Archimede Hi there!
+	This will send the message "Hi there!" to user "Archimede".
 
+	Example: site msg =STAFF don't add any more users.
+	This will send the message "don't add any more users." to every member
+	of group "STAFF".
 
-USAGE: site laston [num] [-user] [=group] [type] 
-	Displays the last users that where online.
+	Example: site msg { fran bob john mary } whats up
+	This will send the message "whats up" to users fran, bob, john and mary.
 
-	Options:
-		[num]       The number of entries to show
-		[-user]     Only show lastonlines from this user 
-		[=group]    Only show lastonlines from this group 
-		[type]      Only show lastonlines from this type 
-	              Types can be either: U (Upload)
-	                                   D (Download)
-	                                   A (Added user) 
-	                                   L (Lost connection) 
-	                                   T (Timed out) 
-	                                   N (Nuked a dir) 
+site onel [stringlist]
+	Shows the current oneliners or adds the given argument as oneliner.
+	See the "oneliners" setting in the config file.
 
-	NOTES:  You can only specify ONE type at the time.
-		You are able to combine the different options in any 
-		way you choose.
+site request [stringlist]
+	Shows the current requests or adds the given argument as request.
+	See the "requests" setting in the config file.
 
+	Added requests are also logged in "rootpath/datapath/logs/request.log".
 
+	Example: site request A new super-duper-fast computer!
+	This will add the logged in user's request to the requestlist.
 
-USAGE: site msg <options>
-	Shows messages waiting / sends a message.
-	Every user has his/her own mailbox, with this command you can either
-	send mail to a user or read your mail.
-	As of 1.17.2 the mailbox has been expanded. You now get an inbox and a
-	trash. When you do "site msg read", your mail goes into trash.
-	Everything from trash gets deleted when you log off.
+site reqfilled <#>
+	Fill a request by giving the number as found via 'site request'.
+	See the "requests" setting in the config file.
 
-	OPTIONS:   read - lets you read your messages
-		   save - Will copy your messages from trash to inbox
-		   purge - Will purge messages from trash
-		   tread - Will read messages that are in the trash
-		   <username> <message> - send a message to user <username>
-		   { <user1> <user2> .. } <message> - send a message to all
-			users in the list (30 max)
-		   =<group> <message> - send message to all members of <group>
-		   * <message> - send message to every user on the site
-		 
+	Filled requests are also logged in "rootpath/datapath/logs/request.log".
 
-	ex. site msg read
-	This will display any mail waiting in my mailbox.
+	Example: site reqfilled 3
+	This will remove request number 3 from the request list and send mail to
+	the user who made the request saying it was filled by who.
 
-	ex. site msg Archimede Hi there!
-	This will send the message 'Hi there!' to user Archimede.
-
-	ex. site msg =STAFF don't add any more users.
-	This will send the message 'don't add any more users.' to every member of group STAFF
-
-	ex. site msg { frank bob john mary } whats up
-	This will send the message 'whats up' to users frank, bob, john, mary
-
-	ex. site msg * The server has been upgraded to version 1.16.8
-	This will inform everyone that you upgraded the server.
-
-	ex. site msg save
-	This will save any messages that are in your trash
-	
-	ex. site msg purge
-	This will purge any messages you have
-
-
-USAGE: site nuke <directory> <multiplier> <message>
-	Nuke a directory
-
-	ex. site nuke shit 2 CRAP
-
-	This will nuke the directory 'shit' and remove x2 credits with the
-	comment 'CRAP'.
-
-	NOTE: You can enclose the directory in braces if you have spaces in the name
-	ex. site NUKE {My directory name} 1 because_i_dont_like_it
-
-
-USAGE: site nukes
-	Display recently nuked releases.
-
-
-USAGE: site new [.] [<#>]
-	Display newest created directories (taken from dirlog).
-
-	ex. site new
-	This will display the 10 newest directories.
-
-	ex. site new .
-	This will show new directories in the current dir tree
-
-	ex. site new 40
-	This will display the 40 newest directories everywhere.
-
-	ex. site new . 20
-	This will show the last 20 dirs made in the current dir tree.
-
-	NOTE: Users are only able to see directories created under
-	their home directory.  If your homedir is /site/public, you will
-	not see directories created in /site/private by using site new.
-	To achieve this, you need to set up a %NEW cookie in a text file
-	with /site/private as a parameter, and use msgpath or a custom
-	command to display it.
-
-USAGE: site onel [<string>]
-	Show/Add oneliner.
-
-	ex. site onel
-
-	This will display the current oneliners.
-
-	ex. site onel Archimede was here
-
-	This will add 'Archimede was here' to the oneliners.
-
-
-USAGE: site passwd <password>
-	Change your password.
-
-	ex. site passwd newpass
-
-	This will change your password to 'newpass'.
-
-	If you can't change your password because it's not 'secure' enough,
-	see the section about the secure_pass setting in the config file.
-
-	Passwords can only be 8 characters long.
-
-USAGE: site purge [<username>]
-	Remove deleted users, site READD will NOT work for purged users.
-
-	ex. site purge
-	This will REMOVE ALL users who have the DELETED flag.
-
-	ex. site purge frank
-	This will remove just frank and leave the rest of deleted users on site
-
-	If you are a gadmin, you can only purge users from your group (that is,
-	if you are given access to this command in the config file).
-
-USAGE: site renuser <old_username> <new_username>
-	Rename a user
-
-	ex. site renuser usurper Usurper
-	This will make usurper look bigger and meaner
-
-USAGE: site request [<string>]
-	Add/Display Requests.
-
-	ex. site request
-	
-	This will display the current requests.
-
-	ex. site request A new super-duper-fast computer!
-
-	This will add my request to the requestlist.
-
-	If logging is enabled, new requests are logged to glftpd.log
-
-
-USAGE: site reqfilled <#>
-	Fill a request.
-
-	ex. site reqfilled 3
-	
-	This will remove request number 3 from the request list and send
-	mail to the user who made the request saying you filled it. 
-	(List requests with site request)
-
-	If logging is enabled, filled requests get logged to glftpd.log.
-	They are also always logged to request.log.
-
-
-USAGE: site reqlog [<number>] [<searchstring>]
-	Show the log of filled requests.
-
-	This displays '/glftpd/ftp-data/logs/request.log'
-	See info about "site syslog" for syntax.
-
-
-USAGE: site readd [<user>]
-	Readd user.
-
-	ex. site readd
-
-	This will show a list of users that can be readded.
-	(You can also achieve this with "site users deleted")
-
-	ex. site readd Archimede
-
-	This will remove the DELETED flag for user 'Archimede'.
-	
-	NOTE: When readding a user from a group the group must have available slots
-	      left, even when you are a siteop.
-
-
-USAGE: site stat
-	Display your current status line.
-
-
-USAGE: site search <string> [<string2> ...]
-	Searches the entire site for matching directory names.
-
-	(ftp-data/logs/dirlog is what's being searched.  If this command
-	finds old non-existing directories, you need to run the
-	"olddirclean2" utility to clean your dirlog. Best run it from crontab.)
-
-	ex. site search quake
-	This will search the entire site for directories containing the
-	string 'quake'. The search is NOT case-sensitive.
-
-	ex. site search linux gnu
-	This will find all directories that contain both "linux" and "gnu"
-
-
-USAGE: site seen <user>
-	Check when a user was last online.
-
-	ex. site seen Archimede
-
-	This will display the last time Archimede logged in.
-
-
-USAGE: site stats [<user>]
-	Display a user's upload/download statistics.
-
-	Definable in '/ftp-data/text/user.stats'
-
-	If you have multiple sections then this will display stats from 
-	all sections.  (But you have to copy this file to SECTIONuser.stats.
-	exmp: if you have a section called GAMES then glftpd will look
-	for the files user.stats and GAMESuser.stats in the /ftp-data/text dir.
-
-
-USAGE: site show <user>
-	Displays the userfile in raw format.
-
-
-USAGE: site swho
+site swho
 	Shows detailed information about users online.
 
+site take <user> <#>["m"|"M"|"g"|"G"] [stringlist]
+	Takes credits equal to the second argument from user; credits are NOT
+	given to the logged in user. Amount is in KiB, use the suffixes for MiB
+	or GiB. Last argument is a message to be sent.
 
-USAGE: site tagline [<tagline>]
-	Shows/Sets your tagline		
+	Example: site take Archimede 100000 haha
+	This will take 100000 KiB of credits from user "Archimede" and send the
+	message "haha".
 
-	ex. site tagline 
-
-	This will show your current tagline.
-
-	ex. site tagline Archimede owns
-
-	This will set your tagline to 'Archimede owns'.
-
-USAGE: site take <user> <kbytes>[gGmM] [<message>]
-	Removes credit from user
-
-	ex. site take Archimede 100000 haha
-	The optional g/m suffix will take the number to be gigabytes or megabytes.
-	This will remove 100mb of credits from the user 'Archimede' and 
-	send the message haha to him.
-
-
-USAGE: site time
-	Display current time on the site.
-
-USAGE: site unnukes
-	Display recently unnuked releases.
-
-USAGE: site user [<user>]
-	Lists users / Shows detailed info about a user.
-
-	ex. site user
-
-	This will display a list of all users currently on site.
-
-	ex. site user Archimede
-
-	This will show detailed information about user 'Archimede'.
-
-
-USAGE: site users [keyword|flag|=group|usernam*]
-
-	Lists users and shows their group, ul stats, dl stats, and credits.
-
-	Use a keyword to limit the display to specific users.
-	A keyword can be: deleted,siteop,gadmin,leech,anonymous,glock,exempt,
-	useredit,nuke,unnuke,undupe,kick,kill,take,give,users,idler.
-
-	Specifying a group's name instead of a keyword will only list users 
-	that belong to that group. Specifying a flag will only lists users with
-	that flag. Exmp: site users 1 (list all siteops), site users 5 (all
-	users with color turned on), site users =STAFF (all users in group
-	STAFF).
-
-	You can use partial username with a * at the end to find all users
-	whose name starts with those letters.  ex. site users f*
-	This will find frank, frog, etc.
-
-USAGE: site update <string>
-	Adds all dirs matching <string> in current directory to dirlog (for "site new")
-
-	ex. site update A*
-
-	This will add all directories in current path that start with A to the dirlog.
-
-
-USAGE: site syslog [<number>] [<searchstring>]
-	Display the user changes log (ftp-data/logs/sysop.log).
-
-	If you don't specify a number, the whole log will be shown.
-	If you do specify a number, it will only show changes that number of days old.
-	ex. site syslog 5
-
-	If you specify a searchstring, only entries containing that string will be shown.
-	ex. site syslog 10 deleted
-	ex. site syslog added   -OR-   site syslog 0 added
-
-
-USAGE: site traffic
-        Display total uploads/downloads by all existing users in all sections.
-
-
-USAGE: site unnuke <directory> <message>
-	Unnuke a directory.
-
-	ex. site unnuke shit NOT CRAP
-	
-	This will unnuke the directory 'shit' with the comment 'NOT CRAP'.
-
-        NOTE: You can enclose the directory in braces if you have spaces in the name
-        ex. site unnuke {My directory name} justcause
-
-	You need to configure glftpd to keep nuked files if you want to unnuke.
-	See the section about glftpd.conf.
-
-
-USAGE: site undupe <string>
-	Remove filename(s) from ftp-data/logs/dupefile
-
-	ex. site undupe cls*
-
-	This will remove all files that start with the string 'cls' from
-	the dupe database.
-
-
-USAGE: site predupe <filename>
-	Adds <filename> to the dupefile database, so that it can't be uploaded.
-
-	Users need access to -predupe in glftpd.conf to use this.
-
-	Files that match those listed under ignore_type in glftpd.conf will
-	not be added.
-
-
-USAGE: site vers
-	Show current glftpd version.
-
-
-USAGE: site who
+site who
 	Display users currently online.
-
-
-USAGE: site welcome
-	Display the welcome screen.
-
-USAGE: site wipe [-r] <file/directory>
-
-	This is similar to the UNIX rm command.
-	In glftpd, if you just delete a file, the uploader loses credits and
-	upload stats for it.  There are many people who didn't like that and
-	were unable/too lazy to write a shell script to do it for them, so I
-	wrote this command to get them off my back.
-
-        If the argument is a file, it will simply be deleted. If it's a
-	directory, it and the files it contains will be deleted.  If the
-	directory contains other directories, the deletion will be aborted.
-
-	To remove a directory containing subdirectories, you need to use
-	"site wipe -r dirname". BE CAREFUL WHO YOU GIVE ACCESS TO THIS COMMAND.
-	Glftpd will check if the parent directory of the file/directory you're
-	trying to delete is writable by its owner. If not, wipe will not
-	execute, so to protect directories from being wiped, make their parent
-	555.
-
-	Also, wipe will only work where you have the right to delete (in
-	glftpd.conf). Delete right and parent directory's mode of 755/777/etc
-	will cause glftpd to SWITCH TO ROOT UID and wipe the file/directory.
-	"site wipe -r /" will not work, but "site wipe -r /incoming" WILL, SO
-	BE CAREFUL.
-
-	This command will remove the deleted directories from the dirlog
-	database.
-	
-	To give access to this command, add "-wipe -user flag =group" to the
-	config file (similar to other site commands).
-
-	site wipe does not follow symlinks but it can be used to delete links
-
-USAGE: site xdupe [mode]
-
-	If mode is present, xdupe mode will be set to it. If not, glftpd will
-	print currently set mode.
-
-	Xdupe will allow clients that keep queues of files to be uploaded to
-	quickly remove files from their queue if they already exist on
-	the glftpd site, without the need to refresh. This should minimize the
-	number of 'dupe' errors as clients try to upload files that have
-	already been uploaded by someone else to the current directory. When
-	this is turned on (through 'site xdupe'), glftpd will give a list of
-	files, preceded by the string "X-DUPE:", right before the usual "this
-	file is a dupe" message. The files are first matched against a list
-	of file masks on the "xdupe" line in glftpd.conf. See the included
-	x-dupe-info.txt for more details. Currently, pftp is the only client
-	which supports this feature.
-
-	example config file entry:
-	xdupe *.zip *.rar *.r[0-9][0-9] *.gz *.tgz *.arj
 
 
 
@@ -2854,8 +2747,8 @@ USAGE: site xdupe [mode]
 %[%s]IY: Private groups: long string separated by spaces.
 %[%s]IZ: User's flags.
 %[%s]Ir: Ratio, "1:x" or "Unlimited" if 0.
-%[%s]Id: Has messages waiting: 'Y'|'N' if the user has or not.
-%[%s]IE: Shows the timeframe.
+%[%s]Id: Has messages waiting: "Y"|"N" if the user has or not.
+%[%s]IE: Shows the timeframe: "XX:00-YY:00".
 %[%d]If: Total # of files uploaded.
 %[%d]IF: # of files uploaded this call.
 %[%d]Ig: # of files uploaded this week.
