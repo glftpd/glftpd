@@ -282,6 +282,7 @@ void dologout(int status);
 void dupelog(char *name);
 void errorlog(char *fmt, ...);
 void fatal(char *s);
+void get_sect_name_from_num(int section, char *name);
 void give_credits(int msgcode, char *args);
 void groupinfo(int msgcode, char *args);
 void hms_format(time_t dirtime);

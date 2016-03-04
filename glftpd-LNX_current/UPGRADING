@@ -20,6 +20,7 @@ REQUIRED:
 RECOMMENDED:
 * update your glftpd.conf to include the "unnuke" right, otherwise nobody will be able to unnuke
 * replace ftp-data/text/user.txt
+* replace ftp-data/text/user.stats (and all SECTIONNAMEuser.stats)
 * replace ftp-data/text/swho.*
 
 2.05->2.06:

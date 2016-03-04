@@ -240,7 +240,12 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 			sprintf(outptr, format, "SITE");
 		    break;
 
-		case 'b':	/* section name */
+		case 'a':	/* section name from SECTION */
+		    get_sect_name_from_num(SECTION, tempbuf);
+		    sprintf(outptr, format, tempbuf);
+		    break;
+
+		case 'b':	/* section name from pwd */
 		    get_sect_name(currentdir, tempbuf);
 		    sprintf(outptr, format, tempbuf);
 		    break;

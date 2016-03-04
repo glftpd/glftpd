@@ -2732,7 +2732,7 @@ site who
 %[%d]c: Counter.
 %[%s]d: Current working directory, dirname only.
 %[%s]b: Name of current section (based on pwd).
-%[%s]?: Name of requested section (based on userinput or related stats).
+%[%s]a: Name of requested section (based on userinput or related stats).
 %[%s]P: Type of TLS connection: "ctrl&data"|"ctrl"|"none".
 %%: Literal '%'.
 %[%d]B*: # of users currently logged in (can use any symbol instead of '*').

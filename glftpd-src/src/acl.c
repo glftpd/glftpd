@@ -407,7 +407,6 @@ int get_sect_name(char *cwd, char *name)
     strcpy(name, "DEFAULT");
     while (getaclentry("stat_section", &entry) && ARG1) {
 	if (statsection_match(ARG1, path)) {
-/*  if (compare(ARG1, path, 0)) { */
 	    strcpy(name, ARG0);
 	    section = cnt;
 	}
@@ -416,4 +415,19 @@ int get_sect_name(char *cwd, char *name)
     if (section > 9)
 	section = 0;
     return section;
+}
+
+void get_sect_name_from_num(int section, char *name)
+{
+    struct aclmember *entry = NULL;
+    int cnt = 0;
+
+    if (section > 9 || section < 0) {
+	strcpy(name, "DEFAULT");
+	return;
+    }
+
+    while (getaclentry("stat_section", &entry) && ARG0 && cnt != section)
+	++cnt;
+    strcpy(name, ARG0);
 }
