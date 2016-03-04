@@ -44,6 +44,7 @@ extern char use_dir_size;
 extern uid_t hide_user;
 extern gid_t hide_group;
 extern float free_space;
+extern float free_space_gib;
 extern gid_t groupid;
 extern int CSECTION;
 extern int PID;

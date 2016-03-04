@@ -200,7 +200,7 @@ jmp_buf errcatch;
 sigjmp_buf urgcatch, urgcatch_list;
 struct passwd *pw;
 off_t file_size, byte_count;
-float free_space;
+float free_space, free_space_gib;
 double deltax;
 
 //dont leave uninitialized !!!!
@@ -3288,11 +3288,13 @@ void get_free_space(char *dirname)
     dir = dirname ? dirname : ".";
     statvfs(dir, &fspace);
     free_space = (float) (((fspace.f_bavail * (float) fspace.f_frsize) / 1.024) / 1000000.0);
+    free_space_gib = free_space / 1024.0;
 #else
     struct statfs fspace;
     dir = dirname ? dirname : ".";
     statfs(dir, &fspace);
     free_space = (float) (((fspace.f_bavail * (float) fspace.f_bsize) / 1.024) / 1000000.0);
+    free_space_gib = free_space / 1024.0;
 #endif
     return;
 }

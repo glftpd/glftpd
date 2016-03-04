@@ -175,8 +175,12 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 			sprintf(outptr, format, "none");
 		    break;
 
-		case 'F':	/* Free Space in CWD */
+		case 'F':	/* Free Space in CWD in MiB */
 		    sprintf(outptr, format, (float) free_space);
+		    break;
+
+		case 'X':	/* Free Space in CWD in GiB */
+		    sprintf(outptr, format, (float) free_space_gib);
 		    break;
 
 		case 'M':	/* %M: Max # of users allowed online */

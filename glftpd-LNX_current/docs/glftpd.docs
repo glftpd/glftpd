@@ -2720,6 +2720,7 @@ site who
  ----------------
 %[%f]A: Last realtime average transfer rate in KiB/s.
 %[%f]F: Free space in CWD in MiB.
+%[%f]X: Free space in CWD in GiB.
 %[%s]E: Email address, empty if no "email" setting exists.
 %[%d]M: Max # of users allowed online.
 %[%s]T: Current time and date.
@@ -2730,7 +2731,8 @@ site who
 %[%s]s: Sitename short format, "SITE" if no "sitename_short" setting exists.
 %[%d]c: Counter.
 %[%s]d: Current working directory, dirname only.
-%[%s]b: Name of current section.
+%[%s]b: Name of current section (based on pwd).
+%[%s]?: Name of requested section (based on userinput or related stats).
 %[%s]P: Type of TLS connection: "ctrl&data"|"ctrl"|"none".
 %%: Literal '%'.
 %[%d]B*: # of users currently logged in (can use any symbol instead of '*').
@@ -2884,7 +2886,7 @@ site who
 %[%s]og: The user's primary group.
 %[%s]ot: The user's tagline.
 %[%s]oD: The day it was added, DD.
-%[%s]oM: The month is was added, MM.
+%[%s]oM: The month it was added, MM.
 %[%s]oY: The year it was added, YYYY.
 %[%s]om: The message.
 
