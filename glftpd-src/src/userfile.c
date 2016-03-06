@@ -1037,7 +1037,7 @@ int load_userfile(char *username)
 		trim(ug.custom);
 		continue;
 	    }
-	    strcpy(record.keyword, ptr);
+	    gl_strncpy(record.keyword, ptr, sizeof(record.keyword));
 	    cnt = 0;
 	    while ((ptr = strtok(NULL, " \t")) != NULL) {
 		if (cnt > MAX_ARGS)	/*MAX ARGS allowed in LINE */

@@ -42,6 +42,7 @@ Change:	Output of 'site swho' is now also within the 80 symbols boundary if new 
 New:	Freespace cookie showing amount in GiB: %X.
 New:	Section cookie based on requested stats: %a.
 Change:	Output of 'site stats' now includes month and day stats and the section they belong to, if the new template is used.
+Fix:	Bufferoverflow when file with gibberish is present in usersdir.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.
