@@ -1,25 +1,28 @@
 glFTPD Docs for v2.07
-	Original docs composed by icetrain
-	Previous maintainers: Archimede, Usurper and Bloody_A
-	Maintained by: the team at #glftpd (efnet)
+---------------------
+   Original docs composed by icetrain
+   Previous maintainers: Archimede, Usurper and Bloody_A
+   Complete revision: sked
+   Maintained by: the team at #glftpd (EFnet)
+   Last update: 20160311
 
-*** NOTE: These docs are provided to you in respect that you know linux basics.
-	If you come in #glftpd without reading these docs or not knowing LINUX
-	very well, you WILL get flamed and this is your own fault. We in #glftpd
-	do not have enough time to support glftpd AND linux. Be smart and buy a
-	LINUX book... it does help a lot.
-
-*** NOTE: If you have a suggestion or correction, please feel free to let us know.
+   These docs are provided to you in respect that you know the basics of your
+   operating system, being Linux, FreeBSD, ... If you come in #glftpd without
+   reading these docs or without sufficient knowledge of your OS, then you WILL
+   get flamed and this is your own fault. We do not have enough time to support
+   glFTPd AND your OS. Be smart and learn about your OS first... it helps a lot.
 
    This document describes how to install, and covers some frequently asked
-   questions and answers regarding the glftpd server. They are compiled from
-   various sources including the old glftpd Forum (now deprecated) and the
-   glftpd IRC channel on efnet (#glftpd).
+   questions and answers regarding the glFTPd server. They are compiled from
+   various sources including the old glFTPd Forum (now deprecated) and the
+   glftpd IRC channel on EFnet (#glftpd).
 
    The latest version of this document can always be found at
    https://www.glftpd.eu.
 
    Please read the changelog and faq as well as looking at this document.
+
+   If you have a suggestion or correction, please feel free to let us know.
 
 
 
@@ -45,213 +48,225 @@ glFTPD Docs for v2.07
 |   I. Installation                                                            |
  `----------------------------------------------------------------------------'
 
-PREREQUISITES:
-
-   You need the following to successfully install and use glftpd:
+ PREREQUISITES:
+ --------------
+   You need the following to successfully install and use glFTPd:
      -root password
      -System V ipc support in kernel (shared memory)
-     -Disk drive with UNIX-like file system (like ext3/ext4 in linux)
+     -Disk drive with UNIX-like file system (like ext3/ext4 in Linux)
+     -At least 30MB of free space, more is recommended for logs, users, ...
 
-*** NOTE: installgl.sh is an install script that eliminates the following tasks.
-	Try using that before attempting to do this by hand.
-	If running this script more than once returns an error, please do the
-	following to remove it and start over again:
-	  remove all glftpd references from /etc/inetd.conf, /etc/services
-	  rm -rf /glftpd /etc/glftpd.conf
-	Change installpaths and inetd conf according to your settings.
 
-1. Extract the archive to your root directory.
-   (tar zxvf glftp-XXX.x.xx.tgz -C /)
+ SETUP:
+ ------
+   The installgl.sh file is an install script that eliminates all of the
+   following steps. It is recommended to try this first before attempting to
+   do all the steps by hand.
+   If running this script more than once returns an error, please do the
+   following to clear any of it's changes and start over again:
+     -remove all glftpd references from /etc/inetd.conf, /etc/services
+     -rm -rf /glftpd /etc/glftpd.conf
+   Change installpaths and inetd conf according to your settings.
 
-*** NOTE: Steps 2-5 are only needed for scripts, like zipscript, to work.
-	They are not necessary for glftpd itself. Also, if your rootpath is /,
-	you can skip these steps.
+   The installation instructions are provided for the Linux OS, though they'll
+   work with minor adjustments for other OS's too. The above-mentioned installer
+   script handles other OS's like FreeBSD as well.
 
-2. Copy the required library files and the 'ldconfig' utility to your ftp-structure.
-   (cp /lib/* /glftpd/lib; cp /sbin/ldconfig /glftpd/bin)
+1. Extract the archive in the current directory:
+	tar -zxf glftpd-XXX-x.xx_xxxx.tgz
 
-*** NOTE: Depending on your OS, your libs maybe be in /usr/lib or other directories.
-*** NOTE: the provided libcopy.sh can automatically copy the needed libs.
+2. Create a directory where you want to install glFTPd:
+	mkdir /glftpd
 
-3. Create device nodes:
-   (cd /glftpd/dev; mknod null c 1 3; chmod 666 null)
-   (cd /glftpd/dev; mknod zero c 1 5; chmod 666 zero)
-   (cd /glftpd/dev; mknod zero c 1 7; chmod 666 full)
-   (cd /glftpd/dev; mknod zero c 1 9; chmod 666 urandom)
-*** NOTE: This is the syntax for linux, other OSes may have a different syntax.
-	Do ls -l /dev/null on your box to see which numbers you need
-	(i.e. fbsd uses "2 2" for null and "2 12" for zero, instead of "1 3" and "1 5")
+3. Copy glFTPd's files to the installation directory and create needed dirs:
+	cd glftpd-XXX-x.xx_xxxx
+	cp -pr bin docs etc ftp-data gcp sitebot glftpd.conf /glftpd/
+	mkdir /glftpd/{dev,site,ftp-data/msgs}
+
+
+   Steps 4-7 are only needed for scripts, like zipscript, to work and are not
+   necessary for glFTPd itself. These are also not needed if you installed
+   glFTPd in "/" instead of it's own directory like "/glftpd".
+
+4. Copy extra needed bins:
+	cd /glftpd/bin/
+	cp /bin/sh /bin/cat /bin/grep /bin/egrep /bin/unzip /bin/wc /bin/find
+	 /bin/ls /bin/bash /bin/mkdir /bin/rmdir /bin/rm /bin/mv /bin/cp /bin/ls
+	 /bin/awk /bin/basename /bin/dirname /bin/head /bin/tail /bin/cut
+	 /bin/tr /bin/sed /bin/date /bin/sleep /bin/touch /bin/gzip /bin/zip .
+
+   Make sure all permissions are set correctly in "/glftpd/bin" and that your
+   incoming directory is world-wide-read/writeable:
+	chmod -R 755 /glftpd/bin
+	chmod -R 755 /glftpd/lib
+	chmod 777 /glftpd/site/incoming
+
+5. Copy the required library files and the "ldconfig" util to your
+   installation directory:
+	cd /glftpd
+	ldd bin/* and cp each of the necessary libs to their corresponding
+	libdirs in /glftpd/
+	cp /sbin/ldconfig bin/
+
+   The provided libcopy.sh can automatically copy the needed libs.
+
+6. Create device nodes:
+	cd /glftpd/dev
+	mknod null c 1 3; chmod 666 null
+	mknod zero c 1 5; chmod 666 zero
+	mknod full c 1 7; chmod 666 full
+	mknod urandom c 1 9; chmod 666 urandom
+
+   Other OS's may have a different syntax, see "ls -l /dev/*" for nodenumbers.
 
    FreeBSD 6.0 (and up) does no longer support the usage of mknod to create
-   devicenodes. Instead you have to use the devfs. Below is a quick howto to
-   make it work with glftpd.
-
+   devicenodes. Instead you have to use devfs:
    Add the following line to /etc/rc.conf:
-      devfs_set_rulesets="/glftpd/dev/=devfsrules_glftpd"
+	devfs_set_rulesets="/glftpd/dev/=devfsrules_glftpd"
    Add the following line to /etc/fstab:
-      none /glftpd/dev devfs rw 0 0
-   Add the following lines to /etc/devfs.rules (create the file if necessary)
-      [devfsrules_glftpd=230]
-      add include $devfsrules_hide_all
-      add include $devfsrules_unhide_basic
+	none /glftpd/dev devfs rw 0 0
+   Add the following lines to /etc/devfs.rules (create the file if necessary):
+	[devfsrules_glftpd=230]
+	add include $devfsrules_hide_all
+	add include $devfsrules_unhide_basic
+   To make the changes take effect w/o rebooting, run:
+	mount_devfs devfs /glftpd/dev
+	/etc/rc.d/devfs start
 
-   To make the changes take effect w/o rebooting, type:
-      mount_devfs devfs /glftpd/dev
-      /etc/rc.d/devfs start
+7. Create "ld.so.cache" in your ftp-structure:
+	chroot /glftpd /bin/ldconfig
 
-4. Create 'ld.so.cache' in your ftp-structure.
-   (chroot /glftpd /bin/ldconfig)
+   If this doesn't work, try:
+	chroot /glftpd /bin/ldconfig /lib
 
-   If this doesn't work, try: chroot /glftpd /bin/ldconfig /lib
-   (some systems, like OpenBSD, use /usr/lib as default path). You may also
-   need to copy ld.so to /glftpd/usr/libexec on OpenBSD and similar - see where
-   that file is on your system and replicate this path under /glftpd.
+   Other OS's might use other files, see "man ldconfig" and check what it
+   creates, then create that directory in your installation directory before
+   performing this step.
 
-*** NOTE: /glftpd/etc/ld.so.cache is what this is under LINUX. Other OSes use
-	other files, for example OBSD uses /glftpd/var/run/ld.so.hints, so you
-	need to create /glftpd/var/run. Do a "man ldconfig" and check what it
-	creates, then create that directory under /glftpd before performing step #4.
-*** NOTE: This will only work right if the libs are copied right. You can be
-	anywhere when performing this task, a good idea would be to cd /glftpd/etc
-	and ls after you have typed this command to make sure that ld.so.cache is there.
-
-   You might need to create ld.so.conf in /glftpd/etc and put "/lib" inside.
+   You might need to create "/glftpd/etc/ld.so.conf" and put "/lib" inside.
 
    You will probably get an error-message like this, just ignore it:
-   bin/ldconfig: warning: can't open /usr/lib (No such file or directory), skipping
-   Ignore other errors that mention missing files or symlinks
+   "bin/ldconfig: warning: can't open /usr/lib (No such file or directory),
+   skipping"
+   Ignore other errors that mention missing files or symlinks.
 
-   Check that '/glftpd/etc/ld.so.cache' (or whatever it is on your OS) exists,
-   if not go back to step 2 and try again.
+   Check that "/glftpd/etc/ld.so.cache" (or similar on your OS) exists, if not
+   go back to step 5 and try again.
 
-5. cp /bin/sh /glftpd/bin; cp /bin/kill /glftpd/bin;
-   cp /bin/cat /glftpd/bin; cp /bin/echo /glftpd/bin;
-   cp /bin/grep /glftpd/bin; cp /bin/unzip /glftpd/bin
-   cp /usr/bin/gunzip /glftpd/bin; cp /bin/bash /glftpd/bin
+8. Copy the config file to "/etc" and edit it to your likes:
+	cp /glftpd/glftpd.conf /etc/glftpd.conf
 
-   Make sure all permissions are set correctly in '/glftpd/bin' and
-   that your incoming directory is world-wide-read/writeable.
-   (chmod -R 755 /glftpd/bin)
-   (chmod -R 755 /glftpd/lib)
-   (chmod 777 /glftpd/site/incoming)
+   DO NOT EDIT THIS FILE ON WINDOWS!
 
-*** NOTE: If using bkpack you will need to follow what he has written in the faq.
+   Info regarding the settings can be found further below.
 
-6. Copy the config file to '/etc' and edit it to your likes.
-   More about this below.
+   VERY IMPORTANT: glftpd.conf is your server configuration file. You MUST edit
+   this!!!! READ everything in this file and the explanations in this doc, it
+   has many variables that are easy to follow.
 
-*** NOTE: DO NOT USE NOTEPAD OR MS-WORD TO EDIT THIS FILE
-*** NOTE: Also get into the habit of using tabs for spaces
-   (cp /glftpd/glftpd.conf /etc/glftpd.conf)
+9. GlFTPd needs to be run from an inet-daemon, for openbsd-inetd this is done
+   by adding the following line in "/etc/inetd.conf":
+	glftpd stream tcp nowait root /usr/sbin/tcpd /glftpd/bin/glftpd -l -o -i
+   or if not using tcpd (with "glftpd" as bogus flag):
+	glftpd stream tcp nowait root /glftpd/bin/glftpd glftpd -l -o -i
 
-   VERY IMPORTANT: glftpd.conf is your server configuration file.
-   You MUST edit this!!!! READ everything in this file, it has many
-   variables that are easy to follow.
+   Add the following line to "/etc/services":
+	glftpd	<Port you want glftpd on>/tcp
+   Example: glftpd 8000/tcp # Glftpd
 
-7. Add the following line to '/etc/inetd.conf':
-   glftpd stream tcp nowait root /usr/sbin/tcpd /glftpd/bin/glftpd -l -o -i
-   (If your system uses xinetd instead of inetd, you need to add an entry for
-   xinetd instead. See README.xinetd for examples. The installscript also
-   supports rlinetd and systemd, see README.systemd for the latter).
+   Do not initially put your ftpd on port 21... stick it on a port > 1024 so you
+   know it works. Also do not put it right next to another, but leave 5-10 ports
+   inbetween.
 
-*** NOTE: If you do not use tcpd then you need to use a bogus flag ('-' isn't
-	needed in front) to make the first real option work (this is usually -l,
-	so without the bogus flag logging to glftpd.log will not work).
-	A good idea is to use the word 'glftpd':
-	  glftpd stream tcp nowait root /glftpd/bin/glftpd glftpd -l -o -i
+   The installer script supports rlinetd, xinetd and systemd as well, see their
+   manpages or README.xinetd and README.systemd.
 
    If you ARE using tcpd, make sure you modify hosts.allow to allow connections
-   to glftpd (something like GLFTPD: ALL)
+   to glFTPd (something like GLFTPD: ALL)
 
-   The following switches can be used in inetd.conf:
-   -B            This will only allow connections from the port bouncer
-                 (connecting from localhost [127.0.0.1] will still work)
-   -b            This allows connections from a port bouncer or direct connections.
-   -e            This will use european week (Mon-Sun) when modifying stats
-   -l            Logs DELDIR, NEWDIR, NUKE, REQUEST, REQFILLED, TAGLINE, UNNUKE,
-		 WIPE and WIPE-r to "rootpath/datapath/logs/glftpd.log" and
-		 LOGIN, LOGOUT and TIMEOUT to "rootpath/datapath/logs/login.log" in ASCII.
-   -L            Works just like -l, but it will always log creation and
-                 deletion of directories to glftpd.log. The -l option only logs
-                 those if they are in dirlog path (specified in glftpd.conf).
-                 Most likely, you want to use -l, this is for special cases.
-   -i            Logs uploads to /glftpd/ftp-data/logs/xferlog.
-   -I            Disables ident lookups. Note that if you use tcpd, it will do
-                 an ident lookup independently from glftpd.
-   -o            Logs downloads to /glftpd/ftp-data/logs/xferlog.
-   -d, -v        Logs connections to system logs (usually /var/log/syslog,
-                 but refer to your /etc/syslog.conf) and all user commands to
-                 /glftpd/ftp-data/logs/error.log.
-   -r <file>     Use alternate glftpd.conf file.
-   -t <seconds>  Sets the default idle timeout period.
-   -T <seconds>  Sets the maximum idle timeout period a user may select using
-                 the 'site idle' command if he/she doesn't have a personal
-                 idle time set (site change user idle_time xx).
-   -n <#>        Number of DNS retries, 0 disables DNS resolving.
-   -s <path>     The full path to the glstrings binary (default is /glftpd/bin/glstrings.bin)
-                 Example: -s/home/glftpd/bin/myownglstrings.bin
-   -x		 Makes glftpd only log IP'ps on errors (by default everything will be logged).
-   -X		 Forces glftpd not to log IP's (not even for error messages in login.log).
+   The following switches can be used on the commandline:
+   -B		This will only allow connections from the port bouncer
+		(connecting from localhost [127.0.0.1] will still work).
+   -b		This allows connections from a port bouncer or directly.
+   -d, -v	Logs connections to system logs (usually "/var/log/syslog", but
+		refer to your "/etc/syslog.conf") and all user commands to
+		"rootpath/datapath/logs/error.log".
+   -e		This will use European week (Mon-Sun) when modifying stats.
+   -i		Logs uploads to "rootpath/datapath/logs/xferlog".
+   -I		Disables ident lookups. Note that if you use tcpd, it will do an
+		ident lookup independently from glFTPd.
+   -l		Logs DELDIR, NEWDIR, NUKE, REQUEST, REQFILLED, TAGLINE, UNNUKE,
+		WIPE and WIPE-r to "rootpath/datapath/logs/glftpd.log" and
+		LOGIN, LOGOUT and TIMEOUT to "rootpath/datapath/logs/login.log"
+		in ASCII.
+   -L		Works just like -l, but it will always log creation and deletion
+		of directories to glftpd.log. The -l option only logs those if
+		they are in dirlog path (specified in glftpd.conf).
+		Most likely, you want to use -l, this is for special cases.
+   -n <#>	Number of DNS retries, 0 disables DNS resolving.
+   -o		Logs downloads to "rootpath/datapath/logs/xferlog".
+   -r<filepath>	Full path to "glftpd.conf" if not using the default in "/etc/".
+		Example: -r/home/glftpd/etc/glftpd.conf
+   -s<filepath>	Full path to glstrings.bin if not using the default in
+		"/glftpd/bin/".
+		Example: -s/home/glftpd/bin/myownglstrings.bin
+   -t <#>	Sets the default idle timeout period in seconds.
+   -T <#>	Sets the maximum idle timeout period in seconds a user may select
+		using the 'site idle' command when the user has no idle time set
+		('site change user idle_time <#>').
+   -x		Makes glFTPd only log IP's on errors (by default everything will
+		be logged).
+   -X		Forces glftpd not to log IP's (not even errors in "login.log").
 
+10. Restart the inet-daemon:
+	service openbsd-inetd restart
 
-   Add the following line to '/etc/services'
-   glftpd	<Port you want glftpd on>/tcp
-   e.g.: glftpd 8000/tcp # Glftpd
+   This is only needed when modifying "inetd.conf", "glftpd.conf" has nothing to
+   do with inetd. For changes in "glftpd.conf" to take effect, you need to
+   relogin.
 
-*** NOTE: Do not initially put your ftpd on port 21...
-	stick it on a really high port so you know it works
-*** NOTE: DO NOT PUT THE PORT RIGHT NEXT TO ANOTHER PORT,
-	SPACE THEM OUT BY AT LEAST 5-10 PORTS
+11. Create a certificate with the create_server_key.sh script and point to it
+   in your "glftpd.conf", see further below for more related options.
 
-8. Read README.TLS, and set your certificate
+12. Login to your newly created site with Login/Pass = glftpd/glftpd.
+   Initially only logins from localhost are possible as this default account is
+   locked to logins from localhost. Also use an ftp-client capable of TLS.
+	ftp localhost <Port you have chosen>
 
-9. Restart INETD.
-   (killall -HUP inetd) or (kill -HUP <PID of inetd>
-*** NOTE: This is only needed when modifying inetd.conf, glftpd.conf has
-	nothing to do with inetd. For changes in glftpd.conf to take effect,
-	you need to relogin.
+   For SECURITY reasons you will either need to DELETE this account or change
+   the IP and password.
 
-10. Login to your newly created site.
-   Login/Pass = glftpd/glftpd
-   Please note that you must use ftp to localhost since the ipmask
-   on the predefined account 'glftpd' is *@127.0.0.1.
-   (ftp localhost <Port you have chosen>)
+   If you get a "421 Service not available" message or something similar, you
+   didn't install glFTPd correctly. Check your system logs (you might need to
+   configure your syslog to start logging errors and warnings, see
+   'man syslog.conf'), glftpd logs, permissions, config file settings, and try
+   installing again.
 
-*** NOTE: For SECURITY reasons you will either need to delete this account or change the ip and password.
+13. Now add your own account and enable the siteop flag:
+	site adduser <user> <password> <ident@ip>
+	site change <user> flags +1
 
-   If you are getting a "421 Service not available" message or something similar,
-   you didn't install glftpd correctly. Check your system logs (you might need to
-   configure your syslog to start logging errors and warnings - i believe redhat
-   doesn't do that by default!, try man syslog.conf), glftpd logs, permissions,
-   config file settings, and try installing again.
+   The 1 flag is NOT god mode... you must add any flags you wish to perform,
+   those flags are listed later in this doc.
 
+14. Set up a crontab entry for root to run the included "reset" bin every
+   night at midnight.
+	0 0 * * *	/glftpd/bin/reset
 
-11. Now add your own account and enable the siteop flag.
-   (site adduser <user> <password> <ident@ip>)
-   (site change <user> flags +1)
-
-*** NOTE: The 1 flag is NOT god mode... you must add any flags you wish to perform,
-	those flags are listed later in this doc.
-
-12. Set up a crontab entry for root to run the included 'reset' bin
-   every night at midnight. Sample entry:
-	0 0 * * *       /glftpd/bin/reset
-
-   (Reset is a binary that resets users' daily/weekly/monthly
+   Reset is a binary that resets users' daily/weekly/monthly
    upload/download/nuke statistics. Try reset -h for help. You do not normally
-   need any arguments, reset will make it's own decision on what to reset
-   based on the system date. If you use switches to reset specific stats,
-   this automated resetting will not kick in.)
+   need any arguments, reset will make it's own decision on what to reset based
+   on the system date. If you use switches to reset specific stats, this
+   automated resetting will not kick in.
 
-13. Logs
-   Log rotation won't be covered here - you should know how to do that.
+15. Log rotation won't be covered here - you should know how to do that.
    However, there are 2 utils that you should regularly use to keep your dirlog
    in shape (list of directories on site).
-	- glupdate, to re-add moved directories to dirlog, or to add new
+	-glupdate, to re-add moved directories to dirlog, or to add new
 	  directories that were not created through glftpd.
-	- olddirclean2, to remove old entries from your dirlog (when you
+	-olddirclean2, to remove old entries from your dirlog (when you
 	  move/delete directories) and to sort your dirlog after glupdate runs.
-   For more info, look in /glftpd/bin/sources.
+   For more info, look in "/glftpd/bin/sources".
 
 
 
