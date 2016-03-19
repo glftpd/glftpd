@@ -183,21 +183,24 @@ void nuke_style1(char *dirname, char *message)
 
     /* check if there already is a NUKED dir like this one */
     nuke_cookie_fmt(dirname, workbuf);
-    dirp = opendir(workbuf);
-    if (dirp) {			/* directory already exists */
-	closedir(dirp);
-	for (ct = 2; ct < 30000; ct++) {	/* find a different dirname */
-	    snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
-	    if (mkdir(workbuf2, (mode_t) 0444) == 0)
-		break;
+    /* check if to-nuke-dir is same as nuked-dirname (ie when nukedir_style = %N) */
+    if (strcmp(dirname, workbuf)) {
+	if ((dirp = opendir(workbuf))) {
+	    /* directory already exists */
+	    closedir(dirp);
+	    for (ct = 2; ct < 30000; ct++) {	/* find a different dirname */
+		snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
+		if (mkdir(workbuf2, (mode_t) 0444) == 0)
+		    break;
+	    }
+	    if (ct == 30000) {
+		stringreply(msgcode, 267, 1, workbuf);
+		/*lreply(msgcode, "!HThere already is a dir called %s, ABORTING!0", workbuf); */
+		return;
+	    }
+	    rmdir(workbuf2);
+	    gl_strncpy(workbuf, workbuf2, sizeof(workbuf));
 	}
-	if (ct == 30000) {
-	    stringreply(msgcode, 267, 1, workbuf);
-	    /*lreply(msgcode, "!HThere already is a dir called %s, ABORTING!0", workbuf); */
-	    return;
-	}
-	rmdir(workbuf2);
-	gl_strncpy(workbuf, workbuf2, sizeof(workbuf));
     }
 
     /* get nuke info's update the user_nuke stats and credits  */
@@ -270,21 +273,24 @@ void nuke_style2(char *dirname, char *message)
 
     /* check if there already is a NUKED dir like this one  */
     nuke_cookie_fmt(dirname, workbuf);
-    dirp = opendir(workbuf);
-    if (dirp) {
-	closedir(dirp);
-	for (ct = 2; ct < 30000; ct++) {	/* find a different dirname */
-	    snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
-	    if (mkdir(workbuf2, (mode_t) 0444) == 0)
-		break;
+    /* check if to-nuke-dir is same as nuked-dirname (ie when nukedir_style = %N) */
+    if (strcmp(dirname, workbuf)) {
+	if ((dirp = opendir(workbuf))) {
+	    /* directory already exists */
+	    closedir(dirp);
+	    for (ct = 2; ct < 30000; ct++) {	/* find a different dirname */
+		snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
+		if (mkdir(workbuf2, (mode_t) 0444) == 0)
+		    break;
+	    }
+	    if (ct == 30000) {
+		stringreply(msgcode, 267, 1, workbuf);
+		/*lreply(msgcode, "!HThere already is a dir called %s, ABORTING!0", workbuf); */
+		return;
+	    }
+	    rmdir(workbuf2);
+	    gl_strncpy(workbuf, workbuf2, sizeof(workbuf));
 	}
-	if (ct == 30000) {
-	    stringreply(msgcode, 267, 1, workbuf);
-	    /*lreply(msgcode, "!HThere already is a dir called %s, ABORTING!0", workbuf); */
-	    return;
-	}
-	rmdir(workbuf2);
-	gl_strncpy(workbuf, workbuf2, sizeof(workbuf));
     }
 
     /* get nuke info's update the user_nuke stats and credits */
