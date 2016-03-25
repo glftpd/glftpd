@@ -834,7 +834,54 @@ int unnuke(int msgc, char *args)
     seteuid(0);
 
     nuke_cookie_fmt(namebuf, tempbuf);
-    if (rename(tempbuf, namebuf) != 0) {	/*     if (rename(namebuf, tempbuf) != 0) { */
+    /* if namebuf == tempbuf (nukedir_style = %N) we just continue, otherwise we need
+     * to check if namebuf does not exist already and if tempbuf doesn't either,
+     * loop over ct=2..30000 possible tempbuf.ct nuked dirs and namebuf.ct dest dirs
+     */
+    if (strcmp(namebuf, tempbuf)) {
+	/* check if we have a nuked dir first */
+	if (!(dirf = opendir(tempbuf))) {
+	    for (ct = 2; ct < 30000; ct++) {
+		snprintf(workbuf, sizeof(workbuf), "%s.%d", tempbuf, ct);
+		if ((dirf = opendir(workbuf))) {
+		    /* found nuked dir with num after */
+		    closedir(dirf);
+		    break;
+		}
+	    }
+	    if (ct == 30000) {
+		stringreply(msgcode, 281, 0, nukedir);
+		/*reply(msgcode, "!C%s!H: This directory was not nuked.!0", nukedir); */
+		seteuid(oldid);
+		enable_signaling();
+		return 1;
+	    }
+	    gl_strncpy(tempbuf, workbuf, sizeof(tempbuf));
+	} else
+	    closedir(dirf);
+
+	/* check if we can rename to an unnuked one */
+	if ((dirf = opendir(namebuf))) {
+	    closedir(dirf);
+	    for (ct = 2; ct < 30000; ct++) {
+		snprintf(workbuf, sizeof(workbuf), "%s.%d", namebuf, ct);
+		if (!(dirf = opendir(workbuf))) {
+		    /* found free unnuked dir with num after */
+		    break;
+		} else
+		    closedir(dirf);
+	    }
+	    if (ct == 30000) {
+		stringreply(msgcode, 281, 0, nukedir);
+		/*reply(msgcode, "!C%s!H: This directory was not nuked.!0", nukedir); */
+		seteuid(oldid);
+		enable_signaling();
+		return 1;
+	    }
+	    gl_strncpy(namebuf, workbuf, sizeof(namebuf));
+	}
+    }
+    if (rename(tempbuf, namebuf) != 0) {
 	stringreply(msgcode, 281, 0, nukedir);
 	/*reply(msgcode, "!C%s!H: This directory was not nuked.!0", nukedir); */
 	seteuid(oldid);
@@ -846,10 +893,7 @@ int unnuke(int msgc, char *args)
     dirlog_edit(namebuf, NULL, 2);
 
     dirf = opendir(namebuf);
-    while (1) {			/* Get multiplier from nukedir */
-	dn = readdir(dirf);
-	if (!dn)
-	    break;
+    while ((dn = readdir(dirf))) {	/* Get multiplier from nukedir */
 	snprintf(filebuf, sizeof(filebuf), "%s/%s", namebuf, dn->d_name);
 	stat(filebuf, &st);
 

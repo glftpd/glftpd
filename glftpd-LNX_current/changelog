@@ -44,6 +44,10 @@ New:	Section cookie based on requested stats: %a.
 Change:	Output of 'site stats' now includes month and day stats and the section they belong to, if the new template is used.
 Fix:	Bufferoverflow when file with gibberish is present in usersdir.
 Fix:	Nuking with "nukedir_style %N" now keeps same dirname.
+Fix:	Unnuking of nuked dirs with a number after it (indicating a dir that is nuked when the same dirname is already nuked)
+	now works in all nukedir_style cases without the need to give the number.
+	Unnuking starts with the lowest numbered nuked dir.
+Change:	Unnuking of a nuked dir when the same dir (not nuked) is already present now unnukes and puts a number after the unnuked dir.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.
