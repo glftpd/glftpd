@@ -95,15 +95,13 @@ void nuke_empty_dir(char *dirname, char *message)
 	entry = NULL;
 	if (getaclentry("empty_nuke", &entry) && ARG0) {
 	    amnt = atol(ARG0);
-	if (get_ratio(&ug, namebuf, section)) {
-	    /* remove credits from the nukee */
-	    nuke_credits = amnt * multiplier;
-	    ct = get_credit_section(dirname);
-	    ug.statsection[ct].credits -= nuke_credits;
-	    update_user(&ug);
+	    if (get_ratio(&ug, namebuf, section)) {
+		/* remove credits from the nukee */
+		nuke_credits = amnt * multiplier;
+		ct = get_credit_section(dirname);
+		ug.statsection[ct].credits -= nuke_credits;
+	    }
 	}
-    } else
-	unlock_userfile(nukee);
 
 	/* update stats */
 	ug.statsection[section].last_nuked = time(NULL);
