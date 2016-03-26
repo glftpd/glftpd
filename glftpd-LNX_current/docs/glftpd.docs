@@ -1103,13 +1103,13 @@ nukedir_style <string> <0|1|2> <#>
 
 nukesubdir_style <string>
 	Specifies the style of the directory created within a nuked directory.
-	The string set here is always prepended by "NUKED " upon a nuke.
+	The string set here is always prepended by "NUKED %dx " upon a nuke,
+	with %d being the multiplier.
 	The usable vars are:
 	  %U = nuker's username
-	  %D = nuke multiplier followed by "x"
 	  %M = the nuke reason
 	  %% = %
-	Default is "%D[:space:]by[:space:]%U[:space:]-[:space:]%M".
+	Default is "by[:space:]%U[:space:]-[:space:]%M".
 
 
  APPEARANCE SETTINGS:

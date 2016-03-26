@@ -30,7 +30,7 @@ static struct nuke_queue *nuke_queue, *nuke_queue_head = NULL;
 
 void free_nuke_queue(void);
 char *nuke_cookie_fmt(char *inbuf, char *outbuf);
-char *nukesubdir_cookie_fmt(char *outbuf, int multiplier, char *username, char *message);
+char *nukesubdir_cookie_fmt(char *outbuf, char *username, char *message);
 
 int delete_files(char *dirname);
 
@@ -240,10 +240,9 @@ void nuke_style1(char *dirname, char *message)
 		}
 	}
 
-	nukesubdir_cookie_fmt(workbuf3, multiplier, uf.name, message);
+	nukesubdir_cookie_fmt(workbuf3, uf.name, message);
 
-	snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %s", workbuf, workbuf3);
-
+	snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %dx %s", workbuf, multiplier, workbuf3);
 	mkdir(workbuf2, (mode_t) 0555);
 	chmod(workbuf, S_IROTH | S_IXOTH | S_IRGRP | S_IXGRP | S_IRUSR | S_IXUSR);
     }
@@ -329,9 +328,9 @@ void nuke_style2(char *dirname, char *message)
 		}
 	}
 
-	nukesubdir_cookie_fmt(workbuf3, multiplier, uf.name, message);
+	nukesubdir_cookie_fmt(workbuf3, uf.name, message);
 
-	snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %s", workbuf, workbuf3);
+	snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %dx %s", workbuf, multiplier, workbuf3);
 	mkdir(workbuf2, (mode_t) 0555);
 	chmod(workbuf, S_IROTH | S_IXOTH | S_IRGRP | S_IXGRP | S_IRUSR | S_IXUSR);
     }
@@ -897,23 +896,18 @@ int unnuke(int msgc, char *args)
 	snprintf(filebuf, sizeof(filebuf), "%s/%s", namebuf, dn->d_name);
 	stat(filebuf, &st);
 
-	if ((!S_ISLNK(st.st_mode)) && S_ISDIR(st.st_mode) && strcmp(dn->d_name, ".") && strcmp(dn->d_name, "..")) {
-	    if (strstr(dn->d_name, "NUKED") != NULL) {
-		tokptr = strchr(dn->d_name, ' ');
-		tokptr++;
-		ct = 0;
-		while (tokptr[ct] != 'x') {
-		    workbuf[ct] = tokptr[ct];
-		    ct++;
-		}
-		workbuf[ct] = '\0';
-		multiplier = atoi(workbuf);
-		rmdir(filebuf);
-		break;
+	if ((!S_ISLNK(st.st_mode)) && S_ISDIR(st.st_mode) && !strncmp(dn->d_name, "NUKED ", 6)) {
+	    ct = 0;
+	    while (dn->d_name[ct+6] != 'x') {
+		workbuf[ct] = dn->d_name[ct+6];
+		++ct;
 	    }
+	    workbuf[ct] = '\0';
+	    multiplier = atoi(workbuf);
+	    rmdir(filebuf);
+	    break;
 	}
     }
-
     closedir(dirf);
 
     get_total_dir_size(namebuf);
@@ -1152,16 +1146,13 @@ char *nuke_cookie_fmt(char *inbuf, char *outbuf)
     return outbuf;
 }
 
-char *nukesubdir_cookie_fmt(char *outbuf, int multiplier, char *username, char *message)
+char *nukesubdir_cookie_fmt(char *outbuf, char *username, char *message)
 {
     int x = 0;
     struct aclmember *entry = NULL;
     char *outptr = outbuf;
-    char *multiplier_str;
-    int res = asprintf(&multiplier_str, "%dx", multiplier);
-    ASSERT(res != -1);
 
-    char *format = "%D by %U - %M";
+    char *format = "by %U - %M";
     if (getaclentry("nukesubdir_style", &entry) && ARG0) {
 	format = ARG0;
     }
@@ -1185,13 +1176,6 @@ char *nukesubdir_cookie_fmt(char *outbuf, int multiplier, char *username, char *
 			*outptr++ = username[i++];
 		    break;
 		}
-	    case 'D':
-		{
-		    int i = 0;
-		    while (multiplier_str[i])
-			*outptr++ = multiplier_str[i++];
-		    break;
-		}
 	    case '%':
 		*outptr++ = '%';
 		break;
@@ -1204,7 +1188,6 @@ char *nukesubdir_cookie_fmt(char *outbuf, int multiplier, char *username, char *
 	x++;
     }
     *outptr = (char) 0;
-    free(multiplier_str);
     return outbuf;
 }
 
