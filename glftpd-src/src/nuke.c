@@ -775,9 +775,9 @@ int unnuke(int msgc, char *args)
 	    if (tokptr[ct] == '}')
 		break;
 	    args++;
-	    workbuf[ct] = tokptr[ct];
+	    nukedir[ct] = tokptr[ct];
 	}
-	workbuf[ct + 1] = '\0';
+	nukedir[ct + 1] = '\0';
 	tokptr = strtok(args, " ");
     } else {
 	tokptr = strtok(args, " ");
@@ -786,9 +786,8 @@ int unnuke(int msgc, char *args)
 	    /*reply(msgcode, "!GDirectory not specified!0"); */
 	    return 1;
 	}
-	gl_strncpy(workbuf, tokptr, sizeof(workbuf));
+	gl_strncpy(nukedir, tokptr, sizeof(nukedir));
     }
-    gl_strncpy(nukedir, workbuf, sizeof(nukedir));
 
     /* Get message */
     do {
@@ -1035,7 +1034,7 @@ int update_nukees(void)
 		if ((ug.statsection[ct2].seconds_up_wk > avg_sec || nuke_flag == -1) && avg_sec)
 		    ug.statsection[ct2].seconds_up_wk -= nuke_flag * avg_sec;
 		else
-		    ug.statsection[ct2].seconds_up_wk = 0;
+		    ug.statsection[ct2].seconds_up_wk = 0L;
 	    }
 
 
