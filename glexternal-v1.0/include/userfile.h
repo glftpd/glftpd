@@ -83,6 +83,9 @@ struct USERRECORD {
 	char *arg[MAX_ARGS];
 };
 
+int copy_user(struct UF *dst, struct UF *src);
+void clear_user_struct(struct UF *user);
+
 int load_userfile( char *username );
 int update_user( struct UF user );
 char *trim( char *str );
@@ -90,11 +93,13 @@ time_t daystart( void );
 time_t weekstart( void );
 time_t monthstart( void );
 int invaliduser( char *checkname, int hideuser );
+int get_ratio(struct UF user, char *path, int section);
 size_t commafmt( char *buf, int	bufsize, unsigned long N );
 void wait_for_unlock ( char *username );
 void unlock_userfile ( char *username );
 int lock_userfile   ( char *username );
 int lockload_userfile ( char *username );
+void init_user(struct UF *user);
 
 extern struct UF uf;
 extern struct UF ug;

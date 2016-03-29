@@ -19,5 +19,6 @@ readacl(char *aclpath);
 int get_section(char *cwd);
 int get_credit_section(char *cwd);
 int rights_check(char *right, char *name, int strip);
+int rights_check_ug(char *right, char *name, int strip);
 
 #endif // ACL_H_INCLUDED

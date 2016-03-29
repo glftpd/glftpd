@@ -13,7 +13,7 @@
 #include <userfile.h>
 #include <acl.h>
 
-char version[] = "glFTPd Ext. Nuker (v2.2) for glFTPd 2.0";
+char version[] = "glFTPd Ext. Nuker (v2.3) for glFTPd 2.0+";
 
 extern int load_userfile( char *username );
 extern void nuke (int msg, char *args);

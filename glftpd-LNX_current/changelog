@@ -50,6 +50,8 @@ Fix:	Unnuking of nuked dirs with a number after it (indicating a dir that is nuk
 Change:	Unnuking of a nuked dir when the same dir (not nuked) is already present now unnukes and puts a number after the unnuked dir.
 Fix:	Unnuking with a "nukesubdir_style" setting where %D is missing or not the first var had incorrectly returned credits.
 Change:	The "nukesubdir_style" setting does not use the %D variable anymore.
+Fix:	Output of the nuker-bin now shows correct user and filecounts.
+Fix:	Nuker-bin incorporates all nuke and unnuke fixes listed above, i.e. ignore_type-fix, creditcheck-fix, etc.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.
