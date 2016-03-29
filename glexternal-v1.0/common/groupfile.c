@@ -209,20 +209,21 @@ int load_groupfile(char *groupname) { /* returns: 1 on failure, 0 on success */
 		line = aclptr;
 		while (*aclptr && *aclptr != '\n')
 			aclptr++;
-		*aclptr++ = (char)0;
+		if (aclptr[0] != '\0')
+			*aclptr++ = (char)0;
 		
 		if ((ptr = strchr(line, '#')) != NULL)
 			*ptr = '\0';
 
 		ptr = strtok(line, " \t");
-		if (ptr) {		 
+		if (ptr) {
 			if (strcmp(ptr, "GROUP") == 0) {
 				strncpy(gf.custom, line+6, sizeof(gf.custom));
 				trim(gf.custom);
 				continue;
 			}
 			if (strcmp(ptr, "GROUPNFO") == 0) {
-				strncpy(gf.groupinfo, line+8, sizeof(gf.groupinfo));
+				strncpy(gf.groupinfo, line+9, sizeof(gf.groupinfo));
 				trim(gf.groupinfo);
 				continue;
 			}
