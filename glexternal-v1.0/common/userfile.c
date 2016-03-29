@@ -918,6 +918,8 @@ int load_userfile( char *username ) { /* returns: 1 on failure, 0 on success */
 	char fname_buff[MAXPATHLEN + 1];
 	struct USERRECORD record;
 
+	if (username == ug.name) return 0; /* no need to load again */
+
 	clear_user_struct(&ug);
 	strncpy(ug.name, username, sizeof(ug.name)); 
 
@@ -973,7 +975,8 @@ int load_userfile( char *username ) { /* returns: 1 on failure, 0 on success */
 				trim(ug.custom);
 				continue;
 			}
-			strcpy(record.keyword, ptr);
+			strncpy(record.keyword, ptr, sizeof(record.keyword));
+			record.keyword[sizeof(record.keyword)-1] = '\0';
 		 	cnt = 0;
 			while ((ptr = strtok(NULL, " \t")) != NULL) {
 				if (cnt > MAX_ARGS)   /*MAX ARGS allowed in LINE */
@@ -988,7 +991,7 @@ int load_userfile( char *username ) { /* returns: 1 on failure, 0 on success */
 	/* don't load anonymous users' userfiles because their stats
 	   would reset, and we don't want that */
 	if (!strcmp(username, uf.name) && !has_type(uf.flags, _ANONYMOUS_))
-		uf = ug;
+		copy_user(&uf, &ug);
 	free(aclbuf);
 	return 0;
 }

@@ -116,7 +116,7 @@ int main (int argc, char **argv, char **envp ) {
 		exit(1);
 	}
 
-	uf = ug;  /* Assign nuker to UF struct for nukes. */
+	copy_user(&uf, &ug);  /* Assign nuker to UF struct for nukes. */
 
 	if (nuke_option == 1 && strchr(uf.flags, 'A') == NULL) {  /* checking for NUKE flag on Nuker. */
 		printf("%s has no access (flag) to perform NUKE.\n", uf.name);
