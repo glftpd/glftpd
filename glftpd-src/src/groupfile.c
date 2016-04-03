@@ -32,10 +32,18 @@ int isgroupfile(char *checkname)
 {
     struct stat st;
     char grouppath[MAXPATHLEN];
+    char *dot, *errdot;
+    char len;
 
-    int len = strlen(checkname);
+    len = strlen(checkname);
     if (len > 4 && strncasecmp(".lock", checkname + len - 5, 5) == 0)
 	return 0;
+    if (strncasecmp("default.", checkname, 8) == 0)
+	return 0;
+    /* check for a dot, convert the part after it to long
+         and if there's no error, it's a valid long aka PID aka temp userfile */
+    if ((dot = strrchr(checkname, '.')) && strtol(dot + 1, &errdot, 10) && !(*errdot))
+        return 0;
     /* check for ../ breaks and shit */
     if (strchr(checkname, '/') != NULL)
 	return 0;
@@ -314,7 +322,7 @@ int lock_groupfile(char *groupname)
     FILE *lockfile;
     uid_t oldid = geteuid();
 
-    if (!isgroup(groupname, 0, 0, 1))
+    if (!isgroupfile(groupname))
 	return 1;		/* failure */
 
     sprintf(lockfilename, "%s/groups/%s.lock", datapath, groupname);
