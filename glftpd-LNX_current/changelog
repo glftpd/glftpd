@@ -54,6 +54,7 @@ Fix:	Output of the nuker-bin now shows correct user and filecounts.
 Fix:	Nuker-bin incorporates all nuke and unnuke fixes listed above, i.e. ignore_type-fix, creditcheck-fix, etc.
 Fix:	Stats-bin now shows group description in grouptops.
 Fix:	The 'site grpnfo' command now properly updates the group description.
+Fix:	The 'site undupe' command now works properly for all files.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.

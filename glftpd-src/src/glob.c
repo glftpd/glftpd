@@ -107,6 +107,11 @@ static void sort()
 {
     register char **p1, **p2, *c;
     char **Gvp = &gargv[gargc];
+
+    /* don't try to sort nothing and prevent NULL-1 in the while-loop */
+    if (!Gvp)
+	return;
+
     p1 = sortbas;
     while (p1 < Gvp - 1) {
 	p2 = p1;
