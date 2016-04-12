@@ -100,7 +100,7 @@ int update_groupfile(struct GF group) {
 	file_buff += len;
 
         seteuid(0);
-        fdes = open(grouplock, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+        fdes = open(grouplock, O_CREAT | O_WRONLY | O_TRUNC, 0644);
         if (fdes < 0) {
 		report_error("Unable to create groupfile %s", grouplock);
 		result++;

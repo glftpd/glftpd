@@ -111,7 +111,7 @@ int update_groupfile(struct GF group)
 
     delay_signaling();
     seteuid(0);
-    fdes = open(grouplock, O_CREAT | O_WRONLY | O_TRUNC, 0600);
+    fdes = open(grouplock, O_CREAT | O_WRONLY | O_TRUNC, 0644);
     if (fdes < 0) {
 	errorlog("Unable to create groupfile %s", grouplock);
 	result++;
