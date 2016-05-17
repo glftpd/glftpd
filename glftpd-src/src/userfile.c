@@ -157,10 +157,11 @@ int invaliduser(char *checkname, int hideuser)
     if (strchr(checkname, ':') != NULL)
 	return 1;
     snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, checkname);
-    if (stat(userpath, &st) == 0 && S_ISREG(st.st_mode)) {
-	if (hideuser && st.st_uid == 99 && st.st_gid == 99)
-	    return 3;
-	return 0;
+    if (stat(userpath, &st) == 0) {
+        if (S_ISREG(st.st_mode)) {
+            if (hideuser && st.st_uid == 99 && st.st_gid == 99) return 3;
+        return 0;
+        } else return 1; /* maybe "." or ".." which are directories */
     }
     return 4;
 }
