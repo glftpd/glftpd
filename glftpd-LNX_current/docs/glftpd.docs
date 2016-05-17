@@ -624,6 +624,8 @@ privpath <path> [!]<permission> [[!]permission ...]
 	Here it is specified who gets access to certain directories.
 	Users that do not match the permissions will not see the directory.
 	First path-match stops the search, so deepest path first.
+	Special variables "[:username:]" and "[:groupname:]" replace current
+	user's username and primary groupname, respectively.
 
 	Note: no wildcards allowed in the path, this would slow down directory
 	listings too much.

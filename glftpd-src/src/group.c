@@ -811,10 +811,34 @@ void groupinfo(int msgcode, char *args)
 int check_gpath(const char *checkpath)
 {
     struct aclmember *entry = NULL;
+    char tempbuf[MAXPATHLEN], tempbuf2[MAXPATHLEN];
+    char *ptr, *ptr2;
 
     while (getaclentry("privpath", &entry) && ARG1) {
-	int len = strlen(ARG0);
-	if (strncmp(ARG0, checkpath, len) == 0) {
+
+	gl_strncpy(tempbuf, ARG0, sizeof(tempbuf));
+	memset(tempbuf2, 0, sizeof(tempbuf2));
+	ptr = tempbuf;
+	while ((ptr2 = strstr(ptr, "[:username:]"))) {
+	    *ptr2 = '\0';
+	    strncat(tempbuf2, ptr, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
+	    strncat(tempbuf2, uf.name, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
+	    ptr = ptr2 + 12;
+	}
+	strncat(tempbuf2, ptr, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
+
+	memset(tempbuf, 0, sizeof(tempbuf));
+	ptr = tempbuf2;
+	while ((ptr2 = strstr(ptr, "[:groupname:]"))) {
+	    *ptr2 = '\0';
+	    strncat(tempbuf, ptr, sizeof(tempbuf) - strlen(tempbuf) - 1);
+	    strncat(tempbuf, uf.group_user[0], sizeof(tempbuf) - strlen(tempbuf) - 1);
+	    ptr = ptr2 + 13;
+	}
+	strncat(tempbuf, ptr, sizeof(tempbuf) - strlen(tempbuf) - 1);
+
+	int len = strlen(tempbuf);
+	if (strncmp(tempbuf, checkpath, len) == 0) {
 	    char c = checkpath[len];
 	    if (c == '/' || c == '\0')
 		return has_access("privpath", 1, 1, entry);
