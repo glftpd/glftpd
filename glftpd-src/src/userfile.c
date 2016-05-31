@@ -133,7 +133,8 @@ void load_environ(int p_complete)
  * 1 if the username contains illegal characters (/:)
  * 2 if the username has an illegal part (*.lock, default.*, *.[0-9]+)
  * 3 if the username should be hidden from stats (when hideuser==1)
- * 4 if the username file failed to stat or is not a regular file
+ * 4 if the username file failed to stat
+ * 5 if the username file is not a regular file
  */
 int invaliduser(char *checkname, int hideuser)
 {
@@ -157,10 +158,11 @@ int invaliduser(char *checkname, int hideuser)
     if (strchr(checkname, ':') != NULL)
 	return 1;
     snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, checkname);
-    if (stat(userpath, &st) == 0 && S_ISREG(st.st_mode)) {
-	if (hideuser && st.st_uid == 99 && st.st_gid == 99)
-	    return 3;
-	return 0;
+    if (stat(userpath, &st) == 0) {
+        if (S_ISREG(st.st_mode)) {
+            if (hideuser && st.st_uid == 99 && st.st_gid == 99) return 3;
+        return 0;
+        } else return 5; /* maybe "." or ".." which are directories */
     }
     return 4;
 }

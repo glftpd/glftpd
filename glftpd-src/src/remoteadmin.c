@@ -76,6 +76,10 @@ int renuser(int msgcode, char *args)
 	stringreply(msgcode, 369, 0);
 	/*reply(msgcode, "!GIllegal part in username!0"); */
 	return 1;
+    } else if (i == 5) {
+        stringreply(msgcode, 638, 0);
+        /*reply(msgcode, "!GCannot use %s as username because it already exists and is not a regular file!0"); */
+        return 1;
     } else if (!i) {
 	stringreply(msgcode, 368, 0, newusername);
 	/*reply(msgcode, "!GUser %s already exists!0", newusername); */

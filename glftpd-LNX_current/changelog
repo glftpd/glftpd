@@ -55,6 +55,8 @@ Fix:	Nuker-bin incorporates all nuke and unnuke fixes listed above, i.e. ignore_
 Fix:	Stats-bin now shows group description in grouptops.
 Fix:	The 'site grpnfo' command now properly updates the group description.
 Fix:	The 'site undupe' command now works properly for all files.
+Fix:	Username was valid for example in renuser if the corresponding userfile was "."
+New:	The privpath setting now takes '[:username:]' and '[:groupname:]'.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.
@@ -86,7 +88,7 @@ Fix:	http://bugs.glftpd.eu/view.php?id=30 (ABOR returning too many
 Change: dont return error on USER command when the user doesnt exist (to avoid leaking info about
 	user existance)
 Fix:	XCUP instead of XCDUP according to rfc 775
-New: 	successful chpgrp sends an entry to sysop.log now
+New:	successful chpgrp sends an entry to sysop.log now
 Fix:	several cases of userfile lockups and unreadable userfiles
 Change:	new users are created with 0644 instead of the less secure 0666
 	external scripts needing write access and running as non-root should be re-evaluated
