@@ -117,3 +117,11 @@ void xferlog(char *fmt, ...)
     genlog("xferlog", 0, LOG_NOTICE, fmt, argp);
     va_end(argp);
 }
+
+void requestlog(char *fmt, ...)
+{
+    va_list argp;
+    va_start(argp, fmt);
+    genlog("request.log", 1, LOG_NOTICE, fmt, argp);
+    va_end(argp);
+}

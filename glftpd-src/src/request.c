@@ -61,32 +61,6 @@ int show_requests(int msgcode)
     return (shown);
 }
 
-void requestlog(char *fmt, ...)
-{
-    char linebuf[BUFSIZ];
-    char pidbuf[10];
-    va_list argp;
-    FILE *lf;
-    char temppath[MAXPATHLEN];
-    time_t curtime = time(NULL) + zonecorr;
-    uid_t oldid = geteuid();
-
-    va_start(argp, fmt);
-    vsnprintf(linebuf, sizeof(linebuf), fmt, argp);
-    va_end(argp);
-    delay_signaling();
-    seteuid(0);
-    snprintf(temppath, sizeof(temppath), "%s/logs/request.log", datapath);
-    lf = fopen(temppath, "a");
-    if (lf != NULL) {
-	sprintf(pidbuf, "%u", getpid());
-	fprintf(lf, "%.24s [%-6.6s] %s\n", ctime(&curtime), pidbuf, linebuf);
-	fclose(lf);
-    }
-    seteuid(oldid);
-    enable_signaling();
-}
-
 int request_filled(char *arg)
 {
     struct aclmember *entry = NULL;

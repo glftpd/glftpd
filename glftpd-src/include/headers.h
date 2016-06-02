@@ -317,6 +317,7 @@ void read_msgs(int msgcode, int inbox);
 void reply(int n, char *fmt, ...);
 void reply_flush(void);
 void reply_noflush(int n, char *fmt, ...);
+void requestlog(char *fmt, ...);
 void save_msgs(int);
 void seen_user(int msgcode, char *user);
 void send_mult_msg(char *incoming);
