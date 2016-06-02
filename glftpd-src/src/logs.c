@@ -109,3 +109,11 @@ void errorlog(char *fmt, ...)
     genlog("error.log", 1, LOG_ERR, fmt, argp);
     va_end(argp);
 }
+
+void xferlog(char *fmt, ...)
+{
+    va_list argp;
+    va_start(argp, fmt);
+    genlog("xferlog", 0, LOG_NOTICE, fmt, argp);
+    va_end(argp);
+}

@@ -368,36 +368,10 @@ static void calc_speed_kbs(unsigned int *upload, unsigned int *download, struct 
 
 void xferlog_write(int xfertime, unsigned long long byte_count, char namebuf[], char direction)
 {
-    char msg[MAXPATHLEN];
-    time_t curtime = time(NULL);
-    char path[MAXPATHLEN];
-    int xferlog;
-    uid_t oldid = geteuid();
-
-    curtime += zonecorr;
-    delay_signaling();
-    seteuid(0);
-    snprintf(path, sizeof(path), "%s/logs/xferlog", datapath);
-    xferlog = open(path, O_WRONLY | O_APPEND | O_CREAT, 0666);
-    if (xferlog < 0)
-	goto end;
-
-    if (loglogins == 0) {
-	snprintf(msg, sizeof(msg), "%.24s %d %s %llu %s %c _ %c r %s %s %d %s\n",
-		 ctime(&curtime), xfertime, remotehost, byte_count, namebuf,
-		 (type == TYPE_A) ? 'a' : 'b', direction, pw->pw_name,
-		 (uf.group_user[0][0] != '\0') ? uf.group_user[0] : "ftp", authenticated, authenticated ? authuser : "*");
-    } else {
-	snprintf(msg, sizeof(msg), "%.24s %d disabled %llu %s %c _ %c r %s %s %d disabled\n",
-		 ctime(&curtime), xfertime, byte_count, namebuf,
-		 (type == TYPE_A) ? 'a' : 'b', direction, pw->pw_name, (uf.group_user[0][0] != '\0') ? uf.group_user[0] : "ftp", authenticated);
-    }
-    write(xferlog, msg, strlen(msg));
-    close(xferlog);
-  end:
-    seteuid(oldid);
-    enable_signaling();
-    return;
+    xferlog("%d %s %llu %s %c _ %c r %s %s %d %s", xfertime, loglogins ? "disabled" : remotehost,
+	 byte_count, namebuf, (type == TYPE_A) ? 'a' : 'b', direction, pw->pw_name,
+	 (uf.group_user[0][0] != '\0') ? uf.group_user[0] : "ftp", authenticated,
+	 loglogins ? "disabled" : (authenticated ? authuser : "*"));
 }
 
 
