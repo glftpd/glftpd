@@ -295,7 +295,8 @@ int fn_check(char *name)
 int rights_check(char *right, char *name, int strip)
 {
     struct aclmember *entry = NULL;
-    char fullname[MAXPATHLEN], tempbuf[MAXPATHLEN], tempbuf2[MAXPATHLEN];
+    /* fullname can have sizeof(name)==MAXPATHLEN + 1 extra for extra / */
+    char fullname[MAXPATHLEN+1], tempbuf[MAXPATHLEN], tempbuf2[MAXPATHLEN];
     char *ptr, *ptr2;
 
     /* compare() needs the trailing '/' */
