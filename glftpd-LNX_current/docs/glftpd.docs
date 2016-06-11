@@ -1063,7 +1063,7 @@ nostats			/site/requests/*	*
 	Special variables:
 	If the paths in the settings contain "[:username:]" or "[:groupname:]",
 	glftpd will replace them with the current user's username or primary
-	groupsname, respectively.
+	groupname, respectively.
 
 	Example: upload /home/[:username:]/* *
         This will only allow joe to upload in /home/joe.
@@ -1906,7 +1906,7 @@ site change <*> <string> <string>
 				Type 'site flags' for a list of flags.
 	num_logins	<#> [#]	Number of simultaneous logins allowed, second
 				number is number of simultaneous logins from the
-				same IP. Max is 30000.
+				same IP. 0 = Unlimited, max is 30000.
 	timeframe	<#> [#]	The hour from which to allow logins and the hour
 				when logins from this user will be rejected.
 				This is set in 24 hour format, min 0 and max 23.
