@@ -1416,18 +1416,18 @@ EOF
         echo -e '\033[1;31mFailed!\033[0m You must start rlinetd before using glftpd.\033[0m'
     fi
 elif [ "$netd" = "s" ]; then
-    echo -n "Configuring launchd for glftpd . . . "
-cat <<EOF > /etc/systemd/system/glftpd@.service
+    echo -n "Configuring systemd for glftpd . . . "
+cat <<EOF > "/etc/systemd/system/$servicename@.service"
 [Unit]
-Description=glftpd per connection server
+Description=$servicename per connection server
 [Service]
 ExecStart=-$jaildir$glroot/bin/glftpd -l -i -o $confpath $glstrings $euroweek
 StandardInput=socket
 SyslogFacility=ftp
 EOF
-cat <<EOF > /etc/systemd/system/glftpd.socket
+cat <<EOF > "/etc/systemd/system/$servicename.socket"
 [Unit]
-Description=glftpd socket
+Description=$servicename socket
 [Socket]
 ReusePort=true
 ListenStream=0.0.0.0:$port
@@ -1437,9 +1437,9 @@ Accept=yes
 WantedBy=sockets.target
 EOF
 systemctl daemon-reload
-systemctl enable glftpd.socket
-systemctl start glftpd.socket
-echo done && systemctl status glftpd.socket
+systemctl enable "$servicename.socket"
+systemctl start "$servicename.socket"
+echo done && systemctl status "$servicename.socket"
 elif [ "$netd" = "l" ]; then
     echo -n "Configuring launchd for glftpd . . . "
 

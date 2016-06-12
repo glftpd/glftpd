@@ -57,6 +57,7 @@ Fix:	The 'site grpnfo' command now properly updates the group description.
 Fix:	The 'site undupe' command now works properly for all files.
 Fix:	Username was valid for example in renuser if the corresponding userfile was "."
 New:	The privpath setting now takes '[:username:]' and '[:groupname:]'.
+Fix:	The installer script handles multiple installs run via systemd.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.
