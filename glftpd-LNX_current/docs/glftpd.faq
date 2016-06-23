@@ -19,7 +19,7 @@ A)  Log off and back on. Glftpd reads its config file each time a user logs on.
 Q)  Can I turn IP checking off?
 A)  To turn it off for all existing users and any future users, type this at
     the shell:
-    ls /glftpd/ftp-data/users |while read usr; do echo "IP *@*" >>$usr; done
+    cd /glftpd/ftp-data/users; ls|while read usr; do echo "IP *@*" >>$usr; done
     Change the path if you installed glftpd elsewhere.
 
 Q)  I want to create a symlink in /incoming that points to another partition.  
@@ -38,10 +38,10 @@ A)  For symlinks to work right, the target of the symlink must be in the glftpd
     ln -s ../archive/games games
     ln -s /incoming/uploads uploads
     
-    The reason for this limitation is for security purposes.  When a user logs
+    The reason for this limitation is for security purposes. When a user logs
     in, he is "chrooted" to /glftpd (or whatever the rootpath is), so it is
-    physically impossible to access anything outside.  This prohibits any user
-    logged in from browsing outside the glftpd root directory.  If you're
+    physically impossible to access anything outside. This prohibits any user
+    logged in from browsing outside the glftpd root directory. If you're
     familiar w/ wu-ftpd and telnet, normal users are permitted to browse
     anywhere permissions permit. This is not a desired feature for this server,
     and we feel the "cost" is worth the security.
@@ -52,8 +52,8 @@ A)  For symlinks to work right, the target of the symlink must be in the glftpd
     outside of /glftpd via nfs and then nfs-mount it inside - but this will
     slow things down.
 
-Q)  I want to setup a more "open" site.  I would like one login/password for a
-    multitude of users.  Essentially I want an "anonymous" style login.
+Q)  I want to setup a more "open" site. I would like one login/password for a
+    multitude of users. Essentially I want an "anonymous" style login.
 A)  Create the account w/ the password you desire, and set IP0 to *@*
     (site addip <user> <pass> *@*).
     If you want to use an email for password, or any password, see glftpd.docs
@@ -61,15 +61,15 @@ A)  Create the account w/ the password you desire, and set IP0 to *@*
     You also need to set the number of simultaneous logins to what you need it
     to be.  (site CHANGE <user> NUM_LOGINS 0) 0=infinite
     (Update) In 1.15.6+ there is a new flag (8)..which is for anon users.
-    e.g.: 	site adduser mp3 mp3 *@*
+    e.g.:	site adduser mp3 mp3 *@*
 		site chpass mp3 * for any password
 		site chpass mp3 @ for email-style passwords
 
-    Then edit the ratio and credits...when the mp3 user logs in, the mp3
-    account is read in as a template...so each mp3 user that logs in will have
+    Then edit the ratio and credits. When the mp3 user logs in, the mp3
+    account is read in as a template, so each mp3 user that logs in will have
     a fresh ratio and credits.
 
-Q)  GREAT! that works just like I need it to.  Now I want to add a "set ratio
+Q)  GREAT! That works just like I need it to. Now I want to add a "set ratio
     per login" so each individual that logs in will start w/ a fresh ratio.
 A)  Only possible in 1.15.6 and above. Read above.
 
@@ -77,14 +77,14 @@ Q)  How do users change their own password?
 A)  site PASSWD <password>; and as always READ glftpd.docs
 
 Q)  Where can I get a good FAQ on glFTPD?
-A)  *shrug* Your reading it.
+A)  *shrug* You're reading it.
 
 Q)  Where can I always find the absolute positively latest version of glFTPD?
-A)  http://www.glftpd.com will contain latest version, however check in #glftpd 
-    on efnet too.
+A)  http://www.glftpd.eu will contain latest version, however check in #glftpd 
+    on EFNet too.
 
 Q)  Where can I get scripts, and utilities for glFTPD?
-A)  Check the web site:  <http://www.glftpd.com>   
+A)  Check the web site: http://www.glftpd.eu
 
 Q)  When I create a directory for users to upload to, what permissions do I
     need to give it?
@@ -98,9 +98,9 @@ Q)  How do I make dated directories automatically?
 A)  Crontab /glftpd/bin/dated.sh to run at or right after midnight.
 
 Q)  What is a NUKE?
-A)  When the user(s) uploads a file and a person with the nuke flag sees reason
-    for it to not be on the site, they can NUKE it.  This typically renames
-    the directory.  The rename format is definable in the config file.
+A)  When a user uploads a file and a person with the nuke flag sees reason
+    for it to not be on the site, they can NUKE it. This typically renames
+    the directory. The rename format is definable in the config file.
     Nuking is designed to take away the credits and transfer statistics for
     the files from people that uploaded them.
 
@@ -118,14 +118,14 @@ A)  Nowhere, it is not released for several reasons.
     we will release the source code.
 
 Q)  Does it matter what distribution of Linux I use?? 
-A)  99.9% of distribution problems are user related.  Users of Redhat report
+A)  99.9% of distribution problems are user related. Users of Redhat report
     the most problems by percentage.
     Need I say more?
 
 Q)  I have a question, but its not on this list.
 A)  Read the glftpd.docs and see if you can find an answer.
     If you have a good question that should be here, contact us in #glftpd on
-    efnet or through web pages.
+    EFNet or through web pages.
 
 Q)  Where can I find a Windows version of glFTPD?
 A)  See next question.
@@ -134,8 +134,8 @@ Q)  When will a Windows version be released?
 A)  See previous question.
 
 Q)  What does the "gl" in glFTPD stand for?
-A)  -The creator's answer:  He keeps telling us it's because he's "Good Looking".
-    -More likely answer:   His nick is GreyLine.
+A)  -The creator's answer: He keeps telling us it's because he's "Good Looking".
+    -More likely answer: His nick is GreyLine.
 
 Q)  I get "site: command not found"? What am I doing wrong?
 A)  Are you logged INTO the ftpd?  Most likely not. (moron)
@@ -159,8 +159,8 @@ A)  *SMACK*
 
 Q)  I have this GREAT idea for glFTPD.  How do I go about communicating
     this idea back to the author(s)?
-A1) Post it to the forums (links to forum available at the glFTPD websites)
-A2) Drop in #glftpd on efnet and talk to an op.
+A1) Create an issue on the github page (link available at the glFTPD website)
+A2) Drop in #glftpd on EFNet and talk to an op.
 
 Q)  How can I have more then 1 simultaneous login?
 A)  site CHANGE <user> NUM_LOGINS 0 (0=infinite).
@@ -174,21 +174,21 @@ Q)  How can i keep any user from showing up in the user list and in the
 A)  Chown 99.99 userfile (located in /glftpd/ftp-data/users).
 
 Q)  If i have users on my shell but i dont want them browsing my ftp site,
-    what do i do to disallow them from doing this??
+    what do I do to disallow them from doing this??
 A)  You can install glftpd into /jail/glftpd, chmod jail to 700 and chmod
     glftpd 755 and leave everything else default.
 
-Q)  How do i give someone unlimited credits??
-A)  Site change user ratio 0....can you guess whats coming next??
+Q)  How do I give someone unlimited credits??
+A)  Site change user ratio 0... can you guess whats coming next??
     This is all in the glftpd.docs file.
 
-Q)  Hey i can't do site users?? This must be a bug??
+Q)  Hey I can't do site users?? This must be a bug??
 A)  You need the +H flag. Try "site flags" for help, or rtfm.
 
 Q)  What do all the dirs mean?? I see them but dont understand there purpose.
 A)  /glftpd
 	- bin (This is where all the bins are stored for the server)
-	- etc (This is where the passwd and group files are...dont worry about
+	- etc (This is where the passwd and group files are... don't worry about
 	       the passwd- and group- they are only backups)
 	- dev (This is where null and zero are stored. Some scripts need them)
 	- lib (This is where all the libs are stored for all the external
@@ -210,14 +210,14 @@ A)  /glftpd
 		  easier to edit those files then to do it from the ftpd, but
 		  be warned you could fuck it up and hose the account)
 
-Q)  If i want to put glftpd on port 21 how do i do this?? I have tried and it
+Q)  If i want to put glftpd on port 21 how do I do this?? I have tried and it
     doesnt seem to work.
 A)  The standard ftp client under linux needs the line "ftp 21/tcp" in the
     /etc/services file. Other clients should work fine. If you need the
     standard ftp client to work, just keep your old "ftp 21" line in addition
     to the "glftpd 21/tcp" line in the services file.
 
-Q)  I get a 220 Server Error: (SHMGET) Failed!, how do i fix this?
+Q)  I get a 220 Server Error: (SHMGET) Failed!, how do I fix this?
 A)  When you change the max_users you need to kill off all glftpd sessions
     and stop running gl_spy.
     To solve this, type: ipcs
@@ -253,7 +253,7 @@ Q)  My time in gl_spy isn't right, how do i fix this??
 A1) Don't use redhat
 A2) Locate localtime ; cp /pathto/localtime /usr/lib/zoneinfo
 
-Q)  What if i want to give a user a 3:1 ratio??
+Q)  What if I want to give a user a 3:1 ratio??
 A)  You can't, currently glftpd only support 1:x ratio.
 
 Q)  Site alup and other stat commands don't show the header/footer files
@@ -318,8 +318,8 @@ A4) If you're using "valid_ip" in config file, comment it out and try again.
 A5) Check glftpd logs and system logs (make sure your system logs errors)
 
 Q)  I make changes to glftpd.conf but they don't take effect when I re-login.
-A)  Are you modifying the correct config file? By default it's /etc/glftpd.conf
-    , not /glftpd/etc/glftpd.conf or /glftpd/glftpd.conf.
+A)  Are you modifying the correct config file? By default it's /etc/glftpd.conf,
+    not /glftpd/etc/glftpd.conf or /glftpd/glftpd.conf.
 
 Q)  How do I make new users start at a specific UID, like 10000?
 A)  Edit /glftpd/etc/passwd and change last user's UID to 10000.
@@ -392,7 +392,7 @@ A)  No. Glftpd needs a userfile for each user; normal unix users don't have
     site commands).
 
 Q)  Does glftpd support /etc/shadow?
-    Shadow is simply the same thing as passwd but only readable by root.
+A)  Shadow is simply the same thing as passwd but only readable by root.
     Glftpd's passwd file can be made 600 already, so you could say glftpd always
     supported it. For more info see the question above.
 
@@ -410,17 +410,16 @@ A)  Multiplier is a penalty measure. If it is 0, the user doesn't lose any
 Q)  Listing directories through glftpd on my nfs/samba mounted drives, or in
     directories with tons of subdirectories in them, takes a very long time,
     but doing the same from the shell is very fast. What's wrong?
-
 A)  Disable your use_dir_size option for those directories or completely.
 
-Q) I think i found a bug, where do i report it?
-A) First you should CHECK if it really is a bug and not an user or configuration
-   error (this happens alot). If you are convinced its a bug you should go to
-   #glftpd@EFnet and shout out or mail the report to <bloody_a at glftpd.com>.
+Q) I think I found a bug, where do I report it?
+A) First you should CHECK if it really is a bug and not a user or configuration
+   error (this happens a lot). If you are convinced its a bug you should go to
+   #glftpd@EFnet and shout out or report it on the github page.
 
-Q) I am running 2 glftpd deamons and one of them always gives errors when i am
+Q) I am running 2 glftpd deamons and one of them always gives errors when I am
    trying to do a transfer or a listing.
-A) If you are running more then one deamon you should always have atleast 1 port
+A) If you are running more then one daemon you should always have atleast 1 port
    between them!
 
 Q) My botscript is not working.
@@ -432,4 +431,3 @@ A) When oneliners are turned off but the welcome.msg contains the %ONEL super co
    know if there will be more lines it does not supply the multiline indicator and some 
    ftp clients might then not read the returning information properly. 
    To fix this you need to remove the %ONEL cookie from your welcome.msg file.
-

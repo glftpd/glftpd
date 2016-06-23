@@ -3,7 +3,7 @@ fix or replicate. Most other bugs get fixed immediately.
 
 Legend:
 ? - probably fixed, test to make sure and let us know (you can contact us 
-    at #glftpd@EFnet iRC or mail the report to bloody_a at glftpd.com)
+    at #glftpd@EFnet iRC or create an issue on the github page
 * - need fixing
 
 ------------------------------------------------------------
@@ -17,9 +17,6 @@ Legend:
    even though it works fine for most other users and for all users on most
    other systems. this is still a mystery being investigated.
    - still mysterious, but solved with killghost.c?
-
-?) site renuser only allows 11 characters or so
-   - this part of code is REALLY messy, needs rewriting
 
 *) sometimes xferlog logs negative transfer time - so far the best explanation
    of this is that sometimes the box moves backwards in time during transfer :)
