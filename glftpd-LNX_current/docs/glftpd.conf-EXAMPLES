@@ -138,19 +138,19 @@ secure_pass	Aa2...		=SmartGroup
 secure_pass	AAbb11#..	*
 
 ##############################################################################
-# secure_ip   min. fields   allow hostnames?   need ident?   users to whom this applies
+# secure_ip   min. fields   min. CIDR bits   allow hostnames?   need ident?   users to whom this applies
 ##############################################################################
 
 #Siteops and STAFF will be able to add hostnames and numeric IPs with
 #one or more fully numeric fields, and ident isn't necessary.
-secure_ip	1		1		0	1 =STAFF
+secure_ip	1		8		1		0	1 =STAFF
 
 #People with useredit will be able to add IPs with 2 or more numeric fields
 #and no hostnames. Valid ident is necessary.
-secure_ip	2		0		1	7
+secure_ip	2		16		0		1	7
 
 #Everyone else (like gadmins) need at least 3 numeric fields and a good ident.
-secure_ip	3		0		1	*
+secure_ip	3		24		0		1	*
 
 
 		download upload logging permissions

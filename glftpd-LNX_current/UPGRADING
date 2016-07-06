@@ -17,6 +17,7 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 2.06->2.07:
 REQUIRED:
 * Replace glftpd, nuker, reset, stats and glstrings.bin
+* A new field is added as second argument to the "secure_ip"-setting, update your glftpd.conf if using this
 RECOMMENDED:
 * update your glftpd.conf to include the "unnuke" right, otherwise nobody will be able to unnuke
 * replace ftp-data/text/user.txt

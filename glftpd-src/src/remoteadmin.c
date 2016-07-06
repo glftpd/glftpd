@@ -671,6 +671,14 @@ int ip_warning(int msgcode, int ipcheck)
 	stringreply(msgcode, 398, 1);
 	/*lreply(msgcode, "!BIP not added: it is not specific enough.!0"); */
 	return 1;
+    case 7:			/* Too few CIDR bits */
+	stringreply(msgcode, 400, 1);
+	/*lreply(msgcode, "!BIP not added: the CIDR does not include enough bits.!0"); */
+	return 1;
+    case 8:			/* Bad CIDR format (4 non-vague + 1 / and CIDR between 0 and 32 including */
+	stringreply(msgcode, 435, 1);
+	/*lreply(msgcode, "!BIP not added: bad IP/CIDR format: needs 4 numeric fields, 1 / and a CIDR between 0 and 32 including.!0"); */
+	return 1;
     }				/* switch */
     return 0;
 }
@@ -726,12 +734,19 @@ void addip(int msgcode, char *args)
 	ip_ptr = ug.ip;
 	badip = 0;
 	while (ip_ptr != NULL) {
-	    if (match(ip_to_add[ct2], ip_ptr->host)) {
+	    /* only check match() if the IP's have no / */
+	    if (matchidentcidr(ip_to_add[ct2], ip_ptr->host) ||
+	        (!(strchr(strrchr(ip_to_add[ct2], '@') + 1, '/')) &&
+		 !(strchr(strrchr(ip_ptr->host, '@') + 1, '/')) &&
+		 match(ip_to_add[ct2], ip_ptr->host))) {
 		stringreply(msgcode, 103, 1, ip_to_add[ct2]);
 		/*lreply(msgcode, "IP '%s' not added: an equal or broader mask already exists.", ip_to_add[ct2]); */
 		badip = 1;
 		break;
-	    } else if (match(ip_ptr->host, ip_to_add[ct2])) {
+	    } else if (matchidentcidr(ip_ptr->host, ip_to_add[ct2]) ||
+		       (!(strchr(strrchr(ip_to_add[ct2], '@') + 1, '/')) &&
+		        !(strchr(strrchr(ip_ptr->host, '@') + 1, '/')) &&
+		        match(ip_ptr->host, ip_to_add[ct2]))) {
 		stringreply(msgcode, 334, 1, ip_ptr->host);
 		/*lreply(msgcode, "Auto-removing useless IP '%s'...", ip_ptr->host); */
 		sysoplog("'%.23s' auto-removed ip '%s' from '%.23s'", uf.name, ip_ptr->host, username);

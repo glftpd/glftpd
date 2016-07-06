@@ -192,6 +192,7 @@ int lockload_userfile(char *username);
 int ls(char *cmd, int nls);
 int makedir(char *name);
 int match(char *s, char *p);
+int matchidentcidr(char *check, char *base);
 int maxingroup(int grpid, char *whichgroup);
 int msg_waiting(int inbox);
 int nuke(int msg, char *args);

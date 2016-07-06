@@ -657,7 +657,8 @@ User not added.
 !BIP not added: it is not specific enough.!0
 %399
 !BYou need to specify a username@IP to add.!0
-#%400
+%400
+!BIP not added: the CIDR does not include enough bits.!0
 %401
 !GIP '!H%s!G' successfully added to !H%.23s.!0
 %402
@@ -740,7 +741,9 @@ Changed max simultaneous %ss for %s to %d.
 !HHomedir for %s changed to %s!0
 %434
 Invalid hour
-#%435
+%435
+!BIP not added: bad IP/CIDR format: needs 4 numeric fields, 1 / and a CIDR between 0 and 32 including.!0
+
 #site user
 %436
 !5!H                         -=[ %s User Listing ]=-                       !0

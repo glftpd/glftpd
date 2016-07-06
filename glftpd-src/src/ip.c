@@ -23,12 +23,14 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <netinet/ip.h>
+#include <arpa/inet.h>	/* inet_pton, struct in_addr */
 
 #include "headers.h"
 
 int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush);
 int check_user_ip_list(char *host_name, char *host_ip, char *auth_user);
 int check_num_ip(char *theip);
+int matchcidr(char *ipcidrcheck, char *ipcidrbase);
 //int get_user_ip(char *num, char *result);
 
 int validip(char *host_name, char *host_ip, char *auth_user)
@@ -126,11 +128,15 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 		    }
 		}
 
-		//removed for security breach possibilty, can be fixed if requested
-		if ( /*match(host_name_ci, hostmask_ci) || */ match(host_ip, hostmask_ci)) {
+		/* removed for security breach possibilty, can be fixed if requested
+		if (matchcidr(host_ip, hostmask_ci) || match(host_name_ci, hostmask_ci) || match(host_ip, hostmask_ci)) {
+		*/
+		/* check if it's a valid and matching IP/CIDR or matching IPmask */
+		if (matchcidr(host_ip, hostmask_ci) || match(host_ip, hostmask_ci)) {
 		    fclose(ipfile);
 		    return exitcode;
 		}
+
 	    }
 	    bzero(inputline, sizeof(inputline));
 	    exitcode = 1;
@@ -174,11 +180,8 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 		if (match(host_name_ci, hostmask_ci)) {
 		    return 1;
 		}
-	    } else {
-		if (match(host_ip, hostmask_ci)) {
-		    return 1;
-		}
-
+	    } else if (matchcidr(host_ip, hostmask_ci) || match(host_ip, hostmask_ci)) {
+		return 1;
 	    }
 
 	}
@@ -195,6 +198,8 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 		  4 = Risky usermask.
 		  5 = Non-numeric hostmask
 		  6 = Numeric hostmask too vague
+		  7 = Too few bits defined by the given CIDR
+		  8 = Bad IP/CIDR format (4 non-vague fields and only 1 /)
 ***************************************************************************/
 
 int check_ip(char *testip, int *dns_ip)
@@ -203,7 +208,7 @@ int check_ip(char *testip, int *dns_ip)
     char usermask[95];
     char hostmask[95];
     char *ptr;
-    int i, numfields, nnhostmask, needident, rcode = 1;
+    int i, numfields, numcidr, nnhostmask, needident, rcode = 1;
 
     *dns_ip = 0;
 
@@ -232,20 +237,32 @@ int check_ip(char *testip, int *dns_ip)
     }
 
     entry = NULL;
-    while (getaclentry("secure_ip", &entry) && ARG3)
-	if (has_access("secure_ip", 1, 3, entry)) {
+    while (getaclentry("secure_ip", &entry) && ARG4)
+	if (has_access("secure_ip", 1, 4, entry)) {
 	    numfields = atoi(ARG0);	/* min number of numeric fields */
-	    nnhostmask = atoi(ARG1);	/* non-numeric hostmask (true/false) */
-	    needident = atoi(ARG2);	/* need an ident (true/false) */
+	    numcidr = atoi(ARG1);	/* min number of cidr bits */
+	    nnhostmask = atoi(ARG2);	/* non-numeric hostmask (true/false) */
+	    needident = atoi(ARG3);	/* need an ident (true/false) */
 
 	    if (i < 1) {	/* non-numeric hostmask */
 		if (nnhostmask < 1) {
 		    rcode = 5;	/* not allowed non-numeric hostmasks */
 		    continue;
 		}
-	    } else if ((i % 10) < numfields || (i % 10) - (i / 10) < numfields) {
+	    } else if (i < 100 && (i % 10) - (i / 10) < numfields) {
+		/* only matches if no slashes */
 		rcode = 6;	/* too vague */
 		continue;
+	    } else if (i > 100) {
+		/* 100 does not exist, steps from 44 to 101 */
+		int cidr = atoi(strchr(hostmask, '/') + 1); /* i > 100 means there's at least 1 slash */
+		if (i >= 200 || cidr < 0 || cidr > 32 || (i % 10) - ((i % 100) / 10) != 4) {
+		    rcode = 8;	/* bad cidr format */
+		    continue;
+		} else if (cidr < numcidr) {
+		    rcode = 7;	/* cidr too low */
+		    continue;
+		}
 	    }
 
 	    /* hoping no one uses this usermask */
@@ -328,22 +345,32 @@ int get_user_ip(char *num, char *result)
     return (move);
 }
 
+/*
+ * This function analyzes IPs.
+ * It returns a number whose single-digit tells how many fields were present,
+ * tenth-digit tells how many fields (max 4) contain meta-symbols (-[]*?) and
+ * whose hunderd-digit tells if it has a / indicating IP/CIDR notation.
+ * -1 is returned if the IP is not numeric.
+ * ex. 24 would represent an IP like *.2.3.? or 1.2.*.*,
+ *     33 would represent *.*.* or 25?.[12].*
+ *    100 would represent 1.2.3.4/32, etc.
+ */
 int check_num_ip(char *theip)
 {
-    char *ptr, localip[255];
-    int num = 0, metas = 0;
+    char *ptr, localip[255], *slash;
+    int num = 0, metas = 0, cidr = 0;
 
-/*	this function analyzes IPs. it will return a number whose tenth-digit
-	will say how many numbers from the ip (max 4) contain meta-characters
-	, and whose single-digit will say how many numbers were presenent.
-	it will return -1 if the ip is not numeric.
-	ex. 24 would respresent an ip like *.2.3.? or 1.2.*.*,
-	33 would represent *.*.* or 25?.[12].*, etc.
-*/
     gl_strncpy(localip, theip, sizeof(localip));
+
+    /* count amount of slashes */
+    slash = localip;
+    while ((slash = strchr(slash, '/'))) {
+	++cidr;
+	*slash++ = '\0';
+    }
     ptr = strtok(localip, ".");
     if (!ptr)
-	return 0;		/* ip is null? */
+	return 0;	/* ip is null or only exists of . */
     num = ipatoi(ptr);
     if (num == -2)
 	metas++;
@@ -351,7 +378,7 @@ int check_num_ip(char *theip)
 	return -1;		/* non-numeric ip */
     ptr = strtok(NULL, ".");
     if (!ptr)
-	return metas * 10 + 1;
+	return cidr * 100 + metas * 10 + 1;
     num = ipatoi(ptr);
     if (num == -2)
 	metas++;
@@ -359,7 +386,7 @@ int check_num_ip(char *theip)
 	return -1;		/* non-numeric ip */
     ptr = strtok(NULL, ".");
     if (!ptr)
-	return metas * 10 + 2;
+	return cidr * 100 + metas * 10 + 2;
     num = ipatoi(ptr);
     if (num == -2)
 	metas++;
@@ -367,13 +394,13 @@ int check_num_ip(char *theip)
 	return -1;		/* non-numeric ip */
     ptr = strtok(NULL, "\0");
     if (!ptr)
-	return metas * 10 + 3;
+	return cidr * 100 + metas * 10 + 3;
     num = ipatoi(ptr);
     if (num == -2)
 	metas++;
     else if (num == -1)
 	return -1;		/* non-numeric ip */
-    return metas * 10 + 4;
+    return cidr * 100 + metas * 10 + 4;
 }
 
 /* Portable function to set protocol options */
@@ -437,4 +464,100 @@ int gl_set_proto_options(int sock, int lowdelay, int throughput, int UNUSED(nopu
 #endif
 
     return 0;
+}
+
+/* Checks if a given ip(/cidr) falls within a given ip/cidr
+ * Returns 1 if yes, 0 otherwise or on error
+ * This function can validate an IP/CIDR format too by specifying 0.0.0.0/0 as base
+ */
+int matchcidr(char *ipcidrcheck, char *ipcidrbase) {
+    char bufb[19], bufc[19]; /* 255.255.255.255/32 + NULL */
+    char *cidr, *err;
+    long bincidrb, bincidrc;
+    struct in_addr binipc, binipb;
+
+    /* make copy as we alter by splitting */
+    gl_strncpy(bufb, ipcidrbase, sizeof(bufb));
+    gl_strncpy(bufc, ipcidrcheck, sizeof(bufc));
+
+    /* check if there is a /CIDR and convert */
+    if (!(cidr = strchr(bufb, '/'))) {
+	/* no /CIDR, use /32 to indicate single IP */
+	bincidrb = 32L;
+    } else {
+	*cidr++ = '\0';
+	bincidrb = strtol(cidr, &err, 10);
+	if (*err || bincidrb < 0 || bincidrb > 32) {
+	    /* not a valid CIDR */
+	    return 0;
+	}
+    }
+    if (!(cidr = strchr(bufc, '/'))) {
+	/* no /CIDR, use /32 to indicate single IP */
+	bincidrc = 32L;
+    } else {
+	*cidr++ = '\0';
+	bincidrc = strtol(cidr, &err, 10);
+	if (*err || bincidrc < 0 || bincidrc > 32) {
+	    /* not a valid CIDR */
+	    return 0;
+	}
+    }
+
+    /* convert IP's to binary form and verify */
+    if (inet_pton(AF_INET, bufb, &binipb) < 1) {
+	/* not a valid IP */
+	return 0;
+    }
+    if (inet_pton(AF_INET, bufc, &binipc) < 1) {
+	/* not a valid IP */
+	return 0;
+    }
+
+    /* match */
+    /* check if not 0, as we do bitshifting and if right operand >= typewidth (or negative)
+	 we get undefined behaviour */
+    if (!bincidrb) /* /0 in "baseip" matches all */
+	return 1;
+    if (!bincidrc) /* /0 in "checkip" would only match /0 which is checked above */
+	return 0;
+
+    /* begin and endpoint need to fall within baseip */
+    /* if checkip cidr is 32 then begin and endpoint are the same and we don't want to check the endpoint
+	as we do a bitshift there with right operand == typewidth */
+    return !(((binipc.s_addr & htonl(0xFFFFFFFFu << (32 - bincidrc))) ^ binipb.s_addr) & htonl(0xFFFFFFFFu << (32 - bincidrb))) &&
+     (bincidrc == 32 || !(((binipc.s_addr | htonl(0xFFFFFFFFu >> bincidrc)) ^ binipb.s_addr) & htonl(0xFFFFFFFFu << (32 - bincidrb))));
+}
+
+/* Same as matchcidr but with "ident@" before the IP/CIDR  */
+int matchidentcidr(char *check, char* base) {
+    char umaskc[95], umaskb[95];
+    char *atc, *atb;
+
+    /* find ident and place pointer past it */
+    if ((atc = strrchr(check, '@'))) {
+	unsigned int len = 0;
+	if ((len = atc - check + 1) > sizeof(umaskc))
+	    len = sizeof(umaskc);
+	gl_strncpy(umaskc, check, len);
+	++atc;
+    } else {
+	strcpy(umaskc, "*\0");
+	atc = check;
+    }
+
+    /* find ident and place pointer past it */
+    if ((atb = strrchr(base, '@'))) {
+	unsigned int len = 0;
+	if ((len = atb - base + 1) > sizeof(umaskb))
+	    len = sizeof(umaskb);
+	gl_strncpy(umaskb, base, len);
+	++atb;
+    } else {
+	strcpy(umaskb, "*\0");
+	atb = base;
+    }
+
+    /* if idents match, check IP/CIDR's */
+    return (match(umaskc, umaskb) && matchcidr(atc, atb));
 }

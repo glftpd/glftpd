@@ -494,14 +494,16 @@ path-filter <group> [filepath string [string ...]]
 	This will allow the MUSiC group to only create and rename to files and
 	directories ending in ".MP3", ".Mp3" or ".mp3".
 
-secure_ip <0|1|2|3|4> <0|1> <0|1> [!]<permission> [[!]permission ...]
+secure_ip <0|1|2|3|4> <#> <0|1> <0|1> [!]<permission> [[!]permission ...]
 	Glftpd will not allow an IP, IPmask or hostname to be added that doesn't
 	pass these rules. By default no rules are applied.
 
 	The first argument specifies the minimum number of fully numeric fields
 	that need to be in the IP address.
-	The second argument, if set to 1, allows hostnames.
-	The third argument, if set to 1, will require a valid ident for the IP.
+	The second argument specifies the minimum number of bits a CIDR IPmask
+	must have. This ranges from 0 to 32.
+	The third argument, if set to 1, allows hostnames.
+	The fourth argument, if set to 1, will require a valid ident for the IP.
 
 	You can have several secure_ip entries; glftpd will go through all of
 	them. If a match for the user adding the IP is found in the flags,
@@ -511,15 +513,15 @@ secure_ip <0|1|2|3|4> <0|1> <0|1> [!]<permission> [[!]permission ...]
 	case, if there were any rules that matched the user but denied the IP,
 	the IP will be denied, otherwise it will be allowed.
 
-	Example: secure_ip 2 1 0 =STAFF 1
+	Example: secure_ip 2 16 1 0 =STAFF 1
 	This will allow STAFF and siteops to add numeric IP's with 2 or more
-	fully numeric fields and let them add hostnames, as in a@b.com.
-	A valid ident will not be required.
+	fully numeric fields, 16 or more CIDR bits and let them add hostnames,
+	as in a@b.com. A valid ident will not be required.
 
-	Example: secure_ip 3 0 1 *
+	Example: secure_ip 3 24 0 1 *
 	This will allow everyone else to add IP's with 3 or more fully-numeric
-	fields and it will not allow anyone to add hostnames. A valid ident
-	will be required.
+	fields or equivalent 24 or more CIDR bits and it will not allow anyone
+	to add hostnames. A valid ident will be required.
 
 secure_pass <string> [!]<permission> [[!]permission ...]
 	Glftpd will not allow passwords that do not follow these rules.
@@ -1852,6 +1854,12 @@ site addip <user> <string@IPmask|hostmask> [string@IPmask|hostmask ...]
 	will not work. Use [2-5]? or [2-5][0-9] instead. Ranges that don't start
 	at a power of 10 or don't end at 9 are not possible unless you add
 	more than 1 mask.
+
+	Example: site addip barmy *@6.0.0.0/8
+	This adds the IP in CIDR notation 6.0.0.0/8. The zeroes can be any
+	number, they are silently ignored.
+	When adding such IP's, all fields must be fully numeric, have 1 slash
+	and a bitindicator between 0 and 32 including.
 
 site change <user> <string> <string>
 site change <=group> <string> <string>
