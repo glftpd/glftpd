@@ -23,7 +23,6 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <netinet/ip.h>
-#include <arpa/inet.h>	/* inet_pton, struct in_addr */
 
 #include "headers.h"
 
