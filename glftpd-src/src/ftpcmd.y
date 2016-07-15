@@ -1904,7 +1904,7 @@ USER SP username CRLF
 |  SITE SP CHANGE check_login SP STRING CRLF
 {
 	commandret = 1;
-	if ($4 && has_access("-change", 0, 0, NULL))
+	if ($4)
 	{
 		if ($6[0] == '{' && $6[1] == ' ')
 			commandret = ufchange_mult($6);

@@ -1083,22 +1083,24 @@ int ufchange(int msgcode, char *args, int quiet)
     /* Get <field> value or show user info */
     if ((tokptr = strtok(NULL, " ")) == NULL) {
 	//no parameter=show help
-	if (!quiet)
+	if (!quiet && has_access("-change", quiet, 0, NULL))
 	    ufchange_help(msgcode);
 	return 1;
     }
 
     /* check if user has axx to special fields first */
     gl_strncpy(field, tokptr, sizeof(field));
-    if (!strcmp(field, "flags") && !has_access("-changeflags", quiet, 0, NULL))
+    if (!strcmp(field, "flags") && (!has_access("-changeflags", quiet, 0, NULL) || !has_access("-change", quiet, 0, NULL)))
 	return 1;
-    else if (!strcmp(field, "ratio") && !has_access("-changeratio", quiet, 0, NULL))
+    else if (!strcmp(field, "ratio") && (!has_access("-changeratio", quiet, 0, NULL) || !has_access("-change", quiet, 0, NULL)))
 	return 1;
-    else if (!strcmp(field, "sratio") && !has_access("-changesratio", quiet, 0, NULL))
+    else if (!strcmp(field, "sratio") && (!has_access("-changesratio", quiet, 0, NULL) || !has_access("-change", quiet, 0, NULL)))
 	return 1;
-    else if (!strcmp(field, "homedir") && !has_access("-changehomedir", quiet, 0, NULL))
+    else if (!strcmp(field, "homedir") && (!has_access("-changehomedir", quiet, 0, NULL) || !has_access("-change", quiet, 0, NULL)))
 	return 1;
-    else if (!strcmp(field, "wkly_allotment") && !has_access("-changeallot", quiet, 0, NULL))
+    else if (!strcmp(field, "wkly_allotment") && (!has_access("-changeallot", quiet, 0, NULL) || !has_access("-change", quiet, 0, NULL)))
+	return 1;
+    else if (!has_access("-change", quiet, 0, NULL))
 	return 1;
 
     /* check if user exists, may not need to continue */
