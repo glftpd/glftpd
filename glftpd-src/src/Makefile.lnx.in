@@ -8,13 +8,13 @@ DYN-LIBES = -rdynamic -lcrypt ${SSLLIBES} -lcrypto ${LZLIBS}
 include Makefile.common
 
 glftpd-full-dynamic: ${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ $^ ${DYN-LIBES} -ldl
+	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ $^ ${DYN-LIBES} -lpthread -ldl
 	${STRIP} glftpd-full-dynamic
 
 glftpd:	${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -o $@ $^ ${LSTARTFLAGS} ${LIBES} ${LENDFLAGS} -ldl
+	${CC} ${CFLAGS} ${LFLAGS} -o $@ $^ ${LSTARTFLAGS} ${LIBES} ${LENDFLAGS} -lpthread -ldl
 	${STRIP} glftpd
 
 glftpd-full-static: ${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ $^ ${LIBES} -ldl
+	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ $^ ${LIBES} -lpthread -ldl
 	${STRIP} glftpd-full-static

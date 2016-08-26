@@ -63,8 +63,9 @@ static char *file_fullpath(char *fn);
 int x509_to_user(X509 * peer_cert, char *userid, int len);
 
 int sslops = DEFAULTOPS;
-int ecdhe_nid = NID_secp521r1;
+char* ecdhe_curves = NULL;
 int ecdhe_manual = 0;
+
 int ftps = 0;
 int tls_on_ctrl = 0, tls_on_data = 0, tls_no_verify = 0;
 int verify_error_flag = 0;
@@ -204,17 +205,10 @@ int tls_set_config(void)
     }
     apply_protocols();
 
-    char *curve = get_from_acl("ECDHE_CURVE", NULL);
-    if (curve != NULL) {
-	ecdhe_nid = OBJ_sn2nid(curve);
+    char *curves = get_from_acl("ECDHE_CURVES", NULL);
+    if (curves != NULL) {
+	ecdhe_curves = curves;
 	ecdhe_manual = 1;
-	free(curve);
-	if (ecdhe_nid == NID_undef) {
-	    errorlog("Unable to recognize the curve %s", curve);
-	    stringreply(530, 594, 0, curve);
-	    /*reply(530, "unable to recognize the curve %s", curve); */
-	    return 1;
-	}
     }
     return 0;
 }
@@ -523,21 +517,23 @@ as there is no authentification using client certificate
     SSL_CTX_set_tmp_dh(ssl_ctx, tmp_dh);
 
     {
-#if OPENSSL_VERSION_NUMBER >= 0x10002000L
-	// todo add somoe support for setting curve pref list with SSL_CTX_set1_curves_list()
-	if (ecdhe_manual == 0) {
-	    /* OpenSSL >= 1.0.2 automatically handles ECDH temporary key parameter
-	       selection. */
-	    SSL_CTX_set_ecdh_auto(ssl_ctx, 1);
-	} else
-#endif
+#if OPENSSL_VERSION_NUMBER >= 0x10100000L //openssl 1.1.0 and higher
+	if (ecdhe_manual != 0) {
+		SSL_CTX_set1_curves_list(ssl_ctx, ecdhe_curves);
+	}
+#elif OPENSSL_VERSION_NUMBER >= 0x10002000L //openssl 1.0.2
+	SSL_CTX_set_ecdh_auto(ssl_ctx, 1);
+	if (ecdhe_manual != 0) {
+		int res = SSL_CTX_set1_curves_list(ssl_ctx, ecdhe_curves);
+		if (!res) {
+			errorlog("Unable to set curves. (%s) %s", ecdhe_curves,  (char *) ERR_error_string(ERR_get_error(), NULL));
+			return 5;
+		}
+	}
+#else //older openssl
 	{
-	    if (ecdhe_nid == 0) {
-		errorlog("Unable to find selected curve.");
-		return 5;
-	    }
 	    EC_KEY *ecdh = NULL;
-	    ecdh = EC_KEY_new_by_curve_name(ecdhe_nid);
+	    ecdh = EC_KEY_new_by_curve_name(NID_secp521r1);
 	    if (ecdh == NULL) {
 		errorlog("Unable to create selected curve.");
 		return 6;
@@ -545,6 +541,7 @@ as there is no authentification using client certificate
 	    SSL_CTX_set_tmp_ecdh(ssl_ctx, ecdh);
 	    EC_KEY_free(ecdh);
 	}
+#endif
     }
 
     if (tls_cipher_list)
@@ -559,8 +556,10 @@ void tls_preinit(void)
 {
     ENGINE_load_builtin_engines();
     ENGINE_register_all_complete();
+#if OPENSSL_VERSION_NUMBER <= 0x10100000L
     SSL_load_error_strings();
     SSL_library_init();
+#endif
 }
 
 int tls_init(void)
@@ -574,6 +573,7 @@ int tls_init(void)
     CRYPTO_malloc_debug_init();
     CRYPTO_mem_ctrl(CRYPTO_MEM_CHECK_ON);
 #endif				/* DEBUG_OPENSSL_MEM */
+
     /* let's find out which files are available */
     check_file_tls(&tls_cert_file);
     check_file_tls(&tls_key_file);
@@ -670,7 +670,6 @@ void tls_dump_info(SSL * ssl, char *type)
     log_debug("%s TLS data connection reused status : %s", type, SSL_session_reused(ssl) ? "yes" : "no");
     if (subject)
 	log_debug("Client: %s", subject);
-#ifdef OPENSSL_VERSION_NUMBER
 #if (OPENSSL_VERSION_NUMBER >= 0x00908000)
     {
 	char *result = "NULL";
@@ -696,7 +695,6 @@ void tls_dump_info(SSL * ssl, char *type)
 	}
 	log_debug("%s TLS compression status %s", type, result);
     }
-#endif
 #endif
 }
 #else
@@ -869,10 +867,13 @@ void tls_cleanup(void)
 	SSL_SESSION_free(ssl_session);
     }
 
+#if OPENSSL_VERSION_NUMBER <= 0x10100000L
     EVP_cleanup();		/* release the stuff allocated by SSL_library_init() */
     ERR_free_strings();
     ERR_remove_state(0);
     ENGINE_cleanup();
+#endif
+
     if (tls_key_file) {
 	free(tls_key_file);
 	tls_key_file = NULL;
