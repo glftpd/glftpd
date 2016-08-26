@@ -74,6 +74,11 @@ if [ -f glftpd-src/src/glftpd-full-static ]; then
     cp -p glftpd-src/src/glftpd-full-static $2/bin
 fi
 
+if [ -f openssl/openssl_bins/bin/openssl ]; then
+    cp -p openssl/openssl_bins/bin/openssl $2/bin
+fi
+
+
 cp -p glftpd-src/src/glftpd $2/bin
 cd $2
 echo cleaning svn tags
