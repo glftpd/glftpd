@@ -1953,9 +1953,7 @@ void testfile(int interactive)
 	}
 
 	ratio = get_ratio(&uf, storepath, cnt);
-	if (uf.statsection[cnt].ratio == -1)
-	    cnt = 0;
-	if (ratio != 0 && uf.statsection[cnt].ratio != 0) {
+	if (ratio != 0) {
 	    cnt = get_credit_section(dirpath);
 	    uf.statsection[cnt].credits += (((long) byte_count * (long) ratio) / 1024U);
 	}
@@ -3541,9 +3539,7 @@ int delcmd(char *name)
     }
   credits:
     ratio = get_ratio(&ug, namebuff, cnt);
-    if (ug.statsection[cnt].ratio == -1)
-	cnt = 0;
-    if (ratio != 0 && ug.statsection[cnt].ratio != 0) {
+    if (ratio != 0) {
 	cnt = get_credit_section(namebuff);
 	ug.statsection[cnt].credits -= ((long) st.st_size * (long) ratio) / 1024U;
 	commafmt(numbuff, 64, (long) st.st_size * (long) ratio);
