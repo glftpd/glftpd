@@ -157,7 +157,7 @@ int pasv_port_index = -1;
 int active_port_index = -1;
 int total_sim_downloads = -1, total_sim_uploads = -1;
 int send_xdupe = 0;		/* Send extended dupe information? */
-static int diffsecs = 0, dlratio, freedl;
+static int diffsecs = 0, dlratio;
 char testing_file = 0;		/* to make sure we don't run zipscript twice */
 
 char ascii_sendbuffer[ASCII_TRANSFER_BUFSIZE];
@@ -1190,7 +1190,7 @@ void pass(char *passwd)
 int retrieve(char *name)
 {
     FILE *fin, *dout;
-    int csection = 0, section = 0, exitcode = 0;
+    int csection = 0, exitcode = 0;
     int loop, send_status = -1;
     struct stat st;
     struct timeval tstop;
@@ -1258,49 +1258,28 @@ int retrieve(char *name)
 	}
     }
 
-    freedl = 0;
-    /* check if file matches a free file mask */
-    entry = NULL;
-    while (getaclentry("freefile", &entry) && ARG1) {
-	if (match(fname, ARG0)) {
-	    if (has_access("freefile", 1, 1, entry))
-		freedl = 1;
-	    break;
-	}
-    }
-
     if (load_userfile(uf.name) != 0)	/* so we get newest amount of credits info */
 	stringreply(550, 373, 0);
     /*reply(550, "!HUnable to load your own user file!.!0"); */
 
-    /* Check ratio */
-    section = get_section(receivepath);
-    if (uf.statsection[section].ratio == -1)
-	section = 0;
-    dlratio = uf.statsection[section].ratio;
-
-    /* Check if allowed to download (creditloss) */
-    entry = NULL;
-    while (getaclentry("creditloss", &entry) && ARG3) {
-	if (compare(ARG2, receivepath, 1)) {
-	    if (has_access("creditloss", 1, 3, entry)) {
-		if (dlratio == 0 && (strcasecmp(ARG1, "no") == 0)) {
-		    stringreply(553, 163, 0);
-		    /*reply(553, "Permission Denied: not allowed to download from this directory!"); */
-		    return 1;
-		}
-		/* check if in a freedownload area */
-		if (atoi(ARG0) == 0)
-		    freedl = 1;
+    /* Check ratio and if allowed to download (creditloss) */
+    if ((dlratio = get_dlratio(&uf, receivepath, get_section(receivepath))) == -1) {
+	stringreply(553, 163, 0);
+	/*reply(553, "Permission Denied: not allowed to download from this directory!"); */
+	return 1;
+    } else if (dlratio) {
+	/* check if file matches a free file mask */
+	entry = NULL;
+	while (getaclentry("freefile", &entry) && ARG1) {
+	    if (match(fname, ARG0)) {
+		if (has_access("freefile", 1, 1, entry))
+		    dlratio = 0;
+		break;
 	    }
-	    break;
 	}
     }
 
-/*	if (freedl || st.st_size < (size_t)50 || dlratio == 0)
-		goto contin;
-*/
-    if ((!freedl) && (st.st_size >= 50) && dlratio) {
+    if (dlratio && (st.st_size > 1023)) {
 	csection = get_credit_section(receivepath);
 	if ((long long) ((st.st_size - restart_point) / 1024) > uf.statsection[csection].credits) {
 	    stringreply(550, 166, 0);
@@ -1404,7 +1383,6 @@ int retrieve(char *name)
 void substract_creds()
 {
     unsigned long long substr_creds;
-    struct aclmember *entry = NULL;
     int cnt;
 
     if (diffsecs < 1)
@@ -1452,18 +1430,9 @@ void substract_creds()
 	uf.statsection[cnt].seconds_down_day += diffsecs;
     }
 
-    entry = NULL;
-    while (getaclentry("creditloss", &entry) && ARG3) {
-	if (compare(ARG2, receivepath, 1)) {
-	    if (has_access("creditloss", 1, 3, entry)) {
-		substr_creds = (((unsigned long long) byte_count * strtoull(ARG0, NULL, 10)) / 1024U);
-	    }
-	    break;
-	}
-    }
-    if (!freedl && dlratio) {
+    if (dlratio) {
 	cnt = get_credit_section(receivepath);
-	uf.statsection[cnt].credits -= substr_creds;
+	uf.statsection[cnt].credits -= substr_creds * (unsigned long long) dlratio;
     }
     update_user(&uf);
 }
@@ -1952,7 +1921,7 @@ void testfile(int interactive)
 	    uf.statsection[cnt].seconds_up_month += diffsecs;
 	}
 
-	ratio = get_ratio(&uf, storepath, cnt);
+	ratio = get_ulratio(&uf, storepath, cnt);
 	if (ratio != 0) {
 	    cnt = get_credit_section(dirpath);
 	    uf.statsection[cnt].credits += (((long) byte_count * (long) ratio) / 1024U);
@@ -3538,7 +3507,7 @@ int delcmd(char *name)
 	    ug.statsection[cnt].seconds_up_day = 0L;
     }
   credits:
-    ratio = get_ratio(&ug, namebuff, cnt);
+    ratio = get_ulratio(&ug, namebuff, cnt);
     if (ratio != 0) {
 	cnt = get_credit_section(namebuff);
 	ug.statsection[cnt].credits -= ((long) st.st_size * (long) ratio) / 1024U;

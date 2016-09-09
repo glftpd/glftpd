@@ -67,16 +67,15 @@ int check_tagline(void)
     return 0;
 }
 
-int get_ratio(struct UF *user, char *path, int section) {
+int get_ulratio(struct UF *user, char *path, int section) {
     int ratio = 0;
     struct aclmember *entry = NULL;
     struct UF uftemp;
     int uftempused = 0;
 
-    if (user->statsection[section].ratio != -1)
-	ratio = user->statsection[section].ratio;
-    else
-	ratio = user->statsection[0].ratio; /* default ratio */
+    if ((ratio = user->statsection[section].ratio) == -1)
+	/* default ratio */
+	ratio = user->statsection[0].ratio;
 
     /* needed for has_access which only works on uf */
     if (strcmp(user->name, uf.name)) {
@@ -102,6 +101,58 @@ int get_ratio(struct UF *user, char *path, int section) {
 
     return ratio;
 }
+
+/* returns the ratio by which one can download
+ * Returns -1 if user has ratio 0 in the stat_section and matches a creditloss-option with "no"
+ * Returns 0 if user has ratio 0 in the stat_section and matches no creditloss-option or a creditloss-option with "yes"
+ * Returns 1 if user has any other ratio in the stat_section and matches no creditloss-option
+ * Returns the creditloss-ratio in all other cases
+ *
+ */
+int get_dlratio(struct UF *user, char *path, int section) {
+    int ratio = 0;
+    struct aclmember *entry = NULL;
+    struct UF uftemp;
+    int uftempused = 0;
+
+    if ((ratio = user->statsection[section].ratio) == -1)
+	/* default ratio */
+	ratio = user->statsection[0].ratio;
+    /* don't use same ratio as for uploading */
+    if (ratio)
+	ratio = 1;
+
+    /* needed for has_access which only works on uf */
+    if (strcmp(user->name, uf.name)) {
+	init_user(&uftemp);
+	copy_user(&uftemp, &uf);
+	copy_user(&uf, user);
+	uftempused = 1;
+    }
+
+    /* check creditloss */
+    while (getaclentry("creditloss", &entry) && ARG3) {
+        if (compare(ARG2, path, 1)) {
+            if (has_access("creditloss", 1, 3, entry)) {
+		/* Check if allowed to download */
+                if (ratio == 0 && !(strcasecmp(ARG1, "no"))) {
+		    ratio = -1;
+		} else if (ratio) {
+		    ratio = atoi(ARG0);
+		}
+		break;
+	    }
+	}
+    }
+
+    if (uftempused) {
+	copy_user(&uf, &uftemp);
+	clear_user_struct(&uftemp);
+    }
+
+    return ratio;
+}
+
 void load_environ(int p_complete)
 {
     if (p_complete) {

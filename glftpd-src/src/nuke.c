@@ -95,7 +95,7 @@ void nuke_empty_dir(char *dirname, char *message)
 	entry = NULL;
 	if (getaclentry("empty_nuke", &entry) && ARG0) {
 	    amnt = atol(ARG0);
-	    if (get_ratio(&ug, namebuf, section)) {
+	    if (get_ulratio(&ug, namebuf, section)) {
 		/* remove credits from the nukee */
 		nuke_credits = amnt * multiplier;
 		ct = get_credit_section(dirname);
@@ -459,7 +459,7 @@ void add_file_info(struct stat *st)
     /* Handle ratio, need only one time because it depens on the user ratio on that section */
     if (!load_userfile(nuke_queue->nukee)) {	/* Just load user file to ug */
 	/* get section by path and then ratio */
-	nuke_queue->ratio = get_ratio(&ug, namebuf, get_section(namebuf));
+	nuke_queue->ratio = get_ulratio(&ug, namebuf, get_section(namebuf));
     } else
 	nuke_queue->ratio = 0;	/* if it cant load userfile, ratio is 0... */
 
