@@ -74,7 +74,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
     char tempbuf[MAXPATHLEN];
     struct aclmember *entry = NULL;
     struct passwd *p;
-    int aratio;
+    int ulratio, dlratio;
     float tmpvar;
 
     (void) time(&curtime);
@@ -801,12 +801,35 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 			break;
 
 		    case 'r':	/* Ratio (in format 1:x or "unlimited") */
-			aratio = get_ulratio(&uf, currentdir, SECTION);
-			if (aratio) {
-			    sprintf(tempbuf, "1:%d", aratio);
+			ulratio = get_ulratio(&uf, currentdir, SECTION);
+			/* dlratio depends on creditloss-option which takes filepathmask
+			 and thus uses compare instead of comparedir.
+			 This makes currentdir (= /site/path) not match something like
+			 "creditloss 0 no /site/path/* *"
+			 */
+			sprintf(tempbuf, "%s/", currentdir);
+			dlratio = get_dlratio(&uf, tempbuf, SECTION);
+			if (ulratio) {
+			    /* creditcheck or (s)ratio */
+			    if (dlratio > 0) {
+				/* creditcheck or (s)ratio > 0; creditloss or (s)ratio */
+				sprintf(tempbuf, "UL: 1:%d | DL: 1:%d", ulratio, dlratio);
+			    } else { /* -1 or 0 */
+				/* creditcheck, (s)ratio = 0 and creditloss */
+				/* if -1 we still show Unlimited as error msg is same as download-perm and don't want to give a hint to creditloss */
+				sprintf(tempbuf, "UL: 1:%d | DL: Unlimited", ulratio);
+			    }
 			    sprintf(outptr, format, tempbuf);
-			} else
-			    sprintf(outptr, format, "Unlimited");
+
+			/* ulratio == 0: (s)ratio = 0 and/or creditcheck = 0 */
+			} else if (dlratio > 0) {
+			    /* creditcheck = 0, possibly creditloss */
+			    sprintf(tempbuf, "UL: Unlimited | DL: 1:%d", dlratio);
+			    sprintf(outptr, format, tempbuf);
+			} else {
+			    /* creditcheck = 0 and/or (s)ratio = 0; creditloss = 0 or > 0 with (s)ratio = 0 */
+			    sprintf(outptr, format, "UL&DL: Unlimited");
+			}
 			break;
 
 		    case 's':	/* Avg K/sec (uploads today) */

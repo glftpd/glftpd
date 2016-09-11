@@ -3,7 +3,7 @@
 !e| !gAdded by!G: !C%[%-20s]I-     !gExpires!G: !C%[%-20s]I!      !e|!0
 !e| !gTime On Today!G: !C%[%-19s]Ie !gLast seen: %[%-24s]I+!e|!0
 !e| !gFlags!G: !C%[%-22s]IZ      !gIdle time!G: !C%[%-10s]I@              !e|!0
-!e| !gRatio!G: !C%[%-9s]Ir                   !gCredits!G: !C%[%9.1f]Ic MB              !e|!0
+!e| !gRatio!G: !C%[%-24s]Ir    !gCredits!G: !C%[%9.1f]Ic MB              !e|!0
 !e| !gTotal Logins!G: !C%[%-9d]IL            !gCurrent Logins!G: !C%[%-9d]Im          !e|!0
 !e| !gMax Logins!G: !C%[%-9s]IM              !gFrom same IP!G: !C%[%-9s]I#            !e|!0
 !e| !gMax Sim Uploads!G: !C%[%-9s]I^         !gMax Sim Downloads!G: !C%[%-9s]I*       !e|!0
