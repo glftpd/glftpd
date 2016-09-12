@@ -2779,7 +2779,9 @@ site who
 	 user is a gadmin for the group).
 %[%s]IY: Private groups: long string separated by spaces.
 %[%s]IZ: User's flags.
-%[%s]Ir: Ratio, "1:x" or "Unlimited" if 0.
+%[%s]Ir: Ratio for UpLoad and DownLoad; "UL: 1:x | DL: 1:x",
+	 "UL: 1:x | DL: Unlimited", "UL: Unlimited | DL: 1:x"
+	 or "UL&DL: Unlimited" if any or both are 0.
 %[%s]Id: Has messages waiting: "Y"|"N" if the user has or not.
 %[%s]IE: Shows the timeframe: "XX:00-YY:00".
 %[%d]If: Total # of files uploaded.
