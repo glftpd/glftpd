@@ -569,6 +569,32 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 		    case '+':	/* last time we saw the user */
 			sprintf(outptr, format, trim(ctime(&uf.last_on)));
 			break;
+		    case '=':	/* List of ratios for all stat_sections, seperated by space, "-" if same as default,
+				 * "1:X" or "Unlimited" if 0 */
+			if (uf.statsection[0].ratio)
+			    sprintf(tempbuf, "1:%d", uf.statsection[0].ratio);
+			else
+			    sprintf(tempbuf, "Unlimited");
+			ct = 1;
+			/* need to use stat_section from config to check how many stat_sections are in use
+			 * as 10 stat_sections are allocated statically without any diff in creds/ratio/...
+			 */
+			entry = NULL;
+			getaclentry("stat_section", &entry);
+			while (ct < 10 && getaclentry("stat_section", &entry) && ARG1) {
+			    if (uf.statsection[ct].ratio == -1)
+				strcat(tempbuf, " -");
+			    else if (uf.statsection[ct].ratio) {
+				char rat[10]; /* max 1:32767 + \n + space == 9 for 16bit short int */
+				sprintf(rat, " 1:%d", uf.statsection[ct].ratio);
+				strcat(tempbuf, rat);
+			    } else
+				strcat(tempbuf, " Unlimited");
+			    ++ct;
+			}
+			sprintf(outptr, format, tempbuf);
+			break;
+
 		    case '0':
 		    case '1':
 		    case '2':
@@ -700,6 +726,27 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 
 		    case 'W':	/* Weekly Allotment */
 			sprintf(outptr, format, (float) (uf.weekly_allotment / 1024.0));
+			break;
+
+		    case 'X':	/* List of credits for all stat_sections, seperated by space, "-" if same as default */
+			sprintf(tempbuf, "%.1fMiB", uf.statsection[0].credits / 1024.0);
+			ct = 1;
+			/* need to use stat_section from config to check how many stat_sections are in use
+			 * as 10 stat_sections are allocated statically without any diff in creds/ratio/...
+			 */
+			entry = NULL;
+			getaclentry("stat_section", &entry);
+			while (ct < 10 && getaclentry("stat_section", &entry) && ARG1) {
+			    if (strcasecmp("yes", ARG2)) {
+				strcat(tempbuf, " -");
+			    } else {
+				char cred[40]; /* creds are long long, 64bit on those archs supported which gives a number of about 20 digits which is over a zebibyte of credits */
+				sprintf(cred, " %.1fMiB", uf.statsection[ct].credits / 1024.0);
+				strcat(tempbuf, cred);
+			    }
+			    ++ct;
+			}
+			sprintf(outptr, format, tempbuf);
 			break;
 
 		    case 'Y':	/* PRIVATE GROUPS */

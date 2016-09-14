@@ -2844,6 +2844,10 @@ site who
 %[%s]I*: User's max simultaneous downloads or "Unlimited" if -1.
 %[%s]I+: Last time and date we saw the user.
 %[%s]I@: Maximum individual idle time or "Disabled" if -1.
+%[%s]IX: List of credits ordered by stat_section, seperated by a space,
+	 "-" if shared with the default stat_section.
+%[%s]I=: List of ratios ordered by stat_section, seperated by a space,
+	 "-" if same as default, "1:X" or "Unlimited" if 0.
 
  Flags Cookies:
  --------------
