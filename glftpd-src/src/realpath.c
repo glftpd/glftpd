@@ -115,7 +115,21 @@ char *gl_real_path(const char *pathname, char *result, int sresolv)
 	pathptr = tempbuf;
     }
 
+    /* change // to / */
+    while ((workptr = strstr(pathptr, "//"))) {
+	*workptr = 0;
+	/* only memmove is allowed to work in overlapping memory */
+	memmove(workptr, workptr + 1, strlen(workptr + 1) + 1);
+    }
+
     /* Remove '/./' and '/../' from the path */
+    /* do /./ first, so "./../" goes one up */
+    while ((workptr = strstr(pathptr, "/./")) != NULL) {
+	*workptr = 0;
+	//strcat(workptr, workptr + 2);
+	// only memmove is allowed to work in overlapping memory
+	memmove(workptr, workptr + 2, strlen(workptr + 2) + 1);
+    }
     while ((workptr = strstr(pathptr, "/../")) != NULL) {
 	*workptr = 0;		/* remove the first / from /../ */
 	workptr += 3;
@@ -129,12 +143,6 @@ char *gl_real_path(const char *pathname, char *result, int sresolv)
 	    // only memmove is allowed to work in overlapping memory
 	    memmove(workptr2, workptr, strlen(workptr) + 1);
 	}
-    }
-    while ((workptr = strstr(pathptr, "/./")) != NULL) {
-	*workptr = 0;
-	//strcat(workptr, workptr + 2);
-	// only memmove is allowed to work in overlapping memory
-	memmove(workptr, workptr + 2, strlen(workptr + 2) + 1);
     }
 
     workptr = pathptr + strlen(pathptr) - 1;	/* position at the end */

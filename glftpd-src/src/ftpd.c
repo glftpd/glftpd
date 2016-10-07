@@ -116,7 +116,7 @@ char storepath[MAXPATHLEN], dirpath[MAXPATHLEN], receivepath[MAXPATHLEN];
 char remoteip[17], bnchost[MAXHOSTNAMELEN];
 int bncused = 0;
 char hostname[MAXHOSTNAMELEN], remotehost[MAXHOSTNAMELEN];
-char matchdir[MAXPATHLEN], currentdir[MAXPATHLEN];
+char matchdir[MAXPATHLEN], currentdir[MAXPATHLEN], pwddir[MAXPATHLEN];
 char authuser[255];
 char **Argv = NULL;		/* pointer to argument vector */
 char *LastArgv = NULL;		/* end of argv */
@@ -428,7 +428,7 @@ void extract_ident(char *ident)
     port_bouncer = 0;		/* Ignore further IDNT commands. */
 }
 
-int match_dir(char *path)
+int match_dir(char *path, int sres)
 {
     DIR *dp;
     struct dirent *dir;
@@ -442,7 +442,7 @@ int match_dir(char *path)
   restart:
     if ((dirptr = strrchr(dirmatch, '/')) == NULL) {	/* if there are no slashes */
 	gl_strncpy(matchstr, dirmatch, sizeof(matchstr));
-	strcpy(dirname, ".");
+	gl_strncpy(dirname, pwddir, sizeof(dirname));
     } else {
 	if (dirptr == dirmatch) {	/* directory is absolute path */
 	    gl_strncpy(matchstr, dirptr + 1, sizeof(matchstr));
@@ -458,17 +458,20 @@ int match_dir(char *path)
 	}
 	if ((dirptr = strrchr(dirmatch, '/')) == NULL) {	/* if no more slashes */
 	    gl_strncpy(matchstr, dirmatch, sizeof(matchstr));
-	    strcpy(dirname, ".");
+	    gl_strncpy(dirname, pwddir, sizeof(dirname));
 	} else {		/* separate into path and destination directory */
-	    gl_strncpy(matchstr, dirptr + 1, sizeof(matchstr));
-	    *dirptr = '\0';
+	    int hlen = strlen(home);
+	    *dirptr = '\0'; /* splits dirmatch, needs to be done first! */
 	    /*wu_real_path(dirmatch, dirname); */
-	    gl_real_path(dirmatch, dirname, 1);
+	    /* quick reuse of matchstr, copy wanted contents later */
+	    snprintf(matchstr, sizeof(matchstr), "/%s/%s/", (pwddir + hlen)?(pwddir + hlen):"" , dirmatch);
+	    gl_real_path(matchstr, dirname, sres);
 	    if (chdir(dirname) < 0) {
 		change_file_name("dir_names", dirname);
 		if (chdir(dirname) < 0)
 		    return 0;
 	    }
+	    gl_strncpy(matchstr, dirptr + 1, sizeof(matchstr));
 	}
     }
   skipme:
@@ -486,9 +489,8 @@ int match_dir(char *path)
     if (dirptr[0] == '/')	/* dirname includes homedir, and we don't want it */
 	dirptr = dirptr + strlen(home);
 
-    while (1) {			/* try to find a dir with same name, different case */
-	if ((dir = readdir(dp)) == NULL)
-	    break;
+    /* try to find a dir with same name, different case */
+    while ((dir = readdir(dp))) {
 
 	if (stat(dir->d_name, &st) != 0)	/* skip if can't stat this file */
 	    continue;
@@ -497,7 +499,7 @@ int match_dir(char *path)
 	if (strcasecmp(dir->d_name, matchstr) == 0) {
 	    /*wu_real_path(dir->d_name, matchdir); */
 	    snprintf(matchstr, sizeof(matchstr), "%s/%s", dirptr, dir->d_name);
-	    gl_real_path(matchstr, matchdir, 1);
+	    gl_real_path(matchstr, matchdir, 0);
 	    closedir(dp);
 	    return 1;
 	}
@@ -505,11 +507,9 @@ int match_dir(char *path)
 
     rewinddir(dp);
 
-    while (1) {			/* try to find a dir that starts with the same name */
-	if ((dir = readdir(dp)) == NULL) {
-	    closedir(dp);
-	    return 0;
-	}
+    /* try to find a dir that starts with the same name */
+    while ((dir = readdir(dp))) {
+
 	if (stat(dir->d_name, &st) != 0)	/* skip if can't stat this file */
 	    continue;
 	if (!S_ISDIR(st.st_mode))	/* skip if it's not a dir */
@@ -520,11 +520,14 @@ int match_dir(char *path)
 	if (strncasecmp(dir->d_name, matchstr, len) == 0) {
 	    snprintf(matchstr, sizeof(matchstr), "%s/%s", dirptr, dir->d_name);
 	    /*wu_real_path(dir->d_name, matchdir); */
-	    gl_real_path(matchstr, matchdir, 1);
+	    gl_real_path(matchstr, matchdir, 0);
 	    closedir(dp);
 	    return 1;
 	}
     }				/* while */
+
+    closedir(dp);
+    return 0;
 }
 
 #ifdef LINUX
@@ -1120,6 +1123,7 @@ void pass(char *passwd)
 
     if (getcwd(currentdir, MAXPATHLEN) == NULL)
 	gl_strncpy(currentdir, home, sizeof(currentdir));
+    gl_strncpy(pwddir, currentdir, sizeof(pwddir));
     gl_strncpy(online[PID].currentdir, currentdir, sizeof(online[PID].currentdir));
     SECTION = get_sect_name(currentdir, tempname);
     CSECTION = get_credit_section(currentdir);
@@ -3531,16 +3535,36 @@ int delcmd(char *name)
 
 int cwd(char *dir)
 {
-    struct aclmember *entry;
+    struct aclmember *entry = NULL;
+    int nosymmatch = 1;
     char wannabe_path[MAXPATHLEN];
     char path[MAXPATHLEN];
 
-    /*wu_real_path(dir, path); */
-    gl_real_path(dir, path, 1);
+    if (dir[0] == '/') {
+	snprintf(wannabe_path, sizeof(wannabe_path), "%s", dir);
+    } else {
+	int hlen = strlen(home);
+	/* use / at start in case home ends with /, use / in middle in case pwddir doesn't end with /
+	 * and use / at end in case dir is . or .. so gl_real_path resolves it */
+	/* also if pwddir == home then pwddir + hlen will point to \0 and wannabe_path will be "/" then,
+	 * thus we need to check for that */
+	snprintf(wannabe_path, sizeof(wannabe_path), "/%s/%s/", (pwddir + hlen)?(pwddir + hlen):"" , dir);
+    }
+    gl_real_path(wannabe_path, path, 0);
+
+    while (getaclentry("nosymderef", &entry) && ARG0 && nosymmatch) {
+	if (comparedir(ARG0, path, 1)) {
+	    nosymmatch = 0;
+	}
+    }
+
+    if (nosymmatch)
+	gl_real_path(dir, path, 1);
+
     if (chdir(path) < 0) {	/* chdir unsuccessful */
 	if (errno != ENOENT) {
 	    perror_reply(550, dir);
-	    chdir(currentdir);
+	    chdir(pwddir);
 	    return 1;
 	}
 	entry = NULL;
@@ -3550,9 +3574,10 @@ int cwd(char *dir)
 		if (chdir(wannabe_path) >= 0) {
 		    /*if (!check_gpath(wannabe_path) || !check_home(wannabe_path)) { */
 		    if (!check_gpath(wannabe_path)) {
-			chdir(currentdir);
+			chdir(pwddir);
 			break;
 		    }
+		    gl_strncpy(pwddir, wannabe_path, sizeof(pwddir));
 		    ack("CWD");
 		    return 0;
 		}
@@ -3564,9 +3589,10 @@ int cwd(char *dir)
 	    if (chdir(wannabe_path) >= 0) {
 		/*if (!check_gpath(wannabe_path) || !check_home(wannabe_path)) { */
 		if (!check_gpath(wannabe_path)) {
-		    chdir(currentdir);
+		    chdir(pwddir);
 		    break;
 		}
+		gl_strncpy(pwddir, wannabe_path, sizeof(pwddir));
 		ack("CWD");
 		return 0;
 	    }
@@ -3587,34 +3613,35 @@ int cwd(char *dir)
 	    if (compare(ARG0, path, 1)) {
 		stringreply(550, 556, 0, dir);
 		/*reply(550, "%s: No such file or directory.", dir); */
-		chdir(currentdir);
+		chdir(pwddir);
 		return 1;
 	    }
 	}
-	if (match_dir(dir) == 0) {
+	if (!match_dir(dir, nosymmatch)) {
 	    stringreply(550, 556, 0, dir);
 	    /*reply(550, "%s: No such file or directory.", dir); */
-	    chdir(currentdir);
+	    chdir(pwddir);
 	    return 1;
 	}
 	if (chdir(matchdir) < 0) {	/* matched a dir */
 	    perror_reply(550, dir);
-	    chdir(currentdir);
+	    chdir(pwddir);
 	    return 1;
 	}
 	/* was able to go into that dir */
 	if (getcwd(wannabe_path, MAXPATHLEN) == NULL) {	/* resolve symlinks */
 	    perror_reply(550, dir);
-	    chdir(currentdir);
+	    chdir(pwddir);
 	    return 1;
 	}
 	if (!check_gpath(wannabe_path) || !check_home(wannabe_path)) {
 	    stringreply(550, 556, 0, dir);
 	    /*reply(550, "%s: No such file or directory.", dir); */
-	    chdir(currentdir);
+	    chdir(pwddir);
 	    return 1;
 	}
 	numchk = -1;
+	gl_strncpy(pwddir, matchdir, sizeof(pwddir));
 	ack("CWD");
 	return 0;
 	/* end of pathmatch code */
@@ -3622,21 +3649,23 @@ int cwd(char *dir)
     /* end of the chdir-was-unsuccessful block */
     if (getcwd(wannabe_path, MAXPATHLEN) == NULL) {	/* resolve symlinks */
 	perror_reply(550, dir);
-	chdir(currentdir);
+	chdir(pwddir);
 	return 1;
     }
     if (!check_gpath(wannabe_path) || !check_home(wannabe_path)) {
 	stringreply(550, 556, 0, dir);
 	/*reply(550, "%s: No such file or directory.", dir); */
-	chdir(currentdir);
+	chdir(pwddir);
 	return 1;
     }
     /*  Fake a true root eg.  cd .. returns home */
     if (strlen(wannabe_path) < strlen(home)) {
 	chdir(home);
+	gl_strncpy(pwddir, home, sizeof(pwddir));
 	ack("CWD");
 	return 1;
     }
+    gl_strncpy(pwddir, path, sizeof(pwddir));
     ack("CWD");
     return 0;
 }
@@ -3930,12 +3959,14 @@ void pwd(void)
 
     i = strlen(home);
     nocolorformat = 1;		/* don't format directory names */
+
     if (home[i - 1] == '/')
-	stringreply(257, 14, 0, &currentdir[i]);
-    /*reply(257, "\"/%s\" is current directory.", &currentdir[i]); */
+	stringreply(257, 14, 0, &pwddir[i]);
+    /*reply(257, "\"/%s\" is current directory.", &pwddir[i]); */
     else
-	stringreply(257, 14, 0, &currentdir[i + 1]);
-    /*reply(257, "\"/%s\" is current directory.", &currentdir[i + 1]); */
+	stringreply(257, 14, 0, &pwddir[i + 1]);
+    /*reply(257, "\"/%s\" is current directory.", &pwddir[i + 1]); */
+
     nocolorformat = 0;
 }
 

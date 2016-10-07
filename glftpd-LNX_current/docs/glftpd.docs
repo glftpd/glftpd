@@ -1636,6 +1636,12 @@ nopathmatch <pathmask>
 	exist, is not an alias and also not a dir in a defined cdpath, it will
 	match "incoming" and enter it. Multiple lines allowed.
 
+nosymderef <pathmask>
+	This causes symlinks not to be dereferenced when cwding to paths
+	matching the pathmask. The main effect is that you can cwd back to the
+	directory containing the symlink, previously having cwd'd to, by cwd'ing
+	to the parent (either via 'cdup', 'xcup', 'cwd ..' or 'xcwd ..').
+
 oneliners <#>
 	This tells the number of oneliners to show on the site onel command.
 	Set to 0 to disable oneliners, which is the default.

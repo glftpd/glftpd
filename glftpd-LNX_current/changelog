@@ -63,6 +63,7 @@ New:	Users with ratio 0 in a stat_section and with a creditcheck-path applying o
 New:	The statline (and 'site user' output) now show both UL and DL ratio taking into account the credticheck and creditloss config options.
 	They can differ depending on which path you're in.
 New:	Add cookies to show list of credits and ratios ordered by stat_section for a user, %IX and %I=.
+New:	Add new config setting "nosymderef" which disables symlink dereference within given paths.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.
