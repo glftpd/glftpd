@@ -59,11 +59,14 @@ Fix:	Username was valid for example in renuser if the corresponding userfile was
 New:	The privpath setting now takes '[:username:]' and '[:groupname:]'.
 Fix:	The installer script handles multiple installs run via systemd.
 New:	Users can have IPmask's added in the CIDR format: X.X.X.X/Y. All fields must be fully numeric!
-New:	Users with ratio 0 in a stat_section and with a creditcheck-path applying on them whilst being in that stat_section will gain credits when uploading a file and lose when having their file deleted or nuked according to the creditcheck-ratio. Downloading is not affected by this.
+New:	Users with ratio 0 in a stat_section and with a creditcheck-path applying on them whilst being in that stat_section will gain credits when uploading a
+	file and lose when having their file deleted or nuked according to the creditcheck-ratio. Downloading is not affected by this.
 New:	The statline (and 'site user' output) now show both UL and DL ratio taking into account the credticheck and creditloss config options.
 	They can differ depending on which path you're in.
 New:	Add cookies to show list of credits and ratios ordered by stat_section for a user, %IX and %I=.
 New:	Add new config setting "nosymderef" which disables symlink dereference within given paths.
+Change:	Glftpd is now built with latest openssl on all platforms. Openssl is built directly without any patches. You will find openssl binary included
+	in the bin directory so you can use the features of the latest openssl.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.

@@ -15,7 +15,11 @@ TINFO=0
 CROSSCOMP=0
 
 if [ -z "$CC" ]; then
- GCC=gcc
+ if [ ! -z `which gcc` ]; then
+  GCC=gcc
+ else
+  GCC=cc
+ fi
 else
  GCC=$CC
 fi
