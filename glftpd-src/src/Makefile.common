@@ -1,3 +1,8 @@
+LIBS   = ${SSLLIBES} -lcrypto ${LZLIBS}
+IFLAGS  = -I../include ${SSLINCLUDE}
+LFLAGS  = ${SSLLIBS}
+CFLAGS  = ${CCFLAGS_ADD} ${LFSFLAGS} -fPIE -W -Wno-format-y2k -fno-omit-frame-pointer ${SSLCFLAG} ${IFLAGS}
+
 SRCS = 	  ftpd.c realpath.c dirlog.c nukelog.c strings.c dupelog.c \
 	  rfc931.c color.c sigfix.c dupe.c ftpcmd.c glob.c \
 	  group.c ip.c ls.c newfive.c nuke.c oneliners.c pids.c \
