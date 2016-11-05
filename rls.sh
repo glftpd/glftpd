@@ -28,13 +28,16 @@ fi
 
 cd glftpd-src
 
-#generate new dhparam for each release
+echo deleting tls_dh.h to generate new dhparam for each release
 rm -f include/tls_dh.h 
+
+
 
 ./configure $os $3 $4 $5 $6 $CCPAR
 make clean
 make
 if [ $? != 0 ]; then
+ echo error
  exit
 fi
 cd ..
