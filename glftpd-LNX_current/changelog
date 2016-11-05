@@ -64,6 +64,7 @@ New:	The statline (and 'site user' output) now show both UL and DL ratio taking 
 	They can differ depending on which path you're in.
 New:	Add cookies to show list of credits and ratios ordered by stat_section for a user, %IX and %I=.
 New:	Add new config setting "nosymderef" which disables symlink dereference within given paths.
+New:	Allow IPv6 masks to be added to users.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.

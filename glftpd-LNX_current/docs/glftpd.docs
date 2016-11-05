@@ -494,15 +494,26 @@ path-filter <group> [filepath string [string ...]]
 	This will allow the MUSiC group to only create and rename to files and
 	directories ending in ".MP3", ".Mp3" or ".mp3".
 
-secure_ip <0|1|2|3|4> <#> <0|1> <0|1> [!]<permission> [[!]permission ...]
+secure_ip <0-4[:0-8]> <#[:#]> <0|1> <0|1> [!]<permission> [[!]permission ...]
 	Glftpd will not allow an IP, IPmask or hostname to be added that doesn't
 	pass these rules. By default no rules are applied.
 
 	The first argument specifies the minimum number of fully numeric fields
-	that need to be in the IP address.
+	that need to be in the IP address. A distinction can be made for IPv4
+	and IPv6 addresses by using a ':' as splitter. The first part will be
+	used for IPv4, the second part for IPv6. If no ':' is present, the
+	amount for IPv6 used will be the amount for IPv4 times 2 (as there are
+	double the amount of fields).
+
 	The second argument specifies the minimum number of bits a CIDR IPmask
-	must have. This ranges from 0 to 32.
+	must have. This ranges from 0 to 32. A distinction can be made for IPv4
+	and IPv6 addresses by using a ':' as splitter. The first part will be
+	used for IPv4, the second part for IPv6. If no ':' is present, the
+	amount for IPv6 used will be the amount for IPv4 times 4 (as there are
+	4 times the amount of bits).
+
 	The third argument, if set to 1, allows hostnames.
+
 	The fourth argument, if set to 1, will require a valid ident for the IP.
 
 	You can have several secure_ip entries; glftpd will go through all of
