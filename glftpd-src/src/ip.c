@@ -277,7 +277,7 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
 		/* 100 does not exist, steps from 44 to 101 */
 		int cidr = atoi(strchr(hostmask, '/') + 1);	/* i > 100 means there's at least 1 slash */
 		if (i >= 200 || cidr < 0 || cidr > *maxcidrbits || (i % 10) - ((i % 100) / 10) != maxfields) {
-		    rcode = 8;	/* bad cidr format */
+		    rcode = 8 + *maxcidrbits;	/* bad cidr format */
 		    continue;
 		} else if (cidr < numcidr) {
 		    rcode = 7;	/* cidr too low */
@@ -622,36 +622,37 @@ int matchidentcidr(char *check, char *base, long maxcidrbits)
  * - when also a :: is present, the * only matches one field
  * - otherwise the * can match multiple fields
  * The returned pointer is the same as the second argument,
- * which is used to store the result in. Be sure there is enough place!
+ * which is used to store the result in.
+ * The third argument indicates the available place, this includes \0.
  */
-char *normalize_ipv6_addr(char *addr, char *result)
+char *normalize_ipv6_addr(char *addr, char *result, unsigned int ressize)
 {
-    if (result && addr) {
-	int pos = 0;
-	int delims = 0;
+    if (result && addr && ressize > 2) {
+	unsigned int pos = 0;
+	unsigned int delims = 0;
 	char *ptr = NULL;
 
 	/* copy over possible usermask@ first */
 	if ((ptr = strrchr(addr, '@'))) {
-	    while (addr != ptr + 1) {
+	    while (addr != ptr + 1 && pos < ressize) {
 		result[pos++] = *addr++;
 	    }
 	}
 
-	while (*addr) {
+	while (*addr && pos < ressize) {
 	    int halfbytes = 0;
 	    if ((ptr = strchr(addr, ':')))
 		++delims;
 
 	    /* copy a field per loop */
 	    /* ptr == NULL if at last field, so stop when at end */
-	    while (addr != ptr && *addr) {
+	    while (addr != ptr && *addr && pos < ressize) {
 		/* copy meta [] */
 		if (*addr == '[') {
-		    while (*addr && *addr != ']') {
+		    while (*addr && *addr != ']' && pos < ressize) {
 			result[pos++] = *addr++;
 		    }
-		    if (*addr == ']')
+		    if (*addr == ']' && pos < ressize)
 			result[pos++] = *addr;
 		    ++halfbytes;
 		    /* copy xdigits */
@@ -664,16 +665,18 @@ char *normalize_ipv6_addr(char *addr, char *result)
 		    halfbytes = 4;
 		    /* copy optional /CIDRBITS */
 		} else if (*addr == '/') {
-		    while (*addr) {
+		    while (*addr && pos < ressize) {
 			result[pos++] = *addr++;
 		    }
 		    --addr;
-		}
+		} else
+		    /* something else not belonging in an IPv6 address, return the errorstring */
+		    pos = ressize;
 		++addr;
 	    }
 
 	    /* fill leading zeroes */
-	    if (halfbytes < 4) {
+	    if (halfbytes < 4 && pos + 4 - halfbytes < ressize) {
 		/* point to return to */
 		int oripos = pos + 4 - halfbytes;
 
@@ -694,29 +697,32 @@ char *normalize_ipv6_addr(char *addr, char *result)
 	    }
 
 	    /* only if we're not at the end */
-	    if (*addr)
+	    if (*addr && pos < ressize)
 		result[pos++] = *addr++;
 
 	    /* expand :: */
-	    if (*addr == ':') {
+	    if (*addr == ':' && pos < ressize) {
 		/* count delims, max 6 (don't count the second : from ::) */
 		for (int i = 1; addr[i]; ++i)
 		    delims += (addr[i] == ':') ? 1 : 0;
 
-		/* expand */
-		while (delims < 7) {
-		    halfbytes = 0;
-		    while (halfbytes < 4) {
-			result[pos++] = '0';
-			++halfbytes;
+		if (pos + ((7 - delims) * 5) < ressize) {
+		    /* expand */
+		    while (delims < 7) {
+			halfbytes = 0;
+			while (halfbytes < 4) {
+			    result[pos++] = '0';
+			    ++halfbytes;
+			}
+			result[pos++] = ':';
+			++delims;
 		    }
-		    result[pos++] = ':';
-		    ++delims;
-		}
+		} else
+		    pos = ressize;
 		++addr;
 
 		/* special case :: at end */
-		if (!(*addr)) {
+		if (!(*addr) && pos + 4 < ressize) {
 		    halfbytes = 0;
 		    while (halfbytes < 4) {
 			result[pos++] = '0';
@@ -724,6 +730,17 @@ char *normalize_ipv6_addr(char *addr, char *result)
 		    }
 		}
 	    }
+	}
+
+	/* normally result should be big enough for a valid IPv6 string,
+	 * if not this means it's not a valid IPv6 string and we return
+	 * "*@", an ident with no hostname, which will fail in later tests
+	 * with the message that a valid hostname must be supplied
+	 */
+	if (pos >= ressize) {
+	    result[0] = '*';
+	    result[1] = '@';
+	    pos = 2;
 	}
 
 	result[pos] = 0;

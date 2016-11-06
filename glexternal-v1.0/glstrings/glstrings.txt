@@ -648,7 +648,7 @@ User not added.
 %394
 !BIP not added: it must contain an ident. !HType !DSITE ADDIP !Hfor help.!0
 %395
-!BIP not added: it must contain a hostname. !HType !DSITE ADDIP !Hfor help.!0
+!BIP not added: it must contain a valid hostname. !HType !DSITE ADDIP !Hfor help.!0
 %396
 !BIP not added: that ident is invalid.!0
 %397
@@ -742,7 +742,7 @@ Changed max simultaneous %ss for %s to %d.
 %434
 Invalid hour
 %435
-!BIP not added: bad IP/CIDR format: needs 4 numeric fields, 1 / and a CIDR between 0 and 32 including.!0
+!BIP not added: bad IP/CIDR format: needs all numeric fields, 1 / and a CIDR between 0 and %d including.!0
 
 #site user
 %436
