@@ -1,9 +1,4 @@
 include ../Makefile.include
-IFLAGS 	= -I../include ${SSLINCLUDE}
-LFLAGS 	= ${SSLLIBS}
-CFLAGS 	= ${CCFLAGS_ADD} ${LFSFLAGS} -fPIE -W -Wno-format-y2k -fno-omit-frame-pointer ${SSLCFLAG} ${IFLAGS}
-LIBES 	= ${SSLLIBES} -lcrypto ${LZLIBS}
-DYN-LIBES = -rdynamic ${SSLLIBES} -lcrypto ${LZLIBS}
 
 #trick to find the path to the static openssl paths so they get prio in semi static build
 vpath %.a /usr/local/lib /opt/local/lib
@@ -12,13 +7,13 @@ vpath %.a /usr/local/lib /opt/local/lib
 include Makefile.common
 
 glftpd-full-dynamic: ${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ ${OBJS} ${DYN-LIBES} -ldl
+	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ ${OBJS} -rdynamic ${LIBS} -ldl
 	${STRIP} glftpd-full-dynamic
 
-glftpd:	${OBJS} ${LIBES} 
+glftpd:	${OBJS}
 	${CC} ${CFLAGS} ${LFLAGS} -o $@ $^
 	${STRIP} glftpd
 
 glftpd-full-static: ${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBES} -ldl
+	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBS} -ldl
 	${STRIP} glftpd-full-static

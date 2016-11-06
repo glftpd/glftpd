@@ -4,7 +4,8 @@
  * Opens the file given as arg write-only and locks it.
  * Returns either an error or the filedescriptor of the opened file if success.
  */
-int open_and_lock(char *filepath, int flags, mode_t mode) {
+int open_and_lock(char *filepath, int flags, mode_t mode)
+{
     int fdes = -1;
 #ifndef HAVE_FLOCK
     struct flock arg;
@@ -31,7 +32,8 @@ int open_and_lock(char *filepath, int flags, mode_t mode) {
  * Unlocks the file given and closes it.
  * Returns either an error or 0 if success.
  */
-int unlock_and_close(int fdes) {
+int unlock_and_close(int fdes)
+{
 #ifndef HAVE_FLOCK
     struct flock arg;
 #endif

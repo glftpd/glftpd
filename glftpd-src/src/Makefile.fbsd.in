@@ -1,25 +1,16 @@
 include ../Makefile.include
-IFLAGS 	= -I../include ${SSLINCLUDE}
-LFLAGS 	= ${SSLLIBS}
-CFLAGS 	= ${CCFLAGS_ADD} ${LFSFLAGS} -fPIE -W -Wno-format-y2k -fno-omit-frame-pointer ${SSLCFLAG} ${IFLAGS}
-LIBES 	= -lcrypt ${SSLLIBES} -lcrypto ${LZLIBS}
-LINTFLAGS	=
-DYN-LIBES = -lcrypt ${SSLLIBES} -lcrypto ${LZLIBS}
-LIBC	= /usr/lib/libc.a
-LKERB 	= -lauth -lckrb -lkrb -ldes
 
 include Makefile.common
 
-glftpd-full-dynamic: ${OBJS} ${LIBC}
-	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ ${OBJS} ${DYN-LIBES}
+glftpd-full-dynamic: ${OBJS}
+	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ ${OBJS} ${LIBS}
 	${STRIP} glftpd-full-dynamic
 
-glftpd:	${OBJS} ${LIBC}
-	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBES}
+glftpd:	${OBJS}
+	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBS}
 	${STRIP} glftpd
-#	cp -f glftpd /glftpd/bin
 
-glftpd-full-static:	${OBJS} ${LIBC}
-	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBES}
+glftpd-full-static:	${OBJS}
+	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBS}
 	${STRIP} glftpd
 

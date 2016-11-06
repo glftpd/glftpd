@@ -296,7 +296,7 @@ int rights_check(char *right, char *name, int strip)
 {
     struct aclmember *entry = NULL;
     /* fullname can have sizeof(name)==MAXPATHLEN + 1 extra for extra / */
-    char fullname[MAXPATHLEN+1], tempbuf[MAXPATHLEN], tempbuf2[MAXPATHLEN];
+    char fullname[MAXPATHLEN + 1], tempbuf[MAXPATHLEN], tempbuf2[MAXPATHLEN];
     char *ptr, *ptr2;
 
     /* compare() needs the trailing '/' */
@@ -348,10 +348,10 @@ int rights_check_ug(char *right, char *name, int strip)
     int result;
 
     init_user(&uftemp);
-    copy_user(&uftemp, &uf); /* rights_check only works on yourself */
-    copy_user(&uf, &ug); /* so we become that user for a second */
+    copy_user(&uftemp, &uf);	/* rights_check only works on yourself */
+    copy_user(&uf, &ug);	/* so we become that user for a second */
     result = rights_check(right, name, strip);
-    copy_user(&uf, &uftemp); /* now we become ourself again */
+    copy_user(&uf, &uftemp);	/* now we become ourself again */
     clear_user_struct(&uftemp);
 
     return result;

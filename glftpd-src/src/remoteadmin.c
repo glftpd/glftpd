@@ -77,9 +77,9 @@ int renuser(int msgcode, char *args)
 	/*reply(msgcode, "!GIllegal part in username!0"); */
 	return 1;
     } else if (i == 5) {
-        stringreply(msgcode, 638, 0);
-        /*reply(msgcode, "!GCannot use %s as username because it already exists and is not a regular file!0"); */
-        return 1;
+	stringreply(msgcode, 638, 0);
+	/*reply(msgcode, "!GCannot use %s as username because it already exists and is not a regular file!0"); */
+	return 1;
     } else if (!i) {
 	stringreply(msgcode, 368, 0, newusername);
 	/*reply(msgcode, "!GUser %s already exists!0", newusername); */
@@ -684,7 +684,8 @@ int ip_warning(int msgcode, int ipcheck)
     return 0;
 }
 
-void free_normalized_ips(char *ips[], int numips) {
+void free_normalized_ips(char *ips[], int numips)
+{
     for (--numips; numips >= 0; --numips) {
 	if (strchr(ips[numips], ':'))
 	    if (ips[numips] && free(ips[numips]))
@@ -720,8 +721,8 @@ void addip(int msgcode, char *args)
 	    attok = tokptr;
 	if (strchr(attok + 1, ':')) {
 	    /* normalize the ip if ipv6, max extra chars added is when going from
-	    * :: to 0000:0000:0000:0000:0000:0000:0000:0000 which adds 37 chars
-	    */
+	     * :: to 0000:0000:0000:0000:0000:0000:0000:0000 which adds 37 chars
+	     */
 	    ip_to_add[ct] = malloc(strlen(tokptr) + 38);
 	    normalize_ipv6_addr(tokptr, ip_to_add[ct]);
 	} else
@@ -758,17 +759,14 @@ void addip(int msgcode, char *args)
 	while (ip_ptr != NULL) {
 	    /* only check match() if the IP's have no / */
 	    if (matchidentcidr(ip_to_add[ct2], ip_ptr->host, maxcidrbits) ||
-	        (!(strchr(strrchr(ip_to_add[ct2], '@') + 1, '/')) &&
-		 !(strchr(strrchr(ip_ptr->host, '@') + 1, '/')) &&
-		 match(ip_to_add[ct2], ip_ptr->host))) {
+		(!(strchr(strrchr(ip_to_add[ct2], '@') + 1, '/')) && !(strchr(strrchr(ip_ptr->host, '@') + 1, '/')) && match(ip_to_add[ct2], ip_ptr->host))) {
 		stringreply(msgcode, 103, 1, ip_to_add[ct2]);
 		/*lreply(msgcode, "IP '%s' not added: an equal or broader mask already exists.", ip_to_add[ct2]); */
 		badip = 1;
 		break;
 	    } else if (matchidentcidr(ip_ptr->host, ip_to_add[ct2], maxcidrbits) ||
 		       (!(strchr(strrchr(ip_to_add[ct2], '@') + 1, '/')) &&
-		        !(strchr(strrchr(ip_ptr->host, '@') + 1, '/')) &&
-		        match(ip_ptr->host, ip_to_add[ct2]))) {
+			!(strchr(strrchr(ip_ptr->host, '@') + 1, '/')) && match(ip_ptr->host, ip_to_add[ct2]))) {
 		stringreply(msgcode, 334, 1, ip_ptr->host);
 		/*lreply(msgcode, "Auto-removing useless IP '%s'...", ip_ptr->host); */
 		sysoplog("'%.23s' auto-removed ip '%s' from '%.23s'", uf.name, ip_ptr->host, username);
@@ -1490,10 +1488,12 @@ int ufchange(int msgcode, char *args, int quiet)
 	sysoplog("'%s' changed startup_dir for '%s' from '%.64s' to '%.64s'", uf.name, user_name, ug.tagline, value);
 	gl_strncpy(ug.startup_dir, value, sizeof(ug.startup_dir));
     } else if (strcmp(field, "tagline") == 0) {
-	sysoplog("'%.23s' changed tagline for '%.23s' from '%.*s' to '%.*s'", uf.name, user_name, sizeof(ug.tagline) - 1, ug.tagline, sizeof(ug.tagline) - 1, value);
+	sysoplog("'%.23s' changed tagline for '%.23s' from '%.*s' to '%.*s'", uf.name, user_name, sizeof(ug.tagline) - 1, ug.tagline, sizeof(ug.tagline) - 1,
+		 value);
 	gl_strncpy(ug.tagline, value, sizeof(ug.tagline));
     } else if (strcmp(field, "comment") == 0) {
-	sysoplog("'%.23s' changed comment for '%.23s' from '%.*s' to '%.*s'", uf.name, user_name, sizeof(ug.custom) - 1, ug.custom, sizeof(ug.custom) - 1,value);
+	sysoplog("'%.23s' changed comment for '%.23s' from '%.*s' to '%.*s'", uf.name, user_name, sizeof(ug.custom) - 1, ug.custom, sizeof(ug.custom) - 1,
+		 value);
 	gl_strncpy(ug.custom, value, sizeof(ug.custom));
     } else if (strcmp(field, "timeframe") == 0) {
 	char *val;
@@ -1893,7 +1893,8 @@ int gfchange(int msgcode, char *args, int quiet)
 
     /* now we will match the field we are changing and then update the group file */
     if (strcmp(field, "comment") == 0) {
-	sysoplog("'%.23s' changed comment for '%.23s' from '%.*s' to '%.*s'", uf.name, group_name, sizeof(gf.custom) - 1, gf.custom, sizeof(gf.custom) - 1, value);
+	sysoplog("'%.23s' changed comment for '%.23s' from '%.*s' to '%.*s'", uf.name, group_name, sizeof(gf.custom) - 1, gf.custom, sizeof(gf.custom) - 1,
+		 value);
 	gl_strncpy(gf.custom, value, sizeof(gf.custom));
     } else if (strcmp(field, "slots") == 0) {
 	char *e;

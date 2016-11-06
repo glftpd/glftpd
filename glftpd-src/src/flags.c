@@ -108,10 +108,10 @@ int has_access_ug(char *command, int quiet, int argstart, struct aclmember *alte
     int result;
 
     init_user(&uftemp);
-    copy_user(&uftemp, &uf); /* has_access only works on yourself */
-    copy_user(&uf, &ug); /* so we become that user for a second */
+    copy_user(&uftemp, &uf);	/* has_access only works on yourself */
+    copy_user(&uf, &ug);	/* so we become that user for a second */
     result = has_access(command, quiet, argstart, altentry);
-    copy_user(&uf, &uftemp); /* now we become ourself again */
+    copy_user(&uf, &uftemp);	/* now we become ourself again */
     clear_user_struct(&uftemp);
 
     return result;

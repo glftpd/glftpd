@@ -63,7 +63,7 @@ static char *file_fullpath(char *fn);
 int x509_to_user(X509 * peer_cert, char *userid, int len);
 
 int sslops = DEFAULTOPS;
-char* ecdhe_curves = NULL;
+char *ecdhe_curves = NULL;
 int ecdhe_manual = 0;
 
 int ftps = 0;
@@ -517,20 +517,20 @@ as there is no authentification using client certificate
     SSL_CTX_set_tmp_dh(ssl_ctx, tmp_dh);
 
     {
-#if OPENSSL_VERSION_NUMBER >= 0x10100000L //openssl 1.1.0 and higher
+#if OPENSSL_VERSION_NUMBER >= 0x10100000L	//openssl 1.1.0 and higher
 	if (ecdhe_manual != 0) {
-		SSL_CTX_set1_curves_list(ssl_ctx, ecdhe_curves);
+	    SSL_CTX_set1_curves_list(ssl_ctx, ecdhe_curves);
 	}
-#elif OPENSSL_VERSION_NUMBER >= 0x10002000L //openssl 1.0.2
+#elif OPENSSL_VERSION_NUMBER >= 0x10002000L	//openssl 1.0.2
 	SSL_CTX_set_ecdh_auto(ssl_ctx, 1);
 	if (ecdhe_manual != 0) {
-		int res = SSL_CTX_set1_curves_list(ssl_ctx, ecdhe_curves);
-		if (!res) {
-			errorlog("Unable to set curves. (%s) %s", ecdhe_curves,  (char *) ERR_error_string(ERR_get_error(), NULL));
-			return 5;
-		}
+	    int res = SSL_CTX_set1_curves_list(ssl_ctx, ecdhe_curves);
+	    if (!res) {
+		errorlog("Unable to set curves. (%s) %s", ecdhe_curves, (char *) ERR_error_string(ERR_get_error(), NULL));
+		return 5;
+	    }
 	}
-#else //older openssl
+#else				//older openssl
 	{
 	    EC_KEY *ecdh = NULL;
 	    ecdh = EC_KEY_new_by_curve_name(NID_secp521r1);
@@ -866,7 +866,6 @@ void tls_cleanup(void)
     if (ssl_session) {
 	SSL_SESSION_free(ssl_session);
     }
-
 #if OPENSSL_VERSION_NUMBER <= 0x10100000L
     EVP_cleanup();		/* release the stuff allocated by SSL_library_init() */
     ERR_free_strings();

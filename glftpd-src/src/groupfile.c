@@ -41,9 +41,9 @@ int isgroupfile(char *checkname)
     if (strncasecmp("default.", checkname, 8) == 0)
 	return 0;
     /* check for a dot, convert the part after it to long
-         and if there's no error, it's a valid long aka PID aka temp userfile */
+       and if there's no error, it's a valid long aka PID aka temp userfile */
     if ((dot = strrchr(checkname, '.')) && strtol(dot + 1, &errdot, 10) && !(*errdot))
-        return 0;
+	return 0;
     /* check for ../ breaks and shit */
     if (strchr(checkname, '/') != NULL)
 	return 0;

@@ -50,7 +50,7 @@ void genlog(const char *logname, short withpid, int priority, char *fmt, va_list
     seteuid(0);
     if ((fdes = open_and_lock(logpath, O_CREAT | O_WRONLY | O_APPEND, 0666)) >= 0) {
 	write(fdes, logbuf, len);
-    unlock_and_close(fdes);
+	unlock_and_close(fdes);
     }
     seteuid(oldid);
     enable_signaling();

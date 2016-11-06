@@ -585,7 +585,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 			    if (uf.statsection[ct].ratio == -1)
 				strcat(tempbuf, " -");
 			    else if (uf.statsection[ct].ratio) {
-				char rat[10]; /* max 1:32767 + \n + space == 9 for 16bit short int */
+				char rat[10];	/* max 1:32767 + \n + space == 9 for 16bit short int */
 				sprintf(rat, " 1:%d", uf.statsection[ct].ratio);
 				strcat(tempbuf, rat);
 			    } else
@@ -740,7 +740,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 			    if (strcasecmp("yes", ARG2)) {
 				strcat(tempbuf, " -");
 			    } else {
-				char cred[40]; /* creds are long long, 64bit on those archs supported which gives a number of about 20 digits which is over a zebibyte of credits */
+				char cred[40];	/* creds are long long, 64bit on those archs supported which gives a number of about 20 digits which is over a zebibyte of credits */
 				sprintf(cred, " %.1fMiB", uf.statsection[ct].credits / 1024.0);
 				strcat(tempbuf, cred);
 			    }
@@ -850,9 +850,9 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 		    case 'r':	/* Ratio (in format 1:x or "unlimited") */
 			ulratio = get_ulratio(&uf, currentdir, SECTION);
 			/* dlratio depends on creditloss-option which takes filepathmask
-			 and thus uses compare instead of comparedir.
-			 This makes currentdir (= /site/path) not match something like
-			 "creditloss 0 no /site/path/* *"
+			   and thus uses compare instead of comparedir.
+			   This makes currentdir (= /site/path) not match something like
+			   "creditloss 0 no /site/path/* *"
 			 */
 			sprintf(tempbuf, "%s/", currentdir);
 			dlratio = get_dlratio(&uf, tempbuf, SECTION);
@@ -861,14 +861,14 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 			    if (dlratio > 0) {
 				/* creditcheck or (s)ratio > 0; creditloss or (s)ratio */
 				sprintf(tempbuf, "UL: 1:%d | DL: 1:%d", ulratio, dlratio);
-			    } else { /* -1 or 0 */
+			    } else {	/* -1 or 0 */
 				/* creditcheck, (s)ratio = 0 and creditloss */
 				/* if -1 we still show Unlimited as error msg is same as download-perm and don't want to give a hint to creditloss */
 				sprintf(tempbuf, "UL: 1:%d | DL: Unlimited", ulratio);
 			    }
 			    sprintf(outptr, format, tempbuf);
 
-			/* ulratio == 0: (s)ratio = 0 and/or creditcheck = 0 */
+			    /* ulratio == 0: (s)ratio = 0 and/or creditcheck = 0 */
 			} else if (dlratio > 0) {
 			    /* creditcheck = 0, possibly creditloss */
 			    sprintf(tempbuf, "UL: Unlimited | DL: 1:%d", dlratio);
