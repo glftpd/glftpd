@@ -218,8 +218,8 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
     /* usermask - \0 + @ + hostmask = 256 */
     char usermask[88];
     char hostmask[168];		/* ipv6 has max 32 meta "[0-f]" + 7 ":" + \0 is 168 */
-    char *ptr;
-    int i, numfields, numcidr, nnhostmask, needident, rcode = 1;
+    char *ptr, *e = NULL;
+    int i, maxfields = 4, rcode = 1, cidr = 0;
 
     *dns_ip = 0;
     *maxcidrbits = 32L;
@@ -238,33 +238,41 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
     if (strchr(hostmask, ':')) {
 	i = check_num_ip(hostmask, ":", 8);
 	*maxcidrbits = 128L;	/* mark as ipv6 */
+	maxfields = 8;
     } else
 	i = check_num_ip(hostmask, ".", 4);
 
-    if (i < 1) {
+    if (i == -2) {
 	*dns_ip = 1;
+    } else if (i == -3) {
+	/* contains an invalid (ipv6) field */
+	return 3;
+    } else if (i > 100) {
+	/* 100 does not exist, steps from 44 to 101 */
+	/* i > 100 means there's at least 1 slash */
+	ptr = strchr(hostmask, '/') + 1;
+	cidr = strtol(ptr, &e, 10);
+	if (ptr == e || *e || i >= 200 || cidr < 0 || cidr > *maxcidrbits)
+	    return 8 + *maxcidrbits;	/* bad cidr format */
     }
 
     entry = NULL;
     while (getaclentry("secure_ip", &entry) && ARG4)
 	if (has_access("secure_ip", 1, 4, entry)) {
-	    int maxfields = 4;
-
-	    numfields = atoi(ARG0);	/* min number of numeric fields, will stop at ':' */
-	    numcidr = atoi(ARG1);	/* min number of cidr bits, will stop at ':' */
-	    nnhostmask = atoi(ARG2);	/* non-numeric hostmask (true/false) */
-	    needident = atoi(ARG3);	/* need an ident (true/false) */
+	    int numfields = atoi(ARG0);	/* min number of numeric fields, will stop at ':' */
+	    int numcidr = atoi(ARG1);	/* min number of cidr bits, will stop at ':' */
+	    int nnhostmask = atoi(ARG2);	/* non-numeric hostmask (true/false) */
+	    int needident = atoi(ARG3);	/* need an ident (true/false) */
 
 	    if (*maxcidrbits == 128) {
 		/* ipv6 */
-		maxfields = 8;
 		ptr = strchr(ARG0, ':');
 		numfields = ptr ? atoi(ptr + 1) : (numfields * 2);	/* min number of ipv6 numeric fields */
 		ptr = strchr(ARG1, ':');
 		numcidr = ptr ? atoi(ptr + 1) : (numcidr * 4);	/* min number of ipv6 cidr bits */
 	    }
 
-	    if (i < 1) {	/* non-numeric hostmask */
+	    if (*dns_ip) {	/* non-numeric hostmask */
 		if (nnhostmask < 1) {
 		    rcode = 5;	/* not allowed non-numeric hostmasks */
 		    continue;
@@ -275,8 +283,7 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
 		continue;
 	    } else if (i > 100) {
 		/* 100 does not exist, steps from 44 to 101 */
-		int cidr = atoi(strchr(hostmask, '/') + 1);	/* i > 100 means there's at least 1 slash */
-		if (i >= 200 || cidr < 0 || cidr > *maxcidrbits || (i % 10) - ((i % 100) / 10) != maxfields) {
+		if ((i % 10) - ((i % 100) / 10) != maxfields) {
 		    rcode = 8 + *maxcidrbits;	/* bad cidr format */
 		    continue;
 		} else if (cidr < numcidr) {
@@ -302,31 +309,37 @@ int ipatoi(char *str, char *delim)
     char *e = NULL;
 
     if (!str || !delim || !(*str) || !(*delim))
-	return -1;
+	return -3;
 
     for (i = 0; str[i]; ++i) {
 	if (str[i] == '*' || str[i] == '[' || str[i] == ']' || str[i] == '?' || str[i] == '-')
 	    /* don't return yet, want to test if chars within [] are valid */
 	    foundmeta = 1;
 	else if (delim[0] == '.' && !isdigit(str[i]))
-	    return -1;
+	    return -2;
 	else if (delim[0] == ':' && !isxdigit(str[i]))
-	    return -1;
+	    return -3;
     }
 
     if (foundmeta)
-	return -2;
+	return -1;
 
-    if (delim[0] == '.')
+    if (delim[0] == '.') {
 	i = strtol(str, &e, 10);
-    else if (delim[0] == ':')
-	i = strtol(str, &e, 16);
+	if (str == e || *e)
+	    /* part of the non-NULL string is not numeric */
+	    return -2;
+	if (i < 0 || i > 255)
+	    return -2;
 
-    if (str == e || *e)
-	/* part of the non-NULL string is not valid in the given base */
-	return -1;
-    if (i < 0 || (delim[0] == '.' && i > 255) || (delim[0] == ':' && i > 0xffff))
-	return -1;
+    } else if (delim[0] == ':') {
+	i = strtol(str, &e, 16);
+	if (str == e || *e)
+	    /* part of the non-NULL string is not valid in the given base */
+	    return -3;
+	if (i < 0 || i > 0xffff)
+	    return -3;
+    }
 
     return (i);
 }
@@ -392,10 +405,10 @@ int check_num_ip(char *theip, char *delim, int max)
     /* check if fields + 1 is below max and use "" if not, so we catch delim at end of IP */
     while ((ptr = strtok(fields ? NULL : localip, (fields + 1 < max) ? delim : ""))) {
 	num = ipatoi(ptr, delim);
-	if (num == -2)
+	if (num == -1)
 	    ++metas;
-	else if (num == -1)
-	    return -1;		/* non-numeric ip */
+	else if (num < -1)
+	    return num;		/* non-numeric ip or invalid ipv6 */
 	++fields;
     }
 
