@@ -7,7 +7,7 @@ vpath %.a /usr/local/lib /opt/local/lib
 include Makefile.common
 
 glftpd-full-dynamic: ${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ ${OBJS} -rdynamic ${LIBS} -ldl
+	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ ${OBJS} -rdynamic ${LIBS} ${SYS_LIBS} -ldl
 	${STRIP} glftpd-full-dynamic
 
 glftpd:	${OBJS}
@@ -15,5 +15,5 @@ glftpd:	${OBJS}
 	${STRIP} glftpd
 
 glftpd-full-static: ${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBS} -ldl
+	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBS} ${SYS_LIBS} -ldl
 	${STRIP} glftpd-full-static

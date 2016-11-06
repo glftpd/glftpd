@@ -1,16 +1,16 @@
 include ../Makefile.include
-SYS-LIBS = -lcrypt -lpthread -ldl
+LINUX_LIBS = -lpthread -ldl
 
 include Makefile.common
 
 glftpd-full-dynamic: ${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ $^ -rdynamic ${LIBS} ${SYS-LIBS}
+	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ $^ -rdynamic ${LIBS} ${SYS_LIBS} ${LINUX_LIBS}
 	${STRIP} glftpd-full-dynamic
 
 glftpd:	${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -o $@ $^ ${LSTARTFLAGS} ${LIBS} ${LENDFLAGS} ${SYS-LIBS}
+	${CC} ${CFLAGS} ${LFLAGS} -o $@ $^ ${LSTARTFLAGS} ${LIBS} ${LENDFLAGS} ${SYS_LIBS} ${LINUX_LIBS}
 	${STRIP} glftpd
 
 glftpd-full-static: ${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ $^ ${LIBS} ${SYS-LIBS}
+	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ $^ ${LIBS} ${SYS_LIBS} ${LINUX_LIBS}
 	${STRIP} glftpd-full-static

@@ -3,14 +3,14 @@ include ../Makefile.include
 include Makefile.common
 
 glftpd-full-dynamic: ${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ ${OBJS} ${LIBS}
+	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ ${OBJS} ${LIBS} ${SYS_LIBS}
 	${STRIP} glftpd-full-dynamic
 
 glftpd:	${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBS}
+	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBS} ${SYS_LIBS}
 	${STRIP} glftpd
 
 glftpd-full-static:	${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBS}
+	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBS} ${SYS_LIBS}
 	${STRIP} glftpd
 
