@@ -1485,7 +1485,8 @@ int ufchange(int msgcode, char *args, int quiet)
 	    return 1;
 	}
     } else if (strcmp(field, "startup_dir") == 0) {
-	sysoplog("'%s' changed startup_dir for '%s' from '%.64s' to '%.64s'", uf.name, user_name, ug.tagline, value);
+	sysoplog("'%s' changed startup_dir for '%s' from '%.*s' to '%.*s'", uf.name, user_name, sizeof(ug.startup_dir) - 1, ug.startup_dir,
+		 sizeof(ug.startup_dir) - 1, value);
 	gl_strncpy(ug.startup_dir, value, sizeof(ug.startup_dir));
     } else if (strcmp(field, "tagline") == 0) {
 	sysoplog("'%.23s' changed tagline for '%.23s' from '%.*s' to '%.*s'", uf.name, user_name, sizeof(ug.tagline) - 1, ug.tagline, sizeof(ug.tagline) - 1,
