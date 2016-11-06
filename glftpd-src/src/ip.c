@@ -30,7 +30,6 @@ int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush);
 int check_user_ip_list(char *host_name, char *host_ip, char *auth_user);
 int check_num_ip(char *theip, char *delim, int max);
 int matchcidr(char *ipcidrcheck, char *ipcidrbase, long maxcidrbits);
-//int get_user_ip(char *num, char *result);
 
 int validip(char *host_name, char *host_ip, char *auth_user)
 {
@@ -336,21 +335,14 @@ int ipatoi(char *str, char *delim)
 int get_user_ip(char *num, char *result)
 {
     struct IPS *ip_ptr;
-    char *tempptr, tempbuf[100];
-    int i = 0, find, move;
+    int i, find, move = 0;
     char *dns_str = "(DNS)";
 
-    tempptr = num;
-    while (isdigit(*tempptr) && i < 999) {
-	tempbuf[i] = *tempptr;
-	tempptr++;
-	i++;
+    i = find = atoi(num);
+    while (i > 10) {
+	++move;
+	i /= 10;
     }
-    tempbuf[i] = '\0';
-
-    find = atoi(tempbuf);
-    move = strlen(tempbuf);
-    move--;
 
     i = 0;
     ip_ptr = uf.ip;
@@ -358,14 +350,13 @@ int get_user_ip(char *num, char *result)
 	if (i == find) {
 	    if (ip_ptr->is_dns) {
 		strcpy(result, dns_str);
-		strcpy(result + strlen(dns_str), ip_ptr->host);
-	    } else {
-		strcpy(result, ip_ptr->host);
+		result += strlen(dns_str);
 	    }
+	    strcpy(result, ip_ptr->host);
 	    return (move);
 	}
 	ip_ptr = ip_ptr->next;
-	i++;
+	++i;
     }
     *result = '\0';
     return (move);
