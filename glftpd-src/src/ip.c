@@ -119,10 +119,10 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 		    maxcidrbits = 128L;
 
 		/* not used anymore for security breach possibility
-		gl_strncpy(host_name_ci, host_name, sizeof(host_name_ci));
-		for (int i = 0; host_name_ci[i]; ++i)
-		    host_name_ci[i] = tolower(host_name_ci[i]);
-		*/
+		   gl_strncpy(host_name_ci, host_name, sizeof(host_name_ci));
+		   for (int i = 0; host_name_ci[i]; ++i)
+		   host_name_ci[i] = tolower(host_name_ci[i]);
+		 */
 
 		/* if the last char of the ip is a . or : we add a '*' */
 		{
@@ -135,8 +135,8 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 		}
 
 		/* removed for security breach possibilty, can be fixed if requested
-		if (matchcidr(host_ip, hostmask_ci, maxcidrbits) || match(host_name_ci, hostmask_ci) || match(host_ip, hostmask_ci)) {
-		*/
+		   if (matchcidr(host_ip, hostmask_ci, maxcidrbits) || match(host_name_ci, hostmask_ci) || match(host_ip, hostmask_ci)) {
+		 */
 		/* check if it's a valid and matching IP/CIDR or matching IPmask */
 		if (matchcidr(host_ip, hostmask_ci, maxcidrbits) || match(host_ip, hostmask_ci)) {
 		    fclose(ipfile);
@@ -218,7 +218,7 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
     struct aclmember *entry = NULL;
     /* usermask - \0 + @ + hostmask = 256 */
     char usermask[88];
-    char hostmask[168]; /* ipv6 has max 32 meta "[0-f]" + 7 ":" + \0 is 168 */
+    char hostmask[168];		/* ipv6 has max 32 meta "[0-f]" + 7 ":" + \0 is 168 */
     char *ptr;
     int i, numfields, numcidr, nnhostmask, needident, rcode = 1;
 
@@ -227,7 +227,7 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
 
     /* Parse usermask & hostmask */
     ptr = strrchr(testip, '@');
-    if (ptr == NULL || ptr == testip || sizeof(usermask) < (unsigned)(ptr - testip) + 1)
+    if (ptr == NULL || ptr == testip || sizeof(usermask) < (unsigned) (ptr - testip) + 1)
 	return 2;		/* Need a usermask */
     if (*(ptr + 1) == '\0')
 	return 3;		/* Need a hostmask */
@@ -238,7 +238,7 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
     /* only an ipv6 will have ':', not hostnames or ipv4 */
     if (strchr(hostmask, ':')) {
 	i = check_num_ip(hostmask, ":", 8);
-	*maxcidrbits = 128L; /* mark as ipv6 */
+	*maxcidrbits = 128L;	/* mark as ipv6 */
     } else
 	i = check_num_ip(hostmask, ".", 4);
 
@@ -260,9 +260,9 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
 		/* ipv6 */
 		maxfields = 8;
 		ptr = strchr(ARG0, ':');
-		numfields = ptr?atoi(ptr + 1):(numfields * 2 );	/* min number of ipv6 numeric fields */
+		numfields = ptr ? atoi(ptr + 1) : (numfields * 2);	/* min number of ipv6 numeric fields */
 		ptr = strchr(ARG1, ':');
-		numcidr = ptr?atoi(ptr + 1):(numcidr * 4 );	/* min number of ipv6 cidr bits */
+		numcidr = ptr ? atoi(ptr + 1) : (numcidr * 4);	/* min number of ipv6 cidr bits */
 	    }
 
 	    if (i < 1) {	/* non-numeric hostmask */
@@ -276,7 +276,7 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
 		continue;
 	    } else if (i > 100) {
 		/* 100 does not exist, steps from 44 to 101 */
-		int cidr = atoi(strchr(hostmask, '/') + 1); /* i > 100 means there's at least 1 slash */
+		int cidr = atoi(strchr(hostmask, '/') + 1);	/* i > 100 means there's at least 1 slash */
 		if (i >= 200 || cidr < 0 || cidr > *maxcidrbits || (i % 10) - ((i % 100) / 10) != maxfields) {
 		    rcode = 8;	/* bad cidr format */
 		    continue;
@@ -399,7 +399,7 @@ int check_num_ip(char *theip, char *delim, int max)
 
     /* if 0 from start, then ip is null or only exists of delim */
     /* check if fields + 1 is below max and use "" if not, so we catch delim at end of IP */
-    while ((ptr = strtok(fields?NULL:localip, (fields + 1 < max)?delim:""))) {
+    while ((ptr = strtok(fields ? NULL : localip, (fields + 1 < max) ? delim : ""))) {
 	num = ipatoi(ptr, delim);
 	if (num == -2)
 	    ++metas;
@@ -480,8 +480,9 @@ int gl_set_proto_options(int sock, int lowdelay, int throughput, int UNUSED(nopu
  * 0.0.0.0/0 or ::/0 as base
  * The third argument should be 32 or 128 depending on ipv4 or ipv6
  */
-int matchcidr(char *ipcidrcheck, char *ipcidrbase, long maxcidrbits) {
-    char bufb[44], bufc[44]; /* ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff/128 + NULL */
+int matchcidr(char *ipcidrcheck, char *ipcidrbase, long maxcidrbits)
+{
+    char bufb[44], bufc[44];	/* ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff/128 + NULL */
     char *cidr, *err;
     long bincidrb, bincidrc;
     struct in_addr binipc, binipb;
@@ -541,20 +542,20 @@ int matchcidr(char *ipcidrcheck, char *ipcidrbase, long maxcidrbits) {
 
     /* match */
     /* check if not 0, as we do bitshifting and if right operand >= typewidth (or negative)
-	 we get undefined behaviour */
-    if (!bincidrb) /* /0 in "baseip" matches all */
+       we get undefined behaviour */
+    if (!bincidrb)		/* /0 in "baseip" matches all */
 	return 1;
-    if (!bincidrc) /* /0 in "checkip" would only match /0 which is checked above */
+    if (!bincidrc)		/* /0 in "checkip" would only match /0 which is checked above */
 	return 0;
 
     /* begin and endpoint need to fall within baseip;
-    * if checkip cidr is maxcidrbits then begin and endpoint are the same
-    * and we don't want to check the endpoint
-    * as we do a bitshift there with right operand == typewidth
-    */
+     * if checkip cidr is maxcidrbits then begin and endpoint are the same
+     * and we don't want to check the endpoint
+     * as we do a bitshift there with right operand == typewidth
+     */
     if (maxcidrbits == 32) {
 	return !(((binipc.s_addr & htonl(0xFFFFFFFFu << (32 - bincidrc))) ^ binipb.s_addr) & htonl(0xFFFFFFFFu << (32 - bincidrb))) &&
-	 (bincidrc == 32 || !(((binipc.s_addr | htonl(0xFFFFFFFFu >> bincidrc)) ^ binipb.s_addr) & htonl(0xFFFFFFFFu << (32 - bincidrb))));
+	    (bincidrc == 32 || !(((binipc.s_addr | htonl(0xFFFFFFFFu >> bincidrc)) ^ binipb.s_addr) & htonl(0xFFFFFFFFu << (32 - bincidrb))));
 
     } else if (maxcidrbits == 128) {
 	unsigned int bincidrc_full, bincidrc_inc, bincidrb_full, bincidrb_inc;
@@ -591,7 +592,8 @@ int matchcidr(char *ipcidrcheck, char *ipcidrbase, long maxcidrbits) {
 }
 
 /* Same as matchcidr but with "ident@" before the IP/CIDR  */
-int matchidentcidr(char *check, char* base, long maxcidrbits) {
+int matchidentcidr(char *check, char *base, long maxcidrbits)
+{
     char umaskc[88], umaskb[88];
     char *atc, *atb;
 
@@ -631,7 +633,8 @@ int matchidentcidr(char *check, char* base, long maxcidrbits) {
  * The returned pointer is the same as the second argument,
  * which is used to store the result in. Be sure there is enough place!
  */
-char *normalize_ipv6_addr(char *addr, char *result) {
+char *normalize_ipv6_addr(char *addr, char *result)
+{
     if (result && addr) {
 	int pos = 0;
 	int delims = 0;
@@ -660,15 +663,15 @@ char *normalize_ipv6_addr(char *addr, char *result) {
 		    if (*addr == ']')
 			result[pos++] = *addr;
 		    ++halfbytes;
-		/* copy xdigits */
+		    /* copy xdigits */
 		} else if (isxdigit(*addr) || *addr == '?') {
 		    result[pos++] = *addr;
 		    ++halfbytes;
-		/* copy meta * */
+		    /* copy meta * */
 		} else if (*addr == '*') {
 		    result[pos++] = *addr;
 		    halfbytes = 4;
-		/* copy optional /CIDRBITS */
+		    /* copy optional /CIDRBITS */
 		} else if (*addr == '/') {
 		    while (*addr) {
 			result[pos++] = *addr++;
@@ -707,7 +710,7 @@ char *normalize_ipv6_addr(char *addr, char *result) {
 	    if (*addr == ':') {
 		/* count delims, max 6 (don't count the second : from ::) */
 		for (int i = 1; addr[i]; ++i)
-		    delims += (addr[i] == ':')?1:0;
+		    delims += (addr[i] == ':') ? 1 : 0;
 
 		/* expand */
 		while (delims < 7) {

@@ -383,7 +383,7 @@ unsigned long long get_total_dir_size(char *dirname)
 		    struct aclmember *entry = NULL;
 		    while (getaclentry("ignore_type", &entry) && !discount_file) {
 			for (int ct = 0; ct < MAXARGS && entry->arg[ct] && !discount_file; ++ct) {
-			   if (match(dn->d_name, entry->arg[ct]))
+			    if (match(dn->d_name, entry->arg[ct]))
 				discount_file = 1;
 			}
 		    }
@@ -895,8 +895,8 @@ int unnuke(int msgc, char *args)
 
 	if ((!S_ISLNK(st.st_mode)) && S_ISDIR(st.st_mode) && !strncmp(dn->d_name, "NUKED ", 6)) {
 	    ct = 0;
-	    while (dn->d_name[ct+6] != 'x') {
-		workbuf[ct] = dn->d_name[ct+6];
+	    while (dn->d_name[ct + 6] != 'x') {
+		workbuf[ct] = dn->d_name[ct + 6];
 		++ct;
 	    }
 	    workbuf[ct] = '\0';

@@ -159,7 +159,7 @@ int request_filled(char *arg)
     }
     reqfilled++;
     if (gotit == 1) {
-	gotit = 0; /* reuse for return code */
+	gotit = 0;		/* reuse for return code */
 	if (strcmp(requester, uf.name) != 0) {	/* don't bother if you fill your own */
 	    sprintf(msgbuf, "%.23s Your request was filled by %.23s: ", requester, uf.name);
 	    send_msg(200, msgbuf, 2);
@@ -170,7 +170,7 @@ int request_filled(char *arg)
 	}
 	requestlog("%s filled: %s, requested by %s", uf.name, req, requester);
     } else {
-	gotit = 1; /* reuse for return code */
+	gotit = 1;		/* reuse for return code */
 	stringreply(200, 157, 0);
 	/*reply(200, "Invalid Request!!"); */
     }

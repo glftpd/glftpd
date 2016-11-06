@@ -369,9 +369,8 @@ static void calc_speed_kbs(unsigned int *upload, unsigned int *download, struct 
 void xferlog_write(int xfertime, unsigned long long byte_count, char namebuf[], char direction)
 {
     xferlog("%d %s %llu %s %c _ %c r %s %s %d %s", xfertime, loglogins ? "disabled" : remotehost,
-	 byte_count, namebuf, (type == TYPE_A) ? 'a' : 'b', direction, pw->pw_name,
-	 (uf.group_user[0][0] != '\0') ? uf.group_user[0] : "ftp", authenticated,
-	 loglogins ? "disabled" : (authenticated ? authuser : "*"));
+	    byte_count, namebuf, (type == TYPE_A) ? 'a' : 'b', direction, pw->pw_name,
+	    (uf.group_user[0][0] != '\0') ? uf.group_user[0] : "ftp", authenticated, loglogins ? "disabled" : (authenticated ? authuser : "*"));
 }
 
 
@@ -461,10 +460,10 @@ int match_dir(char *path, int sres)
 	    gl_strncpy(dirname, pwddir, sizeof(dirname));
 	} else {		/* separate into path and destination directory */
 	    int hlen = strlen(home);
-	    *dirptr = '\0'; /* splits dirmatch, needs to be done first! */
+	    *dirptr = '\0';	/* splits dirmatch, needs to be done first! */
 	    /*wu_real_path(dirmatch, dirname); */
 	    /* quick reuse of matchstr, copy wanted contents later */
-	    snprintf(matchstr, sizeof(matchstr), "/%s/%s/", (pwddir + hlen)?(pwddir + hlen):"" , dirmatch);
+	    snprintf(matchstr, sizeof(matchstr), "/%s/%s/", (pwddir + hlen) ? (pwddir + hlen) : "", dirmatch);
 	    gl_real_path(matchstr, dirname, sres);
 	    if (chdir(dirname) < 0) {
 		change_file_name("dir_names", dirname);
@@ -3548,7 +3547,7 @@ int cwd(char *dir)
 	 * and use / at end in case dir is . or .. so gl_real_path resolves it */
 	/* also if pwddir == home then pwddir + hlen will point to \0 and wannabe_path will be "/" then,
 	 * thus we need to check for that */
-	snprintf(wannabe_path, sizeof(wannabe_path), "/%s/%s/", (pwddir + hlen)?(pwddir + hlen):"" , dir);
+	snprintf(wannabe_path, sizeof(wannabe_path), "/%s/%s/", (pwddir + hlen) ? (pwddir + hlen) : "", dir);
     }
     gl_real_path(wannabe_path, path, 0);
 

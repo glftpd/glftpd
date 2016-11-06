@@ -386,8 +386,7 @@ int users_online(int hide)
 		me = 1;
 	    if (!me && !showhidden && rights_check("hideinwho", online[i].currentdir, 2))
 		continue;
-	    if (!me && !showhidden && !invaliduser(online[i].username, 0) &&
-		 !load_userfile(online[i].username) && has_access_ug("hideuser", 1, 0, NULL))
+	    if (!me && !showhidden && !invaliduser(online[i].username, 0) && !load_userfile(online[i].username) && has_access_ug("hideuser", 1, 0, NULL))
 		continue;
 	}
 	num++;
@@ -724,9 +723,8 @@ void who(int msgcode, int mode)
 	    me = 1;
 	if (!me && !showhidden && rights_check("hideinwho", online[i].currentdir, 2))
 	    continue;
-	if (!me && !showhidden && !invaliduser(online[i].username, 0) &&
-	     !load_userfile(online[i].username) && has_access_ug("hideuser", 1, 0, NULL))
-		++hidden;
+	if (!me && !showhidden && !invaliduser(online[i].username, 0) && !load_userfile(online[i].username) && has_access_ug("hideuser", 1, 0, NULL))
+	    ++hidden;
 	snprintf(actionbuf, 18, "\%s", online[i].status);
 	trim(actionbuf);
 

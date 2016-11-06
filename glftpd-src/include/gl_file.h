@@ -2,7 +2,7 @@
 #define GL_FILE_H
 
 #ifdef HAVE_FLOCK
-# include <sys/file.h>
+#include <sys/file.h>
 #endif
 #include <unistd.h>
 #include <sys/stat.h>

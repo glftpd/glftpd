@@ -67,7 +67,8 @@ int check_tagline(void)
     return 0;
 }
 
-int get_ulratio(struct UF *user, char *path, int section) {
+int get_ulratio(struct UF *user, char *path, int section)
+{
     int ratio = 0;
     struct aclmember *entry = NULL;
     struct UF uftemp;
@@ -109,7 +110,8 @@ int get_ulratio(struct UF *user, char *path, int section) {
  * Returns the creditloss-ratio in all other cases
  *
  */
-int get_dlratio(struct UF *user, char *path, int section) {
+int get_dlratio(struct UF *user, char *path, int section)
+{
     int ratio = 0;
     struct aclmember *entry = NULL;
     struct UF uftemp;
@@ -132,10 +134,10 @@ int get_dlratio(struct UF *user, char *path, int section) {
 
     /* check creditloss */
     while (getaclentry("creditloss", &entry) && ARG3) {
-        if (compare(ARG2, path, 1)) {
-            if (has_access("creditloss", 1, 3, entry)) {
+	if (compare(ARG2, path, 1)) {
+	    if (has_access("creditloss", 1, 3, entry)) {
 		/* Check if allowed to download */
-                if (ratio == 0 && !(strcasecmp(ARG1, "no"))) {
+		if (ratio == 0 && !(strcasecmp(ARG1, "no"))) {
 		    ratio = -1;
 		} else if (ratio) {
 		    ratio = atoi(ARG0);
@@ -200,7 +202,7 @@ int invaliduser(char *checkname, int hideuser)
     if (strncasecmp("default.", checkname, 8) == 0)
 	return 2;
     /* check for a dot, convert the part after it to long
-	 and if there's no error, it's a valid long aka PID aka temp userfile */
+       and if there's no error, it's a valid long aka PID aka temp userfile */
     if ((dot = strrchr(checkname, '.')) && strtol(dot + 1, &errdot, 10) && !(*errdot))
 	return 2;
     /* check for ../ breaks and shit */
@@ -210,10 +212,12 @@ int invaliduser(char *checkname, int hideuser)
 	return 1;
     snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, checkname);
     if (stat(userpath, &st) == 0) {
-        if (S_ISREG(st.st_mode)) {
-            if (hideuser && st.st_uid == 99 && st.st_gid == 99) return 3;
-        return 0;
-        } else return 5; /* maybe "." or ".." which are directories */
+	if (S_ISREG(st.st_mode)) {
+	    if (hideuser && st.st_uid == 99 && st.st_gid == 99)
+		return 3;
+	    return 0;
+	} else
+	    return 5;		/* maybe "." or ".." which are directories */
     }
     return 4;
 }
@@ -1023,8 +1027,8 @@ int load_userfile(char *username)
     char fname_buff[MAXPATHLEN + 1];
     struct USERRECORD record;
 
-    ASSERT(username != ug.name); // if this happens we will clear up the data of username parameter too
-    
+    ASSERT(username != ug.name);	// if this happens we will clear up the data of username parameter too
+
     clear_user_struct(&ug);
     gl_strncpy(ug.name, username, sizeof(ug.name));
 
