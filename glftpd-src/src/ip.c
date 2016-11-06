@@ -299,7 +299,7 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
 int ipatoi(char *str, char *delim)
 {
     int i, foundmeta = 0;
-    char *e;
+    char *e = NULL;
 
     if (!str || !delim || !(*str) || !(*delim))
 	return -1;
