@@ -448,9 +448,9 @@ int update_user(struct UF user) {
 	while (ip_ptr != NULL) {
 	    if (ip_ptr->host[0] != '\0') {  /* Skip empty entries */
 		if (ip_ptr->is_dns) {
-		    len = sprintf(file_buff, "DNS %s\n", ip_ptr->host);
+		    len = sprintf(file_buff, "DNS %.100s\n", ip_ptr->host);
 		} else {
-    		    len = sprintf(file_buff, "IP %s\n", ip_ptr->host);
+    		    len = sprintf(file_buff, "IP %.100s\n", ip_ptr->host);
 		}
 		file_buff += len;
 	    }

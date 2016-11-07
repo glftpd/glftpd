@@ -26,8 +26,6 @@ typedef unsigned short ushort;
 
 #define NEED_SIGFIX
 
-#define s6_addr32 __u6_addr.__u6_addr32
-
 #include "glsecurity.h"		//must be included first
 
 #include <limits.h>
