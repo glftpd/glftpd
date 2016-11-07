@@ -1,5 +1,4 @@
 LIBS   = ${SSLLIBES} -lcrypto ${LZLIBS}
-SYS_LIBS = -lcrypt
 IFLAGS  = -I../include ${SSLINCLUDE}
 LFLAGS  = ${SSLLIBS}
 CFLAGS  = ${CCFLAGS_ADD} ${LFSFLAGS} -fPIE -W -Wno-format-y2k -fno-omit-frame-pointer ${SSLCFLAG} ${IFLAGS}
