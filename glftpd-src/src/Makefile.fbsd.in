@@ -5,13 +5,13 @@ include Makefile.common
 
 glftpd-full-dynamic: ${OBJS}
 	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ ${OBJS} ${LIBS} ${SYS_LIBS}
-	${STRIP} glftpd-full-dynamic
+	${STRIP} $@
 
 glftpd:	${OBJS}
 	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBS} ${SYS_LIBS}
-	${STRIP} glftpd
+	${STRIP} $@
 
 glftpd-full-static:	${OBJS}
 	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBS} ${SYS_LIBS}
-	${STRIP} glftpd
+	${STRIP} $@
 
