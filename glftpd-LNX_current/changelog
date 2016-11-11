@@ -67,6 +67,7 @@ New:	Add cookies to show list of credits and ratios ordered by stat_section for 
 New:	Add new config setting "nosymderef" which disables symlink dereference within given paths.
 Change:	Glftpd is now built with latest openssl on all platforms. Openssl is built directly without any patches. You will find openssl binary included
 	in the bin directory so you can use the features of the latest openssl.
+Change: changed the default cipher to disable DSS ciphers. If you still use old DSA cert please move to RSA (if your cpu is good enough) or ECDSA.
 New:	Allow IPv6 masks to be added to users.
 
 glFTPd v2.06.1 (2015-12-25):

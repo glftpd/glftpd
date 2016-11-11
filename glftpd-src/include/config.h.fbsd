@@ -28,7 +28,6 @@ typedef void SIGNAL_TYPE;
 #define ulong   unsigned long
 #define umode_t	mode_t
 
-#include <netinet/in.h>
 #define s6_addr32 __u6_addr.__u6_addr32
 
 #include "glsecurity.h"		//must be included first
