@@ -1857,7 +1857,7 @@ site adduser <string> <string> [string@<IPmask|hostmask> ...]
 	This would do the same as above and add the ip '*@127.0.0.1' at the
 	same time.
 
-site addip <user> <string@IPmask|hostmask> [string@IPmask|hostmask ...]
+site addip <user> <string@<IPmask|hostmask|IP/#>> [string@<IPmask|hostmask|IP/#> ...]
 	Add an ident@IP to the user. Max 10 at a time.
 
 	Example: site addip Archimede Archimede@127.0.0.1 *@10.10. no@*.isp.net
@@ -1876,7 +1876,7 @@ site addip <user> <string@IPmask|hostmask> [string@IPmask|hostmask ...]
 	This adds the IP in CIDR notation 6.0.0.0/8. The zeroes can be any
 	number, they are silently ignored.
 	When adding such IP's, all fields must be fully numeric, have 1 slash
-	and a bitindicator between 0 and 32 including.
+	and a bitindicator between 0 and 32 or 128 including.
 
 site change <user> <string> <string>
 site change <=group> <string> <string>
@@ -2043,7 +2043,7 @@ site chpgrp <user> <group>
 	This would change the primary group to 'ftp' for the user 'archimede',
 	adding the user to it if not yet a member and with slots available.
 
-site delip <user> <#|string@<IPmask|hostmask>> [#|string@<IPmask|hostmask> ...]
+site delip <user> <#|string@<IPmask|hostmask|IP/#>> [#|string@<IPmask|hostmask|IP/#> ...]
 	Delete an IP from user by giving the exact "string@IPmask" or
 	"string@hostmask" as added to the user, or use the ranknumber (see
 	'site user "user"'). Max. 10 arguments, excluding the user-argument.
@@ -2061,7 +2061,7 @@ site deluser <user>
 	Example: site deluser Archimede
 	This will activate the DELETED (6) flag for user "Archimede".
 
-site gadduser <group> <string> <string> [string@<IPmask|hostmask> ...]
+site gadduser <group> <string> <string> [string@<IPmask|hostmask|IP/#> ...]
 	Adds a user and adds it to the given group at the same time. If a
 	"datapath/users/default.group" file exists, it will be used as a base
 	instead of "default.user".
