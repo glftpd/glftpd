@@ -106,8 +106,12 @@ static int parseacl(char *aclbuf)
 		skiplines = 1;
 		inifip = 1;
 		while ((ptr = strtok(NULL, " \t")) && skiplines) {
-		    if (match(remoteip, ptr))
+		    unsigned int ressize = strlen(ptr) + 38;
+		    char *normptr = malloc(ressize);
+		    if (match(remoteip, normalize_addr(ptr, normptr, ressize)))
 			skiplines = 0;	/* do the if true part, don't skip lines now */
+		    if (free(normptr))
+			normptr = NULL;
 		}
 	    } else if (strcasecmp(ptr, "elseip") == 0) {
 		if (skiplines == 0)	/* we did the if true part, so we skip else part */
