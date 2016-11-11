@@ -112,6 +112,7 @@ char *getgroup(gid_t gid);
 char *getuser(uid_t uid);
 char *gl_getline(char *s, int n, register FILE * iop);
 char *gl_real_path(const char *pathname, char *result, int sresolv);
+char *normalize_addr(char *addr, char *result, unsigned int ressize);
 char *normalize_ipv6_addr(char *addr, char *result, unsigned int ressize);
 char *renamefrom(char *name);
 char *restrict_home(char *file, char *dest);

@@ -110,12 +110,14 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	    if (match(auth_user, usermask)) {
 		long maxcidrbits = 32L;
 
-		gl_strncpy(hostmask_ci, hostmask, sizeof(hostmask_ci));
-		for (int i = 0; hostmask_ci[i]; ++i)
-		    hostmask_ci[i] = tolower(hostmask_ci[i]);
-
-		if (strchr(hostmask_ci, ':'))
+		if (strchr(hostmask, ':')) {
 		    maxcidrbits = 128L;
+		    normalize_ipv6_addr(hostmask, hostmask_ci, sizeof(hostmask_ci));
+		} else {
+		    gl_strncpy(hostmask_ci, hostmask, sizeof(hostmask_ci));
+		    for (int i = 0; hostmask_ci[i]; ++i)
+			hostmask_ci[i] = tolower(hostmask_ci[i]);
+		}
 
 		/* not used anymore for security breach possibility
 		   gl_strncpy(host_name_ci, host_name, sizeof(host_name_ci));
@@ -129,7 +131,6 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 		    if ((hostmask_ci[hostmask_len - 1] == '.' || hostmask_ci[hostmask_len - 1] == ':') && hostmask_len + 1 < sizeof(hostmask_ci)) {
 			hostmask_ci[hostmask_len] = '*';
 			hostmask_ci[hostmask_len + 1] = '\0';
-			hostmask_len += 1;
 		    }
 		}
 
@@ -167,12 +168,14 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	if (match(auth_user, usermask)) {
 	    long maxcidrbits = 32L;
 
-	    gl_strncpy(hostmask_ci, hostmask, sizeof(hostmask_ci));
-	    for (int i = 0; hostmask_ci[i]; ++i)
-		hostmask_ci[i] = tolower(hostmask_ci[i]);
-
-	    if (strchr(hostmask_ci, ':'))
+	    if (strchr(hostmask, ':')) {
 		maxcidrbits = 128L;
+		normalize_ipv6_addr(hostmask, hostmask_ci, sizeof(hostmask_ci));
+	    } else {
+		gl_strncpy(hostmask_ci, hostmask, sizeof(hostmask_ci));
+		for (int i = 0; hostmask_ci[i]; ++i)
+		    hostmask_ci[i] = tolower(hostmask_ci[i]);
+	    }
 
 	    gl_strncpy(host_name_ci, host_name, sizeof(host_name_ci));
 	    for (int i = 0; host_name_ci[i]; ++i)
@@ -663,28 +666,33 @@ char *normalize_ipv6_addr(char *addr, char *result, unsigned int ressize)
 		/* copy meta [] */
 		if (*addr == '[') {
 		    while (*addr && *addr != ']' && pos < ressize) {
-			result[pos++] = *addr++;
+			result[pos++] = tolower(*addr++);
 		    }
 		    if (*addr == ']' && pos < ressize)
 			result[pos++] = *addr;
 		    ++halfbytes;
-		    /* copy xdigits */
+
+		    /* copy xdigits and ? */
 		} else if (isxdigit(*addr) || *addr == '?') {
-		    result[pos++] = *addr;
+		    result[pos++] = tolower(*addr);
 		    ++halfbytes;
+
 		    /* copy meta * */
 		} else if (*addr == '*') {
 		    result[pos++] = *addr;
 		    halfbytes = 4;
+
 		    /* copy optional /CIDRBITS */
 		} else if (*addr == '/') {
 		    while (*addr && pos < ressize) {
 			result[pos++] = *addr++;
 		    }
 		    --addr;
+
 		} else
 		    /* something else not belonging in an IPv6 address, return the errorstring */
 		    pos = ressize;
+
 		++addr;
 	    }
 
@@ -757,6 +765,27 @@ char *normalize_ipv6_addr(char *addr, char *result, unsigned int ressize)
 	}
 
 	result[pos] = 0;
+    }
+
+    return result;
+}
+
+/*
+ * Wrapper function for both ipv4 and ipv6 normalizing,
+ * where nothing needs to happen for ipv4.
+ * See normalize_ipv6_addr for more info.
+ */
+char *normalize_addr(char *addr, char *result, unsigned int ressize)
+{
+    char *attok = NULL;
+
+    if (!(attok = strrchr(addr, '@')))
+	attok = addr;
+    if (strchr(attok, ':')) {
+	/* normalize the ip if ipv6 */
+	normalize_ipv6_addr(addr, result, ressize);
+    } else {
+	gl_strncpy(result, addr, ressize);
     }
 
     return result;
