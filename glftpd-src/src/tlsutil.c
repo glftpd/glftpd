@@ -554,11 +554,14 @@ as there is no authentification using client certificate
 
 void tls_preinit(void)
 {
+#if OPENSSL_VERSION_NUMBER < 0x10100000L
     ENGINE_load_builtin_engines();
     ENGINE_register_all_complete();
-#if OPENSSL_VERSION_NUMBER <= 0x10100000L
     SSL_load_error_strings();
     SSL_library_init();
+#else
+    int ssl_init_res = OPENSSL_init_ssl(OPENSSL_INIT_ENGINE_ALL_BUILTIN, NULL);
+    ASSERT(ssl_init_res);
 #endif
 }
 

@@ -4780,8 +4780,14 @@ int main(int argc, char **argv, char **envp)
     test_crc32();
 #endif
 
+    //sleep(5000);
+
     memset(&g_environment, 0x00, sizeof(g_environment));
 
+#ifdef TLS
+    tls_preinit();
+#endif
+    
     addrlen = sizeof(his_addr);
     if (getpeername(0, (struct sockaddr *) &his_addr, &addrlen) < 0) {
 	//errorlog("getpeername (%s): %m", argv[0]);
@@ -5226,8 +5232,6 @@ int main(int argc, char **argv, char **envp)
 	/*reply(530, "TLS subsystem failed. Check syslog for details..."); */
 	dologout(0);
     }
-
-    tls_preinit();
 #endif
 
     if (seed_PRNG()) {
