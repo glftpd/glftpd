@@ -18,11 +18,11 @@ fi
 
 rm -rf "$OPENSSL_BINS" "$OPENSSL_BINS_STATIC"
 cd "$OPENSSL_DIR"
-./config --prefix="$OPENSSL_BINS" --debug
+./config --prefix="$OPENSSL_BINS"
 make clean
 make
 make install
-./config --prefix="$OPENSSL_BINS_STATIC" no-shared --debug
+./config --prefix="$OPENSSL_BINS_STATIC" no-shared
 make clean
 make
 make install
