@@ -4787,7 +4787,7 @@ int main(int argc, char **argv, char **envp)
 #ifdef TLS
     tls_preinit();
 #endif
-    
+
     addrlen = sizeof(his_addr);
     if (getpeername(0, (struct sockaddr *) &his_addr, &addrlen) < 0) {
 	//errorlog("getpeername (%s): %m", argv[0]);

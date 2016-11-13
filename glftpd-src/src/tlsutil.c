@@ -674,12 +674,12 @@ void tls_dump_info(SSL * ssl, char *type)
     if (subject)
 	log_debug("Client: %s", subject);
     {
-        const COMP_METHOD *comp, *expansion;
-        comp = SSL_get_current_compression(ssl);
-        expansion = SSL_get_current_expansion(ssl);
-        const char* comp_text =  comp ? SSL_COMP_get_name(comp) : "NONE";
-        const char* exp_text = expansion ? SSL_COMP_get_name(expansion) : "NONE";
-        log_debug("%s TLS compression status %s, Expansion %s", type, comp_text, exp_text);
+	const COMP_METHOD *comp, *expansion;
+	comp = SSL_get_current_compression(ssl);
+	expansion = SSL_get_current_expansion(ssl);
+	const char *comp_text = comp ? SSL_COMP_get_name(comp) : "NONE";
+	const char *exp_text = expansion ? SSL_COMP_get_name(expansion) : "NONE";
+	log_debug("%s TLS compression status %s, Expansion %s", type, comp_text, exp_text);
     }
 }
 #else
