@@ -2,7 +2,7 @@ include ../Makefile.include
 SYS_LIBS=
 
 #trick to find the path to the static openssl paths so they get prio in semi static build
-vpath %.a /usr/local/lib /opt/local/lib
+vpath %.a ../../openssl/openssl_bins/lib /usr/local/lib /opt/local/lib
 .LIBPATTERNS = lib%.a lib%.dylib lib%.so
 
 include Makefile.common
@@ -11,8 +11,8 @@ glftpd-full-dynamic: ${OBJS}
 	${CC} ${CFLAGS} ${LFLAGS} -Wl,-pie -o $@ ${OBJS} -rdynamic ${LIBS} ${SYS_LIBS} -ldl
 	${STRIP} $@
 
-glftpd:	${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -o $@ ${OBJS} ${LIBS} ${SYS_LIBS}
+glftpd:	${OBJS} ${LIBS}
+	${CC} ${CFLAGS} ${LFLAGS} -o $@ $^ ${SYS_LIBS}
 	${STRIP} $@
 
 #doesnt work on osx
