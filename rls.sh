@@ -34,6 +34,11 @@ rm -f include/tls_dh.h
 
 
 ./configure $os $3 $4 $5 $6 $CCPAR
+if [ $? != 0 ]; then
+ echo error configuring build
+ exit 1
+fi
+
 make clean
 make
 if [ $? != 0 ]; then
