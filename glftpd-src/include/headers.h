@@ -159,7 +159,7 @@ int get_credit_section(char *cwd);
 int get_sect_name(char *cwd, char *name);
 int get_section(char *cwd);
 int get_user_ip(char *num, char *result);
-int getnormalizednameinfo(const struct sockaddr *sa, socklen_t salen, char *host, size_t hostlen,  char *serv, size_t servlen, int flags);
+int getnormalizednameinfo(const struct sockaddr *sa, socklen_t salen, char *host, size_t hostlen, char *serv, size_t servlen, int flags);
 int gfchange(int msgcode, char *args, int quiet);
 int gfchange_all(char *incoming);
 int gfchange_mult(char *incoming);

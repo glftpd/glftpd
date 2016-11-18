@@ -786,7 +786,7 @@ char *normalize_addr(char *addr, char *result, unsigned int ressize)
     if (!strncasecmp(attok, "::ffff:", 7)) {
 	/* remove ipv6 part from ipv4-mapped ipv6 */
 	unsigned int diff = attok - addr;
-	gl_strncpy(result, addr, (ressize < diff)?ressize:diff);
+	gl_strncpy(result, addr, (ressize < diff) ? ressize : diff);
 	if (ressize > diff)
 	    gl_strncpy(result + diff, attok + 7, ressize - diff);
     } else if (strchr(attok, ':')) {

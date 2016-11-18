@@ -2433,7 +2433,8 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
     if (file == NULL) {
 	char dip[INET6_ADDRSTRLEN];
 	char dport[6];
-	if (getnormalizednameinfo((struct sockaddr *) &data_source, sizeof(data_source), dip, sizeof(dip), dport, sizeof(dport), NI_NUMERICHOST | NI_NUMERICSERV)) {
+	if (getnormalizednameinfo
+	    ((struct sockaddr *) &data_source, sizeof(data_source), dip, sizeof(dip), dport, sizeof(dport), NI_NUMERICHOST | NI_NUMERICSERV)) {
 	    strcpy(dip, "unknown");
 	    strcpy(dport, "-1");
 	}
@@ -4449,7 +4450,9 @@ int passive(int tls_mode)
     if ((i = listen(pdata, 1)) < 0)
 	goto pasv_error;
 
-    if (getnormalizednameinfo((struct sockaddr *) &sock_addr, sizeof(sock_addr), tobindip, sizeof(tobindip), portn, sizeof(portn), NI_NUMERICHOST | NI_NUMERICSERV) || strchr(tobindip, ':'))
+    if (getnormalizednameinfo
+	((struct sockaddr *) &sock_addr, sizeof(sock_addr), tobindip, sizeof(tobindip), portn, sizeof(portn), NI_NUMERICHOST | NI_NUMERICSERV)
+	|| strchr(tobindip, ':'))
 	goto pasv_error;
 
     ASSERT(sizeof(in_addr_t) == 4);

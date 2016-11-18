@@ -139,7 +139,8 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
 				    if (fgets(buffer, sizeof(buffer), fp) != 0
 					&& ferror(fp) == 0 && feof(fp) == 0
 					&& sscanf(buffer, "%u , %u : USERID :%*[^:]:%255s",
-						  &rmt_repport, &our_repport, user) == 3 && (unsigned) atoi(rmt_port) == rmt_repport && (unsigned) atoi(our_port) == our_repport) {
+						  &rmt_repport, &our_repport, user) == 3 && (unsigned) atoi(rmt_port) == rmt_repport
+					&& (unsigned) atoi(our_port) == our_repport) {
 					char *cp;
 
 					/*
