@@ -554,11 +554,14 @@ as there is no authentification using client certificate
 
 void tls_preinit(void)
 {
+#if OPENSSL_VERSION_NUMBER < 0x10100000L
     ENGINE_load_builtin_engines();
     ENGINE_register_all_complete();
-#if OPENSSL_VERSION_NUMBER <= 0x10100000L
     SSL_load_error_strings();
     SSL_library_init();
+#else
+    int ssl_init_res = OPENSSL_init_ssl(OPENSSL_INIT_ENGINE_ALL_BUILTIN, NULL);
+    ASSERT(ssl_init_res);
 #endif
 }
 
@@ -670,32 +673,14 @@ void tls_dump_info(SSL * ssl, char *type)
     log_debug("%s TLS data connection reused status : %s", type, SSL_session_reused(ssl) ? "yes" : "no");
     if (subject)
 	log_debug("Client: %s", subject);
-#if (OPENSSL_VERSION_NUMBER >= 0x00908000)
     {
-	char *result = "NULL";
-	SSL_SESSION *pSession = SSL_get_session(ssl);
-	if (pSession) {
-	    switch (pSession->compress_meth) {
-	    case 0:
-		/* default "NULL" already set */
-		break;
-		/* Defined by RFC 3749, deflate is coded by "1" */
-	    case 1:
-		result = "DEFLATE";
-		break;
-		/* IANA assigned compression number for LZS */
-	    case 0x40:
-		result = "LZS";
-		break;
-	    default:
-		result = "UNKNOWN";
-		break;
-	    }
-
-	}
-	log_debug("%s TLS compression status %s", type, result);
+	const COMP_METHOD *comp, *expansion;
+	comp = SSL_get_current_compression(ssl);
+	expansion = SSL_get_current_expansion(ssl);
+	const char *comp_text = comp ? SSL_COMP_get_name(comp) : "NONE";
+	const char *exp_text = expansion ? SSL_COMP_get_name(expansion) : "NONE";
+	log_debug("%s TLS compression status %s, Expansion %s", type, comp_text, exp_text);
     }
-#endif
 }
 #else
 void tls_dump_info(SSL * UNUSED(ssl), char *UNUSED(type))
