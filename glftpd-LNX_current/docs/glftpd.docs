@@ -169,6 +169,9 @@ glFTPD Docs for v2.07
 	glftpd stream tcp nowait root /usr/sbin/tcpd /glftpd/bin/glftpd -l -o -i
    or if not using tcpd (with "glftpd" as bogus flag):
 	glftpd stream tcp nowait root /glftpd/bin/glftpd glftpd -l -o -i
+   Change "tcp" to "tcp6" to use IPv6, if you still want IPv4 connectivity, then
+   duplicate the line and have one with "tcp6" and the other with "tcp4".
+   When using inetutils-inetd, "tcp6" should provide IPv4 connectivity as well.
 
    Add the following line to "/etc/services":
 	glftpd	<Port you want glftpd on>/tcp
