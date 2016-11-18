@@ -1376,7 +1376,7 @@ pre_fxp_check <filepath> [pathmask]
 
         Parameters are:
         # $1 = Direction of FXP "from" or "to"
-        # $2 = IPv4
+        # $2 = IP
         # $3 = Name of the file
         # $4 = Actual path the file is stored in
  
