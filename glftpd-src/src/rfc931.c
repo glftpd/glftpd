@@ -16,6 +16,7 @@
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
+#include <netdb.h>
 #include <setjmp.h>
 #include <signal.h>
 
@@ -24,8 +25,8 @@
 /* Local stuff. */
 
 #define RFC931_TIMEOUT	5	/* Timeout in secs. to wait for response from server */
-#define	RFC931_PORT	113	/* Semi-well-known port */
-#define	ANY_PORT	0	/* Any old port will do */
+#define	RFC931_PORT	"113"	/* Semi-well-known port */
+#define	ANY_PORT	"0"	/* Any old port will do */
 
 int rfc931_timeout = RFC931_TIMEOUT;	/* Global so it can be changed */
 
@@ -50,12 +51,12 @@ static FILE *fsocket(int domain, int type, int protocol)
 
 /* bind_connect - bind both ends of a socket */
 
-int bind_connect(int s, struct sockaddr *local, struct sockaddr *remote, int length)
+int bind_connect(int s, struct sockaddr *local, size_t llen, struct sockaddr *remote, size_t rlen)
 {
-    if (bind(s, local, length) < 0)
+    if (bind(s, local, llen) < 0)
 	return (-1);
     else
-	return (connect(s, remote, length));
+	return (connect(s, remote, rlen));
 }
 
 /* timeout - handle timeouts */
@@ -68,16 +69,11 @@ static void timeoutf(int sig)
 
 /* rfc931 - return remote user name, given socket structures */
 
-char *rfc931(struct sockaddr_in *rmt_sin, struct sockaddr_in *our_sin)
+char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_sin, socklen_t our_len)
 {
-    unsigned rmt_port;
-    unsigned our_port;
-    struct sockaddr_in rmt_query_sin;
-    struct sockaddr_in our_query_sin;
     static char user[256];	/* XXX */
-    char buffer[512];		/* XXX */
-    char *cp;
     char *volatile result = "UNKNOWN";	/* XXX */
+    char rmt_bindip[INET6_ADDRSTRLEN], our_bindip[INET6_ADDRSTRLEN];
     FILE *fp;
 
 
@@ -91,67 +87,86 @@ char *rfc931(struct sockaddr_in *rmt_sin, struct sockaddr_in *our_sin)
      * sockets.
      */
 
-    if ((fp = fsocket(AF_INET, SOCK_STREAM, 0)) != 0) {
-/*	setbuf(fp, (char *) 0); */
+    if (!getnameinfo(rmt_sin, rmt_len, rmt_bindip, sizeof(rmt_bindip), NULL, 0, NI_NUMERICHOST)
+	&& !getnameinfo(our_sin, our_len, our_bindip, sizeof(our_bindip), NULL, 0, NI_NUMERICHOST)) {
+	struct addrinfo *our_result = NULL, *our_rp;
+	if (!(getaddrinfo(our_bindip, ANY_PORT, &hints_num, &our_result))) {
 
-	/*
-	 * Set up a timer so we won't get stuck while waiting for the server.
-	 */
+	    /* Set up a timer so we won't get stuck while waiting for the server. */
+	    if (sigsetjmp(timebuf, 1) == 0) {
+		signal(SIGALRM, timeoutf);
+		alarm(rfc931_timeout);
 
-	if (sigsetjmp(timebuf, 1) == 0) {
-	    signal(SIGALRM, timeoutf);
-	    alarm(rfc931_timeout);
+		for (our_rp = our_result; our_rp; our_rp = our_rp->ai_next) {
+		    struct addrinfo *rmt_result = NULL, *rmt_rp;
 
-	    /*
-	     * Bind the local and remote ends of the query socket to the same
-	     * IP addresses as the connection under investigation. We go
-	     * through all this trouble because the local or remote system
-	     * might have more than one network address. The RFC931 etc.
-	     * client sends only port numbers; the server takes the IP
-	     * addresses from the query socket.
-	     */
+		    if (!(fp = fsocket(our_rp->ai_family, our_rp->ai_socktype, our_rp->ai_protocol)))
+			continue;
 
-	    our_query_sin = *our_sin;
-	    our_query_sin.sin_port = htons(ANY_PORT);
-	    rmt_query_sin = *rmt_sin;
-	    rmt_query_sin.sin_port = htons(RFC931_PORT);
+		    if (!(getaddrinfo(rmt_bindip, RFC931_PORT, &hints_num, &rmt_result))) {
+			for (rmt_rp = rmt_result; rmt_rp; rmt_rp = rmt_rp->ai_next) {
 
-	    if (bind_connect(fileno(fp), (struct sockaddr *) &our_query_sin, (struct sockaddr *) &rmt_query_sin, sizeof(our_query_sin)) >= 0) {
+			    /*
+			     * Bind the local and remote ends of the query socket to the same
+			     * IP addresses as the connection under investigation. We go
+			     * through all this trouble because the local or remote system
+			     * might have more than one network address. The RFC931 etc.
+			     * client sends only port numbers; the server takes the IP
+			     * addresses from the query socket.
+			     */
+			    if (bind_connect(fileno(fp), our_rp->ai_addr, our_rp->ai_addrlen, rmt_rp->ai_addr, rmt_rp->ai_addrlen) >= 0) {
+				char rmt_port[6], our_port[6];
 
-		/*
-		 * Send query to server. Neglect the risk that a 13-byte
-		 * write would have to be fragmented by the local system and
-		 * cause trouble with buggy System V stdio libraries.
-		 */
+				/*
+				 * Send query to server. Neglect the risk that a 13-byte
+				 * write would have to be fragmented by the local system and
+				 * cause trouble with buggy System V stdio libraries.
+				 */
+				if (!getnameinfo(rmt_rp->ai_addr, rmt_rp->ai_addrlen, NULL, 0, rmt_port, sizeof(rmt_port), NI_NUMERICSERV)
+				    && !getnameinfo(our_rp->ai_addr, our_rp->ai_addrlen, NULL, 0, our_port, sizeof(our_port), NI_NUMERICSERV)) {
+				    unsigned rmt_repport, our_repport;
+				    char buffer[512];	/* XXX */
 
-		fprintf(fp, "%u,%u\r\n", ntohs(rmt_sin->sin_port), ntohs(our_sin->sin_port));
-		fflush(fp);
+				    fprintf(fp, "%s,%s\r\n", rmt_port, our_port);
+				    fflush(fp);
 
-		/*
-		 * Read response from server. Use fgets()/sscanf() so we can
-		 * work around System V stdio libraries that incorrectly
-		 * assume EOF when a read from a socket returns less than
-		 * requested.
-		 */
+				    /*
+				     * Read response from server. Use fgets()/sscanf() so we can
+				     * work around System V stdio libraries that incorrectly
+				     * assume EOF when a read from a socket returns less than
+				     * requested.
+				     */
+				    if (fgets(buffer, sizeof(buffer), fp) != 0
+					&& ferror(fp) == 0 && feof(fp) == 0
+					&& sscanf(buffer, "%u , %u : USERID :%*[^:]:%255s",
+						  &rmt_repport, &our_repport, user) == 3 && (unsigned) atoi(rmt_port) == rmt_repport && (unsigned) atoi(our_port) == our_repport) {
+					char *cp;
 
-		if (fgets(buffer, sizeof(buffer), fp) != 0
-		    && ferror(fp) == 0 && feof(fp) == 0
-		    && sscanf(buffer, "%u , %u : USERID :%*[^:]:%255s",
-			      &rmt_port, &our_port, user) == 3 && ntohs(rmt_sin->sin_port) == rmt_port && ntohs(our_sin->sin_port) == our_port) {
+					/*
+					 * Strip trailing carriage return. It is part of the
+					 * protocol, not part of the data.
+					 */
+					if ((cp = strchr(user, '\r')))
+					    *cp = 0;
 
-		    /*
-		     * Strip trailing carriage return. It is part of the
-		     * protocol, not part of the data.
-		     */
+					result = user;
 
-		    if ((cp = strchr(user, '\r')))
-			*cp = 0;
-		    result = user;
+				    }
+				}
+			    }
+			}
+		    }
+		    if (rmt_result)
+			freeaddrinfo(rmt_result);
+
+		    fclose(fp);
 		}
 	    }
+	    alarm(timeout);
 	}
-	alarm(timeout);
-	fclose(fp);
+	if (our_result)
+	    freeaddrinfo(our_result);
     }
+
     return (result);
 }

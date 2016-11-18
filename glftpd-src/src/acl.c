@@ -110,7 +110,7 @@ static int parseacl(char *aclbuf)
 		    char *normptr = malloc(ressize);
 		    if (match(remoteip, normalize_addr(ptr, normptr, ressize)))
 			skiplines = 0;	/* do the if true part, don't skip lines now */
-		    if (free(normptr))
+		    if (normptr && free(normptr))
 			normptr = NULL;
 		}
 	    } else if (strcasecmp(ptr, "elseip") == 0) {

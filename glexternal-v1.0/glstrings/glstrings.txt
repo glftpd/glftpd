@@ -28,7 +28,7 @@ User %.23s logged in.
 #14 = pwd response
 "/%s" is current directory.
 %15
-Entering Passive Mode (%d,%d,%d,%d,%d,%d)
+Entering Passive Mode (%s,%u,%u)
 %16
 Type set to %c.
 %17

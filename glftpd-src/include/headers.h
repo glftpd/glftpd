@@ -13,7 +13,7 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <signal.h>
-//#include <netinet/ip.h>
+#include <netinet/in.h>
 
 //#include "gl_globals.h"
 extern char *errmsgs[20];
@@ -38,7 +38,7 @@ extern char maxstars;
 extern char newusername[24];
 extern char pwd_path[MAXPATHLEN];
 extern char remotehost[MAXHOSTNAMELEN];	/* Remote hostname */
-extern char remoteip[17];
+extern char remoteip[INET6_ADDRSTRLEN];
 extern char switches[30];
 extern char use_dir_size;
 extern uid_t hide_user;
@@ -95,7 +95,8 @@ extern struct cookie_struct cc;
 extern struct custscript *cscript_head;
 extern struct gr_file_entry *__grf_head;
 extern struct passwd *pw;
-extern struct sockaddr_in data_dest;
+extern struct sockaddr_storage data_dest;
+extern const struct addrinfo hints_num;
 extern time_t logintime;
 extern time_t online_idle;
 extern time_t online_login;
@@ -113,10 +114,9 @@ char *getuser(uid_t uid);
 char *gl_getline(char *s, int n, register FILE * iop);
 char *gl_real_path(const char *pathname, char *result, int sresolv);
 char *normalize_addr(char *addr, char *result, unsigned int ressize);
-char *normalize_ipv6_addr(char *addr, char *result, unsigned int ressize);
 char *renamefrom(char *name);
 char *restrict_home(char *file, char *dest);
-char *rfc931(struct sockaddr_in *rmt_sin, struct sockaddr_in *our_sin);
+char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_sin, socklen_t our_len);
 char *secure_pass(char *, struct aclmember *);
 char *strip_homedir(char *);
 char *trim(char *str);
@@ -159,6 +159,7 @@ int get_credit_section(char *cwd);
 int get_sect_name(char *cwd, char *name);
 int get_section(char *cwd);
 int get_user_ip(char *num, char *result);
+int getnormalizednameinfo(const struct sockaddr *sa, socklen_t salen, char *host, size_t hostlen,  char *serv, size_t servlen, int flags);
 int gfchange(int msgcode, char *args, int quiet);
 int gfchange_all(char *incoming);
 int gfchange_mult(char *incoming);
@@ -285,6 +286,7 @@ void dologout(int status);
 void dupelog(char *name);
 void errorlog(char *fmt, ...);
 void fatal(char *s);
+void fill_data_dest(char *host, char *port);
 void get_sect_name_from_num(int section, char *name);
 void give_credits(int msgcode, char *args);
 void groupinfo(int msgcode, char *args);
@@ -342,6 +344,7 @@ void slocate(int msgcode, char *string);
 void statcmd(void);
 void statfilecmd(char *filename);
 void stringreply(int msgcode, int stringnum, char lreply_only, ...);
+void strrep(char *str, char c_old, char c_new);
 void sysoplog(char *fmt, ...);
 void transferlog(char *fmt, ...);
 void take_credits(int msgcode, char *args);

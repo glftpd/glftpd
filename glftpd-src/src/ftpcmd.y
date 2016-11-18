@@ -2635,17 +2635,10 @@ host_port:
 NUMBER COMMA NUMBER COMMA NUMBER COMMA NUMBER COMMA
 NUMBER COMMA NUMBER
 {
-	register char *a, *p;
-
-	a = (char *)&data_dest.sin_addr;
-	a[0] = $1;
-	a[1] = $3;
-	a[2] = $5;
-	a[3] = $7;
-	p = (char *)&data_dest.sin_port;
-	p[0] = $9;
-	p[1] = $11;
-	data_dest.sin_family = AF_INET;
+	char hostip[16], hostport[6];
+	snprintf(hostip, sizeof(hostip), "%u.%u.%u.%u", $1, $3, $5, $7);
+	snprintf(hostport, sizeof(hostport), "%u", $9 * 256 + $11);
+	fill_data_dest(hostip, hostport);
 }
 ;
 

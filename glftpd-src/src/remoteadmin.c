@@ -765,8 +765,7 @@ void addip(int msgcode, char *args)
 		badip = 1;
 		break;
 	    } else if (matchidentcidr(userip, ip_to_add[ct2][0], maxcidrbits) ||
-		       (!(strchr(strrchr(ip_to_add[ct2][0], '@') + 1, '/')) &&
-			!(strchr(strrchr(userip, '@') + 1, '/')) && match(userip, ip_to_add[ct2][0]))) {
+		       (!(strchr(strrchr(ip_to_add[ct2][0], '@') + 1, '/')) && !(strchr(strrchr(userip, '@') + 1, '/')) && match(userip, ip_to_add[ct2][0]))) {
 		stringreply(msgcode, 334, 1, ip_ptr->host);
 		/*lreply(msgcode, "Auto-removing useless IP '%s'...", ip_ptr->host); */
 		sysoplog("'%.23s' auto-removed ip '%s' from '%.23s'", uf.name, ip_ptr->host, username);

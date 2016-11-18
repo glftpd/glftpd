@@ -110,11 +110,10 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	    if (match(auth_user, usermask)) {
 		long maxcidrbits = 32L;
 
-		if (strchr(hostmask, ':')) {
+		normalize_addr(hostmask, hostmask_ci, sizeof(hostmask_ci));
+		if (strchr(hostmask_ci, ':')) {
 		    maxcidrbits = 128L;
-		    normalize_ipv6_addr(hostmask, hostmask_ci, sizeof(hostmask_ci));
 		} else {
-		    gl_strncpy(hostmask_ci, hostmask, sizeof(hostmask_ci));
 		    for (int i = 0; hostmask_ci[i]; ++i)
 			hostmask_ci[i] = tolower(hostmask_ci[i]);
 		}
@@ -168,18 +167,13 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	if (match(auth_user, usermask)) {
 	    long maxcidrbits = 32L;
 
-	    if (strchr(hostmask, ':')) {
+	    normalize_addr(hostmask, hostmask_ci, sizeof(hostmask_ci));
+	    if (strchr(hostmask_ci, ':')) {
 		maxcidrbits = 128L;
-		normalize_ipv6_addr(hostmask, hostmask_ci, sizeof(hostmask_ci));
 	    } else {
-		gl_strncpy(hostmask_ci, hostmask, sizeof(hostmask_ci));
 		for (int i = 0; hostmask_ci[i]; ++i)
 		    hostmask_ci[i] = tolower(hostmask_ci[i]);
 	    }
-
-	    gl_strncpy(host_name_ci, host_name, sizeof(host_name_ci));
-	    for (int i = 0; host_name_ci[i]; ++i)
-		host_name_ci[i] = tolower(host_name_ci[i]);
 
 	    /* if the last char of the ip is a . or : we add a '*' */
 	    {
@@ -190,6 +184,10 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 		}
 	    }
 	    if (ip_ptr->is_dns) {
+		gl_strncpy(host_name_ci, host_name, sizeof(host_name_ci));
+		for (int i = 0; host_name_ci[i]; ++i)
+		    host_name_ci[i] = tolower(host_name_ci[i]);
+
 		if (match(host_name_ci, hostmask_ci)) {
 		    return 1;
 		}
@@ -772,16 +770,26 @@ char *normalize_ipv6_addr(char *addr, char *result, unsigned int ressize)
 
 /*
  * Wrapper function for both ipv4 and ipv6 normalizing,
- * where nothing needs to happen for ipv4.
- * See normalize_ipv6_addr for more info.
+ * where nothing needs to happen for ipv4 and
+ * ipv4-mapped ipv6 is converted to ipv4.
+ * See normalize_ipv6_addr for more info regarding ipv6.
  */
 char *normalize_addr(char *addr, char *result, unsigned int ressize)
 {
     char *attok = NULL;
 
-    if (!(attok = strrchr(addr, '@')))
+    if ((attok = strrchr(addr, '@')))
+	++attok;
+    else
 	attok = addr;
-    if (strchr(attok, ':')) {
+
+    if (!strncasecmp(attok, "::ffff:", 7)) {
+	/* remove ipv6 part from ipv4-mapped ipv6 */
+	unsigned int diff = attok - addr;
+	gl_strncpy(result, addr, (ressize < diff)?ressize:diff);
+	if (ressize > diff)
+	    gl_strncpy(result + diff, attok + 7, ressize - diff);
+    } else if (strchr(attok, ':')) {
 	/* normalize the ip if ipv6 */
 	normalize_ipv6_addr(addr, result, ressize);
     } else {
