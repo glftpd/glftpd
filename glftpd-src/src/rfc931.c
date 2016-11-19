@@ -73,7 +73,7 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
 {
     static char user[256];	/* XXX */
     char *volatile result = "UNKNOWN";	/* XXX */
-    char rmt_bindip[INET6_ADDRSTRLEN], our_bindip[INET6_ADDRSTRLEN];
+    char rmt_bindip[INET6_ADDRSTRLEN] = "", our_bindip[INET6_ADDRSTRLEN] = "";
     FILE *fp;
 
 
@@ -115,7 +115,7 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
 			     * addresses from the query socket.
 			     */
 			    if (bind_connect(fileno(fp), our_rp->ai_addr, our_rp->ai_addrlen, rmt_rp->ai_addr, rmt_rp->ai_addrlen) >= 0) {
-				char rmt_port[6], our_port[6];
+				char rmt_port[6] = "", our_port[6] = "";
 
 				/*
 				 * Send query to server. Neglect the risk that a 13-byte

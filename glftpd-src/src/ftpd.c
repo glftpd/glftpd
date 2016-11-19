@@ -136,9 +136,10 @@ char grp_path[MAXPATHLEN] = "/etc/group";
 char botscript_path[MAXPATHLEN] = "/bin/botscript";
 
 char storepath[MAXPATHLEN], dirpath[MAXPATHLEN], receivepath[MAXPATHLEN];
-char remoteip[INET6_ADDRSTRLEN], ctrlip[INET6_ADDRSTRLEN], bnchost[MAXHOSTNAMELEN];
+char remoteip[INET6_ADDRSTRLEN] = "", ctrlip[INET6_ADDRSTRLEN] = "";
+char bnchost[MAXHOSTNAMELEN] = "";
 int bncused = 0;
-char hostname[MAXHOSTNAMELEN], remotehost[MAXHOSTNAMELEN];
+char hostname[MAXHOSTNAMELEN] = "", remotehost[MAXHOSTNAMELEN] = "";
 char matchdir[MAXPATHLEN], currentdir[MAXPATHLEN], pwddir[MAXPATHLEN];
 char authuser[255];
 char **Argv = NULL;		/* pointer to argument vector */
@@ -402,7 +403,7 @@ void extract_ident(char *ident)
 {
     char *tmptr;
     int hostok = 0;
-    char tempbuf[sizeof(remoteip)];
+    char tempbuf[sizeof(remoteip)] = "";
 
     if (bncused) {
 	errorlog("SECURITY : attempt to reissue IDNT command : %s", ident);
@@ -434,7 +435,7 @@ void extract_ident(char *ident)
     if (!hostok && resolve_dns) {
 	struct addrinfo *result = NULL, *rp;
 	int tries = 0;
-	char temphbuf[sizeof(remotehost)];
+	char temphbuf[sizeof(remotehost)] = "";
 
 	while ((getaddrinfo(remoteip, NULL, &hints, &result) == EAI_AGAIN) && ++tries <= resolve_dns) {
 	    sleep(3);
@@ -2169,7 +2170,7 @@ int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, signed cha
 {
     int found = 0;
     struct aclmember *entry = NULL;
-    char rip[INET6_ADDRSTRLEN], hip[INET6_ADDRSTRLEN];
+    char rip[INET6_ADDRSTRLEN] = "", hip[INET6_ADDRSTRLEN] = "";
 
     /* direction: 1 = retrieve, 0 = store */
 
@@ -2395,7 +2396,7 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
     if (xfer_type)
 	*xfer_type = 1;
     if (debug) {
-	char sip[INET6_ADDRSTRLEN];
+	char sip[INET6_ADDRSTRLEN] = "";
 	if (getnormalizednameinfo((struct sockaddr *) &sock_addr, sizeof(sock_addr), sip, sizeof(sip), NULL, 0, NI_NUMERICHOST)) {
 	    strcpy(sip, "unknown");
 	}
@@ -2410,7 +2411,7 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
 FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_type, char *xfer_addr, char *sizebuf)
 {
     int volatile retry = 0;
-    char portn[6];
+    char portn[6] = "";
     /* int tos; */
     if (data >= 0) {
 	stringreply(125, 520, 0, name, sizebuf);
@@ -2431,8 +2432,7 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
     usedefault = 1;
     FILE *volatile file = getdatasock(mode, direction, name, xfer_addr);
     if (file == NULL) {
-	char dip[INET6_ADDRSTRLEN];
-	char dport[6];
+	char dip[INET6_ADDRSTRLEN] = "", dport[6] = "";
 	if (getnormalizednameinfo
 	    ((struct sockaddr *) &data_source, sizeof(data_source), dip, sizeof(dip), dport, sizeof(dport), NI_NUMERICHOST | NI_NUMERICSERV)) {
 	    strcpy(dip, "unknown");
@@ -3101,7 +3101,7 @@ void statcmd(void)
 {
     struct sockaddr_storage sin;
     struct aclmember *entry = NULL;
-    char a[INET6_ADDRSTRLEN], p[6];
+    char a[INET6_ADDRSTRLEN] = "", p[6] = "";
     char *ptr, *ptr2, actionstr[50], portnum[55];
     unsigned int port = 0, af = 1;
     memset(portnum, '\0', sizeof(portnum));
@@ -4065,7 +4065,7 @@ int renamecmd(char *from, char *to)
 
 void dolog(struct sockaddr *sin, socklen_t salen)
 {
-    char tempbuf[sizeof(remotehost)];
+    char tempbuf[sizeof(remotehost)] = "";
     int tries = 0;
 
     getnormalizednameinfo(sin, salen, remoteip, sizeof(remoteip), NULL, 0, NI_NUMERICHOST);
@@ -4275,6 +4275,10 @@ void copy_and_verify_addr(char *src, char *dst, size_t dstlen)
 	struct addrinfo *result = NULL, *rp;
 	int tries = 0, ret = 0;
 	char tempbuf[dstlen];
+
+	if (dstlen > 0)
+	    tempbuf[0] = '\0';
+
 	while ((ret = getaddrinfo(src, NULL, &hints, &result) == EAI_AGAIN) && ++tries <= 1) {
 	    sleep(3);
 	}
@@ -4368,7 +4372,7 @@ int passive(int tls_mode)
 {
     socklen_t len = 0;
     int ct = 0, i;
-    char tobindip[INET6_ADDRSTRLEN], portn[6];
+    char tobindip[INET6_ADDRSTRLEN] = "", portn[6] = "";
     unsigned int portnum;
     uid_t oldid = geteuid();
     if (pdata != -1) {
@@ -5071,7 +5075,7 @@ int main(int argc, char **argv, char **envp)
 	for (argct = 0; entry->arg[argct] && !bfound; ++argct) {
 	    if (!(getaddrinfo(entry->arg[argct], NULL, &hints, &result))) {
 		for (rp = result; rp; rp = rp->ai_next) {
-		    char bip[INET6_ADDRSTRLEN];
+		    char bip[INET6_ADDRSTRLEN] = "";
 		    if (!(getnormalizednameinfo(rp->ai_addr, rp->ai_addrlen, bip, sizeof(bip), NULL, 0, NI_NUMERICHOST)) && !strcmp(remoteip, bip)) {
 			bfound = 1;
 			break;
@@ -5177,7 +5181,7 @@ int main(int argc, char **argv, char **envp)
 	for (argct = 0; entry->arg[argct] && !bfound; ++argct) {
 	    if (!(getaddrinfo(entry->arg[argct], NULL, &hints_num, &result))) {
 		for (rp = result; rp; rp = rp->ai_next) {
-		    char bip[INET6_ADDRSTRLEN];
+		    char bip[INET6_ADDRSTRLEN] = "";
 		    if (!(getnormalizednameinfo(rp->ai_addr, rp->ai_addrlen, bip, sizeof(bip), NULL, 0, NI_NUMERICHOST))
 			&& !strcmp(ctrlip, bip)) {
 			bfound = 1;

@@ -2709,9 +2709,11 @@ STRING
 				}
 				else /* ipv6 */
 				{
-					/* '.' for ipv4-mapped ipv6 */
-					while (isxdigit(*p) || *p == '.' || (colon = (*p == ':')))
+					/* '.' for ipv4-mapped ipv6, set colon to 1 when one is encountered */
+					while (isxdigit(*p) || *p == '.' || (*p == ':' && (colon = 1)))
+					{
 						++p;
+					}
 				}
 
 				if (af == 2 && !colon)
