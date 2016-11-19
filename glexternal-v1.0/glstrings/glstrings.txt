@@ -45,7 +45,14 @@ You do not have access to this command.
 !0Matched %s
 %24
 !0Jumped To %s
-#%25
+%25
+The delimiter is not valid or not the same in all places: %c.
+%26
+Network protocol not supported, use (%s)
+%27
+The provided port is not valid: %d.
+%28
+The given network protocol does not match with the given network address.
 
 %50
 %s: path-filter denied permission. (Filename accept)

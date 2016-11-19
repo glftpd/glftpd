@@ -2419,7 +2419,7 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
 	return (fdopen(data, mode));
     }
 
-    if (usedefault)
+    if (usedefault == 1)
 	data_dest = his_addr;
     if (check_fxp(500, (struct sockaddr *) &data_dest, (socklen_t) sizeof(data_dest), direction))
 	return (NULL);
@@ -3102,8 +3102,8 @@ void statcmd(void)
     struct sockaddr_storage sin;
     struct aclmember *entry = NULL;
     char a[INET6_ADDRSTRLEN], p[6];
-    char *ptr, *ptr2, actionstr[50], portnum[30];
-    unsigned int port = 0;
+    char *ptr, *ptr2, actionstr[50], portnum[55];
+    unsigned int port = 0, af = 1;
     memset(portnum, '\0', sizeof(portnum));
     if (getaclentry("sitename_long", &entry) && ARG0 != NULL) {
 	ptr = ARG0;
@@ -3136,6 +3136,17 @@ void statcmd(void)
 	strrep(a, '.', ',');
 	port = (unsigned) atoi(p);
 	sprintf(portnum, " (%s,%u,%u)", a, (port >> 8) & 0xff, port & 0xff);
+    } else if (usedefault == 2) {
+	ptr2 = "EPRT";
+	sin = data_dest;
+      printeaddr:
+	if (getnormalizednameinfo((struct sockaddr *) &sin, sizeof(sin), a, sizeof(a), p, sizeof(p), NI_NUMERICHOST | NI_NUMERICSERV)) {
+	    strcpy(a, "ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff");
+	    strcpy(p, "0");
+	}
+	if (strchr(a, ':'))
+	    af = 2;
+	sprintf(portnum, " |%d|%s|%s|", af, a, p);
     } else {
 	ptr2 = "No data connection";
     }
@@ -5439,7 +5450,13 @@ void my_assert_fail(const char *__assertion, const char *__file, unsigned int __
 int getnormalizednameinfo(const struct sockaddr *sa, socklen_t salen, char *host, size_t hostlen, char *serv, size_t servlen, int flags)
 {
     char tempbuf[hostlen];
-    int ret = getnameinfo(sa, salen, tempbuf, hostlen, serv, servlen, flags);
-    normalize_addr(tempbuf, host, hostlen);
+    int ret = -1;
+
+    if (hostlen) {
+	tempbuf[0] = '\0';
+	ret = getnameinfo(sa, salen, tempbuf, hostlen, serv, servlen, flags);
+	normalize_addr(tempbuf, host, hostlen);
+    }
+
     return ret;
 }
