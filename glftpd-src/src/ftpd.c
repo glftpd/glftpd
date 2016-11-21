@@ -212,7 +212,7 @@ int askpasswd;			/* had user command, ask for passwd */
 
 int stru;			/* avoid C keyword */
 int usemmap = 1;		/* memory transfers 1=on, 2=in progress */
-int usedefault = 1;		/* for data transfers */
+int usedefault = MODE_PASV;	/* for data transfers */
 int pdata = -1;			/* for passive mode */
 #ifdef TLS
 int pdata_tls = 0;
@@ -272,7 +272,6 @@ void extract_ident(char *ident);
 int renamecmd(char *from, char *to);
 void dolog(struct sockaddr *sin, socklen_t salen);
 void dologout(int status);
-int passive(int);
 //char *gunique(char *local);
 void perror_reply(int code, char *string);
 void glsetproctitle(char *fmt, ...);
@@ -2416,11 +2415,11 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
     if (data >= 0) {
 	stringreply(125, 520, 0, name, sizebuf);
 	/*reply(125, "Using existing data connection for %s%s.", name, sizebuf); */
-	usedefault = 1;
+	usedefault = MODE_PASV;
 	return (fdopen(data, mode));
     }
 
-    if (usedefault == 1)
+    if (usedefault == MODE_PASV)
 	data_dest = his_addr;
     if (check_fxp(500, (struct sockaddr *) &data_dest, (socklen_t) sizeof(data_dest), direction))
 	return (NULL);
@@ -2429,7 +2428,7 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
 	/*reply(500, "Can't build data connection: no PORT specified"); */
 	return (NULL);
     }
-    usedefault = 1;
+    usedefault = MODE_PASV;
     FILE *volatile file = getdatasock(mode, direction, name, xfer_addr);
     if (file == NULL) {
 	char dip[INET6_ADDRSTRLEN] = "", dport[6] = "";
@@ -3125,7 +3124,7 @@ void statcmd(void)
 	ptr2 = "in Passive mode";
 	sin = sock_addr;
 	goto printaddr;
-    } else if (usedefault == 0) {
+    } else if (usedefault == MODE_PORT) {
 	ptr2 = "PORT";
 	sin = data_dest;
       printaddr:
@@ -3136,7 +3135,7 @@ void statcmd(void)
 	strrep(a, '.', ',');
 	port = (unsigned) atoi(p);
 	sprintf(portnum, " (%s,%u,%u)", a, (port >> 8) & 0xff, port & 0xff);
-    } else if (usedefault == 2) {
+    } else if (usedefault == MODE_EPRT) {
 	ptr2 = "EPRT";
 	sin = data_dest;
       printeaddr:
@@ -4368,7 +4367,7 @@ void getpasvname(void)
     }
 }
 
-int passive(int tls_mode)
+int passive(int pasv_mode)
 {
     socklen_t len = 0;
     int ct = 0, i;
@@ -4414,7 +4413,7 @@ int passive(int tls_mode)
 		if (pdata < 0)
 		    continue;
 #ifdef TLS
-		pdata_tls = tls_mode;
+		pdata_tls = (pasv_mode == MODE_CPSV);
 #endif
 		errno = 0;
 		i = bind(pdata, rp->ai_addr, rp->ai_addrlen);

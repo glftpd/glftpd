@@ -38,6 +38,12 @@
 #define MAX_MMAP_AMOUNT 100
 #define MAX_UL_BUFFERED_SIZE 100
 
+#define MODE_PORT 0
+#define MODE_EPRT 1
+#define MODE_PASV 2
+#define MODE_CPSV 3
+#define MODE_EPSV 4
+
 struct aclmember {
     struct aclmember *next;
     char keyword[MAXKWLEN];

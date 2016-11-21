@@ -165,7 +165,7 @@ USER SP username CRLF
 {
 	if ($2)
 	{
-		usedefault = 0;
+		usedefault = MODE_PORT;
 		if (pdata >= 0)
 		{
 			(void) close(pdata);
@@ -180,7 +180,7 @@ USER SP username CRLF
 {
 	if ($2 && $4)
 	{
-		usedefault = 2;
+		usedefault = MODE_EPRT;
 		if (pdata >= 0)
 		{
 			(void) close(pdata);
@@ -195,7 +195,7 @@ USER SP username CRLF
 {
 	commandret = 1;
 	if ($2)
-		commandret = passive(0);
+		commandret = passive(MODE_PASV);
 }
 |	SSCN check_login CRLF
 {
@@ -259,7 +259,7 @@ USER SP username CRLF
 #ifdef TLS
 	commandret = 1;
 	if ($2)
-		commandret = passive(1);
+		commandret = passive(MODE_CPSV);
 #else
 	stringreply(504, 219, 0, "CPSV");
 	/*reply(504, "%s is not a supported command", "CPSV"); */
