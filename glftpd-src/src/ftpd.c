@@ -5119,6 +5119,8 @@ int main(int argc, char **argv, char **envp)
     yyerrorcalled = 0;
 
     (void) gethostname(hostname, sizeof(hostname));
+    /* if hostnamelength >= sizeof(hostname) it's undefined if the buf has terminating \0 */
+    hostname[sizeof(hostname) - 1] = '\0';
 
     if (debug)
 	openlog("[glftpd]", LOG_PID | LOG_NDELAY, LOG_DAEMON);
