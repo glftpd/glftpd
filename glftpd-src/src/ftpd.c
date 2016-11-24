@@ -1997,7 +1997,6 @@ FILE *getdatasock(char *mode, signed char direction, char *name, char *xfer_addr
     if (data >= 0)
 	return (fdopen(data, mode));
 
-    strcpy(tobindip, ctrlip);
     /* if we have active_addr entries bind to those */
     if (active_addr->name[0] != '\0' && (direction == 1 || direction == 0)) {
 	struct data_addr *start_active_addr = active_addr;
@@ -2066,22 +2065,18 @@ FILE *getdatasock(char *mode, signed char direction, char *name, char *xfer_addr
 
 	calc_speed_kbs(&total_upload_speed_kbs, &total_download_speed_kbs, NULL);
 
-	if (direction == 1)
-	    log_debug("[%-8s] LB: [Download] using %sactive ip %s (usage %d/%d kBs) total is %d kB/s [%s]", online[PID].username,
-		      (active_addr == fallback_active_addr) ? "fallback " : "", active_addr->name,
-		      (active_addr == fallback_active_addr) ? fallback_current_speed_kbs : selected_active_addr_current_speed_kbs,
-		      active_addr->max_download_speed_kbs, total_download_speed_kbs, name);
-	else
-	    log_debug("[%-8s] LB: [Upload  ] using %sactive ip %s (usage %d/%d kBs) total is %d kB/s [%s]", online[PID].username,
-		      (active_addr == fallback_active_addr) ? "fallback " : "", active_addr->name,
-		      (active_addr == fallback_active_addr) ? fallback_current_speed_kbs : selected_active_addr_current_speed_kbs,
-		      active_addr->max_upload_speed_kbs, total_upload_speed_kbs, name);
+	log_debug("[%-8s] LB: [%s] using %sactive ip %s (usage %d/%d kBs) total is %d kB/s [%s]", online[PID].username,
+		  (direction == 1) ? "Download" : "Upload  ", (active_addr == fallback_active_addr) ? "fallback " : "", active_addr->name,
+		  (active_addr == fallback_active_addr) ? fallback_current_speed_kbs : selected_active_addr_current_speed_kbs,
+		  (direction == 1) ? active_addr->max_download_speed_kbs : active_addr->max_upload_speed_kbs,
+		  (direction == 1) ? total_download_speed_kbs : total_upload_speed_kbs, name);
 
 	gl_strncpy(tobindip, active_addr->name, sizeof(tobindip));
-    }
+    } else
+	strcpy(tobindip, ctrlip);
 
     if (xfer_addr)
-	strcpy(xfer_addr, active_addr->name);
+	strcpy(xfer_addr, tobindip);
 
     delay_signaling();
     (void) seteuid((uid_t) 0);
@@ -2131,21 +2126,21 @@ FILE *getdatasock(char *mode, signed char direction, char *name, char *xfer_addr
 		    break;
 		}
 	    }
-	    ++len;		/* loop counter */
-	    if (active_port_index >= 0) {	/* pick a new port range for next time */
-		if (!thisrange || (ct > max_pasv_binds / 4) || (ct > thisrange / 4)) {
-		    /* this wasn't a range or we already failed on more than a quarter
-		     * of (total retries using this range or ports in this range) */
-		    ++active_port_index;
-		    if (active_port_index > (pasv_array_size - 1) || active_ports[active_port_index][0] == 0)
-			/* end of array, restart */
-			active_port_index = 0;
-		    ct = 0;
-		}
-	    }
 	}
 	if (result)
 	    freeaddrinfo(result);
+	++len;			/* loop counter */
+	if (active_port_index >= 0) {	/* pick a new port range for next time */
+	    if (!thisrange || (ct > max_pasv_binds / 4) || (ct > thisrange / 4)) {
+		/* this wasn't a range or we already failed on more than a quarter
+		 * of (total retries using this range or ports in this range) */
+		++active_port_index;
+		if (active_port_index > (pasv_array_size - 1) || active_ports[active_port_index][0] == 0)
+		    /* end of array, restart */
+		    active_port_index = 0;
+		ct = 0;
+	    }
+	}
     } while (i < 0 && len < max_pasv_binds);
     /* using len to count attempts at binding, if no success after max_pasv_binds attempts,
      * we're giving up so that we don't get stuck in an infinite loop */
@@ -2157,7 +2152,7 @@ FILE *getdatasock(char *mode, signed char direction, char *name, char *xfer_addr
     if (i < 0)
 	goto bad;
 
-    (void) seteuid(userid);
+    seteuid(userid);
     enable_signaling();
 
     gl_set_proto_options(s, 0, 1, 0);
@@ -2165,7 +2160,7 @@ FILE *getdatasock(char *mode, signed char direction, char *name, char *xfer_addr
     return (fdopen(s, mode));
   bad:
     on = errno;
-    (void) seteuid(userid);
+    seteuid(userid);
     enable_signaling();
     if (s != -1)
 	(void) close(s);
