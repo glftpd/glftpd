@@ -55,6 +55,7 @@ extern int connection_lost;	/* Lastonline identifier */
 extern int connection_nuked;
 extern int connection_timeout;	/* Lastonline identifier */
 extern int data;
+extern int datacmdmode;
 extern int debug;
 extern int delaying;
 extern int dl_this_call;
@@ -200,7 +201,7 @@ int maxingroup(int grpid, char *whichgroup);
 int msg_waiting(int inbox);
 int nuke(int msg, char *args);
 int open_files(void);
-int passive(int);
+int passive(int pasv_mode, unsigned int af);
 int putgrent(struct gl_group *g, FILE * f);
 int putpwent(struct passwd *p, FILE * f);
 int pw_adduser(int msgcode, char *username, char *pass);

@@ -99,6 +99,7 @@ struct data_addr {
     unsigned int max_download_speed_kbs;
     unsigned int max_upload_speed_kbs;
     unsigned int allow_non_local;
+    unsigned int af;		/* address family, AF_INET or AF_INET6 */
     struct data_addr *next;
 };
 
@@ -212,7 +213,8 @@ int askpasswd;			/* had user command, ask for passwd */
 
 int stru;			/* avoid C keyword */
 int usemmap = 1;		/* memory transfers 1=on, 2=in progress */
-int usedefault = MODE_PASV;	/* for data transfers */
+int usedefault = MODE_PASSIVE;	/* for data transfers */
+int datacmdmode = CMD_MODE_PASV;	/* for statcmd, which cmd issued passive or active */
 int pdata = -1;			/* for passive mode */
 #ifdef TLS
 int pdata_tls = 0;
@@ -2415,11 +2417,11 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
     if (data >= 0) {
 	stringreply(125, 520, 0, name, sizebuf);
 	/*reply(125, "Using existing data connection for %s%s.", name, sizebuf); */
-	usedefault = MODE_PASV;
+	usedefault = MODE_PASSIVE;
 	return (fdopen(data, mode));
     }
 
-    if (usedefault == MODE_PASV)
+    if (usedefault == MODE_PASSIVE)
 	data_dest = his_addr;
     if (check_fxp(500, (struct sockaddr *) &data_dest, (socklen_t) sizeof(data_dest), direction))
 	return (NULL);
@@ -2428,7 +2430,7 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
 	/*reply(500, "Can't build data connection: no PORT specified"); */
 	return (NULL);
     }
-    usedefault = MODE_PASV;
+    usedefault = MODE_PASSIVE;
     FILE *volatile file = getdatasock(mode, direction, name, xfer_addr);
     if (file == NULL) {
 	char dip[INET6_ADDRSTRLEN] = "", dport[6] = "";
@@ -3123,8 +3125,11 @@ void statcmd(void)
     } else if (pdata != -1) {
 	ptr2 = "in Passive mode";
 	sin = sock_addr;
-	goto printaddr;
-    } else if (usedefault == MODE_PORT) {
+	if (datacmdmode == CMD_MODE_EPSV)
+	    goto printeaddr;
+	else
+	    goto printaddr;
+    } else if (datacmdmode == CMD_MODE_PORT) {
 	ptr2 = "PORT";
 	sin = data_dest;
       printaddr:
@@ -3135,7 +3140,7 @@ void statcmd(void)
 	strrep(a, '.', ',');
 	port = (unsigned) atoi(p);
 	sprintf(portnum, " (%s,%u,%u)", a, (port >> 8) & 0xff, port & 0xff);
-    } else if (usedefault == MODE_EPRT) {
+    } else if (datacmdmode == CMD_MODE_EPRT) {
 	ptr2 = "EPRT";
 	sin = data_dest;
       printeaddr:
@@ -4311,6 +4316,7 @@ void getpasvname(void)
     pasv_addr = addr_head;
     memset(pasv_addr->name, '\0', sizeof(pasv_addr->name));
     pasv_addr->allow_non_local = 0;
+    pasv_addr->af = AF_UNSPEC;
     while (getaclentry("pasv_addr", &entry) && ARG0) {
 	if (pasv_addr->name[0] != '\0') {
 	    pasv_addr->next = (struct data_addr *) malloc(sizeof(struct data_addr));
@@ -4318,7 +4324,10 @@ void getpasvname(void)
 	}
 	memset(pasv_addr->name, '\0', sizeof(pasv_addr->name));
 	pasv_addr->allow_non_local = 0;
+	pasv_addr->af = AF_INET;
 	copy_and_verify_addr(ARG0, pasv_addr->name, sizeof(pasv_addr->name));
+	if (strchr(pasv_addr->name, ':'))
+	    pasv_addr->af = AF_INET6;
 	if (ARG1 && atoi(ARG1) == 1)
 	    pasv_addr->allow_non_local = 1;
 	pasv_count++;
@@ -4367,12 +4376,15 @@ void getpasvname(void)
     }
 }
 
-int passive(int pasv_mode)
+int passive(int pasv_mode, unsigned int af)
 {
     socklen_t len = 0;
-    int ct = 0, i;
-    char tobindip[INET6_ADDRSTRLEN] = "", portn[6] = "";
+    int ct = 0, i = 1, j = 1;
+    const char *error = NULL;
+    char tobindip[INET6_ADDRSTRLEN] = "", toreportip[INET6_ADDRSTRLEN] = "";
+    char portn[6] = "";
     unsigned int portnum;
+    struct data_addr *start;
     uid_t oldid = geteuid();
     if (pdata != -1) {
 	CLOSE(pdata);
@@ -4385,12 +4397,54 @@ int passive(int pasv_mode)
     }
 
     /* We move to the next pasv_addr entry (round robbing) */
-    if (pasv_addr != pasv_addr->next)
+    start = pasv_addr;
+    do {
 	pasv_addr = pasv_addr->next;
-    if (!pasv_addr->allow_non_local && pasv_addr->name[0])	/* if using pasv_addr, use that ip */
-	strcpy(tobindip, pasv_addr->name);
-    else
+	if (!pasv_addr->allow_non_local && pasv_addr->name[0]) {
+	    /* if using pasv_addr, use that ip */
+	    if (af == AF_UNSPEC || pasv_addr->af == af) {
+		strcpy(toreportip, pasv_addr->name);
+		j = -1;
+	    }
+	    /* take first hit or when the report ip has match with a bindable ip */
+	    if (i || j == -1) {
+		strcpy(tobindip, pasv_addr->name);
+		i = 0;
+		j = 0;
+	    }
+	}
+	/* for round-robin, take first hit */
+	if (j && pasv_addr->allow_non_local && pasv_addr->name[0] && (af == AF_UNSPEC || pasv_addr->af == af)) {
+	    strcpy(toreportip, pasv_addr->name);
+	    j = 0;
+	}
+    } while (start != pasv_addr && (i || j));
+
+    /* for round-robin */
+    pasv_addr = start->next;
+
+    if (i) {
+	/* no matching pasv_addr to bind found */
+	i = 0;
 	strcpy(tobindip, ctrlip);
+    }
+
+    if (j) {
+	/* no matching pasv_addr to report found */
+	if (af != AF_UNSPEC && ctrl_addr.ss_family != af) {
+	    stringreply(425, 31, 0);
+	    /*reply(425, "No addresses found to listen on for the requested network protocol."); */
+	    goto pasv_error;
+	}
+	strcpy(toreportip, ctrlip);
+    }
+
+    if (pasv_mode != CMD_MODE_EPSV && strchr(toreportip, ':')) {
+	stringreply(425, 18, 0);
+	/*reply(425, "You cannot use PASV on IPv6 connections. Use EPSV instead."); */
+	goto pasv_error;
+    }
+
     delay_signaling();
     (void) seteuid((uid_t) 0);
     do {
@@ -4407,16 +4461,20 @@ int passive(int pasv_mode)
 	} else
 	    portnum = 0;	/* let system choose */
 	snprintf(portn, sizeof(portn), "%u", portnum);
+
 	if (!(i = getaddrinfo(tobindip, portn, &hints_num, &result))) {
 	    for (rp = result; rp; rp = rp->ai_next) {
 		pdata = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
-		if (pdata < 0)
+		if (pdata < 0) {
+		    error = strerror(errno);
 		    continue;
+		}
 #ifdef TLS
-		pdata_tls = (pasv_mode == MODE_CPSV);
+		pdata_tls = (pasv_mode == CMD_MODE_CPSV);
 #endif
 		errno = 0;
 		i = bind(pdata, rp->ai_addr, rp->ai_addrlen);
+		error = strerror(errno);
 		if (i < 0 && errno != EADDRINUSE) {
 		    continue;
 		} else if (!i || errno == EADDRINUSE) {
@@ -4424,21 +4482,26 @@ int passive(int pasv_mode)
 		    break;
 		}
 	    }
-	    ++len;		/* loop counter */
-	    if (pasv_port_index >= 0) {	/* pick a new passive port range for next time */
-		if (!thisrange || (ct > max_pasv_binds / 4) || (ct > thisrange / 4)) {
-		    /* this wasn't a range or we already failed on more than a quarter
-		       of (total retries using this range or ports in this range) */
-		    ++pasv_port_index;
-		    if (pasv_port_index > (pasv_array_size - 1) || pasv_ports[pasv_port_index][0] == 0)
-			/* end of array, restart */
-			pasv_port_index = 0;
-		    ct = 0;
-		}
-	    }
+	} else {
+	    if (i == EAI_SYSTEM)
+		error = strerror(errno);
+	    else
+		error = gai_strerror(i);
 	}
 	if (result)
 	    freeaddrinfo(result);
+	++len;			/* loop counter */
+	if (pasv_port_index >= 0) {	/* pick a new passive port range for next time */
+	    if (!thisrange || (ct > max_pasv_binds / 4) || (ct > thisrange / 4)) {
+		/* this wasn't a range or we already failed on more than a quarter
+		   of (total retries using this range or ports in this range) */
+		++pasv_port_index;
+		if (pasv_port_index > (pasv_array_size - 1) || pasv_ports[pasv_port_index][0] == 0)
+		    /* end of array, restart */
+		    pasv_port_index = 0;
+		ct = 0;
+	    }
+	}
     } while (i < 0 && len < max_pasv_binds);
 /* using len to count attempts at binding, if no success after max_pasv_binds attempts,
    we're giving up so that we don't get stuck in an infinite loop */
@@ -4458,22 +4521,45 @@ int passive(int pasv_mode)
     }
 
     len = sizeof(sock_addr);
-    if ((i = getsockname(pdata, (struct sockaddr *) &sock_addr, &len)) < 0)
+    if ((i = getsockname(pdata, (struct sockaddr *) &sock_addr, &len)) < 0) {
+	error = strerror(errno);
 	goto pasv_error;
+    }
     gl_set_proto_options(pdata, 0, 1, 0);
-    if ((i = listen(pdata, 1)) < 0)
+    if ((i = listen(pdata, 1)) < 0) {
+	error = strerror(errno);
 	goto pasv_error;
+    }
 
-    if (getnormalizednameinfo
-	((struct sockaddr *) &sock_addr, sizeof(sock_addr), tobindip, sizeof(tobindip), portn, sizeof(portn), NI_NUMERICHOST | NI_NUMERICSERV)
-	|| strchr(tobindip, ':'))
+    if ((i =
+	 getnormalizednameinfo((struct sockaddr *) &sock_addr, sizeof(sock_addr), tobindip, sizeof(tobindip), portn, sizeof(portn),
+			       NI_NUMERICHOST | NI_NUMERICSERV))) {
+	if (i == EAI_SYSTEM)
+	    error = strerror(errno);
+	else
+	    error = gai_strerror(i);
 	goto pasv_error;
+    }
 
-    ASSERT(sizeof(in_addr_t) == 4);
-    strrep(tobindip, '.', ',');
-    portnum = (unsigned) atoi(portn);
-    stringreply(227, 15, 0, tobindip, (portnum >> 8) & 0xff, portnum & 0xff);
-    /*reply(227, "Entering Passive Mode (%s,%u,%u)", tobindip, (portnum >> 8) & 0xff, portnum & 0xff); */
+    if (pasv_mode == CMD_MODE_EPSV) {
+	int netprot = 1;
+	if (strchr(toreportip, ':'))
+	    netprot = 2;
+	stringreply(229, 19, 0, netprot, toreportip, portn);
+	/*reply(229, "Entering GL Extended Passive Mode (|%d|%s|%s|)", netprot, tobindip, portn); */
+    } else {
+	if (strchr(toreportip, ':')) {
+	    stringreply(425, 18, 0);
+	    /*reply(425, "You cannot use PASV on IPv6 connections. Use EPSV instead."); */
+	    goto pasv_error;
+	}
+	strrep(toreportip, '.', ',');
+	portnum = (unsigned) atoi(portn);
+	stringreply(227, 15, 0, toreportip, (portnum >> 8) & 0xff, portnum & 0xff);
+	/*reply(227, "Entering Passive Mode (%s,%u,%u)", toreportip, (portnum >> 8) & 0xff, portnum & 0xff); */
+    }
+
+    datacmdmode = pasv_mode;
     return 0;
   pasv_error:
     if (pdata != -1) {
@@ -4481,7 +4567,10 @@ int passive(int pasv_mode)
 	pdata = -1;
     }
     pdata = -1;
-    perror_reply(425, "Can't open passive connection");
+    if (i < 0) {
+	stringreply(425, 32, 0, error);
+	/*reply(425, "Can't open passive connection: %s", error); */
+    }
     return 1;
 }
 
@@ -4732,6 +4821,19 @@ int main(int argc, char **argv, char **envp)
 
     gl_set_proto_options(0, 1, 0, 0);
     getnormalizednameinfo((struct sockaddr *) &ctrl_addr, addrlen, ctrlip, sizeof(ctrlip), NULL, 0, NI_NUMERICHOST);
+    /* recheck ctrl_addr with normalized IP to get addrinfo struct with correct AF,
+     * as with dual stack, even when connecting to IPv4, the AF will be AF_INET6
+     * as we get IPv4-mapped IPv6 addresses. We rely on this AF for passive binding
+     */
+    if (!strchr(ctrlip, ':')) {
+	struct addrinfo *result = NULL;
+	if (!(getaddrinfo(ctrlip, NULL, &hints_num, &result))) {
+	    memcpy(&ctrl_addr, result->ai_addr, sizeof(ctrl_addr));
+	}
+	if (result)
+	    freeaddrinfo(result);
+    }
+
     /*
      *  Save start and extent of argv for glsetproctitle.
      */

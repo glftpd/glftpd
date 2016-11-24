@@ -73,6 +73,7 @@
 	int *i;
 	int yyerrorcalled;
 	int commandret = 0; /* 0 means success */
+	int epsvall = 0;
 
 	int sizecmd(char *filename);
 	int yylex();
@@ -98,7 +99,7 @@ MRSQ MRCP ALLO REST RNFR RNTO
 ABOR DELE CWD  LIST NLST SITE
 STAT HELP NOOP MKD  RMD  PWD
 CDUP STOU SMNT SYST SIZE MDTM
-IDNT FEAT EPRT
+IDNT FEAT EPRT EPSV
 
 AUTH	PBSZ	PROT	CPSV	SSCN
 
@@ -165,14 +166,23 @@ USER SP username CRLF
 {
 	if ($2)
 	{
-		usedefault = MODE_PORT;
-		if (pdata >= 0)
+		if (epsvall)
 		{
-			(void) close(pdata);
-			pdata = -1;
+			stringreply(503, 30, 0, "PORT");
+			/*reply(503, "%s rejected after EPSV ALL.", "PORT"); */
 		}
-		stringreply(200, 9, 0, "PORT");
-		/*reply(200, "%s command successful.", "PORT"); */
+		else
+		{
+			usedefault = MODE_ACTIVE;
+			datacmdmode = CMD_MODE_PORT;
+			if (pdata >= 0)
+			{
+				(void) close(pdata);
+				pdata = -1;
+			}
+			stringreply(200, 9, 0, "PORT");
+			/*reply(200, "%s command successful.", "PORT"); */
+		}
 	}
 }
 
@@ -180,14 +190,23 @@ USER SP username CRLF
 {
 	if ($2 && $4)
 	{
-		usedefault = MODE_EPRT;
-		if (pdata >= 0)
+		if (epsvall)
 		{
-			(void) close(pdata);
-			pdata = -1;
+			stringreply(503, 30, 0, "EPRT");
+			/*reply(503, "%s rejected after EPSV ALL.", "EPRT"); */
 		}
-		stringreply(200, 9, 0, "EPRT");
-		/*reply(200, "%s command successful.", "EPRT"); */
+		else
+		{
+			usedefault = MODE_ACTIVE;
+			datacmdmode = CMD_MODE_EPRT;
+			if (pdata >= 0)
+			{
+				(void) close(pdata);
+				pdata = -1;
+			}
+			stringreply(200, 9, 0, "EPRT");
+			/*reply(200, "%s command successful.", "EPRT"); */
+		}
 	}
 }
 
@@ -195,8 +214,49 @@ USER SP username CRLF
 {
 	commandret = 1;
 	if ($2)
-		commandret = passive(MODE_PASV);
+	{
+		if (epsvall)
+		{
+			stringreply(503, 30, 0, "PASV");
+			/*reply(503, "%s rejected after EPSV ALL.", "PASV"); */
+		}
+		else
+		{
+			commandret = passive(CMD_MODE_PASV, AF_INET);
+		}
+	}
 }
+
+|	EPSV check_login CRLF
+{
+	commandret = 1;
+	if ($2)
+		commandret = passive(CMD_MODE_EPSV, AF_UNSPEC);
+}
+
+|	EPSV check_login SP STRING CRLF
+{
+	commandret = 1;
+	if ($2)
+	{
+		if ($4[0] == '1' && !$4[1])
+			commandret = passive(CMD_MODE_EPSV, AF_INET);
+		else if ($4[0] == '2' && !$4[1])
+			commandret = passive(CMD_MODE_EPSV, AF_INET6);
+		else if (!strcasecmp("ALL", $4))
+		{
+			epsvall = 1;
+			stringreply(200, 29, 0);
+			/*reply(200, "EPSV ALL accepted, rejecting all other data commands."); */
+		}
+		else
+		{
+			stringreply(522, 26, 0, "1,2");
+			/*reply(522, "Network protocol not supported, use (%s)", "1,2"); */
+		}
+	}
+}
+
 |	SSCN check_login CRLF
 {
 #ifdef TLS
@@ -259,7 +319,17 @@ USER SP username CRLF
 #ifdef TLS
 	commandret = 1;
 	if ($2)
-		commandret = passive(MODE_CPSV);
+	{
+		if (epsvall)
+		{
+			stringreply(503, 30, 0, "CPSV");
+			/*reply(503, "%s rejected after EPSV ALL.", "CPSV"); */
+		}
+		else
+		{
+			commandret = passive(CMD_MODE_CPSV, AF_INET);
+		}
+	}
 #else
 	stringreply(504, 219, 0, "CPSV");
 	/*reply(504, "%s is not a supported command", "CPSV"); */
@@ -3039,6 +3109,7 @@ struct tab cmdtab[] =
 	{ "SSCN", SSCN, OSTR, 1,	"(set server in TLS passive mode)" },
 #endif /* TLS */
 	{ "EPRT", EPRT, STR1, 1,	"<sp> <d> net-prt <d> net-addr <d> tcp-port <d>" },
+	{ "EPSV", EPSV, OSTR, 1,	"(set server in extended passive mode)" },
 	{ NULL,   0,    0,    0,	0 }
 };
 

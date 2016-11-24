@@ -33,8 +33,10 @@ Entering Passive Mode (%s,%u,%u)
 Type set to %c.
 %17
 !GYou have messages in INBOX. Type !ESITE MSG READ!G to read them.!0
-#%18
-#%19
+%18
+You cannot use PASV on IPv6 connections. Use EPSV instead.
+%19
+Entering GL Extended Passive Mode (|%d|%s|%s|)
 %20
 !H%s!h: !BThis file looks like a dupe!!!0
 %21
@@ -53,6 +55,14 @@ Network protocol not supported, use (%s)
 The provided port is not valid: %d.
 %28
 The given network protocol does not match with the given network address.
+%29
+EPSV ALL accepted, rejecting all other data commands.
+%30
+%s rejected after EPSV ALL.
+%31
+No addresses found to listen on for the requested network protocol.
+%32
+Can't open passive connection: %s
 
 %50
 %s: path-filter denied permission. (Filename accept)
