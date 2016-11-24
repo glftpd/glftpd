@@ -2119,9 +2119,15 @@ FILE *getdatasock(char *mode, signed char direction, char *name, char *xfer_addr
 		errno = 0;
 		i = bind(s, rp->ai_addr, rp->ai_addrlen);
 		if (i < 0 && errno != EADDRINUSE) {
+		    close(s);
+		    s = -1;
 		    continue;
-		} else if (!i || errno == EADDRINUSE) {
+		} else if (!i) {
 		    memcpy(&data_source, rp->ai_addr, sizeof(data_source));
+		    break;
+		} else if (errno == EADDRINUSE) {
+		    close(s);
+		    s = -1;
 		    break;
 		}
 	    }
@@ -4476,9 +4482,15 @@ int passive(int pasv_mode, unsigned int af)
 		i = bind(pdata, rp->ai_addr, rp->ai_addrlen);
 		error = strerror(errno);
 		if (i < 0 && errno != EADDRINUSE) {
+		    CLOSE(pdata);
+		    pdata = -1;
 		    continue;
-		} else if (!i || errno == EADDRINUSE) {
+		} else if (!i) {
 		    memcpy(&sock_addr, rp->ai_addr, sizeof(sock_addr));
+		    break;
+		} else if (errno == EADDRINUSE) {
+		    CLOSE(pdata);
+		    pdata = -1;
 		    break;
 		}
 	    }
