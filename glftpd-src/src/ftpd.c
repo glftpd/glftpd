@@ -4475,9 +4475,7 @@ int passive(int pasv_mode, unsigned int af)
 		    error = strerror(errno);
 		    continue;
 		}
-#ifdef TLS
-		pdata_tls = (pasv_mode == CMD_MODE_CPSV);
-#endif
+
 		errno = 0;
 		i = bind(pdata, rp->ai_addr, rp->ai_addrlen);
 		error = strerror(errno);
@@ -4571,6 +4569,9 @@ int passive(int pasv_mode, unsigned int af)
 	/*reply(227, "Entering Passive Mode (%s,%u,%u)", toreportip, (portnum >> 8) & 0xff, portnum & 0xff); */
     }
 
+#ifdef TLS
+    pdata_tls = (pasv_mode == CMD_MODE_CPSV);
+#endif
     datacmdmode = pasv_mode;
     return 0;
   pasv_error:
