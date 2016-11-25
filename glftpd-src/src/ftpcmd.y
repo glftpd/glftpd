@@ -99,7 +99,7 @@ MRSQ MRCP ALLO REST RNFR RNTO
 ABOR DELE CWD  LIST NLST SITE
 STAT HELP NOOP MKD  RMD  PWD
 CDUP STOU SMNT SYST SIZE MDTM
-IDNT FEAT EPRT EPSV
+IDNT FEAT EPRT EPSV CEPR
 
 AUTH	PBSZ	PROT	CPSV	SSCN
 
@@ -253,6 +253,53 @@ USER SP username CRLF
 		{
 			stringreply(522, 26, 0, "1,2");
 			/*reply(522, "Network protocol not supported, use (%s)", "1,2"); */
+		}
+	}
+}
+
+|	CEPR check_login CRLF
+{
+	commandret = 1;
+	if ($2)
+	{
+		commandret = 0;
+		if (cepr_on)
+		{
+			stringreply(200, 33, 0, "enabled");
+			/*reply(200, "Custom Extended Passive Reply %s", "enabled"); */
+		}
+		else
+		{
+			stringreply(200, 33, 0, "disabled");
+			/*reply(200, "Custom Extended Passive Reply %s", "disabled"); */
+		}
+	}
+}
+
+|	CEPR check_login SP STRING CRLF
+{
+	commandret = 1;
+	if ($2 && $4)
+	{
+		commandret = 0;
+
+		if (!strcasecmp($4, "ON"))
+		{
+			cepr_on = 1;
+			stringreply(200, 33, 0, "enabled");
+			/*reply(200, "Custom Extended Passive Reply %s", "enabled"); */
+		}
+		else if (!strcasecmp($4, "OFF"))
+		{
+			cepr_on = 0;
+			stringreply(200, 33, 0, "disabled");
+			/*reply(200, "Custom Extended Passive Reply %s", "disabled"); */
+		}
+		else
+		{
+			stringreply(504, 34, 0);
+			/*reply(504, "Wrong CEPR command. Only supported are CEPR ON and CEPR OFF"); */
+			commandret = 1;
 		}
 	}
 }
@@ -555,11 +602,11 @@ USER SP username CRLF
 |  FEAT CRLF
 {
 #ifdef TLS
-	stringreply(211, 629, 1, " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST\r\n EPRT\r\n EPSV");
-	/*lreply(211, "Extensions supported:\r\n%s", " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST\r\n EPRT\r\n EPSV"); */
+	stringreply(211, 629, 1, " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST\r\n EPRT\r\n EPSV\r\n CEPR");
+	/*lreply(211, "Extensions supported:\r\n%s", " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST\r\n EPRT\r\n EPSV\r\n CEPR"); */
 #else
-	stringreply(211, 629, 1, " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM\r\n EPRT\r\n EPSV");
-	/*lreply(211, "Extensions supported:\r\n%s", " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM\r\n EPRT\r\n EPSV"); */
+	stringreply(211, 629, 1, " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM\r\n EPRT\r\n EPSV\r\n CEPR");
+	/*lreply(211, "Extensions supported:\r\n%s", " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM\r\n EPRT\r\n EPSV\r\n CEPR"); */
 #endif /*TLS*/
 
 	stringreply(211, 630, 0);
@@ -3110,6 +3157,7 @@ struct tab cmdtab[] =
 #endif /* TLS */
 	{ "EPRT", EPRT, STR1, 1,	"<sp> <d> net-prt <d> net-addr <d> tcp-port <d>" },
 	{ "EPSV", EPSV, OSTR, 1,	"(set server in extended passive mode)" },
+	{ "CEPR", CEPR, OSTR, 1,	"(set custom extended passive reply showing net-prot and net-addr)" },
 	{ NULL,   0,    0,    0,	0 }
 };
 

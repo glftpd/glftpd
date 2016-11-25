@@ -49,6 +49,7 @@ extern gid_t groupid;
 extern int CSECTION;
 extern int PID;
 extern int SECTION, CSECTION;
+extern int cepr_on;
 extern int color_mode;
 extern int connection_adduser;
 extern int connection_lost;	/* Lastonline identifier */

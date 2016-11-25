@@ -70,7 +70,12 @@ Change:	Glftpd is now built with latest openssl on all platforms. Openssl is bui
 Change: changed the default cipher to disable DSS ciphers. If you still use old DSA cert please move to RSA (if your cpu is good enough) or ECDSA.
 New:	Allow IPv6 masks to be added to users.
 New:	Support EPRT command with protocols 1 (IPv4) and 2 (IPv6).
-New:	Support EPSV command with protocols 1 (IPv4) and 2 (IPv6) and the ALL option. The reply is slightly different from the RFC (2428) as we also return the net protocol and net address in the same way glftpd-ng did.
+New:	Support EPSV command with protocols 1 (IPv4) and 2 (IPv6) and the ALL option.
+New:	Add new command "CEPR" which takes ON and OFF as arguments, or none; this enables a Custom Extended Passive Reply.
+	This reply is slightly different from the RFC (2428) as this also returns the net protocol and net address in the same way glftpd-ng did.
+	Such a reply is needed when using pasv_addr's different from the connection IP,
+	when fxping to/from servers with a different address family than the connection IP,
+	or when using an entry bouncer.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.

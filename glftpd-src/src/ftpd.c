@@ -160,6 +160,7 @@ int logging_initialized = 0;	/* until we read glftpd.conf log to syslog */
 
 char use_dir_size = 0;
 int sscn_on = 0;
+int cepr_on = 0;
 
 uid_t hide_user = UID_T_UNKNOWN_C;
 gid_t hide_group = GID_T_UNKNOWN_C;
@@ -4547,11 +4548,15 @@ int passive(int pasv_mode, unsigned int af)
     }
 
     if (pasv_mode == CMD_MODE_EPSV) {
-	int netprot = 1;
-	if (strchr(toreportip, ':'))
-	    netprot = 2;
+	char *netprot = "";
+	if (cepr_on) {
+	    netprot = "1";
+	    if (strchr(toreportip, ':'))
+		netprot = "2";
+	} else
+	    toreportip[0] = '\0';
 	stringreply(229, 19, 0, netprot, toreportip, portn);
-	/*reply(229, "Entering GL Extended Passive Mode (|%d|%s|%s|)", netprot, tobindip, portn); */
+	/*reply(229, "Entering Extended Passive Mode (|%s|%s|%s|)", netprot, toreportip, portn); */
     } else {
 	if (strchr(toreportip, ':')) {
 	    stringreply(425, 18, 0);

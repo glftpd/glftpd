@@ -36,7 +36,7 @@ Type set to %c.
 %18
 You cannot use PASV on IPv6 connections. Use EPSV instead.
 %19
-Entering GL Extended Passive Mode (|%d|%s|%s|)
+Entering Extended Passive Mode (|%s|%s|%s|)
 %20
 !H%s!h: !BThis file looks like a dupe!!!0
 %21
@@ -63,6 +63,10 @@ EPSV ALL accepted, rejecting all other data commands.
 No addresses found to listen on for the requested network protocol.
 %32
 Can't open passive connection: %s
+%33
+Custom Extended Passive Reply %s
+%34
+Wrong CEPR command. Only supported are CEPR ON and CEPR OFF
 
 %50
 %s: path-filter denied permission. (Filename accept)
