@@ -555,11 +555,11 @@ USER SP username CRLF
 |  FEAT CRLF
 {
 #ifdef TLS
-	stringreply(211, 629, 1, " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST\r\n EPRT");
-	/*lreply(211, "Extensions supported:\r\n%s", " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST\r\n EPRT"); */
+	stringreply(211, 629, 1, " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST\r\n EPRT\r\n EPSV");
+	/*lreply(211, "Extensions supported:\r\n%s", " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST\r\n EPRT\r\n EPSV"); */
 #else
-	stringreply(211, 629, 1, " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM\r\n EPRT");
-	/*lreply(211, "Extensions supported:\r\n%s", " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM\r\n EPRT"); */
+	stringreply(211, 629, 1, " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM\r\n EPRT\r\n EPSV");
+	/*lreply(211, "Extensions supported:\r\n%s", " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM\r\n EPRT\r\n EPSV"); */
 #endif /*TLS*/
 
 	stringreply(211, 630, 0);
