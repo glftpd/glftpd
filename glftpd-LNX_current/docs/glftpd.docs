@@ -954,6 +954,9 @@ pasv_addr <IP|hostname> [1]
 
 	If you have multiple pasv_addr lines, glftpd will cycle through them in
 	a round-robin style each time a file is transferred using passive mode.
+	When using both IPv6 and IPv4 addresses, list an IPv4 after each IPv6 or
+	vice versa and use an equal amount of each type to retain a semi
+	round-robin style.
 
 pasv_ports <X[-Y]> [X[-Y] ...]
 	Causes glftpd to pick an open port between X and Y when making a
