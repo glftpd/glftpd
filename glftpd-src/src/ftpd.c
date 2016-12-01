@@ -2203,20 +2203,19 @@ int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, signed cha
     if (direction == -1)	/* bypassing the check, like for dir listing */
 	return 0;
 
-    if (getnameinfo(remote, remlen, rip, sizeof(rip), NULL, 0, NI_NUMERICHOST)) {
+    if (getnormalizednameinfo(remote, remlen, rip, sizeof(rip), NULL, 0, NI_NUMERICHOST)) {
 	/* something failed getting ip in string format, fail silently */
 	return 0;
     }
 
     /* nonbnc or databnc case */
-    if (!(getnameinfo((struct sockaddr *) &his_addr, sizeof(his_addr), hip, sizeof(hip), NULL, 0, NI_NUMERICHOST)) && !strcmp(hip, rip))
+    if (!(getnormalizednameinfo((struct sockaddr *) &his_addr, sizeof(his_addr), hip, sizeof(hip), NULL, 0, NI_NUMERICHOST)) && !strcmp(hip, rip))
 	return 0;		/* if addresses are the same, don't bother checking */
 
     /* port bnc case */
-    if (bncused && !strcmp(remoteip, normalize_addr(rip, hip, sizeof(hip))))
+    if (bncused && !strcmp(remoteip, rip))
 	return 0;
 
-    /* from here on, rip is normalized in hip, so hip should be used */
     struct stat st;
     FILE *cmdf;
     char *strptr;
@@ -2238,7 +2237,7 @@ int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, signed cha
 	    pathname[0] = '/';
 	    pathname[1] = '\0';
 	}
-	cmdf = glftpd_popen(ARG0, 4, direction ? "to" : "from", hip, strptr, pathname);
+	cmdf = glftpd_popen(ARG0, 4, direction ? "to" : "from", rip, strptr, pathname);
 	if (!cmdf) {
 	    errorlog("Unable to execute pre_fxp_check script '%s'", ARG0);
 	    return 0;
@@ -2275,7 +2274,7 @@ int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, signed cha
 	return 0;		/* if no suitable rule was found, allow all */
 
     if (strcasecmp(ARG2, "yes") == 0)	/* if logging is turned on */
-	transferlog("'%s' attempting %s a foreign address %s", uf.name, direction ? "download to" : "upload from", hip);
+	transferlog("'%s' attempting %s a foreign address %s", uf.name, direction ? "download to" : "upload from", rip);
 
     if ((direction == 1 && strcasecmp(ARG0, "no") != 0) || (direction == 0 && strcasecmp(ARG1, "no") != 0))
 	return 0;		/* if setting isn't no (so it's yes), allow */
@@ -4097,8 +4096,6 @@ void dolog(struct sockaddr *sin, socklen_t salen)
     char tempbuf[sizeof(remotehost)] = "";
     int tries = 0;
 
-    getnormalizednameinfo(sin, salen, remoteip, sizeof(remoteip), NULL, 0, NI_NUMERICHOST);
-
     if (resolve_dns) {
 	while ((getnameinfo(sin, salen, tempbuf, sizeof(tempbuf), NULL, 0, NI_IDN_USE_STD3_ASCII_RULES) == EAI_AGAIN) && ++tries <= resolve_dns) {
 	    sleep(3);
@@ -4991,6 +4988,20 @@ int main(int argc, char **argv, char **envp)
 	printf("%s\n\n", GetGlVersion());
 	puts("This application cannot be executed from commandline, you have to use inetd.\n");
 	exit(1);
+    }
+
+    getnormalizednameinfo((struct sockaddr *) &his_addr, addrlen, remoteip, sizeof(remoteip), NULL, 0, NI_NUMERICHOST);
+    /* recheck his_addr with normalized IP to get addrinfo struct with correct AF,
+     * as with dual stack, even when connecting to IPv4, the AF will be AF_INET6
+     * as we get IPv4-mapped IPv6 addresses. Getting the ident doesn't work well with those
+     */
+    if (!strchr(remoteip, ':')) {
+	struct addrinfo *result = NULL;
+	if (!(getaddrinfo(remoteip, NULL, &hints_num, &result))) {
+	    memcpy(&his_addr, result->ai_addr, sizeof(his_addr));
+	}
+	if (result)
+	    freeaddrinfo(result);
     }
 
     addrlen = sizeof(ctrl_addr);
