@@ -2420,7 +2420,8 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
 
     if (xfer_type)
 	*xfer_type = 1;
-    if (debug) {
+#ifdef DEBUG
+    {
 	char sip[INET6_ADDRSTRLEN] = "";
 	if (getnormalizednameinfo((struct sockaddr *) &sock_addr, sizeof(sock_addr), sip, sizeof(sip), NULL, 0, NI_NUMERICHOST)) {
 	    strcpy(sip, "unknown");
@@ -2428,6 +2429,7 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
 	log_debug("[%-8s] LB: [%s] PASV transfer, binding to %s (reporting %s) [%s]", online[PID].username, direction ? "Download" : "Upload  ", sip,
 		  pasv_addr->name[0] ? pasv_addr->name : ctrlip, name);
     }
+#endif
 
     return (fdopen(pdata, mode));
     /* end passive mode block */
