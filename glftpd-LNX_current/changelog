@@ -76,6 +76,7 @@ New:	Add new command "CEPR" which takes ON and OFF as arguments, or none; this e
 	Such a reply is needed when using pasv_addr's different from the connection IP,
 	when fxping to/from servers with a different address family than the connection IP,
 	or when using an entry bouncer.
+Change:	All IPs for a given hostname are now used at pasv_addr and active_addr.
 
 glFTPd v2.06.1 (2015-12-25):
 Fix:	Credits were not removed after deleting a file.

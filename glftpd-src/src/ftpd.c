@@ -93,18 +93,32 @@ struct custscript *cscript_head;
 struct sockaddr_storage ctrl_addr, data_source, data_dest;
 struct sockaddr_storage his_addr, sock_addr;
 
-struct data_addr {
+struct data_addr_pasv {
     char name[INET6_ADDRSTRLEN];
-    char passive_name[INET6_ADDRSTRLEN];
-    unsigned int max_download_speed_kbs;
-    unsigned int max_upload_speed_kbs;
     unsigned int allow_non_local;
     unsigned int af;		/* address family, AF_INET or AF_INET6 */
-    struct data_addr *next;
+    struct data_addr_pasv *next;
 };
 
-struct data_addr *pasv_addr = NULL;
-struct data_addr *active_addr = NULL;
+struct data_addr_actv {
+    char name[INET6_ADDRSTRLEN];
+    char **passive_name;
+    unsigned int passive_name_cnt;
+    unsigned int max_download_speed_kbs;
+    unsigned int max_upload_speed_kbs;
+    unsigned int af;		/* address family, AF_INET or AF_INET6 */
+    struct data_addr_actv *next;
+};
+
+struct host_ip_dict {
+    char name[MAXHOSTNAMELEN + 1];
+    unsigned char used;
+    unsigned int ipcount;
+    char **ips;
+};
+
+struct data_addr_pasv *pasv_addr = NULL;
+struct data_addr_actv *active_addr = NULL;
 
 const struct addrinfo hints_num = {
     .ai_flags = AI_NUMERICHOST,
@@ -319,7 +333,7 @@ double calc_time(int pid)
 
 #undef DEBUG_CALC_SPEED
 
-static void calc_speed_kbs(unsigned int *upload, unsigned int *download, struct data_addr *active_addr)
+static void calc_speed_kbs(unsigned int *upload, unsigned int *download, struct data_addr_actv *active_addr)
 {
     int i;
     unsigned int speed;
@@ -351,8 +365,9 @@ static void calc_speed_kbs(unsigned int *upload, unsigned int *download, struct 
 	    }
 	    /* Passive transfer */
 	    if (online_ext[i].xfer_type == 1) {
+		unsigned int j = 0, notfound = 1;
 		/* Active addr is not related to any passive -> don't count it */
-		if (!active_addr->passive_name[0]) {
+		if (!active_addr->passive_name_cnt) {
 #ifdef DEBUG_CALC_SPEED
 		    log_debug("LB:    skipped passive address %s (not linked with any pasv addr)", online_ext[i].xfer_addr);
 #endif
@@ -360,9 +375,17 @@ static void calc_speed_kbs(unsigned int *upload, unsigned int *download, struct 
 		}
 
 		/* Find related passive address if any */
-		if (strcmp(active_addr->passive_name, online_ext[i].xfer_addr)) {
+		while (notfound && j < active_addr->passive_name_cnt) {
+		    if (!strcmp(active_addr->passive_name[j], online_ext[i].xfer_addr)) {
+			notfound = 0;
 #ifdef DEBUG_CALC_SPEED
-		    log_debug("LB:    skipped passive address %s (we want %s)", online_ext[i].xfer_addr, active_addr->passive_name);
+			log_debug("LB:    skipped passive address %s (we want %s)", online_ext[i].xfer_addr, active_addr->passive_name);
+#endif
+		    }
+		}
+		if (notfound) {
+#ifdef DEBUG_CALC_SPEED
+		    log_debug("LB:    no matching passive address at all");
 #endif
 		    continue;
 		}
@@ -2000,9 +2023,9 @@ FILE *getdatasock(char *mode, signed char direction, char *name, char *xfer_addr
 
     /* if we have active_addr entries bind to those */
     if (active_addr->name[0] != '\0' && (direction == 1 || direction == 0)) {
-	struct data_addr *start_active_addr = active_addr;
-	struct data_addr *selected_active_addr = active_addr;
-	struct data_addr *fallback_active_addr = NULL;
+	struct data_addr_actv *start_active_addr = active_addr;
+	struct data_addr_actv *selected_active_addr = active_addr;
+	struct data_addr_actv *fallback_active_addr = NULL;
 	unsigned int current_upload_speed_kbs = 0;
 	unsigned int current_download_speed_kbs = 0;
 	unsigned int total_upload_speed_kbs;
@@ -4275,67 +4298,179 @@ int is_ip(const char *text)
     return found;
 }
 
-void copy_and_verify_addr(char *src, char *dst, size_t dstlen)
+void add_pasv_to_active_addr(char *pasv, struct data_addr_actv *active_addr, struct host_ip_dict **pasv_names, int pasv_hostname_cnt)
 {
-    if (!is_ip(src)) {
-	struct addrinfo *result = NULL, *rp;
-	int tries = 0, ret = 0;
-	char tempbuf[dstlen];
-
-	if (dstlen > 0)
-	    tempbuf[0] = '\0';
-
-	while ((ret = getaddrinfo(src, NULL, &hints, &result) == EAI_AGAIN) && ++tries <= 1) {
-	    sleep(3);
+    int cnt = 0, notfound = 1;
+    while (notfound && cnt < pasv_hostname_cnt) {
+	if (!strcasecmp(pasv, pasv_names[cnt]->name)) {
+	    notfound = 0;
+	    active_addr->passive_name = pasv_names[cnt]->ips;
+	    active_addr->passive_name_cnt = pasv_names[cnt]->ipcount;
+	    pasv_names[cnt]->used = 1;
 	}
-	for (rp = result; rp; rp = rp->ai_next) {
-	    while ((ret = getnameinfo(rp->ai_addr, rp->ai_addrlen, tempbuf, dstlen, NULL, 0, NI_IDN_USE_STD3_ASCII_RULES) == EAI_AGAIN) && ++tries <= 1) {
+	++cnt;
+    }
+    if (notfound) {
+	active_addr->passive_name = NULL;
+
+	if (!is_ip(pasv)) {
+	    struct addrinfo *result = NULL, *rp;
+	    int tries = 0, ret = 0;
+	    char tempbuf[INET6_ADDRSTRLEN] = "";
+
+	    while ((ret = getaddrinfo(pasv, NULL, &hints, &result) == EAI_AGAIN) && ++tries <= 1) {
 		sleep(3);
 	    }
+	    for (rp = result; rp; rp = rp->ai_next) {
+		tries = 0;
+		while ((ret = getnameinfo(rp->ai_addr, rp->ai_addrlen, tempbuf, sizeof(tempbuf), NULL, 0, NI_NUMERICHOST) == EAI_AGAIN) && ++tries <= 1) {
+		    sleep(3);
+		}
+		if (!ret) {
+		    active_addr->passive_name = realloc(active_addr->passive_name, (active_addr->passive_name_cnt + 1) * sizeof(active_addr->passive_name));
+		    active_addr->passive_name[active_addr->passive_name_cnt] = malloc(sizeof(tempbuf));
+		    if (tempbuf[0])
+			normalize_addr(tempbuf, active_addr->passive_name[active_addr->passive_name_cnt], sizeof(tempbuf));
+		    else
+			normalize_addr(pasv, active_addr->passive_name[active_addr->passive_name_cnt], sizeof(tempbuf));
+		    ++active_addr->passive_name_cnt;
+		}
+	    }
+	} else {
+	    size_t arglen = strlen(pasv) + 1;
+	    active_addr->passive_name = realloc(active_addr->passive_name, (active_addr->passive_name_cnt + 1) * sizeof(active_addr->passive_name));
+	    active_addr->passive_name[active_addr->passive_name_cnt] = malloc(arglen);
+	    normalize_addr(pasv, active_addr->passive_name[active_addr->passive_name_cnt], arglen);
+	    ++active_addr->passive_name_cnt;
 	}
-	if (result)
-	    freeaddrinfo(result);
-	if (ret) {
-	    errorlog("Couldn't canonicalize local hostname (%d)", ret);
-	    dologout(-1);
-	}
-	if (tempbuf[0])
-	    normalize_addr(tempbuf, dst, dstlen);
-	else
-	    normalize_addr(src, dst, dstlen);
+    }
+}
 
-    } else
-	normalize_addr(src, dst, dstlen);
+void add_active_addr(char *name, struct aclmember *entry, struct data_addr_actv *active_addr, struct host_ip_dict **pasv_names, int pasv_hostname_cnt)
+{
+    if (active_addr->name[0] != '\0') {
+	active_addr->next = malloc(sizeof(*active_addr));
+	active_addr = active_addr->next;
+    }
+    memset(active_addr->name, '\0', sizeof(active_addr->name));
+    active_addr->passive_name_cnt = 0;
+    active_addr->max_download_speed_kbs = 0;
+    active_addr->max_upload_speed_kbs = 0;
+    active_addr->af = AF_INET;
+
+    normalize_addr(name, active_addr->name, sizeof(active_addr->name));
+
+    if (strchr(active_addr->name, ':'))
+	active_addr->af = AF_INET6;
+    if (ARG1)
+	active_addr->max_download_speed_kbs = atoi(ARG1);
+    if (ARG2)
+	active_addr->max_upload_speed_kbs = atoi(ARG2);
+    if (ARG3) {
+	add_pasv_to_active_addr(ARG3, active_addr, pasv_names, pasv_hostname_cnt);
+    }
 }
 
 void getpasvname(void)
 {
     struct aclmember *entry = NULL;
-    struct data_addr *addr_head;
-    int pasv_count = 0, active_count = 0, rnd_count;
-/* pasv_addr part */
-    addr_head = (struct data_addr *) malloc(sizeof(struct data_addr));
-    pasv_addr = addr_head;
+    struct data_addr_pasv *addr_head_p;
+    struct data_addr_actv *addr_head_a;
+    /* to be reused by active_addr, should save us from having to lookup the same hostname again */
+    struct host_ip_dict *pasv_names;
+    int pasv_count = 0, active_count = 0, rnd_count, pasv_hostname_cnt = 0;
+
+    /* pasv_addr part */
+    addr_head_p = (struct data_addr_pasv *) malloc(sizeof(struct data_addr_pasv));
+    pasv_addr = addr_head_p;
     memset(pasv_addr->name, '\0', sizeof(pasv_addr->name));
     pasv_addr->allow_non_local = 0;
     pasv_addr->af = AF_UNSPEC;
+    pasv_names = NULL;
+
     while (getaclentry("pasv_addr", &entry) && ARG0) {
-	if (pasv_addr->name[0] != '\0') {
-	    pasv_addr->next = (struct data_addr *) malloc(sizeof(struct data_addr));
-	    pasv_addr = pasv_addr->next;
+	if (!is_ip(ARG0)) {
+	    struct addrinfo *result = NULL, *rp;
+	    int tries = 0, ret = 0, fresh = 1;
+	    char tempbuf[INET6_ADDRSTRLEN] = "";
+
+	    while ((ret = getaddrinfo(ARG0, NULL, &hints, &result) == EAI_AGAIN) && ++tries <= 1) {
+		sleep(3);
+	    }
+
+	    for (rp = result; rp; rp = rp->ai_next) {
+		tries = 0;
+		while ((ret = getnameinfo(rp->ai_addr, rp->ai_addrlen, tempbuf, sizeof(tempbuf), NULL, 0, NI_NUMERICHOST)) == EAI_AGAIN && ++tries <= 1) {
+		    sleep(3);
+		}
+		if (!ret) {
+		    if (fresh) {
+			pasv_names = realloc(pasv_names, (pasv_hostname_cnt + 1) * sizeof(*pasv_names));
+			gl_strncpy(pasv_names[pasv_hostname_cnt].name, ARG0, sizeof(pasv_names[pasv_hostname_cnt].name));
+			pasv_names[pasv_hostname_cnt].ipcount = 0;
+			pasv_names[pasv_hostname_cnt].used = 0;
+			pasv_names[pasv_hostname_cnt].ips = NULL;
+			fresh = 0;
+		    }
+
+		    if (pasv_addr->name[0] != '\0') {
+			pasv_addr->next = (struct data_addr_pasv *) malloc(sizeof(struct data_addr_pasv));
+			pasv_addr = pasv_addr->next;
+		    }
+
+		    memset(pasv_addr->name, '\0', sizeof(pasv_addr->name));
+		    pasv_addr->allow_non_local = 0;
+		    pasv_addr->af = AF_INET;
+
+		    if (tempbuf[0])
+			normalize_addr(tempbuf, pasv_addr->name, sizeof(pasv_addr->name));
+		    else
+			normalize_addr(ARG0, pasv_addr->name, sizeof(pasv_addr->name));
+
+		    /* enlarge and add one more array element */
+		    pasv_names[pasv_hostname_cnt].ips =
+			realloc(pasv_names[pasv_hostname_cnt].ips, (pasv_names[pasv_hostname_cnt].ipcount + 1) * sizeof(pasv_names[pasv_hostname_cnt].ips));
+		    pasv_names[pasv_hostname_cnt].ips[pasv_names[pasv_hostname_cnt].ipcount] = malloc(sizeof(pasv_addr->name));
+		    gl_strncpy(pasv_names[pasv_hostname_cnt].ips[pasv_names[pasv_hostname_cnt].ipcount], pasv_addr->name, sizeof(pasv_addr->name));
+		    ++(pasv_names[pasv_hostname_cnt].ipcount);
+
+		    if (strchr(pasv_addr->name, ':'))
+			pasv_addr->af = AF_INET6;
+		    if (ARG1 && atoi(ARG1) == 1)
+			pasv_addr->allow_non_local = 1;
+
+		    ++pasv_count;
+		}
+	    }
+
+	    if (result && !ret)
+		++pasv_hostname_cnt;
+	    if (result)
+		freeaddrinfo(result);
+	    if (ret) {
+		errorlog("Couldn't canonicalize hostname %s (%d: %s)", ARG0, ret, gai_strerror(ret));
+		dologout(-1);
+	    }
+
+	} else {
+	    if (pasv_addr->name[0] != '\0') {
+		pasv_addr->next = (struct data_addr_pasv *) malloc(sizeof(struct data_addr_pasv));
+		pasv_addr = pasv_addr->next;
+	    }
+	    memset(pasv_addr->name, '\0', sizeof(pasv_addr->name));
+	    pasv_addr->allow_non_local = 0;
+	    pasv_addr->af = AF_INET;
+	    normalize_addr(ARG0, pasv_addr->name, sizeof(pasv_addr->name));
+	    if (strchr(pasv_addr->name, ':'))
+		pasv_addr->af = AF_INET6;
+	    if (ARG1 && atoi(ARG1) == 1)
+		pasv_addr->allow_non_local = 1;
+	    pasv_count++;
 	}
-	memset(pasv_addr->name, '\0', sizeof(pasv_addr->name));
-	pasv_addr->allow_non_local = 0;
-	pasv_addr->af = AF_INET;
-	copy_and_verify_addr(ARG0, pasv_addr->name, sizeof(pasv_addr->name));
-	if (strchr(pasv_addr->name, ':'))
-	    pasv_addr->af = AF_INET6;
-	if (ARG1 && atoi(ARG1) == 1)
-	    pasv_addr->allow_non_local = 1;
-	pasv_count++;
     }
-    pasv_addr->next = addr_head;
-/* we shouldnt always start at the first one, lets jump to random one */
+    pasv_addr->next = addr_head_p;
+
+    /* we shouldnt always start at the first one, lets jump to random one */
     srand((unsigned int) time(NULL));	/* seed at least a bit */
     rnd_count = (int) (((float) pasv_count) * rand() / (RAND_MAX + 1.0));
     while (pasv_addr->next) {
@@ -4345,30 +4480,62 @@ void getpasvname(void)
 	rnd_count--;
     }
 
-/* active_addr part */
-    addr_head = (struct data_addr *) malloc(sizeof(struct data_addr));
-    active_addr = addr_head;
+    /* active_addr part */
+    addr_head_a = (struct data_addr_actv *) malloc(sizeof(struct data_addr_actv));
+    active_addr = addr_head_a;
     memset(active_addr->name, '\0', sizeof(active_addr->name));
+    active_addr->af = AF_UNSPEC;
+
     while (getaclentry("active_addr", &entry) && ARG0) {
-	if (active_addr->name[0] != '\0') {
-	    active_addr->next = (struct data_addr *) malloc(sizeof(struct data_addr));
-	    active_addr = active_addr->next;
+	if (!is_ip(ARG0)) {
+	    struct addrinfo *result = NULL, *rp;
+	    int tries = 0, ret = 0;
+	    char tempbuf[INET6_ADDRSTRLEN] = "";
+
+	    while ((ret = getaddrinfo(ARG0, NULL, &hints, &result) == EAI_AGAIN) && ++tries <= 1) {
+		sleep(3);
+	    }
+	    for (rp = result; rp; rp = rp->ai_next) {
+		tries = 0;
+		while ((ret = getnameinfo(rp->ai_addr, rp->ai_addrlen, tempbuf, sizeof(tempbuf), NULL, 0, NI_NUMERICHOST) == EAI_AGAIN)
+		       && ++tries <= 1) {
+		    sleep(3);
+		}
+		if (!ret) {
+		    add_active_addr(tempbuf, entry, active_addr, &pasv_names, pasv_hostname_cnt);
+		    ++active_count;
+		}
+	    }
+	    if (result)
+		freeaddrinfo(result);
+	    if (ret) {
+		errorlog("Couldn't canonicalize local hostname (%d)", ret);
+		dologout(-1);
+	    }
+
+	} else {
+	    add_active_addr(ARG0, entry, active_addr, &pasv_names, pasv_hostname_cnt);
+	    ++active_count;
 	}
-	memset(active_addr->name, '\0', sizeof(active_addr->name));
-	memset(active_addr->passive_name, '\0', sizeof(active_addr->passive_name));
-	active_addr->max_download_speed_kbs = 0;
-	active_addr->max_upload_speed_kbs = 0;
-	copy_and_verify_addr(ARG0, active_addr->name, sizeof(active_addr->name));
-	if (ARG1)
-	    active_addr->max_download_speed_kbs = atoi(ARG1);
-	if (ARG2)
-	    active_addr->max_upload_speed_kbs = atoi(ARG2);
-	if (ARG3)
-	    copy_and_verify_addr(ARG3, active_addr->passive_name, sizeof(active_addr->passive_name));
-	active_count++;
     }
-    active_addr->next = addr_head;
-/* we shouldnt always start at the first one, lets jump to random one */
+    active_addr->next = addr_head_a;
+
+    /* cleanup dict and unused ips entries */
+    for (rnd_count = 0; rnd_count < pasv_hostname_cnt; ++rnd_count) {
+	if (!pasv_names[rnd_count].used) {
+	    unsigned int i;
+	    for (i = 0; i < pasv_names[rnd_count].ipcount; ++i) {
+		if (free(pasv_names[rnd_count].ips[i]))
+		    pasv_names[rnd_count].ips[i] = NULL;
+	    }
+	    if (free(pasv_names[rnd_count].ips))
+		pasv_names[rnd_count].ips = NULL;
+	}
+    }
+    if (pasv_hostname_cnt && free(pasv_names))
+	pasv_names = NULL;
+
+    /* we shouldnt always start at the first one, lets jump to random one */
     rnd_count = (int) (((float) active_count) * rand() / (RAND_MAX + 1.0));
     while (active_addr->next) {
 	if (rnd_count == 0)
@@ -4386,7 +4553,7 @@ int passive(int pasv_mode, unsigned int af)
     char tobindip[INET6_ADDRSTRLEN] = "", toreportip[INET6_ADDRSTRLEN] = "";
     char portn[6] = "";
     unsigned int portnum;
-    struct data_addr *start;
+    struct data_addr_pasv *start;
     uid_t oldid = geteuid();
     if (pdata != -1) {
 	CLOSE(pdata);
