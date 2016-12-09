@@ -466,7 +466,7 @@ int delete_files(char *dirname) {
     char filebuf[MAXPATHLEN];
 
     dirp = opendir(dirname);
-    if ((dirp == NULL))
+    if (dirp == NULL)
 	return 0;
     while ((dn = readdir(dirp))) {
 	if (strcmp(dn->d_name, ".")!=0 && strcmp(dn->d_name, "..")!=0) {
@@ -625,7 +625,7 @@ void nuke (int msg, char *args) {
 
     /* Get message */
     do {
-	tokptr = strtok ('\0', " ");
+	tokptr = strtok (NULL, " ");
 	if (tokptr) {
 	    strncat(message, tokptr, sizeof(message) - strlen(message) - 1);
 	    strncat(message, " ", sizeof(message) - strlen(message) - 1);
@@ -739,7 +739,7 @@ void unnuke (int msgcode, char *args) {
 
     /* Get message */
     do {
-	tokptr = strtok ('\0', " ");
+	tokptr = strtok (NULL, " ");
 	if (tokptr) {
 	    strncat(message, tokptr, sizeof(message) - strlen(message) - 1);
 	    strncat(message, " ", sizeof(message) - strlen(message) - 1);
