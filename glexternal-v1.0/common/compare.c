@@ -5,7 +5,8 @@
 
 #include <compare.h>
 
-int comparedir(char *wildcard, char *filename, int csens) {
+int comparedir(char *wildcard, char *filename, int csens)
+{
     char *ptr;
     int compare_result;
     ptr = filename;
@@ -16,7 +17,7 @@ int comparedir(char *wildcard, char *filename, int csens) {
 	if (!ptr)
 	    return 0;
 	strcpy(ptr, filename);
-	compare_result = strlen(ptr);   /* temporary use of compare_result */
+	compare_result = strlen(ptr);	/* temporary use of compare_result */
 	ptr[compare_result] = '/';
 	ptr[compare_result + 1] = '\0';
     } else
@@ -27,7 +28,8 @@ int comparedir(char *wildcard, char *filename, int csens) {
     return compare_result;
 }
 
-int compare (char *wildcard, char *filename, int csens) {
+int compare(char *wildcard, char *filename, int csens)
+{
     unsigned char c1;
     unsigned char c2;
     unsigned char c3 = '\0';
@@ -56,23 +58,23 @@ int compare (char *wildcard, char *filename, int csens) {
 		c2 = 255;
 		break;
 	    case '[':
-		if ((strlen((char*)wc) < 5) || (*(wc + 2) != '-') || (*(wc + 4) != ']'))
+		if ((strlen((char *) wc) < 5) || (*(wc + 2) != '-') || (*(wc + 4) != ']'))
 		    return 0;
 		c1 = *(wc + 1);
 		c2 = *(wc + 3);
 		if (!csens) {
-		    c1 = toupper (c1);
-		    c2 = toupper (c2);
-		    c3 = tolower (c1);
-		    c4 = tolower (c2);
+		    c1 = toupper(c1);
+		    c2 = toupper(c2);
+		    c3 = tolower(c1);
+		    c4 = tolower(c2);
 		}
 		wc += 4;
 		break;
 	    default:
 		c1 = c2 = *wc;
 		if (!csens) {
-		    c1 = c2 = toupper (c1);
-		    c3 = c4 = tolower (c1);
+		    c1 = c2 = toupper(c1);
+		    c3 = c4 = tolower(c1);
 		}
 	    }
 	    if (csens) {
@@ -80,15 +82,15 @@ int compare (char *wildcard, char *filename, int csens) {
 		    name++;
 	    } else {
 		while (*name && ((*name < c1) || (*name > c2))
-		  && ((*name < c3) || (*name > c4)))
+		       && ((*name < c3) || (*name > c4)))
 		    name++;
 	    }
 	    if (!*name)
 		return 0;
 	    break;
 	case '[':
-	    if ((strlen ((char*)wc) < 5) || (*(wc + 2) != '-') || (*(wc + 4) != ']')
-	      || (*name < *(wc + 1)) || (*name > *(wc + 3)))
+	    if ((strlen((char *) wc) < 5) || (*(wc + 2) != '-') || (*(wc + 4) != ']')
+		|| (*name < *(wc + 1)) || (*name > *(wc + 3)))
 		return 0;
 	    wc += 4;
 	    break;
@@ -97,7 +99,7 @@ int compare (char *wildcard, char *filename, int csens) {
 		if (*wc != *name)
 		    return 0;
 	    } else {
-		if (tolower (*wc) != tolower (*name))
+		if (tolower(*wc) != tolower(*name))
 		    return 0;
 	    }
 	}
@@ -105,12 +107,13 @@ int compare (char *wildcard, char *filename, int csens) {
 	wc++;
     }
     if (csens)
-	return (*name == *wc) || (!strcmp ((char*)wc, "*"));
+	return (*name == *wc) || (!strcmp((char *) wc, "*"));
     else
-	return (tolower (*name) == tolower (*wc)) || (!strcmp ((char*)wc, "*"));
+	return (tolower(*name) == tolower(*wc)) || (!strcmp((char *) wc, "*"));
 }
 
-int imatch(char *s, char *p) {
+int imatch(char *s, char *p)
+{
     int scc, c, cc, ok, lc;
 
     for (;;) {
