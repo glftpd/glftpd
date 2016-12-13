@@ -585,8 +585,8 @@ int nuke(int msgc, char *args)
     char *tokptr;
     char nukedir[MAXPATHLEN], message[BUFSIZ] = "\0";
     DIR *dirf;
-    int ct, style, i;
-    unsigned long long size_limit = 0L;
+    int ct, style = 2, i;
+    unsigned long long size_limit = 50000L;
     struct aclmember *entry = NULL;
     struct stat linkcheck, st;
     uid_t oldid = geteuid();
@@ -596,7 +596,6 @@ int nuke(int msgc, char *args)
     numnukees = 0;
     nukefiles = 0;
     nukebytes = 0L;
-    size_limit = 0;
     msgcode = msgc;
 
     nuke_flag = 1;		/* Nuke */
@@ -703,9 +702,6 @@ int nuke(int msgc, char *args)
 	style = atoi(ARG1);
 	if (ARG2)
 	    size_limit = atol(ARG2);
-    } else {
-	style = 2;
-	size_limit = 50000;
     }
 
     delay_signaling();

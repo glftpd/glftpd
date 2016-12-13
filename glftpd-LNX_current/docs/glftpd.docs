@@ -1083,7 +1083,7 @@ empty_nuke <#>
 multiplier_max <#>
 	The highest multiplier a nuker can use, default is "unlimited".
 
-nukedir_style <string> <0|1|2> <#>
+nukedir_style [string] [0|1|2] [#]
 	Settings for the 'site nuke' command.
 
 	The default is: nukedir_style %N 2 50000
