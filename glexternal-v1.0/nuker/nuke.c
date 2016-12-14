@@ -17,26 +17,26 @@
 #include <ctype.h>
 
 extern struct passwd *getpwuid(uid_t uid);
-extern time_t weekstart (void);
-extern time_t monthstart (void);
-extern time_t daystart (void);
-extern int load_userfile (char *username);
-extern int lockload_userfile (char *username);
-extern char *strrev (char *str);
-extern void log_wtmp( char *line, ... );
+extern time_t weekstart(void);
+extern time_t monthstart(void);
+extern time_t daystart(void);
+extern int load_userfile(char *username);
+extern int lockload_userfile(char *username);
+extern char *strrev(char *str);
+extern void log_wtmp(char *line, ...);
 extern char *real_path(char *pathname, char *result);
 extern char botscript[MAXPATHLEN];
 
 
 struct nuke_queue {
-	char nukee[24];
-	unsigned long long bytes;
-	unsigned int files;		/* number of all files uploaded     */
-	unsigned int day_files;		/* number of daily uploaded files   */
-	unsigned int week_files;	/* number of weekly uploaded files  */
-	unsigned int month_files;	/* number lf monthly uploaded files */
-	int ratio;
-	struct nuke_queue *next;
+    char nukee[24];
+    unsigned long long bytes;
+    unsigned int files;		/* number of all files uploaded     */
+    unsigned int day_files;	/* number of daily uploaded files   */
+    unsigned int week_files;	/* number of weekly uploaded files  */
+    unsigned int month_files;	/* number lf monthly uploaded files */
+    int ratio;
+    struct nuke_queue *next;
 };
 static struct nuke_queue *nuke_queue, *nuke_queue_head = NULL;
 
@@ -60,7 +60,7 @@ extern int get_ratio(struct UF user, char *path, int section);
 extern int rights_check(char *right, char *name, int strip);
 extern int rights_check_ug(char *right, char *name, int strip);
 extern int has_type(char *flags, int type);
-extern void unlock_userfile ( char *username );
+extern void unlock_userfile(char *username);
 extern int get_section(char *cwd);
 extern int imatch(char *s, char *p);
 
@@ -69,7 +69,7 @@ static int numnames;
 static int nukefiles;
 static long nukebytes;
 
-int nuke_flag = 0; /* 1=nuke -1=unnuke */
+int nuke_flag = 0;		/* 1=nuke -1=unnuke */
 static int msgcode;
 static int section = 0;
 static char namebuf[MAXPATHLEN];
@@ -80,8 +80,9 @@ static char filebuf[MAXPATHLEN];
   USAGE: SITE NUKE <directory> <#times> <message>
 ***************************************************************************/
 
-void nuke_empty_dir(char *dirname, char *message) {
-    struct  aclmember *entry = NULL;
+void nuke_empty_dir(char *dirname, char *message)
+{
+    struct aclmember *entry = NULL;
     unsigned long long amnt = 0;
     unsigned long long nuke_credits = 0;
     int ct;
@@ -102,12 +103,12 @@ void nuke_empty_dir(char *dirname, char *message) {
 	printf("FAILED DELETING FILES\n");
 	return;
     }
-    if (rmdir(dirname) != 0) { /* delete the nuked dir  */
+    if (rmdir(dirname) != 0) {	/* delete the nuked dir  */
 	printf("FAILED DELETING DIR\n");
 	return;
     }
 
-    dirlog_edit(dirname, NULL, 1);  /* change the dirlog */
+    dirlog_edit(dirname, NULL, 1);	/* change the dirlog */
 
     /* update the user_nuke stats */
     if (!lockload_userfile(nukee)) {
@@ -123,7 +124,7 @@ void nuke_empty_dir(char *dirname, char *message) {
 	    }
 	}
 
-        /* update stats */
+	/* update stats */
 	ug.statsection[section].last_nuked = time(NULL);
 	ug.statsection[section].times_nuked++;
 	ug.statsection[section].bytes_nuked += (unsigned long long) (amnt / 1024U);
@@ -131,17 +132,16 @@ void nuke_empty_dir(char *dirname, char *message) {
     }
 
     /* add the info to the nukelog  */
-    trim( message );
+    trim(message);
     bytes = (float) (amnt / 1024.0);
     nukelog_update(uf.name, nukee, multiplier, bytes, dirname, message);
-    log_wtmp("NUKE: \"%s\" \"%s\" \"%d\" \"%s\" \"%s %3.1f\"",
-	     namebuf, uf.name, multiplier, message, nukee, (float) (amnt));
+    log_wtmp("NUKE: \"%s\" \"%s\" \"%d\" \"%s\" \"%s %3.1f\"", namebuf, uf.name, multiplier, message, nukee, (float) (amnt));
 
     /*ouput the result of the nuke and remove the credits from the nukee */
     printf("Empty DIR Nuke\n");
     printf("-------------------------------------------------------------------------\n");
     printf("Nukee: %-12.12s     Penalty: %5.1fMB      Credit Lost: %5.1fMB\n", nukee, bytes, (float) (nuke_credits / 1024.0));
-    printf( "-------------------------------------------------------------------------\n");
+    printf("-------------------------------------------------------------------------\n");
     entry = NULL;
     if (stat(botscript, &st) == 0) {
 	snprintf(filebuf, MAXPATHLEN, "\'%s\' NUKE \'%s\'", botscript, dirname);
@@ -154,20 +154,21 @@ fucntion: nuke_style0
 delete all nuked directories
 *******************************/
 
-void nuke_style0(char *dirname, char *message) {
+void nuke_style0(char *dirname, char *message)
+{
 
     /* get nuke info's
        update the user_nuke stats and credits */
 
-	update_nukees();
+    update_nukees();
 
     /*delete the dir an all in it */
     if (delete_files(dirname) != 0) {
-	printf( "FAILED DELETING FILES\n");
+	printf("FAILED DELETING FILES\n");
 	return;
     }
-    if (rmdir(dirname) != 0) { /* delete the nuked dir  */
-	printf( "FAILED DELETING DIR\n");
+    if (rmdir(dirname) != 0) {	/* delete the nuked dir  */
+	printf("FAILED DELETING DIR\n");
 	return;
     }
 
@@ -189,7 +190,8 @@ function: nuke_style1
 delete files, keep directories
 ********************************/
 
-void nuke_style1(char *dirname, char *message) {
+void nuke_style1(char *dirname, char *message)
+{
     char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN], workbuf3[MAXPATHLEN];
     mode_t oldmask;
     int ct;
@@ -202,52 +204,61 @@ void nuke_style1(char *dirname, char *message) {
 	if ((dirp = opendir(workbuf))) {
 	    /* directory already exists */
 	    closedir(dirp);
-	    for (ct = 2; ct < 30000; ct++) {    /* find a different dirname */
-	        snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
-	        if (mkdir(workbuf2, (mode_t) 0444) == 0)
+	    for (ct = 2; ct < 30000; ct++) {	/* find a different dirname */
+		snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
+		if (mkdir(workbuf2, (mode_t) 0444) == 0)
 		    break;
 	    }
 	    if (ct == 30000) {
-		printf( "There already is a dir called %s, ABORTING\n", workbuf);
+		printf("There already is a dir called %s, ABORTING\n", workbuf);
 		return;
 	    }
 	    rmdir(workbuf2);
 	    strncpy(workbuf, workbuf2, sizeof(workbuf));
-	    workbuf[sizeof(workbuf)-1] = '\0';
+	    workbuf[sizeof(workbuf) - 1] = '\0';
 	}
     }
 
     /* get nuke info's
        update the user_nuke stats and credits  */
-	update_nukees();
+    update_nukees();
 
     /*delete the dir an all in it */
     if (delete_files(dirname) != 0) {
-	printf( "FAILED DELETING FILES\n");
+	printf("FAILED DELETING FILES\n");
 	return;
     }
 
-    if (rename (dirname, workbuf) != 0) {
-	if (rmdir(dirname) != 0) { /* delete the nuked dir because we could not rename */
-	    printf( "FAILED DELETING DIR\n");
+    if (rename(dirname, workbuf) != 0) {
+	if (rmdir(dirname) != 0) {	/* delete the nuked dir because we could not rename */
+	    printf("FAILED DELETING DIR\n");
 	    return;
 	}
     } else {
-        for (ct = 0; message[ct]; ct++) {
+	for (ct = 0; message[ct]; ct++) {
 	    if (iscntrl(message[ct]))
 		message[ct] = '_';
-	    else switch (message[ct]) {
-	        case '*': case ';': case '>': case '<':
-	        case ']': case '[': case '/': case '}':
-	        case '{': message[ct] = '_';
-	        default: break;
-	    }
+	    else
+		switch (message[ct]) {
+		case '*':
+		case ';':
+		case '>':
+		case '<':
+		case ']':
+		case '[':
+		case '/':
+		case '}':
+		case '{':
+		    message[ct] = '_';
+		default:
+		    break;
+		}
 	}
-        nukesubdir_cookie_fmt(workbuf3, uf.name, message);
-        snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %dx %s", workbuf, multiplier, workbuf3);
+	nukesubdir_cookie_fmt(workbuf3, uf.name, message);
+	snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %dx %s", workbuf, multiplier, workbuf3);
 	oldmask = umask(0000);
-	mkdir (workbuf2, (mode_t) 0555);
-	chmod(workbuf, S_IROTH|S_IXOTH|S_IRGRP|S_IXGRP|S_IRUSR|S_IXUSR);
+	mkdir(workbuf2, (mode_t) 0555);
+	chmod(workbuf, S_IROTH | S_IXOTH | S_IRGRP | S_IXGRP | S_IRUSR | S_IXUSR);
 	umask(oldmask);
     }
 
@@ -268,7 +279,8 @@ void nuke_style1(char *dirname, char *message) {
 function: nuke_style2
 keep files and directories
 ****************************/
-void nuke_style2(char *dirname, char *message) {
+void nuke_style2(char *dirname, char *message)
+{
     char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN], workbuf3[MAXPATHLEN];
     mode_t oldmask;
     int ct;
@@ -281,50 +293,59 @@ void nuke_style2(char *dirname, char *message) {
 	if ((dirp = opendir(workbuf))) {
 	    /* directory already exists */
 	    closedir(dirp);
-	    for (ct = 2; ct < 30000; ct++) {    /* find a different dirname */
+	    for (ct = 2; ct < 30000; ct++) {	/* find a different dirname */
 		snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
 		if (mkdir(workbuf2, (mode_t) 0444) == 0)
 		    break;
 	    }
 	    if (ct == 30000) {
-		printf( "There already is a dir called %s, ABORTING\n", workbuf);
+		printf("There already is a dir called %s, ABORTING\n", workbuf);
 		return;
 	    }
 	    rmdir(workbuf2);
 	    strncpy(workbuf, workbuf2, sizeof(workbuf));
-	    workbuf[sizeof(workbuf)-1] = '\0';
+	    workbuf[sizeof(workbuf) - 1] = '\0';
 	}
     }
 
     /* get nuke info's update the user_nuke stats and credits */
     update_nukees();
 
-    if (rename (dirname, workbuf) != 0) {
+    if (rename(dirname, workbuf) != 0) {
 	/*delete the dir an all in it because we could not rename */
-        if (delete_files(dirname) != 0) {
-	    printf( "FAILED DELETING FILES\n");
+	if (delete_files(dirname) != 0) {
+	    printf("FAILED DELETING FILES\n");
 	    return;
 	}
 	if (rmdir(dirname) != 0) {
-	    printf( "FAILED DELETING DIR\n");
+	    printf("FAILED DELETING DIR\n");
 	    return;
 	}
     } else {
-        for (ct = 0; message[ct]; ct++) {
+	for (ct = 0; message[ct]; ct++) {
 	    if (iscntrl(message[ct]))
 		message[ct] = '_';
-	    else switch (message[ct]) {
-	        case '*': case ';': case '>': case '<':
-	        case ']': case '[': case '/': case '}':
-	        case '{': message[ct] = '_';
-	        default: break;
-	    }
+	    else
+		switch (message[ct]) {
+		case '*':
+		case ';':
+		case '>':
+		case '<':
+		case ']':
+		case '[':
+		case '/':
+		case '}':
+		case '{':
+		    message[ct] = '_';
+		default:
+		    break;
+		}
 	}
-        nukesubdir_cookie_fmt(workbuf3, uf.name, message);
-        snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %dx %s", workbuf, multiplier, workbuf3);
-    	oldmask = umask(0000);
-	mkdir (workbuf2, (mode_t) 0555);
-	chmod(workbuf, S_IROTH|S_IXOTH|S_IRGRP|S_IXGRP|S_IRUSR|S_IXUSR);
+	nukesubdir_cookie_fmt(workbuf3, uf.name, message);
+	snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %dx %s", workbuf, multiplier, workbuf3);
+	oldmask = umask(0000);
+	mkdir(workbuf2, (mode_t) 0555);
+	chmod(workbuf, S_IROTH | S_IXOTH | S_IRGRP | S_IXGRP | S_IRUSR | S_IXUSR);
 	umask(oldmask);
     }
 
@@ -351,33 +372,34 @@ Does: recursively adds up the subdirectories (if such exist)
 	so it shouldnt be called twice...
 Returns: the total dir size
 **************************************************/
-unsigned long long get_total_dir_size(char *dirname) {
+unsigned long long get_total_dir_size(char *dirname)
+{
     DIR *dirp;
     struct dirent *dn;
     struct stat *st;
     char filebuf[MAXPATHLEN];
     unsigned long long total = 0;
 
-    st=(struct stat *)malloc(sizeof(struct stat));
+    st = (struct stat *) malloc(sizeof(struct stat));
     dirp = opendir(dirname);
     if (dirp == NULL)
 	return 0;
     while ((dn = readdir(dirp))) {
-	if (strcmp(dn->d_name, ".")!=0 && strcmp(dn->d_name, "..")!=0) {
-	    snprintf(filebuf, MAXPATHLEN, "%s/%s", dirname, dn->d_name); /* we dont need \0 ? */
+	if (strcmp(dn->d_name, ".") != 0 && strcmp(dn->d_name, "..") != 0) {
+	    snprintf(filebuf, MAXPATHLEN, "%s/%s", dirname, dn->d_name);	/* we dont need \0 ? */
 	    if (stat(filebuf, st) != 0) {
-		closedir(dirp); /* this should never happen */
+		closedir(dirp);	/* this should never happen */
 		return total;
 	    }
 	    if (!S_ISLNK(st->st_mode)) {
-		if (S_ISDIR(st->st_mode))  /* recurse subdirectories */
+		if (S_ISDIR(st->st_mode))	/* recurse subdirectories */
 		    total += get_total_dir_size(filebuf);
-		else { /* files */
+		else {		/* files */
 		    int discount_file = 0;
 		    struct aclmember *entry = NULL;
 		    while (getaclentry("ignore_type", &entry) && !discount_file) {
 			for (int ct = 0; ct < MAXARGS && entry->arg[ct] && !discount_file; ++ct) {
-			   if (imatch(dn->d_name, entry->arg[ct]))
+			    if (imatch(dn->d_name, entry->arg[ct]))
 				discount_file = 1;
 			}
 		    }
@@ -400,12 +422,13 @@ Gets: filename (stat structure)
 Does: add filename size to exising nukee or creates new one, using file's pid -> user name.
 Returns: Nothing.
 *******************************************/
-void add_file_info(struct stat *st) {
+void add_file_info(struct stat *st)
+{
     char temp_name[24];
     struct nuke_queue *q_ptr;
     struct passwd *p;
 
-    if ((p = (struct passwd *)getpwuid (st->st_uid)) == NULL)
+    if ((p = (struct passwd *) getpwuid(st->st_uid)) == NULL)
 	strcpy(temp_name, "UNKNOWN");
     else
 	strncpy(temp_name, p->pw_name, sizeof(temp_name));
@@ -420,11 +443,11 @@ void add_file_info(struct stat *st) {
 	    q_ptr->files++;
 	    /* If current file modify time is greater than the till now greatest
 	       then set greatest modify time to this file's modity time */
-	    if (st->st_mtime >= daystart() )
+	    if (st->st_mtime >= daystart())
 		q_ptr->day_files++;
-	    if (st->st_mtime >= weekstart() )
+	    if (st->st_mtime >= weekstart())
 		q_ptr->week_files++;
-	    if (st->st_mtime >= monthstart() )
+	    if (st->st_mtime >= monthstart())
 		q_ptr->month_files++;
 	    return;
 	}
@@ -432,55 +455,56 @@ void add_file_info(struct stat *st) {
     /* Ok if we here, its a new user, allocate memory, set the new name and
        add that file to the bytes (which is zero) */
     if (nuke_queue_head == NULL) {
-	nuke_queue_head = (struct nuke_queue *)malloc(sizeof(struct nuke_queue));
+	nuke_queue_head = (struct nuke_queue *) malloc(sizeof(struct nuke_queue));
 	nuke_queue = nuke_queue_head;
     } else {
-	nuke_queue->next = (struct nuke_queue *)malloc(sizeof(struct nuke_queue));
+	nuke_queue->next = (struct nuke_queue *) malloc(sizeof(struct nuke_queue));
 	nuke_queue = nuke_queue->next;
     }
     nuke_queue->next = NULL;
     strcpy(nuke_queue->nukee, temp_name);
     nuke_queue->bytes = (unsigned long long) st->st_size;
     nuke_queue->files = 1;
-    if (st->st_mtime >= daystart() )
+    if (st->st_mtime >= daystart())
 	nuke_queue->day_files = 1;
-    if (st->st_mtime >= weekstart() )
+    if (st->st_mtime >= weekstart())
 	nuke_queue->week_files = 1;
-    if (st->st_mtime >= monthstart() )
+    if (st->st_mtime >= monthstart())
 	nuke_queue->month_files = 1;
 
     /* Handle ratio, need only one time because it depens on the user ratio on that section */
-    if (!load_userfile(nuke_queue->nukee)) { /* Just load user file to ug */
+    if (!load_userfile(nuke_queue->nukee)) {	/* Just load user file to ug */
 	/* get section by path and then ratio */
 	nuke_queue->ratio = get_ratio(ug, namebuf, get_section(namebuf));
     } else
-	nuke_queue->ratio = 0;  /* if it cant load userfile, ratio is 0... */
+	nuke_queue->ratio = 0;	/* if it cant load userfile, ratio is 0... */
 
     return;
 }
 
-int delete_files(char *dirname) {
+int delete_files(char *dirname)
+{
     DIR *dirp;
     struct dirent *dn;
     struct stat st;
     char filebuf[MAXPATHLEN];
 
     dirp = opendir(dirname);
-    if ((dirp == NULL))
+    if (dirp == NULL)
 	return 0;
     while ((dn = readdir(dirp))) {
-	if (strcmp(dn->d_name, ".")!=0 && strcmp(dn->d_name, "..")!=0) {
-            snprintf(filebuf, sizeof(filebuf), "%s/%s", dirname, dn->d_name); /* we dont need \0 ? */
+	if (strcmp(dn->d_name, ".") != 0 && strcmp(dn->d_name, "..") != 0) {
+	    snprintf(filebuf, sizeof(filebuf), "%s/%s", dirname, dn->d_name);	/* we dont need \0 ? */
 	    if (stat(filebuf, &st) != 0) {
-	        closedir(dirp); /* this should never happen */
+		closedir(dirp);	/* this should never happen */
 		return 1;
 	    }
 	    if (!S_ISLNK(st.st_mode)) {
-		if (S_ISDIR(st.st_mode)) {  /* recurse subdirectories */
+		if (S_ISDIR(st.st_mode)) {	/* recurse subdirectories */
 		    delete_files(filebuf);
 		    if (rmdir(filebuf) != 0)
 			return 1;
-		} else { /* files */
+		} else {	/* files */
 		    if (unlink(filebuf) != 0)
 			return 1;
 		}
@@ -491,82 +515,81 @@ int delete_files(char *dirname) {
     return 0;
 }
 
-int output_result(void) {
+int output_result(void)
+{
     struct nuke_queue *q_ptr;
     struct stat st;
     char bytesbuf[24];
-    float cred=0;
+    float cred = 0;
 
-    if (nuke_flag==1)
-	printf( "Nuke Completed.\n");
+    if (nuke_flag == 1)
+	printf("Nuke Completed.\n");
     else
-	printf( "UnNuke Completed.\n");
+	printf("UnNuke Completed.\n");
 
-    printf( "-------------------------------------------------------------------------\n");
+    printf("-------------------------------------------------------------------------\n");
     commafmt(bytesbuf, 24, nukebytes);
-    if (nuke_flag==1)
-	printf( "Nukee(s): %-3d       Files: %-5d       Total bytes: %-s\n", numnames, nukefiles, bytesbuf);
+    if (nuke_flag == 1)
+	printf("Nukee(s): %-3d       Files: %-5d       Total bytes: %-s\n", numnames, nukefiles, bytesbuf);
     else
-	printf( "User(s): %-4d       Files: %-5d       Total bytes: %-s\n", numnames, nukefiles, bytesbuf);
+	printf("User(s): %-4d       Files: %-5d       Total bytes: %-s\n", numnames, nukefiles, bytesbuf);
 
-    printf( "-------------------------------------------------------------------------\n");
+    printf("-------------------------------------------------------------------------\n");
     for (q_ptr = nuke_queue_head; q_ptr != NULL; q_ptr = q_ptr->next) {
 	cred = 0;
 	if (q_ptr->ratio && multiplier)
 	    cred = (q_ptr->bytes / 1048576.0) * (q_ptr->ratio + multiplier - 1);
-	if (nuke_flag==1)
-	    printf("Nukee: %-12.12s Bytes: %5.1fMB     Credit Lost: %5.1fMB\n",
-		q_ptr->nukee, (float)(q_ptr->bytes / 1048576.0), cred);
+	if (nuke_flag == 1)
+	    printf("Nukee: %-12.12s Bytes: %5.1fMB     Credit Lost: %5.1fMB\n", q_ptr->nukee, (float) (q_ptr->bytes / 1048576.0), cred);
 	else
-	    printf("User: %-13.13s Bytes: %5.1fMB     Credit Gain: %5.1fMB\n",
-		q_ptr->nukee, (float)(q_ptr->bytes / 1048576.0), cred);
+	    printf("User: %-13.13s Bytes: %5.1fMB     Credit Gain: %5.1fMB\n", q_ptr->nukee, (float) (q_ptr->bytes / 1048576.0), cred);
     }
-    printf( "-------------------------------------------------------------------------\n");
+    printf("-------------------------------------------------------------------------\n");
     if (stat(botscript, &st) == 0) {
-	if (nuke_flag==1)
+	if (nuke_flag == 1)
 	    snprintf(filebuf, MAXPATHLEN, "\'%s\' NUKE \'%s\'", botscript, namebuf);
 	else
-	    snprintf(filebuf, MAXPATHLEN, "\'%s\' UNNUKE \'%s\'", botscript, namebuf /*nukedir*/);
+	    snprintf(filebuf, MAXPATHLEN, "\'%s\' UNNUKE \'%s\'", botscript, namebuf /*nukedir */ );
 	system(filebuf);
     }
     return 0;
 }
 
-int add_nukelog(char *message) {
+int add_nukelog(char *message)
+{
     struct nuke_queue *q_ptr;
     float bytes;
     char msglog[MAXPATHLEN];
     char tmpbuf[1024];
 
-    if (nuke_flag==1) { /* nuke */
-	sprintf(msglog,"NUKE: \"%s\" \"%s\" \"%d\" \"%s\"",
-		namebuf, uf.name, multiplier, message);
-    } else { /* unnuke */
-	sprintf(msglog,"UNNUKE: \"%s\" \"%s\" \"%d\" \"%s\"",
-	        namebuf, uf.name, multiplier, message);
+    if (nuke_flag == 1) {	/* nuke */
+	sprintf(msglog, "NUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
+    } else {			/* unnuke */
+	sprintf(msglog, "UNNUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
     }
 
     /* Add line(s) to nukelog */
     for (q_ptr = nuke_queue_head; q_ptr != NULL; q_ptr = q_ptr->next) {
-	trim( message );
-	bytes = (float)(q_ptr->bytes / 1048576.0);
-	if (nuke_flag==1) { /* nuke */
-	    nukelog_update(uf.name, q_ptr->nukee, multiplier, (float)bytes, namebuf, message);
-	} else { /* unnuke */
-	    nukelog_edit (namebuf, uf.name, message);
+	trim(message);
+	bytes = (float) (q_ptr->bytes / 1048576.0);
+	if (nuke_flag == 1) {	/* nuke */
+	    nukelog_update(uf.name, q_ptr->nukee, multiplier, (float) bytes, namebuf, message);
+	} else {		/* unnuke */
+	    nukelog_edit(namebuf, uf.name, message);
 	}
-	snprintf(tmpbuf, sizeof(tmpbuf), " \"%s %3.1f\"", q_ptr->nukee, (float)(bytes*1024));
+	snprintf(tmpbuf, sizeof(tmpbuf), " \"%s %3.1f\"", q_ptr->nukee, (float) (bytes * 1024));
 	strcat(msglog, tmpbuf);
     }
     log_wtmp(msglog);
     return 0;
 }
 
-void nuke (int msg, char *args) {
+void nuke(int msg, char *args)
+{
     char *tokptr;
     char nukedir[MAXPATHLEN], message[BUFSIZ] = "\0";
     DIR *dirf;
-    int ct, style,i;
+    int ct, style, i;
     unsigned long long size_limit = 0L;
     struct aclmember *entry = NULL;
     struct stat statbuf, st;
@@ -579,18 +602,18 @@ void nuke (int msg, char *args) {
     msgcode = msg;
     size_limit = 0;
 
-    nuke_flag = 1; /* Nuke */
+    nuke_flag = 1;		/* Nuke */
 
     /* Get dir to nuke & count bytes */
-    if ((tokptr = strchr(args, '{' )) != NULL) {
+    if ((tokptr = strchr(args, '{')) != NULL) {
 	tokptr++;
 	for (ct = 0; ct < MAXPATHLEN; ct++) {
-	    if (tokptr[ct] == '}' )
+	    if (tokptr[ct] == '}')
 		break;
 	    args++;
 	    nukedir[ct] = tokptr[ct];
 	}
-	nukedir[ct+1] = '\0';
+	nukedir[ct + 1] = '\0';
 	tokptr = strtok(args, " ");
     } else {
 	tokptr = strtok(args, " ");
@@ -599,22 +622,22 @@ void nuke (int msg, char *args) {
 	    return;
 	}
 	strncpy(nukedir, tokptr, sizeof(nukedir));
-	nukedir[sizeof(nukedir)-1] = '\0';
+	nukedir[sizeof(nukedir) - 1] = '\0';
     }
 
     /* Get nuke multiplier */
     tokptr = strtok(NULL, " ");
-    if ( tokptr ) {
-	for(i=0;tokptr[i];++i)
-	    if(strchr("0123456789",tokptr[i])==NULL) {
-		printf("Invalid multiplier: %s\n",tokptr);
+    if (tokptr) {
+	for (i = 0; tokptr[i]; ++i)
+	    if (strchr("0123456789", tokptr[i]) == NULL) {
+		printf("Invalid multiplier: %s\n", tokptr);
 		return;
 	    }
-	multiplier = atoi( tokptr );
+	multiplier = atoi(tokptr);
 	entry = NULL;
 	if (getaclentry("multiplier_max", &entry) && ARG0) {
-	    if ( multiplier > atoi(ARG0) || multiplier < 0 ) {
-		printf( "Invalid Nuke Factor.\n");
+	    if (multiplier > atoi(ARG0) || multiplier < 0) {
+		printf("Invalid Nuke Factor.\n");
 		return;
 	    }
 	}
@@ -625,27 +648,26 @@ void nuke (int msg, char *args) {
 
     /* Get message */
     do {
-	tokptr = strtok ('\0', " ");
+	tokptr = strtok(NULL, " ");
 	if (tokptr) {
 	    strncat(message, tokptr, sizeof(message) - strlen(message) - 1);
 	    strncat(message, " ", sizeof(message) - strlen(message) - 1);
 	}
     } while (tokptr);
 
-    trim (message);
+    trim(message);
     if (message[0] == '\0') {
 	printf("Please include a message describing why you nuked this directory!!\n");
 	return;
     }
-    if (strlen (message) > 128) {
+    if (strlen(message) > 128) {
 	printf("Nuke reason cannot be longer than 128 characters.\n");
 	return;
     }
-
 #ifdef S_ISLNK
     if (lstat(nukedir, &statbuf) == 0) {
-	if (S_ISLNK(statbuf.st_mode)) {       /* it's a symlink, so don't allow to nuke */
-	    printf("%s is a symlink, can't nuke symlinks.\n",nukedir);
+	if (S_ISLNK(statbuf.st_mode)) {	/* it's a symlink, so don't allow to nuke */
+	    printf("%s is a symlink, can't nuke symlinks.\n", nukedir);
 	    return;
 	}
     }
@@ -691,41 +713,42 @@ void nuke (int msg, char *args) {
     }
 
     /* Done, its nuke time ! */
-    if (style == 0) { /* 0 = delete all nuked directories */
+    if (style == 0) {		/* 0 = delete all nuked directories */
 	nuke_style0(namebuf, message);
-    } else if (style == 1) { /* 1 = delete files, keep directories */
+    } else if (style == 1) {	/* 1 = delete files, keep directories */
 	nuke_style1(namebuf, message);
-    } else if (style == 2) { /* 2 = keep files and directories */
+    } else if (style == 2) {	/* 2 = keep files and directories */
 	nuke_style2(namebuf, message);
     }
 }
 
 
-void unnuke (int msgcode, char *args) {
+void unnuke(int msgcode, char *args)
+{
     char *tokptr, tempbuf[MAXPATHLEN + 1], nukedir[MAXPATHLEN + 1];
     char message[BUFSIZ] = "\0", workbuf[MAXPATHLEN];
     DIR *dirf;
     struct dirent *dn;
     struct stat st;
     int ct;
-    struct  aclmember *entry = NULL;
+    struct aclmember *entry = NULL;
     char filebuf[MAXPATHLEN];
 
     nukefiles = 0;
     numnames = 0;
     nukebytes = 0L;
-    nuke_flag = -1; /* -1 = unnuke */
+    nuke_flag = -1;		/* -1 = unnuke */
 
     /* Get dir to unnuke */
-    if ((tokptr = strchr(args, '{' )) != NULL) {
+    if ((tokptr = strchr(args, '{')) != NULL) {
 	tokptr++;
 	for (ct = 0; ct < MAXPATHLEN; ct++) {
-	    if (tokptr[ct] == '}' )
+	    if (tokptr[ct] == '}')
 		break;
 	    args++;
 	    nukedir[ct] = tokptr[ct];
 	}
-	nukedir[ct+1] = '\0';
+	nukedir[ct + 1] = '\0';
 	tokptr = strtok(args, " ");
     } else {
 	tokptr = strtok(args, " ");
@@ -734,29 +757,29 @@ void unnuke (int msgcode, char *args) {
 	    return;
 	}
 	strncpy(nukedir, tokptr, sizeof(nukedir));
-	nukedir[sizeof(nukedir)-1] = '\0';
-   }
+	nukedir[sizeof(nukedir) - 1] = '\0';
+    }
 
     /* Get message */
     do {
-	tokptr = strtok ('\0', " ");
+	tokptr = strtok(NULL, " ");
 	if (tokptr) {
 	    strncat(message, tokptr, sizeof(message) - strlen(message) - 1);
 	    strncat(message, " ", sizeof(message) - strlen(message) - 1);
 	}
     } while (tokptr);
 
-    trim (message);
+    trim(message);
     if (message[0] == '\0')
 	strcpy(message, "None");
 
-    if (strlen (message) > 128) {
+    if (strlen(message) > 128) {
 	printf("Message cannot be longer than 128 characters.\n");
 	return;
     }
 
     if (getaclentry("nukedir_style", &entry) && ARG1 && atoi(ARG1) < 2) {
-	printf( "System isn't configured to support the UNNUKE command.\n");
+	printf("System isn't configured to support the UNNUKE command.\n");
 	return;
     }
 
@@ -792,7 +815,7 @@ void unnuke (int msgcode, char *args) {
 		return;
 	    }
 	    strncpy(tempbuf, workbuf, sizeof(tempbuf));
-	    tempbuf[sizeof(tempbuf)-1] = '\0';
+	    tempbuf[sizeof(tempbuf) - 1] = '\0';
 	} else
 	    closedir(dirf);
 
@@ -812,32 +835,32 @@ void unnuke (int msgcode, char *args) {
 		return;
 	    }
 	    strncpy(namebuf, workbuf, sizeof(namebuf));
-	    namebuf[sizeof(namebuf)-1] = '\0';
+	    namebuf[sizeof(namebuf) - 1] = '\0';
 	}
     }
     if (rename(tempbuf, namebuf) != 0) {
-	printf( "%s: This directory was not nuked.\n", nukedir);
+	printf("%s: This directory was not nuked.\n", nukedir);
 	return;
     }
 
     chmod(namebuf, 0777);
     dirlog_edit(namebuf, NULL, 2);
 
-    dirf = opendir (namebuf);
+    dirf = opendir(namebuf);
     while ((dn = readdir(dirf))) {	/* Get multiplier from nukedir */
-	sprintf (filebuf, "%s/%s", namebuf, dn->d_name);
-	stat (filebuf, &st);
+	sprintf(filebuf, "%s/%s", namebuf, dn->d_name);
+	stat(filebuf, &st);
 
 	if ((!S_ISLNK(st.st_mode)) && S_ISDIR(st.st_mode) && !strncmp(dn->d_name, "NUKED ", 6)) {
 	    ct = 0;
-	    while (dn->d_name[ct+6] != 'x') {
-		workbuf[ct] = dn->d_name[ct+6];
+	    while (dn->d_name[ct + 6] != 'x') {
+		workbuf[ct] = dn->d_name[ct + 6];
 		++ct;
 	    }
 	    workbuf[ct] = '\0';
 	    multiplier = atoi(workbuf);
-	    if (rmdir(filebuf)==-1)
-		printf("Error %d: %s (%s)\n",errno,strerror(errno),filebuf);
+	    if (rmdir(filebuf) == -1)
+		printf("Error %d: %s (%s)\n", errno, strerror(errno), filebuf);
 	    break;
 	}
     }
@@ -863,7 +886,8 @@ Gets: Nothing
 Does: goes over the nukee queue, updates every user stats according to the queue
 Returns: 0 success, -1 failed
 ************************************************/
-int update_nukees(void) {
+int update_nukees(void)
+{
     struct nuke_queue *q_ptr;
     time_t avg_sec;
     int ct2;
@@ -871,23 +895,23 @@ int update_nukees(void) {
     /* this loops goes over nuke_queue and nukes each and every user. */
     for (q_ptr = nuke_queue_head; q_ptr != NULL; q_ptr = q_ptr->next) {
 	/* If its UNKNOWN theres no one to take credits /update stats from. */
-	if (strcmp(q_ptr->nukee,"UNKNOWN") == 0)
+	if (strcmp(q_ptr->nukee, "UNKNOWN") == 0)
 	    return -1;
 
 	/* Some sanity checks... */
-	if (q_ptr->bytes==0)
+	if (q_ptr->bytes == 0)
 	    return -1;
 
 	/* I hope u aint anonymous, eh ? */
-	if ( lockload_userfile (q_ptr->nukee) || has_type(ug.flags, '8')) {
+	if (lockload_userfile(q_ptr->nukee) || has_type(ug.flags, '8')) {
 	    /* shit, u are! */
-	    unlock_userfile(q_ptr->nukee); /* close the userfile */
-	    return -1; /* goto hell */
+	    unlock_userfile(q_ptr->nukee);	/* close the userfile */
+	    return -1;		/* goto hell */
 	}
 	/* Ok lets nuke the bastard!
 	   But first some statistics i guess... */
 	numnames++;
-	nukebytes+=q_ptr->bytes; /* whats that ? */
+	nukebytes += q_ptr->bytes;	/* whats that ? */
 
 	ct2 = get_credit_section(namebuf);
 	if (multiplier && q_ptr->ratio != 0) {
@@ -897,14 +921,14 @@ int update_nukees(void) {
 	if (nuke_flag == 1)
 	    ug.statsection[ct2].last_nuked = time(NULL);
 	ug.statsection[ct2].times_nuked += nuke_flag;
-	if (nuke_flag == -1 && ug.statsection[ct2].bytes_nuked < (unsigned long long)(q_ptr->bytes / 1048576U)) 
+	if (nuke_flag == -1 && ug.statsection[ct2].bytes_nuked < (unsigned long long) (q_ptr->bytes / 1048576U))
 	    ug.statsection[ct2].bytes_nuked = 0;
 	else
-	    ug.statsection[ct2].bytes_nuked += nuke_flag * (unsigned long long)(q_ptr->bytes / 1048576U);
+	    ug.statsection[ct2].bytes_nuked += nuke_flag * (unsigned long long) (q_ptr->bytes / 1048576U);
 
 	if (!rights_check_ug("nostats", namebuf, 1)) {
 	    ct2 = get_section(namebuf);
-	    section = ct2; /* Nuke stats */
+	    section = ct2;	/* Nuke stats */
 
 	    /**** alltime mod ****/
 	    if (ug.statsection[ct2].files_up > 0 || nuke_flag == -1) {
@@ -912,11 +936,11 @@ int update_nukees(void) {
 		    avg_sec = (time_t) (ug.statsection[ct2].seconds_up / ug.statsection[ct2].files_up);
 		else
 		    avg_sec = 0;
-		if ( avg_sec < 0 )
+		if (avg_sec < 0)
 		    avg_sec = 0;
 
 		/* Handle FILES UP */
-		if ( ug.statsection[ct2].files_up > q_ptr->files || nuke_flag == -1) /* or unnuke */
+		if (ug.statsection[ct2].files_up > q_ptr->files || nuke_flag == -1)	/* or unnuke */
 		    ug.statsection[ct2].files_up -= nuke_flag * q_ptr->files;
 		else
 		    ug.statsection[ct2].files_up = 0;
@@ -928,44 +952,46 @@ int update_nukees(void) {
 		    ug.statsection[ct2].bytes_up = 0U;
 
 		/* Handle SECONDS UP */
-		if ( (ug.statsection[ct2].seconds_up > avg_sec || nuke_flag == -1) && avg_sec)
+		if ((ug.statsection[ct2].seconds_up > avg_sec || nuke_flag == -1) && avg_sec)
 		    ug.statsection[ct2].seconds_up -= nuke_flag * avg_sec;
 		else
 		    ug.statsection[ct2].seconds_up = 0L;
-	    } /* alltime if */
+	    }
 
-	    /**** Week mod ****/
-	    if (/*q_ptr->mtime >= weekstart()*/ q_ptr->week_files > 0 &&
+	    /* alltime if */
+ /**** Week mod ****/
+	    if ( /*q_ptr->mtime >= weekstart() */ q_ptr->week_files > 0 &&
 		((ug.statsection[ct2].files_up_wk > 0 && ug.statsection[ct2].bytes_up_wk > 0) || nuke_flag == -1)) {
 		if (ug.statsection[ct2].files_up_wk > 0)
 		    avg_sec = (time_t) (ug.statsection[ct2].seconds_up_wk / ug.statsection[ct2].files_up_wk);
 		else
 		    avg_sec = 0;
-    		if ( avg_sec < 0 )
+		if (avg_sec < 0)
 		    avg_sec = 0;
 
 		/* Handle FILES UP (WEEK) */
-		if ( ug.statsection[ct2].files_up_wk > q_ptr->week_files || nuke_flag == -1 )
-    		    ug.statsection[ct2].files_up_wk -= nuke_flag * q_ptr->week_files;
+		if (ug.statsection[ct2].files_up_wk > q_ptr->week_files || nuke_flag == -1)
+		    ug.statsection[ct2].files_up_wk -= nuke_flag * q_ptr->week_files;
 		else
 		    ug.statsection[ct2].files_up_wk = 0;
 
 		/* Handle BYTES UP (WEEK) */
-		if (ug.statsection[ct2].bytes_up_wk > (q_ptr->bytes / 1024U) || nuke_flag == -1 )
+		if (ug.statsection[ct2].bytes_up_wk > (q_ptr->bytes / 1024U) || nuke_flag == -1)
 		    ug.statsection[ct2].bytes_up_wk -= nuke_flag * (q_ptr->bytes / 1024U);
 		else
 		    ug.statsection[ct2].bytes_up_wk = 0U;
 
 		/* Handle SECONDS UP (WEEK) */
-		if ((ug.statsection[ct2].seconds_up_wk > avg_sec || nuke_flag == -1) && avg_sec )
+		if ((ug.statsection[ct2].seconds_up_wk > avg_sec || nuke_flag == -1) && avg_sec)
 		    ug.statsection[ct2].seconds_up_wk -= nuke_flag * avg_sec;
-    		else
+		else
 		    ug.statsection[ct2].seconds_up_wk = 0L;
-	    } /* Week if */
+	    }
 
-	    /**** Day mod ****/
-	    if ( /*q_ptr->mtime >= daystart()*/ q_ptr->day_files > 0 &&
-		((ug.statsection[ct2].files_up_day > 0 && ug.statsection[ct2].bytes_up_day > 0 ) || nuke_flag == -1)) {
+	    /* Week if */
+ /**** Day mod ****/
+	    if ( /*q_ptr->mtime >= daystart() */ q_ptr->day_files > 0 &&
+		((ug.statsection[ct2].files_up_day > 0 && ug.statsection[ct2].bytes_up_day > 0) || nuke_flag == -1)) {
 		if (ug.statsection[ct2].files_up_day > 0)
 		    avg_sec = (time_t) (ug.statsection[ct2].seconds_up_day / ug.statsection[ct2].files_up_day);
 		else
@@ -990,10 +1016,11 @@ int update_nukees(void) {
 		    ug.statsection[ct2].seconds_up_day -= nuke_flag * avg_sec;
 		else
 		    ug.statsection[ct2].seconds_up_day = 0L;
-	    } /* day if */
+	    }
 
-	    /**** Month mod ****/
-	    if ( /* q_ptr->mtime >= monthstart()*/ q_ptr->month_files > 0 &&
+	    /* day if */
+ /**** Month mod ****/
+	    if ( /* q_ptr->mtime >= monthstart() */ q_ptr->month_files > 0 &&
 		((ug.statsection[ct2].files_up_month > 0 && ug.statsection[ct2].bytes_up_month > 0) || nuke_flag == -1)) {
 		if (ug.statsection[ct2].files_up_month > 0)
 		    avg_sec = (time_t) (ug.statsection[ct2].seconds_up_month / ug.statsection[ct2].files_up_month);
@@ -1015,14 +1042,14 @@ int update_nukees(void) {
 		    ug.statsection[ct2].bytes_up_month = 0U;
 
 		/* Handle SECONDS UP (MONTH) */
-		if ((ug.statsection[ct2].seconds_up_month > avg_sec || nuke_flag == -1)&& avg_sec)
+		if ((ug.statsection[ct2].seconds_up_month > avg_sec || nuke_flag == -1) && avg_sec)
 		    ug.statsection[ct2].seconds_up_month -= nuke_flag * avg_sec;
 		else
 		    ug.statsection[ct2].seconds_up_month = 0L;
-	    } /* month if */
-	} /* ct2 if */
-	update_user (ug);
-    } /* for loop */
+	    }			/* month if */
+	}			/* ct2 if */
+	update_user(ug);
+    }				/* for loop */
     return 0;
 /* End of update_nukees() */
 }
@@ -1030,18 +1057,19 @@ int update_nukees(void) {
 /***************************************************************************
 	NUKE_COOKIE_FMT
 ****************************************************************************/
-char * nuke_cookie_fmt(char *inbuf, char *outbuf) {
-    char *outptr; 
+char *nuke_cookie_fmt(char *inbuf, char *outbuf)
+{
+    char *outptr;
     char *inptr;
     int x = 0;
     struct aclmember *entry = NULL;
 
     strcpy(outbuf, inbuf);
-    inptr = strrchr(inbuf, '/') +1;
-    outptr = strrchr(outbuf, '/') +1;
+    inptr = strrchr(inbuf, '/') + 1;
+    outptr = strrchr(outbuf, '/') + 1;
     if (getaclentry("nukedir_style", &entry) && ARG0) {
- 	while( ARG0[x] != '\0') {
-	    if ( ARG0[x] != '%' )
+	while (ARG0[x] != '\0') {
+	    if (ARG0[x] != '%')
 		*outptr++ = ARG0[x];
 	    else {
 		switch (ARG0[++x]) {
@@ -1060,7 +1088,7 @@ char * nuke_cookie_fmt(char *inbuf, char *outbuf) {
 	    }
 	    x++;
 	}
-	*outptr = (char)0;
+	*outptr = (char) 0;
     }
     return outbuf;
 }
@@ -1089,7 +1117,7 @@ char *nukesubdir_cookie_fmt(char *outbuf, char *username, char *message)
 		    break;
 		}
 	    case 'U':
-                {
+		{
 		    int i = 0;
 		    while (username[i])
 			*outptr++ = username[i++];
@@ -1114,7 +1142,8 @@ char *nukesubdir_cookie_fmt(char *outbuf, char *username, char *message)
 /****************************************************************************
 	FREE_NUKE_QUEUE()
 ****************************************************************************/
-void free_nuke_queue(void) {
+void free_nuke_queue(void)
+{
     nuke_queue = nuke_queue_head;
     while (nuke_queue_head != NULL) {
 	nuke_queue_head = nuke_queue->next;
@@ -1123,4 +1152,5 @@ void free_nuke_queue(void) {
     }
     nuke_queue_head = NULL;
 }
+
 /*------------------------------------------------------------------------*/

@@ -13,51 +13,47 @@
 /***************************************************************************
         DIRLOG_EDIT
 ****************************************************************************/
-void
-dirlog_edit(char *dirpath, char *newpath, int update)
+void dirlog_edit(char *dirpath, char *newpath, int update)
 {
-        FILE *file;
-	struct stat st;
-	struct dirlog dlog;
-	long pos;
-	mode_t oldmask;
-        char dirlogpath[MAXPATHLEN];
+    FILE *file;
+    struct stat st;
+    struct dirlog dlog;
+    long pos;
+    mode_t oldmask;
+    char dirlogpath[MAXPATHLEN];
 
 
-        snprintf(dirlogpath, MAXPATHLEN, "%s%s/logs/dirlog", rootpath, datapath);
+    snprintf(dirlogpath, MAXPATHLEN, "%s%s/logs/dirlog", rootpath, datapath);
 
-        oldmask = umask(0000);
-        file = fopen(dirlogpath, "r+b");
-        if (file == NULL)
-        {
-                goto end;
-        }
-	stat(dirlogpath, &st);
-	pos = (st.st_size / sizeof(struct dirlog) );
-	fseek(file, 0L, SEEK_END);
-        for (; pos; pos--)
-	{
-		fseek(file, -(sizeof(struct dirlog)), SEEK_CUR);
-	 	if (fread(&dlog, sizeof(struct dirlog), 1, file) < 1)
-                        break;
-                fseek(file, -(sizeof(struct dirlog)), SEEK_CUR);
-		if (strcmp(dlog.dirname, dirpath) != 0)
-                        continue;
-                else {
-		  if (newpath)
-			strncpy(dlog.dirname, newpath, sizeof(dlog.dirname));
-		  if (update) {
-			dlog.status = update;
-			dlog.uptime = time(NULL);
-		  }
-		  fwrite(&dlog, sizeof(struct dirlog), 1, file);
-		  fflush(file);
-                  break;
-                }
-        }
-        fclose(file);
-end:
-        umask(oldmask);
-        return;
+    oldmask = umask(0000);
+    file = fopen(dirlogpath, "r+b");
+    if (file == NULL) {
+	goto end;
+    }
+    stat(dirlogpath, &st);
+    pos = (st.st_size / sizeof(struct dirlog));
+    fseek(file, 0L, SEEK_END);
+    for (; pos; pos--) {
+	fseek(file, -(sizeof(struct dirlog)), SEEK_CUR);
+	if (fread(&dlog, sizeof(struct dirlog), 1, file) < 1)
+	    break;
+	fseek(file, -(sizeof(struct dirlog)), SEEK_CUR);
+	if (strcmp(dlog.dirname, dirpath) != 0)
+	    continue;
+	else {
+	    if (newpath)
+		strncpy(dlog.dirname, newpath, sizeof(dlog.dirname));
+	    if (update) {
+		dlog.status = update;
+		dlog.uptime = time(NULL);
+	    }
+	    fwrite(&dlog, sizeof(struct dirlog), 1, file);
+	    fflush(file);
+	    break;
+	}
+    }
+    fclose(file);
+  end:
+    umask(oldmask);
+    return;
 }
-
