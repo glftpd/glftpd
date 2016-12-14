@@ -230,7 +230,8 @@ lastonline      0
 # Nukedir_Style:				
 # 1st. Option   [Format: %N = DIR]
 # 2nd. Option   0 = Delete ALL, 1 = Save main dir.,  2 = Save ALL (UNNUKE) 
-# 3rd. Option   [Byte Size] for nuker to discount.
+#		3 = Save ALL incl empty dirs
+# 3rd. Option   [Byte Size] if below, treat as empty dir.
 ############################################################################
 nukedir_style 	NUKED-%N	2	50000
 

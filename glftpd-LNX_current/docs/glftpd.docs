@@ -1083,7 +1083,7 @@ empty_nuke <#>
 multiplier_max <#>
 	The highest multiplier a nuker can use, default is "unlimited".
 
-nukedir_style [string] [0|1|2] [#]
+nukedir_style [string] [0|1|2|3] [#]
 	Settings for the 'site nuke' command.
 
 	The default is: nukedir_style %N 2 50000
@@ -1098,14 +1098,15 @@ nukedir_style [string] [0|1|2] [#]
 	  0 = delete all nuked directories
 	  1 = delete files, keep directories
 	  2 = keep files and directories
-	If you want to be able to unnuke, you must set this to 2.
+	  3 = Keep files, directories and "empty" dirs
+	If you want to be able to unnuke, you must set this to 2 or 3.
 
 	If the size in bytes of all files in the nuked directory is below the
 	third argument, the directory will be treated as empty and nuked with
 	the empty dir penalty, see the "empty_nuke" setting.
 
-	Note: "empty" dirs are always deleted, no matter what your second
-	argument's value is.
+	Note: files matching the masks set at the "ignore_type" setting are not
+	used to calculate the size of the directory.
 
 nukesubdir_style <string>
 	Specifies the style of the directory created within a nuked directory.

@@ -492,8 +492,10 @@ Skipping %s: mode is not 7xx
 !HFailed to delete group entry.!0
 %326
 !HGroup (!B%.15s!H) successfully deleted.!0
-#%327
-#%328
+%327
+!CEmpty DIR Unnuke!0
+%328
+!gUser: !G%-12.12s     !gPenalty: !G%5.1fMB      !gCredit Gained: !G%5.1fMB!0
 %329
 !HGroup (!B%.15s!H) successfully changed.!0
 %330
