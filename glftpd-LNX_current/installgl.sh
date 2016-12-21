@@ -1326,8 +1326,10 @@ fi
 
 if [ "$netd" = "i" ]; then
     echo -n "Configuring inetd for glftpd . . . "
+    # inetutils-inetd works fine with just the tcp6 line, but openbsd-inetd needs the tcp4 as well for dualstack
     { grep -v ^${servicename} /etc/inetd.conf
-        echo "$servicename stream tcp nowait root $tcpd $jaildir$glroot/bin/glftpd $dummyflag -l -o -i $confpath $glstrings $euroweek" | tr -s ' '
+        echo "$servicename stream tcp4 nowait root $tcpd $jaildir$glroot/bin/glftpd $dummyflag -l -o -i $confpath $glstrings $euroweek" | tr -s ' '
+        echo "$servicename stream tcp6 nowait root $tcpd $jaildir$glroot/bin/glftpd $dummyflag -l -o -i $confpath $glstrings $euroweek" | tr -s ' '
     } > /etc/inetd.conf.new
     mv -f /etc/inetd.conf.new /etc/inetd.conf
     echo "Done."
@@ -1366,7 +1368,7 @@ elif [ "$netd" = "x" ]; then
 service $servicename
 {
     disable = no
-    flags           = REUSE ${tcpd:+NAMEINARGS}
+    flags           = REUSE IPv6 ${tcpd:+NAMEINARGS}
     socket_type     = stream
     protocol        = tcp
     wait            = no
@@ -1401,6 +1403,7 @@ service "$servicename"
 {
 	# allows unlimited instances
 	instances 0;
+	family ipv6;
 	port "$servicename";
 	user "root";
 	exec "${tcpd:+$jaildir$glroot/bin/glftpd} $dummyflag -l -o -i $confpath $glstrings $euroweek";
@@ -1430,7 +1433,7 @@ cat <<EOF > "/etc/systemd/system/$servicename.socket"
 Description=$servicename socket
 [Socket]
 ReusePort=true
-ListenStream=0.0.0.0:$port
+ListenStream=[::]:$port
 Accept=yes
 #MaxConnections=64
 [Install]
@@ -1479,7 +1482,7 @@ elif [ "$netd" = "l" ]; then
             <key>SockServiceName</key>
             <string>$servicename</string>
             <key>SockFamily</key>
-            <string>IPv4</string>
+            <string>IPv6</string>
             <key>SockType</key>
             <string>stream</string>
         </dict>

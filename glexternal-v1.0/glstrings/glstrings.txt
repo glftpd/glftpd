@@ -28,13 +28,15 @@ User %.23s logged in.
 #14 = pwd response
 "/%s" is current directory.
 %15
-Entering Passive Mode (%d,%d,%d,%d,%d,%d)
+Entering Passive Mode (%s,%u,%u)
 %16
 Type set to %c.
 %17
 !GYou have messages in INBOX. Type !ESITE MSG READ!G to read them.!0
-#%18
-#%19
+%18
+You cannot use PASV on IPv6 connections. Use EPSV instead.
+%19
+Entering Extended Passive Mode (|%s|%s|%s|)
 %20
 !H%s!h: !BThis file looks like a dupe!!!0
 %21
@@ -45,7 +47,26 @@ You do not have access to this command.
 !0Matched %s
 %24
 !0Jumped To %s
-#%25
+%25
+The delimiter is not valid or not the same in all places: %c.
+%26
+Network protocol not supported, use (%s)
+%27
+The provided port is not valid: %d.
+%28
+The given network protocol does not match with the given network address.
+%29
+EPSV ALL accepted, rejecting all other data commands.
+%30
+%s rejected after EPSV ALL.
+%31
+No addresses found to listen on for the requested network protocol.
+%32
+Can't open passive connection: %s
+%33
+Custom Extended Passive Reply %s
+%34
+Wrong CEPR command. Only supported are CEPR ON and CEPR OFF
 
 %50
 %s: path-filter denied permission. (Filename accept)
@@ -650,7 +671,7 @@ User not added.
 %394
 !BIP not added: it must contain an ident. !HType !DSITE ADDIP !Hfor help.!0
 %395
-!BIP not added: it must contain a hostname. !HType !DSITE ADDIP !Hfor help.!0
+!BIP not added: it must contain a valid hostname. !HType !DSITE ADDIP !Hfor help.!0
 %396
 !BIP not added: that ident is invalid.!0
 %397
@@ -744,7 +765,7 @@ Changed max simultaneous %ss for %s to %d.
 %434
 Invalid hour
 %435
-!BIP not added: bad IP/CIDR format: needs 4 numeric fields, 1 / and a CIDR between 0 and 32 including.!0
+!BIP not added: bad IP/CIDR format: needs all numeric fields, 1 / and a CIDR between 0 and %d including.!0
 
 #site user
 %436

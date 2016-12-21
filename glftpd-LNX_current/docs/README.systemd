@@ -20,7 +20,7 @@ If you want to have its name changed make sure you keep the @.service part.
   
   [Socket]
   ReusePort=true
-  ListenStream=0.0.0.0:1337
+  ListenStream=[::]:1337
   Accept=yes
   
   [Install]

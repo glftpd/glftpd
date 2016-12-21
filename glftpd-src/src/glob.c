@@ -715,3 +715,12 @@ int string_has_no_null(char *str, int len)
     }
     return 1;
 }
+
+void strrep(char *str, char c_old, char c_new)
+{
+    while (*str) {
+	if (*str == c_old)
+	    *str = c_new;
+	++str;
+    }
+}

@@ -4,7 +4,7 @@ glFTPD Docs for v2.07
    Previous maintainers: Archimede, Usurper and Bloody_A
    Complete revision: sked
    Maintained by: the team at #glftpd (EFnet)
-   Last update: 20160311
+   Last update: 20161118
 
    These docs are provided to you in respect that you know the basics of your
    operating system, being Linux, FreeBSD, ... If you come in #glftpd without
@@ -169,6 +169,9 @@ glFTPD Docs for v2.07
 	glftpd stream tcp nowait root /usr/sbin/tcpd /glftpd/bin/glftpd -l -o -i
    or if not using tcpd (with "glftpd" as bogus flag):
 	glftpd stream tcp nowait root /glftpd/bin/glftpd glftpd -l -o -i
+   Change "tcp" to "tcp6" to use IPv6, if you still want IPv4 connectivity, then
+   duplicate the line and have one with "tcp6" and the other with "tcp4".
+   When using inetutils-inetd, "tcp6" should provide IPv4 connectivity as well.
 
    Add the following line to "/etc/services":
 	glftpd	<Port you want glftpd on>/tcp
@@ -496,15 +499,26 @@ path-filter <group> [filepath string [string ...]]
 	This will allow the MUSiC group to only create and rename to files and
 	directories ending in ".MP3", ".Mp3" or ".mp3".
 
-secure_ip <0|1|2|3|4> <#> <0|1> <0|1> [!]<permission> [[!]permission ...]
+secure_ip <0-4[:0-8]> <#[:#]> <0|1> <0|1> [!]<permission> [[!]permission ...]
 	Glftpd will not allow an IP, IPmask or hostname to be added that doesn't
 	pass these rules. By default no rules are applied.
 
 	The first argument specifies the minimum number of fully numeric fields
-	that need to be in the IP address.
+	that need to be in the IP address. A distinction can be made for IPv4
+	and IPv6 addresses by using a ':' as splitter. The first part will be
+	used for IPv4, the second part for IPv6. If no ':' is present, the
+	amount for IPv6 used will be the amount for IPv4 times 2 (as there are
+	double the amount of fields).
+
 	The second argument specifies the minimum number of bits a CIDR IPmask
-	must have. This ranges from 0 to 32.
+	must have. This ranges from 0 to 32. A distinction can be made for IPv4
+	and IPv6 addresses by using a ':' as splitter. The first part will be
+	used for IPv4, the second part for IPv6. If no ':' is present, the
+	amount for IPv6 used will be the amount for IPv4 times 4 (as there are
+	4 times the amount of bits).
+
 	The third argument, if set to 1, allows hostnames.
+
 	The fourth argument, if set to 1, will require a valid ident for the IP.
 
 	You can have several secure_ip entries; glftpd will go through all of
@@ -942,6 +956,9 @@ pasv_addr <IP|hostname> [1]
 
 	If you have multiple pasv_addr lines, glftpd will cycle through them in
 	a round-robin style each time a file is transferred using passive mode.
+	When using both IPv6 and IPv4 addresses, list an IPv4 after each IPv6 or
+	vice versa and use an equal amount of each type to retain a semi
+	round-robin style.
 
 pasv_ports <X[-Y]> [X[-Y] ...]
 	Causes glftpd to pick an open port between X and Y when making a
@@ -1365,7 +1382,7 @@ pre_fxp_check <filepath> [pathmask]
 
         Parameters are:
         # $1 = Direction of FXP "from" or "to"
-        # $2 = IPv4
+        # $2 = IP
         # $3 = Name of the file
         # $4 = Actual path the file is stored in
  
@@ -1849,7 +1866,7 @@ site adduser <string> <string> [string@<IPmask|hostmask> ...]
 	This would do the same as above and add the ip '*@127.0.0.1' at the
 	same time.
 
-site addip <user> <string@IPmask|hostmask> [string@IPmask|hostmask ...]
+site addip <user> <string@<IPmask|hostmask|IP/#>> [string@<IPmask|hostmask|IP/#> ...]
 	Add an ident@IP to the user. Max 10 at a time.
 
 	Example: site addip Archimede Archimede@127.0.0.1 *@10.10. no@*.isp.net
@@ -1868,7 +1885,7 @@ site addip <user> <string@IPmask|hostmask> [string@IPmask|hostmask ...]
 	This adds the IP in CIDR notation 6.0.0.0/8. The zeroes can be any
 	number, they are silently ignored.
 	When adding such IP's, all fields must be fully numeric, have 1 slash
-	and a bitindicator between 0 and 32 including.
+	and a bitindicator between 0 and 32 or 128 including.
 
 site change <user> <string> <string>
 site change <=group> <string> <string>
@@ -2035,7 +2052,7 @@ site chpgrp <user> <group>
 	This would change the primary group to 'ftp' for the user 'archimede',
 	adding the user to it if not yet a member and with slots available.
 
-site delip <user> <#|string@<IPmask|hostmask>> [#|string@<IPmask|hostmask> ...]
+site delip <user> <#|string@<IPmask|hostmask|IP/#>> [#|string@<IPmask|hostmask|IP/#> ...]
 	Delete an IP from user by giving the exact "string@IPmask" or
 	"string@hostmask" as added to the user, or use the ranknumber (see
 	'site user "user"'). Max. 10 arguments, excluding the user-argument.
@@ -2053,7 +2070,7 @@ site deluser <user>
 	Example: site deluser Archimede
 	This will activate the DELETED (6) flag for user "Archimede".
 
-site gadduser <group> <string> <string> [string@<IPmask|hostmask> ...]
+site gadduser <group> <string> <string> [string@<IPmask|hostmask|IP/#> ...]
 	Adds a user and adds it to the given group at the same time. If a
 	"datapath/users/default.group" file exists, it will be used as a base
 	instead of "default.user".

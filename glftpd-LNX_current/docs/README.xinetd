@@ -3,7 +3,7 @@ Here is the entry for glftpd to work with xinetd:
 service glftpd
 {
 	disable	= no
-	flags			= REUSE NAMEINARGS
+	flags			= REUSE IPv6 NAMEINARGS
 	socket_type		= stream
 	protocol		= tcp
 	wait			= no
@@ -27,7 +27,7 @@ If you dont want to use tcpd, this is the correct entry:
 service glftpd
 {       
         disable = no
-        flags                   = REUSE
+        flags                   = REUSE IPv6
         socket_type             = stream
         protocol                = tcp
         wait                    = no

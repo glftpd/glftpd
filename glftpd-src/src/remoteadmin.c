@@ -155,7 +155,8 @@ int adduser(int msgcode, char *grpname, char *args)
     struct stat st;
     char *tokptr, *password;
     char sysbuff[BUFSIZ], tempbuf[BUFSIZ];
-    char userpath[MAXPATHLEN], adduserip[5][40];
+    /* ipv6 with each halfbyte a meta ([a-f]) is max 167, leaves 89 for usermask + @ + \0 for a nice 256 */
+    char userpath[MAXPATHLEN], adduserip[5][256];
     char groupname[24];
     int cnt, groupadd = 0, i;
     uid_t oldid = geteuid();
@@ -657,7 +658,7 @@ int ip_warning(int msgcode, int ipcheck)
 	return 1;
     case 3:			/* Needs a Hostmask */
 	stringreply(msgcode, 395, 1);
-	/*lreply(msgcode, "!BIP not added: it must contain a hostname. !HType !DSITE ADDIP !Hfor help.!0"); */
+	/*lreply(msgcode, "!BIP not added: it must contain a valid hostname. !HType !DSITE ADDIP !Hfor help.!0"); */
 	return 1;
     case 4:			/*Risky Usermask */
 	stringreply(msgcode, 396, 1);
@@ -675,18 +676,27 @@ int ip_warning(int msgcode, int ipcheck)
 	stringreply(msgcode, 400, 1);
 	/*lreply(msgcode, "!BIP not added: the CIDR does not include enough bits.!0"); */
 	return 1;
-    case 8:			/* Bad CIDR format (4 non-vague + 1 / and CIDR between 0 and 32 including */
-	stringreply(msgcode, 435, 1);
-	/*lreply(msgcode, "!BIP not added: bad IP/CIDR format: needs 4 numeric fields, 1 / and a CIDR between 0 and 32 including.!0"); */
+    case 40:			/*8+32: Bad CIDR format: 4 non-vague + 1 / and CIDR between 0 and 32 including */
+    case 136:			/*8+128 Bad CIDR format: 8 non-vague + 1 / and CIDR between 0 and 128 including */
+	stringreply(msgcode, 435, 1, ipcheck - 8);
+	/*lreply(msgcode, "!BIP not added: bad IP/CIDR format: needs all numeric fields, 1 / and a CIDR between 0 and %d including.!0", ipcheck - 8); */
 	return 1;
     }				/* switch */
     return 0;
 }
 
+void free_normalized_ips(char *ips[][2], int numips)
+{
+    for (--numips; numips >= 0; --numips) {
+	if (ips[numips] && ips[numips][0] && free(ips[numips][0]))
+	    ips[numips][0] = NULL;
+    }
+}
+
 void addip(int msgcode, char *args)
 {
     struct IPS *ip_ptr;
-    char *tokptr, username[24], *ip_to_add[10];
+    char *tokptr, username[24], *ip_to_add[10][2];
     int ct, ct2, numips, badip;
 
     /* Get username to change */
@@ -704,9 +714,17 @@ void addip(int msgcode, char *args)
     }
 
     for (ct = 0; ct < 10; ct++) {
+	unsigned int ressize = 0;
 	if ((tokptr = strtok(NULL, " ")) == NULL)
 	    break;
-	ip_to_add[ct] = tokptr;
+	/* normalize the ip to be able to match with metas, but keep original to
+	 * store in the userfile; if valid ipv6, max extra chars added is when going
+	 * from :: to 0000:0000:0000:0000:0000:0000:0000:0000 which adds 37 chars
+	 */
+	ressize = strlen(tokptr) + 38;
+	ip_to_add[ct][0] = malloc(ressize);
+	normalize_addr(tokptr, ip_to_add[ct][0], ressize);
+	ip_to_add[ct][1] = tokptr;
     }
     numips = ct;
     if (numips == 0) {
@@ -716,12 +734,14 @@ void addip(int msgcode, char *args)
     }
     if (lockload_userfile(username)) {
 	unlock_userfile(username);
+	free_normalized_ips(ip_to_add, ct);
 	stringreply(msgcode, 370, 1, username);
 	/*lreply(msgcode, "!HError loading userfile for %s!0", username); */
 	return;
     }
     if (is_gadmin_of(&uf, &ug, 0) == 0) {
 	unlock_userfile(username);
+	free_normalized_ips(ip_to_add, ct);
 	stringreply(msgcode, 386, 1, uf.group_user[0]);
 	/*lreply( msgcode, "!DInvalid Access. !GUser is not in group (!D%.15s!G).", uf.group_user[0]); */
 	return;
@@ -729,21 +749,23 @@ void addip(int msgcode, char *args)
 
     for (ct2 = 0; ct2 < numips; ct2++) {
 	int dns_ip;
-	if (ip_warning(msgcode, check_ip(ip_to_add[ct2], &dns_ip)))
+	long maxcidrbits;
+	char userip[256];
+	if (ip_warning(msgcode, check_ip(ip_to_add[ct2][0], &dns_ip, &maxcidrbits)))
 	    continue;
 	ip_ptr = ug.ip;
 	badip = 0;
 	while (ip_ptr != NULL) {
+	    normalize_addr(ip_ptr->host, userip, sizeof(userip));
 	    /* only check match() if the IP's have no / */
-	    if (matchidentcidr(ip_to_add[ct2], ip_ptr->host) ||
-		(!(strchr(strrchr(ip_to_add[ct2], '@') + 1, '/')) && !(strchr(strrchr(ip_ptr->host, '@') + 1, '/')) && match(ip_to_add[ct2], ip_ptr->host))) {
-		stringreply(msgcode, 103, 1, ip_to_add[ct2]);
-		/*lreply(msgcode, "IP '%s' not added: an equal or broader mask already exists.", ip_to_add[ct2]); */
+	    if (matchidentcidr(ip_to_add[ct2][0], userip, maxcidrbits) ||
+		(!(strchr(strrchr(ip_to_add[ct2][0], '@') + 1, '/')) && !(strchr(strrchr(userip, '@') + 1, '/')) && match(ip_to_add[ct2][0], userip))) {
+		stringreply(msgcode, 103, 1, ip_to_add[ct2][1]);
+		/*lreply(msgcode, "IP '%s' not added: an equal or broader mask already exists.", ip_to_add[ct2][1]); */
 		badip = 1;
 		break;
-	    } else if (matchidentcidr(ip_ptr->host, ip_to_add[ct2]) ||
-		       (!(strchr(strrchr(ip_to_add[ct2], '@') + 1, '/')) &&
-			!(strchr(strrchr(ip_ptr->host, '@') + 1, '/')) && match(ip_ptr->host, ip_to_add[ct2]))) {
+	    } else if (matchidentcidr(userip, ip_to_add[ct2][0], maxcidrbits) ||
+		       (!(strchr(strrchr(ip_to_add[ct2][0], '@') + 1, '/')) && !(strchr(strrchr(userip, '@') + 1, '/')) && match(userip, ip_to_add[ct2][0]))) {
 		stringreply(msgcode, 334, 1, ip_ptr->host);
 		/*lreply(msgcode, "Auto-removing useless IP '%s'...", ip_ptr->host); */
 		sysoplog("'%.23s' auto-removed ip '%s' from '%.23s'", uf.name, ip_ptr->host, username);
@@ -766,14 +788,15 @@ void addip(int msgcode, char *args)
 	    ip_ptr = ip_ptr->next;
 	}
 	ip_ptr->is_dns = dns_ip;
-	gl_strncpy(ip_ptr->host, ip_to_add[ct2], sizeof(ip_ptr->host));
+	gl_strncpy(ip_ptr->host, ip_to_add[ct2][1], sizeof(ip_ptr->host));
 	ip_ptr->next = NULL;
 	trim(ip_ptr->host);
 
-	sysoplog("'%.23s' added ip '%s' to '%.23s'", uf.name, ip_to_add[ct2], username);
-	stringreply(msgcode, 401, 1, ip_to_add[ct2], username);
-	/*lreply(msgcode, "!GIP '!H%s!G' successfully added to !H%.23s.!0", ip_to_add[ct2], username); */
+	sysoplog("'%.23s' added ip '%s' to '%.23s'", uf.name, ip_to_add[ct2][1], username);
+	stringreply(msgcode, 401, 1, ip_to_add[ct2][1], username);
+	/*lreply(msgcode, "!GIP '!H%s!G' successfully added to !H%.23s.!0", ip_to_add[ct2][1], username); */
     }				/* for */
+    free_normalized_ips(ip_to_add, ct);
     update_user(&ug);
 }
 

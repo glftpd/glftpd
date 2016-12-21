@@ -73,6 +73,7 @@
 	int *i;
 	int yyerrorcalled;
 	int commandret = 0; /* 0 means success */
+	int epsvall = 0;
 
 	int sizecmd(char *filename);
 	int yylex();
@@ -98,7 +99,7 @@ MRSQ MRCP ALLO REST RNFR RNTO
 ABOR DELE CWD  LIST NLST SITE
 STAT HELP NOOP MKD  RMD  PWD
 CDUP STOU SMNT SYST SIZE MDTM
-IDNT FEAT
+IDNT FEAT EPRT EPSV CEPR
 
 AUTH	PBSZ	PROT	CPSV	SSCN
 
@@ -126,7 +127,7 @@ LEXERR
 %type <String>  STRING password pathname pathstring username
 %type <Number>  NUMBER byte_size check_login form_code mode_code octal_number
 %type <Number>  struct_code
-%type <String> auth_type prot_level
+%type <String> auth_type prot_level af_host_port
 %type <Number> pbsz_size
 
 %start    cmd_list
@@ -165,14 +166,47 @@ USER SP username CRLF
 {
 	if ($2)
 	{
-		usedefault = 0;
-		if (pdata >= 0)
+		if (epsvall)
 		{
-			(void) close(pdata);
-			pdata = -1;
+			stringreply(503, 30, 0, "PORT");
+			/*reply(503, "%s rejected after EPSV ALL.", "PORT"); */
 		}
-		stringreply(200, 9, 0, "PORT");
-		/*reply(200, "%s command successful.", "PORT"); */
+		else
+		{
+			usedefault = MODE_ACTIVE;
+			datacmdmode = CMD_MODE_PORT;
+			if (pdata >= 0)
+			{
+				(void) close(pdata);
+				pdata = -1;
+			}
+			stringreply(200, 9, 0, "PORT");
+			/*reply(200, "%s command successful.", "PORT"); */
+		}
+	}
+}
+
+|	EPRT check_login SP af_host_port CRLF
+{
+	if ($2 && $4)
+	{
+		if (epsvall)
+		{
+			stringreply(503, 30, 0, "EPRT");
+			/*reply(503, "%s rejected after EPSV ALL.", "EPRT"); */
+		}
+		else
+		{
+			usedefault = MODE_ACTIVE;
+			datacmdmode = CMD_MODE_EPRT;
+			if (pdata >= 0)
+			{
+				(void) close(pdata);
+				pdata = -1;
+			}
+			stringreply(200, 9, 0, "EPRT");
+			/*reply(200, "%s command successful.", "EPRT"); */
+		}
 	}
 }
 
@@ -180,8 +214,96 @@ USER SP username CRLF
 {
 	commandret = 1;
 	if ($2)
-		commandret = passive(0);
+	{
+		if (epsvall)
+		{
+			stringreply(503, 30, 0, "PASV");
+			/*reply(503, "%s rejected after EPSV ALL.", "PASV"); */
+		}
+		else
+		{
+			commandret = passive(CMD_MODE_PASV, AF_INET);
+		}
+	}
 }
+
+|	EPSV check_login CRLF
+{
+	commandret = 1;
+	if ($2)
+		commandret = passive(CMD_MODE_EPSV, AF_UNSPEC);
+}
+
+|	EPSV check_login SP STRING CRLF
+{
+	commandret = 1;
+	if ($2)
+	{
+		if ($4[0] == '1' && !$4[1])
+			commandret = passive(CMD_MODE_EPSV, AF_INET);
+		else if ($4[0] == '2' && !$4[1])
+			commandret = passive(CMD_MODE_EPSV, AF_INET6);
+		else if (!strcasecmp("ALL", $4))
+		{
+			epsvall = 1;
+			stringreply(200, 29, 0);
+			/*reply(200, "EPSV ALL accepted, rejecting all other data commands."); */
+		}
+		else
+		{
+			stringreply(522, 26, 0, "1,2");
+			/*reply(522, "Network protocol not supported, use (%s)", "1,2"); */
+		}
+	}
+}
+
+|	CEPR check_login CRLF
+{
+	commandret = 1;
+	if ($2)
+	{
+		commandret = 0;
+		if (cepr_on)
+		{
+			stringreply(200, 33, 0, "enabled");
+			/*reply(200, "Custom Extended Passive Reply %s", "enabled"); */
+		}
+		else
+		{
+			stringreply(200, 33, 0, "disabled");
+			/*reply(200, "Custom Extended Passive Reply %s", "disabled"); */
+		}
+	}
+}
+
+|	CEPR check_login SP STRING CRLF
+{
+	commandret = 1;
+	if ($2 && $4)
+	{
+		commandret = 0;
+
+		if (!strcasecmp($4, "ON"))
+		{
+			cepr_on = 1;
+			stringreply(200, 33, 0, "enabled");
+			/*reply(200, "Custom Extended Passive Reply %s", "enabled"); */
+		}
+		else if (!strcasecmp($4, "OFF"))
+		{
+			cepr_on = 0;
+			stringreply(200, 33, 0, "disabled");
+			/*reply(200, "Custom Extended Passive Reply %s", "disabled"); */
+		}
+		else
+		{
+			stringreply(504, 34, 0);
+			/*reply(504, "Wrong CEPR command. Only supported are CEPR ON and CEPR OFF"); */
+			commandret = 1;
+		}
+	}
+}
+
 |	SSCN check_login CRLF
 {
 #ifdef TLS
@@ -244,7 +366,17 @@ USER SP username CRLF
 #ifdef TLS
 	commandret = 1;
 	if ($2)
-		commandret = passive(1);
+	{
+		if (epsvall)
+		{
+			stringreply(503, 30, 0, "CPSV");
+			/*reply(503, "%s rejected after EPSV ALL.", "CPSV"); */
+		}
+		else
+		{
+			commandret = passive(CMD_MODE_CPSV, AF_INET);
+		}
+	}
 #else
 	stringreply(504, 219, 0, "CPSV");
 	/*reply(504, "%s is not a supported command", "CPSV"); */
@@ -470,11 +602,11 @@ USER SP username CRLF
 |  FEAT CRLF
 {
 #ifdef TLS
-	stringreply(211, 629, 1, " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST");
-	/*lreply(211, "Extensions supported:\r\n%s", " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST"); */
+	stringreply(211, 629, 1, " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST\r\n EPRT\r\n EPSV\r\n CEPR");
+	/*lreply(211, "Extensions supported:\r\n%s", " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST\r\n EPRT\r\n EPSV\r\n CEPR"); */
 #else
-	stringreply(211, 629, 1, " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM");
-	/*lreply(211, "Extensions supported:\r\n%s", " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM"); */
+	stringreply(211, 629, 1, " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM\r\n EPRT\r\n EPSV\r\n CEPR");
+	/*lreply(211, "Extensions supported:\r\n%s", " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM\r\n EPRT\r\n EPSV\r\n CEPR"); */
 #endif /*TLS*/
 
 	stringreply(211, 630, 0);
@@ -2635,17 +2767,129 @@ host_port:
 NUMBER COMMA NUMBER COMMA NUMBER COMMA NUMBER COMMA
 NUMBER COMMA NUMBER
 {
-	register char *a, *p;
+	char hostip[16], hostport[6];
+	snprintf(hostip, sizeof(hostip), "%u.%u.%u.%u", $1, $3, $5, $7);
+	snprintf(hostport, sizeof(hostport), "%u", $9 * 256 + $11);
+	fill_data_dest(hostip, hostport);
+}
+;
 
-	a = (char *)&data_dest.sin_addr;
-	a[0] = $1;
-	a[1] = $3;
-	a[2] = $5;
-	a[3] = $7;
-	p = (char *)&data_dest.sin_port;
-	p[0] = $9;
-	p[1] = $11;
-	data_dest.sin_family = AF_INET;
+af_host_port:
+STRING
+{
+	char *hostip, hostport[6];
+	char *p = $1;
+	unsigned char delim = *p++;
+
+	if (33 > delim || delim > 126)
+	{
+		stringreply(501, 25, 0, delim);
+		/*reply(501, "The delimiter is not valid or not the same in all places: %c.", delim); */
+		$$ = 0;
+		yyerrorcalled = 1;
+	}
+	else
+	{
+		/* stops without error at first non-digit char;
+		* although in theory the delim could be a digit,
+		* it is assumed this won't happen in practice for clear reasons
+		*/
+		int af = atoi(p);
+
+		if (af < 1 || af > 2)
+		{
+			stringreply(522, 26, 0, "1,2");
+			/*reply(522, "Network protocol not supported, use (%s)", "1,2"); */
+			$$ = 0;
+			yyerrorcalled = 1;
+		}
+		else
+		{
+			while (isdigit(*p))
+				++p;
+			if (*p != delim)
+			{
+				stringreply(501, 25, 0, *p);
+				/*reply(501, "The delimiter is not valid or not the same in all places: %c.", *p); */
+				$$ = 0;
+				yyerrorcalled = 1;
+			}
+			else
+			{
+				char *pp = ++p;
+				char colon = 0;
+
+				if (af == 1) /* ipv4 */
+				{
+					while (isdigit(*p) || *p == '.')
+						++p;
+				}
+				else /* ipv6 */
+				{
+					/* '.' for ipv4-mapped ipv6, set colon to 1 when one is encountered */
+					while (isxdigit(*p) || *p == '.' || (*p == ':' && (colon = 1)))
+					{
+						++p;
+					}
+				}
+
+				if (af == 2 && !colon)
+				{
+					stringreply(501, 28, 0);
+					/*reply(501, "The given network protocol does not match with the given network address."); */
+					$$ = 0;
+					yyerrorcalled = 1;
+				}
+				else if (*p != delim)
+				{
+					stringreply(501, 25, 0, *p);
+					/*reply(501, "The delimiter is not valid or not the same in all places: %c.", *p); */
+					$$ = 0;
+					yyerrorcalled = 1;
+				}
+				else
+				{
+					size_t hlen = (size_t) (p - pp) + 1;
+					++p;
+					af = atoi(p); /* reuse for tcp-port */
+
+					if (af < 1 || af > 65535)
+					{
+						stringreply(501, 27, 0, af);
+						/*reply(501, "The provided port is not valid: %d.", af); */
+						$$ = 0;
+						yyerrorcalled = 1;
+					}
+					else
+					{
+						while (isdigit(*p))
+							++p;
+						/* first char after tcp-port is not delim or more chars after it */
+						if (*p != delim || *(++p))
+						{
+							stringreply(501, 25, 0, *p);
+							/*reply(501, "The delimiter is not valid or not the same in all places: %c.", *p); */
+							$$ = 0;
+							yyerrorcalled = 1;
+						}
+						else
+						{
+							hostip = malloc(hlen);
+							gl_strncpy(hostip, pp, hlen);
+							sprintf(hostport, "%d", af);
+
+							fill_data_dest(hostip, hostport);
+
+							if (free(hostip))
+								hostip = NULL;
+
+							$$ = $1;
+						}
+					}
+				}
+			}
+		}
+	}
 }
 ;
 
@@ -2911,6 +3155,9 @@ struct tab cmdtab[] =
 	{ "CPSV", CPSV, ARGS, 1,	"(set server in TLS passive mode)" },
 	{ "SSCN", SSCN, OSTR, 1,	"(set server in TLS passive mode)" },
 #endif /* TLS */
+	{ "EPRT", EPRT, STR1, 1,	"<sp> <d> net-prt <d> net-addr <d> tcp-port <d>" },
+	{ "EPSV", EPSV, OSTR, 1,	"(set server in extended passive mode)" },
+	{ "CEPR", CEPR, OSTR, 1,	"(set custom extended passive reply showing net-prot and net-addr)" },
 	{ NULL,   0,    0,    0,	0 }
 };
 
@@ -3336,6 +3583,7 @@ int yylex()
 #define CMDCHPASS "SITE CHPASS"
 #define CMDPASSWD "SITE PASSWD"
 #define CMDPORT "PORT"
+#define CMDEPRT "EPRT"
 #define CMDADDUSER "SITE ADDUSER"
 #define CMDGADDUSER "SITE GADDUSER"
 
@@ -3344,6 +3592,7 @@ int yylex()
 					(strncmp(tempbuf, CMDPASSWD, strlen(CMDPASSWD)) != 0) &&
 					(strncmp(tempbuf, CMDADDUSER, strlen(CMDADDUSER)) != 0) &&
 					(strncmp(tempbuf, CMDPORT, strlen(CMDPORT)) != 0) &&
+					(strncmp(tempbuf, CMDEPRT, strlen(CMDEPRT)) != 0) &&
 					(strncmp(tempbuf, CMDGADDUSER, strlen(CMDGADDUSER)) != 0))
 				{
 					gl_strncpy(online[PID].status, mystatus, sizeof(online[PID].status) );
