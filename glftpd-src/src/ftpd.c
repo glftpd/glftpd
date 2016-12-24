@@ -77,6 +77,14 @@
 #define VPRINTF	vprintf
 #endif				/* !TLS */
 
+#ifndef AI_IDN_USE_STD3_ASCII_RULES
+#define AI_IDN_USE_STD3_ASCII_RULES 0
+#endif
+
+#ifndef NI_IDN_USE_STD3_ASCII_RULES
+#define NI_IDN_USE_STD3_ASCII_RULES 0
+#endif
+
 //for loading ssl lib
 //#include <openssl/ssl.h>
 //#include <openssl/x509v3.h>
