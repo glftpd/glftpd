@@ -30,13 +30,6 @@ typedef void SIGNAL_TYPE;
 
 #define s6_addr32 __u6_addr.__u6_addr32
 
-/* Not yet present on fbsd, define it as 0.
- * If it would become present, it'll be overwritten later
- * when including netdb.h
- */
-#define AI_IDN_USE_STD3_ASCII_RULES 0
-#define NI_IDN_USE_STD3_ASCII_RULES 0
-
 #include "glsecurity.h"		//must be included first
 
 
