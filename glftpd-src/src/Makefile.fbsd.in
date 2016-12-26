@@ -1,5 +1,5 @@
 include ../Makefile.include
-SYS_LIBS=-lcrypt -lpthread
+SYS_LIBS=-lcrypt
 
 include Makefile.common
 
