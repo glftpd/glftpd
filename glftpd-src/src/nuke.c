@@ -35,7 +35,7 @@ char *nukesubdir_cookie_fmt(char *outbuf, char *username, char *message);
 int delete_files(char *dirname);
 
 void add_file_info(struct stat *st);
-int update_nukees(void);
+void update_nukees(void);
 int add_nukelog(char *message);
 int output_result(void);
 
@@ -1040,9 +1040,8 @@ int unnuke(int msgc, char *args)
 Function: update_nukees()
 Gets: Nothing
 Does: goes over the nukee queue, updates every user stats according to the queue
-Returns: 0 success, -1 failed
 ************************************************/
-int update_nukees(void)
+void update_nukees(void)
 {
     struct nuke_queue *q_ptr;
     time_t avg_sec;
@@ -1050,24 +1049,25 @@ int update_nukees(void)
 
     /* this loops goes over nuke_queue and nukes each and every user. */
     for (q_ptr = nuke_queue_head; q_ptr != NULL; q_ptr = q_ptr->next) {
+	/* Ok lets nuke the bastard!
+	   But first some statistics i guess... */
+	numnukees++;
+	nukebytes += q_ptr->bytes;	/* whats that ? */
+
 	/* If its UNKNOWN theres no one to take credits /update stats from. */
 	if (strcmp(q_ptr->nukee, "UNKNOWN") == 0)
-	    return -1;
+	    continue;
 
 	/* Some sanity checks... */
 	if (q_ptr->bytes == 0)
-	    return -1;
+	    continue;
 
 	/* I hope u aint anonymous, eh ? */
 	if (lockload_userfile(q_ptr->nukee) || has_type(ug.flags, _ANONYMOUS_)) {
 	    /* shit, u are! */
 	    unlock_userfile(q_ptr->nukee);	/* close the userfile */
-	    return -1;		/* goto hell */
+	    continue;
 	}
-	/* Ok lets nuke the bastard!
-	   But first some statistics i guess... */
-	numnukees++;
-	nukebytes += q_ptr->bytes;	/* whats that ? */
 
 	ct2 = get_credit_section(namebuf);
 	if (multiplier && q_ptr->ratio != 0) {
@@ -1208,7 +1208,6 @@ int update_nukees(void)
 	}			/* ct2 if */
 	update_user(&ug);
     }				/* for loop */
-    return 0;
 /* End of update_nukees() */
 }
 

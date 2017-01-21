@@ -12,6 +12,7 @@ New:	Add new command "CEPR" which takes ON and OFF as arguments, or none; this e
 	or when using an entry bouncer.
 Change:	All IPs for a given hostname are now used at pasv_addr and active_addr.
 New:	Added new nukedir_style method 3: the same as method 2 but now "empty" dirs are alway kept.
+Fix:	Nuke output of amount of nukees and total bytesize was incorrect when files did not belong to an existing glftpd-user.
 
 glFTPd v2.07 (2016-12-24):
 Change:	The path-filter setting now handles Extended Regular Expressions.
