@@ -97,7 +97,7 @@ void nuke_empty_dir(char *dirname, char *message, int del)
     /* get the name of the nukee */
     stat(namebuf, &st);
     if ((p = get_pw_uid(st.st_uid)) == NULL)
-	strcpy(nukee, "[UNKNOWN]");
+	strcpy(nukee, ":UNKNOWN:");
     else
 	strcpy(nukee, p->pw_name);
 
@@ -467,7 +467,7 @@ void add_file_info(struct stat *st)
     struct passwd *p;
 
     if ((p = (struct passwd *) get_pw_uid(st->st_uid)) == NULL)
-	strcpy(temp_name, "UNKNOWN");
+	strcpy(temp_name, ":UNKNOWN:");
     else
 	gl_strncpy(temp_name, p->pw_name, sizeof(temp_name));
 
@@ -969,7 +969,7 @@ int unnuke(int msgc, char *args)
 	    /* get the name of the nukee */
 	    stat(namebuf, &st);
 	    if ((p = get_pw_uid(st.st_uid)) == NULL)
-	        strcpy(nukee, "[UNKNOWN]");
+	        strcpy(nukee, ":UNKNOWN:");
 	    else
 	        strcpy(nukee, p->pw_name);
 
@@ -1054,8 +1054,8 @@ void update_nukees(void)
 	numnukees++;
 	nukebytes += q_ptr->bytes;	/* whats that ? */
 
-	/* If its UNKNOWN theres no one to take credits /update stats from. */
-	if (strcmp(q_ptr->nukee, "UNKNOWN") == 0)
+	/* If its :UNKNOWN: theres no one to take credits /update stats from. */
+	if (strcmp(q_ptr->nukee, ":UNKNOWN:") == 0)
 	    continue;
 
 	/* Some sanity checks... */
