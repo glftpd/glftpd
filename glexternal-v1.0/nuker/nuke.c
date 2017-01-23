@@ -164,7 +164,7 @@ void nuke_empty_dir(char *dirname, char *message, int del)
     dirlog_edit(dirname, NULL, 1);	/* change the dirlog */
 
     /* update the user_nuke stats */
-    if (!lockload_userfile(nukee)) {
+    if (p && !lockload_userfile(nukee)) {
 	/* get the empty_dir nuke penalty */
 	entry = NULL;
 	if (getaclentry("empty_nuke", &entry) && ARG0) {
@@ -528,7 +528,7 @@ void add_file_info(struct stat *st)
 	nuke_queue->month_files = 1;
 
     /* Handle ratio, need only one time because it depens on the user ratio on that section */
-    if (!load_userfile(nuke_queue->nukee)) {	/* Just load user file to ug */
+    if (p && !load_userfile(nuke_queue->nukee)) {	/* Just load user file to ug */
 	/* get section by path and then ratio */
 	nuke_queue->ratio = get_ratio(ug, namebuf, get_section(namebuf));
     } else
@@ -933,7 +933,7 @@ void unnuke(int msgcode, char *args)
                 strcpy(nukee, p->pw_name);
 
             /* update the user_nuke stats */
-            if (!lockload_userfile(nukee)) {
+            if (p && !lockload_userfile(nukee)) {
                 /* get the empty_dir nuke penalty */
                 entry = NULL;
                 if (getaclentry("empty_nuke", &entry) && ARG0) {
