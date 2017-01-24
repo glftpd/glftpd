@@ -14,6 +14,12 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
         use: cp -f glftpd /glftpd/bin
 
 --------------------------------------------------------------------------------
+2.07->2.08:
+REQUIRED:
+* Replace glftpd, nuker and glstrings.bin
+RECOMMENDED:
+* Update your inetd/xinetd/rlinetd/launchd/systemd/... entry to listen on both IPv4 and IPv6, see docs/README.IPv6
+
 2.06->2.07:
 REQUIRED:
 * Replace glftpd, nuker, reset, stats and glstrings.bin
