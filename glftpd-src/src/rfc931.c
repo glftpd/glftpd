@@ -105,6 +105,7 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
 
 		    if (!(getaddrinfo(rmt_bindip, RFC931_PORT, &hints_num, &rmt_result))) {
 			for (rmt_rp = rmt_result; rmt_rp; rmt_rp = rmt_rp->ai_next) {
+			    int fd = fileno(fp);
 
 			    /*
 			     * Bind the local and remote ends of the query socket to the same
@@ -114,20 +115,21 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
 			     * client sends only port numbers; the server takes the IP
 			     * addresses from the query socket.
 			     */
-			    if (bind_connect(fileno(fp), our_rp->ai_addr, our_rp->ai_addrlen, rmt_rp->ai_addr, rmt_rp->ai_addrlen) >= 0) {
-				char rmt_port[6] = "", our_port[6] = "";
+			    if (bind_connect(fd, our_rp->ai_addr, our_rp->ai_addrlen, rmt_rp->ai_addr, rmt_rp->ai_addrlen) >= 0) {
+				char our_port[6] = "";
+				struct sockaddr_storage our_sock;
+				socklen_t our_sock_len = sizeof(our_sock);
 
 				/*
 				 * Send query to server. Neglect the risk that a 13-byte
 				 * write would have to be fragmented by the local system and
 				 * cause trouble with buggy System V stdio libraries.
 				 */
-				if (!getnameinfo(rmt_rp->ai_addr, rmt_rp->ai_addrlen, NULL, 0, rmt_port, sizeof(rmt_port), NI_NUMERICSERV)
-				    && !getnameinfo(our_rp->ai_addr, our_rp->ai_addrlen, NULL, 0, our_port, sizeof(our_port), NI_NUMERICSERV)) {
+				if (!getsockname(fd, (struct sockaddr *)&our_sock, &our_sock_len) && !getnameinfo((struct sockaddr *)&our_sock, our_sock_len, NULL, 0, our_port, sizeof(our_port), NI_NUMERICSERV)) {
 				    unsigned rmt_repport, our_repport;
 				    char buffer[512];	/* XXX */
 
-				    fprintf(fp, "%s,%s\r\n", rmt_port, our_port);
+				    fprintf(fp, "%s,%s\r\n", RFC931_PORT, our_port);
 				    fflush(fp);
 
 				    /*
@@ -139,7 +141,7 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
 				    if (fgets(buffer, sizeof(buffer), fp) != 0
 					&& ferror(fp) == 0 && feof(fp) == 0
 					&& sscanf(buffer, "%u , %u : USERID :%*[^:]:%255s",
-						  &rmt_repport, &our_repport, user) == 3 && (unsigned) atoi(rmt_port) == rmt_repport
+						  &rmt_repport, &our_repport, user) == 3 && (unsigned) atoi(RFC931_PORT) == rmt_repport
 					&& (unsigned) atoi(our_port) == our_repport) {
 					char *cp;
 
