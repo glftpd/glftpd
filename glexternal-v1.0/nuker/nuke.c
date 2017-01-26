@@ -789,6 +789,7 @@ void unnuke(int msgcode, char *args)
     numnames = 0;
     nukebytes = 0L;
     nuke_flag = -1;		/* -1 = unnuke */
+    multiplier = 1;
 
     /* Get dir to unnuke */
     if ((tokptr = strchr(args, '{')) != NULL) {

@@ -818,6 +818,7 @@ int unnuke(int msgc, char *args)
     nukebytes = 0L;
     nuke_flag = -1;		/* -1 = unnuke */
     msgcode = msgc;
+    multiplier = 1;
 
     /* Get dir to unnuke */
     if ((tokptr = strchr(args, '{')) != NULL) {	/* get dir out of {} */
