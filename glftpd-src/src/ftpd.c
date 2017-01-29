@@ -4353,13 +4353,13 @@ void add_pasv_to_active_addr(char *pasv, struct data_addr_actv *active_addr, str
     }
 }
 
-void add_active_addr(char *name, struct aclmember *entry, struct data_addr_actv *active_addr, struct host_ip_dict **pasv_names, int pasv_hostname_cnt)
+void add_active_addr(char *name, struct aclmember *entry, struct host_ip_dict **pasv_names, int pasv_hostname_cnt)
 {
     if (active_addr->name[0] != '\0') {
 	active_addr->next = malloc(sizeof(*active_addr));
 	active_addr = active_addr->next;
+	memset(active_addr->name, '\0', sizeof(active_addr->name));
     }
-    memset(active_addr->name, '\0', sizeof(active_addr->name));
     active_addr->passive_name_cnt = 0;
     active_addr->max_download_speed_kbs = 0;
     active_addr->max_upload_speed_kbs = 0;
@@ -4509,7 +4509,7 @@ void getpasvname(void)
 		    sleep(3);
 		}
 		if (!ret) {
-		    add_active_addr(tempbuf, entry, active_addr, &pasv_names, pasv_hostname_cnt);
+		    add_active_addr(tempbuf, entry, &pasv_names, pasv_hostname_cnt);
 		    ++active_count;
 		}
 	    }
@@ -4521,7 +4521,7 @@ void getpasvname(void)
 	    }
 
 	} else {
-	    add_active_addr(ARG0, entry, active_addr, &pasv_names, pasv_hostname_cnt);
+	    add_active_addr(ARG0, entry, &pasv_names, pasv_hostname_cnt);
 	    ++active_count;
 	}
     }
