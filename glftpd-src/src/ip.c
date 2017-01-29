@@ -232,7 +232,7 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
     if (*(ptr + 1) == '\0')
 	return 3;		/* Need a hostmask */
 
-    gl_strncpy(usermask, testip, sizeof(usermask));
+    gl_strncpy(usermask, testip, ptr - testip + 1);
     gl_strncpy(hostmask, ptr + 1, sizeof(hostmask));
 
     /* only an ipv6 will have ':', not hostnames or ipv4 */
