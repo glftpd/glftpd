@@ -942,7 +942,7 @@ Using existing data connection for %s%s.
 %521
 Can't build data connection: no PORT specified
 %522
-Can't create data socket (%s,%d): %s.
+Can't create data socket (%s->%s,%s): %s.
 %523
 Unimplemented TYPE %d in %s
 %524

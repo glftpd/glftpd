@@ -2467,14 +2467,15 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
     usedefault = MODE_PASSIVE;
     FILE *volatile file = getdatasock(mode, direction, name, xfer_addr);
     if (file == NULL) {
+	int err = errno;
 	char dip[INET6_ADDRSTRLEN] = "", dport[6] = "";
 	if (getnormalizednameinfo
 	    ((struct sockaddr *) &data_source, sizeof(data_source), dip, sizeof(dip), dport, sizeof(dport), NI_NUMERICHOST | NI_NUMERICSERV)) {
 	    strcpy(dip, "unknown");
 	    strcpy(dport, "-1");
 	}
-	stringreply(425, 522, 0, dip, dport, strerror(errno));
-	/*reply(425, "Can't create data socket (%s,%d): %s.", dip, dport, strerror(errno)); */
+	stringreply(425, 522, 0, xfer_addr?xfer_addr:"unknown", dip, dport, strerror(err));
+	/*reply(425, "Can't create data socket (%s->%s,%s): %s.", xfer_addr?xfer_addr:"unknown", dip, dport, strerror(err)); */
 	return (NULL);
     }
 
