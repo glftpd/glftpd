@@ -2025,6 +2025,7 @@ FILE *getdatasock(char *mode, signed char direction, char *name, char *xfer_addr
     int len = 0;
     int ct = 0, i;
     char tobindip[INET6_ADDRSTRLEN];
+    unsigned int af = data_dest.ss_family;
 
     if (data >= 0)
 	return (fdopen(data, mode));
@@ -2032,7 +2033,7 @@ FILE *getdatasock(char *mode, signed char direction, char *name, char *xfer_addr
     /* if we have active_addr entries bind to those */
     if (active_addr->name[0] != '\0' && (direction == 1 || direction == 0)) {
 	struct data_addr_actv *start_active_addr = active_addr;
-	struct data_addr_actv *selected_active_addr = active_addr;
+	struct data_addr_actv *selected_active_addr = NULL;
 	struct data_addr_actv *fallback_active_addr = NULL;
 	unsigned int current_upload_speed_kbs = 0;
 	unsigned int current_download_speed_kbs = 0;
@@ -2043,6 +2044,12 @@ FILE *getdatasock(char *mode, signed char direction, char *name, char *xfer_addr
 	unsigned int fallback_current_speed_kbs = 0;
 
 	do {
+	    /* check if it matches af family we want */
+	    if (af != active_addr->af) {
+		active_addr = active_addr->next;
+		continue;
+	    }
+
 	    /* check load balancer data */
 	    calc_speed_kbs(&current_upload_speed_kbs, &current_download_speed_kbs, active_addr);
 
@@ -2089,7 +2096,8 @@ FILE *getdatasock(char *mode, signed char direction, char *name, char *xfer_addr
 	    if (fallback_active_addr)
 		active_addr = fallback_active_addr;
 	    else {
-		log_debug("LB: Internal error, could not find any active IP");
+		/* no address with matching network protocol */
+		errno = 0;
 		goto bad;
 	    }
 	} else
@@ -2467,15 +2475,20 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
     usedefault = MODE_PASSIVE;
     FILE *volatile file = getdatasock(mode, direction, name, xfer_addr);
     if (file == NULL) {
-	int err = errno;
-	char dip[INET6_ADDRSTRLEN] = "", dport[6] = "";
-	if (getnormalizednameinfo
-	    ((struct sockaddr *) &data_source, sizeof(data_source), dip, sizeof(dip), dport, sizeof(dport), NI_NUMERICHOST | NI_NUMERICSERV)) {
-	    strcpy(dip, "unknown");
-	    strcpy(dport, "-1");
+	if (!errno) {
+	    stringreply(425, 35, 0);
+	    /*reply(425, "No addresses found to connect with for the requested network protocol."); */
+	} else {
+	    int err = errno;
+	    char dip[INET6_ADDRSTRLEN] = "", dport[6] = "";
+	    if (getnormalizednameinfo
+		((struct sockaddr *) &data_source, sizeof(data_source), dip, sizeof(dip), dport, sizeof(dport), NI_NUMERICHOST | NI_NUMERICSERV)) {
+		strcpy(dip, "unknown");
+		strcpy(dport, "-1");
+	    }
+	    stringreply(425, 522, 0, xfer_addr?xfer_addr:"unknown", dip, dport, strerror(err));
+	    /*reply(425, "Can't create data socket (%s->%s,%s): %s.", xfer_addr?xfer_addr:"unknown", dip, dport, strerror(err)); */
 	}
-	stringreply(425, 522, 0, xfer_addr?xfer_addr:"unknown", dip, dport, strerror(err));
-	/*reply(425, "Can't create data socket (%s->%s,%s): %s.", xfer_addr?xfer_addr:"unknown", dip, dport, strerror(err)); */
 	return (NULL);
     }
 

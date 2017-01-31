@@ -67,6 +67,8 @@ Can't open passive connection: %s
 Custom Extended Passive Reply %s
 %34
 Wrong CEPR command. Only supported are CEPR ON and CEPR OFF
+%35
+No addresses found to connect with for the requested network protocol.
 
 %50
 %s: path-filter denied permission. (Filename accept)
