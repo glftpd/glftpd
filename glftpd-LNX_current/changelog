@@ -15,6 +15,7 @@ New:	Added new nukedir_style method 3: the same as method 2 but now "empty" dirs
 Fix:	Nuke output of amount of nukees and total bytesize was incorrect when files did not belong to an existing glftpd-user.
 Change:	When (un)nuking, files with UID's with no matching glftpd-user are now combined under the invalid username ":UNKNOWN:" instead of the previous valid username "UNKNOWN".
 Fix:	Unnuking a nuked dir without it's "nukesubdir" now always uses the default 1 instead of the multiplier from the previous nuke during that session.
+Fix:	Stats-bin now correctly ignores stats from excluded groups.
 
 glFTPd v2.07 (2016-12-24):
 Change:	The path-filter setting now handles Extended Regular Expressions.

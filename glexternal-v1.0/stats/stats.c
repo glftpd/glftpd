@@ -17,7 +17,7 @@
 #include <acl.h>
 #include <extensions.h>
 
-char version[] = "glFTPd Stats (v2.1)";
+char version[] = "glFTPd Stats (v2.2)";
 
 #define		DAY_STATS	1
 #define		WEEK_STATS	2
@@ -547,7 +547,7 @@ static int build_info(int which)
 	userstat *usr;
 	groupstat *grp;
 	char *groupname;
-	int gmatch = 0;
+	int i = 0, gmatch = 0; /* 0 if ok, 1 if skip, 2 if ok onlygroup */
 
 	if (invaliduser(dn->d_name, 1))
 	    continue;
@@ -556,24 +556,27 @@ static int build_info(int which)
 	if (load_userfile(dn->d_name))
 	    continue;
 
-	/* loop over all groups a user's in */
-	for (int i = 0; i < 10 && gmatch != 1; ++i) {
-	    if (!(ug.group_user[0][0])) {
-		groupname = "NoGroup";
-		/* will make the forloop stop, but not necessarily the statsgathering */
-		gmatch = 1;
-	    } else if (!(ug.group_user[i][0]))
-		break;		/* no more groups */
-	    else
-		groupname = &ug.group_user[i][0];
+	/* wheck if we show user stats */
+	if (which & (DAY_STATS | WEEK_STATS | MONTH_STATS | ALL_STATS)) {
+	    /* loop over all groups a user's in and check if we should exclude */
+	    while (i < 10 && gmatch != 1) {
+		if (!(ug.group_user[0][0]))
+		    groupname = "NoGroup";
+		else if ((ug.group_user[i][0]))
+		    groupname = &ug.group_user[i][0];
+		else
+		    break;	/* no more groups */
 
-	    if (stringlist_find(exclude_groups, groupname) != -1)
-		break;		/* don't include this user */
-	    if (onlygroups && stringlist_find(only_groups, groupname) == -1)
-		continue;	/* continue with next group */
+		if (stringlist_find(exclude_groups, groupname) != -1)
+		    gmatch = 1;	/* don't include this user */
 
-	    /* only add userstats once for all user's (matching) groups */
-	    if (gmatch != 2) {
+		if (onlygroups && stringlist_find(only_groups, groupname) != -1)
+		    gmatch = 2;	/* has group to be shown */
+
+		++i;
+	    }
+
+	    if (!gmatch || (onlygroups && gmatch == 2)) {
 		usr = user_new(ug.name, ug.tagline);
 		ustat = &ug.statsection[section];
 		usr->nukes = ustat->times_nuked;
@@ -581,48 +584,67 @@ static int build_info(int which)
 		usr->bytes_up = ustat->bytes_up;
 
 		if (which & DAY_STATS)
-		    xferstat_set(&usr->day,
-				 ustat->bytes_up_day, ustat->bytes_down_day,
-				 ustat->seconds_up_day, ustat->seconds_down_day, ustat->files_up_day, ustat->files_down_day);
+		    xferstat_set(&usr->day, ustat->bytes_up_day, ustat->bytes_down_day,
+				ustat->seconds_up_day, ustat->seconds_down_day,
+				ustat->files_up_day, ustat->files_down_day);
 		if (which & WEEK_STATS)
-		    xferstat_set(&usr->week,
-				 ustat->bytes_up_wk, ustat->bytes_down_wk,
-				 ustat->seconds_up_wk, ustat->seconds_down_wk, ustat->files_up_wk, ustat->files_down_wk);
+		    xferstat_set(&usr->week, ustat->bytes_up_wk, ustat->bytes_down_wk,
+				ustat->seconds_up_wk, ustat->seconds_down_wk,
+				ustat->files_up_wk, ustat->files_down_wk);
 		if (which & MONTH_STATS)
-		    xferstat_set(&usr->month,
-				 ustat->bytes_up_month, ustat->bytes_down_month,
-				 ustat->seconds_up_month, ustat->seconds_down_month, ustat->files_up_month, ustat->files_down_month);
+		    xferstat_set(&usr->month, ustat->bytes_up_month, ustat->bytes_down_month,
+				ustat->seconds_up_month, ustat->seconds_down_month,
+				ustat->files_up_month, ustat->files_down_month);
 		if (which & ALL_STATS)
-		    xferstat_set(&usr->all, ustat->bytes_up, ustat->bytes_down, ustat->seconds_up, ustat->seconds_down, ustat->files_up, ustat->files_down);
+		    xferstat_set(&usr->all, ustat->bytes_up, ustat->bytes_down,
+				ustat->seconds_up, ustat->seconds_down,
+				ustat->files_up, ustat->files_down);
 	    }
+	}
+	/* check if we show group stats */
+	if (which & (GRP_DAY_STATS | GRP_WEEK_STATS | GRP_MONTH_STATS | GRP_ALL_STATS)) {
+	    /* loop over all groups a user's in again and get groupstats */
+	    for (i = 0; i < 10; ++i) {
+		if (!(ug.group_user[0][0]))
+		    groupname = "NoGroup";
+		else if ((ug.group_user[i][0]))
+		    groupname = &ug.group_user[i][0];
+		else
+		    break;	/* no more groups */
 
-	    if (!gmatch)
-		gmatch = 2;
+		if (stringlist_find(exclude_groups, groupname) != -1)
+		    continue;	/* don't include this group */
 
-	    grp = group_get(groupname);
-	    if (!grp)
-		grp = group_new(groupname);
+		if (onlygroups && stringlist_find(only_groups, groupname) == -1)
+		    continue;	/* not a group to be shown */
 
-	    ++(grp->members);
-	    /* this'll generate a warning that ustat might be undeclared,
-	       but it is 100% cause gmatch is never 2 at first run above */
-	    grp->bytes_nuked += ustat->bytes_nuked;
-	    grp->bytes_up += ustat->bytes_up;
-	    grp->nukes += ustat->times_nuked;
+		grp = group_get(groupname);
+		if (!grp)
+		    grp = group_new(groupname);
 
-	    if (which & GRP_DAY_STATS)
-		xferstat_add(&grp->day,
-			     ustat->bytes_up_day, ustat->bytes_down_day,
-			     ustat->seconds_up_day, ustat->seconds_down_day, ustat->files_up_day, ustat->files_down_day);
-	    if (which & GRP_WEEK_STATS)
-		xferstat_add(&grp->week,
-			     ustat->bytes_up_wk, ustat->bytes_down_wk, ustat->seconds_up_wk, ustat->seconds_down_wk, ustat->files_up_wk, ustat->files_down_wk);
-	    if (which & GRP_MONTH_STATS)
-		xferstat_add(&grp->month,
-			     ustat->bytes_up_month, ustat->bytes_down_month,
-			     ustat->seconds_up_month, ustat->seconds_down_month, ustat->files_up_month, ustat->files_down_month);
-	    if (which & GRP_ALL_STATS)
-		xferstat_add(&grp->all, ustat->bytes_up, ustat->bytes_down, ustat->seconds_up, ustat->seconds_down, ustat->files_up, ustat->files_down);
+		++(grp->members);
+		ustat = &ug.statsection[section];
+		grp->bytes_nuked += ustat->bytes_nuked;
+		grp->bytes_up += ustat->bytes_up;
+		grp->nukes += ustat->times_nuked;
+
+		if (which & GRP_DAY_STATS)
+		    xferstat_add(&grp->day, ustat->bytes_up_day, ustat->bytes_down_day,
+				ustat->seconds_up_day, ustat->seconds_down_day,
+				ustat->files_up_day, ustat->files_down_day);
+		if (which & GRP_WEEK_STATS)
+		    xferstat_add(&grp->week, ustat->bytes_up_wk, ustat->bytes_down_wk,
+				ustat->seconds_up_wk, ustat->seconds_down_wk,
+				ustat->files_up_wk, ustat->files_down_wk);
+		if (which & GRP_MONTH_STATS)
+		    xferstat_add(&grp->month, ustat->bytes_up_month, ustat->bytes_down_month,
+				ustat->seconds_up_month, ustat->seconds_down_month,
+				ustat->files_up_month, ustat->files_down_month);
+		if (which & GRP_ALL_STATS)
+		    xferstat_add(&grp->all, ustat->bytes_up, ustat->bytes_down,
+				ustat->seconds_up, ustat->seconds_down,
+				ustat->files_up, ustat->files_down);
+	    }
 	}
     }
     closedir(dirf);
