@@ -4991,6 +4991,7 @@ int main(int argc, char **argv, char **envp)
     char *strings_file = NULL;
     char *rootpath = NULL;
     char *ptr;
+    char numport[6];
     struct aclmember *entry = NULL;
     sigset_t sigset_get;
     sigset_t sigset_set;
@@ -5014,14 +5015,14 @@ int main(int argc, char **argv, char **envp)
 	exit(1);
     }
 
-    getnormalizednameinfo((struct sockaddr *) &his_addr, addrlen, remoteip, sizeof(remoteip), NULL, 0, NI_NUMERICHOST);
+    getnormalizednameinfo((struct sockaddr *) &his_addr, addrlen, remoteip, sizeof(remoteip), numport, sizeof(numport), NI_NUMERICHOST | NI_NUMERICSERV);
     /* recheck his_addr with normalized IP to get addrinfo struct with correct AF,
      * as with dual stack, even when connecting to IPv4, the AF will be AF_INET6
      * as we get IPv4-mapped IPv6 addresses. Getting the ident doesn't work well with those
      */
     if (!strchr(remoteip, ':')) {
 	struct addrinfo *result = NULL;
-	if (!(getaddrinfo(remoteip, NULL, &hints_num, &result))) {
+	if (!(getaddrinfo(remoteip, numport, &hints_num, &result))) {
 	    memcpy(&his_addr, result->ai_addr, sizeof(his_addr));
 	}
 	if (result)
@@ -5035,14 +5036,14 @@ int main(int argc, char **argv, char **envp)
     }
 
     gl_set_proto_options(0, 1, 0, 0);
-    getnormalizednameinfo((struct sockaddr *) &ctrl_addr, addrlen, ctrlip, sizeof(ctrlip), NULL, 0, NI_NUMERICHOST);
+    getnormalizednameinfo((struct sockaddr *) &ctrl_addr, addrlen, ctrlip, sizeof(ctrlip), numport, sizeof(numport), NI_NUMERICHOST | NI_NUMERICSERV);
     /* recheck ctrl_addr with normalized IP to get addrinfo struct with correct AF,
      * as with dual stack, even when connecting to IPv4, the AF will be AF_INET6
      * as we get IPv4-mapped IPv6 addresses. We rely on this AF for passive binding
      */
     if (!strchr(ctrlip, ':')) {
 	struct addrinfo *result = NULL;
-	if (!(getaddrinfo(ctrlip, NULL, &hints_num, &result))) {
+	if (!(getaddrinfo(ctrlip, numport, &hints_num, &result))) {
 	    memcpy(&ctrl_addr, result->ai_addr, sizeof(ctrl_addr));
 	}
 	if (result)

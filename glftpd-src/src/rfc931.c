@@ -74,6 +74,7 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
     static char user[256];	/* XXX */
     char *volatile result = "UNKNOWN";	/* XXX */
     char rmt_bindip[INET6_ADDRSTRLEN] = "", our_bindip[INET6_ADDRSTRLEN] = "";
+    char rmt_bindport[6], our_bindport[6];
     FILE *fp;
 
 
@@ -87,8 +88,8 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
      * sockets.
      */
 
-    if (!getnameinfo(rmt_sin, rmt_len, rmt_bindip, sizeof(rmt_bindip), NULL, 0, NI_NUMERICHOST)
-	&& !getnameinfo(our_sin, our_len, our_bindip, sizeof(our_bindip), NULL, 0, NI_NUMERICHOST)) {
+    if (!getnameinfo(rmt_sin, rmt_len, rmt_bindip, sizeof(rmt_bindip), rmt_bindport, sizeof(rmt_bindport), NI_NUMERICHOST | NI_NUMERICSERV)
+	&& !getnameinfo(our_sin, our_len, our_bindip, sizeof(our_bindip), our_bindport, sizeof(our_bindport), NI_NUMERICHOST | NI_NUMERICSERV)) {
 	struct addrinfo *our_result = NULL, *our_rp;
 	if (!(getaddrinfo(our_bindip, ANY_PORT, &hints_num, &our_result))) {
 
@@ -116,7 +117,6 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
 			     * addresses from the query socket.
 			     */
 			    if (bind_connect(fd, our_rp->ai_addr, our_rp->ai_addrlen, rmt_rp->ai_addr, rmt_rp->ai_addrlen) >= 0) {
-				char our_port[6] = "";
 				struct sockaddr_storage our_sock;
 				socklen_t our_sock_len = sizeof(our_sock);
 
@@ -125,11 +125,11 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
 				 * write would have to be fragmented by the local system and
 				 * cause trouble with buggy System V stdio libraries.
 				 */
-				if (!getsockname(fd, (struct sockaddr *)&our_sock, &our_sock_len) && !getnameinfo((struct sockaddr *)&our_sock, our_sock_len, NULL, 0, our_port, sizeof(our_port), NI_NUMERICSERV)) {
+				if (!getsockname(fd, (struct sockaddr *)&our_sock, &our_sock_len)) {
 				    unsigned rmt_repport, our_repport;
 				    char buffer[512];	/* XXX */
 
-				    fprintf(fp, "%s,%s\r\n", RFC931_PORT, our_port);
+				    fprintf(fp, "%s,%s\r\n", rmt_bindport, our_bindport);
 				    fflush(fp);
 
 				    /*
@@ -141,8 +141,8 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
 				    if (fgets(buffer, sizeof(buffer), fp) != 0
 					&& ferror(fp) == 0 && feof(fp) == 0
 					&& sscanf(buffer, "%u , %u : USERID :%*[^:]:%255s",
-						  &rmt_repport, &our_repport, user) == 3 && (unsigned) atoi(RFC931_PORT) == rmt_repport
-					&& (unsigned) atoi(our_port) == our_repport) {
+						  &rmt_repport, &our_repport, user) == 3 && (unsigned) atoi(rmt_bindport) == rmt_repport
+					&& (unsigned) atoi(our_bindport) == our_repport) {
 					char *cp;
 
 					/*
