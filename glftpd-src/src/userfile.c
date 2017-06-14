@@ -572,7 +572,8 @@ int update_user(struct UF *user)
     }
     ip_ptr = user->ip;
     while (ip_ptr != NULL) {
-	if (ip_ptr->host[0] != '\0') {	/* Skip empty entries */
+	/* Skip empty and "@" lacking entries */
+	if (ip_ptr->host[0] != '\0' && (strrchr(ip_ptr->host, '@') > ip_ptr->host)) {
 	    if (ip_ptr->is_dns) {
 		len = sprintf(file_buff, "DNS %s\n", ip_ptr->host);
 		file_buff += len;
@@ -580,6 +581,8 @@ int update_user(struct UF *user)
 		len = sprintf(file_buff, "IP %s\n", ip_ptr->host);
 		file_buff += len;
 	    }
+	} else {
+	    errorlog("Tried to add an invalid IP or DNS entry to the userfile for %s: %s", user->name, ip_ptr->host);
 	}
 	ip_ptr = ip_ptr->next;
     }
@@ -978,26 +981,31 @@ void userfile_parseval(struct USERRECORD lvalue)
     }
 
     if ((strcmp(lvalue.keyword, "IP") == 0) || (strcmp(lvalue.keyword, "DNS") == 0)) {
-	if (ug.ip == NULL) {
-	    ug.ip = (struct IPS *) malloc(sizeof(struct IPS));
-	    ip_ptr = ug.ip;
-	} else {
-	    ip_ptr = ug.ip;
-	    while (ip_ptr->next != NULL)
+	/* Skip empty and "@" lacking entries */
+	if (lvalue.arg[0][0] != '\0' && (strrchr(lvalue.arg[0], '@') > lvalue.arg[0])) {
+	    if (ug.ip == NULL) {
+		ug.ip = (struct IPS *) malloc(sizeof(struct IPS));
+		ip_ptr = ug.ip;
+	    } else {
+		ip_ptr = ug.ip;
+		while (ip_ptr->next != NULL)
+		    ip_ptr = ip_ptr->next;
+		ip_ptr->next = (struct IPS *) malloc(sizeof(struct IPS));
 		ip_ptr = ip_ptr->next;
-	    ip_ptr->next = (struct IPS *) malloc(sizeof(struct IPS));
-	    ip_ptr = ip_ptr->next;
-	}
+	    }
 
-	ip_ptr->is_dns = 0;
-	if (strcmp(lvalue.keyword, "DNS") == 0) {
-	    ip_ptr->is_dns = 1;
-	}
+	    ip_ptr->is_dns = 0;
+	    if (strcmp(lvalue.keyword, "DNS") == 0) {
+		ip_ptr->is_dns = 1;
+	    }
 
-	gl_strncpy(ip_ptr->host, lvalue.arg[0], sizeof(ip_ptr->host));
-	ip_ptr->next = NULL;
-	trim(ip_ptr->host);
-	return;
+	    gl_strncpy(ip_ptr->host, lvalue.arg[0], sizeof(ip_ptr->host));
+	    ip_ptr->next = NULL;
+	    trim(ip_ptr->host);
+	    return;
+	} else {
+	    errorlog("Found an invalid IP or DNS entry while loading userfile for %s: %s", ug.name, lvalue.arg[0]);
+	}
     }
     /* this is for default.group files */
     if (strcmp(lvalue.keyword, "HOMEDIR") == 0) {
