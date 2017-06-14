@@ -1,0 +1,5 @@
+# OpenSSL generated stuff
+openssl_bins/*
+openssl_bins-static/*
+openssl-*.tar.gz
+openssl-*/*
