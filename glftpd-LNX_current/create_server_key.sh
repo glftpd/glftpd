@@ -6,8 +6,7 @@ opensslbin=`which openssl`
 
 keysize=2048
 days=9000
-#eccurve=sect571r1
-eccurve=secp521r1
+eccurve=secp384r1
 
 if [ -z $opensslbin ]; then
  for x in `echo $ssldirs`; do

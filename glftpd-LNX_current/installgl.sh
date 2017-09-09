@@ -1,6 +1,6 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="2.0.6"
+  VERSION="2.0.8"
 
 # REPORT ANY BUGS TO: #glftpd@efnet
 
@@ -1136,7 +1136,7 @@ proc_createcert() {
 
     $opensslbin gen$type -out $base.key $option 2>&1
   else
-    $opensslbin ecparam -out $base.key -name secp521r1 -genkey 2>&1
+    $opensslbin ecparam -out $base.key -name secp384r1 -genkey 2>&1
   fi
 
   $opensslbin req -new -x509 -days 9000 -key $base.key -out $base.crt << EOF

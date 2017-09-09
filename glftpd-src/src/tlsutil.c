@@ -533,7 +533,7 @@ as there is no authentification using client certificate
 #else				//older openssl
 	{
 	    EC_KEY *ecdh = NULL;
-	    ecdh = EC_KEY_new_by_curve_name(NID_secp521r1);
+	    ecdh = EC_KEY_new_by_curve_name(NID_secp384r1);
 	    if (ecdh == NULL) {
 		errorlog("Unable to create selected curve.");
 		return 6;
