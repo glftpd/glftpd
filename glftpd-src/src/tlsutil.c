@@ -898,7 +898,7 @@ void tls_cleanup(void)
 #endif				/* DEBUG_OPENSSL_MEM */
 }
 
-static void handle_ssl_error(int error, char *where)
+static void handle_ssl_error(int error, const char *where)
 {
     switch (error) {
     case SSL_ERROR_NONE:
@@ -987,7 +987,7 @@ ssize_t tls_read(int fd, void *buf, size_t count)
 		/* OpenSSL needs more data from the wire to finish the current block,
 		 * so we wait a little while for it. */
 		err = select_read(fd);
-  want_err_r:
+	      want_err_r:
 		if (err > 0)
 		    goto retry;
 		else if (err == 0)
@@ -1003,16 +1003,19 @@ ssize_t tls_read(int fd, void *buf, size_t count)
 			handle_ssl_error(SSL_ERROR_SYSCALL, "tls_read()");
 			errorlog("       More info: %s", strerror(errno));
 			c = -1;
+			break;
 		    } else if (BIO_eof(SSL_get_rbio(ssl))) {
 			/* 99.9% of cases this will mean the peer having closed the connection
 			 * without following the standard of sending a close-notify */
 			c = 0;
+			break;
 		    }
-		    break;
 		}
-		/* fallthrough with new errorcode */
+		/* falls through with new errorcode */
+		/* FALLTHRU */
 	    default:
 		handle_ssl_error(err, "tls_read()");
+		c = -1;
 		break;
 	    }
 	}
@@ -1045,7 +1048,7 @@ ssize_t tls_write(int fd, const void *buf, size_t count)
 	    case SSL_ERROR_WANT_WRITE:
 		/* OpenSSL wants to write more data from the wire */
 		err = select_write(fd);
-  want_err_w:
+	      want_err_w:
 		if (err > 0)
 		    goto retry;
 		else if (err == 0)
@@ -1061,16 +1064,19 @@ ssize_t tls_write(int fd, const void *buf, size_t count)
 			handle_ssl_error(SSL_ERROR_SYSCALL, "tls_write()");
 			errorlog("       More info: %s", strerror(errno));
 			c = -1;
+			break;
 		    } else if (BIO_eof(SSL_get_wbio(ssl))) {
 			/* 99.9% of cases this will mean the peer having closed the connection
 			 * without following the standard of sending a close-notify */
 			c = 0;
+			break;
 		    }
-		    break;
 		}
-		/* fallthrough with new errorcode */
+		/* it falls through with new errorcode */
+		/* FALLTHRU */
 	    default:
 		handle_ssl_error(err, "tls_write()");
+		c = -1;
 		break;
 	    }
 	}
