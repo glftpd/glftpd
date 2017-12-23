@@ -1145,10 +1145,13 @@ unsigned long long count_dir_size(char *dirname, const char *where)
     switch (use_dir_size) {
     case 4:			/* GiB */
 	bytes /= 1024;
+	/* FALLTHRU */
     case 3:			/* MiB */
 	bytes /= 1024;
+	/* FALLTHRU */
     case 2:			/* KiB */
 	bytes /= 1024;
+	/* FALLTHRU */
     case 1:			/* Bytes, should not happen */
     default:
 	if (!bytes)
