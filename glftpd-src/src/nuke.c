@@ -70,28 +70,28 @@ void nuke_empty_dir(char *dirname, char *message, int del)
     char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN], workbuf3[MAXPATHLEN];
 
     if (!del) {
-     /* check if there already is a NUKED dir like this one  */
-     nuke_cookie_fmt(dirname, workbuf);
-     /* check if to-nuke-dir is same as nuked-dirname (ie when nukedir_style = %N) */
-     if (strcmp(dirname, workbuf)) {
-         DIR *dirp;
-         if ((dirp = opendir(workbuf))) {
-             /* directory already exists */
-             closedir(dirp);
-             for (ct = 2; ct < 30000; ct++) {    /* find a different dirname */
-                 snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
-                 if (mkdir(workbuf2, (mode_t) 0444) == 0)
-                     break;
-             }
-             if (ct == 30000) {
-                 stringreply(msgcode, 267, 1, workbuf);
-                 /*lreply(msgcode, "!HThere already is a dir called %s, ABORTING!0", workbuf); */
-                 return;
-             }
-             rmdir(workbuf2);
-             gl_strncpy(workbuf, workbuf2, sizeof(workbuf));
-         }
-     }
+	/* check if there already is a NUKED dir like this one  */
+	nuke_cookie_fmt(dirname, workbuf);
+	/* check if to-nuke-dir is same as nuked-dirname (ie when nukedir_style = %N) */
+	if (strcmp(dirname, workbuf)) {
+	    DIR *dirp;
+	    if ((dirp = opendir(workbuf))) {
+		/* directory already exists */
+		closedir(dirp);
+		for (ct = 2; ct < 30000; ct++) {	/* find a different dirname */
+		    snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
+		    if (mkdir(workbuf2, (mode_t) 0444) == 0)
+			break;
+		}
+		if (ct == 30000) {
+		    stringreply(msgcode, 267, 1, workbuf);
+		    /*lreply(msgcode, "!HThere already is a dir called %s, ABORTING!0", workbuf); */
+		    return;
+		}
+		rmdir(workbuf2);
+		gl_strncpy(workbuf, workbuf2, sizeof(workbuf));
+	    }
+	}
     }
 
     /* get the name of the nukee */
@@ -102,43 +102,43 @@ void nuke_empty_dir(char *dirname, char *message, int del)
 	strcpy(nukee, p->pw_name);
 
     if (del || rename(dirname, workbuf) != 0) {
-      /*delete the dir an all in it */
-      if (delete_files(dirname) != 0) {
-	stringreply(msgcode, 262, 1);
-	/*lreply(msgcode, "!HFAILED DELETING FILES!0"); */
-	return;
-      }
-      if (rmdir(dirname) != 0) {	/* delete the nuked dir  */
-	stringreply(msgcode, 263, 1);
-	/*lreply(msgcode, "!HFAILED DELETING DIR!0"); */
-	return;
-      }
+	/*delete the dir an all in it */
+	if (delete_files(dirname) != 0) {
+	    stringreply(msgcode, 262, 1);
+	    /*lreply(msgcode, "!HFAILED DELETING FILES!0"); */
+	    return;
+	}
+	if (rmdir(dirname) != 0) {	/* delete the nuked dir  */
+	    stringreply(msgcode, 263, 1);
+	    /*lreply(msgcode, "!HFAILED DELETING DIR!0"); */
+	    return;
+	}
     } else {
-        for (ct = 0; message[ct]; ct++) {
-            if (iscntrl(message[ct]))
-                message[ct] = '_';
-            else
-                switch (message[ct]) {
-                case '*':
-                case ';':
-                case '>':
-                case '<':
-                case ']':
-                case '[':
-                case '/':
-                case '}':
-                case '{':
-                    message[ct] = '_';
-                default:
-                    break;
-                }
-        }
+	for (ct = 0; message[ct]; ct++) {
+	    if (iscntrl(message[ct]))
+		message[ct] = '_';
+	    else
+		switch (message[ct]) {
+		case '*':
+		case ';':
+		case '>':
+		case '<':
+		case ']':
+		case '[':
+		case '/':
+		case '}':
+		case '{':
+		    message[ct] = '_';
+		default:
+		    break;
+		}
+	}
 
-        nukesubdir_cookie_fmt(workbuf3, uf.name, message);
+	nukesubdir_cookie_fmt(workbuf3, uf.name, message);
 
-        snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %dx %s", workbuf, multiplier, workbuf3);
-        mkdir(workbuf2, (mode_t) 0555);
-        chmod(workbuf, S_IROTH | S_IXOTH | S_IRGRP | S_IXGRP | S_IRUSR | S_IXUSR);
+	snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %dx %s", workbuf, multiplier, workbuf3);
+	mkdir(workbuf2, (mode_t) 0555);
+	chmod(workbuf, S_IROTH | S_IXOTH | S_IRGRP | S_IXGRP | S_IRUSR | S_IXUSR);
     }
 
     dirlog_edit(dirname, NULL, 1);	/* change the dirlog */
@@ -788,7 +788,7 @@ int nuke(int msgc, char *args)
 	nuke_style0(namebuf, message);
     if (style == 1)		/* 1 = delete files, keep directories */
 	nuke_style1(namebuf, message);
-    if (style == 2 || style == 3)		/* 2 = keep files and directories */
+    if (style == 2 || style == 3)	/* 2 = keep files and directories */
 	nuke_style2(namebuf, message);
 
     seteuid(oldid);
@@ -862,12 +862,12 @@ int unnuke(int msgc, char *args)
 
     if (getaclentry("nukedir_style", &entry) && ARG1) {
 	if (atoi(ARG1) < 2) {
-	  stringreply(msgcode, 280, 0);
-	  /*reply(msgcode, "!HSystem isn't configured to support the UNNUKE command.!0"); */
-	  return 1;
+	    stringreply(msgcode, 280, 0);
+	    /*reply(msgcode, "!HSystem isn't configured to support the UNNUKE command.!0"); */
+	    return 1;
 	}
 	if (ARG2)
-	  size_limit = atol(ARG2);
+	    size_limit = atol(ARG2);
     }
 
     /*
@@ -964,69 +964,69 @@ int unnuke(int msgc, char *args)
     closedir(dirf);
 
     if (get_total_dir_size(namebuf) <= size_limit) {
-	    unsigned long long amnt = 0, nuke_credits = 0;
-	   struct passwd *p;
-	   char nukee[24];
-	    /* get the name of the nukee */
-	    stat(namebuf, &st);
-	    if ((p = get_pw_uid(st.st_uid)) == NULL)
-	        strcpy(nukee, ":UNKNOWN:");
-	    else
-	        strcpy(nukee, p->pw_name);
+	unsigned long long amnt = 0, nuke_credits = 0;
+	struct passwd *p;
+	char nukee[24];
+	/* get the name of the nukee */
+	stat(namebuf, &st);
+	if ((p = get_pw_uid(st.st_uid)) == NULL)
+	    strcpy(nukee, ":UNKNOWN:");
+	else
+	    strcpy(nukee, p->pw_name);
 
-	    /* update the user_nuke stats */
-	    if (p && !lockload_userfile(nukee)) {
-        	/* get the empty_dir nuke penalty */
-	        entry = NULL;
-        	if (getaclentry("empty_nuke", &entry) && ARG0) {
-	            amnt = atol(ARG0);
-	            if (get_ulratio(&ug, namebuf, section)) {
-        	        /* remove credits from the nukee */
-                	nuke_credits = amnt * multiplier;
-	                ct = get_credit_section(namebuf);
-        	        ug.statsection[ct].credits += nuke_credits;
-	            }
-        	}
-
-	        /* update stats */
-	        ug.statsection[section].times_nuked--;
-        	if (ug.statsection[section].bytes_nuked <= (unsigned long long) (amnt / 1024U))
-        		ug.statsection[section].bytes_nuked = 0;
-		else
-	        	ug.statsection[section].bytes_nuked -= (unsigned long long) (amnt / 1024U);
-	        update_user(&ug);
-	    } else
-        	unlock_userfile(nukee);
-
-	    /* add the info to the nukelog  */
-	    trim(message);
-	    nukelog_edit(namebuf, uf.name, message);
-	    if (logging)
-        	log_wtmp("UNNUKE: \"%s\" \"%s\" \"%d\" \"%s\" \"%s %3.1f\"", namebuf, uf.name, multiplier, message, nukee, (float) (amnt));
-
-	    /* ouput the result of the nuke */
-	    stringreply(msgcode, 327, 1);
-	    /*lreply(msgcode, "!CEmpty DIR Unnuke!0"); */
-	    stringreply(msgcode, 265, 1);
-	    /*lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
-	    stringreply(msgcode, 328, 1, nukee, (float) (amnt / 1024.0), (float) (nuke_credits / 1024.0));
-	    /*lreply(msgcode,"!gUser: !G%-12.12s     !gPenalty: !G%5.1fMB      !gCredit Gained: !G%5.1fMB!0", nukee, bytes, (float) (nuke_credits / 1024.0)); */
-	    stringreply(msgcode, 265, 1);
-	    /*lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
+	/* update the user_nuke stats */
+	if (p && !lockload_userfile(nukee)) {
+	    /* get the empty_dir nuke penalty */
 	    entry = NULL;
-	    botscript_exec("UNNUKE", namebuf);
+	    if (getaclentry("empty_nuke", &entry) && ARG0) {
+		amnt = atol(ARG0);
+		if (get_ulratio(&ug, namebuf, section)) {
+		    /* remove credits from the nukee */
+		    nuke_credits = amnt * multiplier;
+		    ct = get_credit_section(namebuf);
+		    ug.statsection[ct].credits += nuke_credits;
+		}
+	    }
+
+	    /* update stats */
+	    ug.statsection[section].times_nuked--;
+	    if (ug.statsection[section].bytes_nuked <= (unsigned long long) (amnt / 1024U))
+		ug.statsection[section].bytes_nuked = 0;
+	    else
+		ug.statsection[section].bytes_nuked -= (unsigned long long) (amnt / 1024U);
+	    update_user(&ug);
+	} else
+	    unlock_userfile(nukee);
+
+	/* add the info to the nukelog  */
+	trim(message);
+	nukelog_edit(namebuf, uf.name, message);
+	if (logging)
+	    log_wtmp("UNNUKE: \"%s\" \"%s\" \"%d\" \"%s\" \"%s %3.1f\"", namebuf, uf.name, multiplier, message, nukee, (float) (amnt));
+
+	/* ouput the result of the nuke */
+	stringreply(msgcode, 327, 1);
+	/*lreply(msgcode, "!CEmpty DIR Unnuke!0"); */
+	stringreply(msgcode, 265, 1);
+	/*lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
+	stringreply(msgcode, 328, 1, nukee, (float) (amnt / 1024.0), (float) (nuke_credits / 1024.0));
+	/*lreply(msgcode,"!gUser: !G%-12.12s     !gPenalty: !G%5.1fMB      !gCredit Gained: !G%5.1fMB!0", nukee, bytes, (float) (nuke_credits / 1024.0)); */
+	stringreply(msgcode, 265, 1);
+	/*lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
+	entry = NULL;
+	botscript_exec("UNNUKE", namebuf);
 
     } else {
 	update_nukees();
 
-     /* add the info to the nukelog  */
-     add_nukelog(message);
+	/* add the info to the nukelog  */
+	add_nukelog(message);
 
-     /* output the result */
-     output_result();
+	/* output the result */
+	output_result();
 
-     /* free the mem. space taken by the nuke_queue struct */
-     free_nuke_queue();
+	/* free the mem. space taken by the nuke_queue struct */
+	free_nuke_queue();
     }
 
     seteuid(oldid);

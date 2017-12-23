@@ -2486,7 +2486,7 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
 		strcpy(dip, "unknown");
 		strcpy(dport, "-1");
 	    }
-	    stringreply(425, 522, 0, xfer_addr?xfer_addr:"unknown", dip, dport, strerror(err));
+	    stringreply(425, 522, 0, xfer_addr ? xfer_addr : "unknown", dip, dport, strerror(err));
 	    /*reply(425, "Can't create data socket (%s->%s,%s): %s.", xfer_addr?xfer_addr:"unknown", dip, dport, strerror(err)); */
 	}
 	return (NULL);
