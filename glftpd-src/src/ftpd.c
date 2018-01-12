@@ -3333,21 +3333,22 @@ void ack(char *s)
     char done = 0;
     if (!strcmp("CWD", s)) {
 	if (getcwd(path, MAXPATHLEN)) {
-	    int i;
-	    SECTION = get_sect_name(path, sectname);
-	    CSECTION = get_credit_section(path);
-	    gl_strncpy(online[PID].currentdir, path, sizeof(online[PID].currentdir));
-	    gl_strncpy(currentdir, path, sizeof(currentdir));
-	    entry = NULL;
-	    snprintf(g_environment.section, sizeof(g_environment.section), "SECTION=%s", sectname);
-	    while (!seen_welcome && getaclentry("newsfile", &entry) && ARG1) {
-		if (has_access("newsfile", 1, 1, entry)) {
-		    show_message(250, ARG0);
-		    done = 1;
+	    if (path[0] == '/') {
+		int i;
+		SECTION = get_sect_name(path, sectname);
+		CSECTION = get_credit_section(path);
+		gl_strncpy(online[PID].currentdir, path, sizeof(online[PID].currentdir));
+		gl_strncpy(currentdir, path, sizeof(currentdir));
+		entry = NULL;
+		snprintf(g_environment.section, sizeof(g_environment.section), "SECTION=%s", sectname);
+		while (!seen_welcome && getaclentry("newsfile", &entry) && ARG1) {
+		    if (has_access("newsfile", 1, 1, entry)) {
+			show_message(250, ARG0);
+			done = 1;
+		    }
 		}
-	    }
-	    if (!seen_welcome && done)
-		seen_welcome = 1;
+		if (!seen_welcome && done)
+		    seen_welcome = 1;
 /*			if (getaclentry("newsfile", &entry) && ARG0 && !seen_welcome)
                 	{
 	                        show_message( 250, ARG0 );
@@ -3355,37 +3356,42 @@ void ack(char *s)
                 	}
 */
 /*			snprintf(path2, sizeof(path2), "%s/", path); */
-	    entry = NULL;
-	    while (getaclentry("msgpath", &entry) && ARG2) {
-		if (comparedir(ARG0, path, 1) && has_access("msgpath", 1, 2, entry))
-		    show_message(250, ARG1);
-	    }
+		entry = NULL;
+		while (getaclentry("msgpath", &entry) && ARG2) {
+		    if (comparedir(ARG0, path, 1) && has_access("msgpath", 1, 2, entry))
+			show_message(250, ARG1);
+		}
 /*                	while (getaclentry("msgpath", &entry) && ARG0 && ARG1 != NULL) {
 				if (compare(ARG0, path, 0)) 
 	        	                show_message(250, ARG1);
                 	} */
-	    entry = NULL;
-	    while (getaclentry("show_diz", &entry) && ARG0)
-		if (!ARG1 || has_access("show_diz", 1, 1, entry))
-		    display_file(250, ARG0);
-	    entry = NULL;
-	    while (getaclentry("show_totals", &entry) && ARG0 != NULL) {
-		for (i = 1; entry->arg[i] != NULL; i++)
-		    if (comparedir(entry->arg[i], path, 1)) {
-			show_bytes(250, atoi(entry->arg[0]));
-			break;
-		    }
+		entry = NULL;
+		while (getaclentry("show_diz", &entry) && ARG0)
+		    if (!ARG1 || has_access("show_diz", 1, 1, entry))
+			display_file(250, ARG0);
+		entry = NULL;
+		while (getaclentry("show_totals", &entry) && ARG0 != NULL) {
+		    for (i = 1; entry->arg[i] != NULL; i++)
+			if (comparedir(entry->arg[i], path, 1)) {
+			    show_bytes(250, atoi(entry->arg[0]));
+			    break;
+			}
+		}
+		if (numchk == -1) {
+		    if ((ptr = strrchr(path, '/')) == NULL)
+			ptr = path;
+		    else
+			++ptr;
+		    stringreply(250, 23, 1, ptr);
+		    /*lreply(250, "!0Matched %s", ptr); */
+		} else if (numchk)
+		    stringreply(250, 24, 1, strip_homedir(path));
+		/*lreply(250, "!0Jumped To %s", strip_homedir(path)); */
+	    } else {
+		ASSERT(0);	//not sure what to do
 	    }
-	    if (numchk == -1) {
-		if ((ptr = strrchr(path, '/')) == NULL)
-		    ptr = path;
-		else
-		    ++ptr;
-		stringreply(250, 23, 1, ptr);
-		/*lreply(250, "!0Matched %s", ptr); */
-	    } else if (numchk)
-		stringreply(250, 24, 1, strip_homedir(path));
-	    /*lreply(250, "!0Jumped To %s", strip_homedir(path)); */
+	} else {
+	    ASSERT(0);		//not sure what to do
 	}
 	numchk = 0;
     }
@@ -3699,6 +3705,11 @@ int cwd(char *dir)
 	    chdir(pwddir);
 	    return 1;
 	}
+	if (wannabe_path[0] != '/') {
+	    reply(550, "%s: Failed to change directory.", dir);
+	    chdir(pwddir);
+	    return 1;
+	}
 	if (!check_gpath(wannabe_path) || !check_home(wannabe_path)) {
 	    stringreply(550, 556, 0, dir);
 	    /*reply(550, "%s: No such file or directory.", dir); */
@@ -3714,6 +3725,11 @@ int cwd(char *dir)
     /* end of the chdir-was-unsuccessful block */
     if (getcwd(wannabe_path, MAXPATHLEN) == NULL) {	/* resolve symlinks */
 	perror_reply(550, dir);
+	chdir(pwddir);
+	return 1;
+    }
+    if (wannabe_path[0] != '/') {
+	reply(550, "%s: Failed to change directory.", dir);
 	chdir(pwddir);
 	return 1;
     }

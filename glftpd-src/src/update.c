@@ -44,6 +44,9 @@ void update(char *dir)
 	goto error;
     if (getcwd(nambuf, MAXPATHLEN) == NULL)
 	goto error;
+    if (nambuf[0] != '/')
+	goto error;
+
     if ((dirf = opendir(nambuf)) == NULL)
 	goto error;
     while ((dn = readdir(dirf))) {
