@@ -2158,7 +2158,9 @@ FILE *getdatasock(char *mode, signed char direction, char *name, char *xfer_addr
 		    s = -1;
 		    continue;
 		} else if (!i) {
-		    memcpy(&data_source, rp->ai_addr, sizeof(data_source));
+		    ASSERT(sizeof(data_source) >= rp->ai_addrlen);
+
+		    memcpy(&data_source, rp->ai_addr, rp->ai_addrlen);
 		    break;
 		} else if (errno == EADDRINUSE) {
 		    close(s);
@@ -2486,7 +2488,7 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
 		strcpy(dip, "unknown");
 		strcpy(dport, "-1");
 	    }
-	    stringreply(425, 522, 0, xfer_addr?xfer_addr:"unknown", dip, dport, strerror(err));
+	    stringreply(425, 522, 0, xfer_addr ? xfer_addr : "unknown", dip, dport, strerror(err));
 	    /*reply(425, "Can't create data socket (%s->%s,%s): %s.", xfer_addr?xfer_addr:"unknown", dip, dport, strerror(err)); */
 	}
 	return (NULL);
@@ -3212,8 +3214,11 @@ void statcmd(void)
 void fill_data_dest(char *host, char *port)
 {
     struct addrinfo *result = NULL;
-    if (!getaddrinfo(host, port, &hints_num, &result))
-	memcpy(&data_dest, result->ai_addr, sizeof(data_dest));
+    if (!getaddrinfo(host, port, &hints_num, &result)) {
+	ASSERT(sizeof(data_dest) >= result->ai_addrlen);
+
+	memcpy(&data_dest, result->ai_addr, result->ai_addrlen);
+    }
     if (result)
 	freeaddrinfo(result);
 }
@@ -4668,7 +4673,9 @@ int passive(int pasv_mode, unsigned int af)
 		    pdata = -1;
 		    continue;
 		} else if (!i) {
-		    memcpy(&sock_addr, rp->ai_addr, sizeof(sock_addr));
+		    ASSERT(sizeof(sock_addr) >= rp->ai_addrlen);
+
+		    memcpy(&sock_addr, rp->ai_addr, rp->ai_addrlen);
 		    break;
 		} else if (errno == EADDRINUSE) {
 		    CLOSE(pdata);
@@ -5023,7 +5030,8 @@ int main(int argc, char **argv, char **envp)
     if (!strchr(remoteip, ':')) {
 	struct addrinfo *result = NULL;
 	if (!(getaddrinfo(remoteip, numport, &hints_num, &result))) {
-	    memcpy(&his_addr, result->ai_addr, sizeof(his_addr));
+	    ASSERT(sizeof(his_addr) >= result->ai_addrlen);
+	    memcpy(&his_addr, result->ai_addr, result->ai_addrlen);
 	}
 	if (result)
 	    freeaddrinfo(result);
@@ -5044,7 +5052,8 @@ int main(int argc, char **argv, char **envp)
     if (!strchr(ctrlip, ':')) {
 	struct addrinfo *result = NULL;
 	if (!(getaddrinfo(ctrlip, numport, &hints_num, &result))) {
-	    memcpy(&ctrl_addr, result->ai_addr, sizeof(ctrl_addr));
+	    ASSERT(sizeof(ctrl_addr) >= result->ai_addrlen);
+	    memcpy(&ctrl_addr, result->ai_addr, result->ai_addrlen);
 	}
 	if (result)
 	    freeaddrinfo(result);
