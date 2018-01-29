@@ -987,7 +987,7 @@ ssize_t tls_read(int fd, void *buf, size_t count)
 		/* OpenSSL needs more data from the wire to finish the current block,
 		 * so we wait a little while for it. */
 		err = select_read(fd);
-  want_err_r:
+	      want_err_r:
 		if (err > 0)
 		    goto retry;
 		else if (err == 0)
@@ -1045,7 +1045,7 @@ ssize_t tls_write(int fd, const void *buf, size_t count)
 	    case SSL_ERROR_WANT_WRITE:
 		/* OpenSSL wants to write more data from the wire */
 		err = select_write(fd);
-  want_err_w:
+	      want_err_w:
 		if (err > 0)
 		    goto retry;
 		else if (err == 0)

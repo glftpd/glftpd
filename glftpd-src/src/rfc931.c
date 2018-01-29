@@ -125,7 +125,7 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
 				 * write would have to be fragmented by the local system and
 				 * cause trouble with buggy System V stdio libraries.
 				 */
-				if (!getsockname(fd, (struct sockaddr *)&our_sock, &our_sock_len)) {
+				if (!getsockname(fd, (struct sockaddr *) &our_sock, &our_sock_len)) {
 				    unsigned rmt_repport, our_repport;
 				    char buffer[512];	/* XXX */
 

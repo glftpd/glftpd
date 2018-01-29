@@ -5,7 +5,7 @@
 #include <inttypes.h>
 #include <sys/param.h>
 #include <sys/time.h>
-#include <netinet/in.h> /* for INET6_ADDRSTRLEN */
+#include <netinet/in.h>		/* for INET6_ADDRSTRLEN */
 
 //#define GLCONF        "/etc/glftpd.conf"      /* Default config path */
 
@@ -100,7 +100,7 @@ struct ONLINE {
 
 struct ONLINE_EXT {
     int xfer_type;		/* The type of xfer (0=Undefined, 1=Passive, 2=Active) */
-    char xfer_addr[INET6_ADDRSTRLEN];		/* Passive or Active IP Addr used by the xfer */
+    char xfer_addr[INET6_ADDRSTRLEN];	/* Passive or Active IP Addr used by the xfer */
 };
 
 struct dirlog_cache_entry {
