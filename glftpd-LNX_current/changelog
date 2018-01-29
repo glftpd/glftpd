@@ -17,6 +17,7 @@ Change:	When (un)nuking, files with UID's with no matching glftpd-user are now c
 Fix:	Unnuking a nuked dir without it's "nukesubdir" now always uses the default 1 instead of the multiplier from the previous nuke during that session.
 Fix:	Stats-bin now correctly ignores stats from excluded groups.
 Change: default ecc curve for certificates was changed to secp384r1 since secp521r1 seems to be much less supported lately.
+Fix:	fixed a rare crash
 
 glFTPd v2.07 (2016-12-24):
 Change:	The path-filter setting now handles Extended Regular Expressions.
