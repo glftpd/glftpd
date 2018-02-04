@@ -127,6 +127,7 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 		/* if the last char of the ip is a . or : we add a '*' */
 		{
 		    unsigned int hostmask_len = strlen(hostmask_ci);
+		    ASSERT((hostmask_len > 0) && (hostmask_len +1 < sizeof(hostmask_ci)));
 		    if ((hostmask_ci[hostmask_len - 1] == '.' || hostmask_ci[hostmask_len - 1] == ':') && hostmask_len + 1 < sizeof(hostmask_ci)) {
 			hostmask_ci[hostmask_len] = '*';
 			hostmask_ci[hostmask_len + 1] = '\0';
@@ -178,6 +179,7 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 	    /* if the last char of the ip is a . or : we add a '*' */
 	    {
 		unsigned int hostmask_len = strlen(hostmask_ci);
+		ASSERT((hostmask_len > 0) && (hostmask_len +1 < sizeof(hostmask_ci)));
 		if ((hostmask_ci[hostmask_len - 1] == '.' || hostmask_ci[hostmask_len - 1] == ':') && hostmask_len + 1 < sizeof(hostmask_ci)) {
 		    hostmask_ci[hostmask_len] = '*';
 		    hostmask_ci[hostmask_len + 1] = '\0';
