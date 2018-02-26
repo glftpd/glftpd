@@ -4755,6 +4755,8 @@ int passive(int pasv_mode, unsigned int af)
 	    error = strerror(errno);
 	else
 	    error = gai_strerror(i);
+        /* set i to <0 to trigger errorreply */
+        i = -1;
 	goto pasv_error;
     }
 
@@ -4788,7 +4790,6 @@ int passive(int pasv_mode, unsigned int af)
   pasv_error:
     if (pdata != -1) {
 	CLOSE(pdata);
-	pdata = -1;
     }
     pdata = -1;
     if (i < 0) {
