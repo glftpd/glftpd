@@ -1,11 +1,13 @@
 #!/bin/sh
 # jehsom's and dn's glftpd installer script
-  VERSION="2.0.8"
+  VERSION="2.0.9"
 
 # REPORT ANY BUGS TO: #glftpd@efnet
 
 # CHANGELOG
 #
+# v2.0.9
+# fixed:   Fix ipv6 and ipv4 support on macos
 # v2.0.6
 # new:     Now works with rlinetd
 # v2.0.3
@@ -1481,8 +1483,6 @@ elif [ "$netd" = "l" ]; then
         <dict>
             <key>SockServiceName</key>
             <string>$servicename</string>
-            <key>SockFamily</key>
-            <string>IPv6</string>
             <key>SockType</key>
             <string>stream</string>
         </dict>
