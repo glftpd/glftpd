@@ -2,8 +2,8 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.09 ():
-Fix:	Support for both IPv6 and IPv4 on MacOS via the installer script 
-(thanks to bonified2x for reporting and testing)
+Fix:	PASV and other things on FreeBSD.
+Fix:	Support for both IPv6 and IPv4 on MacOS via the installer script (thanks to bonified2x for reporting and testing)
 Change: Changed secure_ip to disable hostnames in the default glftpd.conf template file.
 Change: Uncommented the secure_ip setting in the default glftpd.conf template file.
 

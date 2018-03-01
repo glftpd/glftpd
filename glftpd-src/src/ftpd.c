@@ -5804,8 +5804,20 @@ int getnormalizednameinfo(const struct sockaddr *sa, socklen_t salen, char *host
     int ret = -1;
 
     if (hostlen) {
+	/* Some getnameinfo-implementations (like on *BSD) require salen to
+	 * equal sizeof(struct sockaddr_in) for PF_INET and
+	 * sizeof(struct sockaddr_in6) for PF_INET6
+	 */
+	socklen_t exact = salen;
+	if (sa->sa_family == PF_INET) {
+	    exact = (socklen_t) sizeof(struct sockaddr_in);
+	} else if (sa->sa_family == PF_INET6) {
+	    exact = (socklen_t) sizeof(struct sockaddr_in6);
+	}
+	if (exact > salen)
+	    exact = salen;
 	tempbuf[0] = '\0';
-	ret = getnameinfo(sa, salen, tempbuf, hostlen, serv, servlen, flags);
+	ret = getnameinfo(sa, exact, tempbuf, hostlen, serv, servlen, flags);
 	normalize_addr(tempbuf, host, hostlen);
     }
 
