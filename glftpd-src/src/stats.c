@@ -675,7 +675,7 @@ void site_stats(int code, int stat, char *args)
 	entry = NULL;
 	cnt = 0;
 
-	while (getaclentry("stat_section", &entry)) {
+	while (getaclentry("stat_section", &entry) && ARG1) {
 	    if (cnt == section) {
 		snprintf(keyword, sizeof(keyword), "%s", (strcmp(ARG0, "DEFAULT")) ? ARG0 : "");
 		break;

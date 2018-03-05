@@ -386,11 +386,11 @@ int get_credit_section(char *cwd)
     char path[MAXPATHLEN];
 
     snprintf(path, sizeof(path), "%s/", cwd);
-    while (getaclentry("stat_section", &entry) && ARG1 && ARG2) {
+    while (getaclentry("stat_section", &entry) && ARG1) {
 /*		if (compare(ARG1, path, 0)) { */
 	if (statsection_match(ARG1, path)) {
 	    section = cnt;
-	    if (strcasecmp("yes", ARG2) == 0)
+	    if (ARG2 && strcasecmp("yes", ARG2) == 0)
 		ct = 1;
 	    else
 		ct = 0;		/* use default. */
@@ -432,7 +432,7 @@ void get_sect_name_from_num(int section, char *name)
 	return;
     }
 
-    while (getaclentry("stat_section", &entry) && ARG0 && cnt != section)
+    while (getaclentry("stat_section", &entry) && ARG1 && cnt != section)
 	++cnt;
     strcpy(name, ARG0);
 }

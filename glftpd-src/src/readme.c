@@ -737,7 +737,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 			entry = NULL;
 			getaclentry("stat_section", &entry);
 			while (ct < 10 && getaclentry("stat_section", &entry) && ARG1) {
-			    if (strcasecmp("yes", ARG2)) {
+			    if (ARG2 && strcasecmp("yes", ARG2)) {
 				strcat(tempbuf, " -");
 			    } else {
 				char cred[40];	/* creds are long long, 64bit on those archs supported which gives a number of about 20 digits which is over a zebibyte of credits */

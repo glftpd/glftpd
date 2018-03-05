@@ -1285,7 +1285,7 @@ int ufchange(int msgcode, char *args, int quiet)
 	    return 1;
 	}
 	entry = NULL;
-	while (!found && getaclentry("stat_section", &entry) && ARG0)
+	while (!found && getaclentry("stat_section", &entry) && ARG1)
 	    if (!strcmp(ARG0, secname))
 		found++;
 	    else

@@ -4,7 +4,7 @@ glFTPD Docs
    Previous maintainers: Archimede, Usurper and Bloody_A
    Complete revision: sked
    Maintained by: the team at #glftpd (EFnet)
-   Last update: 20161118
+   Last update: 20180305
 
    These docs are provided to you in respect that you know the basics of your
    operating system, being Linux, FreeBSD, ... If you come in #glftpd without
@@ -1686,12 +1686,14 @@ shutdown [!]<permission> [[!]permission ...]
 	Example: shutdown !*
 	This will not allow anyone to log in.
 
-stat_section <string> <pathmask> <"yes"|"no">
+stat_section <string> <pathmask> ["yes"|"no"]
 	Here you can define up to 10 multiple statistic sections, including the
 	default section which should always be added as the first stat section:
 		stat_section DEFAULT * yes
 
-	The last argument specifies if credits are to be counted seperately.
+	The last argument specifies if credits are to be counted seperately. If
+	not provided this defaults to "no" meaning they are counted in the
+	DEFAULT stat_section.
 
 	If you want to create one section from multiple paths, use the special
 	keyword "[:and:]" to separate the paths, like:
