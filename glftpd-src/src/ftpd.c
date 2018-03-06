@@ -100,6 +100,7 @@ struct custscript *cscript_head;
 #define INET6_LOCALHOST_NORMALIZED "0000:0000:0000:0000:0000:0000:0000:0001"
 struct sockaddr_storage ctrl_addr, data_source, data_dest;
 struct sockaddr_storage his_addr, sock_addr;
+socklen_t ctrl_addrlen, his_addrlen;
 
 struct data_addr_pasv {
     char name[INET6_ADDRSTRLEN];
@@ -2227,7 +2228,7 @@ int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, signed cha
     }
 
     /* nonbnc or databnc case */
-    if (!(getnormalizednameinfo((struct sockaddr *) &his_addr, sizeof(his_addr), hip, sizeof(hip), NULL, 0, NI_NUMERICHOST)) && !strcmp(hip, rip))
+    if (!(getnormalizednameinfo((struct sockaddr *) &his_addr, his_addrlen, hip, sizeof(hip), NULL, 0, NI_NUMERICHOST)) && !strcmp(hip, rip))
 	return 0;		/* if addresses are the same, don't bother checking */
 
     /* port bnc case */
@@ -5004,7 +5005,6 @@ void test_crc32(void)
 
 int main(int argc, char **argv, char **envp)
 {
-    socklen_t addrlen;
     int on = 1;			/* Only used for SO_OOBINLINE */
     int ct, c, argct, bfound;
     int cnt = 0;
@@ -5031,15 +5031,15 @@ int main(int argc, char **argv, char **envp)
     tls_preinit();
 #endif
 
-    addrlen = sizeof(his_addr);
-    if (getpeername(0, (struct sockaddr *) &his_addr, &addrlen) < 0) {
+    his_addrlen = sizeof(his_addr);
+    if (getpeername(0, (struct sockaddr *) &his_addr, &his_addrlen) < 0) {
 	//errorlog("getpeername (%s): %m", argv[0]);
 	printf("%s\n\n", GetGlVersion());
 	puts("This application cannot be executed from commandline, you have to use inetd.\n");
 	exit(1);
     }
 
-    getnormalizednameinfo((struct sockaddr *) &his_addr, addrlen, remoteip, sizeof(remoteip), numport, sizeof(numport), NI_NUMERICHOST | NI_NUMERICSERV);
+    getnormalizednameinfo((struct sockaddr *) &his_addr, his_addrlen, remoteip, sizeof(remoteip), numport, sizeof(numport), NI_NUMERICHOST | NI_NUMERICSERV);
     /* recheck his_addr with normalized IP to get addrinfo struct with correct AF,
      * as with dual stack, even when connecting to IPv4, the AF will be AF_INET6
      * as we get IPv4-mapped IPv6 addresses. Getting the ident doesn't work well with those
@@ -5049,19 +5049,20 @@ int main(int argc, char **argv, char **envp)
 	if (!(getaddrinfo(remoteip, numport, &hints_num, &result))) {
 	    ASSERT(sizeof(his_addr) >= result->ai_addrlen);
 	    memcpy(&his_addr, result->ai_addr, result->ai_addrlen);
+	    his_addrlen = result->ai_addrlen;
 	}
 	if (result)
 	    freeaddrinfo(result);
     }
 
-    addrlen = sizeof(ctrl_addr);
-    if (getsockname(0, (struct sockaddr *) &ctrl_addr, &addrlen) < 0) {
+    ctrl_addrlen = sizeof(ctrl_addr);
+    if (getsockname(0, (struct sockaddr *) &ctrl_addr, &ctrl_addrlen) < 0) {
 	errorlog("getsockname (%s): %m", argv[0]);
 	exit(1);
     }
 
     gl_set_proto_options(0, 1, 0, 0);
-    getnormalizednameinfo((struct sockaddr *) &ctrl_addr, addrlen, ctrlip, sizeof(ctrlip), numport, sizeof(numport), NI_NUMERICHOST | NI_NUMERICSERV);
+    getnormalizednameinfo((struct sockaddr *) &ctrl_addr, ctrl_addrlen, ctrlip, sizeof(ctrlip), numport, sizeof(numport), NI_NUMERICHOST | NI_NUMERICSERV);
     /* recheck ctrl_addr with normalized IP to get addrinfo struct with correct AF,
      * as with dual stack, even when connecting to IPv4, the AF will be AF_INET6
      * as we get IPv4-mapped IPv6 addresses. We rely on this AF for passive binding
@@ -5071,6 +5072,7 @@ int main(int argc, char **argv, char **envp)
 	if (!(getaddrinfo(ctrlip, numport, &hints_num, &result))) {
 	    ASSERT(sizeof(ctrl_addr) >= result->ai_addrlen);
 	    memcpy(&ctrl_addr, result->ai_addr, result->ai_addrlen);
+	    ctrl_addrlen = result->ai_addrlen;
 	}
 	if (result)
 	    freeaddrinfo(result);
@@ -5385,7 +5387,7 @@ int main(int argc, char **argv, char **envp)
 	    errorlog("ioctl SIOCSPGRP: %m");
     }
 #endif
-    dolog((struct sockaddr *) &his_addr, (socklen_t) sizeof(his_addr));
+    dolog((struct sockaddr *) &his_addr, his_addrlen);
     /*
      * Set up default state
      */
@@ -5456,7 +5458,7 @@ int main(int argc, char **argv, char **envp)
 
     if (!port_bouncer || !strcmp(ctrlip, "127.0.0.1") || !strcmp(ctrlip, INET6_LOCALHOST_NORMALIZED)) {
 	if (get_ident > 0) {
-	    ident = (char *) rfc931((struct sockaddr *) &his_addr, (socklen_t) sizeof(his_addr), (struct sockaddr *) &ctrl_addr, (socklen_t) sizeof(ctrl_addr), get_ident);
+	    ident = (char *) rfc931((struct sockaddr *) &his_addr, his_addrlen, (struct sockaddr *) &ctrl_addr, ctrl_addrlen, get_ident);
 	    if (strcasecmp("UNKNOWN", ident)) {
 		authenticated++;
 		gl_strncpy(authuser, ident, sizeof(authuser));
