@@ -1371,6 +1371,9 @@ int custom_cmd(int msgcode, char *cbuf, struct aclmember *entry)
     FILE *cmdf;
     int i;
 
+    if (!ARG2)
+	return 1;
+
     for (i = 0; ARG0[i] != '\0'; i++)
 	ARG0[i] = tolower(ARG0[i]);
     snprintf(buf, sizeof(buf), "custom-%s", ARG0);
