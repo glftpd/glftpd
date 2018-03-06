@@ -5102,7 +5102,7 @@ int main(int argc, char **argv, char **envp)
     }
 #endif    
 */
-    while ((c = getopt(argc, argv, ":vdebBxXlLioI::n:t:T:u:r:s:")) != -1) {
+    while ((c = getopt(argc, argv, ":vdebBxXlLioI:n:t:T:u:r:s:")) != -1) {
 	switch (c) {
 	case 'v':
 	case 'd':
@@ -5121,7 +5121,13 @@ int main(int argc, char **argv, char **envp)
 	    log_incoming_xfers = 1;
 	    break;
 	case 'I':
-	    get_ident = optarg ? atoi(optarg) : 0;
+	    if (optarg[0] == '-') {
+		/* Mistakes next option as arg for -I */
+		get_ident = 0;
+		--optind;
+	    } else {
+		get_ident = atoi(optarg);
+	    }
 	    break;
 	case 'o':
 	    log_outbound_xfers = 1;
@@ -5161,7 +5167,15 @@ int main(int argc, char **argv, char **envp)
 	    strcpy(config_file, optarg);
 	    break;
 	case ':':
-	    errorlog("option -%c requires an argument", optopt);
+	    switch(optopt) {
+		case 'I':
+		    /* In case -I comes at the end */
+		    get_ident = 0;
+		    break;
+		default:
+		    errorlog("option -%c requires an argument", optopt);
+		    break;
+	    }
 	    break;
 	default:
 	    errorlog("unknown option -%c ignored", optopt);
