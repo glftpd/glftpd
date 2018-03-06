@@ -5009,7 +5009,7 @@ int main(int argc, char **argv, char **envp)
     int ct, c, argct, bfound;
     int cnt = 0;
     int i;
-    int get_ident = 1;
+    int get_ident = 5; /* Timeout in secs. to wait for response from server */
     char *ident;
     char *config_file = NULL;
     char *strings_file = NULL;
@@ -5102,7 +5102,7 @@ int main(int argc, char **argv, char **envp)
     }
 #endif    
 */
-    while ((c = getopt(argc, argv, ":vdebBxXlLiIon:t:T:u:r:s:")) != -1) {
+    while ((c = getopt(argc, argv, ":vdebBxXlLioI::n:t:T:u:r:s:")) != -1) {
 	switch (c) {
 	case 'v':
 	case 'd':
@@ -5121,7 +5121,7 @@ int main(int argc, char **argv, char **envp)
 	    log_incoming_xfers = 1;
 	    break;
 	case 'I':
-	    get_ident = 0;
+	    get_ident = optarg ? atoi(optarg) : 0;
 	    break;
 	case 'o':
 	    log_outbound_xfers = 1;
@@ -5441,8 +5441,8 @@ int main(int argc, char **argv, char **envp)
     }
 
     if (!port_bouncer || !strcmp(ctrlip, "127.0.0.1") || !strcmp(ctrlip, INET6_LOCALHOST_NORMALIZED)) {
-	if (get_ident) {
-	    ident = (char *) rfc931((struct sockaddr *) &his_addr, (socklen_t) sizeof(his_addr), (struct sockaddr *) &ctrl_addr, (socklen_t) sizeof(ctrl_addr));
+	if (get_ident > 0) {
+	    ident = (char *) rfc931((struct sockaddr *) &his_addr, (socklen_t) sizeof(his_addr), (struct sockaddr *) &ctrl_addr, (socklen_t) sizeof(ctrl_addr), get_ident);
 	    if (strcasecmp("UNKNOWN", ident)) {
 		authenticated++;
 		gl_strncpy(authuser, ident, sizeof(authuser));

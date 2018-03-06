@@ -24,11 +24,8 @@
 
 /* Local stuff. */
 
-#define RFC931_TIMEOUT	5	/* Timeout in secs. to wait for response from server */
 #define	RFC931_PORT	"113"	/* Semi-well-known port */
 #define	ANY_PORT	"0"	/* Any old port will do */
-
-int rfc931_timeout = RFC931_TIMEOUT;	/* Global so it can be changed */
 
 static sigjmp_buf timebuf;
 
@@ -69,7 +66,7 @@ static void timeoutf(int sig)
 
 /* rfc931 - return remote user name, given socket structures */
 
-char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_sin, socklen_t our_len)
+char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_sin, socklen_t our_len, int itimeout)
 {
     static char user[256];	/* XXX */
     char *volatile result = "UNKNOWN";	/* XXX */
@@ -96,7 +93,7 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
 	    /* Set up a timer so we won't get stuck while waiting for the server. */
 	    if (sigsetjmp(timebuf, 1) == 0) {
 		signal(SIGALRM, timeoutf);
-		alarm(rfc931_timeout);
+		alarm(itimeout);
 
 		for (our_rp = our_result; our_rp; our_rp = our_rp->ai_next) {
 		    struct addrinfo *rmt_result = NULL, *rmt_rp;
