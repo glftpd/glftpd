@@ -100,7 +100,7 @@ struct custscript *cscript_head;
 #define INET6_LOCALHOST_NORMALIZED "0000:0000:0000:0000:0000:0000:0000:0001"
 struct sockaddr_storage ctrl_addr, data_source, data_dest;
 struct sockaddr_storage his_addr, sock_addr;
-socklen_t ctrl_addrlen, his_addrlen;
+socklen_t ctrl_addrlen, his_addrlen, dd_addrlen;
 
 struct data_addr_pasv {
     char name[INET6_ADDRSTRLEN];
@@ -2466,11 +2466,13 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
 	return (fdopen(data, mode));
     }
 
-    if (usedefault == MODE_PASSIVE)
+    if (usedefault == MODE_PASSIVE) {
 	data_dest = his_addr;
-    if (check_fxp(500, (struct sockaddr *) &data_dest, (socklen_t) sizeof(data_dest), direction))
+	dd_addrlen = his_addrlen;
+    }
+    if (check_fxp(500, (struct sockaddr *) &data_dest, dd_addrlen, direction))
 	return (NULL);
-    if (!(getnameinfo((struct sockaddr *) &data_dest, sizeof(data_dest), NULL, 0, portn, sizeof(portn), NI_NUMERICSERV)) && portn[0] == '0' && !portn[1]) {
+    if (!(getnameinfo((struct sockaddr *) &data_dest, dd_addrlen, NULL, 0, portn, sizeof(portn), NI_NUMERICSERV)) && portn[0] == '0' && !portn[1]) {
 	stringreply(500, 521, 0);
 	/*reply(500, "Can't build data connection: no PORT specified"); */
 	return (NULL);
@@ -2508,7 +2510,7 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
     }
 
     data = fileno(file);
-    while (connect(data, (struct sockaddr *) &data_dest, sizeof(data_dest)) < 0) {
+    while (connect(data, (struct sockaddr *) &data_dest, dd_addrlen) < 0) {
 	if (errno == EADDRINUSE || (errno == EINTR && retry < swaitmax)) {
 	    sleep((unsigned) swaitint);
 	    retry += swaitint;
@@ -3219,6 +3221,7 @@ void fill_data_dest(char *host, char *port)
 	ASSERT(sizeof(data_dest) >= result->ai_addrlen);
 
 	memcpy(&data_dest, result->ai_addr, result->ai_addrlen);
+	dd_addrlen = result->ai_addrlen;
     }
     if (result)
 	freeaddrinfo(result);
