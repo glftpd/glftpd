@@ -28,8 +28,8 @@ case $(uname -s) in
     *[Nn][Ee][Tt][Bb][Ss][Dd]*) os=netbsd ;;
     *[fF][rR][eE][eE][bB][sS][dD]*)
         bsdversionmaj=`uname -r | cut -d'.' -f1`
-        bsdversionmin=`uname -r | cut -d'.' -f2 | tr -cd '0-9'`
-        if [ $bsdversionmaj -ge 5 ] || ( [ $bsdversionmaj -eq 5 ] && [ $bsdversionmin -ge 2] ); then
+        bsdversionmin=`uname -r | cut -d'-' -f1 | cut -d'.' -f2 | tr -cd '0-9'`
+        if [ $bsdversionmaj -gt 5 ] || ( [ $bsdversionmaj -eq 5 ] && [ $bsdversionmin -ge 2] ); then
            os=freebsd5
         else
            os=freebsd4
