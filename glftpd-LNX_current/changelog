@@ -2,6 +2,7 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.09 ():
+Fix:	Installer script on FreeBSD >= 10.
 Fix:	Segfault when missing last arg for a stat_section in combination with the %IX cookie.
 Change:	Last argument for stat_section is now optional and defaults to "no".
 	Other stat_section lines with missing first or second arg are now completely ignored.
