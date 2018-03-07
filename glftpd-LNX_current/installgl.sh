@@ -8,6 +8,7 @@
 #
 # v2.0.9
 # fixed:   Fix ipv6 and ipv4 support on macos
+# fixed:   FreeBSD version detection
 # v2.0.6
 # new:     Now works with rlinetd
 # v2.0.3
@@ -246,10 +247,11 @@ case $(uname -s) in
     *[Dd][Aa][Rr][Ww][Ii][Nn]*) os=darwin ;;
     *[Nn][Ee][Tt][Bb][Ss][Dd]*) os=netbsd ;;
     *[fF][rR][eE][eE][bB][sS][dD]*)
-        bsdversion=`uname -r | cut -d'-' -f1 | tr -cd '0-9'`
-        if [ $bsdversion -ge 60 ]; then
+        bsdversionmaj=`uname -r | cut -d'.' -f1`Â
+        bsdversionmin=`uname -r | cut -d'-' -f1 | cut -d'.' -f2 | tr -cd '0-9'`
+        if [ $bsdversionmaj -ge 6 ]; then
            os=freebsd6
-        elif [ $bsdversion -ge 52 ]; then
+        elif [ $bsdversionmaj -eq 5 ] && [ $bsdversionmin -ge 2 ]; then
            os=freebsd5
         else
            os=freebsd4
