@@ -165,7 +165,7 @@ int getnormalizednameinfo(const struct sockaddr *sa, socklen_t salen, char *host
 int gfchange(int msgcode, char *args, int quiet);
 int gfchange_all(char *incoming);
 int gfchange_mult(char *incoming);
-int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush);
+int gl_set_proto_options(int sock, int lowdelay, int throughput, unsigned int fam, int nopush);
 int glrename(char *source, char *dest);
 int gr_close(void);
 int gr_lock(void);

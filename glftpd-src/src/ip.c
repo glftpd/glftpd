@@ -26,7 +26,7 @@
 
 #include "headers.h"
 
-int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush);
+int gl_set_proto_options(int sock, int lowdelay, int throughput, unsigned int fam, int nopush);
 int check_user_ip_list(char *host_name, char *host_ip, char *auth_user);
 int check_num_ip(char *theip, char *delim, int max);
 int matchcidr(char *ipcidrcheck, char *ipcidrbase, long maxcidrbits);
@@ -420,19 +420,12 @@ int check_num_ip(char *theip, char *delim, int max)
 
 /* Portable function to set protocol options */
 #ifdef TCP_NOPUSH
-int gl_set_proto_options(int sock, int lowdelay, int throughput, int nopush)
+int gl_set_proto_options(int sock, int lowdelay, int throughput, unsigned int fam, int nopush)
 #else
-int gl_set_proto_options(int sock, int lowdelay, int throughput, int UNUSED(nopush))
+int gl_set_proto_options(int sock, int lowdelay, int throughput, unsigned int fam, int UNUSED(nopush))
 #endif
 {
     int tos = 0;
-
-
-#ifdef SOL_IP
-    int ip_level = SOL_IP;
-#else
-    int ip_level = IPPROTO_IP;
-#endif				/* SOL_IP */
 
 #ifdef TCP_NOPUSH
 #ifdef SOL_TCP
@@ -444,22 +437,31 @@ int gl_set_proto_options(int sock, int lowdelay, int throughput, int UNUSED(nopu
 
     int sock_level = SOL_SOCKET;
 
+    /* IP_TOS is not available on IPV6 */
+    if (fam == AF_INET) {
+#ifdef SOL_IP
+	int ip_level = SOL_IP;
+#else
+	int ip_level = IPPROTO_IP;
+#endif				/* SOL_IP */
+
 #ifdef IPTOS_LOWDELAY
-    if (lowdelay)
-	tos = IPTOS_LOWDELAY;
+	if (lowdelay)
+	    tos = IPTOS_LOWDELAY;
 #endif				/* IPTOS_LOWDELAY */
 
 #ifdef IPTOS_THROUGHPUT
-    if (throughput)
-	tos = IPTOS_THROUGHPUT;
+	if (throughput)
+	    tos = IPTOS_THROUGHPUT;
 #endif				/* IPTOS_THROUGHPUT */
 
 #ifdef IP_TOS
-    if (tos) {
-	if (setsockopt(sock, ip_level, IP_TOS, (void *) &tos, sizeof(tos)) < 0)
-	    errorlog("error setting IP_TOS: %s", strerror(errno));
-    }
+	if (tos) {
+	    if (setsockopt(sock, ip_level, IP_TOS, (void *) &tos, sizeof(tos)) < 0)
+		errorlog("error setting IP_TOS: %s", strerror(errno));
+	}
 #endif				/* IP_TOS */
+    }
 
 #ifdef TCP_NOPUSH
     /* NOTE: TCP_NOPUSH is a BSDism. */

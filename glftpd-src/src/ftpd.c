@@ -2198,7 +2198,7 @@ FILE *getdatasock(char *mode, signed char direction, char *name, char *xfer_addr
     seteuid(userid);
     enable_signaling();
 
-    gl_set_proto_options(s, 0, 1, 0);
+    gl_set_proto_options(s, 0, 1, af, 0);
 
     return (fdopen(s, mode));
   bad:
@@ -4746,7 +4746,7 @@ int passive(int pasv_mode, unsigned int af)
 	error = strerror(errno);
 	goto pasv_error;
     }
-    gl_set_proto_options(pdata, 0, 1, 0);
+    gl_set_proto_options(pdata, 0, 1, af, 0);
     if ((i = listen(pdata, 1)) < 0) {
 	error = strerror(errno);
 	goto pasv_error;
@@ -5064,7 +5064,7 @@ int main(int argc, char **argv, char **envp)
 	exit(1);
     }
 
-    gl_set_proto_options(0, 1, 0, 0);
+    gl_set_proto_options(0, 1, 0, his_addr.ss_family, 0);
     getnormalizednameinfo((struct sockaddr *) &ctrl_addr, ctrl_addrlen, ctrlip, sizeof(ctrlip), numport, sizeof(numport), NI_NUMERICHOST | NI_NUMERICSERV);
     /* recheck ctrl_addr with normalized IP to get addrinfo struct with correct AF,
      * as with dual stack, even when connecting to IPv4, the AF will be AF_INET6
