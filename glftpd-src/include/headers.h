@@ -118,7 +118,7 @@ char *gl_real_path(const char *pathname, char *result, int sresolv);
 char *normalize_addr(char *addr, char *result, unsigned int ressize);
 char *renamefrom(char *name);
 char *restrict_home(char *file, char *dest);
-char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_sin, socklen_t our_len);
+char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_sin, socklen_t our_len, int itimeout);
 char *secure_pass(char *, struct aclmember *);
 char *strip_homedir(char *);
 char *trim(char *str);

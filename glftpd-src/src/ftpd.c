@@ -5012,7 +5012,7 @@ int main(int argc, char **argv, char **envp)
     int ct, c, argct, bfound;
     int cnt = 0;
     int i;
-    int get_ident = 1;
+    int get_ident = 5; /* Timeout in secs. to wait for response from server */
     char *ident;
     char *config_file = NULL;
     char *strings_file = NULL;
@@ -5107,7 +5107,7 @@ int main(int argc, char **argv, char **envp)
     }
 #endif    
 */
-    while ((c = getopt(argc, argv, ":vdebBxXlLiIon:t:T:u:r:s:")) != -1) {
+    while ((c = getopt(argc, argv, ":vdebBxXlLioI:n:t:T:u:r:s:")) != -1) {
 	switch (c) {
 	case 'v':
 	case 'd':
@@ -5126,7 +5126,13 @@ int main(int argc, char **argv, char **envp)
 	    log_incoming_xfers = 1;
 	    break;
 	case 'I':
-	    get_ident = 0;
+	    if (optarg[0] == '-') {
+		/* Mistakes next option as arg for -I */
+		get_ident = 0;
+		--optind;
+	    } else {
+		get_ident = atoi(optarg);
+	    }
 	    break;
 	case 'o':
 	    log_outbound_xfers = 1;
@@ -5166,7 +5172,15 @@ int main(int argc, char **argv, char **envp)
 	    strcpy(config_file, optarg);
 	    break;
 	case ':':
-	    errorlog("option -%c requires an argument", optopt);
+	    switch(optopt) {
+		case 'I':
+		    /* In case -I comes at the end */
+		    get_ident = 0;
+		    break;
+		default:
+		    errorlog("option -%c requires an argument", optopt);
+		    break;
+	    }
 	    break;
 	default:
 	    errorlog("unknown option -%c ignored", optopt);
@@ -5446,8 +5460,8 @@ int main(int argc, char **argv, char **envp)
     }
 
     if (!port_bouncer || !strcmp(ctrlip, "127.0.0.1") || !strcmp(ctrlip, INET6_LOCALHOST_NORMALIZED)) {
-	if (get_ident) {
-	    ident = (char *) rfc931((struct sockaddr *) &his_addr, his_addrlen, (struct sockaddr *) &ctrl_addr, ctrl_addrlen);
+	if (get_ident > 0) {
+	    ident = (char *) rfc931((struct sockaddr *) &his_addr, his_addrlen, (struct sockaddr *) &ctrl_addr, ctrl_addrlen, get_ident);
 	    if (strcasecmp("UNKNOWN", ident)) {
 		authenticated++;
 		gl_strncpy(authuser, ident, sizeof(authuser));

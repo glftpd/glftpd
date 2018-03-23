@@ -196,8 +196,9 @@ glFTPD Docs
 		"rootpath/datapath/logs/error.log".
    -e		This will use European week (Mon-Sun) when modifying stats.
    -i		Logs uploads to "rootpath/datapath/logs/xferlog".
-   -I		Disables ident lookups. Note that if you use tcpd, it will do an
-		ident lookup independently from glFTPd.
+   -I <#>	Timeout in seconds for an ident-lookup, 0 disables ident
+		lookups. Note that if you use tcpd, it will do an ident lookup
+		independently from glFTPd.
    -l		Logs DELDIR, NEWDIR, NUKE, REQUEST, REQFILLED, TAGLINE, UNNUKE,
 		WIPE and WIPE-r to "rootpath/datapath/logs/glftpd.log" and
 		LOGIN, LOGOUT and TIMEOUT to "rootpath/datapath/logs/login.log"
