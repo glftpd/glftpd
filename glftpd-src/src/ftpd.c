@@ -5686,8 +5686,8 @@ int main(int argc, char **argv, char **envp)
 		cscript = cscript->next;
 	    }
 	    cscript->next = NULL;
-	    memcpy(cscript->name, "\0", sizeof(cscript->name));
-	    memcpy(cscript->path, "\0", sizeof(cscript->path));
+	    memset(cscript->name, '\0', sizeof(cscript->name));
+	    memset(cscript->path, '\0', sizeof(cscript->path));
 	    gl_strncpy(cscript->name, ARG0, sizeof(cscript->name));
 	    if (strcasecmp(ARG1, "pre") == 0)
 		cscript->when = 1;
