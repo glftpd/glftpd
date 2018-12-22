@@ -16,6 +16,7 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 --------------------------------------------------------------------------------
 2.08->2.09:
 REQUIRED:
+* Replace binaries
 RECOMMENDED:
 * Check your glftpd.conf to make sure there is secure_ip line that sets
   proper limits for your users. You might not want to allow everything :)
