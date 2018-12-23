@@ -223,11 +223,24 @@ int  main(void) {
 }
 EOF
  
-$GCC  -o tmp.out tmp.c -lncurses -ltinfo >/dev/null 2>/dev/null
+TINFO=2
+$GCC  -static -o tmp.out tmp.c -lncurses -lgpm -ltinfo >/dev/null 2>/dev/null
 res=$?
  
-if [ $res -eq 0 ]; then
+if [ $res -neq 0 ]; then
  TINFO=1
+ $GCC  -static -o tmp.out tmp.c -lncurses -ltinfo >/dev/null 2>/dev/null
+ res=$?
+ 
+ if [ $res -neq 0 ]; then
+  TINFO=0
+  $GCC  -static -o tmp.out tmp.c -lncurses >/dev/null 2>/dev/null
+  res=$?
+  if [ $res -neq 0 ]; then
+   echo unable to build with ncurses
+   exit 1
+  fi
+ fi
 fi
 
 rm -f tmp.out tmp.c 2>/dev/null
@@ -344,9 +357,11 @@ else
   EXTERNALLDFLAG=
 fi
 
-if [ $TINFO -eq 1 ]; then
+if [ $TINFO -eq 2 ]; then
+  echo "TINFO = -lgpm -ltinfo" >>Makefile.include
+elif [ $TINFO -eq 1 ]; then
   echo "TINFO = -ltinfo" >>Makefile.include
- else
+else
   echo "TINFO =" >>Makefile.include
 fi
     
