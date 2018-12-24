@@ -247,7 +247,7 @@ case $(uname -s) in
     *[Dd][Aa][Rr][Ww][Ii][Nn]*) os=darwin ;;
     *[Nn][Ee][Tt][Bb][Ss][Dd]*) os=netbsd ;;
     *[fF][rR][eE][eE][bB][sS][dD]*)
-        bsdversionmaj=`uname -r | cut -d'.' -f1
+        bsdversionmaj=`uname -r | cut -d'.' -f1`
         bsdversionmin=`uname -r | cut -d'-' -f1 | cut -d'.' -f2 | tr -cd '0-9'`
         if [ $bsdversionmaj -ge 6 ]; then
            os=freebsd6
