@@ -148,6 +148,13 @@ int  main(void) {
 }
 EOF
 
+$GCC -Wl,-z,now -Wl,-z,relro -o tmp.out tmp.c >/dev/null 2>/dev/null
+res=$?
+
+if [ $res -eq 0 ]; then
+ gccflags="$gccflags -Wl,-z,now -Wl,-z,relro"
+fi
+
 $GCC -fstack-protector -o tmp.out tmp.c >/dev/null 2>/dev/null
 res=$?
 
@@ -227,16 +234,16 @@ TINFO=2
 $GCC  -static -o tmp.out tmp.c -lncurses -lgpm -ltinfo >/dev/null 2>/dev/null
 res=$?
  
-if [ $res -neq 0 ]; then
+if [ $res -ne 0 ]; then
  TINFO=1
  $GCC  -static -o tmp.out tmp.c -lncurses -ltinfo >/dev/null 2>/dev/null
  res=$?
  
- if [ $res -neq 0 ]; then
+ if [ $res -ne 0 ]; then
   TINFO=0
   $GCC  -static -o tmp.out tmp.c -lncurses >/dev/null 2>/dev/null
   res=$?
-  if [ $res -neq 0 ]; then
+  if [ $res -ne 0 ]; then
    echo unable to build with ncurses
    exit 1
   fi
