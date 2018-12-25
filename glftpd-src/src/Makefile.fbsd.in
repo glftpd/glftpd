@@ -8,10 +8,10 @@ glftpd-full-dynamic: ${OBJS}
 	${STRIP} $@
 
 glftpd:	${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBS} ${SYS_LIBS}
+	${CC} ${CFLAGS} ${LFLAGS} ${STATICFLAG} -o $@ ${OBJS} ${LIBS} ${SYS_LIBS}
 	${STRIP} $@
 
 glftpd-full-static:	${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBS} ${SYS_LIBS}
+	${CC} ${CFLAGS} ${LFLAGS} ${STATICFLAG} -o $@ ${OBJS} ${LIBS} ${SYS_LIBS}
 	${STRIP} $@
 

@@ -148,11 +148,27 @@ int  main(void) {
 }
 EOF
 
-$GCC -Wl,-z,now -Wl,-z,relro -o tmp.out tmp.c >/dev/null 2>/dev/null
+staticflag="-static"
+
+$GCC -static-pie -o tmp.out tmp.c >/dev/null 2>/dev/null
 res=$?
 
 if [ $res -eq 0 ]; then
- gccflags="$gccflags -Wl,-z,now -Wl,-z,relro"
+ staticflag="-static-pie"
+fi
+
+$GCC -Wl,-z,now -o tmp.out tmp.c >/dev/null 2>/dev/null
+res=$?
+
+if [ $res -eq 0 ]; then
+ linkflags="$linkflags -Wl,-z,now"
+fi
+
+$GCC -Wl,-z,relro -o tmp.out tmp.c >/dev/null 2>/dev/null
+res=$?
+
+if [ $res -eq 0 ]; then
+ linkflags="$linkflags -Wl,-z,relro"
 fi
 
 $GCC -fstack-protector -o tmp.out tmp.c >/dev/null 2>/dev/null
@@ -357,7 +373,7 @@ if [ $DEBUG -eq 1 ]; then
 fi
 
 if [ "$os" != "osx" ]; then
-  FULLSTRIP="$STRIP -s -R '.note' -R '.comment' -R '.eh_frame'"
+  FULLSTRIP="$STRIP -s -R '.note' -R '.comment'"
   EXTERNALLDFLAG="-static"
 else
   FULLSTRIP="$STRIP"
@@ -378,6 +394,8 @@ echo "STRIP            = $FULLSTRIP" >>Makefile.include
 echo "LZLIBS           = $LZLIBS" >>Makefile.include
 echo "MAKE             = $MAKE" >>Makefile.include
 echo "EXTERNALLDFLAG   = $EXTERNALLDFLAG" >>Makefile.include
+echo "LINKFLAGS        = $linkflags" >>Makefile.include
+echo "STATICFLAG       = $staticflag" >>Makefile.include
 
 rm -rf src/Makefile
 cat src/Makefile.$os.in >>src/Makefile

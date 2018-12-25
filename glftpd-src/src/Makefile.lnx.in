@@ -8,9 +8,9 @@ glftpd-full-dynamic: ${OBJS}
 	${STRIP} $@
 
 glftpd:	${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -o $@ $^ ${LSTARTFLAGS} ${LIBS} ${LENDFLAGS} ${SYS_LIBS}
+	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ $^ ${LSTARTFLAGS} ${LIBS} ${LENDFLAGS} ${SYS_LIBS}
 	${STRIP} $@
 
 glftpd-full-static: ${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ $^ ${LIBS} ${SYS_LIBS}
+	${CC} ${CFLAGS} ${LFLAGS} ${STATICFLAG} -o $@ $^ ${LIBS} ${SYS_LIBS}
 	${STRIP} $@
