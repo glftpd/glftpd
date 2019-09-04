@@ -4600,6 +4600,9 @@ int passive(int pasv_mode, unsigned int af)
     char portn[6] = "";
     unsigned int portnum;
     struct data_addr_pasv *start;
+    struct data_addr_pasv *report = pasv_addr;
+    unsigned int chosen_af = af;
+
     uid_t oldid = geteuid();
     if (pdata != -1) {
 	CLOSE(pdata);
@@ -4617,26 +4620,32 @@ int passive(int pasv_mode, unsigned int af)
 	pasv_addr = pasv_addr->next;
 	if (!pasv_addr->allow_non_local && pasv_addr->name[0]) {
 	    /* if using pasv_addr, use that ip */
-	    if (af == AF_UNSPEC || pasv_addr->af == af) {
+	    /* for round-robin, take first hit */
+	    /* use as report only if none yet found with allow_non_local */
+	    if (j && (chosen_af == AF_UNSPEC || pasv_addr->af == chosen_af)) {
+		chosen_af = pasv_addr->af;
 		strcpy(toreportip, pasv_addr->name);
 		j = -1;
 	    }
-	    /* take first hit or when the report ip has match with a bindable ip */
-	    if (i || j == -1) {
+	    /* compare with chosen_af to get a bindip in same AF as reportip */
+	    if (chosen_af == AF_UNSPEC || pasv_addr->af == chosen_af) {
 		strcpy(tobindip, pasv_addr->name);
 		i = 0;
-		j = 0;
 	    }
 	}
 	/* for round-robin, take first hit */
-	if (j && pasv_addr->allow_non_local && pasv_addr->name[0] && (af == AF_UNSPEC || pasv_addr->af == af)) {
+	if (j == 1 && pasv_addr->allow_non_local && pasv_addr->name[0] && (af == AF_UNSPEC || pasv_addr->af == af)) {
+	    chosen_af = pasv_addr->af;
 	    strcpy(toreportip, pasv_addr->name);
+	    report = pasv_addr;
 	    j = 0;
 	}
-    } while (start != pasv_addr && (i || j));
+    } while (start != pasv_addr && (i || j == 1));
 
-    /* for round-robin */
-    pasv_addr = start->next;
+    /* for round-robin, bindip and reportip differ and thus bindip will be passed over w/o this */
+    if (!i && !j) {
+	pasv_addr = report->next;
+    }
 
     if (i) {
 	/* no matching pasv_addr to bind found */
@@ -4644,7 +4653,7 @@ int passive(int pasv_mode, unsigned int af)
 	strcpy(tobindip, ctrlip);
     }
 
-    if (j) {
+    if (j == 1) {
 	/* no matching pasv_addr to report found */
 	if (af != AF_UNSPEC && ctrl_addr.ss_family != af) {
 	    stringreply(425, 31, 0);
@@ -4724,8 +4733,9 @@ int passive(int pasv_mode, unsigned int af)
 	    }
 	}
     } while (i < 0 && len < max_pasv_binds);
-/* using len to count attempts at binding, if no success after max_pasv_binds attempts,
-   we're giving up so that we don't get stuck in an infinite loop */
+    /* using len to count attempts at binding, if no success after max_pasv_binds attempts,
+    we're giving up so that we don't get stuck in an infinite loop */
+
     seteuid(oldid);
     enable_signaling();
     if (pdata < 0) {
