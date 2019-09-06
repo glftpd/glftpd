@@ -1099,7 +1099,18 @@ USER SP username CRLF
 |  SITE SP UPDATE check_login SP STRING CRLF
 {
 	if ($4 && has_access("-update", 0, 0, NULL))
-		update($6);
+	{
+		if (!strcmp($6, "-s"))
+		{
+			show_help(200, "site.update");
+			stringreply(200, 7, 0);
+			/*reply(200, "!HCommand Successful.!0"); */
+		}
+		else if (!strncmp($6, "-s ", 3))
+			update($6 + 3, 1);
+		else
+			update($6, 0);
+	}
 	free($6);
 }
 

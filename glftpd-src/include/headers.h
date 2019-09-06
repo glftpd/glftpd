@@ -352,7 +352,7 @@ void transferlog(char *fmt, ...);
 void take_credits(int msgcode, char *args);
 void unlock_groupfile(char *groupname);
 void unlock_userfile(char *username);
-void update(char *dir);
+void update(char *dir, char silent);
 void user(char *name);
 void who(int msgcode, int mode);
 void xferlog(char *fmt, ...);

@@ -16,7 +16,7 @@ static struct dirlog_list *start = NULL;
 static struct dirlog_list *finish = NULL;
 
 void dup_log();
-void update(char *dir);
+void update(char *dir, char silent);
 int write_dirlog();
 int read_dirlog();
 void storelog();
@@ -26,7 +26,7 @@ void get_dir_size(char *dirname, int *files, long *bytes);
 
 
 
-void update(char *dir)
+void update(char *dir, char silent)
 {
     DIR *dirf = NULL;
     struct dirent *dn;
@@ -53,14 +53,23 @@ void update(char *dir)
 	if (!strcmp(dn->d_name, ".") || !strcmp(dn->d_name, ".."))
 	    continue;
 	if (!compare(dir, dn->d_name, 0)) {
-	    stringreply(200, 313, 1, dn->d_name);
-	    /*lreply(200, "Skipping %s", dn->d_name); */
+	    if (!silent) {
+		stringreply(200, 313, 1, dn->d_name);
+		/*lreply(200, "Skipping %s", dn->d_name); */
+	    }
 	    continue;
 	}
 	snprintf(temppath, sizeof(temppath), "%s/%s", nambuf, dn->d_name);
 	if (stat(temppath, &st) < 0)
 	    continue;
-	if (S_ISDIR(st.st_mode) && (st.st_mode & S_IRWXU) == S_IRWXU) {
+	if (!S_ISDIR(st.st_mode)) {
+	    if (!silent) {
+		stringreply(200, 313, 1, dn->d_name);
+		/*lreply(200, "Skipping %s", dn->d_name); */
+	    }
+	    continue;
+	}
+	if ((st.st_mode & S_IRWXU) == S_IRWXU) {
 	    log.status = 0;
 	    log.uptime = (time_t) st.st_mtime;
 	    log.uploader = (uid_t) st.st_uid;
@@ -73,11 +82,11 @@ void update(char *dir)
 	    log.bytes = bytes;
 	    if (update_log(&log))
 		goto error;
-	    stringreply(200, 314, 1, log.dirname);
-	    /*lreply(200, "!gUpdating!G: !g%s!0", log.dirname); */
+	    stringreply(200, 314, 1, dn->d_name);
+	    /*lreply(200, "!gUpdating!G: !g%s!0", dn->d_name); */
 	} else
-	    stringreply(200, 315, 1, temppath);
-	/*lreply(200, "Skipping %s: mode is not 7xx", temppath); */
+	    stringreply(200, 315, 1, dn->d_name);
+	/*lreply(200, "Skipping %s: mode is not 7xx", dn->d_name); */
     }
     closedir(dirf);
     if (write_dirlog())
@@ -132,7 +141,7 @@ int update_log(struct dirlog *log)
     struct dirlog *n_log;
 /*
 	char *actname;
-	
+
  	if ((actname = strrchr(log.dirname, '/')) == NULL)
 		actname = log.dirname;
 	else
