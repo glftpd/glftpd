@@ -1,15 +1,14 @@
  ,--------------------------------------------------------.
-| USAGE: SITE UPDATE ["-s"] <dirmask>                      |
+| USAGE: SITE UPDATE ["-v"] <dirmask>                      |
 |                                                          |
 | <dirmask> Mask to match directories in the current       |
 |           working directory with to add to the database  |
 |           used for search directories. Can contain *, ?  |
 |           and [] to match multiple directories.          |
 |                                                          |
-| "-s"      "silent" flag; only directories being updated  |
-|           are being output. Otherwise a "Skipping" line  |
-|           is output for non-matching files and           |
-|           directories.                                   |
+| "-v"      "verbose" flag; files and other directories    |
+|           not matching the dirmask are ouput on a        |
+|           "Skipping" prefixed line.                      |
 |                                                          |
 | NOTE: this does not work recursively and skips dirs      |
 | which don't have perms higher than 0700.                 |

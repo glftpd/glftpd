@@ -2371,13 +2371,12 @@ site undupe [stringlist/]<filemask>
 	Example: site undupe cls*
 	This removes all files starting with "cls" from the file dupe database.
 
-site update ["-s"] <dirmask>
+site update ["-v"] <dirmask>
 	Adds all directories matching the given argument in the current working
 	directory to the dirlog database.
 
-	When the "-s" ("silent") flag is given, only directories being updated
-	are being output. Otherwise a "Skipping" line is output for non-matching
-	files and directories.
+	When the "-v" ("verbose") flag is given, files and other directories not
+        matching the dirmask are ouput on a "Skipping" prefixed line.
 
 	Note: this does not work recursively and skips directories without
 	permissions higher than 0700.

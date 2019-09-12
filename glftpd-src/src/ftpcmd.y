@@ -1100,16 +1100,16 @@ USER SP username CRLF
 {
 	if ($4 && has_access("-update", 0, 0, NULL))
 	{
-		if (!strcmp($6, "-s"))
+		if (!strcmp($6, "-v"))
 		{
 			show_help(200, "site.update");
 			stringreply(200, 7, 0);
 			/*reply(200, "!HCommand Successful.!0"); */
 		}
-		else if (!strncmp($6, "-s ", 3))
-			update($6 + 3, 1);
+		else if (!strncmp($6, "-v ", 3))
+			update($6 + 3, 0);
 		else
-			update($6, 0);
+			update($6, 1);
 	}
 	free($6);
 }
