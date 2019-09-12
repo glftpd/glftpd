@@ -3,7 +3,7 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.10 ():
 New:	Added "t"|"T" as possible suffixes for giving or taking credits.
-New:	Added "-s" aka "silent" flag for the "site update" command to supress output of "Skipping" lines.
+New:	Added "-v" aka "verbose" flag for the "site update" command to explicitly output "Skipping" lines.
 Fix:	Selecting an IP with EPSV and round-robin.
 
 glFTPd v2.09 (2018-12-24):
