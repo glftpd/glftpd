@@ -1,10 +1,10 @@
  ,--------------------------------------------------------.
-| USAGE: SITE GIVE <username> <kbytes>[gGmM] [<message>]   |
+| USAGE: SITE GIVE <username> <kbytes>[tTgGmM] [<message>] |
 |                                                          |
 | <username>     The username to give to.                  |
 | <kbytes>[gGmM] Amount of kibibytes to give, add m or M   |
-|                to specifiy it's mebibytes and g or G for |
-|                gibibytes.                                |
+|                to specifiy it's mebibytes, g or G for    |
+|                gibibytes and t or T for tebibytes.       |
 | <message>      Optional message the user will receive.   |
 |                                                          |
 | NOTE: unless you are a siteop, the credits given will    |

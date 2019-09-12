@@ -2641,10 +2641,10 @@ site emulate <user>
 	things. Some things won't work, and some will work incorrectly. The
 	only way to achieve 'true' emulation is to log in as that user.
 
-site give <user> <#>["m"|"M"|"g"|"G"] [stringlist]
+site give <user> <#>["m"|"M"|"g"|"G"|"t"|"T"] [stringlist]
 	Gives credits equal to the second argument to user, taking these from
-	the logged in user. Amount is in KiB, use the suffixes for MiB or GiB.
-	Last argument is a message to be sent.
+	the logged in user. Amount is in KiB, use the suffixes for MiB, GiB or
+	TiB. Last argument is a message to be sent.
 
 	Example: site give Archimede 100000 there you go
 	This will give 100000 KiB of credits to user "Archimede" and send the
@@ -2716,10 +2716,10 @@ site reqfilled <#>
 site swho
 	Shows detailed information about users online.
 
-site take <user> <#>["m"|"M"|"g"|"G"] [stringlist]
+site take <user> <#>["m"|"M"|"g"|"G"|"t"|"T"] [stringlist]
 	Takes credits equal to the second argument from user; credits are NOT
-	given to the logged in user. Amount is in KiB, use the suffixes for MiB
-	or GiB. Last argument is a message to be sent.
+	given to the logged in user. Amount is in KiB, use the suffixes for MiB,
+	GiB or TiB. Last argument is a message to be sent.
 
 	Example: site take Archimede 100000 haha
 	This will take 100000 KiB of credits from user "Archimede" and send the

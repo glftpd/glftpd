@@ -778,6 +778,9 @@ void give_credits(int msgcode, char *args)
     } else if (numcredits[i] == 'm' || numcredits[i] == 'M') {
 	multiplier = 1024;
 	numcredits[i] = '\0';
+    } else if (numcredits[i] == 't' || numcredits[i] == 'T') {
+	multiplier = 1024 * 1024 * 1024;
+	numcredits[i] = '\0';
     }
 
     for (ct = 0; numcredits[ct]; ++ct)
@@ -907,6 +910,9 @@ void take_credits(int msgcode, char *args)
 	numcredits[i] = '\0';
     } else if (numcredits[i] == 'm' || numcredits[i] == 'M') {
 	multiplier = 1024;
+	numcredits[i] = '\0';
+    } else if (numcredits[i] == 't' || numcredits[i] == 'T') {
+	multiplier = 1024 * 1024 * 1024;
 	numcredits[i] = '\0';
     }
 
