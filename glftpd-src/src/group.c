@@ -765,9 +765,9 @@ void groupinfo(int msgcode, char *args)
 
             strcpy(cc.cookie_temp1, uname);
             sprintf(cc.cookie_temp2, "%d", ug.statsection[SECTION].files_up);
-            sprintf(cc.cookie_temp3, "%f", ug.statsection[SECTION].bytes_up / 1024.0);
+            sprintf(cc.cookie_temp3, "%f", calc_display_val(ug.statsection[SECTION].bytes_up, sizeindex));
             sprintf(cc.cookie_temp4, "%d", ug.statsection[SECTION].files_down);
-            sprintf(cc.cookie_temp5, "%f", ug.statsection[SECTION].bytes_down / 1024.0);
+            sprintf(cc.cookie_temp5, "%f", calc_display_val(ug.statsection[SECTION].bytes_down, sizeindex));
             strcpy(cc.cookie_temp6, tempbuf);
             strcpy(cc.cookie_temp7, tagline);
             if (ug.wkly_sec == SECTION)
@@ -786,8 +786,8 @@ void groupinfo(int msgcode, char *args)
         }
     }
 
-    sprintf(cc.cookie_temp1, "%f", total_bytes_up / 1024.0);
-    sprintf(cc.cookie_temp2, "%f", total_bytes_dn / 1024.0);
+    sprintf(cc.cookie_temp1, "%f", calc_display_val(total_bytes_up, sizeindex));
+    sprintf(cc.cookie_temp2, "%f", calc_display_val(total_bytes_dn, sizeindex));
     sprintf(cc.cookie_temp3, "%d", total_files_up);
     sprintf(cc.cookie_temp4, "%d", total_files_dn);
     sprintf(cc.cookie_temp5, "%d", numusers);

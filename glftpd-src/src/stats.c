@@ -137,7 +137,8 @@ int print_nuke(void)
         strcpy(cc.cookie_temp5, uptr->user.group_user);
         commafmt(numbuf, BUFSIZ, uptr->user.bytes_up);
         strcpy(cc.cookie_temp6, numbuf);
-        commafmt(numbuf, BUFSIZ, uptr->user.bytes_nuked);
+        /* bytes_nuked is in MiB, so multiply with 1024 first */
+        commafmt(numbuf, BUFSIZ, calc_display_val(uptr->user.bytes_nuked << 10, sizeindex));
         strcpy(cc.cookie_temp7, numbuf);
         cookiefmt(msgcode, COOKIE, message, NULL);
         lreply(msgcode, "%s", message);
@@ -175,9 +176,9 @@ int print_up(void)
         strcpy(cc.cookie_temp4, uptr->user.username);
         strcpy(cc.cookie_temp3, uptr->user.tagline);
         strcpy(cc.cookie_temp5, uptr->user.group_user);
-        commafmt(numbuf, BUFSIZ, (uptr->user.bytes_up / 1024));
+        commafmt(numbuf, BUFSIZ, calc_display_val(uptr->user.bytes_up, sizeindex));
         strcpy(cc.cookie_temp6, numbuf);
-        sprintf(cc.cookie_temp7, "%.0f", (double) uptr->user.upspeed);
+        sprintf(cc.cookie_temp7, "%.0f", calc_display_val((unsigned long long) uptr->user.upspeed, speedindex));
         sprintf(cc.cookie_temp8, "%2.1f%%", ((uptr->user.bytes_up / total_bytes_up) * 100));
         cookiefmt(msgcode, statsline, message, NULL);
         lreply(msgcode, "%s", message);
@@ -215,9 +216,9 @@ int print_down(void)
         strcpy(cc.cookie_temp4, uptr->user.username);
         strcpy(cc.cookie_temp3, uptr->user.tagline);
         strcpy(cc.cookie_temp5, uptr->user.group_user);
-        commafmt(numbuf, BUFSIZ, (uptr->user.bytes_down / 1024));
+        commafmt(numbuf, BUFSIZ, calc_display_val(uptr->user.bytes_down, sizeindex));
         strcpy(cc.cookie_temp6, numbuf);
-        sprintf(cc.cookie_temp7, "%.0f", (double) uptr->user.downspeed);
+        sprintf(cc.cookie_temp7, "%.0f", calc_display_val((unsigned long long) uptr->user.downspeed, speedindex));
         sprintf(cc.cookie_temp8, "%2.1f%%", ((uptr->user.bytes_down / total_bytes_down) * 100));
         cookiefmt(msgcode, statsline, message, NULL);
         lreply(msgcode, "%s", message);

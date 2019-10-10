@@ -19,6 +19,8 @@
 extern char *errmsgs[20];
 extern char *home;		//from glob.c
 extern char *optarg;		//getopt thingie
+extern const char *sizeunits[];
+extern const char *speedunits[];
 extern char ascii_sendbuffer[ASCII_TRANSFER_BUFSIZE];
 extern char authuser[255];
 extern char botscript_path[MAXPATHLEN];
@@ -104,6 +106,8 @@ extern time_t online_idle;
 extern time_t online_login;
 extern time_t online_xfer;
 extern uid_t userid;
+extern unsigned int sizeindex;
+extern unsigned int speedindex;
 extern unsigned long long restart_point;
 extern int logging_initialized;
 FILE *dataconn(char *name, off_t size, char *mode, signed char direction, int *xfer_type, char *xfer_addr);
@@ -123,6 +127,7 @@ char *secure_pass(char *, struct aclmember *);
 char *strip_homedir(char *);
 char *trim(char *str);
 double calc_time(int pid);
+float calc_display_val(unsigned long long kbytes, unsigned int index);
 int add_dupe(char *addfilename);
 int add_oneliner(char *oneliner);
 int add_request(char *request);

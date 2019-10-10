@@ -1178,6 +1178,20 @@ dir_names <0|1> ["lower"|"upper"|string] [XY ...]
 	Example: dir_names 1 nothing ,NULL 'NULL
 	This will delete commas and apostrophes.
 
+display_size_unit <X>
+	Sets the unit of size to use when displaying stats, default "m".
+
+	Can be "k", "m", "g", "t", "p", "e", "z" or "y" in either lower or upper
+	case and stands for kibi-, mebi-, gibi-, tebi-, pebi-, exbi-, zebi- or
+	yobibytes respectively.
+
+display_speed_unit <X>
+	Sets the unit of speed to use when displaying stats, default "k".
+
+	Can be "k", "m", "g", "t", "p", "e", "z" or "y" in either lower or upper
+	case and stands for kibi-, mebi-, gibi-, tebi-, pebi-, exbi-, zebi- or
+	yobibytes/s respectively.
+
 email <string>
 	Admin's e-mail (used for the e-mail cookie and the site help output).
 
@@ -2381,7 +2395,7 @@ site update ["-v"] <dirmask>
 	directory to the dirlog database.
 
 	When the "-v" ("verbose") flag is given, files and other directories not
-        matching the dirmask are ouput on a "Skipping" prefixed line.
+	matching the dirmask are ouput on a "Skipping" prefixed line.
 
 	Note: this does not work recursively and skips directories without
 	permissions higher than 0700.
@@ -2805,6 +2819,11 @@ site who
 %%: Literal '%'.
 %[%d]B*: # of users currently logged in (can use any symbol instead of '*').
 %[%d]Bo: # of users currently logged in excluding the hidden users.
+%[%s]V: Speed unit to display, chosen via the "display_speed_unit" setting.
+	Can be "KiB/s", "MiB/s", "GiB/s", "TiB/s", "PiB/s", "EiB/s", "ZiB/s" or
+	"YiB/s".
+%[%s]Y: Size unit to display, chosen via the "display_size_unit" setting.
+	Can be "KiB", "MiB", "GiB", "TiB", "PiB", "EiB", "ZiB" or "YiB".
 
  User Cookies:
  -------------
@@ -2826,30 +2845,47 @@ site who
 %[%d]Ig: # of files uploaded this week.
 %[%d]Ia: # of files uploaded this month.
 %[%d]IA: # of files uploaded this day.
-%[%f]IG: Total # of bytes uploaded in MiB.
-%[%f]IH: # of bytes uploaded this call in MiB.
-%[%f]Ih: # of bytes uploaded this week in MiB.
-%[%f]Ib: # of bytes uploaded this month in MiB.
-%[%f]IB: # of bytes uploaded this day in MiB.
+%[%f]IG: Total # of bytes uploaded in size set by the "display_size_unit"
+         setting.
+%[%f]IH: # of bytes uploaded this call in size set by the "display_size_unit"
+         setting.
+%[%f]Ih: # of bytes uploaded this week in size set by the "display_size_unit"
+         setting.
+%[%f]Ib: # of bytes uploaded this month in size set by the "display_size_unit"
+         setting.
+%[%f]IB: # of bytes uploaded this day in size set by the "display_size_unit"
+         setting.
 %[%d]Ii: Total # of files downloaded.
 %[%d]Ij: # of files downloaded this call.
 %[%d]II: # of files downloaded this week.
 %[%d]In: # of files downloaded this month.
 %[%d]IN: # of files downloaded this day.
-%[%f]IJ: Total # of bytes downloaded in MiB.
-%[%f]Ik: # of bytes downloaded this week in MiB.
-%[%f]IK: # of bytes downloaded this call in MiB.
-%[%f]Ip: # of bytes downloaded this month in MiB.
-%[%f]IP: # of bytes downloaded this day in MiB.
-%[%f]ID: Average download rate in KiB/s.
-%[%f]IS: Average download rate in KiB/s this day.
-%[%f]IV: Average download rate in KiB/s this week.
-%[%f]Iv: Average download rate in KiB/s this month.
-%[%f]IU: Average upload rate in KiB/s.
-%[%f]Is: Average upload rate in KiB/s this day.
-%[%f]Iq: Average upload rate in KiB/s this week.
-%[%f]IQ: Average upload rate in KiB/s this month.
-%[%f]IR: Overall average transfer rate in KiB/s.
+%[%f]IJ: Total # of bytes downloaded in size set by the "display_size_unit"
+         setting.
+%[%f]Ik: # of bytes downloaded this week in size set by the "display_size_unit"
+         setting.
+%[%f]IK: # of bytes downloaded this call in size set by the "display_size_unit"
+         setting.
+%[%f]Ip: # of bytes downloaded this month in size set by the "display_size_unit"
+         setting.
+%[%f]IP: # of bytes downloaded this day in size set by the "display_size_unit"
+         setting.
+%[%f]ID: Average download rate in speed set by the "display_speed_unit" setting.
+%[%f]IS: Average download rate this day in speed set by the "display_speed_unit"
+         setting.
+%[%f]IV: Average download rate this week in speed set by the
+         "display_speed_unit" setting.
+%[%f]Iv: Average download rate this month in speed set by the
+         "display_speed_unit" setting.
+%[%f]IU: Average upload rate in speed set by the "display_speed_unit" setting.
+%[%f]Is: Average upload rate this day in speed set by the "display_speed_unit"
+         setting.
+%[%f]Iq: Average upload rate this week in speed set by the "display_speed_unit"
+         setting.
+%[%f]IQ: Average upload rate this month in speed set by the "display_speed_unit"
+         setting.
+%[%f]IR: Overall average transfer rate in speed set by the "display_speed_unit"
+         setting.
 %[%s]It: User's tagline.
 %[%s]IT: How long ago user was online, in days, hours and minutes.
 %[%d]Iw: Time limit in minutes.
@@ -2864,7 +2900,7 @@ site who
 %[%f]IW: Weekly allotment in MiB.
 %[%s]Il: How long ago last nuked, in days, hours and minutes, "---" if never.
 %[%d]IO: Times nuked.
-%[%f]Ix: Bytes nuked in MiB.
+%[%f]Ix: Bytes nuked in size set by the "display_size_unit" setting.
 %[%s]I0: User's IP #0.
 %[%s]I1: User's IP #1.
 %[%s]I2: User's IP #2.
@@ -2905,8 +2941,8 @@ site who
  --------------
  ginfo.body:
 %[%s]ga: User's ratio as " 1:x" or "leech" if 0.
-%[%f]gb: User's bytes up in MiB.
-%[%f]gc: User's bytes down in MiB.
+%[%f]gb: User's bytes up in size set by the "display_size_unit" setting.
+%[%f]gc: User's bytes down in size set by the "display_size_unit" setting.
 %[%d]gf: User's files up.
 %[%d]gg: User's files down.
 %[%s]gu: Username prepended with ' ' if regular, '*' if siteop or '+' if gadmin.
@@ -2918,8 +2954,8 @@ site who
 %[%d]gl: Number of leechers.
 %[%d]gx: Total files up.
 %[%d]gy: Total files down.
-%[%f]gm: Total bytes up in MiB.
-%[%f]gn: Total bytes down in MiB.
+%[%f]gm: Total bytes up in size set by the "display_size_unit" setting.
+%[%f]gn: Total bytes down in size set by the "display_size_unit" setting.
 %[%s]gh: # of free slots, "Unlimited" if -1.
 %[%s]gi: # of free leech slots, "Disabled" if -2, "Unlimited" if -1.
 %[%s]gj: # of free weekly allotment slots, "Disabled" if -2, "Unlimited" if -1.
@@ -3002,10 +3038,12 @@ site who
  aldn.body, alup.body, daydn.body, dayup.body, monthdn.body, monthup.body,
  wkdn.body, wkup.body, gpad.body, gpal.body, gpdd.body, gpdu.body, gpmd.body,
  gpmu.body, gpwd.body, gpwk.body, nuketop.body:
-%[%s]Gb: Amount of bytes in KiB, all stats but nuketop.
+%[%s]Gb: Amount of bytes in size set by the "display_size_unit" setting, all
+         stats but nuketop.
 %[%s]GN: Times nuked, nuketop only.
-%[%s]Gs: Speed in KiB/s, usertops only.
-%[%s]Gn: Bytes nuked in MiB, nuketop only.
+%[%s]Gs: Speed in speed set by the "display_speed_unit" setting, usertops only.
+%[%s]Gn: Bytes nuked in size set by the "display_size_unit" setting, nuketop
+         only.
 %[%s]Gt: User's tagline, all stats but grouptops.
 %[%s]Gu: Username, all stats but grouptops.
 %[%s]Gg: Primary group, all stats.

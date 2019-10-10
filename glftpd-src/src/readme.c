@@ -23,7 +23,6 @@
 
 struct ONLINE *online;
 
-
 struct cookie_struct cc;
 char lldhmbuf[40];
 
@@ -64,6 +63,21 @@ void ll_hms_format(time_t dirtime)
         sprintf(lldhmbuf, "%d minute%s", minutes, (minutes == 1) ? "" : "s");
 }
 
+/* Will always return at least KiB */
+float calc_display_val(unsigned long long kbytes, unsigned int index) {
+    if (index) {
+        unsigned long long subresult = kbytes;
+        unsigned int i = 1;
+        /* fast bitshift for all but final value, don't need precision for subresults */
+        while (i < index) {
+            subresult >>= 10;
+            ++i;
+        }
+        return (float) (subresult / 1024.0);
+    } else
+        return (float) kbytes;
+}
+
 void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 {
     char *inptr = inbuf;
@@ -80,6 +94,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
     (void) time(&curtime);
 
     while (*inptr) {
+<<<<<<< HEAD
         if (!memcmp(inptr, "%LOGOUT", 7)) {
             if (*outbuf && outptr != outbuf) {  /* there are processed cookies waiting */
                 *outptr = '\0';
@@ -157,6 +172,14 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 
                 case 'A':      /* Last rate */
                     sprintf(outptr, format, calc_time(PID));
+                    break;
+
+                case 'V':	/* %V: Speed unit to display */
+                    sprintf(outptr, format, speedunits[speedindex]);
+                    break;
+
+                case 'Y':	/* %Y: Size unit to display */
+                    sprintf(outptr, format, sizeunits[sizeindex]);
                     break;
 
                 case 'E':      /* %E: Email address */
@@ -615,7 +638,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         sprintf(outptr, format, uf.statsection[SECTION].files_up_day);
                         break;
                     case 'B':  /* # of bytes uploadd today */
-                        sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_up_day / 1024.0));
+                        sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_up_day, sizeindex));
                         break;
                     case 'C':  /* Created Dated */
                         if ((p = (struct passwd *) pw_locate(uf.name)) == NULL)
@@ -623,26 +646,29 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         else
                             sprintf(outptr, format, p->pw_gecos);
                         break;
+
                     case 'D':  /* Avg k/sec (downloads only) */
                         if (!uf.statsection[SECTION].seconds_down)
                             sprintf(outptr, format, 0.0);
                         else
-                            sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_down / uf.statsection[SECTION].seconds_down));
+                            sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_down, speedindex) / uf.statsection[SECTION].seconds_down);
                         break;
+
                     case 'E':  /* Timeframe */
                         sprintf(tempbuf, "%02d:00-%02d:00", uf.inhour, uf.outhour);
                         sprintf(outptr, format, tempbuf);
                         break;
+
                     case 'F':  /* # of files uploaded this call */
                         sprintf(outptr, format, ul_this_call);
                         break;
 
                     case 'G':  /* # of bytes uploaded */
-                        sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_up / 1024.0));
+                        sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_up, sizeindex));
                         break;
 
-                    case 'H':  /* # of bytes uploaded this call */
-                        sprintf(outptr, format, (float) (ulbytes_this_call / 1048576.0));
+                    case 'H':	/* # of bytes uploaded this call, in bytes so sizeindex + 1 */
+                        sprintf(outptr, format, calc_display_val(ulbytes_this_call, sizeindex + 1));
                         break;
 
                     case 'I':  /*  # of files downloaded this week */
@@ -650,11 +676,11 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         break;
 
                     case 'J':  /* # of bytes downloaded */
-                        sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_down / 1024.0));
+                        sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_down, sizeindex));
                         break;
 
-                    case 'K':  /*  # of bytes downloaded this call */
-                        sprintf(outptr, format, (float) (dlbytes_this_call / 1048576.0));
+                    case 'K':	/*  # of bytes downloaded this call, in bytes so sizeindex + 1 */
+                        sprintf(outptr, format, calc_display_val(dlbytes_this_call, sizeindex + 1));
                         break;
 
                     case 'L':  /* Total number of times logged in */
@@ -679,29 +705,29 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         break;
 
                     case 'P':  /* # of bytes downloaded today */
-                        sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_down_day / 1024.0));
+                        sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_down_day, sizeindex));
                         break;
 
                     case 'Q':  /* Avg K/sec (uploads month) */
                         if (!uf.statsection[SECTION].seconds_up_month)
                             sprintf(outptr, format, 0.0);
                         else
-                            sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_up_month / uf.statsection[SECTION].seconds_up_month));
+                            sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_up_month, speedindex) / uf.statsection[SECTION].seconds_up_month);
                         break;
 
                     case 'R':  /* Avg k/sec (overall) */
                         if (!uf.statsection[SECTION].seconds_up && !uf.statsection[SECTION].seconds_down)
                             sprintf(outptr, format, 0.0);
                         else
-                            sprintf(outptr, format, (float) ((uf.statsection[SECTION].bytes_up + uf.statsection[SECTION].bytes_down)
-                                                             / (uf.statsection[SECTION].seconds_up + uf.statsection[SECTION].seconds_down)));
+                            sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_up + uf.statsection[SECTION].bytes_down, speedindex)
+                                                             / (uf.statsection[SECTION].seconds_up + uf.statsection[SECTION].seconds_down));
                         break;
 
                     case 'S':  /* Avg K/sec (download day ) */
                         if (!uf.statsection[SECTION].seconds_down_day)
                             sprintf(outptr, format, 0.0);
                         else
-                            sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_down_day / uf.statsection[SECTION].seconds_down_day));
+                            sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_down_day, speedindex) / uf.statsection[SECTION].seconds_down_day);
                         break;
 
                     case 'T':  /*  Last time/date online for user */
@@ -714,14 +740,14 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         if (!uf.statsection[SECTION].seconds_up)
                             sprintf(outptr, format, 0.0);
                         else
-                            sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_up / uf.statsection[SECTION].seconds_up));
+                            sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_up, speedindex) / uf.statsection[SECTION].seconds_up);
                         break;
 
                     case 'V':  /* Avg K/sec (download week) */
                         if (!uf.statsection[SECTION].seconds_down_wk)
                             sprintf(outptr, format, 0.0);
                         else
-                            sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_down_wk / uf.statsection[SECTION].seconds_down_wk));
+                            sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_down_wk, speedindex) / uf.statsection[SECTION].seconds_down_wk);
                         break;
 
                     case 'W':  /* Weekly Allotment */
@@ -768,7 +794,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         break;
 
                     case 'b':  /* # of bytes uploaded this month */
-                        sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_up_month / 1024.0));
+                        sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_up_month, sizeindex));
                         break;
 
                     case 'c':  /* Amount of credit */
@@ -797,7 +823,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         break;
 
                     case 'h':  /*  # of bytes uploaded this week */
-                        sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_up_wk / 1024.0));
+                        sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_up_wk, sizeindex));
                         break;
 
                     case 'i':  /* # of files downloaded */
@@ -809,7 +835,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         break;
 
                     case 'k':  /* # of bytes downloaded this week */
-                        sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_down_wk / 1024.0));
+                        sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_down_wk, sizeindex));
                         break;
 
                     case 'l':  /* Last nuked */
@@ -837,14 +863,14 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         break;
 
                     case 'p':  /* # of bytes downloaded this month */
-                        sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_down_month / 1024.0));
+                        sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_down_month, sizeindex));
                         break;
 
                     case 'q':  /* Avg k/sec (uploads week) */
                         if (!uf.statsection[SECTION].seconds_up_wk)
                             sprintf(outptr, format, 0.0);
                         else
-                            sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_up_wk / uf.statsection[SECTION].seconds_up_wk));
+                            sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_up_wk, speedindex) / uf.statsection[SECTION].seconds_up_wk);
                         break;
 
                     case 'r':  /* Ratio (in format 1:x or "unlimited") */
@@ -883,7 +909,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         if (!uf.statsection[SECTION].seconds_up_day)
                             sprintf(outptr, format, 0.0);
                         else
-                            sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_up_day / uf.statsection[SECTION].seconds_up_day));
+                            sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_up_day, speedindex) / uf.statsection[SECTION].seconds_up_day);
                         break;
 
                     case 't':  /* User's tagline */
@@ -898,15 +924,15 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         if (!uf.statsection[SECTION].seconds_down_month)
                             sprintf(outptr, format, 0.0);
                         else
-                            sprintf(outptr, format, (float) (uf.statsection[SECTION].bytes_down_month / uf.statsection[SECTION].seconds_down_month));
+                            sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_down_month, speedindex) / uf.statsection[SECTION].seconds_down_month);
                         break;
 
                     case 'w':  /* Time limit in minutes */
                         sprintf(outptr, format, uf.time_limit);
                         break;
 
-                    case 'x':  /* Bytes nuked */
-                        sprintf(outptr, format, (float) uf.statsection[SECTION].bytes_nuked);
+                    case 'x':	/* Bytes nuked, multiply by 1024 as it's stored in MiB */
+                        sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_nuked << 10, sizeindex));
                         break;
 
                     case 'y':  /* GROUPS */

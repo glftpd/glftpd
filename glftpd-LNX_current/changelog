@@ -2,6 +2,7 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.10 ():
+New:	Added "display_speed_unit" and "display_size_unit" config options and the %V and %Y cookies so one can choose in which units most stats are displayed.
 New:	Added "t"|"T" as possible suffixes for giving or taking credits.
 New:	Added "-v" aka "verbose" flag for the "site update" command to explicitly output "Skipping" lines.
 Fix:	Selecting an IP with EPSV and round-robin.
