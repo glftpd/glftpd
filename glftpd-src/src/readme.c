@@ -94,7 +94,6 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
     (void) time(&curtime);
 
     while (*inptr) {
-<<<<<<< HEAD
         if (!memcmp(inptr, "%LOGOUT", 7)) {
             if (*outbuf && outptr != outbuf) {  /* there are processed cookies waiting */
                 *outptr = '\0';
