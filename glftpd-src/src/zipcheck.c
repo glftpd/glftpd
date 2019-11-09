@@ -29,38 +29,38 @@ int check_file(char *name, uint32_t lcrc, int interactive)
     FILE *cmdf;
 
     if ((actfilename = strrchr(name, '/')) == NULL)
-	actfilename = name;
+        actfilename = name;
     else
-	++actfilename;
+        ++actfilename;
 
     while (getaclentry("post_check", &entry) && ARG0) {
-	if (ARG1 == NULL || compare(ARG1, name, 1)) {	/* match current dir */
-	    actscript = strrchr(ARG0, '/') + 1;
-	    break;;
-	}
+        if (ARG1 == NULL || compare(ARG1, name, 1)) {   /* match current dir */
+            actscript = strrchr(ARG0, '/') + 1;
+            break;;
+        }
     }
-    if (actscript == NULL || stat(ARG0, &st) != 0)	/* zipscript not found */
-	return 0;
+    if (actscript == NULL || stat(ARG0, &st) != 0)      /* zipscript not found */
+        return 0;
     gl_strncpy(pathname, name, sizeof(pathname));
     strptr = strrchr(pathname, '/');
     if (strptr)
-	strptr[0] = '\0';
+        strptr[0] = '\0';
 
     sprintf(scrc, "%08" PRIX32, lcrc);
     cmdf = glftpd_popen(ARG0, 3, actfilename, pathname, scrc);
     if (!cmdf) {
-	errorlog("Unable to execute post_check script '%s'", ARG0);
-	return 0;
+        errorlog("Unable to execute post_check script '%s'", ARG0);
+        return 0;
     } else {
-	while (fgets(buf, sizeof buf, cmdf)) {
-	    int len = strlen(buf);
-	    if (len > 0 && buf[len - 1] == '\n')
-		buf[--len] = '\0';
-	    if (interactive) {
-		lreply(226, "%s", buf);
-	    }
-	}
-	sys_retval = ftpd_pclose(cmdf);
+        while (fgets(buf, sizeof buf, cmdf)) {
+            int len = strlen(buf);
+            if (len > 0 && buf[len - 1] == '\n')
+                buf[--len] = '\0';
+            if (interactive) {
+                lreply(226, "%s", buf);
+            }
+        }
+        sys_retval = ftpd_pclose(cmdf);
     }
     return (sys_retval);
 }

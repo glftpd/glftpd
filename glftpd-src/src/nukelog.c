@@ -46,7 +46,7 @@ void nukelog_update(char *nuker, char *nukee, int mult, float bytes, char *nuked
     seteuid(0);
     fpout = fopen(dirlog, "ab");
     if (fpout == NULL) {
-	goto end;
+        goto end;
     }
     fwrite(&nukelog, sizeof(struct nukelog), 1, fpout);
     fflush(fpout);
@@ -72,25 +72,25 @@ void nukelog_edit(char *dirpath, char *unnuker, char *reason)
     seteuid(0);
     file = fopen(nukelogpath, "r+b");
     if (file == NULL)
-	goto end;
+        goto end;
     stat(nukelogpath, &st);
     pos = (st.st_size / sizeof(struct nukelog));
     fseek(file, 0L, SEEK_END);
     for (; pos; pos--) {
-	fseek(file, -(sizeof(struct nukelog)), SEEK_CUR);
-	if (fread(&nukelog, sizeof(struct nukelog), 1, file) < 1)
-	    break;
-	fseek(file, -(sizeof(struct nukelog)), SEEK_CUR);
-	if (strcmp(nukelog.dirname, dirpath) != 0)
-	    continue;
-	else {
-	    nukelog.status = 1;
-	    gl_strncpy(nukelog.unnuker, unnuker, sizeof(nukelog.unnuker));
-	    gl_strncpy(nukelog.reason, reason, sizeof(nukelog.reason));
-	    nukelog.nuketime = time(NULL) + zonecorr;
-	    fwrite(&nukelog, sizeof(struct nukelog), 1, file);
-	    fflush(file);
-	}
+        fseek(file, -(sizeof(struct nukelog)), SEEK_CUR);
+        if (fread(&nukelog, sizeof(struct nukelog), 1, file) < 1)
+            break;
+        fseek(file, -(sizeof(struct nukelog)), SEEK_CUR);
+        if (strcmp(nukelog.dirname, dirpath) != 0)
+            continue;
+        else {
+            nukelog.status = 1;
+            gl_strncpy(nukelog.unnuker, unnuker, sizeof(nukelog.unnuker));
+            gl_strncpy(nukelog.reason, reason, sizeof(nukelog.reason));
+            nukelog.nuketime = time(NULL) + zonecorr;
+            fwrite(&nukelog, sizeof(struct nukelog), 1, file);
+            fflush(file);
+        }
     }
     fclose(file);
   end:
@@ -111,39 +111,39 @@ void list_nukes(int msgcode, char *numtimes)
     cc.cookie_count = 1;
     howmany = atoi(numtimes);
     if (howmany < 1)
-	howmany = 10;
+        howmany = 10;
 
     snprintf(dirlog, sizeof(dirlog), "%s/logs/nukelog", datapath);
     if ((file = fopen(dirlog, "rb")) == NULL)
-	return;
+        return;
     fseek(file, 0L, SEEK_END);
     while (cc.cookie_count <= howmany) {
-	if (fseek(file, -(sizeof(struct nukelog)), SEEK_CUR) != 0)
-	    break;
-	if (fread(&npath, sizeof(struct nukelog), 1, file) < 1)
-	    break;
-	else
-	    fseek(file, -(sizeof(struct nukelog)), SEEK_CUR);
-	if (npath.status != 0)
-	    continue;
+        if (fseek(file, -(sizeof(struct nukelog)), SEEK_CUR) != 0)
+            break;
+        if (fread(&npath, sizeof(struct nukelog), 1, file) < 1)
+            break;
+        else
+            fseek(file, -(sizeof(struct nukelog)), SEEK_CUR);
+        if (npath.status != 0)
+            continue;
 
-	hms_format(npath.nuketime);
-	gl_strncpy(cc.cookie_temp6, dhmbuf, sizeof(cc.cookie_temp6));
-	gl_strncpy(cc.cookie_temp5, npath.reason, sizeof(cc.cookie_temp5));
-	gl_strncpy(cc.cookie_temp4, npath.nukee, sizeof(cc.cookie_temp4));
-	gl_strncpy(cc.cookie_temp7, npath.nuker, sizeof(cc.cookie_temp7));
-	gl_strncpy(cc.cookie_temp2, npath.dirname, sizeof(cc.cookie_temp2));
-	if (strrchr(npath.dirname, '/') == NULL)
-	    gl_strncpy(cc.cookie_temp1, npath.dirname, sizeof(cc.cookie_temp1));
-	else
-	    gl_strncpy(cc.cookie_temp1, strrchr(npath.dirname, '/') + sizeof(char), sizeof(cc.cookie_temp1));
+        hms_format(npath.nuketime);
+        gl_strncpy(cc.cookie_temp6, dhmbuf, sizeof(cc.cookie_temp6));
+        gl_strncpy(cc.cookie_temp5, npath.reason, sizeof(cc.cookie_temp5));
+        gl_strncpy(cc.cookie_temp4, npath.nukee, sizeof(cc.cookie_temp4));
+        gl_strncpy(cc.cookie_temp7, npath.nuker, sizeof(cc.cookie_temp7));
+        gl_strncpy(cc.cookie_temp2, npath.dirname, sizeof(cc.cookie_temp2));
+        if (strrchr(npath.dirname, '/') == NULL)
+            gl_strncpy(cc.cookie_temp1, npath.dirname, sizeof(cc.cookie_temp1));
+        else
+            gl_strncpy(cc.cookie_temp1, strrchr(npath.dirname, '/') + sizeof(char), sizeof(cc.cookie_temp1));
 
-	sprintf(cc.cookie_temp3, "%2dx%5.1fM", npath.mult, (float) npath.bytes);
-	while (getacookie("nukes.body", &cookie) && COOKIE) {
-	    cookiefmt(msgcode, COOKIE, tempbuf2, NULL);
-	    lreply(msgcode, "%s", tempbuf2);
-	}
-	cc.cookie_count++;
+        sprintf(cc.cookie_temp3, "%2dx%5.1fM", npath.mult, (float) npath.bytes);
+        while (getacookie("nukes.body", &cookie) && COOKIE) {
+            cookiefmt(msgcode, COOKIE, tempbuf2, NULL);
+            lreply(msgcode, "%s", tempbuf2);
+        }
+        cc.cookie_count++;
     }
     fclose(file);
     return;
@@ -161,38 +161,38 @@ void list_unnukes(int msgcode, char *numtimes)
     cc.cookie_count = 1;
     howmany = atoi(numtimes);
     if (howmany < 1)
-	howmany = 10;
+        howmany = 10;
 
     snprintf(dirlog, sizeof(dirlog), "%s/logs/nukelog", datapath);
     if ((file = fopen(dirlog, "rb")) == NULL)
-	return;
+        return;
     fseek(file, 0L, SEEK_END);
     while (cc.cookie_count <= howmany) {
-	if (fseek(file, -(sizeof(struct nukelog)), SEEK_CUR) != 0)
-	    break;
-	if (fread(&npath, sizeof(struct nukelog), 1, file) < 1)
-	    break;
-	else
-	    fseek(file, -(sizeof(struct nukelog)), SEEK_CUR);
-	if (npath.status != 1)
-	    continue;
-	hms_format(npath.nuketime);
-	gl_strncpy(cc.cookie_temp6, dhmbuf, sizeof(cc.cookie_temp6));
-	gl_strncpy(cc.cookie_temp2, npath.dirname, sizeof(cc.cookie_temp2));
-	gl_strncpy(cc.cookie_temp7, npath.nuker, sizeof(cc.cookie_temp7));
-	gl_strncpy(cc.cookie_temp4, npath.nukee, sizeof(cc.cookie_temp4));
-	gl_strncpy(cc.cookie_temp5, npath.reason, sizeof(cc.cookie_temp5));
-	if (strrchr(npath.dirname, '/') == NULL)
-	    gl_strncpy(cc.cookie_temp1, npath.dirname, sizeof(cc.cookie_temp1));
-	else
-	    gl_strncpy(cc.cookie_temp1, strrchr(npath.dirname, '/') + sizeof(char), sizeof(cc.cookie_temp1));
+        if (fseek(file, -(sizeof(struct nukelog)), SEEK_CUR) != 0)
+            break;
+        if (fread(&npath, sizeof(struct nukelog), 1, file) < 1)
+            break;
+        else
+            fseek(file, -(sizeof(struct nukelog)), SEEK_CUR);
+        if (npath.status != 1)
+            continue;
+        hms_format(npath.nuketime);
+        gl_strncpy(cc.cookie_temp6, dhmbuf, sizeof(cc.cookie_temp6));
+        gl_strncpy(cc.cookie_temp2, npath.dirname, sizeof(cc.cookie_temp2));
+        gl_strncpy(cc.cookie_temp7, npath.nuker, sizeof(cc.cookie_temp7));
+        gl_strncpy(cc.cookie_temp4, npath.nukee, sizeof(cc.cookie_temp4));
+        gl_strncpy(cc.cookie_temp5, npath.reason, sizeof(cc.cookie_temp5));
+        if (strrchr(npath.dirname, '/') == NULL)
+            gl_strncpy(cc.cookie_temp1, npath.dirname, sizeof(cc.cookie_temp1));
+        else
+            gl_strncpy(cc.cookie_temp1, strrchr(npath.dirname, '/') + sizeof(char), sizeof(cc.cookie_temp1));
 
-	sprintf(cc.cookie_temp3, "%2dx%5.1fM", npath.mult, (float) npath.bytes);
-	while (getacookie("unnukes.body", &cookie) && COOKIE) {
-	    cookiefmt(msgcode, COOKIE, tempbuf2, NULL);
-	    lreply(msgcode, "%s", tempbuf2);
-	}
-	cc.cookie_count++;
+        sprintf(cc.cookie_temp3, "%2dx%5.1fM", npath.mult, (float) npath.bytes);
+        while (getacookie("unnukes.body", &cookie) && COOKIE) {
+            cookiefmt(msgcode, COOKIE, tempbuf2, NULL);
+            lreply(msgcode, "%s", tempbuf2);
+        }
+        cc.cookie_count++;
     }
     fclose(file);
     return;

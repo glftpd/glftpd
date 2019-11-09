@@ -28,29 +28,29 @@ void genlog(const char *logname, short withpid, int priority, char *fmt, va_list
     vsnprintf(linebuf, sizeof(linebuf), fmt, argp);
 
     if (!logging_initialized) {
-	syslog(priority, "%s", linebuf);
-	return;
+        syslog(priority, "%s", linebuf);
+        return;
     }
 
     snprintf(logpath, sizeof(logpath), "%s/logs/%s", datapath, logname);
 
     /* use %.24s to cutoff the \n that ctime() returns */
     if (withpid) {
-	len = snprintf(logbuf, llen, "%.24s [%-8u] %s\n", ctime(&timenow), getpid(), linebuf);
+        len = snprintf(logbuf, llen, "%.24s [%-8u] %s\n", ctime(&timenow), getpid(), linebuf);
     } else {
-	len = snprintf(logbuf, llen, "%.24s %s\n", ctime(&timenow), linebuf);
+        len = snprintf(logbuf, llen, "%.24s %s\n", ctime(&timenow), linebuf);
     }
 
     /* check if snprintf truncated or gave error */
     if (len > llen || len < 0)
-	len = llen;
+        len = llen;
 
     /* open, write and close again without intermediate steps */
     delay_signaling();
     seteuid(0);
     if ((fdes = open_and_lock(logpath, O_CREAT | O_WRONLY | O_APPEND, 0666)) >= 0) {
-	write(fdes, logbuf, len);
-	unlock_and_close(fdes);
+        write(fdes, logbuf, len);
+        unlock_and_close(fdes);
     }
     seteuid(oldid);
     enable_signaling();

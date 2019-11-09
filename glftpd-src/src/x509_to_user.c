@@ -36,7 +36,7 @@ int x509_to_user(X509 * peer_cert, char *userid, int UNUSED(len))
 {
 
     if (!(peer_cert && userid))
-	return 1;
+        return 1;
 
     /* TODO: insert cert => userid translation code here */
     /* using this we can allow user to autologin to the site by putting his

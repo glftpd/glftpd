@@ -31,7 +31,7 @@ all: ${BUILD_BINARIES}
  
 
 indent:
-	indent -kr -l160 *.c;rm *~; cd ../include;indent -kr -l160 *.h;rm *~; cd ../src
+	indent -kr --no-tabs -l160 *.c;rm *~; cd ../include;indent -kr -l160 *.h;rm *~; cd ../src
 
 clean:
 	rm -f *.o ${BUILD_BINARIES} ftpcmd.c

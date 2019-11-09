@@ -21,10 +21,10 @@ void cleanup_acl(void);
 struct aclmember *getaclentry(const char *keyword, struct aclmember **next)
 {
     do {
-	if (!*next) {
-	    *next = aclmembers;
-	} else
-	    *next = (*next)->next;
+        if (!*next) {
+            *next = aclmembers;
+        } else
+            *next = (*next)->next;
     } while ((*next && strcasecmp((*next)->keyword, keyword)));
     return (*next);
 }
@@ -42,23 +42,23 @@ static struct aclmember *parseline(char *keyword)
     gl_strncpy(member->keyword, keyword, sizeof(member->keyword));
     cnt = 0;
     while ((ptr = strtok(NULL, " \t")) != NULL) {
-	if (cnt >= MAXARGS) {
-	    errorlog("Too many args (>%d) in config file: %s %s %s %s %s ...",
-		     MAXARGS - 1, member->keyword, member->arg[0], member->arg[1], member->arg[2], member->arg[3]);
-	    break;
-	}
-	member->arg[cnt] = ptr;
-	while ((findspc = strstr(member->arg[cnt], "[:space:]"))) {
-	    *findspc = ' ';
-	    *++findspc = '\0';
-	    memmove(findspc, findspc + 8, strlen(findspc + 8) + 1);
-	}
-	while ((findspc = strstr(member->arg[cnt], "[:hash:]"))) {
-	    *findspc = '#';
-	    *++findspc = '\0';
-	    memmove(findspc, findspc + 7, strlen(findspc + 7) + 1);
-	}
-	cnt++;
+        if (cnt >= MAXARGS) {
+            errorlog("Too many args (>%d) in config file: %s %s %s %s %s ...",
+                     MAXARGS - 1, member->keyword, member->arg[0], member->arg[1], member->arg[2], member->arg[3]);
+            break;
+        }
+        member->arg[cnt] = ptr;
+        while ((findspc = strstr(member->arg[cnt], "[:space:]"))) {
+            *findspc = ' ';
+            *++findspc = '\0';
+            memmove(findspc, findspc + 8, strlen(findspc + 8) + 1);
+        }
+        while ((findspc = strstr(member->arg[cnt], "[:hash:]"))) {
+            *findspc = '#';
+            *++findspc = '\0';
+            memmove(findspc, findspc + 7, strlen(findspc + 7) + 1);
+        }
+        cnt++;
     }
     return member;
 }
@@ -69,73 +69,73 @@ static int parseacl(char *aclbuf)
     struct aclmember *member;
 
     if (!aclbuf || !(*aclbuf))
-	return (0);
+        return (0);
 
     while (*aclptr != '\0') {
-	line = aclptr;
-	while (*aclptr && *aclptr != '\n')
-	    aclptr++;
-	*aclptr++ = (char) 0;
+        line = aclptr;
+        while (*aclptr && *aclptr != '\n')
+            aclptr++;
+        *aclptr++ = (char) 0;
 
-	/* deal with comments */
-	if ((ptr = strchr(line, '#')) != NULL) {
-	    if (ptr == line) {
-		*ptr = '\0';
-	    } else
-		/* allowed escaped '#' chars for path-filter (DiB) */
-		// this is pretty wrong since there could be some comment after but oh well who cares :)
-	    if (*(ptr - 1) != '\\') {
-		*ptr = '\0';
-	    }
-	}
-	ptr = strtok(line, " \t");
-	if (ptr) {
-	    if (strcasecmp(ptr, "include") == 0) {
-		ptr = strtok(NULL, " \t");
-		if (ptr) {
-		    if (!readacl(ptr)) {
-			errorlog("Error including file %s in config file", ptr);
-			return 0;
-		    }
-		} else {
-		    errorlog("Missing filename for `include' in config file");
-		    return 0;
-		}
+        /* deal with comments */
+        if ((ptr = strchr(line, '#')) != NULL) {
+            if (ptr == line) {
+                *ptr = '\0';
+            } else
+                /* allowed escaped '#' chars for path-filter (DiB) */
+                // this is pretty wrong since there could be some comment after but oh well who cares :)
+            if (*(ptr - 1) != '\\') {
+                *ptr = '\0';
+            }
+        }
+        ptr = strtok(line, " \t");
+        if (ptr) {
+            if (strcasecmp(ptr, "include") == 0) {
+                ptr = strtok(NULL, " \t");
+                if (ptr) {
+                    if (!readacl(ptr)) {
+                        errorlog("Error including file %s in config file", ptr);
+                        return 0;
+                    }
+                } else {
+                    errorlog("Missing filename for `include' in config file");
+                    return 0;
+                }
 
-	    } else if (strcasecmp(ptr, "ifip") == 0 && skiplines == 0) {	/* don't consider another if when we're skipping else */
-		skiplines = 1;
-		inifip = 1;
-		while ((ptr = strtok(NULL, " \t")) && skiplines) {
-		    unsigned int ressize = strlen(ptr) + 38;
-		    char *normptr = malloc(ressize);
-		    if (match(remoteip, normalize_addr(ptr, normptr, ressize)))
-			skiplines = 0;	/* do the if true part, don't skip lines now */
-		    if (normptr && free(normptr))
-			normptr = NULL;
-		}
-	    } else if (strcasecmp(ptr, "elseip") == 0) {
-		if (skiplines == 0)	/* we did the if true part, so we skip else part */
-		    skiplines = 1;
-		else /* skiplines is 1 */ if (inifip == 1)	/* if we aren't in another else, do this one  */
-		    skiplines = 0;	/* we skipped the if true part, so we do else part */
-		inifip = 2;
-	    } else if (strcasecmp(ptr, "endifip") == 0) {
-		skiplines = 0;
-		inifip = 0;
-	    } else if (skiplines) {	/* do nothing */
-	    } else {
-		if (strlen(ptr) + 1 > MAXKWLEN) {
-		    errorlog("Keyword too long : %s", ptr);
-		    return 0;
-		}
-		member = parseline(ptr);
-		if (acltail)
-		    acltail->next = member;
-		acltail = member;
-		if (!aclmembers)
-		    aclmembers = member;
-	    }
-	}
+            } else if (strcasecmp(ptr, "ifip") == 0 && skiplines == 0) {        /* don't consider another if when we're skipping else */
+                skiplines = 1;
+                inifip = 1;
+                while ((ptr = strtok(NULL, " \t")) && skiplines) {
+                    unsigned int ressize = strlen(ptr) + 38;
+                    char *normptr = malloc(ressize);
+                    if (match(remoteip, normalize_addr(ptr, normptr, ressize)))
+                        skiplines = 0;  /* do the if true part, don't skip lines now */
+                    if (normptr && free(normptr))
+                        normptr = NULL;
+                }
+            } else if (strcasecmp(ptr, "elseip") == 0) {
+                if (skiplines == 0)     /* we did the if true part, so we skip else part */
+                    skiplines = 1;
+                else /* skiplines is 1 */ if (inifip == 1)      /* if we aren't in another else, do this one  */
+                    skiplines = 0;      /* we skipped the if true part, so we do else part */
+                inifip = 2;
+            } else if (strcasecmp(ptr, "endifip") == 0) {
+                skiplines = 0;
+                inifip = 0;
+            } else if (skiplines) {     /* do nothing */
+            } else {
+                if (strlen(ptr) + 1 > MAXKWLEN) {
+                    errorlog("Keyword too long : %s", ptr);
+                    return 0;
+                }
+                member = parseline(ptr);
+                if (acltail)
+                    acltail->next = member;
+                acltail = member;
+                if (!aclmembers)
+                    aclmembers = member;
+            }
+        }
     }
 
     return (1);
@@ -148,30 +148,30 @@ int readacl(char *aclpath)
     char *aclbuf;
 
     if ((aclfile = fopen(aclpath, "r")) == NULL) {
-	errorlog("cannot open config file (%s) : %s", aclpath, strerror(errno));
-	return (0);
+        errorlog("cannot open config file (%s) : %s", aclpath, strerror(errno));
+        return (0);
     }
     if (fstat(fileno(aclfile), &finfo) != 0) {
-	errorlog("cannot fstat config file: %s", strerror(errno));
-	(void) fclose(aclfile);
-	return (0);
+        errorlog("cannot fstat config file: %s", strerror(errno));
+        (void) fclose(aclfile);
+        return (0);
     }
     if (finfo.st_size == 0) {
-	aclbuf = (char *) calloc(1, 1);
+        aclbuf = (char *) calloc(1, 1);
     } else {
-	if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
-	    errorlog("could not malloc aclbuf (%llu bytes)", finfo.st_size + 1);
-	    (void) fclose(aclfile);
-	    return (0);
-	}
-	if (!fread(aclbuf, (size_t) finfo.st_size, 1, aclfile)) {
-	    errorlog("error reading config file: %s", strerror(errno));
-	    free(aclbuf);
-	    aclbuf = NULL;
-	    (void) fclose(aclfile);
-	    return (0);
-	}
-	*(aclbuf + finfo.st_size) = '\0';
+        if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
+            errorlog("could not malloc aclbuf (%llu bytes)", finfo.st_size + 1);
+            (void) fclose(aclfile);
+            return (0);
+        }
+        if (!fread(aclbuf, (size_t) finfo.st_size, 1, aclfile)) {
+            errorlog("error reading config file: %s", strerror(errno));
+            free(aclbuf);
+            aclbuf = NULL;
+            (void) fclose(aclfile);
+            return (0);
+        }
+        *(aclbuf + finfo.st_size) = '\0';
     }
     (void) fclose(aclfile);
     return (parseacl(aclbuf));
@@ -182,9 +182,9 @@ void cleanup_acl(void)
     struct aclmember *member;
     member = aclmembers;
     while (member != NULL) {
-	aclmembers = member->next;
-	free(member);
-	member = aclmembers;
+        aclmembers = member->next;
+        free(member);
+        member = aclmembers;
     }
     member = NULL;
     aclmembers = NULL;
@@ -199,11 +199,11 @@ int check_noretrieve(char *name)
 
 /*        real_path(name, namebuf); */
     while (getaclentry("noretrieve", &entry) && ARG0) {
-	for (i = 0; i < MAXARGS && (entry->arg[i] != (char *) NULL) && (*(entry->arg[i]) != '\0'); i++)
+        for (i = 0; i < MAXARGS && (entry->arg[i] != (char *) NULL) && (*(entry->arg[i]) != '\0'); i++)
 /*                if (strcmp (((*(entry->arg[i]) == '/') ? namebuf :
                         lbasename (namebuf)), entry->arg[i]) == 0) */
-	    if (strcmp(name, entry->arg[i]) == 0)
-		return 0;
+            if (strcmp(name, entry->arg[i]) == 0)
+                return 0;
     }
     return 1;
 }
@@ -213,85 +213,85 @@ int fn_check(char *name)
 {
     struct aclmember *entry = NULL;
 
-    copy_user(&ug, &uf);	/* so isingroup works */
+    copy_user(&ug, &uf);        /* so isingroup works */
     while (getaclentry("path-filter", &entry) && ARG0 != NULL) {
 /*	    if (compare(ARG0, uf.group_user[i], 0) && ARG1 && ARG2) { */
-	if (ARG1 && ARG2 && (strcmp(ARG0, "*") == 0 || isingroup(ARG0))) {
-	    int j;
-	    char *path;
+        if (ARG1 && ARG2 && (strcmp(ARG0, "*") == 0 || isingroup(ARG0))) {
+            int j;
+            char *path;
 
 #ifdef HAVE_RE_EXEC
-	    char *sp;
+            char *sp;
 #else
 #define ERRBUFSIZE 256
-	    int sp;
-	    char errbuf[ERRBUFSIZE];
-	    regex_t reg;
+            int sp;
+            char errbuf[ERRBUFSIZE];
+            regex_t reg;
 #endif
 
-	    if ((path = strrchr(name, '/')))
-		++path;
-	    else
-		path = name;
+            if ((path = strrchr(name, '/')))
+                ++path;
+            else
+                path = name;
 
 #ifdef HAVE_RE_EXEC
-	    if ((sp = (char *) re_comp(ARG2)) != 0) {
-		perror_reply(553, sp);
-		return 0;
-	    }
-	    if ((re_exec(path) != 1)) {
-		show_message(553, ARG1);
-		stringreply(553, 50, 0, name);
-		/*reply(553, "%s: path-filter denied permission. (Filename accept)", name); */
-		return 0;
-	    }
-	    for (j = 3; j < MAXARGS && entry->arg[j]; ++j) {
-		if ((sp = (char *) re_comp(entry->arg[j])) != 0) {
-		    perror_reply(553, sp);
-		    return 0;
-		}
-		if ((re_exec(path)) == 1) {
-		    show_message(553, ARG1);
-		    stringreply(553, 51, 0, name);
-		    /*reply(553, "%s: path-filter denied permission. (Filename deny)", name); */
-		    return 0;
-		}
-	    }
+            if ((sp = (char *) re_comp(ARG2)) != 0) {
+                perror_reply(553, sp);
+                return 0;
+            }
+            if ((re_exec(path) != 1)) {
+                show_message(553, ARG1);
+                stringreply(553, 50, 0, name);
+                /*reply(553, "%s: path-filter denied permission. (Filename accept)", name); */
+                return 0;
+            }
+            for (j = 3; j < MAXARGS && entry->arg[j]; ++j) {
+                if ((sp = (char *) re_comp(entry->arg[j])) != 0) {
+                    perror_reply(553, sp);
+                    return 0;
+                }
+                if ((re_exec(path)) == 1) {
+                    show_message(553, ARG1);
+                    stringreply(553, 51, 0, name);
+                    /*reply(553, "%s: path-filter denied permission. (Filename deny)", name); */
+                    return 0;
+                }
+            }
 #else
-	    if ((sp = regcomp(&reg, ARG2, REG_NOSUB | REG_EXTENDED)) != 0) {
-		regerror(sp, &reg, errbuf, ERRBUFSIZE);
-		reply(553, errbuf);
-		return 0;
-	    }
-	    if ((regexec(&reg, path, 0, NULL, 0)) != 0) {
-		regfree(&reg);
-		show_message(553, ARG1);
-		stringreply(553, 50, 0, name);
-		/*reply(553, "%s: path-filter denied permission. (Filename accept)", name); */
-		return 0;
-	    }
-	    regfree(&reg);
+            if ((sp = regcomp(&reg, ARG2, REG_NOSUB | REG_EXTENDED)) != 0) {
+                regerror(sp, &reg, errbuf, ERRBUFSIZE);
+                reply(553, errbuf);
+                return 0;
+            }
+            if ((regexec(&reg, path, 0, NULL, 0)) != 0) {
+                regfree(&reg);
+                show_message(553, ARG1);
+                stringreply(553, 50, 0, name);
+                /*reply(553, "%s: path-filter denied permission. (Filename accept)", name); */
+                return 0;
+            }
+            regfree(&reg);
 
-	    for (j = 3; j < MAXARGS && entry->arg[j]; ++j) {
-		if ((sp = regcomp(&reg, entry->arg[j], REG_NOSUB | REG_EXTENDED)) != 0) {
-		    regerror(sp, &reg, errbuf, ERRBUFSIZE);
-		    reply(553, errbuf);
-		    return 0;
-		}
-		if ((regexec(&reg, path, 0, NULL, 0)) == 0) {
-		    regfree(&reg);
-		    show_message(553, ARG1);
-		    stringreply(553, 51, 0, name);
-		    /*reply(553, "%s: path-filter denied permission. (Filename deny)", name); */
-		    return 0;
-		}
-		regfree(&reg);
-	    }
+            for (j = 3; j < MAXARGS && entry->arg[j]; ++j) {
+                if ((sp = regcomp(&reg, entry->arg[j], REG_NOSUB | REG_EXTENDED)) != 0) {
+                    regerror(sp, &reg, errbuf, ERRBUFSIZE);
+                    reply(553, errbuf);
+                    return 0;
+                }
+                if ((regexec(&reg, path, 0, NULL, 0)) == 0) {
+                    regfree(&reg);
+                    show_message(553, ARG1);
+                    stringreply(553, 51, 0, name);
+                    /*reply(553, "%s: path-filter denied permission. (Filename deny)", name); */
+                    return 0;
+                }
+                regfree(&reg);
+            }
 #endif
-	    return 1;		/* allow */
-	}			/* if compare */
-    }				/* while path-filter */
-    return 1;			/* allow if no group match */
+            return 1;           /* allow */
+        }                       /* if compare */
+    }                           /* while path-filter */
+    return 1;                   /* allow if no group match */
 }
 
 /* strip == 2 means we add a / to the end; if 1, we remove everything
@@ -304,42 +304,42 @@ int rights_check(char *right, char *name, int strip)
     char *ptr, *ptr2;
 
     /* compare() needs the trailing '/' */
-    if (strip == 2)		/* add a / at the end */
-	snprintf(fullname, sizeof(fullname), "%s/", name);
+    if (strip == 2)             /* add a / at the end */
+        snprintf(fullname, sizeof(fullname), "%s/", name);
     else
-	gl_strncpy(fullname, name, sizeof(fullname));
-    if (strip == 1) {		/* remove anything after the last / */
-	if ((ptr = strrchr(fullname, '/')) != NULL)
-	    *++ptr = '\0';
+        gl_strncpy(fullname, name, sizeof(fullname));
+    if (strip == 1) {           /* remove anything after the last / */
+        if ((ptr = strrchr(fullname, '/')) != NULL)
+            *++ptr = '\0';
     }
     while (getaclentry(right, &entry) && ARG0 && ARG1) {
 
-	gl_strncpy(tempbuf, ARG0, sizeof(tempbuf));
-	memset(tempbuf2, 0, sizeof(tempbuf2));
-	ptr = tempbuf;
-	while ((ptr2 = strstr(ptr, "[:username:]"))) {
-	    *ptr2 = '\0';
-	    strncat(tempbuf2, ptr, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
-	    strncat(tempbuf2, uf.name, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
-	    ptr = ptr2 + 12;
-	}
-	strncat(tempbuf2, ptr, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
+        gl_strncpy(tempbuf, ARG0, sizeof(tempbuf));
+        memset(tempbuf2, 0, sizeof(tempbuf2));
+        ptr = tempbuf;
+        while ((ptr2 = strstr(ptr, "[:username:]"))) {
+            *ptr2 = '\0';
+            strncat(tempbuf2, ptr, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
+            strncat(tempbuf2, uf.name, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
+            ptr = ptr2 + 12;
+        }
+        strncat(tempbuf2, ptr, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
 
-	memset(tempbuf, 0, sizeof(tempbuf));
-	ptr = tempbuf2;
-	while ((ptr2 = strstr(ptr, "[:groupname:]"))) {
-	    *ptr2 = '\0';
-	    strncat(tempbuf, ptr, sizeof(tempbuf) - strlen(tempbuf) - 1);
-	    strncat(tempbuf, uf.group_user[0], sizeof(tempbuf) - strlen(tempbuf) - 1);
-	    ptr = ptr2 + 13;
-	}
-	strncat(tempbuf, ptr, sizeof(tempbuf) - strlen(tempbuf) - 1);
+        memset(tempbuf, 0, sizeof(tempbuf));
+        ptr = tempbuf2;
+        while ((ptr2 = strstr(ptr, "[:groupname:]"))) {
+            *ptr2 = '\0';
+            strncat(tempbuf, ptr, sizeof(tempbuf) - strlen(tempbuf) - 1);
+            strncat(tempbuf, uf.group_user[0], sizeof(tempbuf) - strlen(tempbuf) - 1);
+            ptr = ptr2 + 13;
+        }
+        strncat(tempbuf, ptr, sizeof(tempbuf) - strlen(tempbuf) - 1);
 
-	if (ARG1 && compare(tempbuf, fullname, 1)) {	/* only compare valid lines */
-	    return has_access(right, 1, 1, entry);
-	}
+        if (ARG1 && compare(tempbuf, fullname, 1)) {    /* only compare valid lines */
+            return has_access(right, 1, 1, entry);
+        }
     }
-    return 0;			/* access denied by default */
+    return 0;                   /* access denied by default */
 }
 
 /* rights_check for the ug-user
@@ -352,10 +352,10 @@ int rights_check_ug(char *right, char *name, int strip)
     int result;
 
     init_user(&uftemp);
-    copy_user(&uftemp, &uf);	/* rights_check only works on yourself */
-    copy_user(&uf, &ug);	/* so we become that user for a second */
+    copy_user(&uftemp, &uf);    /* rights_check only works on yourself */
+    copy_user(&uf, &ug);        /* so we become that user for a second */
     result = rights_check(right, name, strip);
-    copy_user(&uf, &uftemp);	/* now we become ourself again */
+    copy_user(&uf, &uftemp);    /* now we become ourself again */
     clear_user_struct(&uftemp);
 
     return result;
@@ -370,12 +370,12 @@ int get_section(char *cwd)
     snprintf(path, sizeof(path), "%s/", cwd);
     while (getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {
 /*    		if (compare(ARG1, path, 0)) */
-	if (statsection_match(ARG1, path))
-	    section = cnt;
-	cnt++;
+        if (statsection_match(ARG1, path))
+            section = cnt;
+        cnt++;
     }
     if (section > 9)
-	section = 0;
+        section = 0;
     return (section);
 }
 
@@ -388,17 +388,17 @@ int get_credit_section(char *cwd)
     snprintf(path, sizeof(path), "%s/", cwd);
     while (getaclentry("stat_section", &entry) && ARG1) {
 /*		if (compare(ARG1, path, 0)) { */
-	if (statsection_match(ARG1, path)) {
-	    section = cnt;
-	    if (ARG2 && strcasecmp("yes", ARG2) == 0)
-		ct = 1;
-	    else
-		ct = 0;		/* use default. */
-	}
-	cnt++;
+        if (statsection_match(ARG1, path)) {
+            section = cnt;
+            if (ARG2 && strcasecmp("yes", ARG2) == 0)
+                ct = 1;
+            else
+                ct = 0;         /* use default. */
+        }
+        cnt++;
     }
     if (ct == 0 || section > 9)
-	return 0;
+        return 0;
     return (section);
 }
 
@@ -411,14 +411,14 @@ int get_sect_name(char *cwd, char *name)
     snprintf(path, sizeof(path), "%s/", cwd);
     strcpy(name, "DEFAULT");
     while (getaclentry("stat_section", &entry) && ARG1) {
-	if (statsection_match(ARG1, path)) {
-	    strcpy(name, ARG0);
-	    section = cnt;
-	}
-	cnt++;
+        if (statsection_match(ARG1, path)) {
+            strcpy(name, ARG0);
+            section = cnt;
+        }
+        cnt++;
     }
     if (section > 9)
-	section = 0;
+        section = 0;
     return section;
 }
 
@@ -428,11 +428,11 @@ void get_sect_name_from_num(int section, char *name)
     int cnt = 0;
 
     if (section > 9 || section < 0) {
-	strcpy(name, "DEFAULT");
-	return;
+        strcpy(name, "DEFAULT");
+        return;
     }
 
     while (getaclentry("stat_section", &entry) && ARG1 && cnt != section)
-	++cnt;
+        ++cnt;
     strcpy(name, ARG0);
 }

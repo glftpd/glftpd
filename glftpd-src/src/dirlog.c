@@ -17,23 +17,23 @@ void botscript_exec(const char *type, const char *arg)
 {
     struct stat st;
     if (stat(botscript_path, &st) == 0) {
-	char buf[128];
-	FILE *fp;
-	const char *p;
+        char buf[128];
+        FILE *fp;
+        const char *p;
 
-	// Checked to avoid unwanted execution in badly written shellscripts.
-	// It's not necessary for execve().
-	for (p = arg; *p; p++)
-	    if (strchr("&;|`", *p) != NULL) {
-		errorlog("bad chars in path, not executing botscript. (path=%s)", arg);
-		return;
-	    }
-	fp = glftpd_popen(botscript_path, 2, (char *) type, (char *) arg);
-	if (fp != NULL) {
-	    while (fgets(buf, sizeof(buf), fp) != NULL);
-	    ftpd_pclose(fp);
-	} else
-	    errorlog("error executing botscript: %s", strerror(errno));
+        // Checked to avoid unwanted execution in badly written shellscripts.
+        // It's not necessary for execve().
+        for (p = arg; *p; p++)
+            if (strchr("&;|`", *p) != NULL) {
+                errorlog("bad chars in path, not executing botscript. (path=%s)", arg);
+                return;
+            }
+        fp = glftpd_popen(botscript_path, 2, (char *) type, (char *) arg);
+        if (fp != NULL) {
+            while (fgets(buf, sizeof(buf), fp) != NULL);
+            ftpd_pclose(fp);
+        } else
+            errorlog("error executing botscript: %s", strerror(errno));
     }
 }
 
@@ -57,15 +57,15 @@ dirlog_cache *get_dirlog_cache(void)
     //we check if our remembered filesize is actual filesize
     snprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
     if (stat(dirlogpath, &st) == -1) {
-	errorlog("dirlog file could not be stated (dirlogpath) %s (errno) %d", dirlogpath, errno);
-	fs = -1;
+        errorlog("dirlog file could not be stated (dirlogpath) %s (errno) %d", dirlogpath, errno);
+        fs = -1;
     } else {
-	fs = st.st_size;
+        fs = st.st_size;
     }
     if (fs != *last_dirlog_filesize) {
-	errorlog("external utility modified dirlog, remembered filesize %" PRId32 " is not actual %" PRId32 ", this is not an error, cleaning cache...",
-		 *last_dirlog_filesize, fs);
-	init_dirlog_cache();
+        errorlog("external utility modified dirlog, remembered filesize %" PRId32 " is not actual %" PRId32 ", this is not an error, cleaning cache...",
+                 *last_dirlog_filesize, fs);
+        init_dirlog_cache();
     }
     return shm_dirlog_cache;
 }
@@ -80,10 +80,10 @@ void update_dirlog_filesize(void)
     //store actual dirlog size
     snprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
     if (stat(dirlogpath, &st) == -1) {
-	errorlog("in return_dirlog_cache dirlog file could not be stated (dirlogpath) %s (errno) %d", dirlogpath, errno);
-	fs = -1;
+        errorlog("in return_dirlog_cache dirlog file could not be stated (dirlogpath) %s (errno) %d", dirlogpath, errno);
+        fs = -1;
     } else {
-	fs = st.st_size;
+        fs = st.st_size;
     }
     *last_dirlog_filesize = fs;
 }
@@ -108,9 +108,9 @@ void init_dirlog_cache(void)
     assert(shm_dirlog_cache);
     cache = shm_dirlog_cache;
     for (i = 0; i < DIRLOG_CACHE_SIZE; i++) {
-	cache[i].name[0] = '\0';
-	cache[i].fpos = -1;
-	cache[i].status = 0;
+        cache[i].name[0] = '\0';
+        cache[i].fpos = -1;
+        cache[i].status = 0;
     }
     update_dirlog_filesize();
 }
@@ -128,11 +128,11 @@ static int check_dirlog_struct(struct dirlog *dlog)
 
     //this should be enough to find out of offset corruptions
     if (dlog->status > 3)
-	return 1;
+        return 1;
 
     /* find out buffer overflow possibilities */
     if (string_has_no_null(dlog->dirname, sizeof(dlog->dirname)))
-	return 1;
+        return 1;
     return 0;
 }
 
@@ -153,33 +153,33 @@ static long search_cache_for_dir(dirlog_cache * cache, char *dirpath, int *cache
     *cache_index = -1;
     for (i = 0; i < DIRLOG_CACHE_SIZE; i++) {
 
-	//end of cache list
-	if (cache[i].status == (0)) {
-	    break;
-	}
-	if (strcmp(dirpath, cache[i].name) == 0) {
+        //end of cache list
+        if (cache[i].status == (0)) {
+            break;
+        }
+        if (strcmp(dirpath, cache[i].name) == 0) {
 
-	    //found it in cache
+            //found it in cache
 
 #ifdef DEBUG_DIRLOG_CACHE
-	    log_debug("found dir in cache %s with index %d should be pos %ld status %d", dirpath, i, cache[i].fpos, cache[i].status);
+            log_debug("found dir in cache %s with index %d should be pos %ld status %d", dirpath, i, cache[i].fpos, cache[i].status);
 
-#endif				/*  */
-	    //we found it in cache, move it to the start
-	    //so frequently used dirs are not removed from cache
-	    if (i != 0) {
-		tmp_entry = cache[i];
-		for (a = i - 1; a >= 0; a--) {
-		    cache[a + 1] = cache[a];
-		}
-		cache[0] = tmp_entry;
-	    }
-	    *cache_index = 0;
-	    if (cache[0].status == -1) {
-		return -1;
-	    }
-	    return cache[0].fpos;
-	}
+#endif                          /*  */
+            //we found it in cache, move it to the start
+            //so frequently used dirs are not removed from cache
+            if (i != 0) {
+                tmp_entry = cache[i];
+                for (a = i - 1; a >= 0; a--) {
+                    cache[a + 1] = cache[a];
+                }
+                cache[0] = tmp_entry;
+            }
+            *cache_index = 0;
+            if (cache[0].status == -1) {
+                return -1;
+            }
+            return cache[0].fpos;
+        }
     }
     return -1;
 }
@@ -197,39 +197,39 @@ static void add_dir_to_cache(dirlog_cache * cache, char *dirpath, long filepos)
 
 #ifdef DEBUG_DIRLOG_CACHE
     {
-	int index;
-	log_debug("adding dir to cache %s %ld", dirpath, filepos);
-	if (search_cache_for_dir(cache, dirpath, &index) != -1) {
-	    log_debug("adding already existing dir!!!");
-	    assert(0);
-	}
+        int index;
+        log_debug("adding dir to cache %s %ld", dirpath, filepos);
+        if (search_cache_for_dir(cache, dirpath, &index) != -1) {
+            log_debug("adding already existing dir!!!");
+            assert(0);
+        }
     }
 
-#endif				/*  */
+#endif                          /*  */
 
     //find empty place
     for (i = 0; i < DIRLOG_CACHE_SIZE; i++) {
-	if (cache[i].status == 0) {
-	    goto add;
-	}
+        if (cache[i].status == 0) {
+            goto add;
+        }
     }
 
 #ifdef DEBUG_DIRLOG_CACHE
     log_debug("adding dir to caches end %s", dirpath);
 
-#endif				/*  */
+#endif                          /*  */
 
     //no free space,delete oldest
     for (a = 1; a < DIRLOG_CACHE_SIZE; a++) {
-	cache[a - 1] = cache[a];
+        cache[a - 1] = cache[a];
     }
     i = DIRLOG_CACHE_SIZE - 1;
   add:gl_strncpy(cache[i].name, dirpath, sizeof(cache[i].name));
     cache[i].fpos = filepos;
     if (filepos == -1) {
-	cache[i].status = -1;
+        cache[i].status = -1;
     } else {
-	cache[i].status = 1;
+        cache[i].status = 1;
     }
     return;
 }
@@ -245,24 +245,24 @@ static void remove_dir_from_cache(dirlog_cache * cache, char *dirpath)
 #ifdef DEBUG_DIRLOG_CACHE
     log_debug("removing dir from cache %s", dirpath);
 
-#endif				/*  */
+#endif                          /*  */
     search_cache_for_dir(cache, dirpath, &i);
 
     //nothing to remove
     if (i == -1) {
-	errorlog("nothing to remove");
-	return;
+        errorlog("nothing to remove");
+        return;
     }
 #ifdef DEBUG_DIRLOG_CACHE
     if (strcmp(dirpath, cache[i].name) != 0) {
-	log_debug("remove_dir_from_cache %s i %d,but in cache was %s", dirpath, i, cache[i].name);
+        log_debug("remove_dir_from_cache %s i %d,but in cache was %s", dirpath, i, cache[i].name);
     }
-#endif				/*  */
+#endif                          /*  */
 
     //found it
     //remove it
     for (a = i + 1; a < DIRLOG_CACHE_SIZE; a++) {
-	cache[a - 1] = cache[a];
+        cache[a - 1] = cache[a];
     }
     cache[DIRLOG_CACHE_SIZE - 1].name[0] = '\0';
     cache[DIRLOG_CACHE_SIZE - 1].fpos = -1;
@@ -288,83 +288,83 @@ FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath)
     snprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
     file = fopen(dirlogpath, "r+b");
     if (file == NULL)
-	goto end;
+        goto end;
 
     //1. see if have seen this dir already
     cached_pos = search_cache_for_dir(cache, dirpath, &cache_index);
     if (cached_pos != -1) {
-	if (fseek(file, cached_pos, SEEK_SET) != 0)
-	    goto badcache;
-	if (fread(dlog, sizeof(struct dirlog), 1, file) < 1)
-	    goto badcache;
-	if (fseek(file, cached_pos, SEEK_SET) != 0)
-	    goto badcache;
+        if (fseek(file, cached_pos, SEEK_SET) != 0)
+            goto badcache;
+        if (fread(dlog, sizeof(struct dirlog), 1, file) < 1)
+            goto badcache;
+        if (fseek(file, cached_pos, SEEK_SET) != 0)
+            goto badcache;
 
-	//read what we remember from cache
-	if (check_dirlog_struct(dlog) != 0) {
+        //read what we remember from cache
+        if (check_dirlog_struct(dlog) != 0) {
 
-	    //damaged dirlog
-	    goto damaged;
-	}
-	if (strcmp(dlog->dirname, dirpath) == 0) {
+            //damaged dirlog
+            goto damaged;
+        }
+        if (strcmp(dlog->dirname, dirpath) == 0) {
 
-	    //wow our cache actually found the dir
-	    //so all the work wasnt for nothing :)
+            //wow our cache actually found the dir
+            //so all the work wasnt for nothing :)
 
 #ifdef DEBUG_DIRLOG_CACHE
-	    log_debug("cache helped us finding %s", dirpath);
+            log_debug("cache helped us finding %s", dirpath);
 
-#endif				/*  */
-	    goto good_end;
-	}
+#endif                          /*  */
+            goto good_end;
+        }
 #ifdef DEBUG_DIRLOG_CACHE
-	log_debug("cache suggested %s but found %s", dirpath, dlog->dirname);
+        log_debug("cache suggested %s but found %s", dirpath, dlog->dirname);
 
-#endif				/*  */
+#endif                          /*  */
       badcache:remove_dir_from_cache(cache, dirpath);
-	cache_index = -1;
+        cache_index = -1;
     }
     if (cache_index != -1) {
 
-	//ok it was in cache
-	//status must be -1 (not in dirlog file)
-	//because if it was the first path would be used
-	if (cache[cache_index].status != -1) {
-	    errorlog("something was wrong with cache, the dir was found was status wasnt -1 for %s", dirpath);
-	    remove_dir_from_cache(cache, dirpath);
-	    goto end;
-	}
-	//we know the file isnt in dirlog at all
+        //ok it was in cache
+        //status must be -1 (not in dirlog file)
+        //because if it was the first path would be used
+        if (cache[cache_index].status != -1) {
+            errorlog("something was wrong with cache, the dir was found was status wasnt -1 for %s", dirpath);
+            remove_dir_from_cache(cache, dirpath);
+            goto end;
+        }
+        //we know the file isnt in dirlog at all
 #ifdef DEBUG_DIRLOG_CACHE
-	log_debug("cache suggested that %s isnt in dirlog, we agree :)", dirpath);
+        log_debug("cache suggested that %s isnt in dirlog, we agree :)", dirpath);
 
-#endif				/*  */
-	goto end;
+#endif                          /*  */
+        goto end;
     }
     //2. not in cache, lets search the whole file from the end
     if (fseek(file, 0L, SEEK_END) != 0)
-	goto end;
+        goto end;
     if (stat(dirlogpath, &st) != 0)
-	goto end;
+        goto end;
     pos = (st.st_size / sizeof(struct dirlog));
     for (; pos; pos--) {
-	if (fseek(file, -(sizeof(struct dirlog)), SEEK_CUR) != 0)
-	    goto end;
-	if (fread(dlog, sizeof(struct dirlog), 1, file) < 1)
-	    break;
-	if (fseek(file, -(sizeof(struct dirlog)), SEEK_CUR) != 0)
-	    goto end;
-	if (check_dirlog_struct(dlog) != 0) {
+        if (fseek(file, -(sizeof(struct dirlog)), SEEK_CUR) != 0)
+            goto end;
+        if (fread(dlog, sizeof(struct dirlog), 1, file) < 1)
+            break;
+        if (fseek(file, -(sizeof(struct dirlog)), SEEK_CUR) != 0)
+            goto end;
+        if (check_dirlog_struct(dlog) != 0) {
 
-	    //damaged dirlog
-	    goto damaged;
-	}
-	if (strcmp(dlog->dirname, dirpath) != 0) {
-	    continue;
-	}
-	//found it !!!
-	add_dir_to_cache(cache, dirpath, ftell(file));
-	goto good_end;
+            //damaged dirlog
+            goto damaged;
+        }
+        if (strcmp(dlog->dirname, dirpath) != 0) {
+            continue;
+        }
+        //found it !!!
+        add_dir_to_cache(cache, dirpath, ftell(file));
+        goto good_end;
     }
 
     //its not in the file
@@ -379,15 +379,15 @@ FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath)
     unlink(dirlogpath_damaged);
     rename(dirlogpath, dirlogpath_damaged);
     if (file)
-	fclose(file);
+        fclose(file);
     file = NULL;
     file = fopen(dirlogpath, "ab+");
     if (file)
-	fclose(file);
+        fclose(file);
     file = NULL;
   end:return_dirlog_cache(cache);
     if (file)
-	fclose(file);
+        fclose(file);
     return NULL;
   good_end:return_dirlog_cache(cache);
     return file;
@@ -407,14 +407,14 @@ void logdir(char *logdir)
 #ifdef DEBUG_DIRLOG_CACHE
     log_debug("logdir() %s", logdir);
 
-#endif				/*  */
+#endif                          /*  */
     delay_signaling();
     seteuid(0);
     glftpd_lock();
     fpout = find_in_dirlog(&log, logdir);
 
     /* Clear out structure */
-    log.status = 0;		/* 0 = NEWDIR */
+    log.status = 0;             /* 0 = NEWDIR */
     log.uptime = (time_t) 0;
     bzero(log.dirname, sizeof(log.dirname));
     log.uploader = (uid_t) 0;
@@ -431,16 +431,16 @@ void logdir(char *logdir)
     cache = get_dirlog_cache();
     if (fpout == NULL) {
 
-	//not found, add to end
-	snprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
-	fpout = fopen(dirlogpath, "ab");
-	remove_dir_from_cache(cache, logdir);
-	add_dir_to_cache(cache, logdir, ftell(fpout));
+        //not found, add to end
+        snprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
+        fpout = fopen(dirlogpath, "ab");
+        remove_dir_from_cache(cache, logdir);
+        add_dir_to_cache(cache, logdir, ftell(fpout));
     }
     if (fpout != NULL) {
-	fwrite(&log, sizeof(struct dirlog), 1, fpout);
-	fflush(fpout);
-	fclose(fpout);
+        fwrite(&log, sizeof(struct dirlog), 1, fpout);
+        fflush(fpout);
+        fclose(fpout);
     }
     //update filesize
     return_dirlog_cache(cache);
@@ -478,15 +478,15 @@ void dirlog_update(char *dirpath, unsigned long long bytes, int mode)
 #ifdef DEBUG_DIRLOG_CACHE
     log_debug("dirlog_update() %s", dirpath);
 
-#endif				/*  */
+#endif                          /*  */
     gl_strncpy(tmp_path, dirpath, sizeof(tmp_path));
 
     //strip ending /
     {
-	int len = strlen(tmp_path);
-	if (tmp_path[len - 1] == '/') {
-	    tmp_path[len - 1] = '\0';
-	}
+        int len = strlen(tmp_path);
+        if (tmp_path[len - 1] == '/') {
+            tmp_path[len - 1] = '\0';
+        }
     }
 
     //go thru all dirs and always remove last /
@@ -494,51 +494,51 @@ void dirlog_update(char *dirpath, unsigned long long bytes, int mode)
     while (strcmp(tmp_path, "") != 0) {
 
 #ifdef DEBUG_DIRLOG_CACHE
-	log_debug("updating %s", tmp_path);
+        log_debug("updating %s", tmp_path);
 
-#endif				/*  */
-	//is the path dirlogged ?
-	if (rights_check("dirlog", tmp_path, 2)) {
-	    file = find_in_dirlog(&log, tmp_path);
-	    if (file != NULL) {
-		if (log.status == 3) {
+#endif                          /*  */
+        //is the path dirlogged ?
+        if (rights_check("dirlog", tmp_path, 2)) {
+            file = find_in_dirlog(&log, tmp_path);
+            if (file != NULL) {
+                if (log.status == 3) {
 
-		    //was deleted before
-		    //resurrect it with empty stuff
-		    log.status = 0;	/* 0 = NEWDIR */
-		    log.uptime = (time_t) 0;
-		    bzero(log.dirname, sizeof(log.dirname));
-		    log.uploader = (uid_t) 0;
-		    log.group = (gid_t) 0;
-		    log.files = 0;
-		    log.bytes = 0U;
-		}
-		if (mode == 1) {
-		    if (log.files > 0)
-			log.files--;
-		    if (bytes >= log.bytes)
-			log.bytes = 0U;
+                    //was deleted before
+                    //resurrect it with empty stuff
+                    log.status = 0;     /* 0 = NEWDIR */
+                    log.uptime = (time_t) 0;
+                    bzero(log.dirname, sizeof(log.dirname));
+                    log.uploader = (uid_t) 0;
+                    log.group = (gid_t) 0;
+                    log.files = 0;
+                    log.bytes = 0U;
+                }
+                if (mode == 1) {
+                    if (log.files > 0)
+                        log.files--;
+                    if (bytes >= log.bytes)
+                        log.bytes = 0U;
 
-		    else
-			log.bytes -= bytes;
-		} else {
-		    log.files++;
-		    log.bytes += bytes;
-		}
-		fwrite(&log, sizeof(struct dirlog), 1, file);
-		fflush(file);
-		fclose(file);
-	    }			//file != NULL
-	}			//was dirlogged
-	{
-	    char *pos;
-	    pos = strrchr(tmp_path, '/');
-	    if (pos == NULL) {
-		errorlog("something weird happened during dirlog_update %s and %s", dirpath, tmp_path);
-		assert(0);
-	    }
-	    *pos = '\0';
-	}
+                    else
+                        log.bytes -= bytes;
+                } else {
+                    log.files++;
+                    log.bytes += bytes;
+                }
+                fwrite(&log, sizeof(struct dirlog), 1, file);
+                fflush(file);
+                fclose(file);
+            }                   //file != NULL
+        }                       //was dirlogged
+        {
+            char *pos;
+            pos = strrchr(tmp_path, '/');
+            if (pos == NULL) {
+                errorlog("something weird happened during dirlog_update %s and %s", dirpath, tmp_path);
+                assert(0);
+            }
+            *pos = '\0';
+        }
     }
     glftpd_unlock();
     seteuid(oldid);
@@ -556,28 +556,28 @@ void dirlog_edit(char *dirpath, char *newpath, int update)
 #ifdef DEBUG_DIRLOG_CACHE
     log_debug("dirlog_edit() %s something %d", dirpath, update);
 
-#endif				/*  */
+#endif                          /*  */
     delay_signaling();
     seteuid(0);
     glftpd_lock();
     file = find_in_dirlog(&log, dirpath);
     if (file == NULL)
-	goto end;
+        goto end;
     if (newpath) {
-	dirlog_cache *cache;
-	gl_strncpy(log.dirname, newpath, sizeof(log.dirname));
-	cache = get_dirlog_cache();
-	remove_dir_from_cache(cache, dirpath);
-	add_dir_to_cache(cache, newpath, ftell(file));
-	return_dirlog_cache(cache);
+        dirlog_cache *cache;
+        gl_strncpy(log.dirname, newpath, sizeof(log.dirname));
+        cache = get_dirlog_cache();
+        remove_dir_from_cache(cache, dirpath);
+        add_dir_to_cache(cache, newpath, ftell(file));
+        return_dirlog_cache(cache);
     }
     if (update) {
-	log.status = update;
-	log.uptime = time(NULL);
-	log.uptime += zonecorr;
-	if (update == 3) {
-	    botscript_exec("DELDIR", log.dirname);
-	}
+        log.status = update;
+        log.uptime = time(NULL);
+        log.uptime += zonecorr;
+        if (update == 3) {
+            botscript_exec("DELDIR", log.dirname);
+        }
     }
     fwrite(&log, sizeof(struct dirlog), 1, file);
     fflush(file);

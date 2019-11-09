@@ -20,7 +20,7 @@
 #endif
 
 #ifndef BYTE_ORDER
-error BYTE_ORDER not defined
+#error BYTE_ORDER not defined
 #endif
 /// zlib's CRC32 polynomial
 const uint32_t Polynomial = 0xEDB88320;
@@ -44,46 +44,46 @@ static inline uint32_t swap(uint32_t x)
 }
 
 /// forward declaration, table is at the end of this file
-extern const uint32_t Crc32Lookup[8][256];	// extern is needed to keep compiler happey
+extern const uint32_t Crc32Lookup[8][256];      // extern is needed to keep compiler happey
 
 /// compute CRC32 (Slicing-by-8 algorithm)
 uint32_t crc32_8bytes(const void *data, size_t length, uint32_t previousCrc32)
 {
-    uint32_t crc = ~previousCrc32;	// same as previousCrc32 ^ 0xFFFFFFFF
+    uint32_t crc = ~previousCrc32;      // same as previousCrc32 ^ 0xFFFFFFFF
     const uint32_t *current = (const uint32_t *) data;
 
     // process eight bytes at once (Slicing-by-8)
     while (length >= 8) {
 #if BYTE_ORDER == BIG_ENDIAN
 #if __i386__ || __x86_64__
-	error x86 is little endian
+        #error x86 is little endian
 #endif
-	 uint32_t one = *current++ ^ swap(crc);
-	uint32_t two = *current++;
-	crc = Crc32Lookup[0][two & 0xFF] ^
-	    Crc32Lookup[1][(two >> 8) & 0xFF] ^
-	    Crc32Lookup[2][(two >> 16) & 0xFF] ^
-	    Crc32Lookup[3][(two >> 24) & 0xFF] ^
-	    Crc32Lookup[4][one & 0xFF] ^ Crc32Lookup[5][(one >> 8) & 0xFF] ^ Crc32Lookup[6][(one >> 16) & 0xFF] ^ Crc32Lookup[7][(one >> 24) & 0xFF];
+         uint32_t one = *current++ ^ swap(crc);
+        uint32_t two = *current++;
+        crc = Crc32Lookup[0][two & 0xFF] ^
+            Crc32Lookup[1][(two >> 8) & 0xFF] ^
+            Crc32Lookup[2][(two >> 16) & 0xFF] ^
+            Crc32Lookup[3][(two >> 24) & 0xFF] ^
+            Crc32Lookup[4][one & 0xFF] ^ Crc32Lookup[5][(one >> 8) & 0xFF] ^ Crc32Lookup[6][(one >> 16) & 0xFF] ^ Crc32Lookup[7][(one >> 24) & 0xFF];
 #else
-	uint32_t one = *current++ ^ crc;
-	uint32_t two = *current++;
-	crc = Crc32Lookup[0][(two >> 24) & 0xFF] ^
-	    Crc32Lookup[1][(two >> 16) & 0xFF] ^
-	    Crc32Lookup[2][(two >> 8) & 0xFF] ^
-	    Crc32Lookup[3][two & 0xFF] ^
-	    Crc32Lookup[4][(one >> 24) & 0xFF] ^ Crc32Lookup[5][(one >> 16) & 0xFF] ^ Crc32Lookup[6][(one >> 8) & 0xFF] ^ Crc32Lookup[7][one & 0xFF];
+        uint32_t one = *current++ ^ crc;
+        uint32_t two = *current++;
+        crc = Crc32Lookup[0][(two >> 24) & 0xFF] ^
+            Crc32Lookup[1][(two >> 16) & 0xFF] ^
+            Crc32Lookup[2][(two >> 8) & 0xFF] ^
+            Crc32Lookup[3][two & 0xFF] ^
+            Crc32Lookup[4][(one >> 24) & 0xFF] ^ Crc32Lookup[5][(one >> 16) & 0xFF] ^ Crc32Lookup[6][(one >> 8) & 0xFF] ^ Crc32Lookup[7][one & 0xFF];
 #endif
 
-	length -= 8;
+        length -= 8;
     }
 
     const uint8_t *currentChar = (const uint8_t *) current;
     // remaining 1 to 7 bytes (standard algorithm)
     while (length-- > 0)
-	crc = (crc >> 8) ^ Crc32Lookup[0][(crc & 0xFF) ^ *currentChar++];
+        crc = (crc >> 8) ^ Crc32Lookup[0][(crc & 0xFF) ^ *currentChar++];
 
-    return ~crc;		// same as crc ^ 0xFFFFFFFF
+    return ~crc;                // same as crc ^ 0xFFFFFFFF
 }
 
 

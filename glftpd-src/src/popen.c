@@ -51,54 +51,54 @@ FILE *glftpd_args_popen(const char *command, char **args)
 
     rlp.rlim_cur = rlp.rlim_max = RLIM_INFINITY;
     if (getrlimit(RLIMIT_NOFILE, &rlp))
-	return (NULL);
+        return (NULL);
     fds = rlp.rlim_cur;
 
     if (!pids) {
-	if ((pids = (int *) malloc((u_int) (fds * sizeof(int)))) == NULL)
-	    return (NULL);
-	memset((void *) pids, 0, fds * sizeof(int));
+        if ((pids = (int *) malloc((u_int) (fds * sizeof(int)))) == NULL)
+            return (NULL);
+        memset((void *) pids, 0, fds * sizeof(int));
     }
     if (pipe(pdes) < 0)
-	return (NULL);
+        return (NULL);
 
 //#ifdef SIGCHLD
 //    signal(SIGCHLD, sigchld_handler);
 //#endif
     iop = NULL;
     switch (pid = vfork()) {
-    case -1:			/* error */
-	close(pdes[0]);
-	close(pdes[1]);
-	goto pfree;
-	/* NOTREACHED */
-    case 0:			/* child */
-	if (pdes[1] != 1) {
+    case -1:                   /* error */
+        close(pdes[0]);
+        close(pdes[1]);
+        goto pfree;
+        /* NOTREACHED */
+    case 0:                    /* child */
+        if (pdes[1] != 1) {
 
-	    close(1);
-	    close(2);
+            close(1);
+            close(2);
 
-	    dup2(pdes[1], 1);
-	    dup2(pdes[1], 2);	//output stderr into normal output
+            dup2(pdes[1], 1);
+            dup2(pdes[1], 2);   //output stderr into normal output
 
-	    //now that we duped it we can close it
-	    close(pdes[1]);
-	}
-	close(pdes[0]);
+            //now that we duped it we can close it
+            close(pdes[1]);
+        }
+        close(pdes[0]);
 
-	//close all but 1,2
-	for (i = 3; i < fds; i++)
-	    close(i);
-	close(0);
+        //close all but 1,2
+        for (i = 3; i < fds; i++)
+            close(i);
+        close(0);
 
-	i = geteuid();
-	delay_signaling();	/* we can't allow any signals while euid==0: kinch */
-	seteuid(0);
-	setgid(getegid());
-	setuid(i);
-	enable_signaling();	/* we can allow signals once again: kinch */
-	execv(command, args);
-	_exit(1);
+        i = geteuid();
+        delay_signaling();      /* we can't allow any signals while euid==0: kinch */
+        seteuid(0);
+        setgid(getegid());
+        setuid(i);
+        enable_signaling();     /* we can allow signals once again: kinch */
+        execv(command, args);
+        _exit(1);
     }
     iop = fdopen(pdes[0], "r");
     close(pdes[1]);
@@ -110,7 +110,7 @@ FILE *glftpd_args_popen(const char *command, char **args)
 //arg0 is autofixed
 FILE *glftpd_popen(const char *command, int count, ...)
 {
-    char *args[count + 2], **argp;	// arg0 + count + NULL termination
+    char *args[count + 2], **argp;      // arg0 + count + NULL termination
     va_list ap;
     int i;
 
@@ -121,7 +121,7 @@ FILE *glftpd_popen(const char *command, int count, ...)
     va_start(ap, count);
 
     for (i = count; i--; argp++)
-	*argp = va_arg(ap, char *);
+        *argp = va_arg(ap, char *);
 
     *argp = NULL;
     va_end(ap);
@@ -151,26 +151,26 @@ FILE *glftpd_tokenize_popen(char *command, int count, ...)
     va_start(ap, count);
 
     for (i = -1; i < count; i++) {
-	if (i == -1) {
-	    line = command;
-	} else {
-	    line = va_arg(ap, char *);
-	}
+        if (i == -1) {
+            line = command;
+        } else {
+            line = va_arg(ap, char *);
+        }
 
 //errorlog("line %s",line);
 
-	gl_strncpy(tmpline, line, sizeof(tmpline));
-	st = tmpline;
-	while ((ptr = strtok(st, " \t")) != NULL) {
-	    st = NULL;
-	    if (cnt == MAX_ARGV - 1) {
-		break;
-	    }
+        gl_strncpy(tmpline, line, sizeof(tmpline));
+        st = tmpline;
+        while ((ptr = strtok(st, " \t")) != NULL) {
+            st = NULL;
+            if (cnt == MAX_ARGV - 1) {
+                break;
+            }
 //errorlog("ptr %s",ptr);
 
-	    args[cnt] = strdup(ptr);
-	    cnt++;
-	}
+            args[cnt] = strdup(ptr);
+            cnt++;
+        }
     }
     args[cnt] = NULL;
 
@@ -179,7 +179,7 @@ FILE *glftpd_tokenize_popen(char *command, int count, ...)
     ret = glftpd_args_popen(args[0], args);
 
     for (i = 0; i < cnt; i++) {
-	free(args[i]);
+        free(args[i]);
     }
     return ret;
 }
@@ -194,7 +194,7 @@ int ftpd_pclose(FILE * iop)
     /* pclose returns -1 if stream is not associated with a `popened'
      * command, or, if already `pclosed'. */
     if (pids == 0 || pids[fdes = fileno(iop)] == 0)
-	return (-1);
+        return (-1);
     fclose(iop);
     sigemptyset(&sig);
     sigaddset(&sig, SIGINT);

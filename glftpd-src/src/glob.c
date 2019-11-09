@@ -19,8 +19,8 @@
 #define	eq(a,b)		(strcmp(a, b)==0)
 #define	GAVSIZ		(OUR_ARG_MAX/6)
 #define	isdir(d)	((d.st_mode & S_IFMT) == S_IFDIR)
-static char **gargv;		/* Pointer to the (stack) arglist */
-static int gargc;		/* Number args in gargv */
+static char **gargv;            /* Pointer to the (stack) arglist */
+static int gargc;               /* Number args in gargv */
 static int gnleft;
 static short gflag;
 static int tglob(register char c);
@@ -58,8 +58,8 @@ char **ftpglob(register char *v)
     gflag = 0;
     rscan(vv, tglob);
     if (gflag == 0) {
-	vv[0] = strspl(v, "");
-	return (copyblk(vv));
+        vv[0] = strspl(v, "");
+        return (copyblk(vv));
     }
     globerr = 0;
     gpath = agpath;
@@ -70,10 +70,10 @@ char **ftpglob(register char *v)
     globcnt = 0;
     collect(v);
     if (globcnt == 0 && (gflag & 1)) {
-	blkfree(gargv), gargv = 0;
-	return (0);
+        blkfree(gargv), gargv = 0;
+        return (0);
     } else
-	return (gargv = copyblk(gargv));
+        return (gargv = copyblk(gargv));
 }
 
 static void ginit(char **agargv)
@@ -86,10 +86,10 @@ static void ginit(char **agargv)
 } static void collect(register char *as)
 {
     if (eq(as, "{") || eq(as, "{}")) {
-	Gcat(as, "");
-	sort();
+        Gcat(as, "");
+        sort();
     } else
-	acollect(as);
+        acollect(as);
 }
 
 static void acollect(register char *as)
@@ -100,7 +100,7 @@ static void acollect(register char *as)
     globbed = 0;
     expand(as);
     if (gargc != ogargc)
-	sort();
+        sort();
 }
 
 static void sort()
@@ -110,15 +110,15 @@ static void sort()
 
     /* don't try to sort nothing and prevent NULL-1 in the while-loop */
     if (!Gvp)
-	return;
+        return;
 
     p1 = sortbas;
     while (p1 < Gvp - 1) {
-	p2 = p1;
-	while (++p2 < Gvp)
-	    if (strcmp(*p1, *p2) > 0)
-		c = *p1, *p1 = *p2, *p2 = c;
-	p1++;
+        p2 = p1;
+        while (++p2 < Gvp)
+            if (strcmp(*p1, *p2) > 0)
+                c = *p1, *p1 = *p2, *p2 = c;
+        p1++;
     }
     sortbas = Gvp;
 }
@@ -129,8 +129,8 @@ static void expand(char *as)
     register char *sgpathp, *oldcs;
     struct stat stb;
     sgpathp = gpathp;
-    if (*as == '~')		/* we don't do homedirs */
-	*as = '/';
+    if (*as == '~')             /* we don't do homedirs */
+        *as = '/';
     cs = as;
 
 /*	if (*cs == '~' && gpathp == gpath) {
@@ -149,27 +149,27 @@ static void expand(char *as)
 		}
 	} */
     while (!any(*cs, globchars)) {
-	if (*cs == 0) {
-	    if (!globbed)
-		Gcat(gpath, "");
+        if (*cs == 0) {
+            if (!globbed)
+                Gcat(gpath, "");
 
-	    else if (stat(gpath, &stb) >= 0) {
-		Gcat(gpath, "");
-		globcnt++;
-	    }
-	    goto endit;
-	}
-	addpath(*cs++);
+            else if (stat(gpath, &stb) >= 0) {
+                Gcat(gpath, "");
+                globcnt++;
+            }
+            goto endit;
+        }
+        addpath(*cs++);
     }
     oldcs = cs;
     while (cs > as && *cs != '/')
-	cs--, gpathp--;
+        cs--, gpathp--;
     if (*cs == '/')
-	cs++, gpathp++;
+        cs++, gpathp++;
     *gpathp = 0;
     if (*oldcs == '{') {
-	(void) execbrc(cs, ((char *) 0));
-	return;
+        (void) execbrc(cs, ((char *) 0));
+        return;
     }
     matchdir(cs);
   endit:gpathp = sgpathp;
@@ -183,23 +183,23 @@ static void matchdir(char *pattern)
     register struct dirent *dp;
     dirptr = opendir(*gpath == '\0' ? "." : gpath);
     if (dirptr == NULL) {
-	if (globbed)
-	    return;
-	goto patherr2;
+        if (globbed)
+            return;
+        goto patherr2;
     }
     if (stat(*gpath == '\0' ? "." : gpath, &stb) < 0)
-	goto patherr1;
+        goto patherr1;
     if (!isdir(stb)) {
-	errno = ENOTDIR;
-	goto patherr1;
+        errno = ENOTDIR;
+        goto patherr1;
     }
     while ((dp = readdir(dirptr)) != NULL) {
-	if (dp->d_ino == 0)
-	    continue;
-	if (match(dp->d_name, pattern)) {
-	    Gcat(gpath, dp->d_name);
-	    globcnt++;
-	}
+        if (dp->d_ino == 0)
+            continue;
+        if (match(dp->d_name, pattern)) {
+            Gcat(gpath, dp->d_name);
+            globcnt++;
+        }
     }
     closedir(dirptr);
     return;
@@ -214,64 +214,64 @@ static int execbrc(char *p, char *s)
     int brclev = 0;
     char *lm, savec, *sgpathp;
     for (lm = restbuf; *p != '{'; *lm++ = *p++)
-	continue;
+        continue;
     for (pe = ++p; *pe; pe++)
-	switch (*pe) {
-	case '{':
-	    brclev++;
-	    continue;
-	case '}':
-	    if (brclev == 0)
-		goto pend;
-	    brclev--;
-	    continue;
-	case '[':
-	    for (pe++; *pe && *pe != ']'; pe++)
-		continue;
-	    continue;
-	}
+        switch (*pe) {
+        case '{':
+            brclev++;
+            continue;
+        case '}':
+            if (brclev == 0)
+                goto pend;
+            brclev--;
+            continue;
+        case '[':
+            for (pe++; *pe && *pe != ']'; pe++)
+                continue;
+            continue;
+        }
   pend:brclev = 0;
     for (pl = pm = p; pm <= pe; pm++)
-	switch (*pm & (QUOTE | TRIM)) {
-	case '{':
-	    brclev++;
-	    continue;
-	case '}':
-	    if (brclev) {
-		brclev--;
-		continue;
-	    }
-	    goto doit;
-	case ',' | QUOTE:
-	case ',':
-	    if (brclev)
-		continue;
-	  doit:savec = *pm;
-	    *pm = 0;
-	    (void) strcpy(lm, pl);
-	    (void) strcat(restbuf, pe + 1);
-	    *pm = savec;
-	    if (s == 0) {
-		sgpathp = gpathp;
-		expand(restbuf);
-		gpathp = sgpathp;
-		*gpathp = 0;
-	    } else if (amatch(s, restbuf))
-		return (1);
-	    sort();
-	    pl = pm + 1;
-	    if (brclev)
-		return (0);
-	    continue;
-	case '[':
-	    for (pm++; *pm && *pm != ']'; pm++)
-		continue;
-	    if (!*pm)
-		pm--;
-	    continue;
-	}
+        switch (*pm & (QUOTE | TRIM)) {
+        case '{':
+            brclev++;
+            continue;
+        case '}':
+            if (brclev) {
+                brclev--;
+                continue;
+            }
+            goto doit;
+        case ',' | QUOTE:
+        case ',':
+            if (brclev)
+                continue;
+          doit:savec = *pm;
+            *pm = 0;
+            (void) strcpy(lm, pl);
+            (void) strcat(restbuf, pe + 1);
+            *pm = savec;
+            if (s == 0) {
+                sgpathp = gpathp;
+                expand(restbuf);
+                gpathp = sgpathp;
+                *gpathp = 0;
+            } else if (amatch(s, restbuf))
+                return (1);
+            sort();
+            pl = pm + 1;
+            if (brclev)
+                return (0);
+            continue;
+        case '[':
+            for (pm++; *pm && *pm != ']'; pm++)
+                continue;
+            if (!*pm)
+                pm--;
+            continue;
+        }
     if (brclev)
-	goto doit;
+        goto doit;
     return (0);
 }
 
@@ -281,7 +281,7 @@ int match(char *s, char *p)
     register char *sentp;
     char sglobbed = globbed;
     if (*s == '.' && *p != '.')
-	return (0);
+        return (0);
     sentp = entp;
     entp = s;
     c = amatch(s, p);
@@ -299,76 +299,76 @@ static int amatch(register char *s, register char *p)
     int c, cc;
     globbed = 1;
     for (;;) {
-	scc = *s++ & TRIM;
-	switch (c = *p++) {
-	case '{':
-	    return (execbrc(p - 1, s - 1));
-	case '[':
-	    ok = 0;
-	    lc = 077777;
-	    while ((cc = *p++)) {
-		if (cc == ']') {
-		    if (ok)
-			break;
-		    return (0);
-		}
-		if (cc == '-') {
-		    if (lc <= scc && scc <= *p++)
-			ok++;
-		} else if (scc == (lc = cc))
-		    ok++;
-	    }
-	    if (cc == 0) {
-		if (ok)
-		    p--;
+        scc = *s++ & TRIM;
+        switch (c = *p++) {
+        case '{':
+            return (execbrc(p - 1, s - 1));
+        case '[':
+            ok = 0;
+            lc = 077777;
+            while ((cc = *p++)) {
+                if (cc == ']') {
+                    if (ok)
+                        break;
+                    return (0);
+                }
+                if (cc == '-') {
+                    if (lc <= scc && scc <= *p++)
+                        ok++;
+                } else if (scc == (lc = cc))
+                    ok++;
+            }
+            if (cc == 0) {
+                if (ok)
+                    p--;
 
-		else
-		    return 0;
-	    }
-	    continue;
-	case '*':
-	    if (!*p)
-		return (1);
-	    if (*p == '/') {
-		p++;
-		goto slash;
-	    }
-	    s--;
+                else
+                    return 0;
+            }
+            continue;
+        case '*':
+            if (!*p)
+                return (1);
+            if (*p == '/') {
+                p++;
+                goto slash;
+            }
+            s--;
 
-	    do {
-		if (amatch(s, p))
-		    return (1);
-	    } while (*s++);
-	    return (0);
-	case 0:
-	    return (scc == 0);
-	default:
-	    if (c != scc)
-		return (0);
-	    continue;
-	case '?':
-	    if (scc == 0)
-		return (0);
-	    continue;
-	case '/':
-	    if (scc)
-		return (0);
-	  slash:s = entp;
-	    sgpathp = gpathp;
-	    while (*s)
-		addpath(*s++);
-	    addpath('/');
-	    if (stat(gpath, &stb) == 0 && isdir(stb)) {
-		if (*p == 0) {
-		    Gcat(gpath, "");
-		    globcnt++;
-		} else
-		    expand(p);
-	    }
-	    gpathp = sgpathp;
-	    *gpathp = 0;
-	    return (0);
-	}
+            do {
+                if (amatch(s, p))
+                    return (1);
+            } while (*s++);
+            return (0);
+        case 0:
+            return (scc == 0);
+        default:
+            if (c != scc)
+                return (0);
+            continue;
+        case '?':
+            if (scc == 0)
+                return (0);
+            continue;
+        case '/':
+            if (scc)
+                return (0);
+          slash:s = entp;
+            sgpathp = gpathp;
+            while (*s)
+                addpath(*s++);
+            addpath('/');
+            if (stat(gpath, &stb) == 0 && isdir(stb)) {
+                if (*p == 0) {
+                    Gcat(gpath, "");
+                    globcnt++;
+                } else
+                    expand(p);
+            }
+            gpathp = sgpathp;
+            *gpathp = 0;
+            return (0);
+        }
     }
 }
 
@@ -434,24 +434,24 @@ static void Gcat(register char *s1, register char *s2)
 {
     register int len = strlen(s1) + strlen(s2) + 1;
     if (len >= gnleft || gargc >= GAVSIZ - 1)
-	globerr = "Arguments too long";
+        globerr = "Arguments too long";
 
     else {
-	gargc++;
-	gnleft -= len;
-	gargv[gargc] = 0;
-	gargv[gargc - 1] = strspl(s1, s2);
+        gargc++;
+        gnleft -= len;
+        gargv[gargc] = 0;
+        gargv[gargc - 1] = strspl(s1, s2);
     }
 }
 
 static void addpath(char c)
 {
     if (gpathp >= lastgpathp)
-	globerr = "Pathname too long";
+        globerr = "Pathname too long";
 
     else {
-	*gpathp++ = c;
-	*gpathp = 0;
+        *gpathp++ = c;
+        *gpathp = 0;
     }
 }
 
@@ -459,15 +459,15 @@ static void rscan(register char **t, int (*f)())
 {
     register char *p, c;
     while ((p = *t++)) {
-	if (f == (void *) tglob) {
-	    if (*p == '~')
-		gflag |= 2;
+        if (f == (void *) tglob) {
+            if (*p == '~')
+                gflag |= 2;
 
-	    else if (eq(p, "{") || eq(p, "{}"))
-		continue;
-	}
-	while ((c = *p++))
-	    (*f) (c);
+            else if (eq(p, "{") || eq(p, "{}"))
+                continue;
+        }
+        while ((c = *p++))
+            (*f) (c);
     }
 }
 
@@ -483,7 +483,7 @@ static scan(register char **t, int (*f)()) {
 static int tglob(register char c)
 {
     if (any(c, globchars))
-	gflag |= c == '{' ? 2 : 1;
+        gflag |= c == '{' ? 2 : 1;
     return (c);
 }
 
@@ -509,8 +509,8 @@ int digit(register char c)
 int any(register int c, register char *s)
 {
     while (*s)
-	if (*s++ == c)
-	    return (1);
+        if (*s++ == c)
+            return (1);
     return (0);
 }
 
@@ -518,7 +518,7 @@ int blklen(register char **av)
 {
     register int i = 0;
     while (*av++)
-	i++;
+        i++;
     return (i);
 }
 
@@ -526,7 +526,7 @@ char **blkcpy(char **oav, register char **bv)
 {
     register char **av = oav;
     while ((*av++ = *bv++))
-	continue;
+        continue;
     return (oav);
 }
 
@@ -535,9 +535,9 @@ int blkfree(char **av0)
     register char **av = av0;
     register char *del_av;
     while (*av) {
-	del_av = *av;
-	av++;
-	free(del_av);
+        del_av = *av;
+        av++;
+        free(del_av);
     }
     return 0;
 }
@@ -546,7 +546,7 @@ char *strspl(register char *cp, register char *dp)
 {
     register char *ep = (char *) malloc((unsigned) (strlen(cp) + strlen(dp) + 1));
     if (ep == (char *) 0)
-	fatal("Out of memory");
+        fatal("Out of memory");
     (void) strcpy(ep, cp);
     (void) strcat(ep, dp);
     return (ep);
@@ -556,7 +556,7 @@ char **copyblk(register char **v)
 {
     register char **nv = (char **) malloc((unsigned) ((blklen(v) + 1) * sizeof(char **)));
     if (nv == (char **) 0)
-	fatal("Out of memory");
+        fatal("Out of memory");
     return (blkcpy(nv, v));
 }
 
@@ -589,20 +589,20 @@ int comparedir(char *wildcard, char *filename, int csens)
     int compare_result;
     ptr = filename;
     while (*ptr)
-	ptr++;
+        ptr++;
     if (*(ptr - 1) != '/') {
-	ptr = (char *) malloc(strlen(filename) + 2);
-	if (!ptr)
-	    return 0;
-	strcpy(ptr, filename);
-	compare_result = strlen(ptr);	/* temporary use of compare_result */
-	ptr[compare_result] = '/';
-	ptr[compare_result + 1] = '\0';
+        ptr = (char *) malloc(strlen(filename) + 2);
+        if (!ptr)
+            return 0;
+        strcpy(ptr, filename);
+        compare_result = strlen(ptr);   /* temporary use of compare_result */
+        ptr[compare_result] = '/';
+        ptr[compare_result + 1] = '\0';
     } else
-	ptr = filename;
+        ptr = filename;
     compare_result = compare(wildcard, ptr, csens);
     if (ptr != filename)
-	free(ptr);
+        free(ptr);
     return compare_result;
 }
 
@@ -615,90 +615,90 @@ int compare(char *wildcard, char *filename, int csens)
     unsigned char *wc = (unsigned char *) wildcard;
     char *star_string = "*";
     if (!*wc)
-	return 1;
+        return 1;
     while (*name && *wc) {
-	switch (*wc) {
-	case '?':
-	    break;
-	case '*':
-	    if ((char *) name == filename) {
-		if (*filename == '.')
-		    return 0;
-		name++;
-	    }
-	    switch (*(++wc)) {
-	    case '\0':
-		return 1;
-	    case '*':
-	    case '?':
-		c1 = 0;
-		c2 = 255;
-		break;
-	    case '[':
-		if ((strlen((char *) wc) < 5) || (*(wc + 2) != '-') || (*(wc + 4) != ']'))
-		    return 0;
-		c1 = *(wc + 1);
-		c2 = *(wc + 3);
-		if (!csens) {
-		    c1 = toupper(c1);
-		    c2 = toupper(c2);
-		    c3 = tolower(c1);
-		    c4 = tolower(c2);
-		}
-		wc += 4;
-		break;
-	    default:
-		c1 = c2 = *wc;
-		if (!csens) {
-		    c1 = c2 = toupper(c1);
-		    c3 = c4 = tolower(c1);
-		}
-	    }
-	    if (csens) {
-		while (*name && ((*name < c1) || (*name > c2)))
-		    name++;
-	    } else {
-		while (*name && ((*name < c1) || (*name > c2)) && ((*name < c3) || (*name > c4)))
-		    name++;
-	    }
-	    if (!*name)
-		return 0;
-	    break;
-	case '[':
-	    if ((strlen((char *) wc) < 5) || (*(wc + 2) != '-') || (*(wc + 4) != ']') || (*name < *(wc + 1)) || (*name > *(wc + 3)))
-		return 0;
-	    wc += 4;
-	    break;
-	default:
-	    if (csens) {
-		if (*wc != *name)
-		    return 0;
-	    } else {
-		if (tolower((char) *wc) != tolower((char) *name))
-		    return 0;
-	    }
-	}
-	name++;
-	wc++;
+        switch (*wc) {
+        case '?':
+            break;
+        case '*':
+            if ((char *) name == filename) {
+                if (*filename == '.')
+                    return 0;
+                name++;
+            }
+            switch (*(++wc)) {
+            case '\0':
+                return 1;
+            case '*':
+            case '?':
+                c1 = 0;
+                c2 = 255;
+                break;
+            case '[':
+                if ((strlen((char *) wc) < 5) || (*(wc + 2) != '-') || (*(wc + 4) != ']'))
+                    return 0;
+                c1 = *(wc + 1);
+                c2 = *(wc + 3);
+                if (!csens) {
+                    c1 = toupper(c1);
+                    c2 = toupper(c2);
+                    c3 = tolower(c1);
+                    c4 = tolower(c2);
+                }
+                wc += 4;
+                break;
+            default:
+                c1 = c2 = *wc;
+                if (!csens) {
+                    c1 = c2 = toupper(c1);
+                    c3 = c4 = tolower(c1);
+                }
+            }
+            if (csens) {
+                while (*name && ((*name < c1) || (*name > c2)))
+                    name++;
+            } else {
+                while (*name && ((*name < c1) || (*name > c2)) && ((*name < c3) || (*name > c4)))
+                    name++;
+            }
+            if (!*name)
+                return 0;
+            break;
+        case '[':
+            if ((strlen((char *) wc) < 5) || (*(wc + 2) != '-') || (*(wc + 4) != ']') || (*name < *(wc + 1)) || (*name > *(wc + 3)))
+                return 0;
+            wc += 4;
+            break;
+        default:
+            if (csens) {
+                if (*wc != *name)
+                    return 0;
+            } else {
+                if (tolower((char) *wc) != tolower((char) *name))
+                    return 0;
+            }
+        }
+        name++;
+        wc++;
     }
     if (csens)
-	return (*name == *wc) || (!strcmp((char *) wc, star_string));
+        return (*name == *wc) || (!strcmp((char *) wc, star_string));
 
     else
-	return (tolower(*name) == tolower(*wc)) || (!strcmp((char *) wc, star_string));
+        return (tolower(*name) == tolower(*wc)) || (!strcmp((char *) wc, star_string));
 } int statsection_match(char *wildcard, char *path)
 {
     char workbuf[MAXPATHLEN * 5], *ptr, *ptr2;
     gl_strncpy(workbuf, wildcard, sizeof(workbuf));
     ptr = workbuf;
-    while (ptr && *ptr) {	/* will always work first time */
-	if ((ptr2 = strstr(ptr, "[:and:]"))) {	/* if it's more than one path then... */
-	    *ptr2 = '\0';	/* replace [ by \0 */
-	    ptr2 += 7;		/* point to next path */
-	}
-	if (compare(ptr, path, 0))	/* ptr is a string with only one path */
-	    return 1;
-	ptr = ptr2;		/* point to next path or become NULL if no next path */
+    while (ptr && *ptr) {       /* will always work first time */
+        if ((ptr2 = strstr(ptr, "[:and:]"))) {  /* if it's more than one path then... */
+            *ptr2 = '\0';       /* replace [ by \0 */
+            ptr2 += 7;          /* point to next path */
+        }
+        if (compare(ptr, path, 0))      /* ptr is a string with only one path */
+            return 1;
+        ptr = ptr2;             /* point to next path or become NULL if no next path */
     }
     return 0;
 }
@@ -710,8 +710,8 @@ int compare(char *wildcard, char *filename, int csens)
 int string_has_no_null(char *str, int len)
 {
     while (len--) {
-	if (!str[len])
-	    return 0;
+        if (!str[len])
+            return 0;
     }
     return 1;
 }
@@ -719,8 +719,8 @@ int string_has_no_null(char *str, int len)
 void strrep(char *str, char c_old, char c_new)
 {
     while (*str) {
-	if (*str == c_old)
-	    *str = c_new;
-	++str;
+        if (*str == c_old)
+            *str = c_new;
+        ++str;
     }
 }

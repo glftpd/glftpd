@@ -27,9 +27,9 @@ void dupelog(char *logdir)
     strftime(frame_buf, 64, "%m%d%y", ptr);
 
     if (strrchr(logdir, '/') != (char *) NULL)
-	snprintf(dnbuff, sizeof(dnbuff), "%s %s\n", frame_buf, strrchr(logdir, '/') + 1);
+        snprintf(dnbuff, sizeof(dnbuff), "%s %s\n", frame_buf, strrchr(logdir, '/') + 1);
     else
-	snprintf(dnbuff, sizeof(dnbuff), "%s %s\n", frame_buf, logdir);
+        snprintf(dnbuff, sizeof(dnbuff), "%s %s\n", frame_buf, logdir);
 
     snprintf(dupelog, sizeof(dupelog), "%s/logs/dupelog", datapath);
     delay_signaling();
@@ -39,8 +39,8 @@ void dupelog(char *logdir)
    it crashed for someone if dupelog didn't exist and i can't see
    any other problems in here */
     if (fdes) {
-	fwrite(dnbuff, 1, strlen(dnbuff), fdes);
-	fclose(fdes);
+        fwrite(dnbuff, 1, strlen(dnbuff), fdes);
+        fclose(fdes);
     }
     seteuid(oldid);
     enable_signaling();
@@ -49,8 +49,8 @@ void dupelog(char *logdir)
 void sitedupe(int msgcode, char *dupename)
 {
     struct searches {
-	char *word;
-	struct searches *next;
+        char *word;
+        struct searches *next;
     };
     struct searches *search_head, *search = NULL, *list_head, *list;
     FILE *fp;
@@ -64,233 +64,233 @@ void sitedupe(int msgcode, char *dupename)
 
     gl_strncpy(searchstr, dupename, sizeof(searchstr));
     for (int ct = 0; searchstr[ct]; ++ct)
-	searchstr[ct] = tolower(searchstr[ct]);
+        searchstr[ct] = tolower(searchstr[ct]);
 
     ptr = strtok(searchstr, " ");
     search_head = NULL;
     while (ptr != NULL) {
-	if (strcmp(ptr, "-from") == 0) {
-	    ptr = strtok(NULL, " ");
-	    if (ptr == NULL) {
-		stringreply(msgcode, 359, 1, "-from");
-		/*lreply(msgcode, "%s parameter missing", "-from"); */
-		return;
-	    }
-	    hasnum = 1;
-	    for (int i = 0; ptr[i]; ++i)
-		if (!isdigit(ptr[i]))
-		    hasnum = 0;
+        if (strcmp(ptr, "-from") == 0) {
+            ptr = strtok(NULL, " ");
+            if (ptr == NULL) {
+                stringreply(msgcode, 359, 1, "-from");
+                /*lreply(msgcode, "%s parameter missing", "-from"); */
+                return;
+            }
+            hasnum = 1;
+            for (int i = 0; ptr[i]; ++i)
+                if (!isdigit(ptr[i]))
+                    hasnum = 0;
 
-	    if (strlen(ptr) != 6)
-		hasnum = 0;
+            if (strlen(ptr) != 6)
+                hasnum = 0;
 
-	    if (hasnum != 0) {
-		yy = atoi(ptr + 4);
-		ptr[4] = '\0';
-		dd = atoi(ptr + 2);
-		ptr[2] = '\0';
-		mm = atoi(ptr);
-		if ((dd == 0) || (dd > 31) || (mm == 0) || (mm > 12)) {
-		    hasnum = 0;
-		}
-	    }
+            if (hasnum != 0) {
+                yy = atoi(ptr + 4);
+                ptr[4] = '\0';
+                dd = atoi(ptr + 2);
+                ptr[2] = '\0';
+                mm = atoi(ptr);
+                if ((dd == 0) || (dd > 31) || (mm == 0) || (mm > 12)) {
+                    hasnum = 0;
+                }
+            }
 
-	    if (hasnum == 0) {
-		stringreply(msgcode, 360, 1, "-from");
-		/*lreply(msgcode, "%s parameter must be mmddyy", "-from"); */
-		return;
-	    }
-	    from = dd + mm * 100 + yy * 10000;
-	    if (yy > 50)
-		from = from + 19 * 1000000;
-	    else
-		from = from + 20 * 1000000;
-	    ptr = strtok(NULL, " ");
-	    continue;
-	} else if (strcmp(ptr, "-to") == 0) {
-	    ptr = strtok(NULL, " ");
-	    if (ptr == NULL) {
-		stringreply(msgcode, 359, 1, "-to");
-		/*lreply(msgcode, "%s parameter missing", "-to"); */
-		return;
-	    }
-	    hasnum = 1;
-	    for (int i = 0; ptr[i]; ++i)
-		if (!isdigit(ptr[i]))
-		    hasnum = 0;
-	    if (ptr[6])
-		hasnum = 0;
-	    yy = atoi(ptr + 4);
-	    ptr[4] = '\0';
-	    dd = atoi(ptr + 2);
-	    ptr[2] = '\0';
-	    mm = atoi(ptr);
-	    if ((dd == 0) || (dd > 31) || (mm == 0) || (mm > 12)) {
-		hasnum = 0;
-	    }
-	    if (hasnum == 0) {
-		stringreply(msgcode, 360, 1, "-to");
-		/*lreply(msgcode, "%s parameter must be mmddyy", "-to"); */
-		return;
-	    }
-	    to = dd + mm * 100 + yy * 10000;
-	    if (yy > 50)
-		to = to + 19 * 1000000;
-	    else
-		to = to + 20 * 1000000;
-	    ptr = strtok(NULL, " ");
-	    continue;
-	} else if (strcmp(ptr, "-max") == 0) {
-	    ptr = strtok(NULL, " ");
-	    if (ptr == NULL) {
-		stringreply(msgcode, 359, 1, "-max");
-		/*lreply(msgcode, "%s parameter missing", "-max"); */
-		return;
-	    }
-	    hasnum = 1;
-	    for (int i = 0; ptr[i]; ++i)
-		if (!isdigit(ptr[i]))
-		    hasnum = 0;
-	    if (hasnum) {
-		max = atoi(ptr);
-	    } else {
-		stringreply(msgcode, 361, 1);
-		/*lreply(msgcode, "Incorrect -max parameter"); */
-		return;
-	    }
-	    if (max < 1) {
-		stringreply(msgcode, 362, 1);
-		/*lreply(msgcode, "-max parameter cannot be smaller than 1"); */
-		return;
-	    }
-	    ptr = strtok(NULL, " ");
-	    continue;
-	}
+            if (hasnum == 0) {
+                stringreply(msgcode, 360, 1, "-from");
+                /*lreply(msgcode, "%s parameter must be mmddyy", "-from"); */
+                return;
+            }
+            from = dd + mm * 100 + yy * 10000;
+            if (yy > 50)
+                from = from + 19 * 1000000;
+            else
+                from = from + 20 * 1000000;
+            ptr = strtok(NULL, " ");
+            continue;
+        } else if (strcmp(ptr, "-to") == 0) {
+            ptr = strtok(NULL, " ");
+            if (ptr == NULL) {
+                stringreply(msgcode, 359, 1, "-to");
+                /*lreply(msgcode, "%s parameter missing", "-to"); */
+                return;
+            }
+            hasnum = 1;
+            for (int i = 0; ptr[i]; ++i)
+                if (!isdigit(ptr[i]))
+                    hasnum = 0;
+            if (ptr[6])
+                hasnum = 0;
+            yy = atoi(ptr + 4);
+            ptr[4] = '\0';
+            dd = atoi(ptr + 2);
+            ptr[2] = '\0';
+            mm = atoi(ptr);
+            if ((dd == 0) || (dd > 31) || (mm == 0) || (mm > 12)) {
+                hasnum = 0;
+            }
+            if (hasnum == 0) {
+                stringreply(msgcode, 360, 1, "-to");
+                /*lreply(msgcode, "%s parameter must be mmddyy", "-to"); */
+                return;
+            }
+            to = dd + mm * 100 + yy * 10000;
+            if (yy > 50)
+                to = to + 19 * 1000000;
+            else
+                to = to + 20 * 1000000;
+            ptr = strtok(NULL, " ");
+            continue;
+        } else if (strcmp(ptr, "-max") == 0) {
+            ptr = strtok(NULL, " ");
+            if (ptr == NULL) {
+                stringreply(msgcode, 359, 1, "-max");
+                /*lreply(msgcode, "%s parameter missing", "-max"); */
+                return;
+            }
+            hasnum = 1;
+            for (int i = 0; ptr[i]; ++i)
+                if (!isdigit(ptr[i]))
+                    hasnum = 0;
+            if (hasnum) {
+                max = atoi(ptr);
+            } else {
+                stringreply(msgcode, 361, 1);
+                /*lreply(msgcode, "Incorrect -max parameter"); */
+                return;
+            }
+            if (max < 1) {
+                stringreply(msgcode, 362, 1);
+                /*lreply(msgcode, "-max parameter cannot be smaller than 1"); */
+                return;
+            }
+            ptr = strtok(NULL, " ");
+            continue;
+        }
 
-	if (search_head == NULL) {
-	    search_head = (struct searches *) malloc(sizeof(struct searches));
-	    search = search_head;
-	} else {
-	    search->next = (struct searches *) malloc(sizeof(struct searches));
-	    search = search->next;
-	}
-	search->next = NULL;
-	search->word = (char *) malloc((strlen(ptr) + 1) * sizeof(char));
-	strcpy(search->word, ptr);
+        if (search_head == NULL) {
+            search_head = (struct searches *) malloc(sizeof(struct searches));
+            search = search_head;
+        } else {
+            search->next = (struct searches *) malloc(sizeof(struct searches));
+            search = search->next;
+        }
+        search->next = NULL;
+        search->word = (char *) malloc((strlen(ptr) + 1) * sizeof(char));
+        strcpy(search->word, ptr);
 
-	ptr = strtok(NULL, " ");
+        ptr = strtok(NULL, " ");
     }
 
     if (search_head == NULL) {
-	stringreply(msgcode, 363, 1);
-	/*lreply(msgcode, "Nothing to search for."); */
-	return;
+        stringreply(msgcode, 363, 1);
+        /*lreply(msgcode, "Nothing to search for."); */
+        return;
     }
 
     snprintf(dupefile, sizeof(dupefile), "%s/logs/dupelog", datapath);
     if ((fp = fopen(dupefile, "r")) == NULL) {
-	stringreply(msgcode, 364, 1);
-	/*lreply(msgcode, "Dupelog file not found."); */
-	return;
+        stringreply(msgcode, 364, 1);
+        /*lreply(msgcode, "Dupelog file not found."); */
+        return;
     }
 
     list_head = NULL;
     while (!feof(fp)) {
-	if ((fgets(dupebuff, MAXPATHLEN, fp) == NULL) || (feof(fp)))
-	    break;
-	if (strlen(dupebuff) <= 7)
-	    continue;		/* short line in dupelog ? */
+        if ((fgets(dupebuff, MAXPATHLEN, fp) == NULL) || (feof(fp)))
+            break;
+        if (strlen(dupebuff) <= 7)
+            continue;           /* short line in dupelog ? */
 
-	{
-	    int ct;
-	    for (ct = 0; dupebuff[ct]; ++ct)
-		work_buff[ct] = tolower(dupebuff[ct]);
-	    work_buff[ct - 1] = '\0';	/* remove EOL from the line */
-	}
+        {
+            int ct;
+            for (ct = 0; dupebuff[ct]; ++ct)
+                work_buff[ct] = tolower(dupebuff[ct]);
+            work_buff[ct - 1] = '\0';   /* remove EOL from the line */
+        }
 
-	ptr = work_buff;
-	search = search_head;
-	found = 1;
-	while (search != NULL) {
-	    if (strstr(work_buff + 7, search->word) == NULL)
-		found = 0;
-	    search = search->next;
-	}
-	if (((found == 1) && (from != 0)) || (to != 0)) {
-	    work_buff[6] = '\0';
-	    hasnum = 1;
-	    for (int i = 0; i < 6; i++)
-		if (!isdigit(ptr[i]))
-		    hasnum = 0;
-	    yy = atoi(ptr + 4);
-	    ptr[4] = '\0';
-	    dd = atoi(ptr + 2);
-	    ptr[2] = '\0';
-	    mm = atoi(ptr);
-	    if ((dd == 0) || (dd > 31) || (mm == 0) || (mm > 12)) {
-		hasnum = 0;
-	    }
-	    if (hasnum == 0) {
-		found = 0;
-	    } else {
-		current = dd + mm * 100 + yy * 10000;
-		if (yy > 50)
-		    current = current + 19 * 1000000;
-		else
-		    current = current + 20 * 1000000;
-		if (from != 0) {
-		    if (current < from)
-			found = 0;
-		}
-		if (to != 0 && current > to)
-		    found = 0;
-	    }
-	}
-	if (found == 1) {
-	    (void) trim(dupebuff);
-	    totfound++;
+        ptr = work_buff;
+        search = search_head;
+        found = 1;
+        while (search != NULL) {
+            if (strstr(work_buff + 7, search->word) == NULL)
+                found = 0;
+            search = search->next;
+        }
+        if (((found == 1) && (from != 0)) || (to != 0)) {
+            work_buff[6] = '\0';
+            hasnum = 1;
+            for (int i = 0; i < 6; i++)
+                if (!isdigit(ptr[i]))
+                    hasnum = 0;
+            yy = atoi(ptr + 4);
+            ptr[4] = '\0';
+            dd = atoi(ptr + 2);
+            ptr[2] = '\0';
+            mm = atoi(ptr);
+            if ((dd == 0) || (dd > 31) || (mm == 0) || (mm > 12)) {
+                hasnum = 0;
+            }
+            if (hasnum == 0) {
+                found = 0;
+            } else {
+                current = dd + mm * 100 + yy * 10000;
+                if (yy > 50)
+                    current = current + 19 * 1000000;
+                else
+                    current = current + 20 * 1000000;
+                if (from != 0) {
+                    if (current < from)
+                        found = 0;
+                }
+                if (to != 0 && current > to)
+                    found = 0;
+            }
+        }
+        if (found == 1) {
+            (void) trim(dupebuff);
+            totfound++;
 
-	    list = list_head;
-	    if (list_head == NULL) {
-		list_head = (struct searches *) malloc(sizeof(struct searches));
-		list = list_head;
-	    } else {
-		while (list->next != NULL)
-		    list = list->next;
-		list->next = (struct searches *) malloc(sizeof(struct searches));
-		list = list->next;
-	    }
-	    list->next = NULL;
-	    list->word = (char *) malloc((strlen(dupebuff) + 1) * sizeof(char));
-	    strcpy(list->word, dupebuff);
-	    if (listed == max) {
-		list = list_head;
-		list_head = list->next;
-		free(list->word);
-		free(list);
-	    } else
-		listed++;
-	}
-	total++;
+            list = list_head;
+            if (list_head == NULL) {
+                list_head = (struct searches *) malloc(sizeof(struct searches));
+                list = list_head;
+            } else {
+                while (list->next != NULL)
+                    list = list->next;
+                list->next = (struct searches *) malloc(sizeof(struct searches));
+                list = list->next;
+            }
+            list->next = NULL;
+            list->word = (char *) malloc((strlen(dupebuff) + 1) * sizeof(char));
+            strcpy(list->word, dupebuff);
+            if (listed == max) {
+                list = list_head;
+                list_head = list->next;
+                free(list->word);
+                free(list);
+            } else
+                listed++;
+        }
+        total++;
     }
     fclose(fp);
     list = list_head;
     while (list_head != NULL) {
-	list_head = list->next;
-	lreply(msgcode, "%s", list->word);
-	free(list->word);
-	free(list);
-	list = list_head;
+        list_head = list->next;
+        lreply(msgcode, "%s", list->word);
+        free(list->word);
+        free(list);
+        list = list_head;
     }
     stringreply(msgcode, 365, 1, listed, totfound, total);
     /*lreply(msgcode," \n!C%d !cof !C%d !cdupes listed. (!D%ld !ctotal)!0", listed, totfound, total); */
 
     search = search_head;
     while (search_head != NULL) {
-	search_head = search->next;
-	free(search->word);
-	free(search);
-	search = search_head;
+        search_head = search->next;
+        free(search->word);
+        free(search);
+        search = search_head;
     }
 
     return;

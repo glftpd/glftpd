@@ -36,7 +36,7 @@
 #define PRINTF	printf
 #define FPRINTF	fprintf
 #define VPRINTF	vprintf
-#endif				/* !TLS */
+#endif                          /* !TLS */
 
 struct ONLINE *online;
 
@@ -62,165 +62,165 @@ void list(char *path, int nls)
 
     dos = path;
     if (maxstars) {
-	while (dos && *dos) {
-	    if (*dos == '*')
-		stars++;
-	    dos++;
-	}
-	if (stars > maxstars) {
-	    stringreply(550, 253, 0);
-	    /*reply(550, "Illegal arguments."); */
-	    return;
-	}
+        while (dos && *dos) {
+            if (*dos == '*')
+                stars++;
+            dos++;
+        }
+        if (stars > maxstars) {
+            stringreply(550, 253, 0);
+            /*reply(550, "Illegal arguments."); */
+            return;
+        }
     }
     dirp = NULL;
     out = NULL;
     sdirlist = NULL;
     if (strpbrk(path, "~{[*?") != NULL) {
 
-	globerr = NULL;
-	dirlist = ftpglob(path);
-	sdirlist = dirlist;
-	if (globerr != NULL) {
-	    reply(550, "%s", globerr);
-	    goto globfree;
-	} else if (dirlist == NULL) {
-	    errno = ENOENT;
-	    perror_reply(550, path);
-	    return;
-	}
+        globerr = NULL;
+        dirlist = ftpglob(path);
+        sdirlist = dirlist;
+        if (globerr != NULL) {
+            reply(550, "%s", globerr);
+            goto globfree;
+        } else if (dirlist == NULL) {
+            errno = ENOENT;
+            perror_reply(550, path);
+            return;
+        }
     } else {
-	onefile[0] = path;
-	dirlist = onefile;
-	simple = 1;
+        onefile[0] = path;
+        dirlist = onefile;
+        simple = 1;
     }
 
     if (sigsetjmp(urgcatch_list, 1)) {
-	alarm(timeout);
-	goto done;
+        alarm(timeout);
+        goto done;
     }
 
     /* Make sure the sendbuffer ofset starts at the beginning */
     ascii_sendoffset = 0;
 
     if (!nls) {
-	out = dataconn("directory listing", (off_t) - 1, "w", -1, NULL, NULL);
-	if (out == NULL)
-	    goto globfree;
-	FFLUSH(out);		//make sure its flushed when using fileno
-	ls_fd = fileno(out);
-	transflag = 3;
-	while ((file = *dirlist++) != NULL)
-	    ls(file, nls);
+        out = dataconn("directory listing", (off_t) - 1, "w", -1, NULL, NULL);
+        if (out == NULL)
+            goto globfree;
+        FFLUSH(out);            //make sure its flushed when using fileno
+        ls_fd = fileno(out);
+        transflag = 3;
+        while ((file = *dirlist++) != NULL)
+            ls(file, nls);
     } else {
-	while ((file = *dirlist++) != NULL) {
-	    char file_home[MAXPATHLEN];
-	    restrict_home(file, file_home);
-	    if (file[0] == '-' || stat(file_home, &st) < 0) {
-		if (file[0] == '-' && *dirlist == NULL && transflag == 0) {
-		    if (out == NULL) {
-			out = dataconn("file listing", (off_t) - 1, "w", -1, NULL, NULL);
-			if (out == NULL)
-			    goto globfree;
-			FFLUSH(out);	//make sure its flushed when using fileno
-			ls_fd = fileno(out);
-			transflag = 3;
-		    }
-		    ls(file, nls);
-		    flush_write_buffer(ascii_sendbuffer, &ascii_sendoffset, ls_fd);
-		    online[PID].bytes_xfer = byte_count;
-		    show_stats(0);
-		    goto done;
-		}
-		perror_reply(550, file);
-		goto done;
-	    }
+        while ((file = *dirlist++) != NULL) {
+            char file_home[MAXPATHLEN];
+            restrict_home(file, file_home);
+            if (file[0] == '-' || stat(file_home, &st) < 0) {
+                if (file[0] == '-' && *dirlist == NULL && transflag == 0) {
+                    if (out == NULL) {
+                        out = dataconn("file listing", (off_t) - 1, "w", -1, NULL, NULL);
+                        if (out == NULL)
+                            goto globfree;
+                        FFLUSH(out);    //make sure its flushed when using fileno
+                        ls_fd = fileno(out);
+                        transflag = 3;
+                    }
+                    ls(file, nls);
+                    flush_write_buffer(ascii_sendbuffer, &ascii_sendoffset, ls_fd);
+                    online[PID].bytes_xfer = byte_count;
+                    show_stats(0);
+                    goto done;
+                }
+                perror_reply(550, file);
+                goto done;
+            }
 
-	    if ((st.st_mode & S_IFMT) == S_IFREG) {
-		if (out == NULL) {
-		    out = dataconn("file listing", (off_t) - 1, "w", -1, NULL, NULL);
-		    if (out == NULL)
-			goto globfree;
-		    FFLUSH(out);	//make sure its flushed when using fileno
-		    ls_fd = fileno(out);
-		    transflag = 3;
-		}
-		ascii_buffered_printf(ls_fd, "%s%s\n", file, type == TYPE_A ? "\r" : "");
-		byte_count += strlen(file) + 1;
-		continue;
-	    } else if ((st.st_mode & S_IFMT) != S_IFDIR)
-		continue;
+            if ((st.st_mode & S_IFMT) == S_IFREG) {
+                if (out == NULL) {
+                    out = dataconn("file listing", (off_t) - 1, "w", -1, NULL, NULL);
+                    if (out == NULL)
+                        goto globfree;
+                    FFLUSH(out);        //make sure its flushed when using fileno
+                    ls_fd = fileno(out);
+                    transflag = 3;
+                }
+                ascii_buffered_printf(ls_fd, "%s%s\n", file, type == TYPE_A ? "\r" : "");
+                byte_count += strlen(file) + 1;
+                continue;
+            } else if ((st.st_mode & S_IFMT) != S_IFDIR)
+                continue;
 
-	    if ((dirp = opendir(file_home)) == NULL)
-		continue;
+            if ((dirp = opendir(file_home)) == NULL)
+                continue;
 
-	    while ((dir = readdir(dirp)) != NULL) {
-		char nbuf[MAXPATHLEN];
-		/* skip . and .. */
-		if (dir->d_name[0] == '.' && (!(dir->d_name[1]) || (dir->d_name[1] == '.' && !(dir->d_name[2]))))
-		    continue;
+            while ((dir = readdir(dirp)) != NULL) {
+                char nbuf[MAXPATHLEN];
+                /* skip . and .. */
+                if (dir->d_name[0] == '.' && (!(dir->d_name[1]) || (dir->d_name[1] == '.' && !(dir->d_name[2]))))
+                    continue;
 
-		if (strlen(file_home) + strlen(dir->d_name) + 2 > MAXPATHLEN)
-		    continue;
+                if (strlen(file_home) + strlen(dir->d_name) + 2 > MAXPATHLEN)
+                    continue;
 
-		attach(nbuf, file_home, dir->d_name);
-		if (!check_gpath(nbuf))
-		    continue;
+                attach(nbuf, file_home, dir->d_name);
+                if (!check_gpath(nbuf))
+                    continue;
 
-		attach(nbuf, file, dir->d_name);
-		if (!check_lfile(file, dir->d_name))
-		    continue;
+                attach(nbuf, file, dir->d_name);
+                if (!check_lfile(file, dir->d_name))
+                    continue;
 
-		if (simple || (stat(nbuf, &st) == 0 && (st.st_mode & S_IFMT) == S_IFREG)) {
-		    if (out == NULL) {
-			out = dataconn("file listing", (off_t) - 1, "w", -1, NULL, NULL);
-			if (out == NULL) {
-			    (void) closedir(dirp);
-			    goto globfree;
-			}
-			FFLUSH(out);	//make sure its flushed when using fileno
-			ls_fd = fileno(out);
-			transflag = 3;
-		    }
-		    if (nbuf[0] == '.' && nbuf[1] == '/')
-			ascii_buffered_printf(ls_fd, "%s%s\n", &nbuf[2], type == TYPE_A ? "\r" : "");
-		    else
-			ascii_buffered_printf(ls_fd, "%s%s\n", nbuf, type == TYPE_A ? "\r" : "");
-		    byte_count += strlen(nbuf) + 1;
-		}
-	    }
-	    (void) closedir(dirp);
-	    dirp = NULL;
-	}
-	if (out == NULL) {
-	    stringreply(550, 254, 0);
-	    /*reply(550, "No files found."); */
-	    goto done;
-	} else if (ferror(out) != 0) {
-	    perror_reply(550, "Data connection");
-	    goto done;
-	}
+                if (simple || (stat(nbuf, &st) == 0 && (st.st_mode & S_IFMT) == S_IFREG)) {
+                    if (out == NULL) {
+                        out = dataconn("file listing", (off_t) - 1, "w", -1, NULL, NULL);
+                        if (out == NULL) {
+                            (void) closedir(dirp);
+                            goto globfree;
+                        }
+                        FFLUSH(out);    //make sure its flushed when using fileno
+                        ls_fd = fileno(out);
+                        transflag = 3;
+                    }
+                    if (nbuf[0] == '.' && nbuf[1] == '/')
+                        ascii_buffered_printf(ls_fd, "%s%s\n", &nbuf[2], type == TYPE_A ? "\r" : "");
+                    else
+                        ascii_buffered_printf(ls_fd, "%s%s\n", nbuf, type == TYPE_A ? "\r" : "");
+                    byte_count += strlen(nbuf) + 1;
+                }
+            }
+            (void) closedir(dirp);
+            dirp = NULL;
+        }
+        if (out == NULL) {
+            stringreply(550, 254, 0);
+            /*reply(550, "No files found."); */
+            goto done;
+        } else if (ferror(out) != 0) {
+            perror_reply(550, "Data connection");
+            goto done;
+        }
     }
     flush_write_buffer(ascii_sendbuffer, &ascii_sendoffset, ls_fd);
     online[PID].bytes_xfer = byte_count;
     show_stats(0);
   done:
     if (out != NULL)
-	(void) FCLOSE(out);
+        (void) FCLOSE(out);
     else {
-	if (pdata >= 0)
-	    CLOSE(pdata);
-	pdata = -1;
+        if (pdata >= 0)
+            CLOSE(pdata);
+        pdata = -1;
     }
     if (dirp != NULL)
-	(void) closedir(dirp);
+        (void) closedir(dirp);
     transflag = 0;
     data = -1;
     pdata = -1;
   globfree:
     if (sdirlist) {
-	blkfree(sdirlist);
-	free(sdirlist);
+        blkfree(sdirlist);
+        free(sdirlist);
     }
 }
 
@@ -230,7 +230,7 @@ void statfilecmd(char *filename)
     int color = usecolor;
 
     (void) snprintf(line, sizeof(line), "%s", filename);
-    usecolor = 0;		/* Colors not allowed */
+    usecolor = 0;               /* Colors not allowed */
     //stringreply(213, 255, 1, filename);
     lreply_always(213, "status of %s:", filename);
     FFLUSH(stdout);
@@ -279,15 +279,15 @@ char *restrict_home(char *file, char *dest)
     gl_real_path(file, workbuf, 1);
     int len = strlen(home);
     if (strncmp(workbuf, home, len) == 0) {
-	/* if it was an absolute link, it might not start with homedir */
-	/*if ((*(workbuf + strlen(home)) == '/') && (*(home + strlen(home))=='\0')) { */
-	if ((strcmp(home, "/") == 0) ||	/* all paths are allowed in this case */
-	    /* we have to be careful not to allow /blah if homedir is /bl,
-	       we just allow /bl/....  */
-	    (*(workbuf + len) == '/')) {
-	    strcpy(dest, workbuf);
-	    return (dest);
-	}
+        /* if it was an absolute link, it might not start with homedir */
+        /*if ((*(workbuf + strlen(home)) == '/') && (*(home + strlen(home))=='\0')) { */
+        if ((strcmp(home, "/") == 0) || /* all paths are allowed in this case */
+            /* we have to be careful not to allow /blah if homedir is /bl,
+               we just allow /bl/....  */
+            (*(workbuf + len) == '/')) {
+            strcpy(dest, workbuf);
+            return (dest);
+        }
     }
     /* if all else fails, return the homedir */
     strcpy(dest, home);
@@ -297,7 +297,7 @@ char *restrict_home(char *file, char *dest)
 int check_home(const char *dirpath)
 {
     if (strncmp(dirpath, home, strlen(home)) == 0)
-	return 1;		/* comparison is a success */
+        return 1;               /* comparison is a success */
     else
-	return 0;
+        return 0;
 }

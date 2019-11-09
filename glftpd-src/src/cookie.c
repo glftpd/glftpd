@@ -25,10 +25,10 @@ static char acl_keyword[20];
 struct aclcookie *getacookie(char *keyword, struct aclcookie **next)
 {
     do {
-	if (!*next)
-	    *next = aclmembers;
-	else
-	    *next = (*next)->next;
+        if (!*next)
+            *next = aclmembers;
+        else
+            *next = (*next)->next;
     } while (*next && strcmp((*next)->keyword, keyword));
     return (*next);
 }
@@ -46,25 +46,25 @@ static int parseacl(char *aclbuf)
     struct aclcookie *member;
 
     if (!aclbuf || !(*aclbuf))
-	return (0);
+        return (0);
 
     while (*aclptr != '\0') {
-	line = aclptr;
-	while (*aclptr && *aclptr != '\n')
-	    aclptr++;
-	if (*aclptr != '\0')	/* only increment if we're not at the end */
-	    *aclptr++ = (char) 0;
+        line = aclptr;
+        while (*aclptr && *aclptr != '\n')
+            aclptr++;
+        if (*aclptr != '\0')    /* only increment if we're not at the end */
+            *aclptr++ = (char) 0;
 
-	if (line[0] != '\0') {
-	    member = (struct aclcookie *) calloc(1, sizeof(struct aclcookie));
-	    gl_strncpy(member->keyword, acl_keyword, sizeof(member->keyword));
-	    gl_strncpy(member->arg, line, sizeof(member->arg));
-	    if (acltail)
-		acltail->next = member;
-	    acltail = member;
-	    if (!aclmembers)
-		aclmembers = member;
-	}
+        if (line[0] != '\0') {
+            member = (struct aclcookie *) calloc(1, sizeof(struct aclcookie));
+            gl_strncpy(member->keyword, acl_keyword, sizeof(member->keyword));
+            gl_strncpy(member->arg, line, sizeof(member->arg));
+            if (acltail)
+                acltail->next = member;
+            acltail = member;
+            if (!aclmembers)
+                aclmembers = member;
+        }
     }
     return (1);
 }
@@ -85,36 +85,36 @@ int readcookies(char *aclpath)
     char *cantr = "Can't read ";
 
     gl_strncpy(acl_keyword, aclpath, sizeof(acl_keyword));
-    snprintf(buf, MAXPATHLEN, "%s/text/%s", datapath, aclpath);	/* keyword = filename */
+    snprintf(buf, MAXPATHLEN, "%s/text/%s", datapath, aclpath); /* keyword = filename */
     if ((aclfile = fopen(buf, "r")) != NULL) {
-	if (fstat(fileno(aclfile), &finfo) == 0) {
-	    if (finfo.st_size != 0) {
-		if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
-		    (void) fclose(aclfile);
-		    return (0);
-		}
-		if (!fread(aclbuf, (size_t) finfo.st_size, 1, aclfile)) {
-		    free(aclbuf);
-		    aclbuf = NULL;
-		    (void) fclose(aclfile);
-		    return (0);
-		}
-		*(aclbuf + finfo.st_size) = '\0';
-	    }
-	}
-	(void) fclose(aclfile);
+        if (fstat(fileno(aclfile), &finfo) == 0) {
+            if (finfo.st_size != 0) {
+                if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
+                    (void) fclose(aclfile);
+                    return (0);
+                }
+                if (!fread(aclbuf, (size_t) finfo.st_size, 1, aclfile)) {
+                    free(aclbuf);
+                    aclbuf = NULL;
+                    (void) fclose(aclfile);
+                    return (0);
+                }
+                *(aclbuf + finfo.st_size) = '\0';
+            }
+        }
+        (void) fclose(aclfile);
     }
     if (aclbuf == NULL) {
-	aclbuf = malloc(strlen(cantr) + strlen(aclpath) + 1);
-	if (aclbuf == NULL)
-	    return 0;
-	sprintf(aclbuf, "%s%s", cantr, aclpath);
+        aclbuf = malloc(strlen(cantr) + strlen(aclpath) + 1);
+        if (aclbuf == NULL)
+            return 0;
+        sprintf(aclbuf, "%s%s", cantr, aclpath);
     }
     if (parseacl(aclbuf)) {
-	free(aclbuf);
-	return (1);
+        free(aclbuf);
+        return (1);
     } else {
-	free(aclbuf);
-	return (0);
+        free(aclbuf);
+        return (0);
     }
 }

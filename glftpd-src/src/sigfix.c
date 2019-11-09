@@ -23,7 +23,7 @@
 #include "headers.h"
 
 static sigset_t saved_sigmask;
-sigset_t block_sigmask;		/* used in ftpd.c */
+sigset_t block_sigmask;         /* used in ftpd.c */
 #endif
 
 int delaying = 0;
@@ -36,28 +36,28 @@ int enable_signaling()
 
     //if we are still root it means this was nested call
     if (userid == 0) {
-	return 0;
+        return 0;
     }
 
     if (oldid == 0) {
-	if (!delaying) {
-	    //avoid endless loop
-	    delaying = 1;
-	    errorlog("enable_signaling was called with euid=0, but delaying wasnt turned on !!!");
-	    assert(0);
-	}
-	return 0;
+        if (!delaying) {
+            //avoid endless loop
+            delaying = 1;
+            errorlog("enable_signaling was called with euid=0, but delaying wasnt turned on !!!");
+            assert(0);
+        }
+        return 0;
     }
 
     if (delaying != 0) {
-	delaying = 0;
-	if (sigprocmask(SIG_SETMASK, &saved_sigmask, (sigset_t *) 0) < 0) {
-	    syslog(LOG_ERR, "sigprocmask: %m");
-	    return (-1);
-	}
+        delaying = 0;
+        if (sigprocmask(SIG_SETMASK, &saved_sigmask, (sigset_t *) 0) < 0) {
+            syslog(LOG_ERR, "sigprocmask: %m");
+            return (-1);
+        }
     } else {
-	errorlog("called enable_signaling again without calling delay_signaling");
-	print_trace();
+        errorlog("called enable_signaling again without calling delay_signaling");
+        print_trace();
     }
 #endif
     return (0);
@@ -71,27 +71,27 @@ int delay_signaling()
 
     //if we are already root its a nested call
     if (userid == 0) {
-	return 0;
+        return 0;
     }
 
     if (oldid == 0) {
-	if (!delaying) {
-	    delaying = 1;
-	    errorlog("delay_signaling was called with euid=0, but delaying wasnt turned on !!!");
-	    assert(0);
-	}
-	return 0;
+        if (!delaying) {
+            delaying = 1;
+            errorlog("delay_signaling was called with euid=0, but delaying wasnt turned on !!!");
+            assert(0);
+        }
+        return 0;
     }
 
     if (delaying == 0) {
-	delaying = 1;
-	if (sigprocmask(SIG_BLOCK, &block_sigmask, &saved_sigmask) < 0) {
-	    syslog(LOG_ERR, "sigprocmask: %m");
-	    return (-1);
-	}
+        delaying = 1;
+        if (sigprocmask(SIG_BLOCK, &block_sigmask, &saved_sigmask) < 0) {
+            syslog(LOG_ERR, "sigprocmask: %m");
+            return (-1);
+        }
     } else {
-	errorlog("called delay_signaling again without calling enable_signaling");
-	print_trace();
+        errorlog("called delay_signaling again without calling enable_signaling");
+        print_trace();
     }
 #endif
     return (0);

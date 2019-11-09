@@ -28,13 +28,13 @@ void add_lastonline(void)
 
     /* no lastonline entry in the conf */
     if (getaclentry("lastonline", &entry) == NULL || ARG0 == NULL)
-	return;
+        return;
 
     /* do not log timed out connections if argument 3 is 1 */
     /* and do not log idle connections if argument 3 is 2 */
     if (ARG0 && atoi(ARG0) > 0 && !ul_this_call && !dl_this_call && !connection_adduser && !connection_nuked) {
-	if ((atoi(ARG0) == 2) || (atoi(ARG0) == 1 && connection_timeout))
-	    return;
+        if ((atoi(ARG0) == 2) || (atoi(ARG0) == 1 && connection_timeout))
+            return;
     }
 
     snprintf(lastonlogpath, sizeof(lastonlogpath), "%s/logs/laston.log", datapath);
@@ -42,29 +42,29 @@ void add_lastonline(void)
     /* make the string for the stats entry */
     bzero(workbuff, sizeof(workbuff));
     if (ul_this_call)
-	gl_strncpy(workbuff, "U", sizeof(workbuff));	/* User uploaded */
+        gl_strncpy(workbuff, "U", sizeof(workbuff));    /* User uploaded */
     else
-	gl_strncpy(workbuff, "-", sizeof(workbuff));
+        gl_strncpy(workbuff, "-", sizeof(workbuff));
     if (dl_this_call)
-	strcat(workbuff, "D");	/* User downloaded */
+        strcat(workbuff, "D");  /* User downloaded */
     else
-	strcat(workbuff, "-");
+        strcat(workbuff, "-");
     if (connection_lost)
-	strcat(workbuff, "L");	/* User lost connection */
+        strcat(workbuff, "L");  /* User lost connection */
     else
-	strcat(workbuff, "-");
+        strcat(workbuff, "-");
     if (connection_timeout)
-	strcat(workbuff, "T");	/* User timed out */
+        strcat(workbuff, "T");  /* User timed out */
     else
-	strcat(workbuff, "-");
+        strcat(workbuff, "-");
     if (connection_adduser)
-	strcat(workbuff, "A");	/* User added another user */
+        strcat(workbuff, "A");  /* User added another user */
     else
-	strcat(workbuff, "-");
+        strcat(workbuff, "-");
     if (connection_nuked)
-	strcat(workbuff, "N");	/* User nuked atleast one dir */
+        strcat(workbuff, "N");  /* User nuked atleast one dir */
     else
-	strcat(workbuff, "-");
+        strcat(workbuff, "-");
 
     /* fill the log struct */
     gl_strncpy(log.uname, uf.name, sizeof(log.uname));
@@ -81,7 +81,7 @@ void add_lastonline(void)
     delay_signaling();
     seteuid(0);
     if ((file = fopen(lastonlogpath, "ab")) == NULL)
-	goto end;
+        goto end;
     fwrite(&log, sizeof(struct lastonlog), 1, file);
     fflush(file);
     fclose(file);
@@ -105,86 +105,86 @@ int show_lastonline(int msgcode, char *args)
     int show_num = 0, shown = 1;
 
     if (!getaclentry("lastonline", &entry) || !ARG0) {
-	stringreply(msgcode, 570, 1);
-	/*lreply(msgcode, "!GLastOnline Not Available!0"); */
-	return 0;
+        stringreply(msgcode, 570, 1);
+        /*lreply(msgcode, "!GLastOnline Not Available!0"); */
+        return 0;
     }
 
     gl_strncpy(tmpargs, args, sizeof(tmpargs));
     tmpptr = strtok(tmpargs, " ");
     while (tmpptr != NULL) {
-	if (!show_num && is_numeric(tmpptr))
-	    show_num = atoi(tmpptr);
-	else if (uname == NULL && *tmpptr == '-')
-	    uname = tmpptr + 1;
-	else if (gname == NULL && *tmpptr == '=')
-	    gname = tmpptr + 1;
-	else if (type == NULL)
-	    type = tmpptr + 1;
-	tmpptr = strtok(NULL, " ");
+        if (!show_num && is_numeric(tmpptr))
+            show_num = atoi(tmpptr);
+        else if (uname == NULL && *tmpptr == '-')
+            uname = tmpptr + 1;
+        else if (gname == NULL && *tmpptr == '=')
+            gname = tmpptr + 1;
+        else if (type == NULL)
+            type = tmpptr + 1;
+        tmpptr = strtok(NULL, " ");
     }
 
     if (!getacookie("laston.body", &cookie) && COOKIE) {
-	readcookies("laston.body");
-	if (!getacookie("laston.body", &cookie) && COOKIE)
-	    return 0;
+        readcookies("laston.body");
+        if (!getacookie("laston.body", &cookie) && COOKIE)
+            return 0;
     }
 
     if (show_num <= 0) {
-	if (ARG1)
-	    show_num = atoi(ARG1);
-	else
-	    show_num = 10;
+        if (ARG1)
+            show_num = atoi(ARG1);
+        else
+            show_num = 10;
     }
     snprintf(lastonlogpath, sizeof(lastonlogpath), "%s/logs/laston.log", datapath);
 
     if ((file = fopen(lastonlogpath, "rb")) == NULL) {
-	stringreply(msgcode, 570, 1);
-	/*lreply(msgcode, "!GLastOnline Not Available!0"); */
-	return 0;
+        stringreply(msgcode, 570, 1);
+        /*lreply(msgcode, "!GLastOnline Not Available!0"); */
+        return 0;
     }
     /* Go to the end of the file */
     fseek(file, 0L, SEEK_END);
     while (shown <= show_num) {
-	char message[BUFSIZ];
+        char message[BUFSIZ];
 
-	if (fseek(file, -(sizeof(struct lastonlog)), SEEK_CUR) != 0)
-	    break;
-	if (fread(&log, sizeof(struct lastonlog), 1, file) < 1)
-	    break;
-	else
-	    fseek(file, -(sizeof(struct lastonlog)), SEEK_CUR);
+        if (fseek(file, -(sizeof(struct lastonlog)), SEEK_CUR) != 0)
+            break;
+        if (fread(&log, sizeof(struct lastonlog), 1, file) < 1)
+            break;
+        else
+            fseek(file, -(sizeof(struct lastonlog)), SEEK_CUR);
 
-	/* match diff options if needed */
-	if (uname != NULL && strcmp(log.uname, uname))
-	    continue;
-	if (gname != NULL && strcmp(log.gname, gname))
-	    continue;
-	if (type != NULL && strchr(log.stats, *type) == NULL)
-	    continue;
-	{
-	    time_t tmp = log.logon;
-	    ptr = (struct tm *) localtime(&tmp);
-	}
-	strftime(timeon, 10, "%H:%M", ptr);
-	{
-	    time_t tmp = log.logoff;
-	    ptr = (struct tm *) localtime(&tmp);
-	}
-	strftime(timeoff, 10, "%H:%M", ptr);
+        /* match diff options if needed */
+        if (uname != NULL && strcmp(log.uname, uname))
+            continue;
+        if (gname != NULL && strcmp(log.gname, gname))
+            continue;
+        if (type != NULL && strchr(log.stats, *type) == NULL)
+            continue;
+        {
+            time_t tmp = log.logon;
+            ptr = (struct tm *) localtime(&tmp);
+        }
+        strftime(timeon, 10, "%H:%M", ptr);
+        {
+            time_t tmp = log.logoff;
+            ptr = (struct tm *) localtime(&tmp);
+        }
+        strftime(timeoff, 10, "%H:%M", ptr);
 
-	strcpy(cc.cookie_temp1, log.uname);
-	strcpy(cc.cookie_temp2, log.gname);
-	strcpy(cc.cookie_temp3, log.tagline);
-	strcpy(cc.cookie_temp4, timeon);
-	strcpy(cc.cookie_temp5, timeoff);
-	sprintf(cc.cookie_temp6, "%u", log.upload);
-	sprintf(cc.cookie_temp7, "%u", log.download);
-	strcpy(cc.cookie_temp8, log.stats);
+        strcpy(cc.cookie_temp1, log.uname);
+        strcpy(cc.cookie_temp2, log.gname);
+        strcpy(cc.cookie_temp3, log.tagline);
+        strcpy(cc.cookie_temp4, timeon);
+        strcpy(cc.cookie_temp5, timeoff);
+        sprintf(cc.cookie_temp6, "%u", log.upload);
+        sprintf(cc.cookie_temp7, "%u", log.download);
+        strcpy(cc.cookie_temp8, log.stats);
 
-	cookiefmt(msgcode, COOKIE, message, NULL);
-	lreply(msgcode, "%s", message);
-	shown++;
+        cookiefmt(msgcode, COOKIE, message, NULL);
+        lreply(msgcode, "%s", message);
+        shown++;
     }
     fclose(file);
     return (shown);

@@ -37,10 +37,10 @@ int total_users(void)
     register int count = 0;
 
     if (!isopen)
-	if (!pw_open(O_RDONLY))
-	    return (65535);	/* Default allow */
+        if (!pw_open(O_RDONLY))
+            return (65535);     /* Default allow */
     for (pwf = __pwf_head; pwf != NULL; pwf = pwf->pwf_next) {
-	count++;
+        count++;
     }
     return count;
 }
@@ -51,10 +51,10 @@ char *getuser(uid_t uid)
 
     pwent = (struct passwd *) get_pw_uid(uid);
     if (pwent == NULL) {
-	snprintf(num_string, 10, "%-8u", (unsigned) uid);
-	return (num_string);
+        snprintf(num_string, 10, "%-8u", (unsigned) uid);
+        return (num_string);
     } else
-	return (pwent->pw_name);
+        return (pwent->pw_name);
 }
 
 struct passwd *get_pw_uid(uid_t uid)
@@ -62,14 +62,14 @@ struct passwd *get_pw_uid(uid_t uid)
     register struct pw_file_entry *pwf;
 
     if (!isopen)
-	if (!pw_open(O_RDONLY))
-	    return NULL;
+        if (!pw_open(O_RDONLY))
+            return NULL;
 
     for (pwf = __pwf_head; pwf != 0; pwf = pwf->pwf_next) {
-	if (pwf->pwf_entry == 0)
-	    continue;
-	if (uid == (uid_t) pwf->pwf_entry->pw_uid)
-	    return (pwf->pwf_entry);
+        if (pwf->pwf_entry == 0)
+            continue;
+        if (uid == (uid_t) pwf->pwf_entry->pw_uid)
+            return (pwf->pwf_entry);
     }
     return NULL;
 }
@@ -80,12 +80,12 @@ struct passwd *__pw_dup(struct passwd *pwent)
     struct passwd *pw;
 
     if (!(pw = (struct passwd *) malloc(sizeof *pw)))
-	return 0;
+        return 0;
 
     if ((pw->pw_name = strdup(pwent->pw_name)) == 0 ||
-	(pw->pw_passwd = strdup(pwent->pw_passwd)) == 0 ||
-	(pw->pw_gecos = strdup(pwent->pw_gecos)) == 0 || (pw->pw_dir = strdup(pwent->pw_dir)) == 0 || (pw->pw_shell = strdup(pwent->pw_shell)) == 0)
-	return 0;
+        (pw->pw_passwd = strdup(pwent->pw_passwd)) == 0 ||
+        (pw->pw_gecos = strdup(pwent->pw_gecos)) == 0 || (pw->pw_dir = strdup(pwent->pw_dir)) == 0 || (pw->pw_shell = strdup(pwent->pw_shell)) == 0)
+        return 0;
 
     pw->pw_uid = pwent->pw_uid;
     pw->pw_gid = pwent->pw_gid;
@@ -108,17 +108,17 @@ void pw_free_all(void)
     struct pw_file_entry *pwf;
 
     while (__pwf_head != 0) {
-	pwf = __pwf_head;
-	__pwf_head = pwf->pwf_next;
+        pwf = __pwf_head;
+        __pwf_head = pwf->pwf_next;
 
-	if (pwf->pwf_entry) {
-	    pw_free(pwf->pwf_entry);
-	    free(pwf->pwf_entry);
-	}
-	if (pwf->pwf_line)
-	    free(pwf->pwf_line);
+        if (pwf->pwf_entry) {
+            pw_free(pwf->pwf_entry);
+            free(pwf->pwf_entry);
+        }
+        if (pwf->pwf_line)
+            free(pwf->pwf_line);
 
-	free(pwf);
+        free(pwf);
     }
     pwf_tail = 0;
     isopen = 0;
@@ -136,7 +136,7 @@ int pw_lock()
 
 
     if (islocked && lock_pid == getpid())
-	return 1;
+        return 1;
 
     len = strlen(pwd_path) + 32;
     file = (char *) alloca(len);
@@ -153,59 +153,59 @@ int pw_lock()
      */
 
     if ((fd = open(file, O_CREAT | O_EXCL | O_WRONLY, 0600)) == -1)
-	return 0;
+        return 0;
 
     sprintf(buf, "%d", lock_pid);
     len = strlen(buf) + 1;
     if (write(fd, buf, len) != (ssize_t) len) {
-	(void) close(fd);
-	(void) unlink(file);
-	return 0;
+        (void) close(fd);
+        (void) unlink(file);
+        return 0;
     }
     close(fd);
 
     if (link(file, lock) == 0) {
-	if (stat(file, &sb) != 0)
-	    return 0;
+        if (stat(file, &sb) != 0)
+            return 0;
 
-	if (sb.st_nlink != 2)
-	    return 0;
+        if (sb.st_nlink != 2)
+            return 0;
 
-	(void) unlink(file);
-	islocked = 1;
-	return 1;
+        (void) unlink(file);
+        islocked = 1;
+        return 1;
     }
 
     if ((fd = open(lock, O_RDWR)) == -1 || (len = read(fd, buf, PWBUFSIZ)) <= 0) {
-	errno = EINVAL;
-	return 0;
+        errno = EINVAL;
+        return 0;
     }
     buf[len] = '\0';
     if ((pid = strtol(buf, NULL, 10)) == 0) {
-	errno = EINVAL;
-	return 0;
+        errno = EINVAL;
+        return 0;
     }
     if (kill(pid, 0) == 0) {
-	errno = EEXIST;
-	return 0;
+        errno = EEXIST;
+        return 0;
     }
     if (unlink(lock)) {
-	(void) close(fd);
-	(void) unlink(file);
+        (void) close(fd);
+        (void) unlink(file);
 
-	return 0;
+        return 0;
     }
 
     if (link(file, lock) == 0) {
-	if (stat(file, &sb) != 0)
-	    return 0;
+        if (stat(file, &sb) != 0)
+            return 0;
 
-	if (sb.st_nlink != 2)
-	    return 0;
+        if (sb.st_nlink != 2)
+            return 0;
 
-	(void) unlink(file);
-	islocked = 1;
-	return 1;
+        (void) unlink(file);
+        islocked = 1;
+        return 1;
     }
     (void) unlink(file);
     return 0;
@@ -217,21 +217,21 @@ int pw_unlock()
     int len;
 
     if (isopen) {
-	open_modes = O_RDONLY;
-	if (!pw_close())
-	    return 0;
+        open_modes = O_RDONLY;
+        if (!pw_close())
+            return 0;
     }
     if (islocked) {
-	islocked = 0;
-	if (lock_pid != getpid())
-	    return 0;
+        islocked = 0;
+        if (lock_pid != getpid())
+            return 0;
 
-	len = strlen(pwd_path) + 6;
-	lock = (char *) alloca(len);
-	memset(lock, 0, len);
-	sprintf(lock, "%s.lock", pwd_path);
-	(void) unlink(lock);
-	return 1;
+        len = strlen(pwd_path) + 6;
+        lock = (char *) alloca(len);
+        memset(lock, 0, len);
+        sprintf(lock, "%s.lock", pwd_path);
+        (void) unlink(lock);
+        return 1;
     }
     return 0;
 }
@@ -246,46 +246,46 @@ int pw_open(int mode)
 
     pw_free_all();
     if (isopen || (mode != O_RDONLY && mode != O_RDWR))
-	return 0;
+        return 0;
 
     oldid = geteuid();
     delay_signaling();
-    seteuid(0);			/* Need access to read from root owned passwd file */
+    seteuid(0);                 /* Need access to read from root owned passwd file */
     if ((pwfp = fopen(pwd_path, mode == O_RDONLY ? "r" : "r+")) == 0)
-	goto fail;
+        goto fail;
 
     __pwf_head = pwf_tail = pwf_cursor = 0;
     __pw_changed = 0;
 
     while (fgets(buf, sizeof(buf), pwfp) != (char *) 0) {
-	if ((cp = (void *) strrchr(buf, '\n')))
-	    *cp = '\0';
+        if ((cp = (void *) strrchr(buf, '\n')))
+            *cp = '\0';
 
-	if (!(pwf = (struct pw_file_entry *) malloc(sizeof *pwf)))
-	    goto fail;
+        if (!(pwf = (struct pw_file_entry *) malloc(sizeof *pwf)))
+            goto fail;
 
-	pwf->pwf_changed = 0;
-	if (!(pwf->pwf_line = strdup(buf))) {
-	    free(pwf);
-	    goto fail;
-	}
+        pwf->pwf_changed = 0;
+        if (!(pwf->pwf_line = strdup(buf))) {
+            free(pwf);
+            goto fail;
+        }
 
-	if (((pwent = sgetpwent(buf)) == NULL) || ((pwent = __pw_dup(pwent)) == NULL)) {
-	    free(pwf->pwf_line);
-	    free(pwf);
-	    continue;
-	}
+        if (((pwent = sgetpwent(buf)) == NULL) || ((pwent = __pw_dup(pwent)) == NULL)) {
+            free(pwf->pwf_line);
+            free(pwf);
+            continue;
+        }
 
-	pwf->pwf_entry = pwent;
+        pwf->pwf_entry = pwent;
 
-	if (__pwf_head == 0) {
-	    __pwf_head = pwf_tail = pwf;
-	    pwf->pwf_next = 0;
-	} else {
-	    pwf_tail->pwf_next = pwf;
-	    pwf->pwf_next = 0;
-	    pwf_tail = pwf;
-	}
+        if (__pwf_head == 0) {
+            __pwf_head = pwf_tail = pwf;
+            pwf->pwf_next = 0;
+        } else {
+            pwf_tail->pwf_next = pwf;
+            pwf->pwf_next = 0;
+            pwf_tail = pwf;
+        }
     }
     isopen++;
     open_modes = mode;
@@ -310,14 +310,14 @@ int pw_close()
     struct stat sb;
 
     if (!isopen) {
-	errno = EINVAL;
-	return 0;
+        errno = EINVAL;
+        return 0;
     }
     if (islocked && lock_pid != getpid()) {
-	isopen = 0;
-	islocked = 0;
-	errno = EACCES;
-	return 0;
+        isopen = 0;
+        islocked = 0;
+        errno = EACCES;
+        return 0;
     }
 
     len = strlen(pwd_path) + 2;
@@ -332,66 +332,66 @@ int pw_close()
 
     if (open_modes == O_RDWR && __pw_changed) {
 
-	mask = umask(0777);
-	(void) unlink(backup);
-	if ((bkfp = fopen(backup, "w")) == 0) {
-	    umask(mask);
-	    return 0;
-	}
-	umask(mask);
-	fstat(fileno(pwfp), &sb);
-	(void) chmod(backup, sb.st_mode);
-	(void) chown(backup, sb.st_uid, sb.st_gid);
+        mask = umask(0777);
+        (void) unlink(backup);
+        if ((bkfp = fopen(backup, "w")) == 0) {
+            umask(mask);
+            return 0;
+        }
+        umask(mask);
+        fstat(fileno(pwfp), &sb);
+        (void) chmod(backup, sb.st_mode);
+        (void) chown(backup, sb.st_uid, sb.st_gid);
 
-	rewind(pwfp);
-	while ((c = getc(pwfp)) != EOF) {
-	    if (putc(c, bkfp) == EOF) {
-		fclose(bkfp);
-		return 0;
-	    }
-	}
-	if (fclose(bkfp))
-	    return 0;
+        rewind(pwfp);
+        while ((c = getc(pwfp)) != EOF) {
+            if (putc(c, bkfp) == EOF) {
+                fclose(bkfp);
+                return 0;
+            }
+        }
+        if (fclose(bkfp))
+            return 0;
 
-	isopen = 0;
-	(void) fclose(pwfp);
+        isopen = 0;
+        (void) fclose(pwfp);
 
-	mask = umask(0777);
-	if (!(pwfp = fopen(newfile, "w"))) {
-	    umask(mask);
-	    return 0;
-	}
-	umask(mask);
-	if (chown(newfile, (uid_t) 0, (gid_t) 0) ||
-	    /*chmod (newfile, 0444)) */
-	    chmod(newfile, sb.st_mode))
-	    return 0;
+        mask = umask(0777);
+        if (!(pwfp = fopen(newfile, "w"))) {
+            umask(mask);
+            return 0;
+        }
+        umask(mask);
+        if (chown(newfile, (uid_t) 0, (gid_t) 0) ||
+            /*chmod (newfile, 0444)) */
+            chmod(newfile, sb.st_mode))
+            return 0;
 
-	for (pwf = __pwf_head; errors == 0 && pwf; pwf = pwf->pwf_next) {
-	    if (pwf->pwf_changed) {
-		if (putpwent(pwf->pwf_entry, pwfp))
-		    errors++;
-	    } else {
-		if (fputs(pwf->pwf_line, pwfp) == EOF)
-		    errors++;
-		if (putc('\n', pwfp) == EOF)
-		    errors++;
-	    }
-	}
-	if (fflush(pwfp))
-	    errors++;
-	if (fclose(pwfp))
-	    errors++;
+        for (pwf = __pwf_head; errors == 0 && pwf; pwf = pwf->pwf_next) {
+            if (pwf->pwf_changed) {
+                if (putpwent(pwf->pwf_entry, pwfp))
+                    errors++;
+            } else {
+                if (fputs(pwf->pwf_line, pwfp) == EOF)
+                    errors++;
+                if (putc('\n', pwfp) == EOF)
+                    errors++;
+            }
+        }
+        if (fflush(pwfp))
+            errors++;
+        if (fclose(pwfp))
+            errors++;
 
-	if (errors) {
-	    unlink(newfile);
-	    return 0;
-	}
+        if (errors) {
+            unlink(newfile);
+            return 0;
+        }
 
-	if (rename(newfile, pwd_path))
-	    return 0;
+        if (rename(newfile, pwd_path))
+            return 0;
     } else
-	fclose(pwfp);
+        fclose(pwfp);
 
     pwfp = 0;
     pwf_tail = 0;
@@ -405,41 +405,41 @@ int pw_update(struct passwd *pwent)
     struct passwd *npw;
 
     if (!isopen || open_modes == O_RDONLY) {
-	errno = EINVAL;
-	return 0;
+        errno = EINVAL;
+        return 0;
     }
     for (pwf = __pwf_head; pwf != 0; pwf = pwf->pwf_next) {
-	if (pwf->pwf_entry == 0)
-	    continue;
+        if (pwf->pwf_entry == 0)
+            continue;
 
-	if (strcmp(pwent->pw_name, pwf->pwf_entry->pw_name) != 0)
-	    continue;
+        if (strcmp(pwent->pw_name, pwf->pwf_entry->pw_name) != 0)
+            continue;
 
-	if (!(npw = __pw_dup(pwent)))
-	    return 0;
-	else {
-	    pw_free(pwf->pwf_entry);
-	    *(pwf->pwf_entry) = *npw;
-	}
-	pwf->pwf_changed = 1;
-	pwf_cursor = pwf;
-	return __pw_changed = 1;
+        if (!(npw = __pw_dup(pwent)))
+            return 0;
+        else {
+            pw_free(pwf->pwf_entry);
+            *(pwf->pwf_entry) = *npw;
+        }
+        pwf->pwf_changed = 1;
+        pwf_cursor = pwf;
+        return __pw_changed = 1;
     }
     pwf = (struct pw_file_entry *) malloc(sizeof *pwf);
     if (!pwf)
-	return 0;
+        return 0;
     if (!(pwf->pwf_entry = __pw_dup(pwent)))
-	return 0;
+        return 0;
 
     pwf->pwf_changed = 1;
     pwf->pwf_next = 0;
     pwf->pwf_line = 0;
 
     if (pwf_tail)
-	pwf_tail->pwf_next = pwf;
+        pwf_tail->pwf_next = pwf;
 
     if (!__pwf_head)
-	__pwf_head = pwf;
+        __pwf_head = pwf;
 
     pwf_tail = pwf;
 
@@ -452,28 +452,28 @@ int pw_remove(char *name)
     struct pw_file_entry *opwf;
 
     if (!isopen || open_modes == O_RDONLY) {
-	errno = EINVAL;
-	return 0;
+        errno = EINVAL;
+        return 0;
     }
     for (opwf = 0, pwf = __pwf_head; pwf != 0; opwf = pwf, pwf = pwf->pwf_next) {
-	if (!pwf->pwf_entry)
-	    continue;
+        if (!pwf->pwf_entry)
+            continue;
 
-	if (strcmp(name, pwf->pwf_entry->pw_name) != 0)
-	    continue;
+        if (strcmp(name, pwf->pwf_entry->pw_name) != 0)
+            continue;
 
-	if (pwf == pwf_cursor)
-	    pwf_cursor = opwf;
+        if (pwf == pwf_cursor)
+            pwf_cursor = opwf;
 
-	if (opwf != 0)
-	    opwf->pwf_next = pwf->pwf_next;
-	else
-	    __pwf_head = pwf->pwf_next;
+        if (opwf != 0)
+            opwf->pwf_next = pwf->pwf_next;
+        else
+            __pwf_head = pwf->pwf_next;
 
-	if (pwf == pwf_tail)
-	    pwf_tail = opwf;
+        if (pwf == pwf_tail)
+            pwf_tail = opwf;
 
-	return __pw_changed = 1;
+        return __pw_changed = 1;
     }
     errno = ENOENT;
     return 0;
@@ -484,19 +484,19 @@ struct passwd *pw_locate(char *name)
     struct pw_file_entry *pwf;
 
     if (!isopen) {
-	if (!pw_open(O_RDONLY)) {
-	    errno = EINVAL;
-	    return 0;
-	}
+        if (!pw_open(O_RDONLY)) {
+            errno = EINVAL;
+            return 0;
+        }
     }
     for (pwf = __pwf_head; pwf != 0; pwf = pwf->pwf_next) {
-	if (pwf->pwf_entry == 0)
-	    continue;
+        if (pwf->pwf_entry == 0)
+            continue;
 
-	if (strcmp(name, pwf->pwf_entry->pw_name) == 0) {
-	    pwf_cursor = pwf;
-	    return pwf->pwf_entry;
-	}
+        if (strcmp(name, pwf->pwf_entry->pw_name) == 0) {
+            pwf_cursor = pwf;
+            return pwf->pwf_entry;
+        }
     }
     errno = ENOENT;
     return 0;
@@ -505,8 +505,8 @@ struct passwd *pw_locate(char *name)
 int pw_rewind()
 {
     if (!isopen) {
-	errno = EINVAL;
-	return 0;
+        errno = EINVAL;
+        return 0;
     }
     pwf_cursor = 0;
     return 1;
@@ -515,21 +515,21 @@ int pw_rewind()
 struct passwd *pw_next()
 {
     if (!isopen) {
-	if (!pw_open(O_RDONLY)) {
-	    errno = EINVAL;
-	    return 0;
-	}
+        if (!pw_open(O_RDONLY)) {
+            errno = EINVAL;
+            return 0;
+        }
     }
     if (pwf_cursor == 0)
-	pwf_cursor = __pwf_head;
+        pwf_cursor = __pwf_head;
     else
-	pwf_cursor = pwf_cursor->pwf_next;
+        pwf_cursor = pwf_cursor->pwf_next;
 
     while (pwf_cursor) {
-	if (pwf_cursor->pwf_entry)
-	    return pwf_cursor->pwf_entry;
+        if (pwf_cursor->pwf_entry)
+            return pwf_cursor->pwf_entry;
 
-	pwf_cursor = pwf_cursor->pwf_next;
+        pwf_cursor = pwf_cursor->pwf_next;
     }
     return 0;
 }

@@ -54,7 +54,7 @@ char *GetGlVersion(void)
     static char builtVersion[MAXPATHLEN];
     static int isBuiltVersion = 0;
     if (isBuiltVersion) {
-	return builtVersion;
+        return builtVersion;
     }
     isBuiltVersion = 1;
     const char *sslVersionCaption = SSLeay_version(SSLEAY_VERSION);

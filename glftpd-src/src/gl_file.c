@@ -14,15 +14,15 @@ int open_and_lock(char *filepath, int flags, mode_t mode)
     /* Open */
     if ((fdes = open(filepath, flags, mode)) >= 0) {
 
-	/* Lock if opened */
+        /* Lock if opened */
 #ifdef HAVE_FLOCK
-	while (flock(fdes, LOCK_EX) && errno == EWOULDBLOCK)
+        while (flock(fdes, LOCK_EX) && errno == EWOULDBLOCK)
 #else
-	arg.l_type = F_WRLCK;
-	arg.l_whence = arg.l_start = arg.l_len = 0;
-	while (fcntl(fdes, F_SETLK, &arg) == -1)
+        arg.l_type = F_WRLCK;
+        arg.l_whence = arg.l_start = arg.l_len = 0;
+        while (fcntl(fdes, F_SETLK, &arg) == -1)
 #endif
-	    sleep(1);
+            sleep(1);
     }
 
     return fdes;

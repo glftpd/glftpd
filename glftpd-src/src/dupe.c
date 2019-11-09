@@ -75,19 +75,19 @@ struct flock fl;
 
 void lock_dupefile(FILE * fd)
 {
-    fl.l_type = F_WRLCK;	/* F_RDLCK, F_WRLCK, F_UNLCK    */
-    fl.l_whence = SEEK_SET;	/* SEEK_SET, SEEK_CUR, SEEK_END */
-    fl.l_start = 0;		/* Offset from l_whence         */
-    fl.l_len = 0;		/* length, 0 = to EOF           */
-    fl.l_pid = getpid();	/* our PID                      */
+    fl.l_type = F_WRLCK;        /* F_RDLCK, F_WRLCK, F_UNLCK    */
+    fl.l_whence = SEEK_SET;     /* SEEK_SET, SEEK_CUR, SEEK_END */
+    fl.l_start = 0;             /* Offset from l_whence         */
+    fl.l_len = 0;               /* length, 0 = to EOF           */
+    fl.l_pid = getpid();        /* our PID                      */
 
-    fcntl(fileno(fd), F_SETLKW, &fl);	/* set the lock, waiting if necessary */
+    fcntl(fileno(fd), F_SETLKW, &fl);   /* set the lock, waiting if necessary */
 }
 
 void unlock_dupefile(FILE * fd)
 {
-    fl.l_type = F_UNLCK;	/* tell it to unlock the region */
-    fcntl(fileno(fd), F_SETLK, &fl);	/* set the region to unlocked */
+    fl.l_type = F_UNLCK;        /* tell it to unlock the region */
+    fcntl(fileno(fd), F_SETLK, &fl);    /* set the region to unlocked */
 }
 
 
@@ -109,25 +109,25 @@ int add_dupe(char *filename_to_add)
     struct stat st;
 
     if (strrchr(filename_to_add, '/') == NULL)
-	gl_strncpy(actname, filename_to_add, sizeof(actname));
+        gl_strncpy(actname, filename_to_add, sizeof(actname));
     else
-	gl_strncpy(actname, strrchr(filename_to_add, '/') + 1, sizeof(actname));
+        gl_strncpy(actname, strrchr(filename_to_add, '/') + 1, sizeof(actname));
 
     entry = NULL;
     while (getaclentry("ignore_type", &entry)) {
-	int cnt;
-	for (cnt = 0; cnt < MAXARGS && entry->arg[cnt]; ++cnt) {
-	    if (match(actname, entry->arg[cnt]))
-		return 0;
-	}
+        int cnt;
+        for (cnt = 0; cnt < MAXARGS && entry->arg[cnt]; ++cnt) {
+            if (match(actname, entry->arg[cnt]))
+                return 0;
+        }
     }
 
     entry = NULL;
     if (getaclentry("dupe_check", &entry) && ARG0)
-	days = atoi(ARG0);
+        days = atoi(ARG0);
 
     if (!days)
-	return 0;
+        return 0;
 
     /*
      *   we want new dupe entries to be appended to the end of the dupefile
@@ -179,12 +179,12 @@ int add_dupe(char *filename_to_add)
 
     /* append the dupe entry to the dupefile */
     if ((file = fopen(dupefile, "ab")) == NULL) {
-	seteuid(oldid);
-	enable_signaling();
-	return 0;
+        seteuid(oldid);
+        enable_signaling();
+        return 0;
     }
 
-    lock_dupefile(file);	/* acquire lock */
+    lock_dupefile(file);        /* acquire lock */
 
     log.timeup = time(NULL) + zonecorr;
     memset(log.uploader, '\0', sizeof(log.uploader));
@@ -193,71 +193,71 @@ int add_dupe(char *filename_to_add)
     gl_strncpy(log.filename, actname, sizeof(log.filename));
     fwrite(&log, sizeof(struct dupefile), 1, file);
 
-    unlock_dupefile(file);	/* release lock */
+    unlock_dupefile(file);      /* release lock */
 
     fflush(file);
     fclose(file);
 
     /* throw the dice */
     random = rand() % 5000;
-    if (random < 5) {		// 1:1000 chance
+    if (random < 5) {           // 1:1000 chance
 
-	/* compress the dupefile */
-	/* log_wtmp("DEBUG: \"compressing dupefile\""); */
-	snprintf(newfilename, MAXPATHLEN, "%s.%d", dupefile, getpid());
-	snprintf(backupfile, MAXPATHLEN, "%s.old", dupefile);
+        /* compress the dupefile */
+        /* log_wtmp("DEBUG: \"compressing dupefile\""); */
+        snprintf(newfilename, MAXPATHLEN, "%s.%d", dupefile, getpid());
+        snprintf(backupfile, MAXPATHLEN, "%s.old", dupefile);
 
-	inbuf = calloc(df_cache_size, sizeof(struct dupefile));
-	outbuf = calloc(df_cache_size, sizeof(struct dupefile));
-	if ((inbuf == NULL) || (outbuf == NULL)) {
-	    goto jumpout;
-	}
+        inbuf = calloc(df_cache_size, sizeof(struct dupefile));
+        outbuf = calloc(df_cache_size, sizeof(struct dupefile));
+        if ((inbuf == NULL) || (outbuf == NULL)) {
+            goto jumpout;
+        }
 
-	oldfile = fopen(dupefile, "rb");
-	if (oldfile == NULL)
-	    goto jumpout;
-	newfile = fopen(newfilename, "wb");
-	if (newfile == NULL) {
-	    fclose(oldfile);
-	    goto jumpout;
-	}
+        oldfile = fopen(dupefile, "rb");
+        if (oldfile == NULL)
+            goto jumpout;
+        newfile = fopen(newfilename, "wb");
+        if (newfile == NULL) {
+            fclose(oldfile);
+            goto jumpout;
+        }
 
-	lock_dupefile(oldfile);	/* acquire lock */
+        lock_dupefile(oldfile); /* acquire lock */
 
-	while (1) {
+        while (1) {
 
-	    have_read = fread(inbuf, sizeof(struct dupefile), df_cache_size, oldfile);
+            have_read = fread(inbuf, sizeof(struct dupefile), df_cache_size, oldfile);
 
-	    if (have_read <= 0)
-		break;
+            if (have_read <= 0)
+                break;
 
-	    must_write = 0;
+            must_write = 0;
 
-	    for (i = 0; i < have_read; i++) {
-		if (inbuf[i].timeup > timenfo) {
-		    outbuf[must_write].timeup = inbuf[i].timeup;
-		    strcpy(outbuf[must_write].uploader, inbuf[i].uploader);
-		    strcpy(outbuf[must_write].filename, inbuf[i].filename);
-		    must_write++;
-		}
-	    }
+            for (i = 0; i < have_read; i++) {
+                if (inbuf[i].timeup > timenfo) {
+                    outbuf[must_write].timeup = inbuf[i].timeup;
+                    strcpy(outbuf[must_write].uploader, inbuf[i].uploader);
+                    strcpy(outbuf[must_write].filename, inbuf[i].filename);
+                    must_write++;
+                }
+            }
 
-	    fwrite(outbuf, sizeof(struct dupefile), must_write, newfile);
+            fwrite(outbuf, sizeof(struct dupefile), must_write, newfile);
 
-	}
+        }
 
-	unlock_dupefile(oldfile);	/* release lock */
+        unlock_dupefile(oldfile);       /* release lock */
 
-	fclose(oldfile);
-	fclose(newfile);
+        fclose(oldfile);
+        fclose(newfile);
 
-	if (stat(dupefile, &st) != 0) {
-	    chmod(newfilename, st.st_mode);	//inherit mode from old dupefile  
-	}
-	unlink(backupfile);
-	rename(dupefile, backupfile);
-	unlink(dupefile);
-	rename(newfilename, dupefile);
+        if (stat(dupefile, &st) != 0) {
+            chmod(newfilename, st.st_mode);     //inherit mode from old dupefile  
+        }
+        unlink(backupfile);
+        rename(dupefile, backupfile);
+        unlink(dupefile);
+        rename(newfilename, dupefile);
     }
 
   jumpout:
@@ -272,28 +272,28 @@ void dupechk_create_cache(FILE * dupefile, char *dupefilename)
 {
     struct stat stats;
 
-    if (df_cache != NULL) {	/* delete old cache */
-	free(df_cache);
-	df_cache = NULL;
+    if (df_cache != NULL) {     /* delete old cache */
+        free(df_cache);
+        df_cache = NULL;
     }
 
     /* get some memory */
     df_cache = calloc(df_cache_size, sizeof(struct dupefile));
 
     if (df_cache == NULL)
-	return;			// no memory available, no cache :(
+        return;                 // no memory available, no cache :(
 
     /* check whether dupefile is larger or smaller than our cache */
     if (stat(dupefilename, &stats) == -1)
-	return;			// error fstat'ing !?
+        return;                 // error fstat'ing !?
 
     if ((stats.st_size / sizeof(struct dupefile)) > df_cache_size) {
-	/* dupefile is larger than cache, so buffer the tail only */
-	fseek(dupefile, -(df_cache_size * sizeof(struct dupefile)), SEEK_END);
-	df_cache_num_entries = fread(df_cache, sizeof(struct dupefile), df_cache_size, dupefile);
+        /* dupefile is larger than cache, so buffer the tail only */
+        fseek(dupefile, -(df_cache_size * sizeof(struct dupefile)), SEEK_END);
+        df_cache_num_entries = fread(df_cache, sizeof(struct dupefile), df_cache_size, dupefile);
     } else {
-	/* dupefile fits into cache completely */
-	df_cache_num_entries = fread(df_cache, sizeof(struct dupefile), df_cache_size, dupefile);
+        /* dupefile fits into cache completely */
+        df_cache_num_entries = fread(df_cache, sizeof(struct dupefile), df_cache_size, dupefile);
     }
 
     /* set the timestamp on the cache */
@@ -319,20 +319,20 @@ int dupechk_cache(char *dupename, time_t timenfo, char ignore_case, char *fullna
      */
 
     if (df_cache == NULL)
-	return 0;
+        return 0;
 
     time(&now);
-    if ((now - cache_time) > 10) {	/* cache might be invalid */
-	if (stat(dupefile, &s) == 0) {
-	    if (s.st_mtime > cache_time) {
-		/* cache file has changed since we last read it. 
-		 * thus, simply return here, cache will be refreshed
-		 * automatically. */
-		return 0;
-	    }
-	    /* otherwise, the dupe file still has not changed, so the
-	     * cache is known to be valid. */
-	}
+    if ((now - cache_time) > 10) {      /* cache might be invalid */
+        if (stat(dupefile, &s) == 0) {
+            if (s.st_mtime > cache_time) {
+                /* cache file has changed since we last read it. 
+                 * thus, simply return here, cache will be refreshed
+                 * automatically. */
+                return 0;
+            }
+            /* otherwise, the dupe file still has not changed, so the
+             * cache is known to be valid. */
+        }
     }
 
     /* check the cache, backwards as well. wonder whether forward scanning
@@ -340,34 +340,34 @@ int dupechk_cache(char *dupename, time_t timenfo, char ignore_case, char *fullna
      * Should be optimized using a profiler one day ( in gl2 ;) ). */
     for (i = df_cache_num_entries - 1; i >= 0; i--) {
 
-	/* we're going backwards and the cache is sorted by upload time,
-	 * so we can bail out if we've found the first too old entry. 
-	 * (ignore entries with timestamp 0, those are deleted dupes)   */
-	if (df_cache[i].timeup == 0)
-	    continue;
-	if (df_cache[i].timeup < timenfo)
-	    return 0;
+        /* we're going backwards and the cache is sorted by upload time,
+         * so we can bail out if we've found the first too old entry. 
+         * (ignore entries with timestamp 0, those are deleted dupes)   */
+        if (df_cache[i].timeup == 0)
+            continue;
+        if (df_cache[i].timeup < timenfo)
+            return 0;
 
-	/* other checks are same as in the non-cache case */
-	if (ignore_case == 0) {
-	    if (strcmp(df_cache[i].filename, dupename) != 0)
-		continue;
-	} else {
-	    if (strcasecmp(df_cache[i].filename, dupename) != 0)
-		continue;
-	}
+        /* other checks are same as in the non-cache case */
+        if (ignore_case == 0) {
+            if (strcmp(df_cache[i].filename, dupename) != 0)
+                continue;
+        } else {
+            if (strcasecmp(df_cache[i].filename, dupename) != 0)
+                continue;
+        }
 
-	/* It is a dupe, so announce and return 1.  */
-	hms_format(df_cache[i].timeup);
+        /* It is a dupe, so announce and return 1.  */
+        hms_format(df_cache[i].timeup);
 
-	if (send_xdupe)
-	    show_xdupe(fullname, 553);
-	stringreply(553, 20, 1, dupename);
-	/*lreply(553, "!H%s!h: !BThis file looks like a dupe!!!0", dupename); */
-	stringreply(553, 21, 0, df_cache[i].uploader, dhmbuf);
-	/*reply(553, "!hIt was uploaded by %.23s !h(!E%s!h ago).!0", df_cache[i].uploader, dhmbuf); */
+        if (send_xdupe)
+            show_xdupe(fullname, 553);
+        stringreply(553, 20, 1, dupename);
+        /*lreply(553, "!H%s!h: !BThis file looks like a dupe!!!0", dupename); */
+        stringreply(553, 21, 0, df_cache[i].uploader, dhmbuf);
+        /*reply(553, "!hIt was uploaded by %.23s !h(!E%s!h ago).!0", df_cache[i].uploader, dhmbuf); */
 
-	return 1;
+        return 1;
     }
 
     /* if we get here, no dupe has been found in cache */
@@ -385,18 +385,18 @@ int dupechk(char *dupename, time_t timenfo, char ignore_case, char *fullname)
 
     snprintf(dupefile, sizeof(dupefile), "%s/logs/dupefile", datapath);
     if ((fp = fopen(dupefile, "rb")) == NULL)
-	return 0;
+        return 0;
 
     /* create cache if it doesn't exist yet */
     if (df_cache == NULL) {
-	dupechk_create_cache(fp, dupefile);
+        dupechk_create_cache(fp, dupefile);
     }
 
     /* check the cache first */
     if (dupechk_cache(dupename, timenfo, ignore_case, fullname, dupefile) == 1) {
-	/* dupe was found in cache */
-	fclose(fp);
-	return 1;
+        /* dupe was found in cache */
+        fclose(fp);
+        return 1;
     }
 
     /* OK, we had a cache miss, so it's either not a dupe or we have to
@@ -409,75 +409,75 @@ int dupechk(char *dupename, time_t timenfo, char ignore_case, char *fullname)
      * have to waste time on memory allocation each time this function
      * is called. */
     if (df_buffer == NULL) {
-	df_buffer = calloc(df_cache_size, sizeof(struct dupefile));
+        df_buffer = calloc(df_cache_size, sizeof(struct dupefile));
     }
     if (df_buffer == NULL)
-	return 0;		/* out of memory, dupechecking disabled */
+        return 0;               /* out of memory, dupechecking disabled */
 
     if (stat(dupefile, &stats) == -1)
-	return 0;		// error fstat'ing !?
+        return 0;               // error fstat'ing !?
     left_to_check = stats.st_size / sizeof(struct dupefile);
 
     // while (!feof(fp)) {
     while (left_to_check > 0) {
 
-	if (((size_t) left_to_check) < df_cache_size) {
-	    /* we can read the whole thing */
-	    fseek(fp, 0, SEEK_SET);
-	    num_read = fread(df_buffer, sizeof(struct dupefile), left_to_check, fp);
-	    left_to_check = 0;
-	} else {
-	    /* read the next chunk */
-	    left_to_check -= df_cache_size;
-	    fseek(fp, (left_to_check * sizeof(struct dupefile)), SEEK_SET);
-	    num_read = fread(df_buffer, sizeof(struct dupefile), df_cache_size, fp);
-	}
+        if (((size_t) left_to_check) < df_cache_size) {
+            /* we can read the whole thing */
+            fseek(fp, 0, SEEK_SET);
+            num_read = fread(df_buffer, sizeof(struct dupefile), left_to_check, fp);
+            left_to_check = 0;
+        } else {
+            /* read the next chunk */
+            left_to_check -= df_cache_size;
+            fseek(fp, (left_to_check * sizeof(struct dupefile)), SEEK_SET);
+            num_read = fread(df_buffer, sizeof(struct dupefile), df_cache_size, fp);
+        }
 
-	/* if we've just read the first chunk, it's a good idea to update
-	 * the cache, as ppl might be logged in quite a while on 0day/mp3
-	 * sites and the files uploaded most recently are the most 
-	 * important ones, so we want them in cache. */
-	if (first_chunk == 1) {
-	    first_chunk = 0;
-	    if (df_cache != NULL) {
-		df_cache_num_entries = num_read;
-		memcpy(df_cache, df_buffer, num_read * sizeof(struct dupefile));
-		time(&cache_time);	/* update the timestamp */
-	    }
-	}
+        /* if we've just read the first chunk, it's a good idea to update
+         * the cache, as ppl might be logged in quite a while on 0day/mp3
+         * sites and the files uploaded most recently are the most 
+         * important ones, so we want them in cache. */
+        if (first_chunk == 1) {
+            first_chunk = 0;
+            if (df_cache != NULL) {
+                df_cache_num_entries = num_read;
+                memcpy(df_cache, df_buffer, num_read * sizeof(struct dupefile));
+                time(&cache_time);      /* update the timestamp */
+            }
+        }
 
-	/* now check the just-read entries backwards */
-	for (i = num_read - 1; i >= 0; i--) {
-	    /* if we hit the first too old entry, we can quit.
-	     * note: deleting a dupe just sets its timestamp to 0, so ignore
-	     * those */
-	    if (df_buffer[i].timeup == 0)
-		continue;
-	    if (df_buffer[i].timeup < timenfo) {
-		fclose(fp);
-		return 0;
-	    }
+        /* now check the just-read entries backwards */
+        for (i = num_read - 1; i >= 0; i--) {
+            /* if we hit the first too old entry, we can quit.
+             * note: deleting a dupe just sets its timestamp to 0, so ignore
+             * those */
+            if (df_buffer[i].timeup == 0)
+                continue;
+            if (df_buffer[i].timeup < timenfo) {
+                fclose(fp);
+                return 0;
+            }
 
-	    if (ignore_case == 0) {	/* file.zip doesn't dupe File.zip */
-		if (strcmp(df_buffer[i].filename, dupename) != 0)
-		    continue;
-	    } else {		/* ignoring case like Windows, file.zip = File.zip */
-		if (strcasecmp(df_buffer[i].filename, dupename) != 0)
-		    continue;
-	    }
+            if (ignore_case == 0) {     /* file.zip doesn't dupe File.zip */
+                if (strcmp(df_buffer[i].filename, dupename) != 0)
+                    continue;
+            } else {            /* ignoring case like Windows, file.zip = File.zip */
+                if (strcasecmp(df_buffer[i].filename, dupename) != 0)
+                    continue;
+            }
 
-	    /* It is a dupe, so return 1.  */
-	    hms_format(df_buffer[i].timeup);
-	    if (send_xdupe)
-		show_xdupe(fullname, 553);
-	    stringreply(553, 20, 1, dupename);
-	    /*lreply(553, "!H%s!h: !BThis file looks like a dupe!!!0", dupename); */
-	    stringreply(553, 21, 0, df_buffer[i].uploader, dhmbuf);
-	    /*reply(553, "!hIt was uploaded by %.23s !h(!E%s!h ago).!0", df_buffer[i].uploader, dhmbuf); */
-	    fclose(fp);
-	    return 1;
+            /* It is a dupe, so return 1.  */
+            hms_format(df_buffer[i].timeup);
+            if (send_xdupe)
+                show_xdupe(fullname, 553);
+            stringreply(553, 20, 1, dupename);
+            /*lreply(553, "!H%s!h: !BThis file looks like a dupe!!!0", dupename); */
+            stringreply(553, 21, 0, df_buffer[i].uploader, dhmbuf);
+            /*reply(553, "!hIt was uploaded by %.23s !h(!E%s!h ago).!0", df_buffer[i].uploader, dhmbuf); */
+            fclose(fp);
+            return 1;
 
-	}			/* end of for-loop "check all entries backwards" */
+        }                       /* end of for-loop "check all entries backwards" */
 
     }
 
@@ -488,8 +488,8 @@ int dupechk(char *dupename, time_t timenfo, char ignore_case, char *fullname)
 void sitefdupe(int msgcode, char *args)
 {
     struct searches {
-	char word[MAXPATHLEN];
-	struct searches *next;
+        char word[MAXPATHLEN];
+        struct searches *next;
     };
     struct searches *list_head, *list = NULL;
     FILE *fp;
@@ -501,73 +501,73 @@ void sitefdupe(int msgcode, char *args)
 
     snprintf(dupefile, sizeof(dupefile), "%s/logs/dupefile", datapath);
     if ((fp = fopen(dupefile, "r")) == NULL)
-	return;
+        return;
 
     /* Parse the options given by the client */
     gl_strncpy(tempbuf, args, sizeof(tempbuf));
     ptr = strtok(tempbuf, " ");
     if (!ptr)
-	return;
+        return;
     if (is_numeric(ptr)) {
-	max = atoi(ptr);
-	ptr = strtok(NULL, " ");
+        max = atoi(ptr);
+        ptr = strtok(NULL, " ");
     }
 
     if (!ptr)
-	return;
+        return;
 
     gl_strncpy(dupe, ptr, sizeof(dupe));
     for (ct = 0; dupe[ct]; ++ct)
-	dupe[ct] = tolower(dupe[ct]);
+        dupe[ct] = tolower(dupe[ct]);
 
     list_head = NULL;
     while (!feof(fp)) {
-	total++;
-	if (fread(&log, sizeof(struct dupefile), 1, fp) < 1)
-	    continue;
+        total++;
+        if (fread(&log, sizeof(struct dupefile), 1, fp) < 1)
+            continue;
 
-	/* Skip unduped files */
-	if (log.timeup == 0)
-	    continue;
+        /* Skip unduped files */
+        if (log.timeup == 0)
+            continue;
 
-	gl_strncpy(workbuf, log.filename, sizeof(workbuf));
-	for (ct = 0; workbuf[ct]; ++ct)
-	    workbuf[ct] = tolower(workbuf[ct]);
+        gl_strncpy(workbuf, log.filename, sizeof(workbuf));
+        for (ct = 0; workbuf[ct]; ++ct)
+            workbuf[ct] = tolower(workbuf[ct]);
 
-	if (!strstr(workbuf, dupe))
-	    continue;
+        if (!strstr(workbuf, dupe))
+            continue;
 
-	if (found < max) {
-	    if (!found) {
-		list_head = (struct searches *) malloc(sizeof(struct searches));
-		list = list_head;
-	    } else {
-		list->next = (struct searches *) malloc(sizeof(struct searches));
-		list = list->next;
-	    }
-	    {
-		time_t tmp = log.timeup;
-		tmptr = localtime(&tmp);
-	    }
-	    strftime(frame_buf, 64, "%m%d%y", tmptr);
-	    snprintf(tempbuf, sizeof(tempbuf), "%s %s", frame_buf, log.filename);
-	    gl_strncpy(list->word, tempbuf, sizeof(list->word));
-	    listed++;
-	}
-	found++;
+        if (found < max) {
+            if (!found) {
+                list_head = (struct searches *) malloc(sizeof(struct searches));
+                list = list_head;
+            } else {
+                list->next = (struct searches *) malloc(sizeof(struct searches));
+                list = list->next;
+            }
+            {
+                time_t tmp = log.timeup;
+                tmptr = localtime(&tmp);
+            }
+            strftime(frame_buf, 64, "%m%d%y", tmptr);
+            snprintf(tempbuf, sizeof(tempbuf), "%s %s", frame_buf, log.filename);
+            gl_strncpy(list->word, tempbuf, sizeof(list->word));
+            listed++;
+        }
+        found++;
     }
     fclose(fp);
     if (found) {
-	list = list_head;
-	while (list_head != NULL) {
-	    list_head = list->next;
-	    lreply(msgcode, "%s", list->word);
+        list = list_head;
+        while (list_head != NULL) {
+            list_head = list->next;
+            lreply(msgcode, "%s", list->word);
 /*	    free(list->word);
 	    free(list); */
-	    list = list_head;
-	}
-	stringreply(msgcode, 365, 1, listed, found, total);
-	/*lreply(msgcode, " \n!C%d !cof !C%d !cdupes listed. (!D%ld !ctotal)!0", listed, found, total) */
+            list = list_head;
+        }
+        stringreply(msgcode, 365, 1, listed, found, total);
+        /*lreply(msgcode, " \n!C%d !cof !C%d !cdupes listed. (!D%ld !ctotal)!0", listed, found, total) */
     }
     return;
 }
@@ -583,48 +583,48 @@ int run_pre_check(char *file_to_check)
 
     entry = NULL;
     while (getaclentry("pre_check", &entry) && ARG0) {
-	if (ARG1 != NULL && !compare(ARG1, file_to_check, 1))
-	    continue;
-	if (stat(ARG0, &st) != 0)
-	    break;		/* if script doesn't exist, move on to dupecheck */
-	gl_strncpy(pathname, file_to_check, sizeof(pathname));
-	strptr = strrchr(pathname, '/');
-	if (strptr) {
-	    *strptr = '\0';	/* replace slash with null (for pathname) */
-	    strptr++;
-	} else {		/* i can't imagine why this would happen, but just in case */
-	    strptr = file_to_check;
-	    pathname[0] = '/';
-	    pathname[1] = '\0';
-	}
-	cmdf = glftpd_popen(ARG0, 2, strptr, pathname);
-	if (!cmdf) {
-	    errorlog("Unable to execute pre_check script '%s'", ARG0);
-	    return 0;
-	}
-	while (fgets(work_buff, sizeof work_buff, cmdf)) {
-	    int len = strlen(work_buff);
-	    if (len > 0 && work_buff[len - 1] == '\n')
-		work_buff[--len] = '\0';
-	    if (work_buff[0] == '#' && work_buff[1] == '0')
-		lreply(150, "%s", work_buff + 2);
-	    else
-		lreply(553, "%s", work_buff);
-	    /*FFLUSH(stdout); */
-	}
+        if (ARG1 != NULL && !compare(ARG1, file_to_check, 1))
+            continue;
+        if (stat(ARG0, &st) != 0)
+            break;              /* if script doesn't exist, move on to dupecheck */
+        gl_strncpy(pathname, file_to_check, sizeof(pathname));
+        strptr = strrchr(pathname, '/');
+        if (strptr) {
+            *strptr = '\0';     /* replace slash with null (for pathname) */
+            strptr++;
+        } else {                /* i can't imagine why this would happen, but just in case */
+            strptr = file_to_check;
+            pathname[0] = '/';
+            pathname[1] = '\0';
+        }
+        cmdf = glftpd_popen(ARG0, 2, strptr, pathname);
+        if (!cmdf) {
+            errorlog("Unable to execute pre_check script '%s'", ARG0);
+            return 0;
+        }
+        while (fgets(work_buff, sizeof work_buff, cmdf)) {
+            int len = strlen(work_buff);
+            if (len > 0 && work_buff[len - 1] == '\n')
+                work_buff[--len] = '\0';
+            if (work_buff[0] == '#' && work_buff[1] == '0')
+                lreply(150, "%s", work_buff + 2);
+            else
+                lreply(553, "%s", work_buff);
+            /*FFLUSH(stdout); */
+        }
 
-	int cnt = ftpd_pclose(cmdf);
+        int cnt = ftpd_pclose(cmdf);
 
-	if (cnt) {
-	    if (cnt == 1 || cnt == 127)
-		stringreply(553, 56, 0, strptr);
-	    /*reply(553, "!H%s!h: !BDupescript could not be executed.!0", strptr); */
-	    else
-		stringreply(553, 55, 0, strptr);
-	    /*reply(553, "!H%s!h: !BUpload denied by pre_check script (also called dupescript).!0", strptr); */
-	    return 1;
-	}
-	break;
+        if (cnt) {
+            if (cnt == 1 || cnt == 127)
+                stringreply(553, 56, 0, strptr);
+            /*reply(553, "!H%s!h: !BDupescript could not be executed.!0", strptr); */
+            else
+                stringreply(553, 55, 0, strptr);
+            /*reply(553, "!H%s!h: !BUpload denied by pre_check script (also called dupescript).!0", strptr); */
+            return 1;
+        }
+        break;
     }
     return 0;
 }
@@ -632,38 +632,38 @@ int run_pre_check(char *file_to_check)
 int check_dupe(char *file_to_check)
 {
     struct aclmember *entry;
-    time_t curtime = time(NULL);	/* Current time */
-    char dnbuff[255];		/* File_to_check stripped off dir */
+    time_t curtime = time(NULL);        /* Current time */
+    char dnbuff[255];           /* File_to_check stripped off dir */
     int days = 0;
-    char ignore_case = 0;	/* act like UNIX by default */
+    char ignore_case = 0;       /* act like UNIX by default */
 
     curtime += zonecorr;
 
     entry = NULL;
     if (getaclentry("dupe_check", &entry) && ARG0)
-	days = atoi(ARG0);
+        days = atoi(ARG0);
     if (!days)
-	return 0;
+        return 0;
 
     if (ARG1 && strcmp(ARG1, "yes") == 0)
-	ignore_case = 1;	/* like windows, ignoring case, using strcasecmp */
+        ignore_case = 1;        /* like windows, ignoring case, using strcasecmp */
 
     if (strrchr(file_to_check, '/') == NULL)
-	gl_strncpy(dnbuff, file_to_check, sizeof(dnbuff));
+        gl_strncpy(dnbuff, file_to_check, sizeof(dnbuff));
     else
-	gl_strncpy(dnbuff, strrchr(file_to_check, '/') + 1, sizeof(dnbuff));
+        gl_strncpy(dnbuff, strrchr(file_to_check, '/') + 1, sizeof(dnbuff));
 
     entry = NULL;
     while (getaclentry("ignore_type", &entry)) {
-	for (int cnt = 0; cnt < MAXARGS && entry->arg[cnt]; ++cnt) {
-	    if (match(dnbuff, entry->arg[cnt]))
-		return 0;
-	}
+        for (int cnt = 0; cnt < MAXARGS && entry->arg[cnt]; ++cnt) {
+            if (match(dnbuff, entry->arg[cnt]))
+                return 0;
+        }
     }
     curtime -= 86400 * days;
     if (dupechk(dnbuff, curtime, ignore_case, file_to_check))
-	return 1;		/* A dupe!  */
-    return 0;			/* No dupe  */
+        return 1;               /* A dupe!  */
+    return 0;                   /* No dupe  */
 }
 
 
@@ -690,41 +690,41 @@ int dupedel(char *dupename, time_t datenfo, int report)
     delay_signaling();
     seteuid(0);
     if ((fp = fopen(dupefile, "r+b")) == NULL)
-	goto end;
+        goto end;
 
-    lock_dupefile(fp);		/* get lock */
+    lock_dupefile(fp);          /* get lock */
 
     while (!feof(fp)) {
-	if (fread(&log, sizeof(struct dupefile), 1, fp) < 1)
-	    continue;
-	if (log.timeup < datenfo)
-	    continue;
-	if (match(log.filename, dupename)) {
-	    fseek(fp, -(sizeof(struct dupefile)), SEEK_CUR);
-	    log.timeup = (time_t) 0;
-	    fwrite(&log, sizeof(struct dupefile), 1, fp);
-	    fflush(fp);
-	    if (report)
-		stringreply(200, 245, 1, log.filename);
-	    /*lreply(200, "!gUnduped!G: !g%s!0", log.filename); */
-	    found++;
-	}
+        if (fread(&log, sizeof(struct dupefile), 1, fp) < 1)
+            continue;
+        if (log.timeup < datenfo)
+            continue;
+        if (match(log.filename, dupename)) {
+            fseek(fp, -(sizeof(struct dupefile)), SEEK_CUR);
+            log.timeup = (time_t) 0;
+            fwrite(&log, sizeof(struct dupefile), 1, fp);
+            fflush(fp);
+            if (report)
+                stringreply(200, 245, 1, log.filename);
+            /*lreply(200, "!gUnduped!G: !g%s!0", log.filename); */
+            found++;
+        }
     }
 
-    unlock_dupefile(fp);	/* release lock */
+    unlock_dupefile(fp);        /* release lock */
 
     fclose(fp);
   end:
     seteuid(oldid);
     enable_signaling();
-    cache_time = 0;		/* invalidate local dupe cache */
+    cache_time = 0;             /* invalidate local dupe cache */
 
     return (found);
 }
 
 void delete_dupe(char *file_to_delete, int report)
 {
-    time_t curtime = time(NULL);	/* Current time */
+    time_t curtime = time(NULL);        /* Current time */
     char dnbuff[255];
     int days = 0;
     struct aclmember *entry;
@@ -735,46 +735,46 @@ void delete_dupe(char *file_to_delete, int report)
      */
     entry = NULL;
     if (getaclentry("dupe_check", &entry) && ARG0)
-	days = atoi(ARG0);
+        days = atoi(ARG0);
     if (!days)
-	return;			/* Dupe checker disabled */
+        return;                 /* Dupe checker disabled */
 
     if (strrchr(file_to_delete, '/') == NULL)
-	gl_strncpy(dnbuff, file_to_delete, sizeof(dnbuff));
+        gl_strncpy(dnbuff, file_to_delete, sizeof(dnbuff));
     else
-	gl_strncpy(dnbuff, strrchr(file_to_delete, '/') + 1, sizeof(dnbuff));
+        gl_strncpy(dnbuff, strrchr(file_to_delete, '/') + 1, sizeof(dnbuff));
 
     entry = NULL;
     while (getaclentry("ignore_type", &entry)) {
-	for (int cnt = 0; cnt < MAXARGS && entry->arg[cnt]; ++cnt) {
-	    if (match(dnbuff, entry->arg[cnt]))
-		return;
-	}
+        for (int cnt = 0; cnt < MAXARGS && entry->arg[cnt]; ++cnt) {
+            if (match(dnbuff, entry->arg[cnt]))
+                return;
+        }
     }
 
     curtime -= 86400 * days;
     int dupe_res = dupedel(dnbuff, curtime, report);
     if (report) {
-	stringreply(200, 246, 1, dupe_res);
-	/*lreply(200, " \n!G%d !gdupes deleted.!0", dupe_res); */
+        stringreply(200, 246, 1, dupe_res);
+        /*lreply(200, " \n!G%d !gdupes deleted.!0", dupe_res); */
     }
     return;
 }
 
 /* xdupe stuff by hoopy */
 void get_xdupemode(void)
-{				/* Answer to XDUPE command without parameter */
+{                               /* Answer to XDUPE command without parameter */
     if (send_xdupe)
-	stringreply(200, 247, 0, send_xdupe);
+        stringreply(200, 247, 0, send_xdupe);
     /*reply(200, "Extended dupe mode %d is enabled.", send_xdupe); */
     else
-	stringreply(200, 248, 0);
+        stringreply(200, 248, 0);
     /*reply(200, "Extended dupe mode is disabled."); */
     return;
 }
 
 void set_xdupemode(char *mode)
-{				/* Answer to XDUPE command with parameter */
+{                               /* Answer to XDUPE command with parameter */
     int value = atoi(mode);
 
     /*
@@ -785,19 +785,19 @@ void set_xdupemode(char *mode)
      */
 
     if (value) {
-	send_xdupe = ((value < 0) || (value > 4)) ? 3 : value;
-	stringreply(200, 249, 0, send_xdupe);
-	/*reply(200, "Activated extended dupe mode %d.", send_xdupe); */
+        send_xdupe = ((value < 0) || (value > 4)) ? 3 : value;
+        stringreply(200, 249, 0, send_xdupe);
+        /*reply(200, "Activated extended dupe mode %d.", send_xdupe); */
     } else {
-	send_xdupe = 0;
-	stringreply(200, 250, 0);
-	/*reply(200, "Disabled extended dupe mode."); */
+        send_xdupe = 0;
+        stringreply(200, 250, 0);
+        /*reply(200, "Disabled extended dupe mode."); */
     }
     return;
 }
 
 int check_xdupe(char *storepath)
-{				/* Check whether filename matches xdupe-filemask in glftpd.conf */
+{                               /* Check whether filename matches xdupe-filemask in glftpd.conf */
     char *filename;
     struct aclmember *entry;
     char *defaults[] = { "*.zip", "*.[Rr][0-9][0-9]", "*.[Rr][Aa][Rr]", "*.[mM][pP][3]", NULL };
@@ -806,24 +806,24 @@ int check_xdupe(char *storepath)
 
     entry = NULL;
     if (!getaclentry("xdupe", &entry)) {
-	//no xdupe line in config, use defaults
-	patterns = defaults;
+        //no xdupe line in config, use defaults
+        patterns = defaults;
     } else {
-	if (ARG0 == NULL) {
-	    //lets guess that user want no xdupe
-	    return 0;
-	}
-	patterns = entry->arg;
+        if (ARG0 == NULL) {
+            //lets guess that user want no xdupe
+            return 0;
+        }
+        patterns = entry->arg;
     }
 
     filename = strrchr(storepath, '/');
     if (filename)
-	filename++;
+        filename++;
     else
-	filename = storepath;
+        filename = storepath;
     for (i = 0; patterns[i]; i++)
-	if (match(filename, patterns[i]))
-	    return 1;
+        if (match(filename, patterns[i]))
+            return 1;
     return 0;
 }
 
@@ -838,13 +838,13 @@ void show_xdupe(char *fullname, int replymode)
     char myreply[1024];
 
     /* Initialize myreply */
-    sprintf(myreply, "X-DUPE:");	/* length = 7 */
+    sprintf(myreply, "X-DUPE:");        /* length = 7 */
 
     /* Allocate memory for copy of string */
     mydirname = malloc(sizeof(char) * (strlen(fullname) + 1));
     if (mydirname == NULL) {
-	lreply_always(replymode, "local resource failure: malloc()");
-	return;
+        lreply_always(replymode, "local resource failure: malloc()");
+        return;
     }
 
     strcpy(mydirname, fullname);
@@ -852,66 +852,66 @@ void show_xdupe(char *fullname, int replymode)
     /* Strip filename from given string */
     filename = strrchr(mydirname, '/');
     if (filename != NULL)
-	*filename = '\0';
+        *filename = '\0';
     /* mydirname now is the name of our directory */
 
     /* Open directory for reading of filename entries */
     mydir = opendir(mydirname);
     if (mydir == NULL) {
-	lreply_always(replymode, "local system error: opendir()");
-	return;
+        lreply_always(replymode, "local system error: opendir()");
+        return;
     }
 
     /* Read directory entry by entry */
     while ((entry = readdir(mydir))) {
-	if (!check_xdupe(entry->d_name))
-	    continue;
-	snprintf(fn, MAXPATHLEN - 1, "%s/%s", mydirname, entry->d_name);
-	if (stat(fn, &s) != 0)
-	    continue;
-	if (!S_ISREG(s.st_mode))	/* not a regular file */
-	    continue;
-	if (s.st_size <= 0)
-	    continue;
-	/* Being in here means we found a file to show as x-dupe */
-	switch (send_xdupe) {
-	case 3:		/* mode 3 = 1 file per line, no size limit */
-	    lreply_always(replymode, "%s%s", "X-DUPE: ", entry->d_name);
-	    break;
-	case 2:		/* mode 2 = 1 file per line, line 80 chars max */
-	    /* With "553- " as prefix we can use 75 chars max */
-	    snprintf(myreply, 75, "X-DUPE: %s", entry->d_name);
-	    lreply_always(replymode, myreply);
-	    break;
-	case 1:		/* mode 1 = several filenames per line, 80 chars max */
-	    if ((1 + strlen(myreply) + strlen(entry->d_name)) <= 75) {	/* filename is short enough to fit into current line */
-		strcat(myreply, " ");	/* separate filenames with a blank */
-		strcat(myreply, entry->d_name);
-	    } else {		/* line would be too long, so print it and start next */
-		lreply_always(replymode, myreply);
-		snprintf(myreply, 75, "X-DUPE: %s", entry->d_name);
-		/* ^^^ automatically truncates it if too long */
-	    }
-	    break;
-	case 4:		/* all files on one big 1024 bytes long line */
-	    if ((strlen(myreply) + strlen(entry->d_name)) <= (sizeof(myreply) - 5)) {
-		strcat(myreply, " ");
-		strcat(myreply, entry->d_name);
-	    }
-	    /* else do nothing - maybe next filename will be shorter? */
-	    break;
-	default:
-	    closedir(mydir);
-	    return;
-	}
-    }				/* Leaving this while-loop means we finished reading all directory entries */
+        if (!check_xdupe(entry->d_name))
+            continue;
+        snprintf(fn, MAXPATHLEN - 1, "%s/%s", mydirname, entry->d_name);
+        if (stat(fn, &s) != 0)
+            continue;
+        if (!S_ISREG(s.st_mode))        /* not a regular file */
+            continue;
+        if (s.st_size <= 0)
+            continue;
+        /* Being in here means we found a file to show as x-dupe */
+        switch (send_xdupe) {
+        case 3:                /* mode 3 = 1 file per line, no size limit */
+            lreply_always(replymode, "%s%s", "X-DUPE: ", entry->d_name);
+            break;
+        case 2:                /* mode 2 = 1 file per line, line 80 chars max */
+            /* With "553- " as prefix we can use 75 chars max */
+            snprintf(myreply, 75, "X-DUPE: %s", entry->d_name);
+            lreply_always(replymode, myreply);
+            break;
+        case 1:                /* mode 1 = several filenames per line, 80 chars max */
+            if ((1 + strlen(myreply) + strlen(entry->d_name)) <= 75) {  /* filename is short enough to fit into current line */
+                strcat(myreply, " ");   /* separate filenames with a blank */
+                strcat(myreply, entry->d_name);
+            } else {            /* line would be too long, so print it and start next */
+                lreply_always(replymode, myreply);
+                snprintf(myreply, 75, "X-DUPE: %s", entry->d_name);
+                /* ^^^ automatically truncates it if too long */
+            }
+            break;
+        case 4:                /* all files on one big 1024 bytes long line */
+            if ((strlen(myreply) + strlen(entry->d_name)) <= (sizeof(myreply) - 5)) {
+                strcat(myreply, " ");
+                strcat(myreply, entry->d_name);
+            }
+            /* else do nothing - maybe next filename will be shorter? */
+            break;
+        default:
+            closedir(mydir);
+            return;
+        }
+    }                           /* Leaving this while-loop means we finished reading all directory entries */
 
     /* Clean up */
     closedir(mydir);
 
     /* Might be necessary to flush our reply buffer */
     if ((send_xdupe == 1 || send_xdupe == 4) && (strlen(myreply) > 7))
-	lreply_always(replymode, myreply);
+        lreply_always(replymode, myreply);
 
     /* We're done */
     return;

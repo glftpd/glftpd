@@ -41,56 +41,56 @@ void update(char *dir, char silent)
     delay_signaling();
     seteuid(0);
     if (read_dirlog())
-	goto error;
+        goto error;
     if (getcwd(nambuf, MAXPATHLEN) == NULL)
-	goto error;
+        goto error;
     if (nambuf[0] != '/')
-	goto error;
+        goto error;
 
     if ((dirf = opendir(nambuf)) == NULL)
-	goto error;
+        goto error;
     while ((dn = readdir(dirf))) {
-	if (!strcmp(dn->d_name, ".") || !strcmp(dn->d_name, ".."))
-	    continue;
-	if (!compare(dir, dn->d_name, 0)) {
-	    if (!silent) {
-		stringreply(200, 313, 1, dn->d_name);
-		/*lreply(200, "Skipping %s", dn->d_name); */
-	    }
-	    continue;
-	}
-	snprintf(temppath, sizeof(temppath), "%s/%s", nambuf, dn->d_name);
-	if (stat(temppath, &st) < 0)
-	    continue;
-	if (!S_ISDIR(st.st_mode)) {
-	    if (!silent) {
-		stringreply(200, 313, 1, dn->d_name);
-		/*lreply(200, "Skipping %s", dn->d_name); */
-	    }
-	    continue;
-	}
-	if ((st.st_mode & S_IRWXU) == S_IRWXU) {
-	    log.status = 0;
-	    log.uptime = (time_t) st.st_mtime;
-	    log.uploader = (uid_t) st.st_uid;
-	    log.group = (gid_t) st.st_gid;
-	    gl_strncpy(log.dirname, temppath, sizeof(log.dirname));
-	    bytes = 0L;
-	    files = 0;
-	    get_dir_size(temppath, &files, &bytes);
-	    log.files = files;
-	    log.bytes = bytes;
-	    if (update_log(&log))
-		goto error;
-	    stringreply(200, 314, 1, dn->d_name);
-	    /*lreply(200, "!gUpdating!G: !g%s!0", dn->d_name); */
-	} else
-	    stringreply(200, 315, 1, dn->d_name);
-	/*lreply(200, "Skipping %s: mode is not 7xx", dn->d_name); */
+        if (!strcmp(dn->d_name, ".") || !strcmp(dn->d_name, ".."))
+            continue;
+        if (!compare(dir, dn->d_name, 0)) {
+            if (!silent) {
+                stringreply(200, 313, 1, dn->d_name);
+                /*lreply(200, "Skipping %s", dn->d_name); */
+            }
+            continue;
+        }
+        snprintf(temppath, sizeof(temppath), "%s/%s", nambuf, dn->d_name);
+        if (stat(temppath, &st) < 0)
+            continue;
+        if (!S_ISDIR(st.st_mode)) {
+            if (!silent) {
+                stringreply(200, 313, 1, dn->d_name);
+                /*lreply(200, "Skipping %s", dn->d_name); */
+            }
+            continue;
+        }
+        if ((st.st_mode & S_IRWXU) == S_IRWXU) {
+            log.status = 0;
+            log.uptime = (time_t) st.st_mtime;
+            log.uploader = (uid_t) st.st_uid;
+            log.group = (gid_t) st.st_gid;
+            gl_strncpy(log.dirname, temppath, sizeof(log.dirname));
+            bytes = 0L;
+            files = 0;
+            get_dir_size(temppath, &files, &bytes);
+            log.files = files;
+            log.bytes = bytes;
+            if (update_log(&log))
+                goto error;
+            stringreply(200, 314, 1, dn->d_name);
+            /*lreply(200, "!gUpdating!G: !g%s!0", dn->d_name); */
+        } else
+            stringreply(200, 315, 1, dn->d_name);
+        /*lreply(200, "Skipping %s: mode is not 7xx", dn->d_name); */
     }
     closedir(dirf);
     if (write_dirlog())
-	goto error;
+        goto error;
     free_dirlog();
     seteuid(oldid);
     enable_signaling();
@@ -99,7 +99,7 @@ void update(char *dir, char silent)
     return;
   error:
     if (dirf)
-	closedir(dirf);
+        closedir(dirf);
     free_dirlog();
     seteuid(oldid);
     enable_signaling();
@@ -117,21 +117,21 @@ void get_dir_size(char *dirname, int *files, long *bytes)
 
     dirg = opendir(dirname);
     if (dirg) {
-	while (1) {
-	    dp = readdir(dirg);
-	    if (!dp)
-		break;
-	    if (!strcmp(dp->d_name, ".") || !strcmp(dp->d_name, "..") || !strcmp(dp->d_name, ".message"))
-		continue;
-	    snprintf(temppath, MAXPATHLEN, "%s/%s", dirname, dp->d_name);
-	    stat(temppath, &st);
-	    if (S_ISREG(st.st_mode)) {
-		*(files) += 1;
-		*(bytes) += st.st_size;
-	    } else if (S_ISDIR(st.st_mode))
-		get_dir_size(temppath, files, bytes);
-	}
-	closedir(dirg);
+        while (1) {
+            dp = readdir(dirg);
+            if (!dp)
+                break;
+            if (!strcmp(dp->d_name, ".") || !strcmp(dp->d_name, "..") || !strcmp(dp->d_name, ".message"))
+                continue;
+            snprintf(temppath, MAXPATHLEN, "%s/%s", dirname, dp->d_name);
+            stat(temppath, &st);
+            if (S_ISREG(st.st_mode)) {
+                *(files) += 1;
+                *(bytes) += st.st_size;
+            } else if (S_ISDIR(st.st_mode))
+                get_dir_size(temppath, files, bytes);
+        }
+        closedir(dirg);
     }
 }
 
@@ -148,14 +148,14 @@ int update_log(struct dirlog *log)
 		++actname;
 */
     for (p_log = start; p_log != NULL; p_log = p_log->nxt) {
-	if (strcmp(p_log->data->dirname, log->dirname) == 0) {	/* Compare dirname with log path */
+        if (strcmp(p_log->data->dirname, log->dirname) == 0) {  /* Compare dirname with log path */
 /*		if (strstr(p_log->dirname, actname)) {   Compare dirname with log path */
-	    dup_log(p_log->data, log);
-	    return 0;
-	}
+            dup_log(p_log->data, log);
+            return 0;
+        }
     }
     if ((n_log = (struct dirlog *) malloc(sizeof(struct dirlog))) == NULL)
-	return 1;
+        return 1;
     dup_log(n_log, log);
     storelog(n_log, &start, &finish);
     return 0;
@@ -171,26 +171,26 @@ int read_dirlog(void)
 
     snprintf(work_buf, sizeof(work_buf), "%s/logs/dirlog", datapath);
     if ((file = fopen(work_buf, "rb")) == NULL) {
-	if (errno == ENOENT)
-	    return 0;		/* no dirlog available. */
-	return 1;
+        if (errno == ENOENT)
+            return 0;           /* no dirlog available. */
+        return 1;
     }
     while (1) {
-	if ((log = (struct dirlog *) malloc(sizeof(struct dirlog))) == NULL) {
-	    ++error;
-	    break;
-	}
-	fread(log, sizeof(struct dirlog), 1, file);
-	if (ferror(file)) {
-	    free(log);
-	    ++error;
-	    break;
-	}
-	if (feof(file)) {
-	    free(log);
-	    break;
-	} else
-	    storelog(log, &start, &finish);
+        if ((log = (struct dirlog *) malloc(sizeof(struct dirlog))) == NULL) {
+            ++error;
+            break;
+        }
+        fread(log, sizeof(struct dirlog), 1, file);
+        if (ferror(file)) {
+            free(log);
+            ++error;
+            break;
+        }
+        if (feof(file)) {
+            free(log);
+            break;
+        } else
+            storelog(log, &start, &finish);
     }
     fclose(file);
     return (error);
@@ -209,23 +209,23 @@ int write_dirlog(void)
     snprintf(work_buf, sizeof(work_buf), "%s/logs/dirlog", datapath);
     snprintf(lock_buf, sizeof(lock_buf), "%s.lock", work_buf);
     if (stat(work_buf, &st) < 0)
-	error++;
+        error++;
     if ((file = fopen(lock_buf, "w+b")) == NULL) {
-	return 1;
+        return 1;
     }
     for (log = start; log != NULL; log = log->nxt)
-	if (fwrite(log->data, sizeof(struct dirlog), 1, file) < 1) {
-	    ++error;
-	    break;
-	}
+        if (fwrite(log->data, sizeof(struct dirlog), 1, file) < 1) {
+            ++error;
+            break;
+        }
     fflush(file);
     fclose(file);
     chmod(lock_buf, (mode_t) st.st_mode);
     if (error) {
-	unlink(lock_buf);
-	return 1;
+        unlink(lock_buf);
+        return 1;
     } else
-	rename(lock_buf, work_buf);
+        rename(lock_buf, work_buf);
     return 0;
 }
 
@@ -236,38 +236,38 @@ void storelog(struct dirlog *new_elem, struct dirlog_list **start, struct dirlog
     struct dirlog_list *element = NULL;
 
     if ((element = (struct dirlog_list *) malloc(sizeof(struct dirlog_list))) == NULL) {
-	return;
+        return;
     }
     //store in our list
     element->data = new_elem;
 
     if (*finish == NULL) {
-	element->nxt = NULL;
-	element->prv = NULL;
-	*finish = element;
-	*start = element;
-	return;
+        element->nxt = NULL;
+        element->prv = NULL;
+        *finish = element;
+        *start = element;
+        return;
     }
 
     p = *start;
     while (p) {
-	if (p->data->uptime < element->data->uptime) {
-	    old = p;
-	    p = p->nxt;
-	} else {
-	    if (p->prv) {
-		p->prv->nxt = element;
-		element->nxt = p;
-		element->prv = p->prv;
-		p->prv = element;
-		return;
-	    }
-	    element->nxt = p;
-	    element->prv = NULL;
-	    p->prv = element;
-	    *start = element;
-	    return;
-	}
+        if (p->data->uptime < element->data->uptime) {
+            old = p;
+            p = p->nxt;
+        } else {
+            if (p->prv) {
+                p->prv->nxt = element;
+                element->nxt = p;
+                element->prv = p->prv;
+                p->prv = element;
+                return;
+            }
+            element->nxt = p;
+            element->prv = NULL;
+            p->prv = element;
+            *start = element;
+            return;
+        }
     }
     old->nxt = element;
     element->nxt = NULL;
@@ -281,13 +281,13 @@ void free_dirlog(void)
     struct dirlog_list *log, *ptr;
 
     if (start == NULL)
-	return;
+        return;
     log = finish;
     while (log != NULL) {
-	ptr = log->nxt;
-	free(log->data);
-	free(log);
-	log = ptr;
+        ptr = log->nxt;
+        free(log->data);
+        free(log);
+        log = ptr;
     }
     start = finish = NULL;
 }
