@@ -21,7 +21,7 @@
                 "panel": "shared"
             },
             // arg passing example: in this case is executed make QUIET=0
-            "args": [""],
+            "args": ["glftpd"],
             // Use the standard less compilation problem matcher.
             "problemMatcher": {
                 "base": "$gcc",

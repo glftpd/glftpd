@@ -56,9 +56,9 @@ uint32_t crc32_8bytes(const void *data, size_t length, uint32_t previousCrc32)
     while (length >= 8) {
 #if BYTE_ORDER == BIG_ENDIAN
 #if __i386__ || __x86_64__
-        #error x86 is little endian
+#error x86 is little endian
 #endif
-         uint32_t one = *current++ ^ swap(crc);
+        uint32_t one = *current++ ^ swap(crc);
         uint32_t two = *current++;
         crc = Crc32Lookup[0][two & 0xFF] ^
             Crc32Lookup[1][(two >> 8) & 0xFF] ^

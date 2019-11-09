@@ -5,5 +5,8 @@
         "**/*.d": true,
         "src/glftpd": true,
         "src/glftpd-*": true
+    },
+    "files.associations": {
+        "tls_dh.h": "c"
     }
 }
