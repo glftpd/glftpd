@@ -455,7 +455,7 @@ static void addpath(char c)
     }
 }
 
-static void rscan(register char **t, int (*f) ())
+static void rscan(register char **t, int (*f)())
 {
     register char *p, c;
     while ((p = *t++)) {

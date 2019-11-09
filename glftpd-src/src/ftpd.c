@@ -2322,7 +2322,7 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
 	return (NULL);
     }
 
-/*		alarm(120); */
+    /*             alarm(120); */
     /* set pdata to non-blocking mode, so it won't 'hang' trying to
        open the connection, it will time out in SWAITMAX seconds */
     sflags = fcntl(pdata, F_GETFL, 0);
@@ -4734,7 +4734,7 @@ int passive(int pasv_mode, unsigned int af)
 	}
     } while (i < 0 && len < max_pasv_binds);
     /* using len to count attempts at binding, if no success after max_pasv_binds attempts,
-    we're giving up so that we don't get stuck in an infinite loop */
+       we're giving up so that we don't get stuck in an infinite loop */
 
     seteuid(oldid);
     enable_signaling();
@@ -4769,8 +4769,8 @@ int passive(int pasv_mode, unsigned int af)
 	    error = strerror(errno);
 	else
 	    error = gai_strerror(i);
-        /* set i to <0 to trigger errorreply */
-        i = -1;
+	/* set i to <0 to trigger errorreply */
+	i = -1;
 	goto pasv_error;
     }
 
@@ -5023,7 +5023,7 @@ int main(int argc, char **argv, char **envp)
     int ct, c, argct, bfound;
     int cnt = 0;
     int i;
-    int get_ident = 5; /* Timeout in secs. to wait for response from server */
+    int get_ident = 5;		/* Timeout in secs. to wait for response from server */
     char *ident;
     char *config_file = NULL;
     char *strings_file = NULL;
@@ -5101,20 +5101,20 @@ int main(int argc, char **argv, char **envp)
  *  Use all contiguous argv and envp pointers starting at argv[0]
  */
     for (i = 0; i < argc; i++) {
-errorlog("Argv %i of %i: %s\n", i, argc, argv[i]);
+	errorlog("Argv %i of %i: %s\n", i, argc, argv[i]);
 	if (i == 0 || LastArgv + 1 == argv[i])
 	    LastArgv = argv[i] + strlen(argv[i]);
 	else
 	    continue;
     }
     for (i = 0; envp[i] != NULL; i++) {
-errorlog("envp %i: %s\n", i, envp[i]);
+	errorlog("envp %i: %s\n", i, envp[i]);
 	if (LastArgv + 1 == envp[i])
 	    LastArgv = envp[i] + strlen(envp[i]);
 	else
 	    continue;
     }
-errorlog("total size now: %i\n", LastArgv - *Argv);
+    errorlog("total size now: %i\n", LastArgv - *Argv);
 /*#ifdef DEBUG
     for(int i=0; i < argc;i++){
      log_debug("%s",argv[i]);
@@ -5186,14 +5186,14 @@ errorlog("total size now: %i\n", LastArgv - *Argv);
 	    strcpy(config_file, optarg);
 	    break;
 	case ':':
-	    switch(optopt) {
-		case 'I':
-		    /* In case -I comes at the end */
-		    get_ident = 0;
-		    break;
-		default:
-		    errorlog("option -%c requires an argument", optopt);
-		    break;
+	    switch (optopt) {
+	    case 'I':
+		/* In case -I comes at the end */
+		get_ident = 0;
+		break;
+	    default:
+		errorlog("option -%c requires an argument", optopt);
+		break;
 	    }
 	    break;
 	default:

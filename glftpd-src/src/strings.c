@@ -112,7 +112,7 @@ void stringreply(int msgcode, int stringnum, char lreply_only, ...)
     struct textnode *list2;
     va_list argp;
     char outbuf[BUFSIZ];
-    void (*replyfunc) (int msgcode, char *fmt, ...);
+    void (*replyfunc)(int msgcode, char *fmt, ...);
 
     if (lreply_only)
 	replyfunc = &lreply;

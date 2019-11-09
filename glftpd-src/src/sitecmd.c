@@ -791,7 +791,7 @@ void give_credits(int msgcode, char *args)
 	}
 
     /* Get message */
-/*  sprintf(message, "%s ", touser); */
+    /*  sprintf(message, "%s ", touser); */
     do {
 	tokptr = strtok(NULL, " ");
 	if (!tokptr)

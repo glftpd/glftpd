@@ -1116,7 +1116,7 @@ void update_nukees(void)
 	    }
 
 	    /* alltime if */
- /**** Week mod ****/
+											  /**** Week mod ****/
 	    if ( /*q_ptr->mtime >= weekstart() */ q_ptr->week_files > 0 &&
 		((ug.statsection[ct2].files_up_wk > 0 && ug.statsection[ct2].bytes_up_wk > 0) || nuke_flag == -1)) {
 
@@ -1148,7 +1148,7 @@ void update_nukees(void)
 
 
 	    /* Week if */
- /**** Day mod ****/
+											  /**** Day mod ****/
 	    if ( /*q_ptr->mtime >= daystart() */ q_ptr->day_files > 0 &&
 		((ug.statsection[ct2].files_up_day > 0 && ug.statsection[ct2].bytes_up_day > 0) || nuke_flag == -1)) {
 		if (ug.statsection[ct2].files_up_day > 0)
@@ -1178,7 +1178,7 @@ void update_nukees(void)
 	    }
 
 	    /* day if */
- /**** Month mod ****/
+											  /**** Month mod ****/
 	    if ( /* q_ptr->mtime >= monthstart() */ q_ptr->month_files > 0 &&
 		((ug.statsection[ct2].files_up_month > 0 && ug.statsection[ct2].bytes_up_month > 0) || nuke_flag == -1)) {
 		if (ug.statsection[ct2].files_up_month > 0)

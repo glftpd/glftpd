@@ -487,7 +487,7 @@ int deluser(int msgcode, char *args)
 	return 1;
     }
 
-/*    snprintf(sysbuff, sizeof(sysbuff), "%s/users/%s", datapath, username); */
+    /*    snprintf(sysbuff, sizeof(sysbuff), "%s/users/%s", datapath, username); */
     delay_signaling();
     seteuid(0);
 /*   chown( sysbuff, (uid_t)99, (gid_t)99 ); */

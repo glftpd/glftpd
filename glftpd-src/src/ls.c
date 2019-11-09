@@ -331,20 +331,20 @@ struct col_ext_type {
 };
 
 static struct bin_str color_indicator[] = {
-    {LEN_STR_PAIR("\033[")},	/* lc: Left of color sequence */
-    {LEN_STR_PAIR("m")},	/* rc: Right of color sequence */
-    {0, NULL},			/* ec: End color (replaces lc+no+rc) */
-    {LEN_STR_PAIR("0")},	/* no: Normal */
-    {LEN_STR_PAIR("0")},	/* fi: File: default */
-    {LEN_STR_PAIR("01;34")},	/* di: Directory: bright blue */
-    {LEN_STR_PAIR("01;36")},	/* ln: Symlink: bright cyan */
-    {LEN_STR_PAIR("33")},	/* pi: Pipe: yellow/brown */
-    {LEN_STR_PAIR("01;35")},	/* so: Socket: bright magenta */
-    {LEN_STR_PAIR("01;33")},	/* bd: Block device: bright yellow */
-    {LEN_STR_PAIR("01;33")},	/* cd: Char device: bright yellow */
-    {0, NULL},			/* mi: Missing file: undefined */
-    {LEN_STR_PAIR("01;31")},	/* or: Orphanned symlink */
-    {LEN_STR_PAIR("01;32")}	/* ex: Executable: bright green */
+    { LEN_STR_PAIR("\033[") },	/* lc: Left of color sequence */
+    { LEN_STR_PAIR("m") },	/* rc: Right of color sequence */
+    { 0, NULL },		/* ec: End color (replaces lc+no+rc) */
+    { LEN_STR_PAIR("0") },	/* no: Normal */
+    { LEN_STR_PAIR("0") },	/* fi: File: default */
+    { LEN_STR_PAIR("01;34") },	/* di: Directory: bright blue */
+    { LEN_STR_PAIR("01;36") },	/* ln: Symlink: bright cyan */
+    { LEN_STR_PAIR("33") },	/* pi: Pipe: yellow/brown */
+    { LEN_STR_PAIR("01;35") },	/* so: Socket: bright magenta */
+    { LEN_STR_PAIR("01;33") },	/* bd: Block device: bright yellow */
+    { LEN_STR_PAIR("01;33") },	/* cd: Char device: bright yellow */
+    { 0, NULL },		/* mi: Missing file: undefined */
+    { LEN_STR_PAIR("01;31") },	/* or: Orphanned symlink */
+    { LEN_STR_PAIR("01;32") }	/* ex: Executable: bright green */
 };
 
 /* FIXME: comment  */
@@ -639,8 +639,8 @@ static void print_dir(const char *name, const char *realname)
 	return;
     }
 
-/* Read the directory entries, and insert the subfiles into the `files'
-table.  */
+    /* Read the directory entries, and insert the subfiles into the `files'
+       table.  */
 
     clear_files();
 
@@ -951,7 +951,7 @@ static int is_not_dot_or_dotdot(const char *name)
 
 static void sort_files(void)
 {
-    int (*func) () = NULL;
+    int (*func)() = NULL;
 
     switch (sort_type) {
     case sort_none:
