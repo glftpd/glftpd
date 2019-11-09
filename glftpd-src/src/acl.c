@@ -18,7 +18,7 @@ void cleanup_acl(void);
 
 
 
-struct aclmember *getaclentry(char *keyword, struct aclmember **next)
+struct aclmember *getaclentry(const char *keyword, struct aclmember **next)
 {
     do {
 	if (!*next) {

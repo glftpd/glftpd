@@ -1,0 +1,9 @@
+{
+    "files.exclude": {
+        "**/*.o": true,
+        "**/*.P": true,
+        "**/*.d": true,
+        "src/glftpd": true,
+        "src/glftpd-*": true
+    }
+}

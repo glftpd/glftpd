@@ -5101,20 +5101,20 @@ int main(int argc, char **argv, char **envp)
  *  Use all contiguous argv and envp pointers starting at argv[0]
  */
     for (i = 0; i < argc; i++) {
-	errorlog("Argv %i of %i: %s\n", i, argc, argv[i]);
+	log_debug("Argv %i of %i: %s\n", i, argc, argv[i]);
 	if (i == 0 || LastArgv + 1 == argv[i])
 	    LastArgv = argv[i] + strlen(argv[i]);
 	else
 	    continue;
     }
     for (i = 0; envp[i] != NULL; i++) {
-	errorlog("envp %i: %s\n", i, envp[i]);
+	log_debug("envp %i: %s\n", i, envp[i]);
 	if (LastArgv + 1 == envp[i])
 	    LastArgv = envp[i] + strlen(envp[i]);
 	else
 	    continue;
     }
-    errorlog("total size now: %i\n", LastArgv - *Argv);
+    log_debug("total size now: %i\n", LastArgv - *Argv);
 /*#ifdef DEBUG
     for(int i=0; i < argc;i++){
      log_debug("%s",argv[i]);

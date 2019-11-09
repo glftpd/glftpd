@@ -36,13 +36,20 @@
 //#define DEFDSAKEYFILE         "ftpd-dsa-key.pem"
 //#define DEFCRLFILE            "ftpd-crl.pem"
 
-#define DEFAULTCIPHERLIST       "HIGH+EECDH:HIGH+EDH:!aNULL:!MD5:!DSS"
-#define DEFAULTCIPHERDATALIST   "HIGH+EECDH:HIGH+EDH:!aNULL:!MD5:!DSS"
-#define DEFAULTCIPHERDIRLIST    "HIGH+EECDH:HIGH+EDH:!aNULL:!MD5:!DSS"
+//#define DEFAULTCIPHERLIST       "HIGH+EECDH:HIGH+EDH:!aNULL:!MD5:!DSS"
+#define DEFAULTCIPHERLIST       "HIGH+EECDH+TLSv1.2:HIGH+EDH+TLSv1.2:!aNULL:!MD5:!DSS:!COMPLEMENTOFDEFAULT"
+#define DEFAULTCIPHERDATALIST   DEFAULTCIPHERLIST
+#define DEFAULTCIPHERDIRLIST    DEFAULTCIPHERLIST
+
+#define DEFAULTCIPHERLIST13      NULL
+// by default keep it NULL and use openssl defaults
+// example :
+// "TLS_AES_128_GCM_SHA256:TLS_AES_256_GCM_SHA384:TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_CCM_SHA256:TLS_AES_128_CCM_SHA256:TLS_AES_128_CCM_8_SHA256:TLS_AES_128_CCM_8_SHA256"
+#define DEFAULTCIPHERDATALIST13   DEFAULTCIPHERLIST13
+#define DEFAULTCIPHERDIRLIST13    DEFAULTCIPHERLIST13
 
 // disable all compression due to CRIME attack
-#define DEFAULTOPS SSL_OP_NO_COMPRESSION | SSL_OP_SINGLE_DH_USE | SSL_OP_SINGLE_ECDH_USE | SSL_OP_CIPHER_SERVER_PREFERENCE	/*| SSL_OP_ALL */
-//#define DEFAULTCIPHERDATACONNLIST "LOW:MEDIUM:HIGH"
+#define DEFAULTOPS SSL_OP_NO_COMPRESSION | SSL_OP_CIPHER_SERVER_PREFERENCE	/*| SSL_OP_ALL */
 
 /* define if you want to check for OpenSSL-related memory leaks */
 /*#define DEBUG_OPENSSL_MEM*/
@@ -51,13 +58,6 @@ typedef struct {
     SSL *ssl;
     int sock;
 } CONN;
-
-// flags
-enum TLS_PROTOCOL {
-    TLSv1 = 1,
-    TLSv1_1 = 2,
-    TLSv1_2 = 4
-};
 
 static char *file_fullpath(char *fn);
 int x509_to_user(X509 * peer_cert, char *userid, int len);
@@ -75,13 +75,20 @@ SSL_CTX *ssl_dirlist_ctx = NULL;
 SSL_CTX *ssl_data_ctx = NULL;
 SSL_SESSION *ssl_session = NULL;
 X509_STORE *crl_store = NULL;
-enum TLS_PROTOCOL tls_protocol = TLSv1_2;
+
+int tls_min_protocol = TLS1_2_VERSION, tls_max_protocol = 0;
 
 char *tls_cert_file = NULL;
 char *tls_key_file = NULL;
+
 char *tls_cipher_list = NULL;
 char *tls_cipher_dir_list = NULL;
 char *tls_cipher_data_list = NULL;
+
+char *tls13_cipher_suites = NULL;
+char *tls13_cipher_data_suites = NULL;
+char *tls13_cipher_dir_suites = NULL;
+
 char *tls_dhparam_file = NULL;
 
 CONN data_conn = { NULL, -1 };
@@ -105,107 +112,113 @@ static SSL *SOCK_TO_SSL(int s)
 	return s == data_conn.sock ? data_conn.ssl : (s == ctrl_conn.sock ? ctrl_conn.ssl : NULL);
 }
 
-char *get_from_acl(char *setting, const char *default_setting)
+const char *get_from_acl(const char *setting, const char *default_setting)
 {
     struct aclmember *entry = NULL;
     if (getaclentry(setting, &entry) && ARG0) {
-	return strdup(ARG0);
+	return ARG0;
     }
 
     if (default_setting == NULL)
 	return NULL;
 
-    return strdup(default_setting);
+    return default_setting;
 }
 
-int get_from_acl_numeric(char *setting, int default_setting)
+int get_from_acl_numeric(const char *setting, int default_setting)
 {
-    char *res = get_from_acl(setting, NULL);
+    const char *res = get_from_acl(setting, NULL);
     if (res) {
 	return atoi(res);
     }
     return default_setting;
 }
 
-int read_tls_protocols(void)
+int decode_tls_protocol(const char *curProtocol)
 {
-    struct aclmember *entry = NULL;
-    int i;
-    if (getaclentry("ALLOWED_PROTOCOLS", &entry) && ARG0) {
-	tls_protocol = 0;
-	for (i = 0; i < MAXARGS && (entry->arg[i] != (char *) NULL) && (*(entry->arg[i]) != '\0'); i++) {
-	    char *curProtocol = entry->arg[i];
-	    if (strcasecmp("TLSv1", curProtocol) == 0) {
-		tls_protocol |= TLSv1;
-		continue;
-	    }
-	    if (strcasecmp("TLSv1.1", curProtocol) == 0) {
-		tls_protocol |= TLSv1_1;
-		continue;
-	    }
-	    if (strcasecmp("TLSv1.2", curProtocol) == 0) {
-		tls_protocol |= TLSv1_2;
-		continue;
-	    }
-	    tls_protocol = 0;
-	    errorlog("Unknown protocol in ALLOWED_PROTOCOLS : %s", curProtocol);
-	    stringreply(530, 593, 0, curProtocol);
-	    /*reply(530, "unknown protocol in ALLOWED_PROTOCOLS : %s", curProtocol); */
-	    return 1;
-	}
+    if (strcasecmp("TLSv1", curProtocol) == 0) {
+	return TLS1_VERSION;
+    }
+    if (strcasecmp("TLSv1.1", curProtocol) == 0) {
+	return TLS1_1_VERSION;
+    }
+    if (strcasecmp("TLSv1.2", curProtocol) == 0) {
+	return TLS1_2_VERSION;
+    }
+    if (strcasecmp("TLSv1.3", curProtocol) == 0) {
+	return TLS1_3_VERSION;
     }
     return 0;
 }
 
-void apply_protocols(void)
+int read_tls_protocol(int *protocol_var, const char *protocol_acl_name)
 {
-    // always disable sslv2 and sslv3
-    sslops |= SSL_OP_NO_SSLv2 | SSL_OP_NO_SSLv3;
+    ASSERT(protocol_var != NULL);
+    ASSERT(protocol_acl_name != NULL);
 
-    if ((tls_protocol & TLSv1) == 0) {
-	sslops |= SSL_OP_NO_TLSv1;
+    const char *protocol = get_from_acl(protocol_acl_name, NULL);
+    if (protocol != 0) {
+	// protocol not defined, dont modify the var but all is ok
+	return 1;
     }
-    if ((tls_protocol & TLSv1_1) == 0) {
-	sslops |= SSL_OP_NO_TLSv1_1;
+
+    int decoded = decode_tls_protocol(protocol);
+    if (decoded == 0) {
+	errorlog("%s is not a valid value for %s", protocol, protocol_acl_name);
+	return 0;
     }
-    if ((tls_protocol & TLSv1_2) == 0) {
-	sslops |= SSL_OP_NO_TLSv1_2;
+
+    *protocol_var = decoded;
+    return 1;
+}
+
+void apply_tls_protocol(SSL_CTX * ctx)
+{
+    if (tls_min_protocol != 0) {
+	ASSERT(SSL_CTX_set_min_proto_version(ctx, tls_min_protocol));
+    }
+    if (tls_max_protocol != 0) {
+	ASSERT(SSL_CTX_set_max_proto_version(ctx, tls_max_protocol));
     }
 }
 
 /* we need this so we don't mix static and malloc'ed strings */
 int tls_set_config(void)
 {
-    tls_cert_file = get_from_acl("CERT_FILE", NULL);
+    tls_cert_file = strdup(get_from_acl("CERT_FILE", NULL));
     if (tls_cert_file == NULL) {
-	tls_cert_file = get_from_acl("RSA_CERT_FILE", NULL);
+	tls_cert_file = strdup(get_from_acl("RSA_CERT_FILE", NULL));
     }
 
     if (tls_cert_file == NULL) {
-	tls_cert_file = get_from_acl("DSA_CERT_FILE", NULL);
+	tls_cert_file = strdup(get_from_acl("DSA_CERT_FILE", NULL));
     }
 
     if (tls_cert_file == NULL) {
 	tls_cert_file = strdup(DEFCERTFILE);
     }
 
-    tls_dhparam_file = get_from_acl("DHPARAM_FILE", NULL);
+    tls_dhparam_file = strdup(get_from_acl("DHPARAM_FILE", NULL));
 
-    tls_cipher_dir_list = get_from_acl("CIPHERS_FOR_DIR", DEFAULTCIPHERDIRLIST);
-    tls_cipher_data_list = get_from_acl("CIPHERS_FOR_DATA", DEFAULTCIPHERDATALIST);
-    tls_cipher_list = get_from_acl("CIPHERS_FOR_CTRL", DEFAULTCIPHERLIST);
+    tls_cipher_dir_list = strdup(get_from_acl("CIPHERS_FOR_DIR", DEFAULTCIPHERDIRLIST));
+    tls_cipher_data_list = strdup(get_from_acl("CIPHERS_FOR_DATA", DEFAULTCIPHERDATALIST));
+    tls_cipher_list = strdup(get_from_acl("CIPHERS_FOR_CTRL", DEFAULTCIPHERLIST));
 
+    tls_cipher_dir_list = strdup(get_from_acl("CIPHERS13_FOR_DIR", DEFAULTCIPHERDIRLIST13));
+    tls_cipher_data_list = strdup(get_from_acl("CIPHERS13_FOR_DATA", DEFAULTCIPHERDATALIST13));
+    tls_cipher_list = strdup(get_from_acl("CIPHERS13_FOR_CTRL", DEFAULTCIPHERLIST13));
 
     ftps = get_from_acl_numeric("TLS_FTPS", 0);
     sslops = get_from_acl_numeric("TLS_OPS", DEFAULTOPS);
-
-    // add supported protocols to sslops
-    if (read_tls_protocols()) {
+    if (!read_tls_protocol(&tls_min_protocol, "TLS_MIN_PROTOCOL")) {
 	return 1;
     }
-    apply_protocols();
 
-    char *curves = get_from_acl("ECDHE_CURVES", NULL);
+    if (!read_tls_protocol(&tls_max_protocol, "TLS_MAX_PROTOCOL")) {
+	return 1;
+    }
+
+    char *curves = strdup(get_from_acl("ECDHE_CURVES", NULL));
     if (curves != NULL) {
 	ecdhe_curves = curves;
 	ecdhe_manual = 1;
@@ -232,7 +245,6 @@ static char *x509_name_oneline(X509_NAME * n, char *buf, int len)
     BIO *mem = BIO_new(BIO_s_mem());
     char *data = NULL;
     int data_len = 0, ok;
-
     ok = X509_NAME_print_ex(mem, n, 0, XN_FLAG_ONELINE);
     if (ok)
 	data_len = BIO_get_mem_data(mem, &data);
@@ -263,7 +275,6 @@ char *tls_get_subject_name(SSL * ssl)
 {
     static char name[256];
     X509 *cert;
-
     if ((cert = SSL_get_peer_certificate(ssl))) {
 	x509_name_oneline(X509_get_subject_name(cert), name, sizeof(name));
 	X509_free(cert);
@@ -276,7 +287,6 @@ char *tls_get_subject_name(SSL * ssl)
 static void check_file_tls(char **file)
 {
     char *p;
-
     if (*file) {
 	p = file_fullpath(*file);
 	if (p == *file)		/* same pointer returned from file_fullpath() */
@@ -306,21 +316,18 @@ static int verify_crl(int ok, X509_STORE_CTX * ctx)
     long serial;
     int i, n, rc;
     char *cp;
-
     /*
      * Unless a revocation store for CRLs was created we
      * cannot do any CRL-based verification, of course.
      */
     if (!crl_store)
 	return ok;
-
     /*
      * Determine certificate ingredients in advance
      */
     xs = X509_STORE_CTX_get_current_cert(ctx);
     subject = X509_get_subject_name(xs);
     issuer = X509_get_issuer_name(xs);
-
     /*
      * OpenSSL provides the general mechanism to deal with CRLs but does not
      * use them automatically when verifying certificates, so we do it
@@ -351,7 +358,6 @@ static int verify_crl(int ok, X509_STORE_CTX * ctx)
      * This verification scheme allows a CA to revoke its own certificate as
      * well, of course.
      */
-
     /*
      * Try to retrieve a CRL corresponding to the _subject_ of
      * the current certificate in order to verify it's integrity.
@@ -414,7 +420,6 @@ static int verify_crl(int ok, X509_STORE_CTX * ctx)
 		errorlog("Certificate with serial %ld (0x%lX) revoked per CRL from issuer %s", serial, serial, cp ? cp : "(ERROR)");
 		if (cp)
 		    free(cp);
-
 		X509_STORE_CTX_set_error(ctx, X509_V_ERR_CERT_REVOKED);
 		X509_OBJECT_free_contents(&obj);
 		return 0;
@@ -474,29 +479,29 @@ static int verify_callback(int ok, X509_STORE_CTX * ctx)
 }
 #endif
 
-int tls_init_ctx(const char *id, SSL_CTX ** ssl_ctx_res, char *tls_cipher_list)
+int tls_init_ctx(const char *id, SSL_CTX ** ssl_ctx_res, char *tls_cipher_list, char *tls13_cipher_suites)
 {
     int err;
     SSL_CTX *ssl_ctx = NULL;
-
     ssl_ctx = SSL_CTX_new(SSLv23_method());
     if (!ssl_ctx) {
 	errorlog("SSL_CTX_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
 	return 1;
     }
-
+    apply_tls_protocol(ssl_ctx);
     SSL_CTX_set_options(ssl_ctx, sslops);
 
-/*was causing some problems and glftpd doesnt support certs verify yet
-as there is no authentification using client certificate
+/*
+	was causing some problems and glftpd doesnt support certs verify yet
+	as there is no authentification using client certificate
+
+	SSL_CTX_set_verify(ssl_ctx, SSL_VERIFY_PEER, verify_callback);
+    SSL_CTX_set_default_verify_paths(ssl_ctx);
 */
-/*    SSL_CTX_set_verify(ssl_ctx, SSL_VERIFY_PEER, verify_callback);
-      SSL_CTX_set_default_verify_paths(ssl_ctx);*/
 
     /* set up session caching  */
     SSL_CTX_set_session_cache_mode(ssl_ctx, SSL_SESS_CACHE_SERVER);
     SSL_CTX_set_session_id_context(ssl_ctx, (unsigned char *) id, strlen(id));
-
     if (tls_cert_file) {
 	err = SSL_CTX_use_certificate_file(ssl_ctx, tls_cert_file, X509_FILETYPE_PEM);
 	if (err <= 0) {
@@ -514,55 +519,27 @@ as there is no authentification using client certificate
     }
 
     ASSERT(tmp_dh != NULL);
-    SSL_CTX_set_tmp_dh(ssl_ctx, tmp_dh);
-
-    {
+    SSL_CTX_set_tmp_dh(ssl_ctx, tmp_dh); {
 #if OPENSSL_VERSION_NUMBER >= 0x10100000L	//openssl 1.1.0 and higher
 	if (ecdhe_manual != 0) {
-	    SSL_CTX_set1_curves_list(ssl_ctx, ecdhe_curves);
+	    ASSERT(SSL_CTX_set1_curves_list(ssl_ctx, ecdhe_curves));
 	}
-#elif OPENSSL_VERSION_NUMBER >= 0x10002000L	//openssl 1.0.2
-	SSL_CTX_set_ecdh_auto(ssl_ctx, 1);
-	if (ecdhe_manual != 0) {
-	    int res = SSL_CTX_set1_curves_list(ssl_ctx, ecdhe_curves);
-	    if (!res) {
-		errorlog("Unable to set curves. (%s) %s", ecdhe_curves, (char *) ERR_error_string(ERR_get_error(), NULL));
-		return 5;
-	    }
-	}
-#else				//older openssl
-	{
-	    EC_KEY *ecdh = NULL;
-	    ecdh = EC_KEY_new_by_curve_name(NID_secp384r1);
-	    if (ecdh == NULL) {
-		errorlog("Unable to create selected curve.");
-		return 6;
-	    }
-	    SSL_CTX_set_tmp_ecdh(ssl_ctx, ecdh);
-	    EC_KEY_free(ecdh);
-	}
+#else
+#error not supported openssl
 #endif
     }
 
-    if (tls_cipher_list)
-	SSL_CTX_set_cipher_list(ssl_ctx, tls_cipher_list);
-    else
-	errorlog("NULL tls_cipher_list!");
+    ASSERT(tls_cipher_list);
+    ASSERT(SSL_CTX_set_cipher_list(ssl_ctx, tls_cipher_list));
+    ASSERT(tls13_cipher_suites);
+    ASSERT(SSL_CTX_set_ciphersuites(ssl_ctx, tls13_cipher_suites));
     (*ssl_ctx_res) = ssl_ctx;
     return 0;
 }
 
 void tls_preinit(void)
 {
-#if OPENSSL_VERSION_NUMBER < 0x10100000L
-    ENGINE_load_builtin_engines();
-    ENGINE_register_all_complete();
-    SSL_load_error_strings();
-    SSL_library_init();
-#else
-    int ssl_init_res = OPENSSL_init_ssl(OPENSSL_INIT_ENGINE_ALL_BUILTIN, NULL);
-    ASSERT(ssl_init_res);
-#endif
+    ASSERT(OPENSSL_init_ssl(OPENSSL_INIT_ENGINE_ALL_BUILTIN, NULL));
 }
 
 int tls_init(void)
@@ -576,7 +553,6 @@ int tls_init(void)
     CRYPTO_malloc_debug_init();
     CRYPTO_mem_ctrl(CRYPTO_MEM_CHECK_ON);
 #endif				/* DEBUG_OPENSSL_MEM */
-
     /* let's find out which files are available */
     check_file_tls(&tls_cert_file);
     check_file_tls(&tls_key_file);
@@ -617,21 +593,21 @@ int tls_init(void)
     if (!tls_key_file)
 	tls_key_file = strdup(tls_cert_file);
     log_debug("TLS using cert file %s and key file %s", tls_cert_file, tls_key_file);
-    log_debug("ciphers %s dirlist ciphers %s data ciphers %s", tls_cipher_list, tls_cipher_dir_list, tls_cipher_data_list);
-    err = tls_init_ctx(id, &ssl_ctx, tls_cipher_list);
+    log_debug("TLS1.0-1.2 ciphers %s dirlist ciphers %s data ciphers %s", tls_cipher_list, tls_cipher_dir_list, tls_cipher_data_list);
+    log_debug("TLS1.3 ciphers %s dirlist ciphers %s data ciphers %s", tls13_cipher_suites, tls13_cipher_dir_suites, tls13_cipher_data_suites);
+    err = tls_init_ctx(id, &ssl_ctx, tls_cipher_list, tls13_cipher_suites);
     if (err != 0) {
 	errorlog("error creating main ssl ctx %d", err);
 	return err;
     }
 
-
-    err = tls_init_ctx(id_data, &ssl_data_ctx, tls_cipher_data_list);
+    err = tls_init_ctx(id_data, &ssl_data_ctx, tls_cipher_data_list, tls13_cipher_data_suites);
     if (err != 0) {
 	errorlog("error creating data ssl ctx %d", err);
 	return err;
     }
 
-    err = tls_init_ctx(id_dirlist, &ssl_dirlist_ctx, tls_cipher_dir_list);
+    err = tls_init_ctx(id_dirlist, &ssl_dirlist_ctx, tls_cipher_dir_list, tls13_cipher_data_suites);
     if (err != 0) {
 	errorlog("error creating dirlist ssl ctx %d", err);
 	return err;
@@ -639,11 +615,32 @@ int tls_init(void)
     return 0;
 }
 
+
+void clean_ssl_shutdown(SSL * ssl)
+{
+    int ret;
+    do {
+	/* We only do unidirectional shutdown */
+	ret = SSL_shutdown(ssl);
+	if (ret < 0) {
+	    switch (SSL_get_error(ssl, ret)) {
+	    case SSL_ERROR_WANT_READ:
+	    case SSL_ERROR_WANT_WRITE:
+	    case SSL_ERROR_WANT_ASYNC:
+	    case SSL_ERROR_WANT_ASYNC_JOB:
+		/* We just do busy waiting. Nothing clever */
+		continue;
+	    }
+	    ret = 0;
+	}
+    } while (ret < 0);
+}
+
 void tls_close_session(CONN * conn)
 {
     if (!conn->ssl)
 	return;
-    SSL_shutdown(conn->ssl);
+    clean_ssl_shutdown(conn->ssl);
     SSL_free(conn->ssl);
     conn->ssl = NULL;
     conn->sock = -1;
@@ -667,20 +664,18 @@ void tls_dump_info(SSL * DEBUGONLY(ssl), char *DEBUGONLY(type))
 #ifdef DEBUG
     char *subject = NULL;
     subject = tls_get_subject_name(ssl);
-    log_debug("%s TLS connection using cipher %s (version %s) (%d bits)", type, SSL_get_cipher(ssl), SSL_get_cipher_version(ssl),
-	      SSL_get_cipher_bits(ssl, NULL));
+    log_debug("%s TLS connection using cipher %s (version %s) (%d bits)", type, SSL_get_cipher(ssl),
+	      SSL_get_cipher_version(ssl), SSL_get_cipher_bits(ssl, NULL));
     /* this is nice to know, reused means lots cpu usage saved */
     log_debug("%s TLS data connection reused status : %s", type, SSL_session_reused(ssl) ? "yes" : "no");
     if (subject)
-	log_debug("Client: %s", subject);
-    {
+	log_debug("Client: %s", subject); {
 	const COMP_METHOD *comp, *expansion;
 	comp = SSL_get_current_compression(ssl);
 	expansion = SSL_get_current_expansion(ssl);
 	const char *comp_text = comp ? SSL_COMP_get_name(comp) : "NONE";
 	const char *exp_text = expansion ? SSL_COMP_get_name(expansion) : "NONE";
 	log_debug("%s TLS compression status %s, Expansion %s", type, comp_text, exp_text);
-    }
 #endif
 }
 
@@ -807,13 +802,13 @@ int tls_connect_data(int s, char *errorBuffer)
 void tls_shutdown(void)
 {
     if (data_conn.ssl) {
-	SSL_shutdown(data_conn.ssl);
+	clean_ssl_shutdown(data_conn.ssl);
 	SSL_free(data_conn.ssl);
 	data_conn.ssl = NULL;
 	data_conn.sock = -1;
     }
     if (ctrl_conn.ssl) {
-	SSL_shutdown(ctrl_conn.ssl);
+	clean_ssl_shutdown(ctrl_conn.ssl);
 	SSL_free(ctrl_conn.ssl);
 	ctrl_conn.ssl = NULL;
 	ctrl_conn.sock = -1;
@@ -853,7 +848,6 @@ void tls_cleanup(void)
     ERR_remove_state(0);
     ENGINE_cleanup();
 #endif
-
     if (tls_key_file) {
 	free(tls_key_file);
 	tls_key_file = NULL;
@@ -874,6 +868,20 @@ void tls_cleanup(void)
 	free(tls_cipher_data_list);
 	tls_cipher_data_list = NULL;
     }
+
+    if (tls13_cipher_suites) {
+	free(tls13_cipher_suites);
+	tls13_cipher_suites = NULL;
+    }
+    if (tls13_cipher_dir_suites) {
+	free(tls13_cipher_dir_suites);
+	tls13_cipher_dir_suites = NULL;
+    }
+    if (tls13_cipher_data_suites) {
+	free(tls13_cipher_data_suites);
+	tls13_cipher_data_suites = NULL;
+    }
+
     if (tls_dhparam_file) {
 	free(tls_dhparam_file);
 	tls_dhparam_file = NULL;
@@ -1211,7 +1219,7 @@ int tls_fclose(FILE * stream)
 {
     SSL *ssl = SOCK_TO_SSL(fileno(stream));
     if (ssl) {
-	SSL_shutdown(ssl);
+	clean_ssl_shutdown(ssl);
 	SSL_free(ssl);
 	if (ssl == data_conn.ssl) {
 	    data_conn.ssl = NULL;
@@ -1228,7 +1236,7 @@ int tls_close(int fd)
 {
     SSL *ssl = SOCK_TO_SSL(fd);
     if (ssl) {
-	SSL_shutdown(ssl);
+	clean_ssl_shutdown(ssl);
 	SSL_free(ssl);
 	if (ssl == data_conn.ssl) {
 	    data_conn.ssl = NULL;

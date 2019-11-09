@@ -254,7 +254,7 @@ ssize_t buffered_printf(void *buffer, size_t bufsize, off_t * offset, int netfd,
 ssize_t flush_write_buffer(void *buffer, off_t * offset, int netfd);
 ssize_t glsendfile(int out_fd, int in_fd, off_t * offset, size_t count);
 struct aclcookie *getacookie(char *keyword, struct aclcookie **next);
-struct aclmember *getaclentry(char *keyword, struct aclmember **next);
+struct aclmember *getaclentry(const char *keyword, struct aclmember **next);
 struct gl_group *getgroupid(int gid);
 struct gl_group *gr_locate(char *name);
 struct gl_group *gr_next(void);
