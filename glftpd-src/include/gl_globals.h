@@ -18,7 +18,7 @@
 #define UNUSED(x) x
 #endif
 
-#ifdef DEBUG
+#ifndef DEBUG
 #define DEBUGONLY(x) UNUSED(x)
 #else
 #define DEBUGONLY(x) x
