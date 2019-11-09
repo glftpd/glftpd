@@ -630,269 +630,278 @@ void tls_dump_info(SSL * DEBUGONLY(ssl), char *DEBUGONLY(type))
 {
 #ifdef DEBUG
     char *subject = NULL;
-    subject = tls_get_subject_name(ssl);
     log_debug("%s TLS connection using cipher %s (version %s) (%d bits)", type, SSL_get_cipher(ssl),
               SSL_get_cipher_version(ssl), SSL_get_cipher_bits(ssl, NULL));
     /* this is nice to know, reused means lots cpu usage saved */
     log_debug("%s TLS data connection reused status : %s", type, SSL_session_reused(ssl) ? "yes" : "no");
-    if (subject)
-        log_debug("Client: %s", subject); {
-        const COMP_METHOD *comp, *expansion;
-        comp = SSL_get_current_compression(ssl);
-        expansion = SSL_get_current_expansion(ssl);
-        const char *comp_text = comp ? SSL_COMP_get_name(comp) : "NONE";
-        const char *exp_text = expansion ? SSL_COMP_get_name(expansion) : "NONE";
-        log_debug("%s TLS compression status %s, Expansion %s", type, comp_text, exp_text);
+
+    subject = tls_get_subject_name(ssl);
+    if (subject) {
+        log_debug("Client: %s", subject);
+    }
+
+    const COMP_METHOD *comp, *expansion;
+    comp = SSL_get_current_compression(ssl);
+    expansion = SSL_get_current_expansion(ssl);
+    const char *comp_text = comp ? SSL_COMP_get_name(comp) : "NONE";
+    const char *exp_text = expansion ? SSL_COMP_get_name(expansion) : "NONE";
+    log_debug("%s TLS compression status %s, Expansion %s", type, comp_text, exp_text);
 #endif
-        }
+}
 
-        int tls_accept_ctrl(int s, char *errorBuffer) {
-            int err;
-            if (ctrl_conn.ssl) {
-                sprintf(errorBuffer, "Already TLS connected!");
-                return 1;
-            }
-            ctrl_conn.ssl = SSL_new(ssl_ctx);
-            if (!ctrl_conn.ssl) {
-                sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
-                log_debug(errorBuffer);
-                return 2;
-            }
+int tls_accept_ctrl(int s, char *errorBuffer)
+{
+    int err;
+    if (ctrl_conn.ssl) {
+        sprintf(errorBuffer, "Already TLS connected!");
+        return 1;
+    }
+    ctrl_conn.ssl = SSL_new(ssl_ctx);
+    if (!ctrl_conn.ssl) {
+        sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+        log_debug(errorBuffer);
+        return 2;
+    }
 
-            SSL_set_fd(ctrl_conn.ssl, s);
-            ctrl_conn.sock = s;
-          retry:
-            err = SSL_accept(ctrl_conn.ssl);
-            if (err < 1) {
-                int ssl_err = SSL_get_error(ctrl_conn.ssl, err);
-                if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
-                    goto retry;
-                sprintf(errorBuffer, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
-                log_debug(errorBuffer);
-                tls_close_session(&ctrl_conn);
-                return 3;
-            }
+    SSL_set_fd(ctrl_conn.ssl, s);
+    ctrl_conn.sock = s;
+  retry:
+    err = SSL_accept(ctrl_conn.ssl);
+    if (err < 1) {
+        int ssl_err = SSL_get_error(ctrl_conn.ssl, err);
+        if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
+            goto retry;
+        sprintf(errorBuffer, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+        log_debug(errorBuffer);
+        tls_close_session(&ctrl_conn);
+        return 3;
+    }
 
-            tls_dump_info(ctrl_conn.ssl, "ctrl");
-            return 0;
-        }
+    tls_dump_info(ctrl_conn.ssl, "ctrl");
+    return 0;
+}
 
 
-        int tls_accept_data(int s, int direction, char *errorBuffer) {
-            int err;
-            if (data_conn.ssl) {
-                sprintf(errorBuffer, "Already TLS connected!");
-                return 1;
-            }
-            if (direction == -1) {
-                //dirlist
-                data_conn.ssl = SSL_new(ssl_dirlist_ctx);
-            } else {
-                data_conn.ssl = SSL_new(ssl_data_ctx);
-            }
-            if (!data_conn.ssl) {
-                sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
-                log_debug(errorBuffer);
-                return 2;
-            }
-            // no compression if its not dirlist
-            if (direction != -1) {
-                SSL_set_options(data_conn.ssl, SSL_OP_NO_COMPRESSION);
-            }
+int tls_accept_data(int s, int direction, char *errorBuffer)
+{
+    int err;
+    if (data_conn.ssl) {
+        sprintf(errorBuffer, "Already TLS connected!");
+        return 1;
+    }
+    if (direction == -1) {
+        //dirlist
+        data_conn.ssl = SSL_new(ssl_dirlist_ctx);
+    } else {
+        data_conn.ssl = SSL_new(ssl_data_ctx);
+    }
+    if (!data_conn.ssl) {
+        sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+        log_debug(errorBuffer);
+        return 2;
+    }
+    // no compression if its not dirlist
+    if (direction != -1) {
+        SSL_set_options(data_conn.ssl, SSL_OP_NO_COMPRESSION);
+    }
 
-            SSL_set_fd(data_conn.ssl, s);
-            data_conn.sock = s;
-          retry:
-            err = SSL_accept(data_conn.ssl);
-            if (err < 1) {
-                int ssl_err = SSL_get_error(data_conn.ssl, err);
-                if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
-                    goto retry;
-                sprintf(errorBuffer, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
-                log_debug(errorBuffer);
-                tls_close_session(&data_conn);
-                return 3;
-            }
+    SSL_set_fd(data_conn.ssl, s);
+    data_conn.sock = s;
+  retry:
+    err = SSL_accept(data_conn.ssl);
+    if (err < 1) {
+        int ssl_err = SSL_get_error(data_conn.ssl, err);
+        if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
+            goto retry;
+        sprintf(errorBuffer, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+        log_debug(errorBuffer);
+        tls_close_session(&data_conn);
+        return 3;
+    }
 
-            if (direction == -1) {
-                tls_dump_info(data_conn.ssl, "dirlist");
-            } else {
-                tls_dump_info(data_conn.ssl, "data");
-            }
+    if (direction == -1) {
+        tls_dump_info(data_conn.ssl, "dirlist");
+    } else {
+        tls_dump_info(data_conn.ssl, "data");
+    }
 
-            return 0;
-        }
+    return 0;
+}
 
 //for CPSV
-        int tls_connect_data(int s, char *errorBuffer) {
-            int err;
-            if (data_conn.ssl) {
-                sprintf(errorBuffer, "Already TLS connected!");
-                return 1;
-            }
-            data_conn.ssl = SSL_new(ssl_data_ctx);
-            if (!data_conn.ssl) {
-                sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
-                log_debug(errorBuffer);
-                return 2;
-            }
-            //try to reuse last session
-            if (ssl_session) {
-                SSL_set_session(data_conn.ssl, ssl_session);
-            }
-            // no compression for data files
-            SSL_set_options(data_conn.ssl, SSL_OP_NO_COMPRESSION);
-            SSL_set_fd(data_conn.ssl, s);
-            data_conn.sock = s;
-          retry:
-            err = SSL_connect(data_conn.ssl);
-            if (err < 1) {
-                int ssl_err = SSL_get_error(data_conn.ssl, err);
-                if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
-                    goto retry;
-                sprintf(errorBuffer, "SSL_connect(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
-                log_debug(errorBuffer);
-                tls_close_session(&data_conn);
-                return 3;
-            }
-            if (ssl_session) {
-                SSL_SESSION_free(ssl_session);
-            }
-            ssl_session = SSL_get1_session(data_conn.ssl);
-            tls_dump_info(data_conn.ssl, "data conn");
-            return 0;
-        }
+int tls_connect_data(int s, char *errorBuffer)
+{
+    int err;
+    if (data_conn.ssl) {
+        sprintf(errorBuffer, "Already TLS connected!");
+        return 1;
+    }
+    data_conn.ssl = SSL_new(ssl_data_ctx);
+    if (!data_conn.ssl) {
+        sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+        log_debug(errorBuffer);
+        return 2;
+    }
+    //try to reuse last session
+    if (ssl_session) {
+        SSL_set_session(data_conn.ssl, ssl_session);
+    }
+    // no compression for data files
+    SSL_set_options(data_conn.ssl, SSL_OP_NO_COMPRESSION);
+    SSL_set_fd(data_conn.ssl, s);
+    data_conn.sock = s;
+  retry:
+    err = SSL_connect(data_conn.ssl);
+    if (err < 1) {
+        int ssl_err = SSL_get_error(data_conn.ssl, err);
+        if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
+            goto retry;
+        sprintf(errorBuffer, "SSL_connect(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+        log_debug(errorBuffer);
+        tls_close_session(&data_conn);
+        return 3;
+    }
+    if (ssl_session) {
+        SSL_SESSION_free(ssl_session);
+    }
+    ssl_session = SSL_get1_session(data_conn.ssl);
+    tls_dump_info(data_conn.ssl, "data conn");
+    return 0;
+}
 
-        void tls_shutdown(void) {
-            if (data_conn.ssl) {
-                clean_ssl_shutdown(data_conn.ssl);
-                SSL_free(data_conn.ssl);
-                data_conn.ssl = NULL;
-                data_conn.sock = -1;
-            }
-            if (ctrl_conn.ssl) {
-                clean_ssl_shutdown(ctrl_conn.ssl);
-                SSL_free(ctrl_conn.ssl);
-                ctrl_conn.ssl = NULL;
-                ctrl_conn.sock = -1;
-            }
-        }
+void tls_shutdown(void)
+{
+    if (data_conn.ssl) {
+        clean_ssl_shutdown(data_conn.ssl);
+        SSL_free(data_conn.ssl);
+        data_conn.ssl = NULL;
+        data_conn.sock = -1;
+    }
+    if (ctrl_conn.ssl) {
+        clean_ssl_shutdown(ctrl_conn.ssl);
+        SSL_free(ctrl_conn.ssl);
+        ctrl_conn.ssl = NULL;
+        ctrl_conn.sock = -1;
+    }
+}
 
-        void tls_cleanup(void) {
-            tls_shutdown();
-            if (crl_store) {
-                X509_STORE_free(crl_store);
-                crl_store = NULL;
-            }
-            if (ssl_ctx) {
-                SSL_CTX_free(ssl_ctx);
-                ssl_ctx = NULL;
-            }
-            if (ssl_data_ctx) {
-                SSL_CTX_free(ssl_data_ctx);
-                ssl_data_ctx = NULL;
-            }
-            if (ssl_dirlist_ctx) {
-                SSL_CTX_free(ssl_dirlist_ctx);
-                ssl_dirlist_ctx = NULL;
-            }
+void tls_cleanup(void)
+{
+    tls_shutdown();
+    if (crl_store) {
+        X509_STORE_free(crl_store);
+        crl_store = NULL;
+    }
+    if (ssl_ctx) {
+        SSL_CTX_free(ssl_ctx);
+        ssl_ctx = NULL;
+    }
+    if (ssl_data_ctx) {
+        SSL_CTX_free(ssl_data_ctx);
+        ssl_data_ctx = NULL;
+    }
+    if (ssl_dirlist_ctx) {
+        SSL_CTX_free(ssl_dirlist_ctx);
+        ssl_dirlist_ctx = NULL;
+    }
 
-            if (tmp_dh) {
-                DH_free(tmp_dh);
-                tmp_dh = NULL;
-            }
-            if (ssl_session) {
-                SSL_SESSION_free(ssl_session);
-            }
+    if (tmp_dh) {
+        DH_free(tmp_dh);
+        tmp_dh = NULL;
+    }
+    if (ssl_session) {
+        SSL_SESSION_free(ssl_session);
+    }
 #if OPENSSL_VERSION_NUMBER <= 0x10100000L
-            EVP_cleanup();      /* release the stuff allocated by SSL_library_init() */
-            ERR_free_strings();
-            ERR_remove_state(0);
-            ENGINE_cleanup();
+    EVP_cleanup();              /* release the stuff allocated by SSL_library_init() */
+    ERR_free_strings();
+    ERR_remove_state(0);
+    ENGINE_cleanup();
 #endif
-            if (tls_key_file) {
-                free(tls_key_file);
-                tls_key_file = NULL;
-            }
-            if (tls_cert_file) {
-                free(tls_cert_file);
-                tls_cert_file = NULL;
-            }
-            if (tls_cipher_list) {
-                free(tls_cipher_list);
-                tls_cipher_list = NULL;
-            }
-            if (tls_cipher_dir_list) {
-                free(tls_cipher_dir_list);
-                tls_cipher_dir_list = NULL;
-            }
-            if (tls_cipher_data_list) {
-                free(tls_cipher_data_list);
-                tls_cipher_data_list = NULL;
-            }
+    if (tls_key_file) {
+        free(tls_key_file);
+        tls_key_file = NULL;
+    }
+    if (tls_cert_file) {
+        free(tls_cert_file);
+        tls_cert_file = NULL;
+    }
+    if (tls_cipher_list) {
+        free(tls_cipher_list);
+        tls_cipher_list = NULL;
+    }
+    if (tls_cipher_dir_list) {
+        free(tls_cipher_dir_list);
+        tls_cipher_dir_list = NULL;
+    }
+    if (tls_cipher_data_list) {
+        free(tls_cipher_data_list);
+        tls_cipher_data_list = NULL;
+    }
 
-            if (tls13_cipher_suites) {
-                free(tls13_cipher_suites);
-                tls13_cipher_suites = NULL;
-            }
-            if (tls13_cipher_dir_suites) {
-                free(tls13_cipher_dir_suites);
-                tls13_cipher_dir_suites = NULL;
-            }
-            if (tls13_cipher_data_suites) {
-                free(tls13_cipher_data_suites);
-                tls13_cipher_data_suites = NULL;
-            }
+    if (tls13_cipher_suites) {
+        free(tls13_cipher_suites);
+        tls13_cipher_suites = NULL;
+    }
+    if (tls13_cipher_dir_suites) {
+        free(tls13_cipher_dir_suites);
+        tls13_cipher_dir_suites = NULL;
+    }
+    if (tls13_cipher_data_suites) {
+        free(tls13_cipher_data_suites);
+        tls13_cipher_data_suites = NULL;
+    }
 
 #ifdef DEBUG_OPENSSL_MEM
-            {
+    {
 
-                char fname[] = "/tmp/glftpd_memleak_XXXXXX";
-                int fd;
-                if ((fd = mkstemp(fname)) != -1) {
-                    FILE *f = fdopen(fd, "w");
-                    if (f) {
-                        CRYPTO_mem_leaks_fp(f);
-                        fclose(f);
-                    }
-                }
+        char fname[] = "/tmp/glftpd_memleak_XXXXXX";
+        int fd;
+        if ((fd = mkstemp(fname)) != -1) {
+            FILE *f = fdopen(fd, "w");
+            if (f) {
+                CRYPTO_mem_leaks_fp(f);
+                fclose(f);
             }
-#endif                          /* DEBUG_OPENSSL_MEM */
         }
+    }
+#endif                          /* DEBUG_OPENSSL_MEM */
+}
 
-        static void handle_ssl_error(int error, const char *where) {
-            switch (error) {
-            case SSL_ERROR_NONE:
-            case SSL_ERROR_ZERO_RETURN:
-                return;
-            case SSL_ERROR_SSL:
-                errorlog("Panic: SSL_ERROR_SSL in %s!", where);
-                break;
-            case SSL_ERROR_WANT_READ:
-                errorlog("Panic: SSL_ERROR_WANT_READ in %s!", where);
-                break;
-            case SSL_ERROR_WANT_WRITE:
-                errorlog("Panic: SSL_ERROR_WANT_WRITE in %s!", where);
-                break;
-            case SSL_ERROR_WANT_X509_LOOKUP:
-                errorlog("Panic: SSL_ERROR_WANT_X509_LOOKUP in %s!", where);
-                break;
-            case SSL_ERROR_SYSCALL:
-                errorlog("Panic: SSL_ERROR_SYSCALL in %s!", where);
-                break;
-            case SSL_ERROR_WANT_CONNECT:
-                errorlog("Panic: SSL_ERROR_WANT_CONNECT in %s!", where);
-                break;
-            default:
-                errorlog("Panic: SSL_ERROR %d in %s!", error, where);
-                break;
-            }
-            while ((error = ERR_get_error())) {
-                errorlog("       More info: %s", ERR_error_string(error, NULL));
-            }
-            /* if we reply() something here, we might just trigger another handle_ssl_error()
-             * call and loop endlessly...
-             */
+static void handle_ssl_error(int error, const char *where)
+{
+    switch (error) {
+    case SSL_ERROR_NONE:
+    case SSL_ERROR_ZERO_RETURN:
+        return;
+    case SSL_ERROR_SSL:
+        errorlog("Panic: SSL_ERROR_SSL in %s!", where);
+        break;
+    case SSL_ERROR_WANT_READ:
+        errorlog("Panic: SSL_ERROR_WANT_READ in %s!", where);
+        break;
+    case SSL_ERROR_WANT_WRITE:
+        errorlog("Panic: SSL_ERROR_WANT_WRITE in %s!", where);
+        break;
+    case SSL_ERROR_WANT_X509_LOOKUP:
+        errorlog("Panic: SSL_ERROR_WANT_X509_LOOKUP in %s!", where);
+        break;
+    case SSL_ERROR_SYSCALL:
+        errorlog("Panic: SSL_ERROR_SYSCALL in %s!", where);
+        break;
+    case SSL_ERROR_WANT_CONNECT:
+        errorlog("Panic: SSL_ERROR_WANT_CONNECT in %s!", where);
+        break;
+    default:
+        errorlog("Panic: SSL_ERROR %d in %s!", error, where);
+        break;
+    }
+    while ((error = ERR_get_error())) {
+        errorlog("       More info: %s", ERR_error_string(error, NULL));
+    }
+    /* if we reply() something here, we might just trigger another handle_ssl_error()
+     * call and loop endlessly...
+     */
 
 //we just log the error and go on, the function calling us
 //well return failure hopefully
@@ -900,342 +909,352 @@ void tls_dump_info(SSL * DEBUGONLY(ssl), char *DEBUGONLY(type))
 //    errorlog( "Unexpected OpenSSL error, disconnected.");
 //    dologout(error);
 //    /* NOTREACHED */
-        }
+}
 
-        static int select_read(int rfd)
+static int select_read(int rfd)
 /* timeout = 10 seconds */
-        {
-            fd_set rfds;
-            struct timeval tv;
-            FD_ZERO(&rfds);
-            FD_SET(rfd, &rfds);
-            tv.tv_sec = 10;
-            tv.tv_usec = 0;
-            return select(rfd + 1, &rfds, NULL, NULL, &tv);
-        }
+{
+    fd_set rfds;
+    struct timeval tv;
+    FD_ZERO(&rfds);
+    FD_SET(rfd, &rfds);
+    tv.tv_sec = 10;
+    tv.tv_usec = 0;
+    return select(rfd + 1, &rfds, NULL, NULL, &tv);
+}
 
-        static int select_write(int wfd)
+static int select_write(int wfd)
 /* timeout = 10 seconds */
-        {
-            fd_set wfds;
-            struct timeval tv;
-            FD_ZERO(&wfds);
-            FD_SET(wfd, &wfds);
-            tv.tv_sec = 10;
-            tv.tv_usec = 0;
-            return select(wfd + 1, NULL, &wfds, NULL, &tv);
-        }
+{
+    fd_set wfds;
+    struct timeval tv;
+    FD_ZERO(&wfds);
+    FD_SET(wfd, &wfds);
+    tv.tv_sec = 10;
+    tv.tv_usec = 0;
+    return select(wfd + 1, NULL, &wfds, NULL, &tv);
+}
 
-        ssize_t tls_read(int fd, void *buf, size_t count) {
-            SSL *ssl = SOCK_TO_SSL(fd);
-          retry:
-            if (ssl) {
-                ssize_t c = SSL_read(ssl, buf, count);
-                if (c <= 0) {
-                    int err = SSL_get_error(ssl, c);
-                    switch (err) {
-                    case SSL_ERROR_ZERO_RETURN:
-                        /* Clean shutdown did happen, call again to be sure */
-                        SSL_shutdown(ssl);
+ssize_t tls_read(int fd, void *buf, size_t count)
+{
+    SSL *ssl = SOCK_TO_SSL(fd);
+  retry:
+    if (ssl) {
+        ssize_t c = SSL_read(ssl, buf, count);
+        if (c <= 0) {
+            int err = SSL_get_error(ssl, c);
+            switch (err) {
+            case SSL_ERROR_ZERO_RETURN:
+                /* Clean shutdown did happen, call again to be sure */
+                SSL_shutdown(ssl);
+                c = 0;
+                break;
+            case SSL_ERROR_WANT_WRITE:
+                /* Even with SSL_read(), the need for a write can happen when a re-negotation happened */
+                err = select_write(fd);
+                goto want_err_r;
+            case SSL_ERROR_WANT_READ:
+                /* OpenSSL needs more data from the wire to finish the current block,
+                 * so we wait a little while for it. */
+                err = select_read(fd);
+              want_err_r:
+                if (err > 0)
+                    goto retry;
+                else if (err == 0)
+                    /* still missing data after timeout. simulate an EINTR and return. */
+                    errno = EINTR;
+                /* if err < 0, i.e. some error from the select(), everything is already
+                 * in place; errno is properly set and this function returns -1. */
+                c = -1;
+                break;
+            case SSL_ERROR_SYSCALL:
+                if (!(err = ERR_get_error())) {
+                    if (errno) {
+                        handle_ssl_error(SSL_ERROR_SYSCALL, "tls_read()");
+                        errorlog("       More info: %s", strerror(errno));
+                        c = -1;
+                        break;
+                    } else if (BIO_eof(SSL_get_rbio(ssl))) {
+                        /* 99.9% of cases this will mean the peer having closed the connection
+                         * without following the standard of sending a close-notify */
                         c = 0;
-                        break;
-                    case SSL_ERROR_WANT_WRITE:
-                        /* Even with SSL_read(), the need for a write can happen when a re-negotation happened */
-                        err = select_write(fd);
-                        goto want_err_r;
-                    case SSL_ERROR_WANT_READ:
-                        /* OpenSSL needs more data from the wire to finish the current block,
-                         * so we wait a little while for it. */
-                        err = select_read(fd);
-                      want_err_r:
-                        if (err > 0)
-                            goto retry;
-                        else if (err == 0)
-                            /* still missing data after timeout. simulate an EINTR and return. */
-                            errno = EINTR;
-                        /* if err < 0, i.e. some error from the select(), everything is already
-                         * in place; errno is properly set and this function returns -1. */
-                        c = -1;
-                        break;
-                    case SSL_ERROR_SYSCALL:
-                        if (!(err = ERR_get_error())) {
-                            if (errno) {
-                                handle_ssl_error(SSL_ERROR_SYSCALL, "tls_read()");
-                                errorlog("       More info: %s", strerror(errno));
-                                c = -1;
-                                break;
-                            } else if (BIO_eof(SSL_get_rbio(ssl))) {
-                                /* 99.9% of cases this will mean the peer having closed the connection
-                                 * without following the standard of sending a close-notify */
-                                c = 0;
-                                break;
-                            }
-                        }
-                        /* falls through with new errorcode */
-                        /* FALLTHRU */
-                    default:
-                        handle_ssl_error(err, "tls_read()");
-                        c = -1;
                         break;
                     }
                 }
-                return c;
-            } else
-                return read(fd, buf, count);
+                /* falls through with new errorcode */
+                /* FALLTHRU */
+            default:
+                handle_ssl_error(err, "tls_read()");
+                c = -1;
+                break;
+            }
         }
+        return c;
+    } else
+        return read(fd, buf, count);
+}
 
-        ssize_t tls_write(int fd, const void *buf, size_t count) {
-            //do not write empty buffer
-            if (count == 0)
-                return count;
-            SSL *ssl = SOCK_TO_SSL(fd);
-          retry:
-            if (ssl) {
-                ssize_t c = SSL_write(ssl, buf, count);
-                if (c <= 0) {
-                    int err = SSL_get_error(ssl, c);
-                    switch (err) {
-                    case SSL_ERROR_ZERO_RETURN:
-                        /* Clean shutdown did happen, call again to be sure */
-                        SSL_shutdown(ssl);
+ssize_t tls_write(int fd, const void *buf, size_t count)
+{
+    //do not write empty buffer
+    if (count == 0)
+        return count;
+    SSL *ssl = SOCK_TO_SSL(fd);
+  retry:
+    if (ssl) {
+        ssize_t c = SSL_write(ssl, buf, count);
+        if (c <= 0) {
+            int err = SSL_get_error(ssl, c);
+            switch (err) {
+            case SSL_ERROR_ZERO_RETURN:
+                /* Clean shutdown did happen, call again to be sure */
+                SSL_shutdown(ssl);
+                c = 0;
+                break;
+            case SSL_ERROR_WANT_READ:
+                /* Even with SSL_write(), the need for a read can happen when a re-negotation happened */
+                err = select_read(fd);
+                goto want_err_w;
+            case SSL_ERROR_WANT_WRITE:
+                /* OpenSSL wants to write more data from the wire */
+                err = select_write(fd);
+              want_err_w:
+                if (err > 0)
+                    goto retry;
+                else if (err == 0)
+                    /* still missing data after timeout. simulate an EINTR and return. */
+                    errno = EINTR;
+                /* if err < 0, i.e. some error from the select(), everything is already
+                 * in place; errno is properly set and this function returns -1. */
+                c = -1;
+                break;
+            case SSL_ERROR_SYSCALL:
+                if (!(err = ERR_get_error())) {
+                    if (errno) {
+                        handle_ssl_error(SSL_ERROR_SYSCALL, "tls_write()");
+                        errorlog("       More info: %s", strerror(errno));
+                        c = -1;
+                        break;
+                    } else if (BIO_eof(SSL_get_wbio(ssl))) {
+                        /* 99.9% of cases this will mean the peer having closed the connection
+                         * without following the standard of sending a close-notify */
                         c = 0;
-                        break;
-                    case SSL_ERROR_WANT_READ:
-                        /* Even with SSL_write(), the need for a read can happen when a re-negotation happened */
-                        err = select_read(fd);
-                        goto want_err_w;
-                    case SSL_ERROR_WANT_WRITE:
-                        /* OpenSSL wants to write more data from the wire */
-                        err = select_write(fd);
-                      want_err_w:
-                        if (err > 0)
-                            goto retry;
-                        else if (err == 0)
-                            /* still missing data after timeout. simulate an EINTR and return. */
-                            errno = EINTR;
-                        /* if err < 0, i.e. some error from the select(), everything is already
-                         * in place; errno is properly set and this function returns -1. */
-                        c = -1;
-                        break;
-                    case SSL_ERROR_SYSCALL:
-                        if (!(err = ERR_get_error())) {
-                            if (errno) {
-                                handle_ssl_error(SSL_ERROR_SYSCALL, "tls_write()");
-                                errorlog("       More info: %s", strerror(errno));
-                                c = -1;
-                                break;
-                            } else if (BIO_eof(SSL_get_wbio(ssl))) {
-                                /* 99.9% of cases this will mean the peer having closed the connection
-                                 * without following the standard of sending a close-notify */
-                                c = 0;
-                                break;
-                            }
-                        }
-                        /* it falls through with new errorcode */
-                        /* FALLTHRU */
-                    default:
-                        handle_ssl_error(err, "tls_write()");
-                        c = -1;
                         break;
                     }
                 }
-                return c;
-            } else
-                return write(fd, buf, count);
+                /* it falls through with new errorcode */
+                /* FALLTHRU */
+            default:
+                handle_ssl_error(err, "tls_write()");
+                c = -1;
+                break;
+            }
         }
+        return c;
+    } else
+        return write(fd, buf, count);
+}
 
 #ifdef __STDC__
-        int tls_fprintf(FILE * stream, const char *fmt, ...)
+int tls_fprintf(FILE * stream, const char *fmt, ...)
 #else
-        int tls_fprintf(stream, fmt, va_alist)
-        FILE *stream;
-        char *fmt;
-        va_dcl
+int tls_fprintf(stream, fmt, va_alist)
+FILE *stream;
+char *fmt;
+va_dcl
 #endif
-        {
-            SSL *ssl = SOCK_TO_SSL(fileno(stream));
-            va_list ap;
+{
+    SSL *ssl = SOCK_TO_SSL(fileno(stream));
+    va_list ap;
 #ifdef __STDC__
-            va_start(ap, fmt);
+    va_start(ap, fmt);
 #else
-            va_start(ap);
+    va_start(ap);
 #endif
-            if (ssl) {
-                /* we _should_ do this with a dynamic buffer, but that relies on a proper
-                 * vsnprintf() implementation, ie one that returns the number of bytes it
-                 * _wants_ to write, regardless of the output buffer size. this is not
-                 * true for glibc < 2.1, so we use a static buffer for now. but we should
-                 * fix it for OpenBSD.
-                 */
-                char buf[1024];
-                int sent = 0, size, w;
-                vsnprintf(buf, sizeof(buf), fmt, ap);
-                size = strlen(buf);
-                do {
-                    w = tls_write(fileno(stream), buf + sent, size - sent);
-                    if (w > 0)
-                        sent += w;
+    if (ssl) {
+        /* we _should_ do this with a dynamic buffer, but that relies on a proper
+         * vsnprintf() implementation, ie one that returns the number of bytes it
+         * _wants_ to write, regardless of the output buffer size. this is not
+         * true for glibc < 2.1, so we use a static buffer for now. but we should
+         * fix it for OpenBSD.
+         */
+        char buf[1024];
+        int sent = 0, size, w;
+        vsnprintf(buf, sizeof(buf), fmt, ap);
+        size = strlen(buf);
+        do {
+            w = tls_write(fileno(stream), buf + sent, size - sent);
+            if (w > 0)
+                sent += w;
 //        } while ((w < 0 && errno == EINTR) && sent != size);
-                    else if (!(w < 0 && errno == EINTR))
-                        break;  /* other error than EINTR or w == 0 */
-                }
-                while (sent != size);
-                return sent;
-            } else
-                return vfprintf(stream, fmt, ap);
+            else if (!(w < 0 && errno == EINTR))
+                break;          /* other error than EINTR or w == 0 */
         }
+        while (sent != size);
+        return sent;
+    } else
+        return vfprintf(stream, fmt, ap);
+}
 
 /* change this shit if u have broken snprintf */
 #define SNPRINTF_OK 1
 
-        int tls_vfprintf(FILE * stream, const char *format, va_list ap) {
+int tls_vfprintf(FILE * stream, const char *format, va_list ap)
+{
 #define SNP_MAXBUF 1024000
-            SSL *ssl = SOCK_TO_SSL(fileno(stream));
-            if (ssl) {
-                char *buf;
-                int sent = 0, w, size;
-                size = vasprintf(&buf, format, ap);
-                if (size == -1) {
-                    return sent;
-                }
-                /*success */
-                do {
-                    w = tls_write(fileno(stream), buf + sent, size - sent);
-                    if (w > 0)
-                        sent += w;
-                    else if (!(w < 0 && errno == EINTR))
-                        break;  /* other error than EINTR or w == 0 */
-                }
-                while (sent != size);
-                free(buf);
-                return sent;
-            } else              /*no ssl */
-                return vfprintf(stream, format, ap);
+    SSL *ssl = SOCK_TO_SSL(fileno(stream));
+    if (ssl) {
+        char *buf;
+        int sent = 0, w, size;
+        size = vasprintf(&buf, format, ap);
+        if (size == -1) {
+            return sent;
         }
+        /*success */
+        do {
+            w = tls_write(fileno(stream), buf + sent, size - sent);
+            if (w > 0)
+                sent += w;
+            else if (!(w < 0 && errno == EINTR))
+                break;          /* other error than EINTR or w == 0 */
+        }
+        while (sent != size);
+        free(buf);
+        return sent;
+    } else                      /*no ssl */
+        return vfprintf(stream, format, ap);
+}
 
 #ifdef __STDC__
-        int tls_printf(const char *fmt, ...)
+int tls_printf(const char *fmt, ...)
 #else
-        int tls_printf(fmt, va_alist)
-        char *fmt;
-        va_dcl
+int tls_printf(fmt, va_alist)
+char *fmt;
+va_dcl
 #endif
-        {
-            va_list ap;
+{
+    va_list ap;
 #ifdef __STDC__
-            va_start(ap, fmt);
+    va_start(ap, fmt);
 #else
-            va_start(ap);
+    va_start(ap);
 #endif
-            return tls_vfprintf(stdout, fmt, ap);
-        }
+    return tls_vfprintf(stdout, fmt, ap);
+}
 
-        int tls_vprintf(const char *format, va_list ap) {
-            return tls_vfprintf(stdout, format, ap);
-        }
+int tls_vprintf(const char *format, va_list ap)
+{
+    return tls_vfprintf(stdout, format, ap);
+}
 
-        int tls_fgetc(FILE * stream) {
-            SSL *ssl = SOCK_TO_SSL(fileno(stream));
-            if (ssl) {
-                unsigned char r;
-                int err;
-                do
-                    err = tls_read(fileno(stream), &r, 1);
-                while (err < 0 && errno == EINTR);
-                if (err == 1)
-                    return (int) r;
-                else
-                    return EOF;
-            } else
-                return fgetc(stream);
-        }
+int tls_fgetc(FILE * stream)
+{
+    SSL *ssl = SOCK_TO_SSL(fileno(stream));
+    if (ssl) {
+        unsigned char r;
+        int err;
+        do
+            err = tls_read(fileno(stream), &r, 1);
+        while (err < 0 && errno == EINTR);
+        if (err == 1)
+            return (int) r;
+        else
+            return EOF;
+    } else
+        return fgetc(stream);
+}
 
-        int tls_fputc(int c, FILE * stream) {
-            SSL *ssl = SOCK_TO_SSL(fileno(stream));
-            if (ssl) {
-                unsigned char uc = c;
-                int err;
-                do
-                    err = tls_write(fileno(stream), &uc, 1);
-                while (err < 0 && errno == EINTR);
-                if (err == 1)
-                    return (int) uc;
-                else
-                    return EOF;
-            } else
-                return fputc(c, stream);
-        }
+int tls_fputc(int c, FILE * stream)
+{
+    SSL *ssl = SOCK_TO_SSL(fileno(stream));
+    if (ssl) {
+        unsigned char uc = c;
+        int err;
+        do
+            err = tls_write(fileno(stream), &uc, 1);
+        while (err < 0 && errno == EINTR);
+        if (err == 1)
+            return (int) uc;
+        else
+            return EOF;
+    } else
+        return fputc(c, stream);
+}
 
-        int tls_fclose(FILE * stream) {
-            SSL *ssl = SOCK_TO_SSL(fileno(stream));
-            if (ssl) {
-                clean_ssl_shutdown(ssl);
-                SSL_free(ssl);
-                if (ssl == data_conn.ssl) {
-                    data_conn.ssl = NULL;
-                    data_conn.sock = -1;
-                } else if (ssl == ctrl_conn.ssl) {
-                    ctrl_conn.ssl = NULL;
-                    ctrl_conn.sock = -1;
-                }
-            }
-            return fclose(stream);
+int tls_fclose(FILE * stream)
+{
+    SSL *ssl = SOCK_TO_SSL(fileno(stream));
+    if (ssl) {
+        clean_ssl_shutdown(ssl);
+        SSL_free(ssl);
+        if (ssl == data_conn.ssl) {
+            data_conn.ssl = NULL;
+            data_conn.sock = -1;
+        } else if (ssl == ctrl_conn.ssl) {
+            ctrl_conn.ssl = NULL;
+            ctrl_conn.sock = -1;
         }
+    }
+    return fclose(stream);
+}
 
-        int tls_close(int fd) {
-            SSL *ssl = SOCK_TO_SSL(fd);
-            if (ssl) {
-                clean_ssl_shutdown(ssl);
-                SSL_free(ssl);
-                if (ssl == data_conn.ssl) {
-                    data_conn.ssl = NULL;
-                    data_conn.sock = -1;
-                } else if (ssl == ctrl_conn.ssl) {
-                    ctrl_conn.ssl = NULL;
-                    ctrl_conn.sock = -1;
-                }
-            }
-            return close(fd);
+int tls_close(int fd)
+{
+    SSL *ssl = SOCK_TO_SSL(fd);
+    if (ssl) {
+        clean_ssl_shutdown(ssl);
+        SSL_free(ssl);
+        if (ssl == data_conn.ssl) {
+            data_conn.ssl = NULL;
+            data_conn.sock = -1;
+        } else if (ssl == ctrl_conn.ssl) {
+            ctrl_conn.ssl = NULL;
+            ctrl_conn.sock = -1;
         }
+    }
+    return close(fd);
+}
 
-        int tls_fflush(FILE * stream) {
-            if (stream == NULL)
-                return fflush(NULL);
-            if (SOCK_TO_SSL(fileno(stream)))
-                return 0;       /* don't do anything! */
-            else
-                return fflush(stream);
-        }
+int tls_fflush(FILE * stream)
+{
+    if (stream == NULL)
+        return fflush(NULL);
+    if (SOCK_TO_SSL(fileno(stream)))
+        return 0;               /* don't do anything! */
+    else
+        return fflush(stream);
+}
 
-        static char *file_fullpath(char *fn) {
-            static char fp[MAXPATHLEN];
-            FILE *file;
-            char *dir;
-            /* check if it is a full path already */
-            if ((strchr(fn, '/'))) {
-                if ((file = fopen(fn, "r"))) {
-                    fclose(file);
-                    return fn;
-                } else
-                    return NULL;
-            }
-            /* check if it is in current dir */
-            if ((file = fopen(fn, "r"))) {
-                fclose(file);
-                return fn;
-            }
-            if (!(dir = getenv(X509_get_default_cert_dir_env())))       /* $SSL_CERT_DIR */
-                dir = (char *) X509_get_default_cert_dir();
-            snprintf(fp, sizeof(fp), "%s/%s", dir, fn);
-            if ((file = fopen(fp, "r"))) {
-                fclose(file);
-                return fp;
-            }
-            dir = (char *) X509_get_default_private_dir();
-            snprintf(fp, sizeof(fp), "%s/%s", dir, fn);
-            if ((file = fopen(fp, "r"))) {
-                fclose(file);
-                return fp;
-            }
+static char *file_fullpath(char *fn)
+{
+    static char fp[MAXPATHLEN];
+    FILE *file;
+    char *dir;
+    /* check if it is a full path already */
+    if ((strchr(fn, '/'))) {
+        if ((file = fopen(fn, "r"))) {
+            fclose(file);
+            return fn;
+        } else
             return NULL;
-        }
+    }
+    /* check if it is in current dir */
+    if ((file = fopen(fn, "r"))) {
+        fclose(file);
+        return fn;
+    }
+    if (!(dir = getenv(X509_get_default_cert_dir_env())))       /* $SSL_CERT_DIR */
+        dir = (char *) X509_get_default_cert_dir();
+    snprintf(fp, sizeof(fp), "%s/%s", dir, fn);
+    if ((file = fopen(fp, "r"))) {
+        fclose(file);
+        return fp;
+    }
+    dir = (char *) X509_get_default_private_dir();
+    snprintf(fp, sizeof(fp), "%s/%s", dir, fn);
+    if ((file = fopen(fp, "r"))) {
+        fclose(file);
+        return fp;
+    }
+    return NULL;
+}
