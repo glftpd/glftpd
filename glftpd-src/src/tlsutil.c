@@ -662,9 +662,9 @@ void tls_getconninfo(char *buf, int fd)
     sprintf(buf, "%s %s (%d bits) (%s)", SSL_get_cipher(ssl), SSL_get_cipher_version(ssl), SSL_get_cipher_bits(ssl, NULL), reusedInfo);
 }
 
-#ifdef DEBUG
-void tls_dump_info(SSL * ssl, char *type)
+void tls_dump_info(SSL * DEBUGONLY(ssl), char *DEBUGONLY(type))
 {
+#ifdef DEBUG
     char *subject = NULL;
     subject = tls_get_subject_name(ssl);
     log_debug("%s TLS connection using cipher %s (version %s) (%d bits)", type, SSL_get_cipher(ssl), SSL_get_cipher_version(ssl),
@@ -681,12 +681,8 @@ void tls_dump_info(SSL * ssl, char *type)
 	const char *exp_text = expansion ? SSL_COMP_get_name(expansion) : "NONE";
 	log_debug("%s TLS compression status %s, Expansion %s", type, comp_text, exp_text);
     }
+#endif
 }
-#else
-void tls_dump_info(SSL * UNUSED(ssl), char *UNUSED(type))
-{
-}
-#endif				//debug
 
 int tls_accept_ctrl(int s, char *errorBuffer)
 {

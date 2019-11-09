@@ -18,6 +18,12 @@
 #define UNUSED(x) x
 #endif
 
+#ifdef DEBUG
+#define DEBUGONLY(x) UNUSED(x)
+#else
+#define DEBUGONLY(x) x
+#endif
+
 /* Force structure alignment to 4 bytes (for 64bit support). */
 #pragma pack(push, 4)
 
