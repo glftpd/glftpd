@@ -71,7 +71,7 @@ int tls_pass_passthrough = 0;
 SSL_CTX *ssl_ctx = NULL;
 SSL_CTX *ssl_dirlist_ctx = NULL;
 SSL_CTX *ssl_data_ctx = NULL;
-SSL_SESSION *ssl_session = NULL;
+SSL_SESSION *ssl_session_data = NULL;
 X509_STORE *crl_store = NULL;
 
 int tls_min_protocol = TLS1_2_VERSION, tls_max_protocol = 0;
@@ -482,8 +482,8 @@ int tls_init_ctx(const char *id, SSL_CTX ** ssl_ctx_res, char *tls_cipher_list, 
         errorlog("SSL_CTX_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
         return 1;
     }
-    
-    SSL_CTX_set_mode(ssl_ctx, SSL_MODE_AUTO_RETRY); //default in openssl 1.1.1, lets try it and see if it causes any problems
+
+    SSL_CTX_set_mode(ssl_ctx, SSL_MODE_AUTO_RETRY);     //default in openssl 1.1.1, lets try it and see if it causes any problems
     apply_tls_protocol(ssl_ctx);
     SSL_CTX_set_options(ssl_ctx, sslops);
 
@@ -496,7 +496,7 @@ int tls_init_ctx(const char *id, SSL_CTX ** ssl_ctx_res, char *tls_cipher_list, 
 */
 
     /* set up session caching  */
-    SSL_CTX_set_session_cache_mode(ssl_ctx, SSL_SESS_CACHE_SERVER);
+    SSL_CTX_set_session_cache_mode(ssl_ctx, SSL_SESS_CACHE_BOTH);
     SSL_CTX_set_session_id_context(ssl_ctx, (unsigned char *) id, strlen(id));
     if (tls_cert_file) {
         err = SSL_CTX_use_certificate_file(ssl_ctx, tls_cert_file, X509_FILETYPE_PEM);
@@ -538,6 +538,20 @@ int tls_init_ctx(const char *id, SSL_CTX ** ssl_ctx_res, char *tls_cipher_list, 
 void tls_preinit(void)
 {
     ASSERT(OPENSSL_init_ssl(OPENSSL_INIT_ENGINE_ALL_BUILTIN, NULL));
+}
+
+int tls_session_fetcher_data_cb(struct ssl_st *ssl, SSL_SESSION * sess)
+{
+    if (ssl_session_data) {
+        SSL_SESSION_free(ssl_session_data);
+    }
+    ssl_session_data = sess;
+    if (ssl_session_data) {
+        log_debug("got session reusable %d", SSL_SESSION_is_resumable(ssl_session_data));
+    } else {
+        log_debug("no session?");
+    }
+    return 1;
 }
 
 int tls_init(void)
@@ -605,11 +619,14 @@ int tls_init(void)
         return err;
     }
 
-    err = tls_init_ctx(id_dirlist, &ssl_dirlist_ctx, tls_cipher_dir_list, tls13_cipher_data_suites);
+    err = tls_init_ctx(id_dirlist, &ssl_dirlist_ctx, tls_cipher_dir_list, tls13_cipher_dir_suites);
     if (err != 0) {
         errorlog("error creating dirlist ssl ctx %d", err);
         return err;
     }
+
+    SSL_CTX_sess_set_new_cb(ssl_data_ctx, tls_session_fetcher_data_cb);
+
     return 0;
 }
 
@@ -617,21 +634,23 @@ int tls_init(void)
 void clean_ssl_shutdown(SSL * ssl)
 {
     int ret;
-    while (1) {        /* We only do unidirectional shutdown */
+    while (1) {                 /* We only do unidirectional shutdown */
         ret = SSL_shutdown(ssl);
-        if (ret == 1) break; // success
-        if (ret == 0) continue; // try again
+        if (ret == 1)
+            break;              // success
+        if (ret == 0)
+            continue;           // try again
         if (ret < 0) {
             switch (SSL_get_error(ssl, ret)) {
             case SSL_ERROR_WANT_READ:
             case SSL_ERROR_WANT_WRITE:
             case SSL_ERROR_WANT_ASYNC:
             case SSL_ERROR_WANT_ASYNC_JOB:
-                ASSERT(0); // can this ever happen ?
+                ASSERT(0);      // can this ever happen ?
                 /* We just do busy waiting. Nothing clever */
                 continue;
             }
-            break; // failed
+            break;              // failed
         }
     }
 }
@@ -646,7 +665,7 @@ void tls_close_session(CONN * conn)
     conn->sock = -1;
 }
 
-void tls_getconninfo(char *buf, int fd)
+/*void tls_getconninfo(char *buf, int fd)
 {
     // empty
     buf[0] = 0;
@@ -657,7 +676,7 @@ void tls_getconninfo(char *buf, int fd)
 
     const char *reusedInfo = SSL_session_reused(ssl) ? "Session Reused : yes" : "Session Reused :  no";
     sprintf(buf, "%s %s (%d bits) (%s)", SSL_get_cipher(ssl), SSL_get_cipher_version(ssl), SSL_get_cipher_bits(ssl, NULL), reusedInfo);
-}
+}*/
 
 void tls_dump_info(SSL * DEBUGONLY(ssl), char *DEBUGONLY(type))
 {
@@ -776,8 +795,15 @@ int tls_connect_data(int s, char *errorBuffer)
         return 2;
     }
     //try to reuse last session
-    if (ssl_session) {
-        SSL_set_session(data_conn.ssl, ssl_session);
+    if (ssl_session_data) {
+        if (SSL_SESSION_is_resumable(ssl_session_data)) {
+            SSL_set_session(data_conn.ssl, ssl_session_data);
+            log_debug("is resumable");
+        } else {
+            log_debug("not resumable");
+        }
+    } else {
+        log_debug("nothing to reuse");
     }
     // no compression for data files
     SSL_set_options(data_conn.ssl, SSL_OP_NO_COMPRESSION);
@@ -794,10 +820,6 @@ int tls_connect_data(int s, char *errorBuffer)
         tls_close_session(&data_conn);
         return 3;
     }
-    if (ssl_session) {
-        SSL_SESSION_free(ssl_session);
-    }
-    ssl_session = SSL_get1_session(data_conn.ssl);
     tls_dump_info(data_conn.ssl, "data conn");
     return 0;
 }
@@ -843,8 +865,8 @@ void tls_cleanup(void)
         tmp_dh = NULL;
     }
 
-    if (ssl_session) {
-        SSL_SESSION_free(ssl_session);
+    if (ssl_session_data) {
+        SSL_SESSION_free(ssl_session_data);
     }
 
     if (tls_key_file) {

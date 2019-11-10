@@ -69,7 +69,7 @@ void log_debug(char *fmt, ...)
 {
     va_list argp;
     va_start(argp, fmt);
-    genlog("debug.log", 0, LOG_NOTICE, fmt, argp);
+    genlog("debug.log", 1, LOG_NOTICE, fmt, argp);
     va_end(argp);
 }
 #else
