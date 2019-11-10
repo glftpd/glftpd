@@ -20,6 +20,7 @@
 #include <openssl/err.h>
 #include <openssl/rand.h>
 #include <openssl/engine.h>
+#include "tls_dh.h"
 
 #ifdef __STDC__
 #include <stdarg.h>
@@ -87,6 +88,8 @@ char *tls_cipher_data_list = NULL;
 char *tls13_cipher_suites = NULL;
 char *tls13_cipher_data_suites = NULL;
 char *tls13_cipher_dir_suites = NULL;
+
+char *tls_dhparam_file = NULL;
 
 CONN data_conn = { NULL, -1 };
 CONN ctrl_conn = { NULL, -1 };
@@ -194,6 +197,8 @@ int tls_set_config(void)
     if (tls_cert_file == NULL) {
         tls_cert_file = strdup(DEFCERTFILE);
     }
+
+    tls_dhparam_file = gl_strdup(get_from_acl("DHPARAM_FILE", NULL));
 
     tls_cipher_dir_list = gl_strdup(get_from_acl("CIPHERS_FOR_DIR", DEFAULTCIPHERDIRLIST));
     tls_cipher_data_list = gl_strdup(get_from_acl("CIPHERS_FOR_DATA", DEFAULTCIPHERDATALIST));
@@ -557,6 +562,34 @@ int tls_init(void)
         return 2;
     }
 
+
+    {
+        if (tls_dhparam_file) {
+            check_file_tls(&tls_dhparam_file);
+            if (!tls_dhparam_file) {
+                errorlog("DHPARAM certificate file not found!");
+                return 2;
+            }
+        }
+        // set DHE 2048 key, no support for variable key size, allow override from file
+        ASSERT(tmp_dh == NULL);
+        tmp_dh = get_dh2048();
+        if (tls_dhparam_file) {
+            FILE *fp = NULL;
+            if ((fp = fopen(tls_dhparam_file, "r")) != NULL) {
+                tmp_dh = PEM_read_DHparams(fp, NULL, NULL, NULL);
+                if (tmp_dh == NULL) {
+                    errorlog("PEM_read_DHparams(%s) %s", tls_dhparam_file, (char *) ERR_error_string(ERR_get_error(), NULL));
+                    return 3;
+                }
+                fclose(fp);
+            } else {
+                errorlog("DHPARAM file defined but cannot be opened. %s", tls_dhparam_file);
+                return 3;
+            }
+        }
+    }
+
     if (!tls_key_file)
         tls_key_file = strdup(tls_cert_file);
     log_debug("TLS using cert file %s and key file %s", tls_cert_file, tls_key_file);
@@ -852,6 +885,10 @@ void tls_cleanup(void)
         tls13_cipher_data_suites = NULL;
     }
 
+    if (tls_dhparam_file) {
+        free(tls_dhparam_file);
+        tls_dhparam_file = NULL;
+    }
 #ifdef DEBUG_OPENSSL_MEM
     {
 

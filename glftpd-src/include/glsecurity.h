@@ -4,8 +4,10 @@
 #include <string.h>
 #include <glassert.h>
 
-static inline char* gl_strdup(const char* str) {
-    if (str == NULL) return NULL;
+static inline char *gl_strdup(const char *str)
+{
+    if (str == NULL)
+	return NULL;
     return strdup(str);
 }
 
