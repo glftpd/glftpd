@@ -5037,7 +5037,7 @@ int main(int argc, char **argv, char **envp)
     test_crc32();
 #endif
 
-    //sleep(5000);
+    //sleep(10);
 
     memset(&g_environment, 0x00, sizeof(g_environment));
 

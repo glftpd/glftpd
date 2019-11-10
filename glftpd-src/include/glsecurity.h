@@ -4,6 +4,11 @@
 #include <string.h>
 #include <glassert.h>
 
+static inline char* gl_strdup(const char* str) {
+    if (str == NULL) return NULL;
+    return strdup(str);
+}
+
 static inline char *gl_strncpy(char *dest, const char *src, size_t n)
 {
     if (n == 0) {

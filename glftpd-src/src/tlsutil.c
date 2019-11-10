@@ -154,7 +154,7 @@ int read_tls_protocol(int *protocol_var, const char *protocol_acl_name)
     ASSERT(protocol_acl_name != NULL);
 
     const char *protocol = get_from_acl(protocol_acl_name, NULL);
-    if (protocol != 0) {
+    if (protocol == NULL) {
         // protocol not defined, dont modify the var but all is ok
         return 1;
     }
@@ -182,26 +182,26 @@ void apply_tls_protocol(SSL_CTX * ctx)
 /* we need this so we don't mix static and malloc'ed strings */
 int tls_set_config(void)
 {
-    tls_cert_file = strdup(get_from_acl("CERT_FILE", NULL));
+    tls_cert_file = gl_strdup(get_from_acl("CERT_FILE", NULL));
     if (tls_cert_file == NULL) {
-        tls_cert_file = strdup(get_from_acl("RSA_CERT_FILE", NULL));
+        tls_cert_file = gl_strdup(get_from_acl("RSA_CERT_FILE", NULL));
     }
 
     if (tls_cert_file == NULL) {
-        tls_cert_file = strdup(get_from_acl("DSA_CERT_FILE", NULL));
+        tls_cert_file = gl_strdup(get_from_acl("DSA_CERT_FILE", NULL));
     }
 
     if (tls_cert_file == NULL) {
         tls_cert_file = strdup(DEFCERTFILE);
     }
 
-    tls_cipher_dir_list = strdup(get_from_acl("CIPHERS_FOR_DIR", DEFAULTCIPHERDIRLIST));
-    tls_cipher_data_list = strdup(get_from_acl("CIPHERS_FOR_DATA", DEFAULTCIPHERDATALIST));
-    tls_cipher_list = strdup(get_from_acl("CIPHERS_FOR_CTRL", DEFAULTCIPHERLIST));
+    tls_cipher_dir_list = gl_strdup(get_from_acl("CIPHERS_FOR_DIR", DEFAULTCIPHERDIRLIST));
+    tls_cipher_data_list = gl_strdup(get_from_acl("CIPHERS_FOR_DATA", DEFAULTCIPHERDATALIST));
+    tls_cipher_list = gl_strdup(get_from_acl("CIPHERS_FOR_CTRL", DEFAULTCIPHERLIST));
 
-    tls_cipher_dir_list = strdup(get_from_acl("CIPHERS13_FOR_DIR", DEFAULTCIPHERDIRLIST13));
-    tls_cipher_data_list = strdup(get_from_acl("CIPHERS13_FOR_DATA", DEFAULTCIPHERDATALIST13));
-    tls_cipher_list = strdup(get_from_acl("CIPHERS13_FOR_CTRL", DEFAULTCIPHERLIST13));
+    tls_cipher_dir_list = gl_strdup(get_from_acl("CIPHERS13_FOR_DIR", DEFAULTCIPHERDIRLIST13));
+    tls_cipher_data_list = gl_strdup(get_from_acl("CIPHERS13_FOR_DATA", DEFAULTCIPHERDATALIST13));
+    tls_cipher_list = gl_strdup(get_from_acl("CIPHERS13_FOR_CTRL", DEFAULTCIPHERLIST13));
 
     ftps = get_from_acl_numeric("TLS_FTPS", 0);
     sslops = get_from_acl_numeric("TLS_OPS", DEFAULTOPS);
@@ -213,7 +213,7 @@ int tls_set_config(void)
         return 1;
     }
 
-    char *curves = strdup(get_from_acl("ECDHE_CURVES", NULL));
+    char *curves = gl_strdup(get_from_acl("ECDHE_CURVES", NULL));
     if (curves != NULL) {
         ecdhe_curves = curves;
         ecdhe_manual = 1;
