@@ -81,11 +81,11 @@ int tls_min_protocol = TLS1_2_VERSION, tls_max_protocol = 0;
 char *tls_cert_file = NULL;
 char *tls_key_file = NULL;
 
-char *tls_cipher_list = NULL;
+char *tls_cipher_ctrl_list = NULL;
 char *tls_cipher_dir_list = NULL;
 char *tls_cipher_data_list = NULL;
 
-char *tls13_cipher_suites = NULL;
+char *tls13_cipher_ctrl_suites = NULL;
 char *tls13_cipher_data_suites = NULL;
 char *tls13_cipher_dir_suites = NULL;
 
@@ -202,11 +202,11 @@ int tls_set_config(void)
 
     tls_cipher_dir_list = gl_strdup(get_from_acl("CIPHERS_FOR_DIR", DEFAULTCIPHERDIRLIST));
     tls_cipher_data_list = gl_strdup(get_from_acl("CIPHERS_FOR_DATA", DEFAULTCIPHERDATALIST));
-    tls_cipher_list = gl_strdup(get_from_acl("CIPHERS_FOR_CTRL", DEFAULTCIPHERLIST));
+    tls_cipher_ctrl_list = gl_strdup(get_from_acl("CIPHERS_FOR_CTRL", DEFAULTCIPHERLIST));
 
-    tls_cipher_dir_list = gl_strdup(get_from_acl("CIPHERS13_FOR_DIR", DEFAULTCIPHERDIRLIST13));
-    tls_cipher_data_list = gl_strdup(get_from_acl("CIPHERS13_FOR_DATA", DEFAULTCIPHERDATALIST13));
-    tls_cipher_list = gl_strdup(get_from_acl("CIPHERS13_FOR_CTRL", DEFAULTCIPHERLIST13));
+    tls13_cipher_dir_suites = gl_strdup(get_from_acl("CIPHERS13_FOR_DIR", DEFAULTCIPHERDIRLIST13));
+    tls13_cipher_data_suites = gl_strdup(get_from_acl("CIPHERS13_FOR_DATA", DEFAULTCIPHERDATALIST13));
+    tls13_cipher_ctrl_suites = gl_strdup(get_from_acl("CIPHERS13_FOR_CTRL", DEFAULTCIPHERLIST13));
 
     ftps = get_from_acl_numeric("TLS_FTPS", 0);
     sslops = get_from_acl_numeric("TLS_OPS", DEFAULTOPS);
@@ -531,8 +531,10 @@ int tls_init_ctx(const char *id, SSL_CTX ** ssl_ctx_res, char *tls_cipher_list, 
 
     ASSERT(tls_cipher_list);
     ASSERT(SSL_CTX_set_cipher_list(ssl_ctx, tls_cipher_list));
-    ASSERT(tls13_cipher_suites);
-    ASSERT(SSL_CTX_set_ciphersuites(ssl_ctx, tls13_cipher_suites));
+
+    if (tls13_cipher_suites) {
+        ASSERT(SSL_CTX_set_ciphersuites(ssl_ctx, tls13_cipher_suites));
+    }
     (*ssl_ctx_res) = ssl_ctx;
     return 0;
 }
@@ -593,9 +595,9 @@ int tls_init(void)
     if (!tls_key_file)
         tls_key_file = strdup(tls_cert_file);
     log_debug("TLS using cert file %s and key file %s", tls_cert_file, tls_key_file);
-    log_debug("TLS1.0-1.2 ciphers %s dirlist ciphers %s data ciphers %s", tls_cipher_list, tls_cipher_dir_list, tls_cipher_data_list);
-    log_debug("TLS1.3 ciphers %s dirlist ciphers %s data ciphers %s", tls13_cipher_suites, tls13_cipher_dir_suites, tls13_cipher_data_suites);
-    err = tls_init_ctx(id, &ssl_ctx, tls_cipher_list, tls13_cipher_suites);
+    log_debug("TLS1.0-1.2 ciphers %s dirlist ciphers %s data ciphers %s", tls_cipher_ctrl_list, tls_cipher_dir_list, tls_cipher_data_list);
+    log_debug("TLS1.3 ciphers %s dirlist ciphers %s data ciphers %s", tls13_cipher_ctrl_suites, tls13_cipher_dir_suites, tls13_cipher_data_suites);
+    err = tls_init_ctx(id, &ssl_ctx, tls_cipher_ctrl_list, tls13_cipher_ctrl_suites);
     if (err != 0) {
         errorlog("error creating main ssl ctx %d", err);
         return err;
@@ -859,9 +861,9 @@ void tls_cleanup(void)
         free(tls_cert_file);
         tls_cert_file = NULL;
     }
-    if (tls_cipher_list) {
-        free(tls_cipher_list);
-        tls_cipher_list = NULL;
+    if (tls_cipher_ctrl_list) {
+        free(tls_cipher_ctrl_list);
+        tls_cipher_ctrl_list = NULL;
     }
     if (tls_cipher_dir_list) {
         free(tls_cipher_dir_list);
@@ -872,9 +874,9 @@ void tls_cleanup(void)
         tls_cipher_data_list = NULL;
     }
 
-    if (tls13_cipher_suites) {
-        free(tls13_cipher_suites);
-        tls13_cipher_suites = NULL;
+    if (tls13_cipher_ctrl_suites) {
+        free(tls13_cipher_ctrl_suites);
+        tls13_cipher_ctrl_suites = NULL;
     }
     if (tls13_cipher_dir_suites) {
         free(tls13_cipher_dir_suites);
