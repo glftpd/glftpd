@@ -22,10 +22,10 @@ fi
 
 echo "create_server_key.sh v1.1 by Slask&HoE"
 if [ -z "$1" ] ; then
-	echo "Usage: ./create_server_key.sh [rsa/dsa/ecdsa(default)] info"
+	echo "Usage: ./create_server_key.sh [rsa/ecdsa(default)] info"
         echo "info - can be any word, and it should inform the client"
         echo "       about the server he is logging in (for example servername)"
-        echo "rsa/dsa/ecdsa - if you dont specify this then ECDSA key will be created"
+        echo "rsa/ecdsa - if you dont specify this then ECDSA key will be created"
         echo "certificate is for $days days and is self-signed"
         exit 1
 fi
@@ -40,13 +40,7 @@ fi
 
 base=ftpd-$type
 
-if [ $type = "dsa" ]; then 
-        $opensslbin rand -out gunk $keysize
-	$opensslbin dsaparam -rand gunk -out $base.dsaparam $keysize
-	$opensslbin dhparam -rand gunk -out $base.dh $keysize
-        rm -f gunk
-	$opensslbin gen$type -out $base.key $base.dsaparam
-elif [ $type = "rsa" ]; then
+if [ $type = "rsa" ]; then
 	$opensslbin gen$type -out $base.key $keysize
 elif [ $type = "ecdsa" ]; then
 	$opensslbin ecparam -out $base.key -name $eccurve -genkey
@@ -70,10 +64,6 @@ $servbase
 EOF
 
 cat $base.key $base.crt > $base.pem
-
-if [ $type = "dsa" ] ; then
-	cat $base.dh >> $base.pem
-fi
 
 rm -f $base.key $base.crt $base.dh $base.dsaparam
 echo 

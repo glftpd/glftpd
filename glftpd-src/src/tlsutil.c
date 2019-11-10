@@ -32,8 +32,6 @@
 
 #define DEFCERTFILE		"/glftpd/ftpd.pem"
 //#define DEFRSAKEYFILE         "ftpd-rsa-key.pem"
-//#define DEFDSACERTFILE                "ftpd-dsa.pem"
-//#define DEFDSAKEYFILE         "ftpd-dsa-key.pem"
 //#define DEFCRLFILE            "ftpd-crl.pem"
 
 //#define DEFAULTCIPHERLIST       "HIGH+EECDH:HIGH+EDH:!aNULL:!MD5:!DSS"
@@ -188,10 +186,6 @@ int tls_set_config(void)
     tls_cert_file = gl_strdup(get_from_acl("CERT_FILE", NULL));
     if (tls_cert_file == NULL) {
         tls_cert_file = gl_strdup(get_from_acl("RSA_CERT_FILE", NULL));
-    }
-
-    if (tls_cert_file == NULL) {
-        tls_cert_file = gl_strdup(get_from_acl("DSA_CERT_FILE", NULL));
     }
 
     if (tls_cert_file == NULL) {
@@ -488,6 +482,8 @@ int tls_init_ctx(const char *id, SSL_CTX ** ssl_ctx_res, char *tls_cipher_list, 
         errorlog("SSL_CTX_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
         return 1;
     }
+    
+    SSL_CTX_set_mode(ssl_ctx, SSL_MODE_AUTO_RETRY); //default in openssl 1.1.1, lets try it and see if it causes any problems
     apply_tls_protocol(ssl_ctx);
     SSL_CTX_set_options(ssl_ctx, sslops);
 
@@ -621,21 +617,23 @@ int tls_init(void)
 void clean_ssl_shutdown(SSL * ssl)
 {
     int ret;
-    do {
-        /* We only do unidirectional shutdown */
+    while (1) {        /* We only do unidirectional shutdown */
         ret = SSL_shutdown(ssl);
+        if (ret == 1) break; // success
+        if (ret == 0) continue; // try again
         if (ret < 0) {
             switch (SSL_get_error(ssl, ret)) {
             case SSL_ERROR_WANT_READ:
             case SSL_ERROR_WANT_WRITE:
             case SSL_ERROR_WANT_ASYNC:
             case SSL_ERROR_WANT_ASYNC_JOB:
+                ASSERT(0); // can this ever happen ?
                 /* We just do busy waiting. Nothing clever */
                 continue;
             }
-            ret = 0;
+            break; // failed
         }
-    } while (ret < 0);
+    }
 }
 
 void tls_close_session(CONN * conn)
@@ -844,15 +842,11 @@ void tls_cleanup(void)
         DH_free(tmp_dh);
         tmp_dh = NULL;
     }
+
     if (ssl_session) {
         SSL_SESSION_free(ssl_session);
     }
-#if OPENSSL_VERSION_NUMBER <= 0x10100000L
-    EVP_cleanup();              /* release the stuff allocated by SSL_library_init() */
-    ERR_free_strings();
-    ERR_remove_state(0);
-    ENGINE_cleanup();
-#endif
+
     if (tls_key_file) {
         free(tls_key_file);
         tls_key_file = NULL;
@@ -977,7 +971,6 @@ static int select_write(int wfd)
 ssize_t tls_read(int fd, void *buf, size_t count)
 {
     SSL *ssl = SOCK_TO_SSL(fd);
-  retry:
     if (ssl) {
         ssize_t c = SSL_read(ssl, buf, count);
         if (c <= 0) {
@@ -989,22 +982,10 @@ ssize_t tls_read(int fd, void *buf, size_t count)
                 c = 0;
                 break;
             case SSL_ERROR_WANT_WRITE:
-                /* Even with SSL_read(), the need for a write can happen when a re-negotation happened */
-                err = select_write(fd);
-                goto want_err_r;
+                ASSERT(0);
+                break;
             case SSL_ERROR_WANT_READ:
-                /* OpenSSL needs more data from the wire to finish the current block,
-                 * so we wait a little while for it. */
-                err = select_read(fd);
-              want_err_r:
-                if (err > 0)
-                    goto retry;
-                else if (err == 0)
-                    /* still missing data after timeout. simulate an EINTR and return. */
-                    errno = EINTR;
-                /* if err < 0, i.e. some error from the select(), everything is already
-                 * in place; errno is properly set and this function returns -1. */
-                c = -1;
+                ASSERT(0);
                 break;
             case SSL_ERROR_SYSCALL:
                 if (!(err = ERR_get_error())) {

@@ -1123,25 +1123,12 @@ proc_createcert() {
   echo "Please wait while creating certificate... (will take time!)"
   echo ""
 
-  # Some OpenSSL Installations lack ecc support. Fallback to dsa then.
   type=ecdsa
-  $opensslbin no-ecparam 1>/dev/null && type=dsa
 
   servbase=$tlsname
   base=ftpd-$type
 
-  if [ $type = "dsa" ]; then
-    echo "Openssl doesnt seem to support ECDSA so creating DSA cert instead..."
-    $opensslbin rand -out gunk 2048 2>&1
-    $opensslbin dsaparam -rand gunk -out $base.dsaparam 2048 2>&1
-    $opensslbin dhparam -rand gunk -out $base.dh 2048 2>&1
-    option=$base.dsaparam
-    rm -f gunk
-
-    $opensslbin gen$type -out $base.key $option 2>&1
-  else
-    $opensslbin ecparam -out $base.key -name secp384r1 -genkey 2>&1
-  fi
+  $opensslbin ecparam -out $base.key -name secp384r1 -genkey 2>&1
 
   $opensslbin req -new -x509 -days 9000 -key $base.key -out $base.crt << EOF
 .
@@ -1236,11 +1223,11 @@ else
   until [ -n "$tls" ]; do
     echo " "
     echo "Please specify location, inside $jaildir$glroot,"
-    echo -n "to install the cert (ftpd-dsa.pem) [/etc]: "
+    echo -n "to install the cert (ftpd-ecdsa.pem) [/etc]: "
     read tls
     case $tls in
       /)
-        echo "ftpd-dsa.pem should not reside in / - Try again."
+        echo "ftpd-ecdsa.pem should not reside in / - Try again."
         echo ""
         unset tls
         continue
