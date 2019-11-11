@@ -370,10 +370,15 @@ include	<filepath>
 
  TLS SETTINGS:
  -------------
-allowed_protocols <stringlist>
-	Put here the TLS protocols that are allowed to be used by clients.
-	Possible options are TLSv1, TLSv1.1 and/or TLSv1.2.
-	By default only TLSv1.2 is allowed.
+tls_min_protocol <string>
+	Put here the minimum TLS version glftpd should support. Default is
+	TLSv1.2 and supported parameters are (TLSv1, TLSv1.1,TLSv1.2,
+	TLSv1.3)	
+
+tls_max_protocol <string>
+	Put here the highest TLS version glftpd should support. By default
+	there is no highest version defined. Supported parameters are
+	(TLSv1, TLSv1.1,TLSv1.2, TLSv1.3)	
 
 cert_file <filepath>
 	The path to your certificate to be used for TLS mode. This can be a
