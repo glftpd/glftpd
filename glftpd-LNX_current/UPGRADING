@@ -16,8 +16,10 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 --------------------------------------------------------------------------------
 2.09->2.10:
 REQUIRED:
-* Replace binaries
+* Replace binaries including glstrings.bin
 RECOMMENDED:
+* remove ALLOWED_PROTOCOLS setting from glftpd.conf and if needed replace it with new settings
+* if you use DSA certificate please replace it with ECDSA or RSA certificate
 
 2.08->2.09:
 REQUIRED:

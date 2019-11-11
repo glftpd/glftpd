@@ -5,6 +5,16 @@ glFTPd v2.10 ():
 New:	Added "t"|"T" as possible suffixes for giving or taking credits.
 New:	Added "-v" aka "verbose" flag for the "site update" command to explicitly output "Skipping" lines.
 Fix:	Selecting an IP with EPSV and round-robin.
+New:	glftpd now always uses openssl 1.1.1+ which adds suppport for TLSv1.3.
+	This required some internal changes but also some new configuration options.
+Change:	ALLOWED_PROTOCOLS settings was removed and we now have TLS_MIN_PROTOCOL and TLS_MAX_PROTOCOL
+	settings instead. The default is to support TLSv1.2 and higher (TLS_MIN_PROTOCOL set to TLSv1.2
+	and TLS_MAX_PROTOCOL not defined).
+New:	Special settings for TLSv1.3 cipher suites were added. See https://www.openssl.org/docs/man1.1.1/man1/ciphers.html
+	and section TLS v1.3 cipher suites section for the possible options. TLSv1.3 uses separate glftpd.conf settings from
+	older TLS versions and by default we use the openssl TLSv1.3 default ciphers. To override them use #CIPHERS13_FOR_CTRL,
+	CIPHERS13_FOR_DIR,CIPHERS13_FOR_DATA settings.
+Remove: Support for DSA certificates was removed. Please use just ECDSA or RSA certificates.
 
 glFTPd v2.09 (2018-12-24):
 Fix:	Installer script on FreeBSD >= 10.
