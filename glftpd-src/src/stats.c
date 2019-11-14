@@ -1028,14 +1028,22 @@ void site_traffic(int msgcode)
     if (total_seconds_dn < 0)
         total_seconds_dn = 1L;
     show_text(msgcode, "traffic.head");
-    lreply(msgcode, "!E| !DTotal Uploads   !F| !H%6d !F|!H%8.f !F|!H%10.1f !E|", total_files_up, calc_display_val(total_kbytes_up, sizeindex), calc_display_val(total_kbytes_up, speedindex) / total_seconds_up);
-    lreply(msgcode, "!E| !DTotal Downloads !F| !H%6d !F|!H%8.f !F|!H%10.1f !E|", total_files_dn, calc_display_val(total_kbytes_dn, sizeindex), calc_display_val(total_kbytes_dn, speedindex) / total_seconds_dn);
-    lreply(msgcode, "!E| !DMonth Uploads   !F| !H%6d !F|!H%8.f !F|!H%10.1f !E|", month_files_up, calc_display_val(month_kbytes_up, sizeindex), calc_display_val(month_kbytes_up, speedindex) / month_seconds_up);
-    lreply(msgcode, "!E| !DMonth Downloads !F| !H%6d !F|!H%8.f !F|!H%10.1f !E|", month_files_dn, calc_display_val(month_kbytes_dn, sizeindex), calc_display_val(month_kbytes_dn, speedindex) / month_seconds_dn);
-    lreply(msgcode, "!E| !DWeek Uploads    !F| !H%6d !F|!H%8.f !F|!H%10.1f !E|", week_files_up, calc_display_val(week_kbytes_up, sizeindex), calc_display_val(week_kbytes_up, speedindex) / week_seconds_up);
-    lreply(msgcode, "!E| !DWeek Downloads  !F| !H%6d !F|!H%8.f !F|!H%10.1f !E|", week_files_dn, calc_display_val(week_kbytes_dn, sizeindex), calc_display_val(week_kbytes_dn, speedindex) / week_seconds_dn);
-    lreply(msgcode, "!E| !DDay Uploads     !F| !H%6d !F|!H%8.f !F|!H%10.1f !E|", day_files_up, calc_display_val(day_kbytes_up, sizeindex), calc_display_val(day_kbytes_up, speedindex) / day_seconds_up);
-    lreply(msgcode, "!E| !DDay Downloads   !F| !H%6d !F|!H%8.f !F|!H%10.1f !E|", day_files_dn, calc_display_val(day_kbytes_dn, sizeindex), calc_display_val(day_kbytes_dn, speedindex) / day_seconds_dn);
+    lreply(msgcode, "!E| !DTotal Uploads   !F| !H%6d !F|!H%8.f !F|!H%10.1f !E|", total_files_up, calc_display_val(total_kbytes_up, sizeindex),
+           calc_display_val(total_kbytes_up, speedindex) / total_seconds_up);
+    lreply(msgcode, "!E| !DTotal Downloads !F| !H%6d !F|!H%8.f !F|!H%10.1f !E|", total_files_dn, calc_display_val(total_kbytes_dn, sizeindex),
+           calc_display_val(total_kbytes_dn, speedindex) / total_seconds_dn);
+    lreply(msgcode, "!E| !DMonth Uploads   !F| !H%6d !F|!H%8.f !F|!H%10.1f !E|", month_files_up, calc_display_val(month_kbytes_up, sizeindex),
+           calc_display_val(month_kbytes_up, speedindex) / month_seconds_up);
+    lreply(msgcode, "!E| !DMonth Downloads !F| !H%6d !F|!H%8.f !F|!H%10.1f !E|", month_files_dn, calc_display_val(month_kbytes_dn, sizeindex),
+           calc_display_val(month_kbytes_dn, speedindex) / month_seconds_dn);
+    lreply(msgcode, "!E| !DWeek Uploads    !F| !H%6d !F|!H%8.f !F|!H%10.1f !E|", week_files_up, calc_display_val(week_kbytes_up, sizeindex),
+           calc_display_val(week_kbytes_up, speedindex) / week_seconds_up);
+    lreply(msgcode, "!E| !DWeek Downloads  !F| !H%6d !F|!H%8.f !F|!H%10.1f !E|", week_files_dn, calc_display_val(week_kbytes_dn, sizeindex),
+           calc_display_val(week_kbytes_dn, speedindex) / week_seconds_dn);
+    lreply(msgcode, "!E| !DDay Uploads     !F| !H%6d !F|!H%8.f !F|!H%10.1f !E|", day_files_up, calc_display_val(day_kbytes_up, sizeindex),
+           calc_display_val(day_kbytes_up, speedindex) / day_seconds_up);
+    lreply(msgcode, "!E| !DDay Downloads   !F| !H%6d !F|!H%8.f !F|!H%10.1f !E|", day_files_dn, calc_display_val(day_kbytes_dn, sizeindex),
+           calc_display_val(day_kbytes_dn, speedindex) / day_seconds_dn);
     show_text(msgcode, "traffic.foot");
     if (dirg)
         closedir(dirg);

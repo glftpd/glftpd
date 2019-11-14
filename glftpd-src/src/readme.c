@@ -64,7 +64,8 @@ void ll_hms_format(time_t dirtime)
 }
 
 /* Will always return at least KiB */
-float calc_display_val(unsigned long long kbytes, unsigned int index) {
+float calc_display_val(unsigned long long kbytes, unsigned int index)
+{
     if (index) {
         unsigned long long subresult = kbytes;
         unsigned int i = 1;
@@ -173,11 +174,11 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                     sprintf(outptr, format, calc_time(PID));
                     break;
 
-                case 'V':	/* %V: Speed unit to display */
+                case 'V':      /* %V: Speed unit to display */
                     sprintf(outptr, format, speedunits[speedindex]);
                     break;
 
-                case 'Y':	/* %Y: Size unit to display */
+                case 'Y':      /* %Y: Size unit to display */
                     sprintf(outptr, format, sizeunits[sizeindex]);
                     break;
 
@@ -666,7 +667,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_up, sizeindex));
                         break;
 
-                    case 'H':	/* # of bytes uploaded this call, in bytes so sizeindex + 1 */
+                    case 'H':  /* # of bytes uploaded this call, in bytes so sizeindex + 1 */
                         sprintf(outptr, format, calc_display_val(ulbytes_this_call, sizeindex + 1));
                         break;
 
@@ -678,7 +679,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_down, sizeindex));
                         break;
 
-                    case 'K':	/*  # of bytes downloaded this call, in bytes so sizeindex + 1 */
+                    case 'K':  /*  # of bytes downloaded this call, in bytes so sizeindex + 1 */
                         sprintf(outptr, format, calc_display_val(dlbytes_this_call, sizeindex + 1));
                         break;
 
@@ -711,7 +712,8 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         if (!uf.statsection[SECTION].seconds_up_month)
                             sprintf(outptr, format, 0.0);
                         else
-                            sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_up_month, speedindex) / uf.statsection[SECTION].seconds_up_month);
+                            sprintf(outptr, format,
+                                    calc_display_val(uf.statsection[SECTION].bytes_up_month, speedindex) / uf.statsection[SECTION].seconds_up_month);
                         break;
 
                     case 'R':  /* Avg k/sec (overall) */
@@ -719,14 +721,15 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                             sprintf(outptr, format, 0.0);
                         else
                             sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_up + uf.statsection[SECTION].bytes_down, speedindex)
-                                                             / (uf.statsection[SECTION].seconds_up + uf.statsection[SECTION].seconds_down));
+                                    / (uf.statsection[SECTION].seconds_up + uf.statsection[SECTION].seconds_down));
                         break;
 
                     case 'S':  /* Avg K/sec (download day ) */
                         if (!uf.statsection[SECTION].seconds_down_day)
                             sprintf(outptr, format, 0.0);
                         else
-                            sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_down_day, speedindex) / uf.statsection[SECTION].seconds_down_day);
+                            sprintf(outptr, format,
+                                    calc_display_val(uf.statsection[SECTION].bytes_down_day, speedindex) / uf.statsection[SECTION].seconds_down_day);
                         break;
 
                     case 'T':  /*  Last time/date online for user */
@@ -746,7 +749,8 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         if (!uf.statsection[SECTION].seconds_down_wk)
                             sprintf(outptr, format, 0.0);
                         else
-                            sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_down_wk, speedindex) / uf.statsection[SECTION].seconds_down_wk);
+                            sprintf(outptr, format,
+                                    calc_display_val(uf.statsection[SECTION].bytes_down_wk, speedindex) / uf.statsection[SECTION].seconds_down_wk);
                         break;
 
                     case 'W':  /* Weekly Allotment */
@@ -908,7 +912,8 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         if (!uf.statsection[SECTION].seconds_up_day)
                             sprintf(outptr, format, 0.0);
                         else
-                            sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_up_day, speedindex) / uf.statsection[SECTION].seconds_up_day);
+                            sprintf(outptr, format,
+                                    calc_display_val(uf.statsection[SECTION].bytes_up_day, speedindex) / uf.statsection[SECTION].seconds_up_day);
                         break;
 
                     case 't':  /* User's tagline */
@@ -923,14 +928,15 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         if (!uf.statsection[SECTION].seconds_down_month)
                             sprintf(outptr, format, 0.0);
                         else
-                            sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_down_month, speedindex) / uf.statsection[SECTION].seconds_down_month);
+                            sprintf(outptr, format,
+                                    calc_display_val(uf.statsection[SECTION].bytes_down_month, speedindex) / uf.statsection[SECTION].seconds_down_month);
                         break;
 
                     case 'w':  /* Time limit in minutes */
                         sprintf(outptr, format, uf.time_limit);
                         break;
 
-                    case 'x':	/* Bytes nuked, multiply by 1024 as it's stored in MiB */
+                    case 'x':  /* Bytes nuked, multiply by 1024 as it's stored in MiB */
                         sprintf(outptr, format, calc_display_val(uf.statsection[SECTION].bytes_nuked << 10, sizeindex));
                         break;
 

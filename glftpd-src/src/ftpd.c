@@ -182,27 +182,29 @@ int logging_initialized = 0;    /* until we read glftpd.conf log to syslog */
 /* static char ttyline[ 20 ]; */
 /* For displaying purposes */
 const char *speedunits[] = {
- "KiB/s",
- "MiB/s",
- "GiB/s",
- "TiB/s",
- "PiB/s",
- "EiB/s",
- "ZiB/s",
- "YiB/s",
- NULL
- };
+    "KiB/s",
+    "MiB/s",
+    "GiB/s",
+    "TiB/s",
+    "PiB/s",
+    "EiB/s",
+    "ZiB/s",
+    "YiB/s",
+    NULL
+};
+
 const char *sizeunits[] = {
- "KiB",
- "MiB",
- "GiB",
- "TiB",
- "PiB",
- "EiB",
- "ZiB",
- "YiB",
- NULL
- };
+    "KiB",
+    "MiB",
+    "GiB",
+    "TiB",
+    "PiB",
+    "EiB",
+    "ZiB",
+    "YiB",
+    NULL
+};
+
 unsigned int speedindex = 0;
 unsigned int sizeindex = 1;
 
@@ -5682,23 +5684,23 @@ int main(int argc, char **argv, char **envp)
 
     entry = NULL;
     if (getaclentry("display_speed_unit", &entry) && ARG0) {
-	int i = 0;
-	while (speedunits[i] && toupper(ARG0[0]) != speedunits[i][0])
-	    ++i;
-	/* No hit, use default K */
-	if (!speedunits[i])
-	    i = 0;
-	speedindex = i;
+        int i = 0;
+        while (speedunits[i] && toupper(ARG0[0]) != speedunits[i][0])
+            ++i;
+        /* No hit, use default K */
+        if (!speedunits[i])
+            i = 0;
+        speedindex = i;
     }
     entry = NULL;
     if (getaclentry("display_size_unit", &entry) && ARG0) {
-	int i = 0;
-	while (sizeunits[i] && toupper(ARG0[0]) != sizeunits[i][0])
-	    ++i;
-	/* No hit, use default M */
-	if (!sizeunits[i])
-	    i = 1;
-	sizeindex = i;
+        int i = 0;
+        while (sizeunits[i] && toupper(ARG0[0]) != sizeunits[i][0])
+            ++i;
+        /* No hit, use default M */
+        if (!sizeunits[i])
+            i = 1;
+        sizeindex = i;
     }
 
     entry = NULL;
