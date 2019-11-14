@@ -260,8 +260,11 @@ if [ $res -ne 0 ]; then
   $GCC  -static -o tmp.out tmp.c -lncurses >/dev/null 2>/dev/null
   res=$?
   if [ $res -ne 0 ]; then
-   echo unable to build with ncurses
-   exit 1
+   if [ $CROSSCOMP -ne 1 ]; then
+    echo unable to build with ncurses
+    rm -f tmp.out tmp.c
+    exit 1
+   fi
   fi
  fi
 fi
@@ -286,7 +289,7 @@ if [ ! -f $DH_INC_FILE ]; then
  echo Creating $DH_INC_FILE...
  rm -f $DH_INC_FILE
  for dhsize in $DH_SIZES; do
-  if [ "a$CROSSCOMP" = "a1" ]; then
+  if [ $CROSSCOMP -eq 1 ]; then
    $PWD/../openssl/openssl_bins/bin/openssl dhparam -noout -C $dhsize >>$DH_INC_FILE
    res=$?
   else
