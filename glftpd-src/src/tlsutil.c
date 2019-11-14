@@ -540,7 +540,7 @@ void tls_preinit(void)
     ASSERT(OPENSSL_init_ssl(OPENSSL_INIT_ENGINE_ALL_BUILTIN, NULL));
 }
 
-int tls_session_fetcher_data_cb(struct ssl_st *ssl, SSL_SESSION * sess)
+int tls_session_fetcher_data_cb(struct ssl_st * UNUSED(ssl), SSL_SESSION * sess)
 {
     if (ssl_session_data) {
         SSL_SESSION_free(ssl_session_data);
