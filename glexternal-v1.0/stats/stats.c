@@ -557,8 +557,8 @@ static int build_info(int which)
 	if (load_userfile(dn->d_name))
 	    continue;
 
-	/* check if we show user stats */
-	if (which & (DAY_STATS | WEEK_STATS | MONTH_STATS | ALL_STATS)) {
+	/* check if we show user or nuke stats */
+	if (which & (DAY_STATS | WEEK_STATS | MONTH_STATS | ALL_STATS | NUKE_STATS)) {
 	    /* loop over all groups a user's in and check if we should exclude */
 	    while (i < 10 && gmatch != 1) {
 		if (!(ug.group_user[0][0]))
