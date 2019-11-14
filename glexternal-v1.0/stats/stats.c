@@ -12,12 +12,13 @@
 #include <dirent.h>
 
 #include <util.h>
+#include <units.h>
 #include <userfile.h>
 #include <groupfile.h>
 #include <acl.h>
 #include <extensions.h>
 
-char version[] = "glFTPd Stats (v2.2)";
+char version[] = "glFTPd Stats (v2.3)";
 
 #define		DAY_STATS	1
 #define		WEEK_STATS	2
@@ -142,7 +143,7 @@ static void print_groupstat(char *title, int which)
     int i, index;
     printf("                         %-s\n\
 --------------------------------------------------------------------------------\n\
- ##  Group          Group Description                  # Files        Mbytes  M#\n\
+ ##  Group          Group Description                  # Files          Size  M#\n\
 --------------------------------------------------------------------------------\n", title);
     index = (display_order == 1) ? 1 : num_groups;
     for (p = groups, last = groups + num_groups, i = 0; p != last && i < display_num; p++) {
@@ -165,8 +166,8 @@ static void print_groupstat(char *title, int which)
 	    fatal("get_xferstat(): unknown type");
 	}
 	if (xs->bytes > 0 || print_zero_bytes) {
-	    printf("[%02d] %-14.14s %-34.34s %7d %10.0fMiB %3d\n", index, g->groupname, g->groupinfo, xs->files,
-		   (xs->bytes == 0) ? 0.0f : (double) xs->bytes / 1024.0f, g->members);
+	    printf("[%02d] %-14.14s %-34.34s %7d %10.0f%s %3d\n", index, g->groupname, g->groupinfo, xs->files,
+		   (xs->bytes == 0) ? 0.0f : calc_display_val(xs->bytes, sizeindex), sizeunits[sizeindex], g->members);
 	    index += display_order;
 	    i++;
 	}
@@ -179,13 +180,13 @@ static void print_user_nukes()
     int i;
     printf("                                  - Nuke Top -\n\
 --------------------------------------------------------------------------------\n\
- ##  Username                 Tagline                        # Nuked   Total MiB\n\
+ ##  Username                 Tagline                        # Nuked  Total Size\n\
 --------------------------------------------------------------------------------\n");
 
     for (p = users, last = users + num_users, i = 0; p != last && i < display_num; p++) {
 	userstat *u = (*p);
 	i++;
-	printf("[%02d] %-24.24s %-30.30s %7d %8.0fMiB\n", i, u->username, u->tagline, u->nukes, (double) u->bytes_nuked);
+	printf("[%02d] %-24.24s %-30.30s %7d %8.0f%s\n", i, u->username, u->tagline, u->nukes, calc_display_val(u->bytes_nuked << 10, sizeindex), sizeunits[sizeindex]);
     }
 }
 
@@ -195,8 +196,8 @@ static void print_userstat(char *title, int which)
     int i, index;
     printf("                          %-s\n\
 --------------------------------------------------------------------------------\n\
- ##  Username                 Tagline               # Files      Mbytes  KiB/sec\n\
---------------------------------------------------------------------------------\n", title);
+ ##  Username                 Tagline               # Files        Size    %s\n\
+--------------------------------------------------------------------------------\n", title, speedunits[speedindex]);
     index = (display_order == 1) ? 1 : num_users;
     for (p = users, last = users + num_users, i = 0; p != last && i < display_num; p++) {
 	userstat *u = (*p);
@@ -219,11 +220,11 @@ static void print_userstat(char *title, int which)
 	}
 	if (xs->bytes > 0 || print_zero_bytes) {
 	    if (xs->seconds == 0)
-		printf("[%02d] %-24.24s %-21.21s %7d %8.0fMiB  Unknown\n", index, u->username, u->tagline, xs->files,
-		       (xs->bytes == 0) ? 0.0f : (double) (xs->bytes) / 1024.0f);
+		printf("[%02d] %-24.24s %-21.21s %7d %8.0f%s  Unknown\n", index, u->username, u->tagline, xs->files,
+		       (xs->bytes == 0) ? 0.0f : calc_display_val(xs->bytes, sizeindex), sizeunits[sizeindex]);
 	    else
-		printf("[%02d] %-24.24s %-21.21s %7d %8.0fMiB %8d\n", index, u->username, u->tagline, xs->files,
-		       (xs->bytes == 0) ? 0.0f : (double) (xs->bytes) / 1024.0f, (int) ((xs->bytes > 0) ? (xs->bytes / xs->seconds) : 0));
+		printf("[%02d] %-24.24s %-21.21s %7d %8.0f%s %8.1f\n", index, u->username, u->tagline, xs->files,
+		       (xs->bytes == 0) ? 0.0f : calc_display_val(xs->bytes, sizeindex), sizeunits[sizeindex], (xs->bytes > 0) ? (calc_display_val(xs->bytes, speedindex) / xs->seconds) : 0.0);
 	    i++;
 	    index += display_order;
 	}
@@ -556,7 +557,7 @@ static int build_info(int which)
 	if (load_userfile(dn->d_name))
 	    continue;
 
-	/* wheck if we show user stats */
+	/* check if we show user stats */
 	if (which & (DAY_STATS | WEEK_STATS | MONTH_STATS | ALL_STATS)) {
 	    /* loop over all groups a user's in and check if we should exclude */
 	    while (i < 10 && gmatch != 1) {
@@ -758,6 +759,7 @@ int main(int argc, char **argv)
     }
 
     sysconfig();
+    getunits();
 
     if (display_num < 1)
 	display_num = 10;

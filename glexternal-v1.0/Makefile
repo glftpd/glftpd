@@ -8,7 +8,7 @@ LDFLAGS=$(EXTERNALLDFLAG)
 
 NUKER_OBJ=nuker/nuke.o nuker/nuker.o common/userfile.o common/acl.o common/compare.o common/util.o common/realpath.o common/dirlog.o common/flags.o common/logwtmp.o common/nukelog.o common/pwent.o
 USEREDIT_OBJ=useredit/useredit.o common/acl.o common/userfile.o common/compare.o useredit/menu.o common/util.o common/flags.o
-STATS_OBJ=stats/stats.o common/userfile.o common/acl.o common/compare.o common/util.o common/groupfile.o common/flags.o
+STATS_OBJ=stats/stats.o common/userfile.o common/acl.o common/compare.o common/units.o common/util.o common/groupfile.o common/flags.o
 RESET_OBJ=reset/reset.o common/acl.o common/userfile.o common/compare.o common/util.o common/flags.o
 SPY_OBJ=spy/spy.o spy/menu.o common/acl.o common/compare.o common/util.o common/flags.o common/userfile.o
 
@@ -28,6 +28,9 @@ common/compare.o: common/compare.c include/compare.h
 
 common/groupfile.o: common/groupfile.c include/groupfile.h include/util.h
 	$(CC) $(CFLAGS) -c -o $@ common/groupfile.c
+
+common/units.o: common/units.c include/units.h
+	$(CC) $(CFLAGS) -c -o $@ common/units.c
 
 common/util.o: common/util.c include/util.h
 	$(CC) $(CFLAGS) -c -o $@ common/util.c
