@@ -17,6 +17,8 @@ New:	Special settings for TLSv1.3 cipher suites were added. See https://www.open
 	older TLS versions and by default we use the openssl TLSv1.3 default ciphers. To override them use #CIPHERS13_FOR_CTRL,
 	CIPHERS13_FOR_DIR,CIPHERS13_FOR_DATA settings.
 Remove: Support for DSA certificates was removed. Please use just ECDSA or RSA certificates.
+New:	Added new ARM/MIPS builds for ppc64 and ppc64.
+New:	Added new ARM/MIPS builds optimized for various PI devices.
 
 glFTPd v2.09 (2018-12-24):
 Fix:	Installer script on FreeBSD >= 10.
