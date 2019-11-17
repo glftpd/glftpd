@@ -771,7 +771,7 @@ void groupinfo(int msgcode, char *args)
             strcpy(cc.cookie_temp6, tempbuf);
             strcpy(cc.cookie_temp7, tagline);
             if (ug.wkly_sec == SECTION)
-                sprintf(cc.cookie_temp8, "%f", (float) (ug.weekly_allotment / 1024.0));
+                sprintf(cc.cookie_temp8, "%f", calc_display_val(ug.weekly_allotment, sizeindex));
             else
                 sprintf(cc.cookie_temp8, "%f", (float) 0);
 

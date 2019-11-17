@@ -583,8 +583,8 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                             sprintf(outptr, format, tempbuf);
                         }
                         break;
-                    case '&':  /* Max upload speed */
-                        tmpvar = (float) (uf.traffic_up / 1024.0);
+                    case '&':  /* Max upload speed, in bytes so index + 1 */
+                        tmpvar = calc_display_val(uf.traffic_up, speedindex + 1);
                         if (uf.traffic_up > 0 && tmpvar < 0.1)
                             tmpvar = 0.1;
                         sprintf(outptr, format, tmpvar);
@@ -754,7 +754,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         break;
 
                     case 'W':  /* Weekly Allotment */
-                        sprintf(outptr, format, (float) (uf.weekly_allotment / 1024.0));
+                        sprintf(outptr, format, calc_display_val(uf.weekly_allotment, sizeindex));
                         break;
 
                     case 'X':  /* List of credits for all stat_sections, seperated by space, "-" if same as default */
@@ -801,7 +801,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         break;
 
                     case 'c':  /* Amount of credit */
-                        sprintf(outptr, format, (float) (uf.statsection[CSECTION].credits / 1024.0));
+                        sprintf(outptr, format, calc_display_val(uf.statsection[CSECTION].credits, sizeindex));
                         break;
 
                     case 'd':  /* are messages waiting? */
@@ -952,8 +952,8 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         sprintf(outptr, format, tempbuf);
                         break;
 
-                    case 'z':  /* Max download speed */
-                        tmpvar = (float) (uf.traffic_down / 1024.0);
+                    case 'z':  /* Max download speed, in bytes so index + 1 */
+                        tmpvar = calc_display_val(uf.traffic_down, speedindex + 1);
                         if (uf.traffic_down > 0 && tmpvar < 0.1)
                             tmpvar = 0.1;
                         sprintf(outptr, format, tmpvar);
@@ -1086,7 +1086,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         if (gf.allot_amount == 0)
                             sprintf(outptr, format, "Unlimited");
                         else {
-                            sprintf(tempbuf, "%lu", gf.allot_amount);
+                            sprintf(tempbuf, "%f", calc_display_val(gf.allot_amount, sizeindex));
                             sprintf(outptr, format, tempbuf);
                         }
                         break;
@@ -1509,15 +1509,18 @@ char *hrsize(char *string, int replacestring)
 
     size = strtoull(string, NULL, 10);
 
-    if (size > 2147483648ULL) { /* More than 2gb */
+    if (size > 2199023255552ULL) { /* More than 2tb */
+        tmpsize = size / 1099511627776;
+        snprintf(tempbuf, sizeof(tempbuf), "%.1fTiB", tmpsize);
+    } else if (size > 2147483648ULL) { /* More than 2gb */
         tmpsize = size / 1073741824;
-        snprintf(tempbuf, sizeof(tempbuf), "%.1fGB", tmpsize);
+        snprintf(tempbuf, sizeof(tempbuf), "%.1fGiB", tmpsize);
     } else if (size > 5242880) {        /* More than 5mb */
         tmpsize = size / 1048576;
-        snprintf(tempbuf, sizeof(tempbuf), "%.1fMB", tmpsize);
+        snprintf(tempbuf, sizeof(tempbuf), "%.1fMiB", tmpsize);
     } else if (size > 10240) {  /* More than 10kb */
         tmpsize = size / 1024;
-        snprintf(tempbuf, sizeof(tempbuf), "%.1fKB", tmpsize);
+        snprintf(tempbuf, sizeof(tempbuf), "%.1fKiB", tmpsize);
     } else {                    /* Less than 10kb */
         tmpsize = size;
         snprintf(tempbuf, sizeof(tempbuf), "%.1fB", tmpsize);

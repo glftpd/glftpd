@@ -3344,19 +3344,20 @@ void lreply_always(int n, char *fmt, ...)
 void get_free_space(char *dirname)
 {
     char *dir;
+    unsigned long long tempspace;
 #ifdef HAVE_STATVFS
     struct statvfs fspace;
     dir = dirname ? dirname : ".";
     statvfs(dir, &fspace);
-    free_space = (float) (((fspace.f_bavail * (float) fspace.f_frsize) / 1.024) / 1000000.0);
-    free_space_gib = free_space / 1024.0;
+    tempspace = (fspace.f_bavail * fspace.f_frsize) / 1000;
 #else
     struct statfs fspace;
     dir = dirname ? dirname : ".";
     statfs(dir, &fspace);
-    free_space = (float) (((fspace.f_bavail * (float) fspace.f_bsize) / 1.024) / 1000000.0);
-    free_space_gib = free_space / 1024.0;
+    tempspace = (fspace.f_bavail * fspace.f_bsize) / 1000;
 #endif
+    free_space = (float) (tempspace) / 1024.0;
+    free_space_gib = calc_display_val(tempspace, sizeindex);
     return;
 }
 
