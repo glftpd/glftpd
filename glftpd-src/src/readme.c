@@ -79,6 +79,23 @@ float calc_display_val(unsigned long long kbytes, unsigned int index)
         return (float) kbytes;
 }
 
+/* Will always return at least KiB */
+/* Signed version for those who can be negative like credits */
+float calc_display_val_signed(signed long long kbytes, unsigned int index)
+{
+    if (index) {
+        signed long long subresult = kbytes;
+        unsigned int i = 1;
+        /* No float division for subresults */
+        while (i < index) {
+            subresult /= 1024;
+            ++i;
+        }
+        return (float) (subresult / 1024.0);
+    } else
+        return (float) kbytes;
+}
+
 void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 {
     char *inptr = inbuf;
@@ -171,7 +188,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                     break;
 
                 case 'A':      /* Last rate */
-                    sprintf(outptr, format, calc_time(PID));
+                    sprintf(outptr, format, calc_display_val((unsigned long long) calc_time(PID), speedindex));
                     break;
 
                 case 'V':      /* %V: Speed unit to display */
@@ -801,7 +818,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         break;
 
                     case 'c':  /* Amount of credit */
-                        sprintf(outptr, format, calc_display_val(uf.statsection[CSECTION].credits, sizeindex));
+                        sprintf(outptr, format, calc_display_val_signed(uf.statsection[CSECTION].credits, sizeindex));
                         break;
 
                     case 'd':  /* are messages waiting? */

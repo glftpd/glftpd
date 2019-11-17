@@ -16,10 +16,16 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 --------------------------------------------------------------------------------
 2.09->2.10:
 REQUIRED:
-* Replace binaries including glstrings.bin
+* Replace binaries including glstrings.bin.
+  Don't forget to chown0.0 and chmod+s the nuker-bin again if needed.
 RECOMMENDED:
 * remove ALLOWED_PROTOCOLS setting from glftpd.conf and if needed replace it with new settings
 * if you use DSA certificate please replace it with ECDSA or RSA certificate
+* Replace ftp-data/text/{aldn,alup,daydn,dayup,gpad,gpal,gpdd,gpdu,gpmd,gpmu,gpwd,gpwk,laston,monthdn,monthup,wkdn,wkup}.{body,head}
+* Replace ftp-data/text/ginfo.{foot,head}
+* Replace ftp-data/text/{nuketop.body,traffic.head}
+* Replace ftp-data/text/user.{stats,txt}
+* Add the "display_size_unit" and "display_speed_unit" config options to your glftpd.conf
 
 2.08->2.09:
 REQUIRED:

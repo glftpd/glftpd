@@ -2811,7 +2811,7 @@ site who
  ----------------
 %[%f]A: Last realtime average transfer rate in KiB/s.
 %[%f]F: Free space in CWD in MiB.
-%[%f]X: Free space in CWD in GiB.
+%[%f]X: Free space in CWD in size set by the "display_size_unit" setting.
 %[%s]E: Email address, empty if no "email" setting exists.
 %[%d]M: Max # of users allowed online.
 %[%s]T: Current time and date.
@@ -2898,7 +2898,7 @@ site who
 %[%s]It: User's tagline.
 %[%s]IT: How long ago user was online, in days, hours and minutes.
 %[%d]Iw: Time limit in minutes.
-%[%f]Ic: Amount of credits in MiB.
+%[%f]Ic: Amount of credits in size set by the "display_size_unit" setting.
 %[%d]IL: Total number of times user has logged in.
 %[%s]IM: Max # of simultaneous logins for user or "Unlimited" if 0.
 %[%s]I#: Max # of simultaneous logins from the same IP or "Unlimited" if 0.
@@ -2906,7 +2906,7 @@ site who
 %[%s]Io: Time online this call.
 %[%s]Ie: Time online today.
 %[%s]IC: When user was added to system.
-%[%f]IW: Weekly allotment in MiB.
+%[%f]IW: Weekly allotment in size set by the "display_size_unit" setting.
 %[%s]Il: How long ago last nuked, in days, hours and minutes, "---" if never.
 %[%d]IO: Times nuked.
 %[%f]Ix: Bytes nuked in size set by the "display_size_unit" setting.
@@ -2920,8 +2920,10 @@ site who
 %[%s]I7: User's IP #7.
 %[%s]I8: User's IP #8.
 %[%s]I9: User's IP #9.
-%[%f]Iz: User's max allowed download speed in KiB/s.
-%[%f]I&: User's max allowed upload speed in KiB/s.
+%[%f]Iz: User's max allowed download speed in size set by the
+         "display_speed_unit" setting.
+%[%f]I&: User's max allowed upload speed in size set by the
+         "display_speed_unit" setting.
 %[%s]I^: User's max simultaneous uploads or "Unlimited" if -1.
 %[%s]I*: User's max simultaneous downloads or "Unlimited" if -1.
 %[%s]I+: Last time and date we saw the user.
@@ -2942,7 +2944,8 @@ site who
 %[%s]CS: # of free slots, "Unlimited" if -1.
 %[%s]Cl: # of free leech slots, "Disabled" if -2, "Unlimited" if -1.
 %[%s]Ca: # of free weekly allotment slots, "Disabled" if -2, "Unlimited" if -1.
-%[%s]Cw: Maximum weekly allotment size per user in KiB, "Unlimited" if 0.
+%[%s]Cw: Maximum weekly allotment size per user in size set by the
+         "display_size_unit" setting, "Unlimited" if 0.
 %[%s]Cs: Maximum number of simultaneous logged in users, "Unlimited" if 0.
 %[%s]Ci: Group info.
 
@@ -2956,7 +2959,7 @@ site who
 %[%d]gg: User's files down.
 %[%s]gu: Username prepended with ' ' if regular, '*' if siteop or '+' if gadmin.
 %[%s]gt: Tagline, "   ***DELETED" if a deleted user.
-%[%f]gW: Weekly allotment in MiB.
+%[%f]gW: Weekly allotment in size set by the "display_size_unit" setting.
 
  ginfo.foot:
 %[%d]gk: Number of users.
@@ -2984,7 +2987,8 @@ site who
  Who's Online Cookies:
  ---------------------
  who.body, swho.body:
-%[%s]Wa: User's action.
+%[%s]Wa: User's action, if upload or download then speed in size set by the
+         "display_speed_unit" setting.
 %[%s]Wo: User's time online.
 %[%s]Wi: User's idle time.
 %[%s]WI: User's time since the last succesful transfer.
@@ -2995,8 +2999,10 @@ site who
 %[%s]Wh: User's remote hostname.
 %[%s]Wt: User's tagline.
 %[%s]Ws: Type of TLS connection: "ctrl&data"|"ctrl"|"none".
-%[%s]Wx: Total upload speed by all visible users.
-%[%s]Wy: Total download speed by all visible users.
+%[%s]Wx: Total upload speed by all visible users in size set by the
+         "display_speed_unit" setting.
+%[%s]Wy: Total download speed by all visible users in size set by the
+         "display_speed_unit" setting.
 
  Oneliners Cookies:
  ------------------
@@ -3017,8 +3023,10 @@ site who
 %[%s]Lt: The user's tagline.
 %[%s]Li: The time of login.
 %[%s]Lo: The time of logout.
-%[%s]LU: The amount of bytes uploaded.
-%[%s]LD: The amount of bytes downloaded.
+%[%s]LU: The amount of bytes uploaded in B, KiB (>10KiB), MiB (>5MiB),
+         GiB (>2GiB) or TiB (>2TiB).
+%[%s]LD: The amount of bytes downloaded in B, KiB (>10KiB), MiB (>5MiB),
+         GiB (>2GiB) or TiB (>2TiB).
 %[%s]Ls: The actions the user did.
 
  New Directories Cookies:
