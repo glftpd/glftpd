@@ -769,7 +769,8 @@ void who(int msgcode, int mode)
                     filename[j - 1] = '\0';
                 speed = (double) calc_time(i);
                 total_uspeed += speed;
-                snprintf(cc.cookie_temp2, 40, "UL: %-12.12s at %-.1f%s", filename, calc_display_val((unsigned long long) speed, speedindex), speedunits[speedindex]);
+                snprintf(cc.cookie_temp2, 40, "UL: %-12.12s at %-.1f%s", filename, calc_display_val((unsigned long long) speed, speedindex),
+                         speedunits[speedindex]);
                 snprintf(cc.cookie_temp8, 20, "%-.1f%s", calc_display_val((unsigned long long) total_uspeed, speedindex), speedunits[speedindex]);
             } else if (strncasecmp(online[i].status, "RETR", 4) == 0 && online[i].bytes_xfer != 0) {
                 if ((ptr = strrchr(online[i].status + 5, '/')) != NULL)
@@ -784,7 +785,8 @@ void who(int msgcode, int mode)
                     filename[j - 1] = '\0';
                 speed = (double) calc_time(i);
                 total_dspeed += speed;
-                snprintf(cc.cookie_temp2, 40, "DL: %-12.12s at %-.1f%s", filename, calc_display_val((unsigned long long) speed, speedindex), speedunits[speedindex]);
+                snprintf(cc.cookie_temp2, 40, "DL: %-12.12s at %-.1f%s", filename, calc_display_val((unsigned long long) speed, speedindex),
+                         speedunits[speedindex]);
                 snprintf(cc.cookie_temp9, 20, "%-.1f%s", calc_display_val((unsigned long long) total_uspeed, speedindex), speedunits[speedindex]);
             } else if ((time(NULL) - online[i].tstart.tv_sec) > 5) {
                 /* 5 second idle threshold */

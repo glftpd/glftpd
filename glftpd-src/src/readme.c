@@ -1526,10 +1526,10 @@ char *hrsize(char *string, int replacestring)
 
     size = strtoull(string, NULL, 10);
 
-    if (size > 2199023255552ULL) { /* More than 2tb */
+    if (size > 2199023255552ULL) {      /* More than 2tb */
         tmpsize = size / 1099511627776;
         snprintf(tempbuf, sizeof(tempbuf), "%.1fTiB", tmpsize);
-    } else if (size > 2147483648ULL) { /* More than 2gb */
+    } else if (size > 2147483648ULL) {  /* More than 2gb */
         tmpsize = size / 1073741824;
         snprintf(tempbuf, sizeof(tempbuf), "%.1fGiB", tmpsize);
     } else if (size > 5242880) {        /* More than 5mb */
