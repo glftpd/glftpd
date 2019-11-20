@@ -57,7 +57,7 @@ char *GetGlVersion(void)
         return builtVersion;
     }
     isBuiltVersion = 1;
-    const char *sslVersionCaption = SSLeay_version(SSLEAY_VERSION);
+    const char *sslVersionCaption = OpenSSL_version(OPENSSL_VERSION);
     snprintf(builtVersion, MAXPATHLEN, VERSION_FORMAT, sslVersionCaption);
     return builtVersion;
 }
