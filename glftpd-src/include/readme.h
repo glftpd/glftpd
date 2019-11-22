@@ -23,4 +23,4 @@ char *hrsize(char *string, int replacestring);
 
 extern struct cookie_struct cc;
 
-#endif				// README_H_INCLUDED
+#endif                          // README_H_INCLUDED

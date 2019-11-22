@@ -16,7 +16,7 @@ struct custscript {
 //pids.c
 extern int PID;
 
-extern dirlog_cache *shm_dirlog_cache;	//shm mapped dirlog cache
+extern dirlog_cache *shm_dirlog_cache;  //shm mapped dirlog cache
 
 int init_shm(void);
 void pid_hms_format(time_t testtime);

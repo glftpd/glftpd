@@ -17,8 +17,8 @@
 
 //#include "gl_globals.h"
 extern char *errmsgs[20];
-extern char *home;		//from glob.c
-extern char *optarg;		//getopt thingie
+extern char *home;              //from glob.c
+extern char *optarg;            //getopt thingie
 extern const char *sizeunits[];
 extern const char *speedunits[];
 extern char ascii_sendbuffer[ASCII_TRANSFER_BUFSIZE];
@@ -39,7 +39,7 @@ extern char lldhmbuf[40];
 extern char maxstars;
 extern char newusername[24];
 extern char pwd_path[MAXPATHLEN];
-extern char remotehost[MAXHOSTNAMELEN];	/* Remote hostname */
+extern char remotehost[MAXHOSTNAMELEN]; /* Remote hostname */
 extern char remoteip[INET6_ADDRSTRLEN];
 extern char switches[30];
 extern char use_dir_size;
@@ -54,9 +54,9 @@ extern int SECTION, CSECTION;
 extern int cepr_on;
 extern int color_mode;
 extern int connection_adduser;
-extern int connection_lost;	/* Lastonline identifier */
+extern int connection_lost;     /* Lastonline identifier */
 extern int connection_nuked;
-extern int connection_timeout;	/* Lastonline identifier */
+extern int connection_timeout;  /* Lastonline identifier */
 extern int data;
 extern int datacmdmode;
 extern int debug;
@@ -68,7 +68,7 @@ extern int logged_in;
 extern int logging;
 extern int loglogins;
 extern int ls_fd;
-extern int max_users;		/* Max number of users allowed on + exempt */
+extern int max_users;           /* Max number of users allowed on + exempt */
 extern int maxtimeout;
 extern int nocolorformat;
 extern int non_exempt;
@@ -91,7 +91,7 @@ extern long ulbytes_this_call;
 extern off_t ascii_sendoffset;
 extern off_t byte_count;
 extern sigjmp_buf urgcatch_list;
-extern sigset_t block_sigmask;	/* defined in sigfix.c */
+extern sigset_t block_sigmask;  /* defined in sigfix.c */
 extern struct GF gf;
 extern struct ONLINE *online;
 extern struct ONLINE_EXT *online_ext;

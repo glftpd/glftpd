@@ -5,7 +5,7 @@
             "includePath": [
                 "${workspaceFolder}/**"
             ],
-            "defines": ["TLS"],
+            "defines": ["TLS","_FILE_OFFSET_BITS=64", "_LARGEFILE_SOURCE"],
             "compilerPath": "/usr/bin/gcc",
             "cStandard": "c11",
             "cppStandard": "c++17",

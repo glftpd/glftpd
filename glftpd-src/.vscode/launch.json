@@ -28,12 +28,7 @@
             "type": "cppdbg",
             "request": "attach",
             "program": "${workspaceRoot}/src/glftpd",
-            "args": [],
-            "stopAtEntry": true,
-            "cwd": "${workspaceFolder}",
             "processId" :"${command:pickProcess}",
-            "environment": [],
-            "externalConsole": false,
             "MIMode": "gdb",
             "setupCommands": [
                 {

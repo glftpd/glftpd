@@ -11,8 +11,8 @@
 //so we dont have to include evp.h  
 //int PKCS5_PBKDF2_HMAC_SHA1(const char *pass, int passlen, unsigned char *salt, int saltlen, int iter, int keylen, unsigned char *out);
 
-#ifndef BSD			/* bsd apparently doesn't need it */
-#ifndef OSX			/* neither does osx */
+#ifndef BSD                     /* bsd apparently doesn't need it */
+#ifndef OSX                     /* neither does osx */
 #include <crypt.h>
 #endif
 #endif
@@ -23,13 +23,13 @@
 
 /* The passwd structure.  */
 struct passwd {
-    char *pw_name;		/* Username.  */
-    char *pw_passwd;		/* Password.  */
-    ushort pw_uid;		/* User ID.  */
-    ushort pw_gid;		/* Group ID.  */
-    char *pw_gecos;		/* Real name.  */
-    char *pw_dir;		/* Home directory.  */
-    char *pw_shell;		/* Shell program.  */
+    char *pw_name;              /* Username.  */
+    char *pw_passwd;            /* Password.  */
+    ushort pw_uid;              /* User ID.  */
+    ushort pw_gid;              /* Group ID.  */
+    char *pw_gecos;             /* Real name.  */
+    char *pw_dir;               /* Home directory.  */
+    char *pw_shell;             /* Shell program.  */
 };
 
 
