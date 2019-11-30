@@ -33,15 +33,15 @@ void nukelog_update(char *nuker, char *nukee, int mult, float bytes, char *nuked
 
     /* File structure */
     nukelog.nuketime = time(NULL) + zonecorr;
-    gl_strncpy(nukelog.dirname, nukedir, sizeof(nukelog.dirname));
-    gl_strncpy(nukelog.reason, reason, sizeof(nukelog.reason));
-    gl_strncpy(nukelog.nuker, nuker, sizeof(nukelog.nuker));
-    gl_strncpy(nukelog.nukee, nukee, sizeof(nukelog.nukee));
+    gl_trunc_strcpy(nukelog.dirname, nukedir, sizeof(nukelog.dirname));
+    gl_trunc_strcpy(nukelog.reason, reason, sizeof(nukelog.reason));
+    gl_trunc_strcpy(nukelog.nuker, nuker, sizeof(nukelog.nuker));
+    gl_trunc_strcpy(nukelog.nukee, nukee, sizeof(nukelog.nukee));
     nukelog.bytes = bytes;
     nukelog.mult = mult;
 
 
-    snprintf(dirlog, sizeof(dirlog), "%s/logs/nukelog", datapath);
+    gl_auto_check_sprintf(dirlog, sizeof(dirlog), "%s/logs/nukelog", datapath);
     delay_signaling();
     seteuid(0);
     fpout = fopen(dirlog, "ab");
@@ -67,7 +67,7 @@ void nukelog_edit(char *dirpath, char *unnuker, char *reason)
     char nukelogpath[MAXPATHLEN];
     uid_t oldid = geteuid();
 
-    snprintf(nukelogpath, sizeof(nukelogpath), "%s/logs/nukelog", datapath);
+    gl_auto_check_sprintf(nukelogpath, sizeof(nukelogpath), "%s/logs/nukelog", datapath);
     delay_signaling();
     seteuid(0);
     file = fopen(nukelogpath, "r+b");
@@ -85,8 +85,8 @@ void nukelog_edit(char *dirpath, char *unnuker, char *reason)
             continue;
         else {
             nukelog.status = 1;
-            gl_strncpy(nukelog.unnuker, unnuker, sizeof(nukelog.unnuker));
-            gl_strncpy(nukelog.reason, reason, sizeof(nukelog.reason));
+            gl_trunc_strcpy(nukelog.unnuker, unnuker, sizeof(nukelog.unnuker));
+            gl_trunc_strcpy(nukelog.reason, reason, sizeof(nukelog.reason));
             nukelog.nuketime = time(NULL) + zonecorr;
             fwrite(&nukelog, sizeof(struct nukelog), 1, file);
             fflush(file);
@@ -113,7 +113,7 @@ void list_nukes(int msgcode, char *numtimes)
     if (howmany < 1)
         howmany = 10;
 
-    snprintf(dirlog, sizeof(dirlog), "%s/logs/nukelog", datapath);
+    gl_auto_check_sprintf(dirlog, sizeof(dirlog), "%s/logs/nukelog", datapath);
     if ((file = fopen(dirlog, "rb")) == NULL)
         return;
     fseek(file, 0L, SEEK_END);
@@ -128,15 +128,15 @@ void list_nukes(int msgcode, char *numtimes)
             continue;
 
         hms_format(npath.nuketime);
-        gl_strncpy(cc.cookie_temp6, dhmbuf, sizeof(cc.cookie_temp6));
-        gl_strncpy(cc.cookie_temp5, npath.reason, sizeof(cc.cookie_temp5));
-        gl_strncpy(cc.cookie_temp4, npath.nukee, sizeof(cc.cookie_temp4));
-        gl_strncpy(cc.cookie_temp7, npath.nuker, sizeof(cc.cookie_temp7));
-        gl_strncpy(cc.cookie_temp2, npath.dirname, sizeof(cc.cookie_temp2));
+        gl_auto_check_strcpy(cc.cookie_temp6, dhmbuf, sizeof(cc.cookie_temp6));
+        gl_auto_check_strcpy(cc.cookie_temp5, npath.reason, sizeof(cc.cookie_temp5));
+        gl_auto_check_strcpy(cc.cookie_temp4, npath.nukee, sizeof(cc.cookie_temp4));
+        gl_auto_check_strcpy(cc.cookie_temp7, npath.nuker, sizeof(cc.cookie_temp7));
+        gl_auto_check_strcpy(cc.cookie_temp2, npath.dirname, sizeof(cc.cookie_temp2));
         if (strrchr(npath.dirname, '/') == NULL)
-            gl_strncpy(cc.cookie_temp1, npath.dirname, sizeof(cc.cookie_temp1));
+            gl_auto_check_strcpy(cc.cookie_temp1, npath.dirname, sizeof(cc.cookie_temp1));
         else
-            gl_strncpy(cc.cookie_temp1, strrchr(npath.dirname, '/') + sizeof(char), sizeof(cc.cookie_temp1));
+            gl_auto_check_strcpy(cc.cookie_temp1, strrchr(npath.dirname, '/') + sizeof(char), sizeof(cc.cookie_temp1));
 
         sprintf(cc.cookie_temp3, "%2dx%5.1fM", npath.mult, (float) npath.bytes);
         while (getacookie("nukes.body", &cookie) && COOKIE) {
@@ -163,7 +163,7 @@ void list_unnukes(int msgcode, char *numtimes)
     if (howmany < 1)
         howmany = 10;
 
-    snprintf(dirlog, sizeof(dirlog), "%s/logs/nukelog", datapath);
+    gl_auto_check_sprintf(dirlog, sizeof(dirlog), "%s/logs/nukelog", datapath);
     if ((file = fopen(dirlog, "rb")) == NULL)
         return;
     fseek(file, 0L, SEEK_END);
@@ -177,15 +177,15 @@ void list_unnukes(int msgcode, char *numtimes)
         if (npath.status != 1)
             continue;
         hms_format(npath.nuketime);
-        gl_strncpy(cc.cookie_temp6, dhmbuf, sizeof(cc.cookie_temp6));
-        gl_strncpy(cc.cookie_temp2, npath.dirname, sizeof(cc.cookie_temp2));
-        gl_strncpy(cc.cookie_temp7, npath.nuker, sizeof(cc.cookie_temp7));
-        gl_strncpy(cc.cookie_temp4, npath.nukee, sizeof(cc.cookie_temp4));
-        gl_strncpy(cc.cookie_temp5, npath.reason, sizeof(cc.cookie_temp5));
+        gl_auto_check_strcpy(cc.cookie_temp6, dhmbuf, sizeof(cc.cookie_temp6));
+        gl_auto_check_strcpy(cc.cookie_temp2, npath.dirname, sizeof(cc.cookie_temp2));
+        gl_auto_check_strcpy(cc.cookie_temp7, npath.nuker, sizeof(cc.cookie_temp7));
+        gl_auto_check_strcpy(cc.cookie_temp4, npath.nukee, sizeof(cc.cookie_temp4));
+        gl_auto_check_strcpy(cc.cookie_temp5, npath.reason, sizeof(cc.cookie_temp5));
         if (strrchr(npath.dirname, '/') == NULL)
-            gl_strncpy(cc.cookie_temp1, npath.dirname, sizeof(cc.cookie_temp1));
+            gl_auto_check_strcpy(cc.cookie_temp1, npath.dirname, sizeof(cc.cookie_temp1));
         else
-            gl_strncpy(cc.cookie_temp1, strrchr(npath.dirname, '/') + sizeof(char), sizeof(cc.cookie_temp1));
+            gl_auto_check_strcpy(cc.cookie_temp1, strrchr(npath.dirname, '/') + sizeof(char), sizeof(cc.cookie_temp1));
 
         sprintf(cc.cookie_temp3, "%2dx%5.1fM", npath.mult, (float) npath.bytes);
         while (getacookie("unnukes.body", &cookie) && COOKIE) {

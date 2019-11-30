@@ -39,7 +39,7 @@ static struct aclmember *parseline(char *keyword)
     member = (struct aclmember *) calloc(1, sizeof(struct aclmember));
     ASSERT(sizeof(member->keyword) == MAXKWLEN);
     ASSERT(strlen(keyword) + 1 <= MAXKWLEN);
-    gl_strncpy(member->keyword, keyword, sizeof(member->keyword));
+    gl_auto_check_strcpy(member->keyword, keyword, sizeof(member->keyword));
     cnt = 0;
     while ((ptr = strtok(NULL, " \t")) != NULL) {
         if (cnt >= MAXARGS) {
@@ -305,16 +305,16 @@ int rights_check(char *right, char *name, int strip)
 
     /* compare() needs the trailing '/' */
     if (strip == 2)             /* add a / at the end */
-        snprintf(fullname, sizeof(fullname), "%s/", name);
+        gl_auto_check_sprintf(fullname, sizeof(fullname), "%s/", name);
     else
-        gl_strncpy(fullname, name, sizeof(fullname));
+        gl_auto_check_strcpy(fullname, name, sizeof(fullname));
     if (strip == 1) {           /* remove anything after the last / */
         if ((ptr = strrchr(fullname, '/')) != NULL)
             *++ptr = '\0';
     }
     while (getaclentry(right, &entry) && ARG0 && ARG1) {
 
-        gl_strncpy(tempbuf, ARG0, sizeof(tempbuf));
+        gl_auto_check_strcpy(tempbuf, ARG0, sizeof(tempbuf));
         memset(tempbuf2, 0, sizeof(tempbuf2));
         ptr = tempbuf;
         while ((ptr2 = strstr(ptr, "[:username:]"))) {
@@ -435,4 +435,108 @@ void get_sect_name_from_num(int section, char *name)
     while (getaclentry("stat_section", &entry) && ARG1 && cnt != section)
         ++cnt;
     strcpy(name, ARG0);
+}
+
+int has_access_user(char *command, char *name)
+{
+    struct aclmember *entry;
+    char argname[25], thisarg[30], *thisargptr;
+    int argct, access = 1;
+
+    entry = NULL;
+    if (!getaclentry(command, &entry)) {
+        return 0;
+    }
+    for (argct = 0; entry->arg[argct] != NULL; argct++) {
+        thisargptr = thisarg;
+        gl_auto_check_strcpy(thisarg, entry->arg[argct], sizeof(thisarg));
+        access = 1;
+        if (thisargptr[0] == '!') {     /* negate the result */
+            access = 0;
+            thisargptr++;       /* skip the '!' */
+        }
+
+        if (thisargptr[0] == '-') {     /* if it's a user name */
+            memset(argname, '\0', sizeof(argname));
+            gl_auto_check_strcpy(argname, thisargptr + 1, sizeof(argname));
+            if (!strcmp(name, argname)) {
+                return access;
+            }
+        } else {
+            if (thisargptr[0] == '*') {
+                return access;
+            }
+        }                       /* else */
+    }                           /* for */
+    return 0;
+}
+
+
+/* returns 1 if user loaded as ug has access, 0 if not */
+int has_access_ug(char *command, int quiet, int argstart, struct aclmember *altentry)
+{
+    struct UF uftemp;
+    int result;
+
+    init_user(&uftemp);
+    copy_user(&uftemp, &uf);    /* has_access only works on yourself */
+    copy_user(&uf, &ug);        /* so we become that user for a second */
+    result = has_access(command, quiet, argstart, altentry);
+    copy_user(&uf, &uftemp);    /* now we become ourself again */
+    clear_user_struct(&uftemp);
+
+    return result;
+}
+
+/* returns 1 if user has access, 0 if not */
+int has_access(char *command, int quiet, int argstart, struct aclmember *altentry)
+{
+    struct aclmember *entry;
+    char argname[25], thisarg[30], *thisargptr;
+    int argct, i, access = 1;
+
+    entry = altentry;
+    if (entry == NULL && (getaclentry(command, &entry) == NULL || entry->arg[argstart] == NULL)) {
+        if (!quiet)
+            nareply(command);
+        return 0;
+    }
+    for (argct = argstart; entry->arg[argct] != NULL; argct++) {
+        thisargptr = thisarg;
+        gl_auto_check_strcpy(thisarg, entry->arg[argct], sizeof(thisarg));
+        access = 1;
+        if (thisargptr[0] == '!') {     /* negate the result */
+            access = 0;
+            thisargptr++;       /* skip the '!' */
+        }
+
+        if (thisargptr[0] == '=') {     /* if it's a group name */
+            memset(argname, '\0', sizeof(argname));
+            gl_auto_check_strcpy(argname, thisargptr + 1, sizeof(argname));
+            for (i = 0; i < 10; i++) {
+                if (!strcmp(uf.group_user[i], argname) || !strcmp(uf.group_priv[i], argname)) {
+                    if (!access && !quiet)      /* if this arg was negated */
+                        nareply(command);       /* give the no-access message */
+                    return access;
+                }
+            }
+        } else if (thisargptr[0] == '-') {      /* if it's a user name */
+            memset(argname, '\0', sizeof(argname));
+            gl_auto_check_strcpy(argname, thisargptr + 1, sizeof(argname));
+            if (!strcmp(uf.name, argname)) {
+                if (!access && !quiet)  /* if this arg was negated */
+                    nareply(command);
+                return access;
+            }
+        } else {
+            if (thisargptr[0] == '*' || has_type(uf.flags, flag_type(thisargptr[0]))) {
+                if (!access && !quiet)
+                    nareply(command);
+                return access;
+            }
+        }                       /* else */
+    }                           /* for */
+    if (!quiet)
+        nareply(command);
+    return 0;
 }

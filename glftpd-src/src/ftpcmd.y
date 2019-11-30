@@ -719,7 +719,7 @@ USER SP username CRLF
     {
         char tempbuf[MAXPATHLEN];
         struct stat st;
-        snprintf(tempbuf, MAXPATHLEN, "%s/help/site.help", datapath);
+        gl_auto_check_sprintf(tempbuf, MAXPATHLEN, "%s/help/site.help", datapath);
         if (stat(tempbuf, &st) < 0)
             help(sitetab, (char *)NULL);
         else
@@ -2225,7 +2225,7 @@ USER SP username CRLF
     if ($4 && has_access("-ginfo", 0, 0, NULL))
     {
         char tempbuf[24];
-        gl_strncpy(tempbuf, $6, sizeof(tempbuf));
+        gl_auto_check_strcpy(tempbuf, $6, sizeof(tempbuf));
         if (has_type(uf.flags, _GADMIN_) && isgroup(tempbuf, 0, 0, 0))
         {
             if (isgadmin(&uf, tempbuf))
@@ -2675,9 +2675,9 @@ USER SP username CRLF
         struct stat stbuf;
         char fulldir[MAXPATHLEN];
         if ($4[0] == '/')
-            snprintf(fulldir, sizeof(fulldir), "%s%s", home, $4);
+            gl_auto_check_sprintf(fulldir, sizeof(fulldir), "%s%s", home, $4);
         else
-            gl_strncpy(fulldir, $4, sizeof(fulldir));
+            gl_auto_check_strcpy(fulldir, $4, sizeof(fulldir));
         if (stat(fulldir, &stbuf) < 0)
             perror_reply(550, (char *) $4);
         else if ((stbuf.st_mode&S_IFMT) != S_IFREG)
@@ -2886,7 +2886,7 @@ STRING
                         else
                         {
                             hostip = malloc(hlen);
-                            gl_strncpy(hostip, pp, hlen);
+                            gl_strcpy(hostip, pp, hlen);
                             sprintf(hostport, "%d", af);
 
                             fill_data_dest(hostip, hostport);
@@ -3430,7 +3430,7 @@ int yylex()
                 pre cscript for this command were successful */
                 struct custscript *cscript;
                 cscript = cscript_head;
-                gl_strncpy(cbuf2, cbuf, sizeof(cbuf2));
+                gl_auto_check_strcpy(cbuf2, cbuf, sizeof(cbuf2));
                 int cbuf2len = strlen(cbuf2);
                 if (cbuf2[cbuf2len-1]=='\n') {
                     cbuf2[cbuf2len-1] = '\0';
@@ -3537,7 +3537,7 @@ int yylex()
                     if (cbuf2[0] == '\0')
                     { /* cbuf2 holds command minus CR/LF */
                         int i = strlen(cbuf);
-                        gl_strncpy(cbuf2, cbuf, sizeof(cbuf2));
+                        gl_auto_check_strcpy(cbuf2, cbuf, sizeof(cbuf2));
                         if (cbuf2[i-2] == '\r')
                             cbuf2[i-2] = '\0';
                         else if (cbuf2[i-1] == '\n')
@@ -3566,11 +3566,11 @@ int yylex()
                     *cp = '\0';
                 }
 
-                gl_strncpy(mystatus, cbuf, sizeof(mystatus));
+                gl_auto_check_strcpy(mystatus, cbuf, sizeof(mystatus));
 
-                                if ((cp = strchr(mystatus, '\n'))) {
-                                 *cp=0;
-                                }
+                if ((cp = strchr(mystatus, '\n'))) {
+                    *cp=0;
+                }
                                                                                                                                                                                 
                 if ((cp = strpbrk(cbuf, " \n")))
                     cpos = cp - cbuf;
@@ -3586,7 +3586,7 @@ int yylex()
                 */
 
                 commandret = 0;
-                gl_strncpy(tempbuf, mystatus, sizeof(tempbuf));
+                gl_auto_check_strcpy(tempbuf, mystatus, sizeof(tempbuf));
                 upper(tempbuf);
 
                 //ugly but...
@@ -3606,7 +3606,7 @@ int yylex()
                     (strncmp(tempbuf, CMDEPRT, strlen(CMDEPRT)) != 0) &&
                     (strncmp(tempbuf, CMDGADDUSER, strlen(CMDGADDUSER)) != 0))
                 {
-                    gl_strncpy(online[PID].status, mystatus, sizeof(online[PID].status) );
+                    gl_auto_check_strcpy(online[PID].status, mystatus, sizeof(online[PID].status) );
                 }
 
                 p = lookup(cmdtab,cbuf);
@@ -3619,7 +3619,7 @@ int yylex()
                     struct custscript *cscript;
                     int len=0;
                     cscript = cscript_head;
-                    gl_strncpy(cbuf2, cbuf, sizeof(cbuf2));
+                    gl_auto_check_strcpy(cbuf2, cbuf, sizeof(cbuf2));
                     int cbuf2len = strlen(cbuf2);
                     if (cbuf2[cbuf2len-1]=='\n') {
                         cbuf2[cbuf2len-1] = '\0';
@@ -3653,7 +3653,7 @@ int yylex()
                                 len = strlen(work_buff);
                                 if (len>0 && work_buff[len-1]=='\n')
                                     work_buff[--len] = '\0';
-                                gl_strncpy(smsgcode, work_buff, sizeof(smsgcode));
+                                gl_auto_check_strcpy(smsgcode, work_buff, sizeof(smsgcode));
                                 msgcode = atoi(smsgcode);
                                 strcpy(tmp, work_buff+3);
                             }
@@ -4090,7 +4090,7 @@ void tagline(char *five)
     }
     else
     {
-        gl_strncpy(uf.tagline, five, sizeof(uf.tagline));
+        gl_auto_check_strcpy(uf.tagline, five, sizeof(uf.tagline));
         update_user(&uf);
         strcpy(online[PID].tagline, uf.tagline);
         stringreply(200, 235, 0, uf.tagline);

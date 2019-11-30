@@ -235,7 +235,7 @@ int init_shm(void)
     strcpy(ptr.username, "-NEW-");
     strcpy(ptr.status, "Connecting...");
     ptr.ssl_flag = 0;
-    snprintf(ptr.host, sizeof(ptr.host), "%s@%s", authuser, remotehost);
+    gl_trunc_sprintf(ptr.host, sizeof(ptr.host), "%s@%s", authuser, remotehost);
     bzero(ptr.tagline, sizeof(ptr.tagline));
     bzero(ptr.currentdir, sizeof(ptr.currentdir));
     ptr.groupid = 0L;
@@ -707,8 +707,8 @@ void who(int msgcode, int mode)
 
     total_uspeed = 0;
     total_dspeed = 0;
-    snprintf(cc.cookie_temp8, 10, "%-.1fK/s", total_uspeed);
-    snprintf(cc.cookie_temp9, 10, "%-.1fK/s", total_dspeed);
+    gl_trunc_sprintf(cc.cookie_temp8, 10, "%-.1fK/s", total_uspeed);
+    gl_trunc_sprintf(cc.cookie_temp9, 10, "%-.1fK/s", total_dspeed);
     if (mode == 1)
         show_text(200, "who.head");
     if (mode == 0)
@@ -725,7 +725,7 @@ void who(int msgcode, int mode)
             continue;
         if (!me && !showhidden && !invaliduser(online[i].username, 0) && !load_userfile(online[i].username) && has_access_ug("hideuser", 1, 0, NULL))
             ++hidden;
-        snprintf(actionbuf, 18, "\%s", online[i].status);
+        gl_trunc_sprintf(actionbuf, 18, "\%s", online[i].status);
         trim(actionbuf);
 
         if ((!hidden) || (me)) {
@@ -735,14 +735,14 @@ void who(int msgcode, int mode)
             online_xfer = online[i].txfer.tv_sec;
 
             if ((grp = (struct gl_group *) getgroupid(online[i].groupid)))
-                gl_strncpy(cc.cookie_temp7, grp->gr_name, sizeof(cc.cookie_temp7));
+                gl_auto_check_strcpy(cc.cookie_temp7, grp->gr_name, sizeof(cc.cookie_temp7));
             else
                 sprintf(cc.cookie_temp7, "%d", online[i].groupid);
 
-            gl_strncpy(cc.cookie_temp5, online[i].username, sizeof(cc.cookie_temp5));
-            gl_strncpy(cc.cookie_temp3, online[i].host, sizeof(cc.cookie_temp3));
-            gl_strncpy(cc.cookie_temp1, online[i].currentdir, sizeof(cc.cookie_temp1));
-            gl_strncpy(cc.cookie_temp4, online[i].tagline, sizeof(cc.cookie_temp4));
+            gl_auto_check_strcpy(cc.cookie_temp5, online[i].username, sizeof(cc.cookie_temp5));
+            gl_auto_check_strcpy(cc.cookie_temp3, online[i].host, sizeof(cc.cookie_temp3));
+            gl_auto_check_strcpy(cc.cookie_temp1, online[i].currentdir, sizeof(cc.cookie_temp1));
+            gl_auto_check_strcpy(cc.cookie_temp4, online[i].tagline, sizeof(cc.cookie_temp4));
             sprintf(cc.cookie_temp6, "%d", online[i].procid);
 
 #ifdef TLS
@@ -759,9 +759,9 @@ void who(int msgcode, int mode)
             if ((!strncasecmp(online[i].status, "STOR", 4) || !strncasecmp(online[i].status, "APPE", 4)) && online[i].bytes_xfer != 0) {
                 if ((ptr = strrchr(online[i].status + 5, '/')) != NULL)
                     /* downloading /path/to/file.zip */
-                    gl_strncpy(filename, ++ptr, sizeof(filename));
+                    gl_auto_check_strcpy(filename, ++ptr, sizeof(filename));
                 else
-                    gl_strncpy(filename, online[i].status + 5, sizeof(filename));
+                    gl_auto_check_strcpy(filename, online[i].status + 5, sizeof(filename));
                 j = strlen(filename);
                 if (!isprint(filename[j - 2]))
                     filename[j - 2] = '\0';
@@ -769,15 +769,15 @@ void who(int msgcode, int mode)
                     filename[j - 1] = '\0';
                 speed = (double) calc_time(i);
                 total_uspeed += speed;
-                snprintf(cc.cookie_temp2, 40, "UL: %-12.12s at %-.1f%s", filename, calc_display_val((unsigned long long) speed, speedindex),
-                         speedunits[speedindex]);
-                snprintf(cc.cookie_temp8, 20, "%-.1f%s", calc_display_val((unsigned long long) total_uspeed, speedindex), speedunits[speedindex]);
+                gl_trunc_sprintf(cc.cookie_temp2, 40, "UL: %-12.12s at %-.1f%s", filename, calc_display_val((unsigned long long) speed, speedindex),
+                                 speedunits[speedindex]);
+                gl_trunc_sprintf(cc.cookie_temp8, 20, "%-.1f%s", calc_display_val((unsigned long long) total_uspeed, speedindex), speedunits[speedindex]);
             } else if (strncasecmp(online[i].status, "RETR", 4) == 0 && online[i].bytes_xfer != 0) {
                 if ((ptr = strrchr(online[i].status + 5, '/')) != NULL)
                     /* downloading /path/to/file.zip */
-                    gl_strncpy(filename, ++ptr, sizeof(filename));
+                    gl_auto_check_strcpy(filename, ++ptr, sizeof(filename));
                 else
-                    gl_strncpy(filename, online[i].status + 5, sizeof(filename));
+                    gl_auto_check_strcpy(filename, online[i].status + 5, sizeof(filename));
                 j = strlen(filename);
                 if (!isprint(filename[j - 2]))
                     filename[j - 2] = '\0';
@@ -785,9 +785,9 @@ void who(int msgcode, int mode)
                     filename[j - 1] = '\0';
                 speed = (double) calc_time(i);
                 total_dspeed += speed;
-                snprintf(cc.cookie_temp2, 40, "DL: %-12.12s at %-.1f%s", filename, calc_display_val((unsigned long long) speed, speedindex),
-                         speedunits[speedindex]);
-                snprintf(cc.cookie_temp9, 20, "%-.1f%s", calc_display_val((unsigned long long) total_uspeed, speedindex), speedunits[speedindex]);
+                gl_trunc_sprintf(cc.cookie_temp2, 40, "DL: %-12.12s at %-.1f%s", filename, calc_display_val((unsigned long long) speed, speedindex),
+                                 speedunits[speedindex]);
+                gl_trunc_sprintf(cc.cookie_temp9, 20, "%-.1f%s", calc_display_val((unsigned long long) total_uspeed, speedindex), speedunits[speedindex]);
             } else if ((time(NULL) - online[i].tstart.tv_sec) > 5) {
                 /* 5 second idle threshold */
                 hms_format(online[i].tstart.tv_sec + zonecorr);
@@ -797,7 +797,7 @@ void who(int msgcode, int mode)
                        == 0)    /* hide port commands from site who (to hide IP) */
                 strcpy(cc.cookie_temp2, "PORT");
             else {
-                gl_strncpy(cc.cookie_temp2, actionbuf, sizeof(cc.cookie_temp2));
+                gl_auto_check_strcpy(cc.cookie_temp2, actionbuf, sizeof(cc.cookie_temp2));
             }
             if (mode) {         /* who display */
                 while (getacookie("who.body", &cookie) && COOKIE) {
@@ -828,7 +828,7 @@ int killuser(int msgcode, char *args)
 
     tokptr = strtok(args, " ");
     if (tokptr)
-        gl_strncpy(usertokill, tokptr, sizeof(usertokill));
+        gl_trunc_strcpy(usertokill, tokptr, sizeof(usertokill));
     else {                      /* i don't think else is possible here */
         stringreply(msgcode, 597, 0);
         /*reply(msgcode, "!GInvalid Entry!0"); */

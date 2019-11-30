@@ -31,7 +31,7 @@ void dupelog(char *logdir)
     else
         snprintf(dnbuff, sizeof(dnbuff), "%s %s\n", frame_buf, logdir);
 
-    snprintf(dupelog, sizeof(dupelog), "%s/logs/dupelog", datapath);
+    gl_auto_check_sprintf(dupelog, sizeof(dupelog), "%s/logs/dupelog", datapath);
     delay_signaling();
     seteuid(0);
     fdes = fopen(dupelog, "a");
@@ -62,7 +62,7 @@ void sitedupe(int msgcode, char *dupename)
     int hasnum = 1;
     long total = 0L;
 
-    gl_strncpy(searchstr, dupename, sizeof(searchstr));
+    gl_auto_check_strcpy(searchstr, dupename, sizeof(searchstr));
     for (int ct = 0; searchstr[ct]; ++ct)
         searchstr[ct] = tolower(searchstr[ct]);
 
@@ -187,7 +187,7 @@ void sitedupe(int msgcode, char *dupename)
         return;
     }
 
-    snprintf(dupefile, sizeof(dupefile), "%s/logs/dupelog", datapath);
+    gl_auto_check_sprintf(dupefile, sizeof(dupefile), "%s/logs/dupelog", datapath);
     if ((fp = fopen(dupefile, "r")) == NULL) {
         stringreply(msgcode, 364, 1);
         /*lreply(msgcode, "Dupelog file not found."); */

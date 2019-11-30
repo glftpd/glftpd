@@ -37,14 +37,14 @@ void add_lastonline(void)
             return;
     }
 
-    snprintf(lastonlogpath, sizeof(lastonlogpath), "%s/logs/laston.log", datapath);
+    gl_auto_check_sprintf(lastonlogpath, sizeof(lastonlogpath), "%s/logs/laston.log", datapath);
 
     /* make the string for the stats entry */
     bzero(workbuff, sizeof(workbuff));
     if (ul_this_call)
-        gl_strncpy(workbuff, "U", sizeof(workbuff));    /* User uploaded */
+        strcat(workbuff, "U");  /* User uploaded */
     else
-        gl_strncpy(workbuff, "-", sizeof(workbuff));
+        strcat(workbuff, "-");
     if (dl_this_call)
         strcat(workbuff, "D");  /* User downloaded */
     else
@@ -67,15 +67,15 @@ void add_lastonline(void)
         strcat(workbuff, "-");
 
     /* fill the log struct */
-    gl_strncpy(log.uname, uf.name, sizeof(log.uname));
-    gl_strncpy(log.gname, uf.group_user[0], sizeof(log.gname));
-    gl_strncpy(log.tagline, uf.tagline, sizeof(log.tagline));
+    gl_auto_check_strcpy(log.uname, uf.name, sizeof(log.uname));
+    gl_auto_check_strcpy(log.gname, uf.group_user[0], sizeof(log.gname));
+    gl_auto_check_strcpy(log.tagline, uf.tagline, sizeof(log.tagline));
     log.logon = logintime;
     log.logoff = time(NULL);
     log.logoff += zonecorr;
     log.upload = ulbytes_this_call;
     log.download = dlbytes_this_call;
-    gl_strncpy(log.stats, workbuff, sizeof(log.stats));
+    gl_auto_check_strcpy(log.stats, workbuff, sizeof(log.stats));
 
     /* go to root, write the new info's to the file */
     delay_signaling();
@@ -110,7 +110,7 @@ int show_lastonline(int msgcode, char *args)
         return 0;
     }
 
-    gl_strncpy(tmpargs, args, sizeof(tmpargs));
+    gl_auto_check_strcpy(tmpargs, args, sizeof(tmpargs));
     tmpptr = strtok(tmpargs, " ");
     while (tmpptr != NULL) {
         if (!show_num && is_numeric(tmpptr))
@@ -136,7 +136,7 @@ int show_lastonline(int msgcode, char *args)
         else
             show_num = 10;
     }
-    snprintf(lastonlogpath, sizeof(lastonlogpath), "%s/logs/laston.log", datapath);
+    gl_auto_check_sprintf(lastonlogpath, sizeof(lastonlogpath), "%s/logs/laston.log", datapath);
 
     if ((file = fopen(lastonlogpath, "rb")) == NULL) {
         stringreply(msgcode, 570, 1);

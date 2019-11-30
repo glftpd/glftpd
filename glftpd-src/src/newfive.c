@@ -63,7 +63,7 @@ int cwdx(char *UNUSED(reqdir), char *numtimes)
     char dirlog[MAXPATHLEN];
 
     howmany = atoi(numtimes);
-    snprintf(dirlog, sizeof(dirlog), "%s/logs/dirlog", datapath);
+    gl_auto_check_sprintf(dirlog, sizeof(dirlog), "%s/logs/dirlog", datapath);
     if ((file = fopen(dirlog, "rb")) == NULL) {
         stringreply(550, 257, 0);
         /*reply(550, "!GError opening dirlog database. Contact SITEOP.!0"); */
@@ -103,7 +103,7 @@ void slocate(int msgcode, char *string)
     char dirlog[MAXPATHLEN];
     FILE *file;
 
-    snprintf(dirlog, sizeof(dirlog), "%s/logs/dirlog", datapath);
+    gl_auto_check_sprintf(dirlog, sizeof(dirlog), "%s/logs/dirlog", datapath);
     if ((file = fopen(dirlog, "rb")) == NULL)
         return;
     fseek(file, 0L, SEEK_SET);
@@ -112,7 +112,7 @@ void slocate(int msgcode, char *string)
     /*lreply(msgcode, "!A(Values displayed after dir names are Files/Megs/Age)!0
        !HDoing case-insensitive search for '!C%s!H':!0", string ); */
 
-    gl_strncpy(strname, string, sizeof(strname));
+    gl_auto_check_strcpy(strname, string, sizeof(strname));
     for (ct = 0; strname[ct]; ++ct)
         strname[ct] = tolower(strname[ct]);
 
@@ -124,10 +124,10 @@ void slocate(int msgcode, char *string)
         if (!check_gpath(npath.dirname) || !check_home(npath.dirname))
             continue;
 
-        gl_strncpy(strname, string, sizeof(strname));
+        gl_auto_check_strcpy(strname, string, sizeof(strname));
         for (ct = 0; strname[ct]; ++ct)
             strname[ct] = tolower(strname[ct]);
-        gl_strncpy(actname, npath.dirname, sizeof(actname));
+        gl_auto_check_strcpy(actname, npath.dirname, sizeof(actname));
         for (ct = 0; actname[ct]; ++ct)
             actname[ct] = tolower(actname[ct]);
 
@@ -190,7 +190,7 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
 
     if (reqdir) {
         if (reqdir[0] == '.' && reqdir[1] == '\0') {
-            snprintf(currentfull, MAXPATHLEN, "%s/", currentdir);
+            gl_auto_check_sprintf(currentfull, MAXPATHLEN, "%s/", currentdir);
             direct = currentfull;
         } else
             direct = reqdir;
@@ -202,7 +202,7 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
     if (howmany < 1)
         howmany = 10;
 
-    snprintf(dirlog, sizeof(dirlog), "%s/logs/dirlog", datapath);
+    gl_auto_check_sprintf(dirlog, sizeof(dirlog), "%s/logs/dirlog", datapath);
     if ((file = fopen(dirlog, "rb")) == NULL)
         return;
     fseek(file, 0L, SEEK_END);
@@ -228,9 +228,9 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
             sprintf(tempbuf, "%3.1fM", (double) (npath.bytes / 1048576.0L));
         trim(tempbuf);
         hms_format(npath.uptime);
-        gl_strncpy(cc.cookie_temp5, dhmbuf, sizeof(cc.cookie_temp5));
+        gl_auto_check_strcpy(cc.cookie_temp5, dhmbuf, sizeof(cc.cookie_temp5));
 
-        gl_strncpy(cc.cookie_temp4, (char *) getuser(npath.uploader), sizeof(cc.cookie_temp4));
+        gl_auto_check_strcpy(cc.cookie_temp4, (char *) getuser(npath.uploader), sizeof(cc.cookie_temp4));
 
         /* If dir is empty, print Empty instead of 0/0.0  */
         if (npath.files == 0)
@@ -238,11 +238,11 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
         else
             sprintf(cc.cookie_temp3, "%3dF%7.7s", npath.files, tempbuf);
 
-        gl_strncpy(cc.cookie_temp1, npath.dirname, sizeof(cc.cookie_temp1));
+        gl_auto_check_strcpy(cc.cookie_temp1, npath.dirname, sizeof(cc.cookie_temp1));
         if (strrchr(npath.dirname, '/') == NULL)
-            gl_strncpy(cc.cookie_temp2, npath.dirname, sizeof(cc.cookie_temp2));
+            gl_auto_check_strcpy(cc.cookie_temp2, npath.dirname, sizeof(cc.cookie_temp2));
         else
-            gl_strncpy(cc.cookie_temp2, strrchr(npath.dirname, '/') + sizeof(char), sizeof(cc.cookie_temp2));
+            gl_auto_check_strcpy(cc.cookie_temp2, strrchr(npath.dirname, '/') + sizeof(char), sizeof(cc.cookie_temp2));
         while (getacookie("new.body", &cookie) && COOKIE) {
             cookiefmt(msgcode, COOKIE, tempbuf2, NULL);
             lreply(msgcode, "%s", tempbuf2);

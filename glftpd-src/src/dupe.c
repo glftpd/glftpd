@@ -109,9 +109,9 @@ int add_dupe(char *filename_to_add)
     struct stat st;
 
     if (strrchr(filename_to_add, '/') == NULL)
-        gl_strncpy(actname, filename_to_add, sizeof(actname));
+        gl_trunc_strcpy(actname, filename_to_add, sizeof(actname));
     else
-        gl_strncpy(actname, strrchr(filename_to_add, '/') + 1, sizeof(actname));
+        gl_trunc_strcpy(actname, strrchr(filename_to_add, '/') + 1, sizeof(actname));
 
     entry = NULL;
     while (getaclentry("ignore_type", &entry)) {
@@ -152,7 +152,7 @@ int add_dupe(char *filename_to_add)
 
     srand(time(NULL));
 
-    snprintf(dupefile, sizeof(dupefile), "%s/logs/dupefile", datapath);
+    gl_auto_check_sprintf(dupefile, sizeof(dupefile), "%s/logs/dupefile", datapath);
     delay_signaling();
     seteuid(0);
 
@@ -189,8 +189,8 @@ int add_dupe(char *filename_to_add)
     log.timeup = time(NULL) + zonecorr;
     memset(log.uploader, '\0', sizeof(log.uploader));
     memset(log.filename, '\0', sizeof(log.filename));
-    gl_strncpy(log.uploader, uf.name, sizeof(log.uploader));
-    gl_strncpy(log.filename, actname, sizeof(log.filename));
+    gl_auto_check_strcpy(log.uploader, uf.name, sizeof(log.uploader));
+    gl_auto_check_strcpy(log.filename, actname, sizeof(log.filename));
     fwrite(&log, sizeof(struct dupefile), 1, file);
 
     unlock_dupefile(file);      /* release lock */
@@ -204,8 +204,8 @@ int add_dupe(char *filename_to_add)
 
         /* compress the dupefile */
         /* log_wtmp("DEBUG: \"compressing dupefile\""); */
-        snprintf(newfilename, MAXPATHLEN, "%s.%d", dupefile, getpid());
-        snprintf(backupfile, MAXPATHLEN, "%s.old", dupefile);
+        gl_auto_check_sprintf(newfilename, MAXPATHLEN, "%s.%d", dupefile, getpid());
+        gl_auto_check_sprintf(backupfile, MAXPATHLEN, "%s.old", dupefile);
 
         inbuf = calloc(df_cache_size, sizeof(struct dupefile));
         outbuf = calloc(df_cache_size, sizeof(struct dupefile));
@@ -383,7 +383,7 @@ int dupechk(char *dupename, time_t timenfo, char ignore_case, char *fullname)
     off_t left_to_check;
     int num_read, i;
 
-    snprintf(dupefile, sizeof(dupefile), "%s/logs/dupefile", datapath);
+    gl_auto_check_sprintf(dupefile, sizeof(dupefile), "%s/logs/dupefile", datapath);
     if ((fp = fopen(dupefile, "rb")) == NULL)
         return 0;
 
@@ -499,12 +499,12 @@ void sitefdupe(int msgcode, char *args)
     struct dupefile log;
     struct tm *tmptr;
 
-    snprintf(dupefile, sizeof(dupefile), "%s/logs/dupefile", datapath);
+    gl_auto_check_sprintf(dupefile, sizeof(dupefile), "%s/logs/dupefile", datapath);
     if ((fp = fopen(dupefile, "r")) == NULL)
         return;
 
     /* Parse the options given by the client */
-    gl_strncpy(tempbuf, args, sizeof(tempbuf));
+    gl_auto_check_strcpy(tempbuf, args, sizeof(tempbuf));
     ptr = strtok(tempbuf, " ");
     if (!ptr)
         return;
@@ -516,7 +516,7 @@ void sitefdupe(int msgcode, char *args)
     if (!ptr)
         return;
 
-    gl_strncpy(dupe, ptr, sizeof(dupe));
+    gl_auto_check_strcpy(dupe, ptr, sizeof(dupe));
     for (ct = 0; dupe[ct]; ++ct)
         dupe[ct] = tolower(dupe[ct]);
 
@@ -530,7 +530,7 @@ void sitefdupe(int msgcode, char *args)
         if (log.timeup == 0)
             continue;
 
-        gl_strncpy(workbuf, log.filename, sizeof(workbuf));
+        gl_auto_check_strcpy(workbuf, log.filename, sizeof(workbuf));
         for (ct = 0; workbuf[ct]; ++ct)
             workbuf[ct] = tolower(workbuf[ct]);
 
@@ -551,7 +551,7 @@ void sitefdupe(int msgcode, char *args)
             }
             strftime(frame_buf, 64, "%m%d%y", tmptr);
             snprintf(tempbuf, sizeof(tempbuf), "%s %s", frame_buf, log.filename);
-            gl_strncpy(list->word, tempbuf, sizeof(list->word));
+            gl_auto_check_strcpy(list->word, tempbuf, sizeof(list->word));
             listed++;
         }
         found++;
@@ -587,7 +587,7 @@ int run_pre_check(char *file_to_check)
             continue;
         if (stat(ARG0, &st) != 0)
             break;              /* if script doesn't exist, move on to dupecheck */
-        gl_strncpy(pathname, file_to_check, sizeof(pathname));
+        gl_auto_check_strcpy(pathname, file_to_check, sizeof(pathname));
         strptr = strrchr(pathname, '/');
         if (strptr) {
             *strptr = '\0';     /* replace slash with null (for pathname) */
@@ -649,9 +649,9 @@ int check_dupe(char *file_to_check)
         ignore_case = 1;        /* like windows, ignoring case, using strcasecmp */
 
     if (strrchr(file_to_check, '/') == NULL)
-        gl_strncpy(dnbuff, file_to_check, sizeof(dnbuff));
+        gl_trunc_strcpy(dnbuff, file_to_check, sizeof(dnbuff));
     else
-        gl_strncpy(dnbuff, strrchr(file_to_check, '/') + 1, sizeof(dnbuff));
+        gl_trunc_strcpy(dnbuff, strrchr(file_to_check, '/') + 1, sizeof(dnbuff));
 
     entry = NULL;
     while (getaclentry("ignore_type", &entry)) {
@@ -686,7 +686,7 @@ int dupedel(char *dupename, time_t datenfo, int report)
     int found = 0;
     struct dupefile log;
 
-    snprintf(dupefile, sizeof(dupefile), "%s/logs/dupefile", datapath);
+    gl_auto_check_sprintf(dupefile, sizeof(dupefile), "%s/logs/dupefile", datapath);
     delay_signaling();
     seteuid(0);
     if ((fp = fopen(dupefile, "r+b")) == NULL)
@@ -740,9 +740,9 @@ void delete_dupe(char *file_to_delete, int report)
         return;                 /* Dupe checker disabled */
 
     if (strrchr(file_to_delete, '/') == NULL)
-        gl_strncpy(dnbuff, file_to_delete, sizeof(dnbuff));
+        gl_trunc_strcpy(dnbuff, file_to_delete, sizeof(dnbuff));
     else
-        gl_strncpy(dnbuff, strrchr(file_to_delete, '/') + 1, sizeof(dnbuff));
+        gl_trunc_strcpy(dnbuff, strrchr(file_to_delete, '/') + 1, sizeof(dnbuff));
 
     entry = NULL;
     while (getaclentry("ignore_type", &entry)) {
@@ -880,7 +880,7 @@ void show_xdupe(char *fullname, int replymode)
             break;
         case 2:                /* mode 2 = 1 file per line, line 80 chars max */
             /* With "553- " as prefix we can use 75 chars max */
-            snprintf(myreply, 75, "X-DUPE: %s", entry->d_name);
+            gl_trunc_sprintf(myreply, 75, "X-DUPE: %s", entry->d_name);
             lreply_always(replymode, myreply);
             break;
         case 1:                /* mode 1 = several filenames per line, 80 chars max */
@@ -889,7 +889,7 @@ void show_xdupe(char *fullname, int replymode)
                 strcat(myreply, entry->d_name);
             } else {            /* line would be too long, so print it and start next */
                 lreply_always(replymode, myreply);
-                snprintf(myreply, 75, "X-DUPE: %s", entry->d_name);
+                gl_trunc_sprintf(myreply, 75, "X-DUPE: %s", entry->d_name);
                 /* ^^^ automatically truncates it if too long */
             }
             break;

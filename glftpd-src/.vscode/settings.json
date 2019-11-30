@@ -7,6 +7,6 @@
         "src/glftpd-*": true
     },
     "files.associations": {
-        "tls_dh.h": "c"
+        "*.h": "c"
     }
 }

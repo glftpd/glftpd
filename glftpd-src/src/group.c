@@ -44,7 +44,7 @@ void setgroup(int msgcode, char *args)
     trim(args);
 
 
-    gl_strncpy(realgroup, args, sizeof(realgroup));
+    gl_trunc_strcpy(realgroup, args, sizeof(realgroup));
     ok = isgroup(realgroup, 0, 0, 0);
     if (!ok) {
         stringreply(msgcode, 339, 0, args);
@@ -76,7 +76,7 @@ void setgroup(int msgcode, char *args)
     if (!member) {              /* Add new group */
         for (ct = 0; ct < 10; ct++) {
             if (uf.group_user[ct][0] == '\0') {
-                gl_strncpy(uf.group_user[ct], realgroup, sizeof(uf.group_user[ct]));
+                gl_auto_check_strcpy(uf.group_user[ct], realgroup, sizeof(uf.group_user[ct]));
                 stringreply(msgcode, 341, 0, uf.group_user[ct]);
                 /*reply(msgcode, "!HYou have been successfully added to '!D%.15s!H'!0", uf.group_user[ct]); */
                 added = 1;
@@ -105,7 +105,7 @@ void setgroup(int msgcode, char *args)
     for (ct = 0; ct < 9; ct++) {
         for (cnt = 0; cnt < 9; cnt++) {
             if (uf.group_user[cnt][0] == '\0') {
-                gl_strncpy(uf.group_user[cnt], uf.group_user[cnt + 1], sizeof(uf.group_user[cnt]));
+                gl_auto_check_strcpy(uf.group_user[cnt], uf.group_user[cnt + 1], sizeof(uf.group_user[cnt]));
                 bzero(uf.group_user[cnt + 1], sizeof(uf.group_user[cnt + 1]));
             }
         }
@@ -157,7 +157,7 @@ void sgroup(int msgcode, char *argus)
         /*reply(msgcode, "!HYou must supply a username.!0"); */
         return;
     }
-    gl_strncpy(user_name, tokptr, sizeof(user_name));
+    gl_trunc_strcpy(user_name, tokptr, sizeof(user_name));
     if (invaliduser(user_name, 0)) {
         stringreply(msgcode, 344, 0, user_name);
         /*reply(msgcode, "!H'!D%.23s!H': user not found.!0", user_name); */
@@ -178,7 +178,7 @@ void sgroup(int msgcode, char *argus)
         ok = 0;
         member = 0;
         added = 0;
-        gl_strncpy(group_name, tokptr, sizeof(group_name));
+        gl_trunc_strcpy(group_name, tokptr, sizeof(group_name));
 
         /* Is the requested group a legitimate group? */
         ok = isgroup(group_name, 1, 1, 0);
@@ -212,7 +212,7 @@ void sgroup(int msgcode, char *argus)
                 /* Add new group */
                 for (ct = 0; ct < 10; ct++)
                     if (ug.group_user[ct][0] == '\0') {
-                        gl_strncpy(ug.group_user[ct], group_name, sizeof(ug.group_user[ct]));
+                        gl_auto_check_strcpy(ug.group_user[ct], group_name, sizeof(ug.group_user[ct]));
                         if (lockload_groupfile(group_name)) {
                             /*
                              * failed to load group file 
@@ -266,7 +266,7 @@ void sgroup(int msgcode, char *argus)
                 /* Add new group */
                 for (ct = 0; ct < 10; ct++)
                     if (ug.group_priv[ct][0] == '\0') {
-                        gl_strncpy(ug.group_priv[ct], group_name, sizeof(ug.group_priv[ct]));
+                        gl_auto_check_strcpy(ug.group_priv[ct], group_name, sizeof(ug.group_priv[ct]));
                         stringreply(msgcode, 346, 1, user_name, ug.group_priv[ct]);
                         /*lreply(msgcode, "!H'!D%.23s!H' has been successfully added to '!D%.15s!H'!0", user_name, ug.group_priv[ct]); */
                         sysoplog("'%.23s': successfully added to '%.15s' by %.23s", user_name, ug.group_priv[ct], uf.name);
@@ -292,13 +292,13 @@ void sgroup(int msgcode, char *argus)
         for (ct = 0; ct < 9; ct++)
             for (cnt = 0; cnt < 9; cnt++) {
                 if (ug.group_user[cnt][0] == '\0') {
-                    gl_strncpy(ug.group_user[cnt], ug.group_user[cnt + 1], sizeof(ug.group_user[cnt]));
+                    gl_auto_check_strcpy(ug.group_user[cnt], ug.group_user[cnt + 1], sizeof(ug.group_user[cnt]));
                     ug.group_admin[cnt] = ug.group_admin[cnt + 1];
                     bzero(ug.group_user[cnt + 1], sizeof(ug.group_user[cnt + 1]));
                     ug.group_admin[cnt + 1] = 0;
                 }
                 if (ug.group_priv[cnt][0] == '\0') {
-                    gl_strncpy(ug.group_priv[cnt], ug.group_priv[cnt + 1], sizeof(ug.group_priv[cnt]));
+                    gl_auto_check_strcpy(ug.group_priv[cnt], ug.group_priv[cnt + 1], sizeof(ug.group_priv[cnt]));
                     bzero(ug.group_priv[cnt + 1], sizeof(ug.group_priv[cnt + 1]));
                 }
             }                   /* second for */
@@ -357,7 +357,7 @@ void chpgroup(int msgcode, char *argus)
         return;
     }
 
-    gl_strncpy(user_name, tokptr, sizeof(user_name));
+    gl_trunc_strcpy(user_name, tokptr, sizeof(user_name));
     if (invaliduser(user_name, 0)) {
         stringreply(msgcode, 344, 0, user_name);
         /*reply(msgcode, "!H'!D%.23s!H': user not found.!0", user_name); */
@@ -372,7 +372,7 @@ void chpgroup(int msgcode, char *argus)
         return;
     }
 
-    gl_strncpy(group_name, tokptr, sizeof(group_name));
+    gl_trunc_strcpy(group_name, tokptr, sizeof(group_name));
     if (!isgroup(group_name, 0, 0, 0)) {
         stringreply(msgcode, 339, 0, group_name);
         /*reply(msgcode, "!H'!D%.15s!H' is not a valid group. SITE GROUPS for a list.!0", group_name); */
@@ -401,11 +401,11 @@ void chpgroup(int msgcode, char *argus)
         tmp_group_admin = ug.group_admin[idx];
 
         for (; idx > 0; idx--) {
-            gl_strncpy(ug.group_user[idx], ug.group_user[idx - 1], sizeof(ug.group_user[idx]));
+            gl_auto_check_strcpy(ug.group_user[idx], ug.group_user[idx - 1], sizeof(ug.group_user[idx]));
             ug.group_admin[idx] = ug.group_admin[idx - 1];
         }
 
-        gl_strncpy(ug.group_user[0], group_name, sizeof(ug.group_user[0]));
+        gl_auto_check_strcpy(ug.group_user[0], group_name, sizeof(ug.group_user[0]));
         ug.group_admin[0] = tmp_group_admin;
 
     } else {
@@ -436,11 +436,11 @@ void chpgroup(int msgcode, char *argus)
         update_groupfile(gf);
 
         for (idx = 9; idx > 0; idx--) {
-            gl_strncpy(ug.group_user[idx], ug.group_user[idx - 1], sizeof(ug.group_user[idx]));
+            gl_auto_check_strcpy(ug.group_user[idx], ug.group_user[idx - 1], sizeof(ug.group_user[idx]));
             ug.group_admin[idx] = ug.group_admin[idx - 1];
         }
 
-        gl_strncpy(ug.group_user[0], group_name, sizeof(ug.group_user[0]));
+        gl_auto_check_strcpy(ug.group_user[0], group_name, sizeof(ug.group_user[0]));
         ug.group_admin[0] = 0;
     }
 
@@ -487,7 +487,7 @@ void list_available_groups(int msgcode)
         grf->grf_entry->gr_slots = 0;
         grf = grf->grf_next;
     }
-    snprintf(temppath, MAXPATHLEN, "%s/users", datapath);
+    gl_auto_check_sprintf(temppath, MAXPATHLEN, "%s/users", datapath);
     dirf = opendir(temppath);
     if (!dirf) {
         stringreply(msgcode, 299, 0, temppath);
@@ -496,8 +496,8 @@ void list_available_groups(int msgcode)
     }
 
     while ((dn = readdir(dirf))) {
-        snprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
-        gl_strncpy(username, dn->d_name, sizeof(username));
+        gl_auto_check_sprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
+        gl_auto_check_strcpy(username, dn->d_name, sizeof(username));
         if (invaliduser(dn->d_name, 1))
             continue;
         if (load_userfile(username) != 0)
@@ -703,7 +703,7 @@ void groupinfo(int msgcode, char *args)
     int numusers = 0, leeches = 0;
     int total_files_up = 0, total_files_dn = 0, ratio;
 
-    gl_strncpy(whichgrp, args, sizeof(whichgrp));
+    gl_trunc_strcpy(whichgrp, args, sizeof(whichgrp));
     trim(whichgrp);
 
     if (!isgroup(whichgrp, 1, 0, 0)) {
@@ -717,7 +717,7 @@ void groupinfo(int msgcode, char *args)
     /*lreply(msgcode, "Couldn't find file %s.", "ginfo.head"); */
 
 
-    snprintf(temppath, MAXPATHLEN, "%s/users", datapath);
+    gl_auto_check_sprintf(temppath, MAXPATHLEN, "%s/users", datapath);
     dirf = opendir(temppath);
     if (!dirf) {
         stringreply(msgcode, 299, 0, temppath);
@@ -730,8 +730,8 @@ void groupinfo(int msgcode, char *args)
         if (!dn)
             break;
 
-        snprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
-        gl_strncpy(username, dn->d_name, sizeof(username));
+        gl_auto_check_sprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
+        gl_auto_check_strcpy(username, dn->d_name, sizeof(username));
         if (invaliduser(dn->d_name, 1))
             continue;
         if (load_userfile(username))
@@ -755,7 +755,7 @@ void groupinfo(int msgcode, char *args)
             if (has_type(ug.flags, _DELETED_))
                 strcpy(tagline, "   ***DELETED***\0");
             else
-                gl_strncpy(tagline, ug.tagline, sizeof(tagline));
+                gl_auto_check_strcpy(tagline, ug.tagline, sizeof(tagline));
 
             sprintf(uname, " %s", ug.name);
             if (has_type(ug.flags, _SITEOP_))
@@ -816,7 +816,7 @@ int check_gpath(const char *checkpath)
 
     while (getaclentry("privpath", &entry) && ARG1) {
 
-        gl_strncpy(tempbuf, ARG0, sizeof(tempbuf));
+        gl_trunc_strcpy(tempbuf, ARG0, sizeof(tempbuf));
         memset(tempbuf2, 0, sizeof(tempbuf2));
         ptr = tempbuf;
         while ((ptr2 = strstr(ptr, "[:username:]"))) {
@@ -878,7 +878,7 @@ void changegroupadmin(int msgcode, char *argus)
         /*reply(msgcode, "!HYou must supply a username.!0"); */
         return;
     } else
-        gl_strncpy(user_name, tokptr, sizeof(user_name));
+        gl_trunc_strcpy(user_name, tokptr, sizeof(user_name));
 
     if (invaliduser(user_name, 0)) {
         stringreply(msgcode, 344, 0, user_name);
@@ -894,7 +894,7 @@ void changegroupadmin(int msgcode, char *argus)
         /*reply(msgcode, "!HUse SITE CHGADMIN <username> <group> to toggle group admin for a group.!0"); */
         return;
     } else
-        gl_strncpy(group_name, tokptr, sizeof(group_name));
+        gl_trunc_strcpy(group_name, tokptr, sizeof(group_name));
 
     if (!isgroup(group_name, 0, 0, 0)) {
         stringreply(msgcode, 339, 0, group_name);

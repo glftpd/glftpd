@@ -93,81 +93,12 @@ void nareply(char *command)
 
     if (command[0] == '-')
         command++;              /* skip the - in stuff like -who, -change, etc. */
-    snprintf(comfile, sizeof(comfile), "%s/misc/ad/%s", datapath, command);
+    gl_auto_check_sprintf(comfile, sizeof(comfile), "%s/misc/ad/%s", datapath, command);
     if (show_message(200, comfile) != 0)
         reply(200, " ");
     else
         stringreply(200, 22, 0);
     /*reply(200, "You do not have access to this command."); */
-}
-
-/* returns 1 if user loaded as ug has access, 0 if not */
-int has_access_ug(char *command, int quiet, int argstart, struct aclmember *altentry)
-{
-    struct UF uftemp;
-    int result;
-
-    init_user(&uftemp);
-    copy_user(&uftemp, &uf);    /* has_access only works on yourself */
-    copy_user(&uf, &ug);        /* so we become that user for a second */
-    result = has_access(command, quiet, argstart, altentry);
-    copy_user(&uf, &uftemp);    /* now we become ourself again */
-    clear_user_struct(&uftemp);
-
-    return result;
-}
-
-/* returns 1 if user has access, 0 if not */
-int has_access(char *command, int quiet, int argstart, struct aclmember *altentry)
-{
-    struct aclmember *entry;
-    char argname[25], thisarg[30], *thisargptr;
-    int argct, i, access = 1;
-
-    entry = altentry;
-    if (entry == NULL && (getaclentry(command, &entry) == NULL || entry->arg[argstart] == NULL)) {
-        if (!quiet)
-            nareply(command);
-        return 0;
-    }
-    for (argct = argstart; entry->arg[argct] != NULL; argct++) {
-        thisargptr = thisarg;
-        gl_strncpy(thisarg, entry->arg[argct], sizeof(thisarg));
-        access = 1;
-        if (thisargptr[0] == '!') {     /* negate the result */
-            access = 0;
-            thisargptr++;       /* skip the '!' */
-        }
-
-        if (thisargptr[0] == '=') {     /* if it's a group name */
-            memset(argname, '\0', sizeof(argname));
-            gl_strncpy(argname, thisargptr + 1, sizeof(argname));
-            for (i = 0; i < 10; i++) {
-                if (!strcmp(uf.group_user[i], argname) || !strcmp(uf.group_priv[i], argname)) {
-                    if (!access && !quiet)      /* if this arg was negated */
-                        nareply(command);       /* give the no-access message */
-                    return access;
-                }
-            }
-        } else if (thisargptr[0] == '-') {      /* if it's a user name */
-            memset(argname, '\0', sizeof(argname));
-            gl_strncpy(argname, thisargptr + 1, sizeof(argname));
-            if (!strcmp(uf.name, argname)) {
-                if (!access && !quiet)  /* if this arg was negated */
-                    nareply(command);
-                return access;
-            }
-        } else {
-            if (thisargptr[0] == '*' || has_type(uf.flags, flag_type(thisargptr[0]))) {
-                if (!access && !quiet)
-                    nareply(command);
-                return access;
-            }
-        }                       /* else */
-    }                           /* for */
-    if (!quiet)
-        nareply(command);
-    return 0;
 }
 
 int has_type(char *flags, int type)

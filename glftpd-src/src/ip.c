@@ -37,10 +37,10 @@ int validip(char *host_name, char *host_ip, char *auth_user)
     DIR *dirf;
     struct dirent *dn;
 
-    snprintf(userpath, MAXPATHLEN, "%s/users", datapath);
+    gl_auto_check_sprintf(userpath, MAXPATHLEN, "%s/users", datapath);
     dirf = opendir(userpath);
     while ((dn = readdir(dirf))) {
-        snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
+        gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
         if (invaliduser(dn->d_name, 0))
             continue;
         if (load_userfile(dn->d_name))
@@ -69,7 +69,7 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
         int exitcode = 1;       /* 1 means ip is good */
         FILE *ipfile;
         struct stat st;
-        gl_strncpy(filename, ug.ip->host + 1, sizeof(filename));
+        gl_auto_check_strcpy(filename, ug.ip->host + 1, sizeof(filename));
         if (stat(filename, &st) < 0)    /* bad filename */
             goto breakout;
         ipfile = fopen(filename, "r");
@@ -100,11 +100,11 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 
             if ((ipptr = strrchr(inputline, '@')) == NULL) {    /* no ident */
                 strcpy(usermask, "*\0");
-                gl_strncpy(hostmask, inputline, sizeof(hostmask));
+                gl_auto_check_strcpy(hostmask, inputline, sizeof(hostmask));
             } else {
                 *ipptr = '\0';
-                gl_strncpy(usermask, inputline, sizeof(usermask));
-                gl_strncpy(hostmask, ipptr + 1, sizeof(hostmask));
+                gl_auto_check_strcpy(usermask, inputline, sizeof(usermask));
+                gl_auto_check_strcpy(hostmask, ipptr + 1, sizeof(hostmask));
             }
 
             if (match(auth_user, usermask)) {
@@ -119,7 +119,7 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
                 }
 
                 /* not used anymore for security breach possibility
-                   gl_strncpy(host_name_ci, host_name, sizeof(host_name_ci));
+                   gl_auto_check_strcpy(host_name_ci, host_name, sizeof(host_name_ci));
                    for (int i = 0; host_name_ci[i]; ++i)
                    host_name_ci[i] = tolower(host_name_ci[i]);
                  */
@@ -155,14 +155,14 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
         bzero(usermask, sizeof(usermask));
         bzero(hostmask, sizeof(hostmask));
 
-        gl_strncpy(inputline, ip_ptr->host, sizeof(inputline));
+        gl_auto_check_strcpy(inputline, ip_ptr->host, sizeof(inputline));
         if ((ipptr = strrchr(inputline, '@')) == NULL) {        /* no ident */
             strcpy(usermask, "*");
-            gl_strncpy(hostmask, inputline, sizeof(hostmask));
+            gl_auto_check_strcpy(hostmask, inputline, sizeof(hostmask));
         } else {
             *ipptr = '\0';
-            gl_strncpy(usermask, inputline, sizeof(usermask));
-            gl_strncpy(hostmask, ipptr + 1, sizeof(hostmask));
+            gl_auto_check_strcpy(usermask, inputline, sizeof(usermask));
+            gl_auto_check_strcpy(hostmask, ipptr + 1, sizeof(hostmask));
         }
 
         if (match(auth_user, usermask)) {
@@ -186,7 +186,7 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
                 }
             }
             if (ip_ptr->is_dns) {
-                gl_strncpy(host_name_ci, host_name, sizeof(host_name_ci));
+                gl_auto_check_strcpy(host_name_ci, host_name, sizeof(host_name_ci));
                 for (int i = 0; host_name_ci[i]; ++i)
                     host_name_ci[i] = tolower(host_name_ci[i]);
 
@@ -234,8 +234,8 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
     if (*(ptr + 1) == '\0')
         return 3;               /* Need a hostmask */
 
-    gl_strncpy(usermask, testip, ptr - testip + 1);
-    gl_strncpy(hostmask, ptr + 1, sizeof(hostmask));
+    gl_strcpy(usermask, testip, ptr - testip + 1);
+    gl_auto_check_strcpy(hostmask, ptr + 1, sizeof(hostmask));
 
     /* only an ipv6 will have ':', not hostnames or ipv4 */
     if (strchr(hostmask, ':')) {
@@ -395,7 +395,7 @@ int check_num_ip(char *theip, char *delim, int max)
     char *ptr, localip[168], *slash;
     int num = 0, metas = 0, cidr = 0, fields = 0;
 
-    gl_strncpy(localip, theip, sizeof(localip));
+    gl_auto_check_strcpy(localip, theip, sizeof(localip));
 
     /* count amount of slashes, stop when more than 1 */
     slash = localip;
@@ -498,8 +498,8 @@ int matchcidr(char *ipcidrcheck, char *ipcidrbase, long maxcidrbits)
     struct in6_addr binipc6, binipb6;
 
     /* make copy as we alter by splitting */
-    gl_strncpy(bufb, ipcidrbase, sizeof(bufb));
-    gl_strncpy(bufc, ipcidrcheck, sizeof(bufc));
+    gl_auto_check_strcpy(bufb, ipcidrbase, sizeof(bufb));
+    gl_auto_check_strcpy(bufc, ipcidrcheck, sizeof(bufc));
 
     /* check if there is a /CIDR and convert */
     if (!(cidr = strchr(bufb, '/'))) {
@@ -611,7 +611,7 @@ int matchidentcidr(char *check, char *base, long maxcidrbits)
         unsigned int len = 0;
         if ((len = atc - check + 1) > sizeof(umaskc))
             len = sizeof(umaskc);
-        gl_strncpy(umaskc, check, len);
+        strncpy(umaskc, check, len);
         ++atc;
     } else {
         strcpy(umaskc, "*\0");
@@ -623,7 +623,7 @@ int matchidentcidr(char *check, char *base, long maxcidrbits)
         unsigned int len = 0;
         if ((len = atb - base + 1) > sizeof(umaskb))
             len = sizeof(umaskb);
-        gl_strncpy(umaskb, base, len);
+        strncpy(umaskb, base, len);
         ++atb;
     } else {
         strcpy(umaskb, "*\0");
@@ -790,14 +790,14 @@ char *normalize_addr(char *addr, char *result, unsigned int ressize)
     if (!strncasecmp(attok, "::ffff:", 7)) {
         /* remove ipv6 part from ipv4-mapped ipv6 */
         unsigned int diff = attok - addr;
-        gl_strncpy(result, addr, (ressize < diff) ? ressize : diff);
+        gl_strcpy(result, addr, (ressize < diff) ? ressize : diff);
         if (ressize > diff)
-            gl_strncpy(result + diff, attok + 7, ressize - diff);
+            gl_strcpy(result + diff, attok + 7, ressize - diff);
     } else if (strchr(attok, ':')) {
         /* normalize the ip if ipv6 */
         normalize_ipv6_addr(addr, result, ressize);
     } else {
-        gl_strncpy(result, addr, ressize);
+        gl_strcpy(result, addr, ressize);
     }
 
     return result;

@@ -32,7 +32,7 @@ void genlog(const char *logname, short withpid, int priority, char *fmt, va_list
         return;
     }
 
-    snprintf(logpath, sizeof(logpath), "%s/logs/%s", datapath, logname);
+    gl_auto_check_sprintf(logpath, sizeof(logpath), "%s/logs/%s", datapath, logname);
 
     /* use %.24s to cutoff the \n that ctime() returns */
     if (withpid) {

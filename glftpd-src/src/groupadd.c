@@ -138,7 +138,7 @@ int groupadd(int msgcode, char *args)
     for (x = 0; args < endptr && *args != ' '; args++)
         if (isprint(*args) && *args != ':')
             tempbuf[x++] = *args;
-    gl_strncpy(group_name, tempbuf, sizeof(group_name));
+    gl_trunc_strcpy(group_name, tempbuf, sizeof(group_name));
 
     args++;
     bzero(tempbuf, sizeof(tempbuf));
@@ -146,9 +146,9 @@ int groupadd(int msgcode, char *args)
         if (isprint(*args) && *args != ':')
             tempbuf[x++] = *args;
     if (!strlen(tempbuf))
-        gl_strncpy(group_passwd, group_name, sizeof(group_passwd));
+        gl_trunc_strcpy(group_passwd, group_name, sizeof(group_passwd));
     else
-        gl_strncpy(group_passwd, tempbuf, sizeof(group_passwd));
+        gl_trunc_strcpy(group_passwd, tempbuf, sizeof(group_passwd));
 
     if ((x = check_new_name())) {
         if (x == 2)
@@ -192,9 +192,9 @@ int groupadd(int msgcode, char *args)
     }
 
     /* fill the value's for the new group that are missing and create the groupfile */
-    gl_strncpy(gf.name, group_name, sizeof(gf.name));
+    gl_auto_check_strcpy(gf.name, group_name, sizeof(gf.name));
     snprintf(gf.custom, sizeof(gf.custom), "Added by %s", uf.name);
-    gl_strncpy(gf.groupinfo, group_passwd, sizeof(gf.groupinfo));
+    gl_auto_check_strcpy(gf.groupinfo, group_passwd, sizeof(gf.groupinfo));
     update_groupfile(gf);
 
     stringreply(msgcode, 322, 0, group_name);
@@ -219,7 +219,7 @@ int groupdel(int msgcode, char *args)
     char tempbuf[MAXPATHLEN];
 
     bzero(group_name, sizeof(group_name));
-    gl_strncpy(group_name, args, sizeof(group_name));
+    gl_trunc_strcpy(group_name, args, sizeof(group_name));
 
     delay_signaling();
     seteuid(0);
@@ -250,7 +250,7 @@ int groupdel(int msgcode, char *args)
         goto bad;
     }
 
-    snprintf(tempbuf, sizeof(tempbuf), "%s/groups/%s", datapath, group_name);
+    gl_auto_check_sprintf(tempbuf, sizeof(tempbuf), "%s/groups/%s", datapath, group_name);
     if (unlink(tempbuf))
         stringreply(msgcode, 600, 1, group_name);
     /*lreply(msgcode, "!HUnable to remove the groupfile for %s.!0", group_name); */
@@ -286,7 +286,7 @@ int groupdesc(int msgcode, char *args)
             tempbuf[y++] = args[x];
         else
             y++;
-    gl_strncpy(group_name, tempbuf, sizeof(group_name));
+    gl_trunc_strcpy(group_name, tempbuf, sizeof(group_name));
     if (has_type(uf.flags, _GADMIN_) && strcmp(uf.group_user[0], group_name)) {
         stringreply(msgcode, 330, 0);
         /*reply(msgcode, "Gadmins can only use this command on their own group."); */
@@ -302,7 +302,7 @@ int groupdesc(int msgcode, char *args)
                 tempbuf[y++] = args[x];
     }
     if (tempbuf[0] != '\0')
-        gl_strncpy(group_passwd, tempbuf, sizeof(group_passwd));
+        gl_trunc_strcpy(group_passwd, tempbuf, sizeof(group_passwd));
     else {
         stringreply(msgcode, 331, 0);
         /*reply(msgcode, "!HMissing group description.!0"); */
@@ -321,7 +321,7 @@ int groupdesc(int msgcode, char *args)
         /*reply(msgcode, "!HGroup (!B%.15s!H) does not exists.!0", group_name); */
         goto bad;
     }
-    gl_strncpy(group_name, grp->gr_name, sizeof(group_name));
+    gl_auto_check_strcpy(group_name, grp->gr_name, sizeof(group_name));
     group_slots = grp->gr_slots;
     group_id = grp->gr_gid;
     if (grp_update() != 0) {
@@ -343,7 +343,7 @@ int groupdesc(int msgcode, char *args)
         /*reply(msgcode, "!DFailed to lock and load the groupfile.!0"); */
         goto bad;
     }
-    gl_strncpy(gf.groupinfo, group_passwd, sizeof(gf.groupinfo));
+    gl_auto_check_strcpy(gf.groupinfo, group_passwd, sizeof(gf.groupinfo));
     update_groupfile(gf);
 
     sysoplog("'%.23s' changed groupnfo of (%.15s) to (%.40s)", uf.name, group_name, group_passwd);
@@ -370,14 +370,14 @@ int group_rename(int msgcode, char *args)
     uid_t oldid = geteuid();
     int i, y, x;
 
-    gl_strncpy(tmpargs, args, sizeof(tmpargs));
+    gl_trunc_strcpy(tmpargs, args, sizeof(tmpargs));
     tmpptr = strtok(tmpargs, " ");
     if (tmpptr == NULL)
         return 1;
-    gl_strncpy(oldname, tmpptr, sizeof(oldname));
+    gl_trunc_strcpy(oldname, tmpptr, sizeof(oldname));
     tmpptr = strtok(NULL, " ");
     if (tmpptr != NULL)
-        gl_strncpy(group_name, tmpptr, sizeof(group_name));
+        gl_trunc_strcpy(group_name, tmpptr, sizeof(group_name));
     else {
         stringreply(msgcode, 332, 0);
         /*reply(msgcode, "!HMissing New Group Name.!0"); */
@@ -456,18 +456,18 @@ int group_rename(int msgcode, char *args)
     }
 
     /* Make the new groupfile and remove the old one */
-    gl_strncpy(gf.name, group_name, sizeof(gf.name));
+    gl_auto_check_strcpy(gf.name, group_name, sizeof(gf.name));
     update_groupfile(gf);
-    snprintf(temppath, MAXPATHLEN, "%s/groups/%s", datapath, oldname);
+    gl_auto_check_sprintf(temppath, MAXPATHLEN, "%s/groups/%s", datapath, oldname);
     unlink(temppath);
     unlock_groupfile(oldname);
 
     /* Modify all group member userfiles. */
-    snprintf(temppath, sizeof(temppath), "%s/users", datapath);
+    gl_auto_check_sprintf(temppath, sizeof(temppath), "%s/users", datapath);
     dirf = opendir(temppath);
     if (!dirf)
         goto bad;
-    snprintf(temppath, sizeof(temppath), "default.%s", oldname);
+    gl_auto_check_sprintf(temppath, sizeof(temppath), "default.%s", oldname);
     while ((dn = readdir(dirf))) {
         i = invaliduser(dn->d_name, 0);
         /* proceed if i == 0 or i == 2 and userfile == default.oldname */
@@ -489,11 +489,11 @@ int group_rename(int msgcode, char *args)
             if (strcmp(ug.group_user[x], oldname) == 0) {
                 /* if i then we had match with default.oldname */
                 if (i) {
-                    snprintf(ug.name, sizeof(ug.name), "default.%s", group_name);
-                    snprintf(temppath, sizeof(temppath), "%s/users/default.%s", datapath, oldname);
+                    gl_auto_check_sprintf(ug.name, sizeof(ug.name), "default.%s", group_name);
+                    gl_auto_check_sprintf(temppath, sizeof(temppath), "%s/users/default.%s", datapath, oldname);
                     unlink(temppath);
                 }
-                gl_strncpy(ug.group_user[x], group_name, sizeof(ug.group_user[x]));
+                gl_auto_check_strcpy(ug.group_user[x], group_name, sizeof(ug.group_user[x]));
                 y = 1;
             }
         }

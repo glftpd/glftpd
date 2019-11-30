@@ -152,7 +152,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                 if (*inptr == ':') {    /* end of condition field */
                     inptr++;
                     if (allowed) {
-                        gl_strncpy(onecookie, inptr, sizeof(onecookie));
+                        gl_auto_check_strcpy(onecookie, inptr, sizeof(onecookie));
                         if ((ptr = strchr(onecookie, ':')) != NULL)
                             *ptr = '\0';
                         while (*inptr && (*inptr != ':' || *(inptr + 1) != '?'))
@@ -160,7 +160,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                     } else {    /* not allowed, get else cookie */
                         while (*inptr && *inptr != ':') /* skip to else part */
                             inptr++;
-                        gl_strncpy(onecookie, ++inptr, sizeof(onecookie));
+                        gl_auto_check_strcpy(onecookie, ++inptr, sizeof(onecookie));
                         if ((ptr = strchr(onecookie, ':')) != NULL)
                             *ptr = '\0';
                         while (*inptr && (*inptr != ':' || *(inptr + 1) != '?'))
@@ -292,7 +292,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 
                 case 'd':      /* Current Dir stripped */
                     if (strrchr(currentdir, '/') != NULL) {
-                        gl_strncpy(tempbuf, strrchr(currentdir, '/') + 1, sizeof(tempbuf));
+                        gl_auto_check_strcpy(tempbuf, strrchr(currentdir, '/') + 1, sizeof(tempbuf));
                         sprintf(outptr, format, tempbuf);
                     } else
                         sprintf(outptr, format, online[PID].currentdir);
@@ -895,12 +895,15 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 
                     case 'r':  /* Ratio (in format 1:x or "unlimited") */
                         ulratio = get_ulratio(&uf, currentdir, SECTION);
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wcomment"
                         /* dlratio depends on creditloss-option which takes filepathmask
                            and thus uses compare instead of comparedir.
                            This makes currentdir (= /site/path) not match something like
                            "creditloss 0 no /site/path/* *"
                          */
-                        sprintf(tempbuf, "%s/", currentdir);
+#pragma GCC diagnostic pop
+                        gl_auto_sprintf(tempbuf, "%s/", currentdir);
                         dlratio = get_dlratio(&uf, tempbuf, SECTION);
                         if (ulratio) {
                             /* creditcheck or (s)ratio */
@@ -1154,7 +1157,7 @@ int show_flag_equal(int msgcode, char *fname)
     }
     if (!found)
         return 0;
-    gl_strncpy(showname, fname + ct, sizeof(showname));
+    gl_auto_check_strcpy(showname, fname + ct, sizeof(showname));
 
     return (show_message(msgcode, showname));
 }
@@ -1183,7 +1186,7 @@ int show_group_equal(int msgcode, char *fname)
 
     if (!found)
         return 0;
-    gl_strncpy(showname, fname + ct, sizeof(showname));
+    gl_auto_check_strcpy(showname, fname + ct, sizeof(showname));
     trim(showname);
 
     return (show_message(msgcode, showname));
@@ -1246,7 +1249,7 @@ int show_log(int msgcode, char *args, char *logname)
     }
 
     nowtime = time(NULL);
-    snprintf(logpath, sizeof(logpath), "%s/logs/%s", datapath, logname);
+    gl_auto_check_sprintf(logpath, sizeof(logpath), "%s/logs/%s", datapath, logname);
 
     if (stat(logpath, &st) != 0) {
         stringreply(msgcode, 154, 0, logname);
@@ -1340,7 +1343,7 @@ int show_message(int msgcode, char *msgname)
     if (msgct) {
         rnum = (time(NULL) + zonecorr) % msgct;
         if (rnum == 0)
-            gl_strncpy(seekmsg, msgname, sizeof(seekmsg));
+            gl_auto_check_strcpy(seekmsg, msgname, sizeof(seekmsg));
         else
             snprintf(seekmsg, MAXPATHLEN, "%s.%d", msgname, rnum);
     }
@@ -1448,7 +1451,7 @@ void show_userfile(int msgcode, char *user)
         /*reply(msgcode, "!GUser '%s' does not exist.!0", user); */
         return;
     }
-    snprintf(filename, sizeof(filename), "%s/users/%s", datapath, user);
+    gl_auto_check_sprintf(filename, sizeof(filename), "%s/users/%s", datapath, user);
     show_file(msgcode, filename);
     stringreply(msgcode, 7, 0);
     /*reply(msgcode, "!HCommand Successful.!0"); */
@@ -1464,7 +1467,7 @@ void show_help(int msgcode, const char *fmt, ...)
     va_start(argp, fmt);
     vsnprintf(outbuf, sizeof(outbuf), fmt, argp);
     va_end(argp);
-    snprintf(namebuf, sizeof(namebuf), "%s/help/%s", datapath, outbuf);
+    gl_auto_check_sprintf(namebuf, sizeof(namebuf), "%s/help/%s", datapath, outbuf);
     show_message(msgcode, namebuf);
 
     return;
@@ -1479,7 +1482,7 @@ int show_text(int msgcode, char *fmt, ...)
     va_start(argp, fmt);
     vsnprintf(outbuf, sizeof(outbuf), fmt, argp);
     va_end(argp);
-    snprintf(namebuf, sizeof(namebuf), "%s/text/%s", datapath, outbuf);
+    gl_auto_check_sprintf(namebuf, sizeof(namebuf), "%s/text/%s", datapath, outbuf);
     return show_message(msgcode, namebuf);
 }
 

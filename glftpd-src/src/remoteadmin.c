@@ -46,7 +46,7 @@ int renuser(int msgcode, char *args)
         /*reply(msgcode, "!GInvalid User.!0"); */
         return 1;
     }
-    gl_strncpy(oldusername, tokptr, sizeof(oldusername));
+    gl_trunc_strcpy(oldusername, tokptr, sizeof(oldusername));
     if (invaliduser(oldusername, 0)) {
         stringreply(msgcode, 311, 0, oldusername);
         /*reply(msgcode, "!GUser '%s' does not exist.!0", oldusername); */
@@ -66,7 +66,7 @@ int renuser(int msgcode, char *args)
         return 1;
     }
 
-    gl_strncpy(newusername, tokptr, sizeof(newusername));
+    gl_trunc_strcpy(newusername, tokptr, sizeof(newusername));
     i = invaliduser(newusername, 0);
     if (i == 1) {
         stringreply(msgcode, 377, 0);
@@ -96,7 +96,7 @@ int renuser(int msgcode, char *args)
         /*reply(msgcode, "!HError loading userfile for %s!0", oldusername); */
         return 1;
     }
-    gl_strncpy(ug.name, newusername, sizeof(ug.name));
+    gl_trunc_strcpy(ug.name, newusername, sizeof(ug.name));
     delay_signaling();
     seteuid(0);
     if (!pw_lock()) {
@@ -164,7 +164,7 @@ int adduser(int msgcode, char *grpname, char *args)
     memset(groupname, 0, sizeof(groupname));
 
     if (grpname) {
-        gl_strncpy(groupname, grpname, sizeof(groupname));
+        gl_trunc_strcpy(groupname, grpname, sizeof(groupname));
         groupadd = 1;
 
         if (!isgroup(groupname, 0, 0, 0)) {
@@ -227,7 +227,7 @@ int adduser(int msgcode, char *grpname, char *args)
      * Get username to add
      */
     tokptr = strtok(args, " ");
-    gl_strncpy(newusername, tokptr, sizeof(newusername));
+    gl_trunc_strcpy(newusername, tokptr, sizeof(newusername));
 
     entry = NULL;
     while (getaclentry("banned_users", &entry) && ARG0) {
@@ -323,14 +323,14 @@ int adduser(int msgcode, char *grpname, char *args)
         tokptr = strtok(NULL, " ");
         if (tokptr == NULL)
             break;
-        gl_strncpy(adduserip[cnt], tokptr, sizeof(adduserip[cnt]));
+        gl_trunc_strcpy(adduserip[cnt], tokptr, sizeof(adduserip[cnt]));
     }
 
     strcpy(tempbuf, "default.user");
     if (groupadd) {
-        snprintf(userpath, MAXPATHLEN, "%s/users/default.%s", datapath, groupname);
+        gl_auto_check_sprintf(userpath, MAXPATHLEN, "%s/users/default.%s", datapath, groupname);
         if (stat(userpath, &st) > -1)
-            snprintf(tempbuf, sizeof(tempbuf), "default.%s", groupname);
+            gl_auto_check_sprintf(tempbuf, sizeof(tempbuf), "default.%s", groupname);
     }
 
     if (load_userfile(tempbuf)) {
@@ -348,17 +348,17 @@ int adduser(int msgcode, char *grpname, char *args)
             unlock_groupfile(groupname);
         return 1;
     }
-    gl_strncpy(ug.name, newusername, sizeof(ug.name));
+    gl_auto_check_strcpy(ug.name, newusername, sizeof(ug.name));
     ug.last_on = time(NULL);
 
     /* gadmin stuff */
     if (groupadd) {
-        gl_strncpy(ug.group_user[0], groupname, sizeof(ug.group_user[0]));
+        gl_auto_check_strcpy(ug.group_user[0], groupname, sizeof(ug.group_user[0]));
         change_flags(ug.flags, "+3");
     }
     snprintf(ug.custom, sizeof(ug.custom), "Added by %s", uf.name);
     ug.added_on = time(NULL);
-    gl_strncpy(ug.added_by, uf.name, sizeof(ug.added_by));
+    gl_auto_check_strcpy(ug.added_by, uf.name, sizeof(ug.added_by));
     delay_signaling();
     seteuid(0);
     close_files();
@@ -423,7 +423,7 @@ int deluser(int msgcode, char *args)
         /*reply(msgcode, "!GInvalid User!0"); */
         return 1;
     }
-    gl_strncpy(username, tokptr, sizeof(username));
+    gl_trunc_strcpy(username, tokptr, sizeof(username));
     if (invaliduser(username, 0)) {     /* Does user exist? */
         stringreply(msgcode, 311, 0, username);
         /*reply(msgcode, "!GUser '%s' does not exist.!0", username); */
@@ -555,7 +555,7 @@ int readd(int msgcode, char *args)
         /*reply(msgcode, "!GInvalid User.!0"); */
         return 1;
     }
-    gl_strncpy(username, tokptr, sizeof(username));
+    gl_trunc_strcpy(username, tokptr, sizeof(username));
 
     if (strcmp(uf.name, username) == 0) {
         stringreply(msgcode, 389, 0);
@@ -706,7 +706,7 @@ void addip(int msgcode, char *args)
         /*lreply(msgcode, "!GInvalid User.!0"); */
         return;
     }
-    gl_strncpy(username, tokptr, sizeof(username));
+    gl_trunc_strcpy(username, tokptr, sizeof(username));
     if (invaliduser(username, 0)) {
         stringreply(msgcode, 311, 1, username);
         /*lreply(msgcode, "!GUser '%s' does not exist.!0", username); */
@@ -788,7 +788,7 @@ void addip(int msgcode, char *args)
             ip_ptr = ip_ptr->next;
         }
         ip_ptr->is_dns = dns_ip;
-        gl_strncpy(ip_ptr->host, ip_to_add[ct2][1], sizeof(ip_ptr->host));
+        gl_auto_check_strcpy(ip_ptr->host, ip_to_add[ct2][1], sizeof(ip_ptr->host));
         ip_ptr->next = NULL;
         trim(ip_ptr->host);
 
@@ -817,7 +817,7 @@ void delip(int msgcode, char *args)
         /*reply(msgcode, "!GInvalid User.!0"); */
         return;
     }
-    gl_strncpy(username, tokptr, sizeof(username));
+    gl_trunc_strcpy(username, tokptr, sizeof(username));
     if (invaliduser(username, 0)) {
         stringreply(msgcode, 311, 0, username);
         /*reply(msgcode, "!GUser '%s' does not exist.!0", username); */
@@ -865,7 +865,7 @@ void delip(int msgcode, char *args)
         if ((ip_to_del[i][0] && ip_to_del[i][1]) || !isdigit(ip_to_del[i][0])) {        /* It is a host */
             while (ip_ptr != NULL) {
                 if (strcmp(ip_ptr->host, ip_to_del[i]) == 0) {  /* Found the host */
-                    gl_strncpy(old_ip, ip_ptr->host, sizeof(old_ip));
+                    gl_auto_check_strcpy(old_ip, ip_ptr->host, sizeof(old_ip));
                     ip_ptr->host[0] = '\0';
                     found = 1;
                     break;
@@ -882,7 +882,7 @@ void delip(int msgcode, char *args)
             whichip = atoi(ip_to_del[i]);
             while (ip_ptr != NULL) {
                 if (j == whichip) {     /* Found the ip */
-                    gl_strncpy(old_ip, ip_ptr->host, sizeof(old_ip));
+                    gl_auto_check_strcpy(old_ip, ip_ptr->host, sizeof(old_ip));
                     ip_ptr->host[0] = '\0';
                     found = 1;
                     break;
@@ -972,7 +972,7 @@ int ufchange_grp(char *incoming)
         /*reply(200, "Error: no change text specified"); */
         return 1;
     }
-    snprintf(userpath, sizeof(userpath), "%s/users", datapath);
+    gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users", datapath);
     dirg = opendir(userpath);
     if (!dirg) {
         stringreply(200, 299, 0, userpath);
@@ -980,7 +980,7 @@ int ufchange_grp(char *incoming)
         return 1;
     }
     while ((dn = readdir(dirg))) {
-        snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
+        gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
         if (invaliduser(dn->d_name, 0))
             continue;
         if (load_userfile(dn->d_name))
@@ -991,7 +991,7 @@ int ufchange_grp(char *incoming)
         }
         if (i == 10)
             continue;
-        snprintf(ufchangetext, sizeof(ufchangetext), "%s %s", dn->d_name, changetext);
+        gl_auto_check_sprintf(ufchangetext, sizeof(ufchangetext), "%s %s", dn->d_name, changetext);
         if (ufchange(200, ufchangetext, 1) == 0)
             usercount++;
     }
@@ -1012,7 +1012,7 @@ int ufchange_all(char *incoming)
     char ufchangetext[1024];
     int usercount = 0;
 
-    snprintf(userpath, sizeof(userpath), "%s/users", datapath);
+    gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users", datapath);
     dirg = opendir(userpath);
     if (!dirg) {
         stringreply(200, 299, 0, userpath);
@@ -1020,12 +1020,12 @@ int ufchange_all(char *incoming)
         return 1;
     }
     while ((dn = readdir(dirg))) {
-        snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
+        gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
         if (invaliduser(dn->d_name, 0))
             continue;
         if (load_userfile(dn->d_name))
             continue;
-        snprintf(ufchangetext, sizeof(ufchangetext), "%s %s", dn->d_name, incoming);
+        gl_auto_check_sprintf(ufchangetext, sizeof(ufchangetext), "%s %s", dn->d_name, incoming);
         if (ufchange(200, ufchangetext, 1) == 0)
             usercount++;
     }
@@ -1057,7 +1057,7 @@ int ufchange_mult(char *incoming)
     }
 
     for (; --i >= 0;) {
-        snprintf(changetext, sizeof(changetext), "%s %s", names[i], &nameptr[2]);
+        gl_auto_check_sprintf(changetext, sizeof(changetext), "%s %s", names[i], &nameptr[2]);
         if (ufchange(200, changetext, 1))
             stringreply(200, 411, 1, names[i]);
         /*lreply(200, "Error modifying %s", names[i]); */
@@ -1098,7 +1098,7 @@ int ufchange(int msgcode, char *args, int quiet)
         /*reply(msgcode, "!GInvalid User.!0"); */
         return 1;
     }
-    gl_strncpy(user_name, tokptr, sizeof(user_name));
+    gl_trunc_strcpy(user_name, tokptr, sizeof(user_name));
 
     /* Get <field> value or show user info */
     if ((tokptr = strtok(NULL, " ")) == NULL) {
@@ -1109,7 +1109,7 @@ int ufchange(int msgcode, char *args, int quiet)
     }
 
     /* check if user has axx to special fields first */
-    gl_strncpy(field, tokptr, sizeof(field));
+    gl_auto_check_strcpy(field, tokptr, sizeof(field));
     if (!strcmp(field, "flags")) {
         if (!has_access("-changeflags", quiet, 0, NULL) && !has_access("-change", quiet, 0, NULL))
             return 1;
@@ -1365,7 +1365,7 @@ int ufchange(int msgcode, char *args, int quiet)
             init_user(&tempuser);
             copy_user(&tempuser, &ug);
             /* Get default.groupname or default.user file entries */
-            snprintf(defname, sizeof(defname), "default.%s", gf.name);
+            gl_auto_check_sprintf(defname, sizeof(defname), "default.%s", gf.name);
             if (load_userfile(defname)) {
                 if (load_userfile("default.user")) {
                     unlock_userfile(user_name);
@@ -1486,15 +1486,15 @@ int ufchange(int msgcode, char *args, int quiet)
     } else if (strcmp(field, "startup_dir") == 0) {
         sysoplog("'%s' changed startup_dir for '%s' from '%.*s' to '%.*s'", uf.name, user_name, sizeof(ug.startup_dir) - 1, ug.startup_dir,
                  sizeof(ug.startup_dir) - 1, value);
-        gl_strncpy(ug.startup_dir, value, sizeof(ug.startup_dir));
+        gl_auto_check_strcpy(ug.startup_dir, value, sizeof(ug.startup_dir));
     } else if (strcmp(field, "tagline") == 0) {
         sysoplog("'%.23s' changed tagline for '%.23s' from '%.*s' to '%.*s'", uf.name, user_name, sizeof(ug.tagline) - 1, ug.tagline, sizeof(ug.tagline) - 1,
                  value);
-        gl_strncpy(ug.tagline, value, sizeof(ug.tagline));
+        gl_auto_check_strcpy(ug.tagline, value, sizeof(ug.tagline));
     } else if (strcmp(field, "comment") == 0) {
         sysoplog("'%.23s' changed comment for '%.23s' from '%.*s' to '%.*s'", uf.name, user_name, sizeof(ug.custom) - 1, ug.custom, sizeof(ug.custom) - 1,
                  value);
-        gl_strncpy(ug.custom, value, sizeof(ug.custom));
+        gl_auto_check_strcpy(ug.custom, value, sizeof(ug.custom));
     } else if (strcmp(field, "timeframe") == 0) {
         char *val;
         int t1, t2;
@@ -1728,7 +1728,7 @@ int gfchange_all(char *incoming)
     char gfchangetext[1024];
     int groupcount = 0;
 
-    snprintf(grouppath, sizeof(grouppath), "%s/groups", datapath);
+    gl_auto_check_sprintf(grouppath, sizeof(grouppath), "%s/groups", datapath);
     dirg = opendir(grouppath);
     if (!dirg) {
         stringreply(200, 299, 0, grouppath);
@@ -1736,7 +1736,7 @@ int gfchange_all(char *incoming)
         return 1;
     }
     while ((dn = readdir(dirg))) {
-        snprintf(grouppath, sizeof(grouppath), "%s/groups/%s", datapath, dn->d_name);
+        gl_auto_check_sprintf(grouppath, sizeof(grouppath), "%s/groups/%s", datapath, dn->d_name);
         if (stat(grouppath, &st) != 0)
             continue;
         if (!S_ISREG(st.st_mode))
@@ -1818,7 +1818,7 @@ int gfchange(int msgcode, char *args, int quiet)
         /*reply(msgcode, "!H'!D%.15s!H' is not a valid group. SITE GROUPS for a list.!0", group_name); */
         return 1;
     }
-    gl_strncpy(group_name, tokptr, sizeof(group_name));
+    gl_trunc_strcpy(group_name, tokptr, sizeof(group_name));
 
     /* get field info or help */
     if ((tokptr = strtok(NULL, " ")) == NULL) {
@@ -1827,7 +1827,7 @@ int gfchange(int msgcode, char *args, int quiet)
             gfchange_help(msgcode);
         return 1;
     }
-    gl_strncpy(field, tokptr, sizeof(field));
+    gl_auto_check_strcpy(field, tokptr, sizeof(field));
 
     /* check if group exists, otherwise there is no need to continue */
     if (!isgroup(group_name, 0, 0, 0)) {
@@ -1893,9 +1893,9 @@ int gfchange(int msgcode, char *args, int quiet)
 
     /* now we will match the field we are changing and then update the group file */
     if (strcmp(field, "comment") == 0) {
+        gl_trunc_strcpy(gf.custom, value, sizeof(gf.custom));
         sysoplog("'%.23s' changed comment for '%.23s' from '%.*s' to '%.*s'", uf.name, group_name, sizeof(gf.custom) - 1, gf.custom, sizeof(gf.custom) - 1,
-                 value);
-        gl_strncpy(gf.custom, value, sizeof(gf.custom));
+                 gf.custom);
     } else if (strcmp(field, "slots") == 0) {
         char *e;
         errno = 0;

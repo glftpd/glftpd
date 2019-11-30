@@ -41,7 +41,7 @@ int check_file(char *name, uint32_t lcrc, int interactive)
     }
     if (actscript == NULL || stat(ARG0, &st) != 0)      /* zipscript not found */
         return 0;
-    gl_strncpy(pathname, name, sizeof(pathname));
+    gl_auto_check_strcpy(pathname, name, sizeof(pathname));
     strptr = strrchr(pathname, '/');
     if (strptr)
         strptr[0] = '\0';

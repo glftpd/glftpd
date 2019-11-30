@@ -230,9 +230,9 @@ int print_down(void)
 
 void uf_into_user(void)
 {
-    gl_strncpy(uptr->user.username, ug.name, sizeof(uptr->user.username));
-    gl_strncpy(uptr->user.tagline, ug.tagline, sizeof(uptr->user.tagline));
-    gl_strncpy(uptr->user.group_user, ug.group_user[0], sizeof(uptr->user.group_user));
+    gl_auto_check_strcpy(uptr->user.username, ug.name, sizeof(uptr->user.username));
+    gl_auto_check_strcpy(uptr->user.tagline, ug.tagline, sizeof(uptr->user.tagline));
+    gl_auto_check_strcpy(uptr->user.group_user, ug.group_user[0], sizeof(uptr->user.group_user));
     uptr->user.bytes_up = ug.statsection[section].bytes_up;
     uptr->user.bytes_down = ug.statsection[section].bytes_down;
 
@@ -256,9 +256,9 @@ void uf_into_user(void)
 
 void uf_into_user_wk(void)
 {
-    gl_strncpy(uptr->user.username, ug.name, sizeof(uptr->user.username));
-    gl_strncpy(uptr->user.tagline, ug.tagline, sizeof(uptr->user.tagline));
-    gl_strncpy(uptr->user.group_user, ug.group_user[0], sizeof(uptr->user.group_user));
+    gl_auto_check_strcpy(uptr->user.username, ug.name, sizeof(uptr->user.username));
+    gl_auto_check_strcpy(uptr->user.tagline, ug.tagline, sizeof(uptr->user.tagline));
+    gl_auto_check_strcpy(uptr->user.group_user, ug.group_user[0], sizeof(uptr->user.group_user));
     uptr->user.bytes_up = ug.statsection[section].bytes_up_wk;
     uptr->user.bytes_down = ug.statsection[section].bytes_down_wk;
 
@@ -282,9 +282,9 @@ void uf_into_user_wk(void)
 
 void uf_into_user_month(void)
 {
-    gl_strncpy(uptr->user.username, ug.name, sizeof(uptr->user.username));
-    gl_strncpy(uptr->user.tagline, ug.tagline, sizeof(uptr->user.tagline));
-    gl_strncpy(uptr->user.group_user, ug.group_user[0], sizeof(uptr->user.group_user));
+    gl_auto_check_strcpy(uptr->user.username, ug.name, sizeof(uptr->user.username));
+    gl_auto_check_strcpy(uptr->user.tagline, ug.tagline, sizeof(uptr->user.tagline));
+    gl_auto_check_strcpy(uptr->user.group_user, ug.group_user[0], sizeof(uptr->user.group_user));
     uptr->user.bytes_up = ug.statsection[section].bytes_up_month;
     uptr->user.bytes_down = ug.statsection[section].bytes_down_month;
 
@@ -308,9 +308,9 @@ void uf_into_user_month(void)
 
 void uf_into_user_day(void)
 {
-    gl_strncpy(uptr->user.username, ug.name, sizeof(uptr->user.username));
-    gl_strncpy(uptr->user.tagline, ug.tagline, sizeof(uptr->user.tagline));
-    gl_strncpy(uptr->user.group_user, ug.group_user[0], sizeof(uptr->user.group_user));
+    gl_auto_check_strcpy(uptr->user.username, ug.name, sizeof(uptr->user.username));
+    gl_auto_check_strcpy(uptr->user.tagline, ug.tagline, sizeof(uptr->user.tagline));
+    gl_auto_check_strcpy(uptr->user.group_user, ug.group_user[0], sizeof(uptr->user.group_user));
     uptr->user.bytes_up = ug.statsection[section].bytes_up_day;
     uptr->user.bytes_down = ug.statsection[section].bytes_down_day;
 
@@ -338,12 +338,12 @@ int build_info(int build, char *group)
     struct dirent *dn;
     char userpath[MAXPATHLEN];
 
-    snprintf(userpath, MAXPATHLEN, "%s/users", datapath);
+    gl_auto_check_sprintf(userpath, MAXPATHLEN, "%s/users", datapath);
     uhead = NULL;
     uptr = NULL;
     dirf = opendir(userpath);
     while ((dn = readdir(dirf))) {
-        snprintf(userpath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
+        gl_auto_check_sprintf(userpath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
         if (invaliduser(dn->d_name, 1))
             continue;
         if (load_userfile(dn->d_name))
@@ -384,9 +384,9 @@ int build_info(int build, char *group)
 
 void uf_into_user_nuke(void)
 {
-    gl_strncpy(uptr->user.username, ug.name, sizeof(uptr->user.username));
-    gl_strncpy(uptr->user.tagline, ug.tagline, sizeof(uptr->user.tagline));
-    gl_strncpy(uptr->user.group_user, ug.group_user[0], sizeof(uptr->user.group_user));
+    gl_auto_check_strcpy(uptr->user.username, ug.name, sizeof(uptr->user.username));
+    gl_auto_check_strcpy(uptr->user.tagline, ug.tagline, sizeof(uptr->user.tagline));
+    gl_auto_check_strcpy(uptr->user.group_user, ug.group_user[0], sizeof(uptr->user.group_user));
     uptr->user.bytes_up = ug.statsection[section].times_nuked;
     uptr->user.bytes_nuked = (double) ug.statsection[section].bytes_nuked;
 }
@@ -528,7 +528,7 @@ void output_groupdown(void)
     while (1) {
         if (gptr == NULL || gptr->group.bytes_down == 0 || ct >= display_num)
             return;
-        gl_strncpy(cc.cookie_temp3, gptr->group.passwd, sizeof(cc.cookie_temp3));
+        gl_auto_check_strcpy(cc.cookie_temp3, gptr->group.passwd, sizeof(cc.cookie_temp3));
         strcpy(cc.cookie_temp5, gptr->group.name);
         cc.cookie_count++;
         commafmt(numbuff, BUFSIZ, gptr->group.files_down);
@@ -566,7 +566,7 @@ void output_grouptops(void)
     while (1) {
         if (gptr == NULL || gptr->group.bytes_up == 0 || ct >= display_num)
             return;
-        gl_strncpy(cc.cookie_temp3, gptr->group.passwd, sizeof(cc.cookie_temp3));
+        gl_auto_check_strcpy(cc.cookie_temp3, gptr->group.passwd, sizeof(cc.cookie_temp3));
         strcpy(cc.cookie_temp5, gptr->group.name);
         cc.cookie_count++;
         commafmt(numbuff, BUFSIZ, gptr->group.files_up);
@@ -601,15 +601,15 @@ void accum_stats(int method)
         clear_group(gptr);
         if (ghead == NULL)
             ghead = gptr;
-        gl_strncpy(gptr->group.name, grf->grf_entry->gr_name, sizeof(gptr->group.name));
-        gl_strncpy(gptr->group.passwd, grf->grf_entry->gr_passwd, sizeof(gptr->group.passwd));
+        gl_auto_check_strcpy(gptr->group.name, grf->grf_entry->gr_name, sizeof(gptr->group.name));
+        gl_auto_check_strcpy(gptr->group.passwd, grf->grf_entry->gr_passwd, sizeof(gptr->group.passwd));
         grf = grf->grf_next;
     }
 
-    snprintf(userpath, MAXPATHLEN, "%s/users", datapath);
+    gl_auto_check_sprintf(userpath, MAXPATHLEN, "%s/users", datapath);
     dirf = opendir(userpath);
     while ((dn = readdir(dirf))) {
-        snprintf(userpath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
+        gl_auto_check_sprintf(userpath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
         if (invaliduser(dn->d_name, 1))
             continue;
         if (load_userfile(dn->d_name))
@@ -633,7 +633,7 @@ void site_stats(int code, int stat, char *args)
     num_users = 0;
 
     keyword[0] = '\0';
-    gl_strncpy(tmpargs, args, sizeof(tmpargs));
+    gl_auto_check_strcpy(tmpargs, args, sizeof(tmpargs));
 
     display_num = 0;
     num = strtok(tmpargs, " ");
@@ -699,7 +699,7 @@ void site_stats(int code, int stat, char *args)
             readcookies("wkup.body");
             getacookie("wkup.body", &cookie);
         }
-        gl_strncpy(statsline, COOKIE, sizeof(statsline));
+        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
         show_text(msgcode, "%swkup.head", keyword);
         print_up();
         show_text(msgcode, "%swkup.foot", keyword);
@@ -714,7 +714,7 @@ void site_stats(int code, int stat, char *args)
             readcookies("wkdn.body");
             getacookie("wkdn.body", &cookie);
         }
-        gl_strncpy(statsline, COOKIE, sizeof(statsline));
+        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
         show_text(msgcode, "%swkdn.head", keyword);
         print_down();
         show_text(msgcode, "%swkdn.foot", keyword);
@@ -729,7 +729,7 @@ void site_stats(int code, int stat, char *args)
             readcookies("dayup.body");
             getacookie("dayup.body", &cookie);
         }
-        gl_strncpy(statsline, COOKIE, sizeof(statsline));
+        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
         show_text(msgcode, "%sdayup.head", keyword);
         print_up();
         show_text(msgcode, "%sdayup.foot", keyword);
@@ -744,7 +744,7 @@ void site_stats(int code, int stat, char *args)
             readcookies("daydn.body");
             getacookie("daydn.body", &cookie);
         }
-        gl_strncpy(statsline, COOKIE, sizeof(statsline));
+        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
         show_text(msgcode, "%sdaydn.head", keyword);
         print_down();
         show_text(msgcode, "%sdaydn.foot", keyword);
@@ -759,7 +759,7 @@ void site_stats(int code, int stat, char *args)
             readcookies("monthup.body");
             getacookie("monthup.body", &cookie);
         }
-        gl_strncpy(statsline, COOKIE, sizeof(statsline));
+        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
         show_text(msgcode, "%smonthup.head", keyword);
         print_up();
         show_text(msgcode, "%smonthup.foot", keyword);
@@ -774,7 +774,7 @@ void site_stats(int code, int stat, char *args)
             readcookies("monthdn.body");
             getacookie("monthdn.body", &cookie);
         }
-        gl_strncpy(statsline, COOKIE, sizeof(statsline));
+        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
         show_text(msgcode, "%smonthdn.head", keyword);
         print_down();
         show_text(msgcode, "%smonthdn.foot", keyword);
@@ -789,7 +789,7 @@ void site_stats(int code, int stat, char *args)
             readcookies("alup.body");
             getacookie("alup.body", &cookie);
         }
-        gl_strncpy(statsline, COOKIE, sizeof(statsline));
+        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
         show_text(msgcode, "%salup.head", keyword);
         print_up();
         show_text(msgcode, "%salup.foot", keyword);
@@ -804,7 +804,7 @@ void site_stats(int code, int stat, char *args)
             readcookies("aldn.body");
             getacookie("aldn.body", &cookie);
         }
-        gl_strncpy(statsline, COOKIE, sizeof(statsline));
+        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
         show_text(msgcode, "%saldn.head", keyword);
         print_down();
         show_text(msgcode, "%saldn.foot", keyword);
@@ -829,7 +829,7 @@ void site_stats(int code, int stat, char *args)
             readcookies("gpal.body");
             getacookie("gpal.body", &cookie);
         }
-        gl_strncpy(statsline, COOKIE, sizeof(statsline));
+        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
         show_text(msgcode, "%sgpal.head", keyword);
         output_grouptops();
         show_text(msgcode, "%sgpal.foot", keyword);
@@ -844,7 +844,7 @@ void site_stats(int code, int stat, char *args)
             readcookies("gpwk.body");
             getacookie("gpwk.body", &cookie);
         }
-        gl_strncpy(statsline, COOKIE, sizeof(statsline));
+        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
         show_text(msgcode, "%sgpwk.head", keyword);
         output_grouptops();
         show_text(msgcode, "%sgpwk.foot", keyword);
@@ -859,7 +859,7 @@ void site_stats(int code, int stat, char *args)
             readcookies("gpwd.body");
             getacookie("gpwd.body", &cookie);
         }
-        gl_strncpy(statsline, COOKIE, sizeof(statsline));
+        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
         show_text(msgcode, "%sgpwd.head", keyword);
         output_groupdown();
         show_text(msgcode, "%sgpwd.foot", keyword);
@@ -874,7 +874,7 @@ void site_stats(int code, int stat, char *args)
             readcookies("gpad.body");
             getacookie("gpad.body", &cookie);
         }
-        gl_strncpy(statsline, COOKIE, sizeof(statsline));
+        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
         show_text(msgcode, "%sgpad.head", keyword);
         output_groupdown();
         show_text(msgcode, "%sgpad.foot", keyword);
@@ -889,7 +889,7 @@ void site_stats(int code, int stat, char *args)
             readcookies("gpmu.body");
             getacookie("gpmu.body", &cookie);
         }
-        gl_strncpy(statsline, COOKIE, sizeof(statsline));
+        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
         show_text(msgcode, "%sgpmu.head", keyword);
         output_grouptops();
         show_text(msgcode, "%sgpmu.foot", keyword);
@@ -904,7 +904,7 @@ void site_stats(int code, int stat, char *args)
             readcookies("gpmd.body");
             getacookie("gpmd.body", &cookie);
         }
-        gl_strncpy(statsline, COOKIE, sizeof(statsline));
+        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
         show_text(msgcode, "%sgpmd.head", keyword);
         output_groupdown();
         show_text(msgcode, "%sgpmd.foot", keyword);
@@ -919,7 +919,7 @@ void site_stats(int code, int stat, char *args)
             readcookies("gpdu.body");
             getacookie("gpdu.body", &cookie);
         }
-        gl_strncpy(statsline, COOKIE, sizeof(statsline));
+        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
         show_text(msgcode, "%sgpdu.head", keyword);
         output_grouptops();
         show_text(msgcode, "%sgpdu.foot", keyword);
@@ -934,7 +934,7 @@ void site_stats(int code, int stat, char *args)
             readcookies("gpdd.body");
             getacookie("gpdd.body", &cookie);
         }
-        gl_strncpy(statsline, COOKIE, sizeof(statsline));
+        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
         show_text(msgcode, "%sgpdd.head", keyword);
         output_groupdown();
         show_text(msgcode, "%sgpdd.foot", keyword);
@@ -977,7 +977,7 @@ void site_traffic(int msgcode)
     char userpath[MAXPATHLEN];
     int i;
 
-    snprintf(userpath, sizeof(userpath), "%s/users", datapath);
+    gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users", datapath);
     dirg = opendir(userpath);
     if (!dirg) {
         stringreply(msgcode, 299, 0, userpath);
@@ -985,7 +985,7 @@ void site_traffic(int msgcode)
         return;
     }
     while ((dn = readdir(dirg))) {
-        snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
+        gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
         if (invaliduser(dn->d_name, 0))
             continue;
         if (load_userfile(dn->d_name))

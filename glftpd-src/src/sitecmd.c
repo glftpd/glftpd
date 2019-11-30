@@ -147,7 +147,7 @@ void show_bytes(int msgcode, int maxlines)
             tot_files++;
             tot_bytes += (float) st.st_size;
 
-            gl_strncpy(user, (char *) getuser(st.st_uid), sizeof(user));
+            gl_auto_check_strcpy(user, (char *) getuser(st.st_uid), sizeof(user));
             if (invaliduser(user, 0))
                 continue;
             else {
@@ -163,7 +163,7 @@ void show_bytes(int msgcode, int maxlines)
                         strcpy(uploader[ct].names, user);
                         count = st.st_gid % 100;
                         count = st.st_gid - count;
-                        gl_strncpy(uploader[ct].group, (char *) getgroup(count), sizeof(uploader[ct].group));
+                        gl_auto_check_strcpy(uploader[ct].group, (char *) getgroup(count), sizeof(uploader[ct].group));
                         uploader[ct].files = 1;
                         numnames++;
                         ct = maxlines;
@@ -211,7 +211,7 @@ int list_deleted_users(int msgcode)
     char userpath[MAXPATHLEN], tempbuf[BUFSIZ];
     int on_item = 1, numusers = 0;
 
-    snprintf(userpath, sizeof(userpath), "%s/users", datapath);
+    gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users", datapath);
     dirf = opendir(userpath);
     if (!dirf)
         return numusers;
@@ -264,7 +264,7 @@ void list_detail(int msgcode, char *args)
     unsigned long uploaded = 0L, downloaded = 0L;
 
     memset(sendstr, '\0', sizeof(sendstr));
-    gl_strncpy(args2, args, sizeof(args2));
+    gl_trunc_strcpy(args2, args, sizeof(args2));
     if ((tokptr = strtok(args2, " ")) != NULL) {
         if (tokptr[0] == '=') {
             groupname = tokptr + 1;
@@ -286,7 +286,7 @@ void list_detail(int msgcode, char *args)
         namematch = len - 1;    /* how many characters to compare */
     stringreply(msgcode, 578, 1);
     /*lreply(msgcode, "!GD!getailed !GU!gser !GL!gisting...!0"); */
-    snprintf(userpath, sizeof(userpath), "%s/users", datapath);
+    gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users", datapath);
     dirg = opendir(userpath);
     if (!dirg) {
         stringreply(msgcode, 299, 0, userpath);
@@ -294,7 +294,7 @@ void list_detail(int msgcode, char *args)
         return;
     }
     while ((dn = readdir(dirg))) {
-        snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
+        gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
         if (invaliduser(dn->d_name, 1))
             continue;
         if (load_userfile(dn->d_name))
@@ -433,16 +433,16 @@ void list_detail(int msgcode, char *args)
             deleted++;
             snprintf(tempbuf, sizeof(tempbuf), "!A%-15s ", ug.name);
         }
-        gl_strncpy(sendstr, tempbuf, sizeof(sendstr));
+        gl_auto_check_strcpy(sendstr, tempbuf, sizeof(sendstr));
         snprintf(tempbuf, sizeof(tempbuf), "!e%-9.9s  ", ug.group_user[0]);
-        gl_strlcat(sendstr, tempbuf, sizeof(sendstr));
+        gl_auto_check_strcat(sendstr, tempbuf, sizeof(sendstr));
 
         if (ug.statsection[SECTION].bytes_up < 1)
             snprintf(tempbuf, sizeof(tempbuf), "0MB");
         else
             snprintf(tempbuf, sizeof(tempbuf), "%5lluMB", (ug.statsection[SECTION].bytes_up / 1024U));
         snprintf(tempbuf2, sizeof(tempbuf), "!gUL!G:!g%7.7s      ", tempbuf);
-        gl_strlcat(sendstr, tempbuf2, sizeof(sendstr));
+        gl_auto_check_strcat(sendstr, tempbuf2, sizeof(sendstr));
         uploaded += ug.statsection[SECTION].bytes_up / 1024;
 
         if (ug.statsection[SECTION].bytes_down < 1)
@@ -450,7 +450,7 @@ void list_detail(int msgcode, char *args)
         else
             snprintf(tempbuf, sizeof(tempbuf), "%5lluMB", (ug.statsection[SECTION].bytes_down / 1024U));
         snprintf(tempbuf2, sizeof(tempbuf), "!gDL!G:!g%7.7s      ", tempbuf);
-        gl_strlcat(sendstr, tempbuf2, sizeof(sendstr));
+        gl_auto_check_strcat(sendstr, tempbuf2, sizeof(sendstr));
         downloaded += ug.statsection[SECTION].bytes_down / 1024;
 
         if (ug.statsection[SECTION].ratio == 0 || (ug.statsection[SECTION].ratio == -1 && ug.statsection[0].ratio == 0)) {
@@ -458,7 +458,7 @@ void list_detail(int msgcode, char *args)
             snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g !G%5.0fMB", (float) (ug.statsection[CSECTION].credits / 1024.0));
         } else
             snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g %5.0fMB", (float) (ug.statsection[CSECTION].credits / 1024.0));
-        gl_strlcat(sendstr, tempbuf, sizeof(sendstr));
+        gl_auto_check_strcat(sendstr, tempbuf, sizeof(sendstr));
         lreply(msgcode, "%s", sendstr);
         memset(sendstr, '\0', sizeof(sendstr));
     }                           /* while */
@@ -491,10 +491,10 @@ int userlist(int msgcode)
     /*lreply(msgcode, "!5!H                                                                         !0"); */
 
     memset(sendstr, '\0', sizeof(sendstr));
-    snprintf(userpath, sizeof(userpath), "%s/users", datapath);
+    gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users", datapath);
     dirf = opendir(userpath);
     while ((dn = readdir(dirf))) {
-        snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
+        gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
         if (invaliduser(dn->d_name, 1))
             continue;
         if (load_userfile(dn->d_name))
@@ -607,7 +607,7 @@ void showuser(int msgcode, char *args)
 
     tokptr = strtok(args, " ");
     if (tokptr)
-        gl_strncpy(queryuser, tokptr, sizeof(queryuser));
+        gl_trunc_strcpy(queryuser, tokptr, sizeof(queryuser));
     else
         strcpy(queryuser, "unknown.lock");
 
@@ -678,7 +678,7 @@ void showgroup(int msgcode, char *args)
 
     tokptr = strtok(args, " ");
     if (tokptr)
-        gl_strncpy(querygroup, tokptr, sizeof(querygroup));
+        gl_trunc_strcpy(querygroup, tokptr, sizeof(querygroup));
     else
         strcpy(querygroup, "unknown");
 
@@ -716,9 +716,9 @@ int msg_waiting(int inbox)
     struct stat st;
 
     if (inbox)
-        snprintf(msgfile, sizeof(msgfile), "%s/msgs/%s", datapath, uf.name);
+        gl_auto_check_sprintf(msgfile, sizeof(msgfile), "%s/msgs/%s", datapath, uf.name);
     else
-        snprintf(msgfile, sizeof(msgfile), "%s/msgs/%s.purge", datapath, uf.name);
+        gl_auto_check_sprintf(msgfile, sizeof(msgfile), "%s/msgs/%s.purge", datapath, uf.name);
 
     /* 
      * If "msgfile" exists, the user has messages...
@@ -758,7 +758,7 @@ void give_credits(int msgcode, char *args)
         /*reply (200, "!GUser '%s' does not exist.!0", tokptr); */
         return;
     }
-    gl_strncpy(touser, tokptr, sizeof(touser));
+    gl_auto_check_strcpy(touser, tokptr, sizeof(touser));
 
     /*
      * Get # of credits to xfer
@@ -769,7 +769,7 @@ void give_credits(int msgcode, char *args)
         /*reply( 200, "!BYou must specify the amount of credits to give!!!0"); */
         return;
     }
-    gl_strncpy(numcredits, tokptr, sizeof(numcredits));
+    gl_auto_check_strcpy(numcredits, tokptr, sizeof(numcredits));
 
     i = strlen(numcredits) - 1;
     if (numcredits[i] == 'g' || numcredits[i] == 'G') {
@@ -891,7 +891,7 @@ void take_credits(int msgcode, char *args)
         /*reply(200, "!GUser '%s' does not exist.!0", tokptr); */
         return;
     }
-    gl_strncpy(touser, tokptr, sizeof(touser));
+    gl_auto_check_strcpy(touser, tokptr, sizeof(touser));
 
     /*
      * Get # of credits to xfer
@@ -902,7 +902,7 @@ void take_credits(int msgcode, char *args)
         /*reply(200, "!BYou must specify the amount of credits to take!!!0"); */
         return;
     }
-    gl_strncpy(numcredits, tokptr, sizeof(numcredits));
+    gl_auto_check_strcpy(numcredits, tokptr, sizeof(numcredits));
 
     i = strlen(numcredits) - 1;
     if (numcredits[i] == 'g' || numcredits[i] == 'G') {
@@ -986,7 +986,7 @@ void send_glob_msg(char *incoming)
 
     if (!has_access("-msg*", 0, 0, NULL))
         return;
-    snprintf(userpath, sizeof(userpath), "%s/users", datapath);
+    gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users", datapath);
     dirg = opendir(userpath);
     if (!dirg) {
         stringreply(200, 299, 0, userpath);
@@ -994,12 +994,12 @@ void send_glob_msg(char *incoming)
         return;
     }
     while ((dn = readdir(dirg))) {
-        snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
+        gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
         if (invaliduser(dn->d_name, 0))
             continue;
         if (load_userfile(dn->d_name))
             continue;
-        snprintf(sendmsg, sizeof(sendmsg), "%s %s", dn->d_name, incoming);
+        gl_auto_check_sprintf(sendmsg, sizeof(sendmsg), "%s %s", dn->d_name, incoming);
         send_msg(200, sendmsg, 0);
         usercount++;
     }
@@ -1046,7 +1046,7 @@ void send_grp_msg(char *incoming)
             return;
         }
     }
-    snprintf(userpath, sizeof(userpath), "%s/users", datapath);
+    gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users", datapath);
     dirg = opendir(userpath);
     if (!dirg) {
         stringreply(200, 299, 0, userpath);
@@ -1054,7 +1054,7 @@ void send_grp_msg(char *incoming)
         return;
     }
     while ((dn = readdir(dirg))) {
-        snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
+        gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
         if (invaliduser(dn->d_name, 0))
             continue;
         if (load_userfile(dn->d_name))
@@ -1066,7 +1066,7 @@ void send_grp_msg(char *incoming)
         if (i == 10)
             continue;
         usercount++;
-        snprintf(sendmsg, sizeof(sendmsg), "%s %s", dn->d_name, msgtext);
+        gl_auto_check_sprintf(sendmsg, sizeof(sendmsg), "%s %s", dn->d_name, msgtext);
         send_msg(200, sendmsg, 0);
     }
     if (dirg)
@@ -1131,7 +1131,7 @@ int send_msg(int msgcode, char *msgstr, int send_reply)
 
 
     /* Parse out name, message */
-    gl_strncpy(send_to, msgstr, sizeof(send_to));
+    gl_trunc_strcpy(send_to, msgstr, sizeof(send_to));
 
     for (ct = 0; ct < 1024; ct++)
         if (send_to[ct] == ' ')
@@ -1143,7 +1143,7 @@ int send_msg(int msgcode, char *msgstr, int send_reply)
         return 1;
     }
 
-    gl_strncpy(msg_text, strchr(msgstr, ' ') + 1, sizeof(msg_text));
+    gl_auto_check_strcpy(msg_text, strchr(msgstr, ' ') + 1, sizeof(msg_text));
 
     for (ct = 0; ct < 1024; ct++)
         if (msg_text[ct] == '\n')
@@ -1165,7 +1165,7 @@ int send_msg(int msgcode, char *msgstr, int send_reply)
 
     /* (Attempt to) open the file */
 
-    snprintf(work_buff, sizeof(work_buff), "%s/msgs/%s", datapath, send_to);
+    gl_auto_check_sprintf(work_buff, sizeof(work_buff), "%s/msgs/%s", datapath, send_to);
 
     if (stat(work_buff, &st))
         empty_file = 1;
@@ -1201,7 +1201,7 @@ int send_msg(int msgcode, char *msgstr, int send_reply)
         write(fdes, "\n", 1);
 
     if (empty_file || lastname[0] == '\0') {
-        gl_strncpy(lastname, send_to, sizeof(lastname));
+        gl_auto_check_strcpy(lastname, send_to, sizeof(lastname));
     } else {
         if (strcmp(lastname, send_to) != 0) {
             bzero(lastname, sizeof(lastname));
@@ -1270,9 +1270,9 @@ void read_msgs(int msgcode, int inbox)
     lreply(msgcode, "");
 
     if (inbox)
-        snprintf(showname, sizeof(showname), "%s/msgs/%s", datapath, uf.name);
+        gl_auto_check_sprintf(showname, sizeof(showname), "%s/msgs/%s", datapath, uf.name);
     else
-        snprintf(showname, sizeof(showname), "%s/msgs/%s.purge", datapath, uf.name);
+        gl_auto_check_sprintf(showname, sizeof(showname), "%s/msgs/%s.purge", datapath, uf.name);
     infile = fopen(showname, "r");
     if (!infile)
         return;
@@ -1288,7 +1288,7 @@ void read_msgs(int msgcode, int inbox)
         /*reply(msgcode, " \nType SITE MSG PURGE to delete these messages now."); */
         return;
     }
-    snprintf(purgename, sizeof(purgename), "%s/msgs/%s.purge", datapath, uf.name);
+    gl_auto_check_sprintf(purgename, sizeof(purgename), "%s/msgs/%s.purge", datapath, uf.name);
     if (!stat(purgename, &st)) {
         stringreply(msgcode, 461, 0);
         /*reply(msgcode, " \nYou have messages in TRASH.\n
@@ -1317,13 +1317,13 @@ void save_msgs(int msgcode)
         /*reply(msgcode, "You have new messages, read them first!"); */
         return;
     }
-    snprintf(purgename, sizeof(purgename), "%s/msgs/%s.purge", datapath, uf.name);
+    gl_auto_check_sprintf(purgename, sizeof(purgename), "%s/msgs/%s.purge", datapath, uf.name);
     if (stat(purgename, &st)) {
         stringreply(msgcode, 464, 0);
         /*reply(msgcode, "Your TRASH is empty, aborting...."); */
         return;
     }
-    snprintf(keepname, sizeof(keepname), "%s/msgs/%s", datapath, uf.name);
+    gl_auto_check_sprintf(keepname, sizeof(keepname), "%s/msgs/%s", datapath, uf.name);
     delay_signaling();
     seteuid(0);
     rename(purgename, keepname);
@@ -1337,7 +1337,7 @@ void del_msgs()
 {
     char purgename[MAXPATHLEN];
     uid_t oldid = geteuid();
-    snprintf(purgename, sizeof(purgename), "%s/msgs/%s.purge", datapath, uf.name);
+    gl_auto_check_sprintf(purgename, sizeof(purgename), "%s/msgs/%s.purge", datapath, uf.name);
     delay_signaling();
     seteuid(0);
     unlink(purgename);
@@ -1544,7 +1544,7 @@ int sitewipe(int msgcode, char *name)
         }
         if (!strcmp(dp->d_name, ".") || !strcmp(dp->d_name, ".."))
             continue;
-        snprintf(tempbuff, MAXPATHLEN, "%s/%s", namebuff, dp->d_name);
+        gl_auto_check_sprintf(tempbuff, MAXPATHLEN, "%s/%s", namebuff, dp->d_name);
         lstat(tempbuff, &st);
         if (!S_ISDIR(st.st_mode)) {     /* try to delete the file */
             if (unlink(tempbuff) != 0) {

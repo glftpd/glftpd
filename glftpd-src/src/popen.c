@@ -159,7 +159,7 @@ FILE *glftpd_tokenize_popen(char *command, int count, ...)
 
 //errorlog("line %s",line);
 
-        gl_strncpy(tmpline, line, sizeof(tmpline));
+        gl_auto_check_strcpy(tmpline, line, sizeof(tmpline));
         st = tmpline;
         while ((ptr = strtok(st, " \t")) != NULL) {
             st = NULL;

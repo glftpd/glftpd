@@ -55,7 +55,7 @@ dirlog_cache *get_dirlog_cache(void)
     assert(last_dirlog_filesize);
 
     //we check if our remembered filesize is actual filesize
-    snprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
+    gl_auto_check_sprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
     if (stat(dirlogpath, &st) == -1) {
         errorlog("dirlog file could not be stated (dirlogpath) %s (errno) %d", dirlogpath, errno);
         fs = -1;
@@ -78,7 +78,7 @@ void update_dirlog_filesize(void)
     assert(last_dirlog_filesize);
 
     //store actual dirlog size
-    snprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
+    gl_auto_check_sprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
     if (stat(dirlogpath, &st) == -1) {
         errorlog("in return_dirlog_cache dirlog file could not be stated (dirlogpath) %s (errno) %d", dirlogpath, errno);
         fs = -1;
@@ -216,7 +216,6 @@ static void add_dir_to_cache(dirlog_cache * cache, char *dirpath, long filepos)
 
 #ifdef DEBUG_DIRLOG_CACHE
     log_debug("adding dir to caches end %s", dirpath);
-
 #endif                          /*  */
 
     //no free space,delete oldest
@@ -224,7 +223,8 @@ static void add_dir_to_cache(dirlog_cache * cache, char *dirpath, long filepos)
         cache[a - 1] = cache[a];
     }
     i = DIRLOG_CACHE_SIZE - 1;
-  add:gl_strncpy(cache[i].name, dirpath, sizeof(cache[i].name));
+  add:
+    gl_auto_check_strcpy(cache[i].name, dirpath, sizeof(cache[i].name));
     cache[i].fpos = filepos;
     if (filepos == -1) {
         cache[i].status = -1;
@@ -285,7 +285,7 @@ FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath)
     assert(dlog);
     assert(dirpath);
     cache = get_dirlog_cache();
-    snprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
+    gl_auto_check_sprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
     file = fopen(dirlogpath, "r+b");
     if (file == NULL)
         goto end;
@@ -374,7 +374,7 @@ FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath)
     //this is ugly but this is the only way to avoid damaged dirlog files
     //as soon as detected, delete it
     errorlog("your dirlog seems to be damaged, moving to .damaged and creating new one !!!");
-    snprintf(dirlogpath_damaged, sizeof(dirlogpath_damaged), "%s/logs/dirlog.damaged", datapath);
+    gl_auto_check_sprintf(dirlogpath_damaged, sizeof(dirlogpath_damaged), "%s/logs/dirlog.damaged", datapath);
     init_dirlog_cache();
     unlink(dirlogpath_damaged);
     rename(dirlogpath, dirlogpath_damaged);
@@ -425,14 +425,14 @@ void logdir(char *logdir)
     /* File structure */
     log.uptime = time(NULL);
     log.uptime += zonecorr;
-    gl_strncpy(log.dirname, logdir, sizeof(log.dirname));
+    gl_auto_check_strcpy(log.dirname, logdir, sizeof(log.dirname));
     log.uploader = (uid_t) userid;
     log.group = (gid_t) groupid;
     cache = get_dirlog_cache();
     if (fpout == NULL) {
 
         //not found, add to end
-        snprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
+        gl_auto_check_sprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
         fpout = fopen(dirlogpath, "ab");
         remove_dir_from_cache(cache, logdir);
         add_dir_to_cache(cache, logdir, ftell(fpout));
@@ -479,7 +479,7 @@ void dirlog_update(char *dirpath, unsigned long long bytes, int mode)
     log_debug("dirlog_update() %s", dirpath);
 
 #endif                          /*  */
-    gl_strncpy(tmp_path, dirpath, sizeof(tmp_path));
+    gl_auto_check_strcpy(tmp_path, dirpath, sizeof(tmp_path));
 
     //strip ending /
     {
@@ -555,7 +555,6 @@ void dirlog_edit(char *dirpath, char *newpath, int update)
 
 #ifdef DEBUG_DIRLOG_CACHE
     log_debug("dirlog_edit() %s something %d", dirpath, update);
-
 #endif                          /*  */
     delay_signaling();
     seteuid(0);
@@ -565,7 +564,7 @@ void dirlog_edit(char *dirpath, char *newpath, int update)
         goto end;
     if (newpath) {
         dirlog_cache *cache;
-        gl_strncpy(log.dirname, newpath, sizeof(log.dirname));
+        gl_auto_check_strcpy(log.dirname, newpath, sizeof(log.dirname));
         cache = get_dirlog_cache();
         remove_dir_from_cache(cache, dirpath);
         add_dir_to_cache(cache, newpath, ftell(file));
@@ -582,7 +581,8 @@ void dirlog_edit(char *dirpath, char *newpath, int update)
     fwrite(&log, sizeof(struct dirlog), 1, file);
     fflush(file);
     fclose(file);
-  end:glftpd_unlock();
+  end:
+    glftpd_unlock();
     seteuid(oldid);
     enable_signaling();
     return;

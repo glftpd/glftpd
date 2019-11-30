@@ -59,7 +59,7 @@ void update(char *dir, char silent)
             }
             continue;
         }
-        snprintf(temppath, sizeof(temppath), "%s/%s", nambuf, dn->d_name);
+        gl_auto_check_sprintf(temppath, sizeof(temppath), "%s/%s", nambuf, dn->d_name);
         if (stat(temppath, &st) < 0)
             continue;
         if (!S_ISDIR(st.st_mode)) {
@@ -74,7 +74,7 @@ void update(char *dir, char silent)
             log.uptime = (time_t) st.st_mtime;
             log.uploader = (uid_t) st.st_uid;
             log.group = (gid_t) st.st_gid;
-            gl_strncpy(log.dirname, temppath, sizeof(log.dirname));
+            gl_auto_check_strcpy(log.dirname, temppath, sizeof(log.dirname));
             bytes = 0L;
             files = 0;
             get_dir_size(temppath, &files, &bytes);
@@ -169,7 +169,7 @@ int read_dirlog(void)
     struct dirlog *log;
     int error = 0;
 
-    snprintf(work_buf, sizeof(work_buf), "%s/logs/dirlog", datapath);
+    gl_auto_check_sprintf(work_buf, sizeof(work_buf), "%s/logs/dirlog", datapath);
     if ((file = fopen(work_buf, "rb")) == NULL) {
         if (errno == ENOENT)
             return 0;           /* no dirlog available. */
@@ -206,8 +206,8 @@ int write_dirlog(void)
     struct dirlog_list *log;
     int error = 0;
 
-    snprintf(work_buf, sizeof(work_buf), "%s/logs/dirlog", datapath);
-    snprintf(lock_buf, sizeof(lock_buf), "%s.lock", work_buf);
+    gl_auto_check_sprintf(work_buf, sizeof(work_buf), "%s/logs/dirlog", datapath);
+    gl_auto_check_sprintf(lock_buf, sizeof(lock_buf), "%s.lock", work_buf);
     if (stat(work_buf, &st) < 0)
         error++;
     if ((file = fopen(lock_buf, "w+b")) == NULL) {

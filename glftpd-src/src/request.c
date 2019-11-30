@@ -45,8 +45,8 @@ int show_requests(int msgcode)
         fgets(linebuf, BUFSIZ, fp);
         if (feof(fp))
             break;
-        gl_strncpy(sent_by, linebuf, sizeof(sent_by));
-        gl_strncpy(timebuff, linebuf + 24, sizeof(timebuff));
+        gl_auto_check_strcpy(sent_by, linebuf, sizeof(sent_by));
+        gl_auto_check_strcpy(timebuff, linebuf + 24, sizeof(timebuff));
 /*      sent_when = (time_t) strtoul (timebuff, (char **) NULL, 0); */
         fgets(linebuf, BUFSIZ, fp);
         trim(linebuf);
@@ -126,8 +126,8 @@ int request_filled(char *arg)
         if (feof(fpin))
             break;
 
-        gl_strncpy(requests[found].line1, line1, sizeof(requests[found].line1));
-        gl_strncpy(requests[found].line2, line2, sizeof(requests[found].line2));
+        gl_auto_check_strcpy(requests[found].line1, line1, sizeof(requests[found].line1));
+        gl_auto_check_strcpy(requests[found].line2, line2, sizeof(requests[found].line2));
 
         found++;
     }
@@ -259,8 +259,8 @@ int add_request(char *requestmade)
         fgets(line2, BUFSIZ, fpin);
         if (feof(fpin))
             break;
-        gl_strncpy(requests[found].line1, line1, sizeof(requests[found].line1));
-        gl_strncpy(requests[found].line2, line2, sizeof(requests[found].line2));
+        gl_auto_check_strcpy(requests[found].line1, line1, sizeof(requests[found].line1));
+        gl_auto_check_strcpy(requests[found].line2, line2, sizeof(requests[found].line2));
 
         found++;
     }

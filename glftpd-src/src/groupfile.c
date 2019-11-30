@@ -49,7 +49,7 @@ int isgroupfile(char *checkname)
         return 0;
     if (strchr(checkname, ':') != NULL)
         return 0;
-    snprintf(grouppath, sizeof(grouppath), "%s/groups/%s", datapath, checkname);
+    gl_auto_check_sprintf(grouppath, sizeof(grouppath), "%s/groups/%s", datapath, checkname);
     if (stat(grouppath, &st) == 0 && S_ISREG(st.st_mode))
         return 1;
     return 0;
@@ -68,8 +68,8 @@ int update_groupfile(struct GF group)
     off_t fsize = (off_t) 4096;
     mode_t fmode;
 
-    snprintf(groupfile, sizeof(groupfile), "%s/groups/%s", datapath, group.name);
-    snprintf(grouplock, sizeof(grouplock), "%s.%u", groupfile, getpid());
+    gl_auto_check_sprintf(groupfile, sizeof(groupfile), "%s/groups/%s", datapath, group.name);
+    gl_auto_check_sprintf(grouplock, sizeof(groupfile), "%s.%u", groupfile, getpid());
     if (stat(groupfile, &st) < 0) {
         fmode = (S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
     } else {
@@ -186,9 +186,9 @@ int load_groupfile(char *groupname)
     struct GROUPRECORD record;
 
     clear_gf_struct();
-    gl_strncpy(gf.name, groupname, sizeof(gf.name));
+    gl_auto_check_strcpy(gf.name, groupname, sizeof(gf.name));
 
-    snprintf(fname_buff, sizeof(fname_buff), "%s/groups/%s", datapath, gf.name);
+    gl_auto_check_sprintf(fname_buff, sizeof(fname_buff), "%s/groups/%s", datapath, gf.name);
     if ((groupfile = fopen(fname_buff, "r")) == NULL) {
         errorlog("Err: Groupfile for %s could not be opened.", gf.name);
         return 1;
@@ -231,12 +231,12 @@ int load_groupfile(char *groupname)
         ptr = strtok(line, " \t");
         if (ptr) {
             if (strcmp(ptr, "GROUP") == 0) {
-                gl_strncpy(gf.custom, line + 6, sizeof(gf.custom));
+                gl_auto_check_strcpy(gf.custom, line + 6, sizeof(gf.custom));
                 trim(gf.custom);
                 continue;
             }
             if (strcmp(ptr, "GROUPNFO") == 0) {
-                gl_strncpy(gf.groupinfo, line + 9, sizeof(gf.groupinfo));
+                gl_auto_check_strcpy(gf.groupinfo, line + 9, sizeof(gf.groupinfo));
                 trim(gf.groupinfo);
                 continue;
             }
@@ -267,7 +267,7 @@ void wait_for_gunlock(char *groupname)
     int retry_delay = 200000;   /* in microseconds */
     char locktext[50];          /* lockfiles may contain status messages */
 
-    sprintf(lockfilename, "%s/groups/%s.lock", datapath, groupname);
+    gl_auto_sprintf(lockfilename, "%s/groups/%s.lock", datapath, groupname);
 
     while (times_tried < max_tries) {
         times_tried++;
@@ -303,7 +303,7 @@ void unlock_groupfile(char *groupname)
     char lockfilename[MAXPATHLEN];
     uid_t oldid = geteuid();
 
-    sprintf(lockfilename, "%s/groups/%s.lock", datapath, groupname);
+    gl_auto_sprintf(lockfilename, "%s/groups/%s.lock", datapath, groupname);
 
     delay_signaling();
     seteuid(0);
@@ -325,7 +325,7 @@ int lock_groupfile(char *groupname)
     if (!isgroupfile(groupname))
         return 1;               /* failure */
 
-    sprintf(lockfilename, "%s/groups/%s.lock", datapath, groupname);
+    gl_auto_sprintf(lockfilename, "%s/groups/%s.lock", datapath, groupname);
 
     wait_for_gunlock(groupname);
     delay_signaling();

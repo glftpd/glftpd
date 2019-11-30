@@ -67,7 +67,7 @@ int pw_adduser(int msgcode, char *username, char *pass)
             user_id = pwd->pw_uid + 1;
     }
 
-    gl_strncpy(user_name, username, sizeof(user_name));
+    gl_auto_check_strcpy(user_name, username, sizeof(user_name));
 
     ptr = localtime(&timenow);
     strftime(comment, 10, "%m-%d-%y", ptr);
@@ -81,7 +81,7 @@ int pw_adduser(int msgcode, char *username, char *pass)
 	else */
 
     if (defhomedir[0])          /* must have just read it from default.user */
-        gl_strncpy(user_home, defhomedir, sizeof(user_home));
+        gl_auto_check_strcpy(user_home, defhomedir, sizeof(user_home));
     else
         strcpy(user_home, "/");
     defhomedir[0] = '\0';
@@ -222,13 +222,13 @@ int userpass(int msgcode, int chpass, char *args)
         /*lreply(msgcode, "!HMissing username.!0"); */
         return 1;
     }
-    gl_strncpy(user, ptr, sizeof(user));
+    gl_auto_check_strcpy(user, ptr, sizeof(user));
     if ((ptr = strtok(NULL, " ")) == NULL) {
         stringreply(msgcode, 241, 1);
         /*lreply(msgcode, "!HMissing password entry.!0"); */
         return 1;
     }
-    gl_strncpy(pass, ptr, sizeof(pass));
+    gl_auto_check_strcpy(pass, ptr, sizeof(pass));
     if (strlen(pass) > MAX_PASS_SIZ) {
         stringreply(msgcode, 100, 1, MAX_PASS_SIZ);
         /*lreply(msgcode, "Be advised only the first %d characters of that password matter", MAX_PASS_SIZ); */
@@ -306,7 +306,7 @@ int userpass(int msgcode, int chpass, char *args)
         goto bad;
     }
     if (has_type(uf.flags, _SITEOP_) && (pass[0] == '*' || pass[0] == '@') && !pass[1])
-        gl_strncpy(epasswd, pass, sizeof(epasswd));
+        gl_auto_check_strcpy(epasswd, pass, sizeof(epasswd));
     else
         pw_encrypt(pass, epasswd, NULL);
     p->pw_passwd = strdup(epasswd);

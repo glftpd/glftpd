@@ -884,7 +884,7 @@ static char *make_link_path(const char *path, const char *linkname)
 
     bufsiz = linkbuf - path + 1;
     linkbuf = malloc(bufsiz + strlen(linkname) + 1);
-    gl_strncpy(linkbuf, path, bufsiz);
+    memcpy(linkbuf, path, bufsiz);
     strcpy(linkbuf + bufsiz, linkname);
     return linkbuf;
 }

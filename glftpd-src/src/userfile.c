@@ -158,14 +158,14 @@ int get_dlratio(struct UF *user, char *path, int section)
 void load_environ(int p_complete)
 {
     if (p_complete) {
-        snprintf(g_environment.user, sizeof(g_environment.user), "USER=%s", uf.name);
-        snprintf(g_environment.flags, sizeof(g_environment.flags), "FLAGS=%s", uf.flags);
-        snprintf(g_environment.tagline, sizeof(g_environment.tagline), "TAGLINE=%s", uf.tagline);
-        snprintf(g_environment.group, sizeof(g_environment.group), "GROUP=%s", uf.group_user[0]);
-        snprintf(g_environment.pgroup, sizeof(g_environment.pgroup), "PGROUP=%s", uf.group_priv[0]);
-        snprintf(g_environment.ratio, sizeof(g_environment.ratio), "RATIO=%d", uf.statsection[0].ratio);
-        snprintf(g_environment.host, sizeof(g_environment.host), "HOST=%s@%s", authuser, remoteip);
-        snprintf(g_environment.home, sizeof(g_environment.home), "HOME=%s", home);
+        gl_auto_check_sprintf(g_environment.user, sizeof(g_environment.user), "USER=%s", uf.name);
+        gl_auto_check_sprintf(g_environment.flags, sizeof(g_environment.flags), "FLAGS=%s", uf.flags);
+        gl_auto_check_sprintf(g_environment.tagline, sizeof(g_environment.tagline), "TAGLINE=%s", uf.tagline);
+        gl_auto_check_sprintf(g_environment.group, sizeof(g_environment.group), "GROUP=%s", uf.group_user[0]);
+        gl_auto_check_sprintf(g_environment.pgroup, sizeof(g_environment.pgroup), "PGROUP=%s", uf.group_priv[0]);
+        gl_auto_check_sprintf(g_environment.ratio, sizeof(g_environment.ratio), "RATIO=%d", uf.statsection[0].ratio);
+        gl_auto_check_sprintf(g_environment.host, sizeof(g_environment.host), "HOST=%s@%s", authuser, remoteip);
+        gl_auto_check_sprintf(g_environment.home, sizeof(g_environment.home), "HOME=%s", home);
 
         putenv(g_environment.user);
         putenv(g_environment.flags);
@@ -210,7 +210,7 @@ int invaliduser(char *checkname, int hideuser)
         return 1;
     if (strchr(checkname, ':') != NULL)
         return 1;
-    snprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, checkname);
+    gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, checkname);
     if (stat(userpath, &st) == 0) {
         if (S_ISREG(st.st_mode)) {
             if (hideuser && st.st_uid == 99 && st.st_gid == 99)
@@ -453,8 +453,8 @@ int update_user(struct UF *user)
 
 #undef LINEBUFF
 
-    snprintf(userfile, sizeof(userfile), "%s/users/%s", datapath, user->name);
-    snprintf(userlock, sizeof(userlock), "%s.%u", userfile, getpid());
+    gl_auto_check_sprintf(userfile, sizeof(userfile), "%s/users/%s", datapath, user->name);
+    gl_auto_check_sprintf(userlock, sizeof(userlock), "%s.%u", userfile, getpid());
     if (stat(userfile, &st) < 0) {
         fmode = (S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
     } else {
@@ -743,7 +743,7 @@ void userfile_parseval(struct USERRECORD lvalue)
         return;
     }
     if (strcmp(lvalue.keyword, "DIR") == 0) {
-        gl_strncpy(ug.startup_dir, lvalue.arg[0], sizeof(ug.startup_dir));
+        gl_auto_check_strcpy(ug.startup_dir, lvalue.arg[0], sizeof(ug.startup_dir));
         trim(ug.startup_dir);
         return;
     }
@@ -751,7 +751,7 @@ void userfile_parseval(struct USERRECORD lvalue)
     if (strcmp(lvalue.keyword, "ADDED") == 0) {
         ug.added_on = atol(lvalue.arg[0]);
         if (lvalue.arg[1]) {
-            gl_strncpy(ug.added_by, lvalue.arg[1], sizeof(ug.added_by));
+            gl_auto_check_strcpy(ug.added_by, lvalue.arg[1], sizeof(ug.added_by));
             trim(ug.added_by);
         }
         return;
@@ -763,7 +763,7 @@ void userfile_parseval(struct USERRECORD lvalue)
     }
 
     if (strcmp(lvalue.keyword, "FLAGS") == 0) {
-        gl_strncpy(ug.flags, lvalue.arg[0], sizeof(ug.flags));
+        gl_auto_check_strcpy(ug.flags, lvalue.arg[0], sizeof(ug.flags));
         trim(ug.flags);
         return;
     }
@@ -961,7 +961,7 @@ void userfile_parseval(struct USERRECORD lvalue)
     if (strcmp(lvalue.keyword, "GROUP") == 0) {
         for (ct = 0; ct < 10; ct++)
             if (ug.group_user[ct][0] == '\0') {
-                gl_strncpy(ug.group_user[ct], lvalue.arg[0], sizeof(ug.group_user[ct]));
+                gl_auto_check_strcpy(ug.group_user[ct], lvalue.arg[0], sizeof(ug.group_user[ct]));
                 trim(ug.group_user[ct]);
                 if (lvalue.arg[1])
                     ug.group_admin[ct] = atoi(lvalue.arg[1]);
@@ -974,7 +974,7 @@ void userfile_parseval(struct USERRECORD lvalue)
     if (strcmp(lvalue.keyword, "PRIVATE") == 0) {
         for (ct = 0; ct < 10; ct++)
             if (ug.group_priv[ct][0] == '\0') {
-                gl_strncpy(ug.group_priv[ct], lvalue.arg[0], sizeof(ug.group_priv[ct]));
+                gl_auto_check_strcpy(ug.group_priv[ct], lvalue.arg[0], sizeof(ug.group_priv[ct]));
                 trim(ug.group_priv[ct]);
                 return;
             }
@@ -999,7 +999,7 @@ void userfile_parseval(struct USERRECORD lvalue)
                 ip_ptr->is_dns = 1;
             }
 
-            gl_strncpy(ip_ptr->host, lvalue.arg[0], sizeof(ip_ptr->host));
+            gl_auto_check_strcpy(ip_ptr->host, lvalue.arg[0], sizeof(ip_ptr->host));
             ip_ptr->next = NULL;
             trim(ip_ptr->host);
             return;
@@ -1012,13 +1012,13 @@ void userfile_parseval(struct USERRECORD lvalue)
         char *tmpptr;
         if ((tmpptr = strstr(lvalue.arg[0], "$gluser"))) {
             *tmpptr++ = '\0';
-            gl_strncpy(defhomedir, lvalue.arg[0], sizeof(defhomedir));  /* copy 1st part */
-            gl_strlcat(defhomedir, newusername, sizeof(defhomedir));    /* append username */
+            gl_auto_check_strcpy(defhomedir, lvalue.arg[0], sizeof(defhomedir));        /* copy 1st part */
+            gl_auto_check_strcat(defhomedir, newusername, sizeof(defhomedir));  /* append username */
             tmpptr = strchr(tmpptr, '/');       /* check if there are more directories */
             if (tmpptr)         /* if so */
-                gl_strlcat(defhomedir, tmpptr, sizeof(defhomedir));     /* append them */
+                gl_auto_check_strcat(defhomedir, tmpptr, sizeof(defhomedir));   /* append them */
         } else
-            gl_strncpy(defhomedir, lvalue.arg[0], sizeof(defhomedir));
+            gl_auto_check_strcpy(defhomedir, lvalue.arg[0], sizeof(defhomedir));
         trim(defhomedir);
         return;
     }
@@ -1038,9 +1038,9 @@ int load_userfile(char *username)
     ASSERT(username != ug.name);        // if this happens we will clear up the data of username parameter too
 
     clear_user_struct(&ug);
-    gl_strncpy(ug.name, username, sizeof(ug.name));
+    gl_auto_check_strcpy(ug.name, username, sizeof(ug.name));
 
-    snprintf(fname_buff, sizeof(fname_buff), "%s/users/%s", datapath, ug.name);
+    gl_auto_check_sprintf(fname_buff, sizeof(fname_buff), "%s/users/%s", datapath, ug.name);
     if ((userfile = fopen(fname_buff, "r")) == NULL) {
         errorlog("Err: Userfile for %s could not be opened.", ug.name);
         return 1;
@@ -1093,16 +1093,16 @@ int load_userfile(char *username)
         ptr = strtok(line, " \t");
         if (ptr) {
             if (strcmp(ptr, "TAGLINE") == 0) {
-                gl_strncpy(ug.tagline, line + 8, sizeof(ug.tagline));
+                gl_auto_check_strcpy(ug.tagline, line + 8, sizeof(ug.tagline));
                 trim(ug.tagline);
                 continue;
             }
             if (strcmp(ptr, "USER") == 0) {
-                gl_strncpy(ug.custom, line + 5, sizeof(ug.custom));
+                gl_auto_check_strcpy(ug.custom, line + 5, sizeof(ug.custom));
                 trim(ug.custom);
                 continue;
             }
-            gl_strncpy(record.keyword, ptr, sizeof(record.keyword));
+            gl_auto_check_strcpy(record.keyword, ptr, sizeof(record.keyword));
             cnt = 0;
             while ((ptr = strtok(NULL, " \t")) != NULL) {
                 if (cnt > MAX_ARGS)     /*MAX ARGS allowed in LINE */
@@ -1162,7 +1162,7 @@ int copy_user(struct UF *dst, struct UF *src)
                     ip_ptr2 = ip_ptr2->next;
                 }
                 ip_ptr2->is_dns = ip_ptr->is_dns;
-                gl_strncpy(ip_ptr2->host, ip_ptr->host, sizeof(ip_ptr2->host));
+                gl_auto_check_strcpy(ip_ptr2->host, ip_ptr->host, sizeof(ip_ptr2->host));
                 ip_ptr2->next = NULL;
             }
             ip_ptr = ip_ptr->next;
@@ -1183,7 +1183,7 @@ void wait_for_unlock(char *username)
     int retry_delay = 200000;   /* in microseconds */
     char locktext[50];          /* lockfiles may contain status messages */
 
-    sprintf(lockfilename, "%s/users/%s.lock", datapath, username);
+    gl_auto_sprintf(lockfilename, "%s/users/%s.lock", datapath, username);
 
     while (times_tried < max_tries) {
         times_tried++;
@@ -1224,7 +1224,7 @@ void unlock_userfile(char *username)
        because the lockfiles get created by user root who's
        the only one with write access in the users-dir. */
 
-    sprintf(lockfilename, "%s/users/%s.lock", datapath, username);
+    gl_auto_sprintf(lockfilename, "%s/users/%s.lock", datapath, username);
 
     delay_signaling();
     seteuid(0);
@@ -1244,7 +1244,7 @@ int lock_userfile(char *username)
     if (invaliduser(username, 0))
         return 1;               /* failure */
 
-    sprintf(lockfilename, "%s/users/%s.lock", datapath, username);
+    gl_auto_sprintf(lockfilename, "%s/users/%s.lock", datapath, username);
 
     wait_for_unlock(username);
     delay_signaling();

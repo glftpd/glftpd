@@ -27,7 +27,7 @@ void purge_users(int msgcode, char *username)
 
     delay_signaling();
     seteuid(0);
-    snprintf(tempbuf, sizeof(tempbuf), "%s/users", datapath);
+    gl_auto_check_sprintf(tempbuf, sizeof(tempbuf), "%s/users", datapath);
 
     if (strcmp(username, "*") == 0) {
         dirf = opendir(tempbuf);
@@ -40,7 +40,7 @@ void purge_users(int msgcode, char *username)
             dn = readdir(dirf);
             if (!dn)
                 break;
-            snprintf(tempbuf, sizeof(tempbuf), "%s/users/%s", datapath, dn->d_name);
+            gl_auto_check_sprintf(tempbuf, sizeof(tempbuf), "%s/users/%s", datapath, dn->d_name);
             if (!invaliduser(dn->d_name, 0)) {
                 if (load_userfile(dn->d_name))
                     continue;
@@ -67,9 +67,9 @@ void purge_users(int msgcode, char *username)
                         stringreply(msgcode, 301, 1, dn->d_name);
                         /*lreply(msgcode, "!GUser (!H%.23s!G) purged.!0", dn->d_name); */
                         sysoplog("'%.23s' purged '%.23s'", uf.name, dn->d_name);
-                        snprintf(tempbuf, sizeof(tempbuf), "%s/byefiles/%s.bye", datapath, dn->d_name);
+                        gl_auto_check_sprintf(tempbuf, sizeof(tempbuf), "%s/byefiles/%s.bye", datapath, dn->d_name);
                         unlink(tempbuf);
-                        snprintf(tempbuf, sizeof(tempbuf), "%s/msgs/%s", datapath, dn->d_name);
+                        gl_auto_check_sprintf(tempbuf, sizeof(tempbuf), "%s/msgs/%s", datapath, dn->d_name);
                         unlink(tempbuf);
                         numusers++;
                     } else
@@ -83,7 +83,7 @@ void purge_users(int msgcode, char *username)
         goto end;
 
     } else {                    /* purging just one user */
-        snprintf(tempbuf, sizeof(tempbuf), "%s/users/%s", datapath, username);
+        gl_auto_check_sprintf(tempbuf, sizeof(tempbuf), "%s/users/%s", datapath, username);
         if (invaliduser(username, 0)) {
             stringreply(msgcode, 304, 0, username);
             /*reply(msgcode, "Failed purge: user '%s' doesn't exist.", username); */
@@ -112,9 +112,9 @@ void purge_users(int msgcode, char *username)
         }
         if (delete_user(username) == 0) {
             unlink(tempbuf);
-            snprintf(tempbuf, sizeof(tempbuf), "%s/byefiles/%s.bye", datapath, username);
+            gl_auto_check_sprintf(tempbuf, sizeof(tempbuf), "%s/byefiles/%s.bye", datapath, username);
             unlink(tempbuf);
-            snprintf(tempbuf, sizeof(tempbuf), "%s/msgs/%s", datapath, username);
+            gl_auto_check_sprintf(tempbuf, sizeof(tempbuf), "%s/msgs/%s", datapath, username);
             unlink(tempbuf);
         } else {
             stringreply(msgcode, 302, 0, username);

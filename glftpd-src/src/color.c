@@ -61,7 +61,7 @@ void strcatesc(char *dest, const char *scr)
         pos = dest + dlen;
         pos[0] = 27;
         pos[1] = '\0';
-        gl_strlcat(dest, scr, BUFSIZ);
+        gl_strcat(dest, scr, BUFSIZ);
     }
 }
 

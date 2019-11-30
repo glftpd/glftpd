@@ -79,7 +79,7 @@ void nuke_empty_dir(char *dirname, char *message, int del)
                 /* directory already exists */
                 closedir(dirp);
                 for (ct = 2; ct < 30000; ct++) {        /* find a different dirname */
-                    snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
+                    gl_auto_check_sprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
                     if (mkdir(workbuf2, (mode_t) 0444) == 0)
                         break;
                 }
@@ -89,7 +89,7 @@ void nuke_empty_dir(char *dirname, char *message, int del)
                     return;
                 }
                 rmdir(workbuf2);
-                gl_strncpy(workbuf, workbuf2, sizeof(workbuf));
+                gl_auto_check_strcpy(workbuf, workbuf2, sizeof(workbuf));
             }
         }
     }
@@ -136,7 +136,7 @@ void nuke_empty_dir(char *dirname, char *message, int del)
 
         nukesubdir_cookie_fmt(workbuf3, uf.name, message);
 
-        snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %dx %s", workbuf, multiplier, workbuf3);
+        gl_auto_check_sprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %dx %s", workbuf, multiplier, workbuf3);
         mkdir(workbuf2, (mode_t) 0555);
         chmod(workbuf, S_IROTH | S_IXOTH | S_IRGRP | S_IXGRP | S_IRUSR | S_IXUSR);
     }
@@ -241,7 +241,7 @@ void nuke_style1(char *dirname, char *message)
             /* directory already exists */
             closedir(dirp);
             for (ct = 2; ct < 30000; ct++) {    /* find a different dirname */
-                snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
+                gl_auto_check_sprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
                 if (mkdir(workbuf2, (mode_t) 0444) == 0)
                     break;
             }
@@ -251,7 +251,7 @@ void nuke_style1(char *dirname, char *message)
                 return;
             }
             rmdir(workbuf2);
-            gl_strncpy(workbuf, workbuf2, sizeof(workbuf));
+            gl_auto_check_strcpy(workbuf, workbuf2, sizeof(workbuf));
         }
     }
 
@@ -294,7 +294,7 @@ void nuke_style1(char *dirname, char *message)
 
         nukesubdir_cookie_fmt(workbuf3, uf.name, message);
 
-        snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %dx %s", workbuf, multiplier, workbuf3);
+        gl_auto_check_sprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %dx %s", workbuf, multiplier, workbuf3);
         mkdir(workbuf2, (mode_t) 0555);
         chmod(workbuf, S_IROTH | S_IXOTH | S_IRGRP | S_IXGRP | S_IRUSR | S_IXUSR);
     }
@@ -330,7 +330,7 @@ void nuke_style2(char *dirname, char *message)
             /* directory already exists */
             closedir(dirp);
             for (ct = 2; ct < 30000; ct++) {    /* find a different dirname */
-                snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
+                gl_auto_check_sprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
                 if (mkdir(workbuf2, (mode_t) 0444) == 0)
                     break;
             }
@@ -340,7 +340,7 @@ void nuke_style2(char *dirname, char *message)
                 return;
             }
             rmdir(workbuf2);
-            gl_strncpy(workbuf, workbuf2, sizeof(workbuf));
+            gl_auto_check_strcpy(workbuf, workbuf2, sizeof(workbuf));
         }
     }
 
@@ -382,7 +382,7 @@ void nuke_style2(char *dirname, char *message)
 
         nukesubdir_cookie_fmt(workbuf3, uf.name, message);
 
-        snprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %dx %s", workbuf, multiplier, workbuf3);
+        gl_auto_check_sprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %dx %s", workbuf, multiplier, workbuf3);
         mkdir(workbuf2, (mode_t) 0555);
         chmod(workbuf, S_IROTH | S_IXOTH | S_IRGRP | S_IXGRP | S_IRUSR | S_IXUSR);
     }
@@ -469,7 +469,7 @@ void add_file_info(struct stat *st)
     if ((p = (struct passwd *) get_pw_uid(st->st_uid)) == NULL)
         strcpy(temp_name, ":UNKNOWN:");
     else
-        gl_strncpy(temp_name, p->pw_name, sizeof(temp_name));
+        gl_auto_check_strcpy(temp_name, p->pw_name, sizeof(temp_name));
 
     /* Update the number of files we nuke */
     nukefiles++;
@@ -608,9 +608,9 @@ int add_nukelog(char *message)
 
     if (logging) {
         if (nuke_flag == 1) {   /* nuke */
-            snprintf(msglog, sizeof(msglog), "NUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
+            gl_trunc_sprintf(msglog, sizeof(msglog), "NUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
         } else {                /* unnuke */
-            snprintf(msglog, sizeof(msglog), "UNNUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
+            gl_trunc_sprintf(msglog, sizeof(msglog), "UNNUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
         }
     }
 
@@ -672,7 +672,7 @@ int nuke(int msgc, char *args)
             /*reply(msgcode, "!GDirectory not specified!0"); */
             return 1;
         }
-        gl_strncpy(nukedir, tokptr, sizeof(nukedir));
+        gl_auto_check_strcpy(nukedir, tokptr, sizeof(nukedir));
     }
 
     /* Get nuke multiplier */
@@ -838,7 +838,7 @@ int unnuke(int msgc, char *args)
             /*reply(msgcode, "!GDirectory not specified!0"); */
             return 1;
         }
-        gl_strncpy(nukedir, tokptr, sizeof(nukedir));
+        gl_auto_check_strcpy(nukedir, tokptr, sizeof(nukedir));
     }
 
     /* Get message */
@@ -894,7 +894,7 @@ int unnuke(int msgc, char *args)
         /* check if we have a nuked dir first */
         if (!(dirf = opendir(tempbuf))) {
             for (ct = 2; ct < 30000; ct++) {
-                snprintf(workbuf, sizeof(workbuf), "%s.%d", tempbuf, ct);
+                gl_auto_check_sprintf(workbuf, sizeof(workbuf), "%s.%d", tempbuf, ct);
                 if ((dirf = opendir(workbuf))) {
                     /* found nuked dir with num after */
                     closedir(dirf);
@@ -908,7 +908,7 @@ int unnuke(int msgc, char *args)
                 enable_signaling();
                 return 1;
             }
-            gl_strncpy(tempbuf, workbuf, sizeof(tempbuf));
+            gl_auto_check_strcpy(tempbuf, workbuf, sizeof(tempbuf));
         } else
             closedir(dirf);
 
@@ -916,7 +916,7 @@ int unnuke(int msgc, char *args)
         if ((dirf = opendir(namebuf))) {
             closedir(dirf);
             for (ct = 2; ct < 30000; ct++) {
-                snprintf(workbuf, sizeof(workbuf), "%s.%d", namebuf, ct);
+                gl_auto_check_sprintf(workbuf, sizeof(workbuf), "%s.%d", namebuf, ct);
                 if (!(dirf = opendir(workbuf))) {
                     /* found free unnuked dir with num after */
                     break;
@@ -930,7 +930,7 @@ int unnuke(int msgc, char *args)
                 enable_signaling();
                 return 1;
             }
-            gl_strncpy(namebuf, workbuf, sizeof(namebuf));
+            gl_auto_check_strcpy(namebuf, workbuf, sizeof(namebuf));
         }
     }
     if (rename(tempbuf, namebuf) != 0) {
@@ -946,7 +946,7 @@ int unnuke(int msgc, char *args)
 
     dirf = opendir(namebuf);
     while ((dn = readdir(dirf))) {      /* Get multiplier from nukedir */
-        snprintf(filebuf, sizeof(filebuf), "%s/%s", namebuf, dn->d_name);
+        gl_auto_check_sprintf(filebuf, sizeof(filebuf), "%s/%s", namebuf, dn->d_name);
         stat(filebuf, &st);
 
         if ((!S_ISLNK(st.st_mode)) && S_ISDIR(st.st_mode) && !strncmp(dn->d_name, "NUKED ", 6)) {
