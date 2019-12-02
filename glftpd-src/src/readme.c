@@ -895,7 +895,8 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 
                     case 'r':  /* Ratio (in format 1:x or "unlimited") */
                         ulratio = get_ulratio(&uf, currentdir, SECTION);
-#if __GNUC__ && __GNUC_PREREQ(4,8)
+
+#ifdef CAN_USE_DIAG
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wcomment"
 #endif
@@ -904,7 +905,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                            This makes currentdir (= /site/path) not match something like
                            "creditloss 0 no /site/path/* *"
                          */
-#if __GNUC__ && __GNUC_PREREQ(4,8)
+#ifdef CAN_USE_DIAG
 #pragma GCC diagnostic pop
 #endif
                         gl_auto_sprintf(tempbuf, "%s/", currentdir);
