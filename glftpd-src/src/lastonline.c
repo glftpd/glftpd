@@ -61,10 +61,12 @@ void add_lastonline(void)
         strcat(workbuff, "A");  /* User added another user */
     else
         strcat(workbuff, "-");
-    if (connection_nuked)
-        strcat(workbuff, "N");  /* User nuked atleast one dir */
-    else
-        strcat(workbuff, "-");
+
+    //interestingly enough, log.stats only has 6 bytes and nuke info doesnt actually fit in there and never did... oops
+    /*if (connection_nuked)
+       strcat(workbuff, "N");  // User nuked atleast one dir
+       else
+       strcat(workbuff, "-"); */
 
     /* fill the log struct */
     gl_auto_check_strcpy(log.uname, uf.name, sizeof(log.uname));

@@ -139,7 +139,7 @@ if [ ! -n "$(which $GCC)" ]; then
 fi
 echo "Using compiler : $GCC"
 
-gccflags="--std=gnu99 -DPOSIX -Wall -Wformat"
+gccflags="--std=gnu11 -DPOSIX -Wall -Wformat"
 
 #autodetect stackp
 cat >tmp.c <<EOF

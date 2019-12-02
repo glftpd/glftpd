@@ -7,6 +7,7 @@
         "src/glftpd-*": true
     },
     "files.associations": {
-        "*.h": "c"
+        "*.h": "c",
+        "*.y": "yacc"
     }
 }
