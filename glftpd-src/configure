@@ -146,6 +146,19 @@ int  main(void) {
 }
 EOF
 
+
+if [ $DEBUG -eq 1 ]; then
+  STRIP="echo"
+fi
+
+if [ "$os" != "osx" ]; then
+  FULLSTRIP="$STRIP -s -R '.note' -R '.comment'"
+  EXTERNALLDFLAG="-static"
+else
+  FULLSTRIP="$STRIP"
+  EXTERNALLDFLAG=
+fi
+
 gccflags="--std=gnu99 -DPOSIX -Wall -Wformat"
 
 $GCC --std=gnu11 -o tmp.out tmp.c >/dev/null 2>/dev/null
@@ -254,17 +267,17 @@ int  main(void) {
 EOF
  
 TINFO=2
-$GCC  -static -o tmp.out tmp.c -lncurses -lgpm -ltinfo >/dev/null 2>/dev/null
+$GCC $EXTERNALLDFLAGS -o tmp.out tmp.c -lncurses -lgpm -ltinfo >/dev/null 2>/dev/null
 res=$?
  
 if [ $res -ne 0 ]; then
  TINFO=1
- $GCC  -static -o tmp.out tmp.c -lncurses -ltinfo >/dev/null 2>/dev/null
+ $GCC $EXTERNALLDFLAGS -o tmp.out tmp.c -lncurses -ltinfo >/dev/null 2>/dev/null
  res=$?
  
  if [ $res -ne 0 ]; then
   TINFO=0
-  $GCC  -static -o tmp.out tmp.c -lncurses >/dev/null 2>/dev/null
+  $GCC $EXTERNALLDFLAGS -o tmp.out tmp.c -lncurses >/dev/null 2>/dev/null
   res=$?
   if [ $res -ne 0 ]; then
    if [ $CROSSCOMP -ne 1 ]; then
@@ -378,17 +391,6 @@ if [ $STACKP -eq 1 ]; then
    gccflags="$gccflags -fstack-protector-all -DSSP"
 fi
 
-if [ $DEBUG -eq 1 ]; then
-  STRIP="echo"
-fi
-
-if [ "$os" != "osx" ]; then
-  FULLSTRIP="$STRIP -s -R '.note' -R '.comment'"
-  EXTERNALLDFLAG="-static"
-else
-  FULLSTRIP="$STRIP"
-  EXTERNALLDFLAG=
-fi
 
 if [ $TINFO -eq 2 ]; then
   echo "TINFO = -lgpm -ltinfo" >>Makefile.include
