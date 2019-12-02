@@ -133,6 +133,7 @@ static void init_semlock(key_t key)
 static void destroy_semlock()
 {
     union semun dummy;
+    memset(&dummy, 0, sizeof(dummy));
     semctl(semid, 0, IPC_RMID, dummy);
 }
 

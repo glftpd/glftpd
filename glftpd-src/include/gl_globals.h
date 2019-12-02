@@ -8,6 +8,9 @@
 #include <netinet/in.h>         /* for INET6_ADDRSTRLEN */
 
 //#define GLCONF        "/etc/glftpd.conf"      /* Default config path */
+#if defined(__clang__) || (defined(__GNUC__) && (__GNUC__ > 4 || (__GNUC__ == 4 && __GNUC_MINOR__ >=8)))
+#define CAN_USE_DIAG
+#endif
 
 #ifdef UNUSED
 #elif defined(__GNUC__)
