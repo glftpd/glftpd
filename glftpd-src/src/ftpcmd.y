@@ -1,10 +1,11 @@
 %{
-#include <config.h>
+#include "config.h"
 #include "headers.h"
-#include <userfile.h>
-#include <extensions.h>
-#include <online.h>
-#include <flagdefs.h>
+#include "userfile.h"
+#include "extensions.h"
+#include "online.h"
+#include "flagdefs.h"
+#include "alarm.h"
 
 #include <sys/file.h>
 #include <sys/types.h>
@@ -3272,21 +3273,6 @@ struct tab *lookup(register struct tab *p, char *cmd)
     return (0);
 }
 
-void check_sigalrm(void)
-{
-    //make sure ALRM isnt set
-    sigset_t sigset;
-    sigset_t sigset_tmp;
-    sigemptyset(&sigset_tmp);
-    sigprocmask(SIG_BLOCK,&sigset_tmp,&sigset);
-    if (sigismember(&sigset,SIGALRM)==1)
-    {
-        errorlog("ALRM is BLOCKED !!! fixing... maybe we should clean all blocks on glftpd start, report this to gl devs");
-        sigemptyset(&sigset_tmp);
-        sigaddset(&sigset_tmp,SIGALRM);
-        sigprocmask(SIG_UNBLOCK,&sigset_tmp,&sigset);
-    }
-}
 
 #include <arpa/telnet.h>
 
@@ -3365,36 +3351,6 @@ retry:
             errorlog("command: %s", s);
     }
     return (s);
-}
-
-//this is signal handler for ALARM
-void toolong(int UNUSED(sig))
-{
-    time_t now;
-
-    log_debug("toolong() with timeout of %d",timeout);
-
-    stringreply(421, 185, 0, timeout);
-    /*reply(421, "Timeout (%d seconds): closing control connection.", timeout); */
-    (void)time( &now );
-    now += zonecorr;
-
-    if (logging)
-    {
-        if (loglogins==0)
-        {
-            loginlog("TIMEOUT: %s (%s@%s) timed out after being idle %d seconds.",
-                (pw ? pw -> pw_name : "unknown"), authuser, remoteip, timeout);
-        }
-        else
-        {
-            loginlog("TIMEOUT: %s (disabled@disabled) timed out after being idle %d seconds.",
-                (pw ? pw -> pw_name : "unknown"), timeout);
-        }
-    }
-    connection_timeout = 1;
-    dologout( 10 );
-    /*dologout( 1 ); */
 }
 
 unsigned int oldalarm = 0L;
@@ -3552,7 +3508,7 @@ int yylex()
                 oldalarm = alarm((unsigned)timeout);
                 if (oldalarm == 0 && timeout > 0)
                 { /* should never happen, but it does */
-                    toolong(SIGALRM); /* disconnect user */
+                    toolong(0); /* disconnect user */
                 }
                 if (idlecommand > 0)
                 { /* this is an idle command, like noop */

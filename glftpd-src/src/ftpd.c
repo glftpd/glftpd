@@ -1,12 +1,13 @@
 #define _GNU_SOURCE             /*vasprintf */
-#include <config.h>
-#include <gl_pwd.h>
-#include <gl_grp.h>
-#include <userfile.h>
-#include <groupfile.h>
-#include <online.h>
-#include <flagdefs.h>
-#include <dirlog.h>
+#include "config.h"
+#include "userfile.h"
+#include "gl_pwd.h"
+#include "gl_grp.h"
+#include "groupfile.h"
+#include "online.h"
+#include "flagdefs.h"
+#include "dirlog.h"
+#include "alarm.h"
 
 #include <stdarg.h>
 #include <sys/param.h>
@@ -339,8 +340,8 @@ ssize_t buffered_write(void *buffer, size_t bufsize, off_t * offset, void *input
 ssize_t flush_write_buffer(void *buffer, off_t * offset, int netfd);
 int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize);
 int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf);
-int ul_normal(char *temppath, int netfd, int filefd);
-int ul_buffered(char *temppath, int netfd, int filefd, size_t bufsize);
+int ul_normal(int netfd, int filefd);
+int ul_buffered(int netfd, int filefd, size_t bufsize);
 #ifdef HAVE_SENDFILE
 int dl_sendfile(char *temppath, int infd, int outfd, int blocksize);
 #endif
@@ -693,7 +694,7 @@ void randomsig(int sig)
     if (delaying || oldid == 0) {
         //we crashed while we were blocking signals (segv is not blocked but we shouldnt do anything with segv while
         //we are uid 0, which is when we are delaying
-        errorlog("ERROR : signal was received while we were blocking signals or while we were uid 0 -> skipping logout procedures and stopping glftpd");
+        errorlog("ERROR : signal %d was received while we were blocking signals or while we were uid 0 -> skipping logout procedures and stopping glftpd", sig);
         _exit(33);
     }
 
@@ -1603,6 +1604,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     }
     if ((fn_check(filename)) == 0)
         return 1;
+
     if (!rights_check("upload", storepath, 1)) {
         stringreply(553, 168, 0);
         /*reply(553, "Error: you have no upload rights for this directory!"); */
@@ -3002,10 +3004,26 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
         netfd = fileno(instr);
         filefd = fileno(outstr);
         alarm(120);
+
+        int cnt;
         if (buffered_size > 0)
-            return ul_buffered(temppath, netfd, filefd, buffered_size * 1024 * 1024);
+            cnt = ul_buffered(netfd, filefd, buffered_size * 1024 * 1024);
         else
-            return ul_normal(temppath, netfd, filefd);
+            cnt = ul_normal(netfd, filefd);
+
+        alarm(timeout);
+        gl_auto_check_strcpy(online[PID].currentdir, temppath, sizeof(online[PID].currentdir));
+        if (cnt != 0) {
+            if (cnt < 0) {
+                perror_reply(426, "Data Connection");
+                return (-1);
+            }
+            alarm(timeout);
+            perror_reply(452, "Error writing file");
+            return (-1);
+        }
+        return (0);
+
     case TYPE_E:
         stringreply(553, 175, 0);
         /*reply(553, "Type E not implemented."); */
@@ -3067,11 +3085,42 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
     return (-1);
 }
 
-int ul_normal(char *temppath, int netfd, int filefd)
+volatile int ul_timeout_count = 0;
+
+void toolong_ul(int sig)
 {
-    register int cnt;
+    if (sig > 0) {
+        ASSERT(sig == SIGALRM);
+        sigset_t mask_set;      /* used to set a signal masking set. */
+        sigset_t old_set;       /* used to store the old mask set.   */
+
+        /* mask any further signals while we're inside the handler. */
+        sigfillset(&mask_set);
+        sigprocmask(SIG_SETMASK, &mask_set, &old_set);
+    }
+
+    log_debug("toolong_ul %d", ul_timeout_count);
+    ul_timeout_count++;
+    if (ul_timeout_count >= 120) {
+        toolong(0);
+    }
+
+    check_for_cmd();
+    alarm(1);
+}
+
+int ul_normal(int netfd, int filefd)
+{
+    int cnt;
     char buf[BIN_TRANSFER_BUFSIZE];
-    alarm(120);
+
+    log_debug("ul normal");
+
+    ul_timeout_count = 0;
+    __sighandler_t oldsig = signal(SIGALRM, toolong_ul);
+    ASSERT(oldsig == toolong);
+
+    alarm(1);
     while ((cnt = READ(netfd, buf, BIN_TRANSFER_BUFSIZE)) > 0 && write(filefd, buf, cnt) == cnt) {
         byte_count += cnt;
         check_for_cmd();
@@ -3080,68 +3129,77 @@ int ul_normal(char *temppath, int netfd, int filefd)
         }
         online[PID].bytes_txfer += cnt;
         online[PID].bytes_xfer = (unsigned long long) byte_count;
-        alarm(120);
         check_rate(storepath, uf.traffic_up, 0);
+
+        ul_timeout_count = 0;
+        alarm(1);
     }
-    alarm(timeout);
-    gl_auto_check_strcpy(online[PID].currentdir, temppath, sizeof(online[PID].currentdir));
-    if (cnt != 0) {
-        if (cnt < 0) {
-            perror_reply(426, "Data Connection");
-            return (-1);
-        }
-        alarm(timeout);
-        perror_reply(452, "Error writing file");
-        return (-1);
-    }
-    return (0);
+
+    //we will set normal alarm soon
+    alarm(0);
+    signal(SIGALRM, oldsig);
+    return cnt;
 }
 
-int ul_buffered(char *temppath, int netfd, int filefd, size_t bufsize)
+int ul_buffered(int netfd, int filefd, size_t bufsize)
 {
-    register int cnt;
+    int cnt;
     char *buffer, buf[BIN_TRANSFER_BUFSIZE];
     off_t offset = 0;
+
+    log_debug("ul buffered");
+
     if ((buffer = (char *) malloc(bufsize)) == NULL) {
         perror_reply(451, "Local resource failure: malloc");
         return (-1);
     }
 
-    alarm(120);
+    time_t last_time;
+    time(&last_time);
+
+    ul_timeout_count = 0;
+    __sighandler_t oldsig = signal(SIGALRM, toolong_ul);
+    ASSERT(oldsig == toolong);
+
+    alarm(1);
     while ((cnt = READ(netfd, buf, BIN_TRANSFER_BUFSIZE)) > 0 && buffered_write(buffer, bufsize, &offset, buf, cnt, filefd) == cnt) {
-        //because we dont write to file that much we need to update its mtime for reader which checks it
-        //so it doesnt think the file is timeouted
-        struct utimbuf utim;
-        time_t now;
-        time(&now);
-        utim.actime = now;
-        utim.modtime = now;
-        utime(storepath, &utim);
+        {
+            //because we dont write to file that much we need to update its mtime for reader which checks it
+            //so it doesnt think the file is timeouted
+            time_t now;
+            time(&now);
+            // update just once every 3 sec
+            if (difftime(now, last_time) > 3) {
+                struct utimbuf utim;
+                utim.actime = now;
+                utim.modtime = now;
+                utime(storepath, &utim);
+
+                last_time = now;
+            }
+        }
+
         byte_count += cnt;
         check_for_cmd();
         if (calc_crc)
             filecrc = crc32_8bytes(buf, cnt, filecrc);
         online[PID].bytes_txfer += cnt;
         online[PID].bytes_xfer = (unsigned long long) byte_count;
-        alarm(120);
         check_rate(storepath, uf.traffic_up, 0);
+
+        ul_timeout_count = 0;
+        alarm(1);
     }
     if (cnt >= 0) {
         flush_write_buffer(buffer, &offset, filefd);
     }
     (void) free(buffer);
-    alarm(timeout);
-    gl_auto_check_strcpy(online[PID].currentdir, temppath, sizeof(online[PID].currentdir));
-    if (cnt != 0) {
-        if (cnt < 0) {
-            perror_reply(426, "Data Connection");
-            return (-1);
-        }
-        alarm(timeout);
-        perror_reply(452, "Error writing file");
-        return (-1);
-    }
-    return (0);                 /* Transfer Completed Successfully */
+
+    //we will set normal alarm soon
+    alarm(0);
+    signal(SIGALRM, oldsig);
+
+    return cnt;
 }
 
 void statcmd(void)
@@ -4211,7 +4269,6 @@ void dologout(int status)
         if (lockload_userfile(uf.name)) {
             unlock_userfile(uf.name);
         } else {
-
             sprintf(fname, "%-24.24s", ctime(&logintime));
             sprintf(datenow, "%-24.24s", ctime(&timenow));
 
@@ -4288,7 +4345,7 @@ void myoob(int sig)
     //set timeout for reading this command
     oldalarm = alarm(timeout);
     if (gl_getline(tmpline, sizeof(tmpline) - 1, stdin) == NULL) {
-        log_debug("something triggered myoob ABOR check but nothing was found in control conn");
+        log_debug("something triggered myoob ABOR check but nothing was found in control conn (or control conn was closed)");
         dologout(0);
     }
     //log_debug("myoob %d %s", sig, tmpline);
