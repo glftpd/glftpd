@@ -895,14 +895,18 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
 
                     case 'r':  /* Ratio (in format 1:x or "unlimited") */
                         ulratio = get_ulratio(&uf, currentdir, SECTION);
+#if __GNUC__ && __GNUC_PREREQ(4,8)
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wcomment"
+#endif
                         /* dlratio depends on creditloss-option which takes filepathmask
                            and thus uses compare instead of comparedir.
                            This makes currentdir (= /site/path) not match something like
                            "creditloss 0 no /site/path/* *"
                          */
+#if __GNUC__ && __GNUC_PREREQ(4,8)
 #pragma GCC diagnostic pop
+#endif
                         gl_auto_sprintf(tempbuf, "%s/", currentdir);
                         dlratio = get_dlratio(&uf, tempbuf, SECTION);
                         if (ulratio) {
