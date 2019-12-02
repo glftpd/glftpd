@@ -136,7 +136,10 @@ static int valid_flag(char flag)
 int add_flag(char *flags, char flag)
 {
     if (!flag_exists(flags, flag)) {
-	sprintf(flags, "%s%c", flags, flag);
+        char buf[2];
+        buf[0]=flag;
+        buf[1]='\0';
+	strcat(flags, buf);
 	return 1;
     }
     return 0;
