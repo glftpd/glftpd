@@ -3,8 +3,10 @@
 
 #include <assert.h>
 
+#undef static_assert
 #ifndef static_assert
-#error this compiler doesnt seem to support static_assert ?
+#define static_assert(X,Y) ({ extern int __attribute__((error("assertion failure: '" #X "' not true - " #Y))) compile_time_check(); ((X)?0:compile_time_check()),0; })
+
 #endif
 
 //defines our own assert()
