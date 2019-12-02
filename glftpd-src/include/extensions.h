@@ -18,8 +18,8 @@
 #define BUFMSG "buffer size used : "__STR1__(BUFSIZ)
 
 #if BUFSIZ<2048
-#pragma message BUFMSG
-#pragma message "too small BUFSIZ, increasing to 2048"
+//#pragma message BUFMSG
+//#pragma message "too small BUFSIZ, increasing to 2048"
 #undef BUFSIZ
 #define BUFSIZ 2048
 #endif

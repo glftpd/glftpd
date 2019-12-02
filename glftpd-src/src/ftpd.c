@@ -3117,7 +3117,7 @@ int ul_normal(int netfd, int filefd)
     log_debug("ul normal");
 
     ul_timeout_count = 0;
-    __sighandler_t oldsig = signal(SIGALRM, toolong_ul);
+    sighandler_t oldsig = signal(SIGALRM, toolong_ul);
     ASSERT(oldsig == toolong);
 
     alarm(1);
@@ -3158,7 +3158,7 @@ int ul_buffered(int netfd, int filefd, size_t bufsize)
     time(&last_time);
 
     ul_timeout_count = 0;
-    __sighandler_t oldsig = signal(SIGALRM, toolong_ul);
+    sighandler_t oldsig = signal(SIGALRM, toolong_ul);
     ASSERT(oldsig == toolong);
 
     alarm(1);
@@ -4876,10 +4876,6 @@ void stringperror_reply(int code, int stringnum)
 
 void glsetproctitle(char *fmt, ...)
 {
-    register char *p;
-    register char *bp;
-    register char ch;
-    register int i;
     char buf[BUFSIZ];
     va_list argp;
     /*
@@ -4891,6 +4887,10 @@ void glsetproctitle(char *fmt, ...)
 #ifdef HAVE_SETPROCTITLE
     setproctitle("%s", buf);
 #else                           /* this works on linux but not fbsd */
+    register char *p;
+    register char *bp;
+    register char ch;
+    register int i;
     /*
      * Make "ps" print our process name
      */
