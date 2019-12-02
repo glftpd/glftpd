@@ -3,7 +3,6 @@
 
 #include <assert.h>
 
-#undef static_assert
 #ifndef static_assert
 #define static_assert(X,Y) ({ extern int __attribute__((error("assertion failure: '" #X "' not true - " #Y))) compile_time_check(); ((X)?0:compile_time_check()),0; })
 
