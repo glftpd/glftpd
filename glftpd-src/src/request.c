@@ -274,7 +274,7 @@ int add_request(char *requestmade)
         fputs(requests[x].line2, fpout);
     }
 
-    sprintf(numbuff, "%ld", (long int)time(NULL));
+    sprintf(numbuff, "%ld", (long int) time(NULL));
     sprintf(work_buff, "%-24.24s%-24.24s\n", uf.name, numbuff);
     fputs(work_buff, fpout);
 
