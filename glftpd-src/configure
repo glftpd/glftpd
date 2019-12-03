@@ -159,103 +159,110 @@ else
   EXTERNALLDFLAG=
 fi
 
-gccflags="--std=gnu99 -DPOSIX -Wall -Wformat"
+trybuild()
+{
+ rm -f tmp.out
+ $GCC $trybuildflags -o tmp.out tmp.c $trybuildldflags >/dev/null 2>/dev/null
+ res=$?
+ if [ $res = 0 ]; then
+  if [ -f tmp.out ]; then
+   rm -f tmp.out   
+  else
+   res=1
+  fi
+ fi 
+}
 
-$GCC --std=gnu11 -o tmp.out tmp.c >/dev/null 2>/dev/null
-res=$?
 
-if [ $res -eq 0 ]; then
+trybuildldflags=""
+trybuildflags="$gccflags"
+trybuild
+if [ $res != 0 ]; then
+ gccflags="--std=gnu99 -DPOSIX -Wall -Wformat"
+else
  gccflags="--std=gnu11 -DPOSIX -Wall -Wformat"
 fi
 
-staticflag="-static"
-
-$GCC -static-pie -o tmp.out tmp.c >/dev/null 2>/dev/null
-res=$?
-
-if [ $res -eq 0 ]; then
+trybuildflags="$staticflag"
+trybuild
+if [ $res != 0 ]; then
+ staticflag="-static"
+else
  staticflag="-static-pie"
 fi
 
-$GCC -Wl,-z,now -o tmp.out tmp.c >/dev/null 2>/dev/null
-res=$?
-
-if [ $res -eq 0 ]; then
- linkflags="$linkflags -Wl,-z,now"
+trybuildflags="-Wl,-z,now"
+trybuild
+if [ $res = 0 ]; then
+ linkflags="$linkflags $trybuildflags"
 fi
 
-$GCC -Wl,-z,relro -o tmp.out tmp.c >/dev/null 2>/dev/null
-res=$?
-
-if [ $res -eq 0 ]; then
- linkflags="$linkflags -Wl,-z,relro"
+trybuildflags="-Wl,-z,relro"
+trybuild
+if [ $res = 0 ]; then
+ linkflags="$linkflags $trybuildflags"
 fi
 
-$GCC -fstack-protector -o tmp.out tmp.c >/dev/null 2>/dev/null
-res=$?
-
-if [ $res -eq 0 ]; then
+trybuildflags="-fstack-protector"
+trybuild
+if [ $res = 0 ]; then
  STACKP=1
 fi
 
-$GCC -Wno-unused-result -o tmp.out tmp.c >/dev/null 2>/dev/null
-res=$?
-
-if [ $res -eq 0 ]; then
- gccflags="$gccflags -Wno-unused-result"
+trybuildflags="-Wno-unused-result"
+trybuild
+if [ $res = 0 ]; then
+ gccflags="$gccflags $trybuildflags"
 fi
 
-$GCC -Werror=format-security -o tmp.out tmp.c >/dev/null 2>/dev/null
-res=$?
-
-if [ $res -eq 0 ]; then
- gccflags="$gccflags -Werror=format-security"
+trybuildflags="-Werror=format-security"
+trybuild
+if [ $res = 0 ]; then
+ gccflags="$gccflags $trybuildflags"
 fi
 
-$GCC -pipe -o tmp.out tmp.c >/dev/null 2>/dev/null
-res=$?
-
-if [ $res -eq 0 ]; then
- gccflags="$gccflags -pipe"
+trybuildflags="-pipe"
+trybuild
+if [ $res = 0 ]; then
+ gccflags="$gccflags $trybuildflags"
 fi
 
-$GCC -o tmp.out tmp.c -lz >/dev/null 2>/dev/null
-res=$?
-
-if [ $res -eq 0 ]; then
+LZLIBS=""
+trybuildflags=""
+trybuildldflags="-lz"
+trybuild
+if [ $res = 0 ]; then
  LZLIBS="-lz"
-else
- LZLIBS=""
 fi
 
-$GCC -mtune=generic -o tmp.out tmp.c >/dev/null 2>/dev/null
-res=$?
-
-if [ $res -eq 0 ]; then
- gccflags="$gccflags -mtune=generic"
+trybuildflags="-mtune=generic"
+trybuildldflags=""
+trybuild
+if [ $res = 0 ]; then
+ gccflags="$gccflags $trybuildflags"
 fi
 
-$GCC -flto -o tmp.out tmp.c >/dev/null 2>/dev/null
-res=$?
-
-if [ $res -eq 0 ]; then
- gccflags="$gccflags -flto"
+trybuildflags="-flto"
+trybuildldflags=""
+trybuild
+if [ $res = 0 ]; then
+ gccflags="$gccflags $trybuildflags"
 fi
 
-$GCC -fsanitize=address -o tmp.out tmp.c >/dev/null 2>/dev/null
-res=$?
-
-if [ $res -eq 0 ]; then
+trybuildflags="-fsanitize=address"
+trybuildldflags=""
+trybuild
+if [ $res = 0 ]; then
  SANITIZE=1
- SANITIZE_FLAGS="$SANITIZE_FLAGS -fsanitize=address"
+ SANITIZE_FLAGS="$SANITIZE_FLAGS $trybuildflags"
 fi
 
-$GCC -fsanitize=undefined -o tmp.out tmp.c >/dev/null 2>/dev/null
-res=$?
-
-if [ $res -eq 0 ]; then
+trybuildflags="-fsanitize=undefined"
+trybuildldflags=""
+trybuild
+if [ $res = 0 ]; then
  SANITIZE=1
- SANITIZE_FLAGS="$SANITIZE_FLAGS -fsanitize=undefined"
+ SANITIZE_FLAGS="$SANITIZE_FLAGS $trybuildflags"
 fi
 
 rm -f tmp.c
