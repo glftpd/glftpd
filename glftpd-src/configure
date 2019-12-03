@@ -165,7 +165,7 @@ trybuild()
  $GCC $trybuildflags -o tmp.out tmp.c $trybuildldflags >/dev/null 2>/dev/null
  res=$?
  if [ $res = 0 ]; then
-  if [ -z tmp.out ]; then
+  if [ -f tmp.out ]; then
    rm -f tmp.out   
   else
    res=1
@@ -173,21 +173,22 @@ trybuild()
  fi 
 }
 
-gccflags="--std=gnu11 -DPOSIX -Wall -Wformat"
 
 trybuildldflags=""
 trybuildflags="$gccflags"
 trybuild
 if [ $res != 0 ]; then
  gccflags="--std=gnu99 -DPOSIX -Wall -Wformat"
+else
+ gccflags="--std=gnu11 -DPOSIX -Wall -Wformat"
 fi
-
-staticflag="-static-pie"
 
 trybuildflags="$staticflag"
 trybuild
 if [ $res != 0 ]; then
  staticflag="-static"
+else
+ staticflag="-static-pie"
 fi
 
 trybuildflags="-Wl,-z,now"
