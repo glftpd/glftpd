@@ -2887,7 +2887,8 @@ STRING
                         else
                         {
                             hostip = malloc(hlen);
-                            gl_strcpy(hostip, pp, hlen);
+                            /* silently cut off |port| part */
+                            gl_trunc_strcpy(hostip, pp, hlen);
                             sprintf(hostport, "%d", af);
 
                             fill_data_dest(hostip, hostport);
