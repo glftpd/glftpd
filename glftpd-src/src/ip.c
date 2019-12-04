@@ -234,7 +234,8 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
     if (*(ptr + 1) == '\0')
         return 3;               /* Need a hostmask */
 
-    gl_strcpy(usermask, testip, ptr - testip + 1);
+    /* only copy "ident" */
+    gl_trunc_strcpy(usermask, testip, ptr - testip + 1);
     gl_auto_check_strcpy(hostmask, ptr + 1, sizeof(hostmask));
 
     /* only an ipv6 will have ':', not hostnames or ipv4 */
@@ -790,9 +791,14 @@ char *normalize_addr(char *addr, char *result, unsigned int ressize)
     if (!strncasecmp(attok, "::ffff:", 7)) {
         /* remove ipv6 part from ipv4-mapped ipv6 */
         unsigned int diff = attok - addr;
-        gl_strcpy(result, addr, (ressize < diff) ? ressize : diff);
-        if (ressize > diff)
+        /* first copy "ident@" if present and enough place
+         * WARNING: size can be 0 here, be sure the function supports this!
+         */
+        gl_trunc_strcpy(result, addr, (ressize < diff) ? ressize : diff);
+        /* then if enough place, copy rest without "::ffff:" */
+        if (ressize > diff) {
             gl_strcpy(result + diff, attok + 7, ressize - diff);
+}
     } else if (strchr(attok, ':')) {
         /* normalize the ip if ipv6 */
         normalize_ipv6_addr(addr, result, ressize);

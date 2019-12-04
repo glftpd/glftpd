@@ -52,7 +52,7 @@ static inline char *gl_strdup(const char *str)
 static inline void gl_trunc_strcpy(char *dest, const char *src, size_t dest_size)
 {
     size_t srclen = strlen(src);
-    if (srclen == 0) {
+    if (srclen == 0 || dest_size == 0) {
         return;
     }
     if (srclen + 1 > dest_size) {
