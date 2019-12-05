@@ -495,6 +495,9 @@ void extract_ident(char *ident)
         gl_auto_check_strcpy(remotehost, tmptr + 1, sizeof(remotehost));
         if (!is_ip(remotehost)) /* dike support */
             hostok = 1;
+    } else if (!resolve_dns) {
+        /* for bnc that do not provide revdns part (like cbbncd <= 0.11) */
+        gl_auto_check_strcpy(remotehost, remoteip, sizeof(remotehost));
     }
     if (!hostok && resolve_dns) {
         struct addrinfo *result = NULL, *rp;
