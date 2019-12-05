@@ -11,50 +11,61 @@
 //_trunc_ functions will allow text truncating but make sure they dont overflow buffer
 //other gl_functions will ASSERT() on truncation as we never really handle those correctly anyway
 
-#define gl_auto_check_sprintf(dest, size, format, ...) do { static_assert(size==sizeof(dest),"size doesnt match");gl_sprintf(dest, size, format, __VA_ARGS__);} while(0)
-#define gl_auto_sprintf(dest, format, ...) gl_sprintf(dest, sizeof(dest), format, __VA_ARGS__)
+#define gl_auto_check_sprintf(dest, size, format, ...) do { static_assert(size==sizeof(dest),"size doesnt match");gl_sprintf_internal(__FILE__, __LINE__, dest, size, format, __VA_ARGS__);} while(0)
+#define gl_auto_sprintf(dest, format, ...) gl_sprintf_internal(__FILE__, __LINE__, dest, sizeof(dest), format, __VA_ARGS__)
+#define gl_sprintf(dest,dest_size, format, ...) gl_sprintf_internal(__FILE__, __LINE__, dest, sizeof(dest), format, __VA_ARGS__)
+#define gl_trunc_sprintf(dest,dest_size, format, ...) gl_trunc_sprintf_internal(__FILE__, __LINE__, dest, sizeof(dest), format, __VA_ARGS__)
 
-static inline void gl_sprintf(char *dest, size_t dest_size, const char *format, ...)
+
+static inline void gl_sprintf_internal(const char* file, unsigned int line, char *dest, size_t dest_size, const char *format, ...)
 {
     va_list list;
     va_start(list, format);
     int res = vsnprintf(dest, dest_size, format, list);
     va_end(list);
-    ASSERT(res > 0);
-    ASSERT((size_t) res + 1 <= dest_size);
+    ASSERT_LINE(file, line, res > 0);
+    ASSERT_LINE(file, line, (size_t) res + 1 <= dest_size);
 }
 
-static inline void gl_trunc_sprintf(char *dest, size_t dest_size, const char *format, ...)
+static inline void gl_trunc_sprintf_internal(const char* file, unsigned int line, char *dest, size_t dest_size, const char *format, ...)
 {
     va_list list;
     va_start(list, format);
     int res = vsnprintf(dest, dest_size, format, list);
     va_end(list);
-    ASSERT(res > 0);
+    ASSERT_LINE(file, line, res > 0);
 }
 
 //asserts on memory alloc error
-static inline char *gl_strdup(const char *str)
+#define gl_strdup(str) gl_strdup_internal(__FILE__,__LINE__,str)
+static inline char *gl_strdup_internal(const char* file, unsigned int line, const char *str)
 {
     if (str == NULL)
         return NULL;
 
     char *ret = strdup(str);
     // malloc failed
-    ASSERT(ret != NULL);
+    ASSERT_LINE(file, line, ret != NULL);
     return ret;
 }
 
-#define gl_auto_check_strcpy(dest, src, size) do { static_assert(size==sizeof(dest), "size doesnt match");gl_strcpy(dest,src,size);} while(0)
-#define gl_auto_strcpy(dest, src) gl_strcpy(dest,src,sizeof(dest))
+#define gl_auto_check_strcpy(dest, src, size) do { static_assert(size==sizeof(dest), "size doesnt match");gl_strcpy_internal(__FILE__,__LINE__,dest,src,size);} while(0)
+#define gl_auto_strcpy(dest, src) gl_strcpy_internal(__FILE__,__LINE__,dest,src,sizeof(dest))
+#define gl_strcpy(dest, src, size) gl_strcpy_internal(__FILE__,__LINE__,dest,src,size)
 
 
 static inline void gl_trunc_strcpy(char *dest, const char *src, size_t dest_size)
 {
+<<<<<<< HEAD
     size_t srclen = strlen(src);
     if (srclen == 0 || dest_size == 0) {
+=======
+    if (dest_size == 0) {
+>>>>>>> remotes/origin/2.10
         return;
     }
+
+    size_t srclen = strlen(src);    
     if (srclen + 1 > dest_size) {
         //truncate
         memcpy(dest, src, dest_size - 1);
@@ -64,27 +75,46 @@ static inline void gl_trunc_strcpy(char *dest, const char *src, size_t dest_size
     }
 }
 
-static inline void gl_strcpy(char *dest, const char *src, size_t dest_size)
+
+static inline void gl_custom_trunc_strcpy(char *dest, const char *src, size_t dest_size, size_t max_copy_size)
 {
-    size_t srclen = strlen(src);
-    if (srclen == 0) {
+    if (dest_size == 0) {
         return;
     }
-    ASSERT(srclen + 1 <= dest_size);    // can we fit into dest ?
+
+    size_t srclen = strlen(src);    
+    if (srclen > max_copy_size) {
+        srclen = max_copy_size; //trunc to max size
+    }
+
+    if (srclen + 1 > dest_size) {
+        //truncate
+        memcpy(dest, src, dest_size - 1);
+        dest[dest_size - 1] = '\0';
+    } else {
+        memcpy(dest, src, srclen + 1);
+    }
+}
+
+static inline void gl_strcpy_internal(const char* file, unsigned int line, char *dest, const char *src, size_t dest_size)
+{
+    size_t srclen = strlen(src);
+    ASSERT_LINE(file, line, srclen + 1 <= dest_size);    // can we fit into dest ?
     memcpy(dest, src, srclen + 1);
 }
 
-#define gl_auto_check_strcat(dest, src, size) do { static_assert(size==sizeof(dest),"size doesnt match");gl_strcat(dest,src,size); } while(0)
-#define gl_auto_strcat(dest,src) gl_strcat(dest,src,sizeof(dest))
+#define gl_auto_check_strcat(dest, src, size) do { static_assert(size==sizeof(dest),"size doesnt match");gl_strcat_internal(__FILE__,__LINE__,dest,src,size); } while(0)
+#define gl_auto_strcat(dest,src) gl_strcat_internal(__FILE__,__LINE__,dest,src,sizeof(dest))
+#define gl_strcat(dest,src,size) gl_strcat_internal(__FILE__,__LINE__,dest,src,size)
 
-static inline void gl_strcat(char *dest, const char *src, size_t dest_size)
+static inline void gl_strcat_internal(const char* file, unsigned int line, char *dest, const char *src, size_t dest_size)
 {
     size_t srclen = strlen(src);
     if (srclen == 0) {
         return;
     }
     size_t destlen = strlen(dest);
-    ASSERT(srclen + destlen + 1 <= dest_size);
+    ASSERT_LINE(file, line, srclen + destlen + 1 <= dest_size);
     memcpy(dest + destlen, src, srclen + 1);
 }
 
