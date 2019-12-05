@@ -80,11 +80,11 @@ Q)  Where can I get a good FAQ on glFTPD?
 A)  *shrug* You're reading it.
 
 Q)  Where can I always find the absolute positively latest version of glFTPD?
-A)  http://www.glftpd.eu will contain latest version, however check in #glftpd 
+A)  https://www.glftpd.io will contain latest version, however check in #glftpd 
     on EFNet too.
 
 Q)  Where can I get scripts, and utilities for glFTPD?
-A)  Check the web site: http://www.glftpd.eu
+A)  Check the web site: https://www.glftpd.io
 
 Q)  When I create a directory for users to upload to, what permissions do I
     need to give it?
