@@ -24,6 +24,7 @@ New:	Added new ARM/MIPS builds for ppc64 and ppc64.
 New:	Added new ARM/MIPS builds optimized for various PI devices.
 Change:	Increased internal security against overflows. Its likely this broke some small things so let us know.
 Fix:	When file is uploaded to the server and no data are coming we check for ABOR or disconnect more often.
+Fix:	Display correct user IP when DNS resolving is disabled (-n0) and a BNC is used which doesn't provide a revDNS in it's IDNT-line (thanks to steakboy7000 for reporting)
 
 glFTPd v2.09 (2018-12-24):
 Fix:	Installer script on FreeBSD >= 10.
