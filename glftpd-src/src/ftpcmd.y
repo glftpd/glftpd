@@ -2889,11 +2889,7 @@ STRING
                             hostip = malloc(hlen);
                             /* silently cut off |port| part */
                             gl_trunc_strcpy(hostip, pp, hlen);
-<<<<<<< HEAD
-                            sprintf(hostport, "%d", af);
-=======
                             gl_auto_sprintf(hostport, "%d", af);
->>>>>>> remotes/origin/2.10
 
                             fill_data_dest(hostip, hostport);
 

@@ -235,11 +235,7 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
         return 3;               /* Need a hostmask */
 
     /* only copy "ident" */
-<<<<<<< HEAD
-    gl_trunc_strcpy(usermask, testip, ptr - testip + 1);
-=======
     gl_custom_trunc_strcpy(usermask, testip, sizeof(usermask), ptr - testip + 1);
->>>>>>> remotes/origin/2.10
     gl_auto_check_strcpy(hostmask, ptr + 1, sizeof(hostmask));
 
     /* only an ipv6 will have ':', not hostnames or ipv4 */
@@ -798,11 +794,7 @@ char *normalize_addr(char *addr, char *result, unsigned int ressize)
         /* first copy "ident@" if present and enough place
          * WARNING: size can be 0 here, be sure the function supports this!
          */
-<<<<<<< HEAD
-        gl_trunc_strcpy(result, addr, (ressize < diff) ? ressize : diff);
-=======
         gl_custom_trunc_strcpy(result, addr, ressize, diff);
->>>>>>> remotes/origin/2.10
         /* then if enough place, copy rest without "::ffff:" */
         if (ressize > diff) {
             gl_strcpy(result + diff, attok + 7, ressize - diff);
