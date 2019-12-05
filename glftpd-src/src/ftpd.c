@@ -4091,15 +4091,23 @@ void pwd(void)
     register int i;
     i = strlen(home);
     nocolorformat = 1;          /* don't format directory names */
-    if (home[i - 1] == '/')
-        stringreply(257, 14, 0, &pwddir[i]);
-    /*reply(257, "\"/%s\" is current directory.", &pwddir[i]); */
-    else
-        stringreply(257, 14, 0, &pwddir[i + 1]);
-    /*reply(257, "\"/%s\" is current directory.", &pwddir[i + 1]); */
+
+    int start_index;
+    if (home[i - 1] == '/') {
+        start_index = i;
+    } else {
+        if (pwddir[i] == '\0') {
+            start_index = i;
+        } else {
+            start_index = i+1;
+        }
+    }
+
+    stringreply(257, 14, 0, &pwddir[start_index]);
+    /*reply(257, "\"/%s\" is current directory.", &pwddir[start_index]); */
+
     nocolorformat = 0;
 }
-
 
 char *renamefrom(char *name)
 {
