@@ -174,13 +174,12 @@ trybuild()
 }
 
 
+gccflags="--std=gnu11 -DPOSIX -Wall -Wformat"
 trybuildldflags=""
 trybuildflags="$gccflags"
 trybuild
 if [ $res != 0 ]; then
  gccflags="--std=gnu99 -DPOSIX -Wall -Wformat"
-else
- gccflags="--std=gnu11 -DPOSIX -Wall -Wformat"
 fi
 
 trybuildflags="$staticflag"
