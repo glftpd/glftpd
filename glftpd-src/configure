@@ -183,12 +183,11 @@ else
  gccflags="--std=gnu11 -DPOSIX -Wall -Wformat"
 fi
 
+staticflag="-static-pie"
 trybuildflags="$staticflag"
 trybuild
 if [ $res != 0 ]; then
  staticflag="-static"
-else
- staticflag="-static-pie"
 fi
 
 trybuildflags="-Wl,-z,now"
