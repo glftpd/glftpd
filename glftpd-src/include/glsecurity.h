@@ -56,12 +56,7 @@ static inline char *gl_strdup_internal(const char* file, unsigned int line, cons
 
 static inline void gl_trunc_strcpy(char *dest, const char *src, size_t dest_size)
 {
-<<<<<<< HEAD
-    size_t srclen = strlen(src);
-    if (srclen == 0 || dest_size == 0) {
-=======
     if (dest_size == 0) {
->>>>>>> remotes/origin/2.10
         return;
     }
 
