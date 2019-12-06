@@ -182,12 +182,11 @@ if [ $res != 0 ]; then
  gccflags="--std=gnu99 -DPOSIX -Wall -Wformat"
 fi
 
+staticflag="-static-pie"
 trybuildflags="$staticflag"
 trybuild
 if [ $res != 0 ]; then
  staticflag="-static"
-else
- staticflag="-static-pie"
 fi
 
 trybuildflags="-Wl,-z,now"
