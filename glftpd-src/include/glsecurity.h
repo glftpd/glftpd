@@ -60,7 +60,7 @@ static inline void gl_trunc_strcpy(char *dest, const char *src, size_t dest_size
         return;
     }
 
-    size_t srclen = strlen(src);    
+    size_t srclen = strlen(src);
     if (srclen + 1 > dest_size) {
         //truncate
         memcpy(dest, src, dest_size - 1);
