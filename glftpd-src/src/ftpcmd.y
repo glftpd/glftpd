@@ -4036,9 +4036,14 @@ void tagline(char *five)
             ++y;
         ++x;
     }
-    if (y)
+    if (y) {
         stringreply(200, 234, 0);
-    /*reply(200, "!GIllegal characters specified in new TAGLINE.!0"); */
+        /*reply(200, "!GIllegal characters specified in new TAGLINE.!0"); */
+    }
+    else if (x >= sizeof uf.tagline) {
+        stringreply(200, 244, 0);
+        /*reply(200, "!GToo many characters specified in new TAGLINE.!0"); */
+    }
     else if (lockload_userfile(uf.name))
     {
         unlock_userfile(uf.name);

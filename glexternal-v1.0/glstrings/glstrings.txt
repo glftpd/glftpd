@@ -321,7 +321,8 @@ The following aliases are available:
 Anonymous password detected
 %243
 Error adding %s to dupefile.
-#%244
+%244
+!GToo many characters specified in new TAGLINE.!0
 %245
 !gUnduped!G: !g%s!0
 %246
