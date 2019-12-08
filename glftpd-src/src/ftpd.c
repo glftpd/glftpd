@@ -4099,7 +4099,7 @@ void pwd(void)
         if (pwddir[i] == '\0') {
             start_index = i;
         } else {
-            start_index = i+1;
+            start_index = i + 1;
         }
     }
 
