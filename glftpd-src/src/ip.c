@@ -798,7 +798,7 @@ char *normalize_addr(char *addr, char *result, unsigned int ressize)
         /* then if enough place, copy rest without "::ffff:" */
         if (ressize > diff) {
             gl_strcpy(result + diff, attok + 7, ressize - diff);
-}
+        }
     } else if (strchr(attok, ':')) {
         /* normalize the ip if ipv6 */
         normalize_ipv6_addr(addr, result, ressize);

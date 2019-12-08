@@ -17,7 +17,7 @@
 #define gl_trunc_sprintf(dest,dest_size, format, ...) gl_trunc_sprintf_internal(__FILE__, __LINE__, dest, sizeof(dest), format, __VA_ARGS__)
 
 
-static inline void gl_sprintf_internal(const char* file, unsigned int line, char *dest, size_t dest_size, const char *format, ...)
+static inline void gl_sprintf_internal(const char *file, unsigned int line, char *dest, size_t dest_size, const char *format, ...)
 {
     va_list list;
     va_start(list, format);
@@ -27,7 +27,7 @@ static inline void gl_sprintf_internal(const char* file, unsigned int line, char
     ASSERT_LINE(file, line, (size_t) res + 1 <= dest_size);
 }
 
-static inline void gl_trunc_sprintf_internal(const char* file, unsigned int line, char *dest, size_t dest_size, const char *format, ...)
+static inline void gl_trunc_sprintf_internal(const char *file, unsigned int line, char *dest, size_t dest_size, const char *format, ...)
 {
     va_list list;
     va_start(list, format);
@@ -38,7 +38,7 @@ static inline void gl_trunc_sprintf_internal(const char* file, unsigned int line
 
 //asserts on memory alloc error
 #define gl_strdup(str) gl_strdup_internal(__FILE__,__LINE__,str)
-static inline char *gl_strdup_internal(const char* file, unsigned int line, const char *str)
+static inline char *gl_strdup_internal(const char *file, unsigned int line, const char *str)
 {
     if (str == NULL)
         return NULL;
@@ -77,7 +77,7 @@ static inline void gl_custom_trunc_strcpy(char *dest, const char *src, size_t de
         return;
     }
 
-    size_t srclen = strlen(src);    
+    size_t srclen = strlen(src);
     if (srclen > max_copy_size) {
         srclen = max_copy_size; //trunc to max size
     }
@@ -91,10 +91,10 @@ static inline void gl_custom_trunc_strcpy(char *dest, const char *src, size_t de
     }
 }
 
-static inline void gl_strcpy_internal(const char* file, unsigned int line, char *dest, const char *src, size_t dest_size)
+static inline void gl_strcpy_internal(const char *file, unsigned int line, char *dest, const char *src, size_t dest_size)
 {
     size_t srclen = strlen(src);
-    ASSERT_LINE(file, line, srclen + 1 <= dest_size);    // can we fit into dest ?
+    ASSERT_LINE(file, line, srclen + 1 <= dest_size);   // can we fit into dest ?
     memcpy(dest, src, srclen + 1);
 }
 
@@ -102,7 +102,7 @@ static inline void gl_strcpy_internal(const char* file, unsigned int line, char 
 #define gl_auto_strcat(dest,src) gl_strcat_internal(__FILE__,__LINE__,dest,src,sizeof(dest))
 #define gl_strcat(dest,src,size) gl_strcat_internal(__FILE__,__LINE__,dest,src,size)
 
-static inline void gl_strcat_internal(const char* file, unsigned int line, char *dest, const char *src, size_t dest_size)
+static inline void gl_strcat_internal(const char *file, unsigned int line, char *dest, const char *src, size_t dest_size)
 {
     size_t srclen = strlen(src);
     if (srclen == 0) {

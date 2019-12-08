@@ -698,7 +698,7 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
 
 void who(int msgcode, int mode)
 {
-    int hidden, i, j, showhidden;
+    int hidden, i, showhidden;
     char filename[13], actionbuf[35], work_buff[255], *ptr;
     struct gl_group *grp;
     struct aclcookie *cookie = NULL;
@@ -760,14 +760,9 @@ void who(int msgcode, int mode)
             if ((!strncasecmp(online[i].status, "STOR", 4) || !strncasecmp(online[i].status, "APPE", 4)) && online[i].bytes_xfer != 0) {
                 if ((ptr = strrchr(online[i].status + 5, '/')) != NULL)
                     /* downloading /path/to/file.zip */
-                    gl_auto_check_strcpy(filename, ++ptr, sizeof(filename));
+                    gl_trunc_strcpy(filename, ++ptr, sizeof(filename));
                 else
-                    gl_auto_check_strcpy(filename, online[i].status + 5, sizeof(filename));
-                j = strlen(filename);
-                if (!isprint(filename[j - 2]))
-                    filename[j - 2] = '\0';
-                else if (!isprint(filename[j - 1]))
-                    filename[j - 1] = '\0';
+                    gl_trunc_strcpy(filename, online[i].status + 5, sizeof(filename));
                 speed = (double) calc_time(i);
                 total_uspeed += speed;
                 gl_trunc_sprintf(cc.cookie_temp2, 40, "UL: %-12.12s at %-.1f%s", filename, calc_display_val((unsigned long long) speed, speedindex),
@@ -776,14 +771,9 @@ void who(int msgcode, int mode)
             } else if (strncasecmp(online[i].status, "RETR", 4) == 0 && online[i].bytes_xfer != 0) {
                 if ((ptr = strrchr(online[i].status + 5, '/')) != NULL)
                     /* downloading /path/to/file.zip */
-                    gl_auto_check_strcpy(filename, ++ptr, sizeof(filename));
+                    gl_trunc_strcpy(filename, ++ptr, sizeof(filename));
                 else
-                    gl_auto_check_strcpy(filename, online[i].status + 5, sizeof(filename));
-                j = strlen(filename);
-                if (!isprint(filename[j - 2]))
-                    filename[j - 2] = '\0';
-                else if (!isprint(filename[j - 1]))
-                    filename[j - 1] = '\0';
+                    gl_trunc_strcpy(filename, online[i].status + 5, sizeof(filename));
                 speed = (double) calc_time(i);
                 total_dspeed += speed;
                 gl_trunc_sprintf(cc.cookie_temp2, 40, "DL: %-12.12s at %-.1f%s", filename, calc_display_val((unsigned long long) speed, speedindex),
