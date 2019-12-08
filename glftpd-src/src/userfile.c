@@ -160,7 +160,6 @@ void load_environ(int p_complete)
     if (p_complete) {
         gl_auto_check_sprintf(g_environment.user, sizeof(g_environment.user), "USER=%s", uf.name);
         gl_auto_check_sprintf(g_environment.flags, sizeof(g_environment.flags), "FLAGS=%s", uf.flags);
-        static_assert(sizeof(g_environment.tagline) >= sizeof(uf.tagline), "not matching array size");
         gl_auto_check_sprintf(g_environment.tagline, sizeof(g_environment.tagline), "TAGLINE=%s", uf.tagline);
         gl_auto_check_sprintf(g_environment.group, sizeof(g_environment.group), "GROUP=%s", uf.group_user[0]);
         gl_auto_check_sprintf(g_environment.pgroup, sizeof(g_environment.pgroup), "PGROUP=%s", uf.group_priv[0]);
