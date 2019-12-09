@@ -3563,7 +3563,7 @@ int yylex()
                     (strncmp(tempbuf, CMDEPRT, strlen(CMDEPRT)) != 0) &&
                     (strncmp(tempbuf, CMDGADDUSER, strlen(CMDGADDUSER)) != 0))
                 {
-                    gl_auto_check_strcpy(online[PID].status, mystatus, sizeof(online[PID].status) );
+                    gl_trunc_strcpy(online[PID].status, mystatus, sizeof(online[PID].status) );
                 }
 
                 p = lookup(cmdtab,cbuf);
