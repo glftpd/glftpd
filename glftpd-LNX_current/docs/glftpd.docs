@@ -2130,8 +2130,8 @@ site readd [user]
 site renuser <user> <string>
 	Rename a user to the second argument.
 
-	Username can be max 23 symbols and may not contain '/' or ':', not start
-	with "default." or end with ".lock" or ".[1-9][0-9]*".
+	Username can be max 23 symbols and may not contain '!', '/' or ':', not
+	start with "default." or end with ".lock" or ".[1-9][0-9]*".
 
 	Example: site renuser usurper Usurper
 	This will make usurper look bigger and meaner.
