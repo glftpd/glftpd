@@ -775,7 +775,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                         break;
 
                     case 'X':  /* List of credits for all stat_sections, seperated by space, "-" if same as default */
-                        sprintf(tempbuf, "%.1fMiB", uf.statsection[0].credits / 1024.0);
+                        sprintf(tempbuf, "%.1f%s", calc_display_val_signed(uf.statsection[0].credits, sizeindex), sizeunits[sizeindex]);
                         ct = 1;
                         /* need to use stat_section from config to check how many stat_sections are in use
                          * as 10 stat_sections are allocated statically without any diff in creds/ratio/...
@@ -787,7 +787,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st)
                                 strcat(tempbuf, " -");
                             } else {
                                 char cred[40];  /* creds are long long, 64bit on those archs supported which gives a number of about 20 digits which is over a zebibyte of credits */
-                                sprintf(cred, " %.1fMiB", uf.statsection[ct].credits / 1024.0);
+                                sprintf(cred, " %.1f%s", calc_display_val_signed(uf.statsection[ct].credits, sizeindex), sizeunits[sizeindex]);
                                 strcat(tempbuf, cred);
                             }
                             ++ct;
