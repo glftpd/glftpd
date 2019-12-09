@@ -210,6 +210,9 @@ int invaliduser(char *checkname, int hideuser)
         return 1;
     if (strchr(checkname, ':') != NULL)
         return 1;
+    /* Messes with colormodes and killghost and whatnot */
+    if (strchr(checkname, '!') != NULL)
+        return 1;
     gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, checkname);
     if (stat(userpath, &st) == 0) {
         if (S_ISREG(st.st_mode)) {
