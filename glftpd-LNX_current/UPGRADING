@@ -25,6 +25,7 @@ RECOMMENDED:
 * Replace ftp-data/text/ginfo.{foot,head}
 * Replace ftp-data/text/{nuketop.body,traffic.head}
 * Replace ftp-data/text/user.{stats,txt}
+* Replace ftp-data/misc/newsfile
 * Add the "display_size_unit" and "display_speed_unit" config options to your glftpd.conf
 
 2.08->2.09:
