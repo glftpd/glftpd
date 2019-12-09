@@ -3,7 +3,7 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.10 ():
 Change:	Altered the following cookies to use the "display_speed_unit" and "display_size_unit" config options:
-	A X Cw Ic IW iz I& IG IH Ih Ib IB IJ Ik IK Ip IP ID IS IV Iv IU Is Iq IQ IR Ix gb gc gm gn gW Gb Gs Gn Wa Wx Wy.
+	A X Cw Ic IX IW iz I& IG IH Ih Ib IB IJ Ik IK Ip IP ID IS IV Iv IU Is Iq IQ IR Ix gb gc gm gn gW Gb Gs Gn Wa Wx Wy.
 Change:	Last Online output now autochanges to TiB when UL or DL is over 2TiB. Changed output units to include the "i" now.
 Fix:	The stats-bin segfaulted when trying to view nuketops (-n) since glftpd 2.08.
 New:	Added "display_speed_unit" and "display_size_unit" config options and the %V and %Y cookies so one can choose in which units most stats are displayed.
