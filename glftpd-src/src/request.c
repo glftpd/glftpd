@@ -42,7 +42,7 @@ int show_requests(int msgcode)
         fgets(linebuf, BUFSIZ, fp);
         if (feof(fp))
             break;
-        gl_trunc_strcpy(sent_by, linebuf, sizeof(sent_by)); // only take 24 chars (username) and ignore time
+        gl_trunc_strcpy(sent_by, linebuf, sizeof(sent_by));     // only take 24 chars (username) and ignore time
         fgets(linebuf, BUFSIZ, fp);
         trim(linebuf);
 
