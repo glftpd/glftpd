@@ -650,6 +650,7 @@ void clean_ssl_shutdown(SSL * ssl)
                 /* We just do busy waiting. Nothing clever */
                 continue;
             }
+            ERR_clear_error();
             break;              // failed
         }
     }
@@ -815,7 +816,7 @@ int tls_connect_data(int s, char *errorBuffer)
         int ssl_err = SSL_get_error(data_conn.ssl, err);
         if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
             goto retry;
-        sprintf(errorBuffer, "SSL_connect(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+        sprintf(errorBuffer, "SSL_connect(): (%d) %s", ssl_err, ERR_error_string(ERR_get_error(), NULL));
         log_debug(errorBuffer);
         tls_close_session(&data_conn);
         return 3;
@@ -966,34 +967,11 @@ static void handle_ssl_error(int error, const char *where)
 //    /* NOTREACHED */
 }
 
-static int select_read(int rfd)
-/* timeout = 10 seconds */
-{
-    fd_set rfds;
-    struct timeval tv;
-    FD_ZERO(&rfds);
-    FD_SET(rfd, &rfds);
-    tv.tv_sec = 10;
-    tv.tv_usec = 0;
-    return select(rfd + 1, &rfds, NULL, NULL, &tv);
-}
-
-static int select_write(int wfd)
-/* timeout = 10 seconds */
-{
-    fd_set wfds;
-    struct timeval tv;
-    FD_ZERO(&wfds);
-    FD_SET(wfd, &wfds);
-    tv.tv_sec = 10;
-    tv.tv_usec = 0;
-    return select(wfd + 1, NULL, &wfds, NULL, &tv);
-}
-
 ssize_t tls_read(int fd, void *buf, size_t count)
 {
     SSL *ssl = SOCK_TO_SSL(fd);
     if (ssl) {
+        ERR_clear_error();
         ssize_t c = SSL_read(ssl, buf, count);
         if (c <= 0) {
             int err = SSL_get_error(ssl, c);
@@ -1042,8 +1020,9 @@ ssize_t tls_write(int fd, const void *buf, size_t count)
     if (count == 0)
         return count;
     SSL *ssl = SOCK_TO_SSL(fd);
-  retry:
+
     if (ssl) {
+        ERR_clear_error();
         ssize_t c = SSL_write(ssl, buf, count);
         if (c <= 0) {
             int err = SSL_get_error(ssl, c);
@@ -1051,24 +1030,14 @@ ssize_t tls_write(int fd, const void *buf, size_t count)
             case SSL_ERROR_ZERO_RETURN:
                 /* Clean shutdown did happen, call again to be sure */
                 SSL_shutdown(ssl);
+                ERR_clear_error();
                 c = 0;
                 break;
             case SSL_ERROR_WANT_READ:
-                /* Even with SSL_write(), the need for a read can happen when a re-negotation happened */
-                err = select_read(fd);
-                goto want_err_w;
+                ASSERT(0);
+                break;
             case SSL_ERROR_WANT_WRITE:
-                /* OpenSSL wants to write more data from the wire */
-                err = select_write(fd);
-              want_err_w:
-                if (err > 0)
-                    goto retry;
-                else if (err == 0)
-                    /* still missing data after timeout. simulate an EINTR and return. */
-                    errno = EINTR;
-                /* if err < 0, i.e. some error from the select(), everything is already
-                 * in place; errno is properly set and this function returns -1. */
-                c = -1;
+                ASSERT(0);
                 break;
             case SSL_ERROR_SYSCALL:
                 if (!(err = ERR_get_error())) {
@@ -1235,6 +1204,8 @@ int tls_fclose(FILE * stream)
         } else if (ssl == ctrl_conn.ssl) {
             ctrl_conn.ssl = NULL;
             ctrl_conn.sock = -1;
+        } else {
+            ASSERT(0);
         }
     }
     return fclose(stream);
@@ -1252,6 +1223,8 @@ int tls_close(int fd)
         } else if (ssl == ctrl_conn.ssl) {
             ctrl_conn.ssl = NULL;
             ctrl_conn.sock = -1;
+        } else {
+            ASSERT(0);
         }
     }
     return close(fd);

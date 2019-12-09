@@ -763,6 +763,7 @@ void who(int msgcode, int mode)
                     gl_trunc_strcpy(filename, ++ptr, sizeof(filename));
                 else
                     gl_trunc_strcpy(filename, online[i].status + 5, sizeof(filename));
+                trim(filename);
                 speed = (double) calc_time(i);
                 total_uspeed += speed;
                 gl_trunc_sprintf(cc.cookie_temp2, 40, "UL: %-12.12s at %-.1f%s", filename, calc_display_val((unsigned long long) speed, speedindex),
@@ -774,6 +775,7 @@ void who(int msgcode, int mode)
                     gl_trunc_strcpy(filename, ++ptr, sizeof(filename));
                 else
                     gl_trunc_strcpy(filename, online[i].status + 5, sizeof(filename));
+                trim(filename);
                 speed = (double) calc_time(i);
                 total_dspeed += speed;
                 gl_trunc_sprintf(cc.cookie_temp2, 40, "DL: %-12.12s at %-.1f%s", filename, calc_display_val((unsigned long long) speed, speedindex),
