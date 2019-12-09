@@ -857,6 +857,16 @@ void user(char *name)
         name++;
         ghostuser = 1;
     }
+    if (*name == '/') {
+        name++;
+        use_dir_size = 0;
+    }
+    /* If in "/!username" order */
+    if (!ghostuser && *name == '!') {
+        name++;
+        ghostuser = 1;
+    }
+
 #ifdef TLS
 /* we check the rejectsecure and rejectinsecure settings in .conf file */
 /* if the user issued AUTH command before (tls_on_ctrl=1) then we check
