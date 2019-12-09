@@ -20,7 +20,7 @@ int show_requests(int msgcode)
     struct aclmember *entry = NULL;
     char linebuf[BUFSIZ];
     char sent_by[24];
-    char timebuff[24];
+/*    char timebuff[24]; */
 /*  	time_t sent_when; */
     FILE *fp;
     int shown = 0;
@@ -40,14 +40,14 @@ int show_requests(int msgcode)
     }
 
     memset(sent_by, '\0', sizeof(sent_by));
-    memset(timebuff, '\0', sizeof(timebuff));
+/*    memset(timebuff, '\0', sizeof(timebuff)); */
     while (1) {
         fgets(linebuf, BUFSIZ, fp);
         if (feof(fp))
             break;
-        gl_auto_check_strcpy(sent_by, linebuf, sizeof(sent_by));
-        gl_auto_check_strcpy(timebuff, linebuf + 24, sizeof(timebuff));
-/*      sent_when = (time_t) strtoul (timebuff, (char **) NULL, 0); */
+        gl_trunc_strcpy(sent_by, linebuf, sizeof(sent_by));
+/*      gl_auto_check_strcpy(timebuff, linebuf + 24, sizeof(timebuff));
+        sent_when = (time_t) strtoul (timebuff, (char **) NULL, 0); */
         fgets(linebuf, BUFSIZ, fp);
         trim(linebuf);
         linebuf[strlen(linebuf)] = '\0';
