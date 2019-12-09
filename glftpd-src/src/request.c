@@ -20,8 +20,6 @@ int show_requests(int msgcode)
     struct aclmember *entry = NULL;
     char linebuf[BUFSIZ];
     char sent_by[24];
-/*    char timebuff[24]; */
-/*  	time_t sent_when; */
     FILE *fp;
     int shown = 0;
     int curline = 1;
@@ -40,17 +38,13 @@ int show_requests(int msgcode)
     }
 
     memset(sent_by, '\0', sizeof(sent_by));
-/*    memset(timebuff, '\0', sizeof(timebuff)); */
     while (1) {
         fgets(linebuf, BUFSIZ, fp);
         if (feof(fp))
             break;
-        gl_trunc_strcpy(sent_by, linebuf, sizeof(sent_by));
-/*      gl_auto_check_strcpy(timebuff, linebuf + 24, sizeof(timebuff));
-        sent_when = (time_t) strtoul (timebuff, (char **) NULL, 0); */
+        gl_trunc_strcpy(sent_by, linebuf, sizeof(sent_by)); // only take 24 chars (username) and ignore time
         fgets(linebuf, BUFSIZ, fp);
         trim(linebuf);
-        linebuf[strlen(linebuf)] = '\0';
 
         stringreply(msgcode, 152, 1, curline, sent_by, linebuf);
         /*lreply(msgcode, "!e<!E%-2.2d!e> !H[!F%-9.9s!H] !C%-55.55s !e!0", curline, sent_by, linebuf); */
@@ -69,7 +63,7 @@ int request_filled(char *arg)
     FILE *fpin, *fpout;
     char line1[BUFSIZ], line2[BUFSIZ];
     char msgbuf[1024];
-    int reqfilled, found = 0, gotit = 0, x, i;
+    int reqfilled, found = 0, gotit = 0, x;
     uid_t oldid = geteuid();
     struct REQUEST {
         char line1[50];
@@ -143,14 +137,7 @@ int request_filled(char *arg)
             req = requests[x].line2;
             stringreply(200, 155, 1, requester);
             /*lreply(200, "Request Found. Notifying %.23s!0", requester); */
-            i = strlen(req) - 1;
-            req[i] = '\0';
-            for (i--; i > 1; i--) {
-                if (req[i] == ' ')
-                    req[i] = '\0';
-                else
-                    break;
-            }
+            trim(req);
             stringreply(200, 156, 0);
             /*reply(200, "Thank You For Filling The Request.!0"); */
             if (logging)
@@ -161,11 +148,11 @@ int request_filled(char *arg)
     if (gotit == 1) {
         gotit = 0;              /* reuse for return code */
         if (strcmp(requester, uf.name) != 0) {  /* don't bother if you fill your own */
-            sprintf(msgbuf, "%.23s Your request was filled by %.23s: ", requester, uf.name);
+            gl_auto_check_sprintf(msgbuf, sizeof(msgbuf), "%.23s Your request was filled by %.23s: ", requester, uf.name);
             send_msg(200, msgbuf, 2);
-            snprintf(msgbuf, sizeof(msgbuf), "%.23s %s", requester, req);
+            gl_auto_check_sprintf(msgbuf, sizeof(msgbuf), "%.23s %s", requester, req);
             send_msg(200, msgbuf, 2);
-            sprintf(msgbuf, "%s Please download it asap.", requester);
+            gl_auto_check_sprintf(msgbuf, sizeof(msgbuf), "%s Please download it asap.", requester);
             send_msg(200, msgbuf, 2);
         }
         requestlog("%s filled: %s, requested by %s", uf.name, req, requester);
@@ -274,11 +261,11 @@ int add_request(char *requestmade)
         fputs(requests[x].line2, fpout);
     }
 
-    sprintf(numbuff, "%ld", (long int) time(NULL));
-    sprintf(work_buff, "%-24.24s%-24.24s\n", uf.name, numbuff);
+    gl_auto_sprintf(numbuff, "%ld", (long int) time(NULL));
+    gl_auto_sprintf(work_buff, "%-24.24s%-24.24s\n", uf.name, numbuff);
     fputs(work_buff, fpout);
 
-    sprintf(work_buff, "%-75.75s\n", requestmade);
+    gl_auto_sprintf(work_buff, "%-75.75s\n", requestmade);
     fputs(work_buff, fpout);
     fclose(fpin);
     fclose(fpout);
