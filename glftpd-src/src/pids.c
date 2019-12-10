@@ -708,8 +708,10 @@ void who(int msgcode, int mode)
 
     total_uspeed = 0;
     total_dspeed = 0;
-    gl_trunc_sprintf(cc.cookie_temp8, 10, "%-.1fK/s", total_uspeed);
-    gl_trunc_sprintf(cc.cookie_temp9, 10, "%-.1fK/s", total_dspeed);
+ 
+    gl_trunc_sprintf(cc.cookie_temp8, 20, "%-.1f%s", calc_display_val((unsigned long long) total_uspeed, speedindex), speedunits[speedindex]);
+    gl_trunc_sprintf(cc.cookie_temp9, 20, "%-.1f%s", calc_display_val((unsigned long long) total_dspeed, speedindex), speedunits[speedindex]);
+
     if (mode == 1)
         show_text(200, "who.head");
     if (mode == 0)
@@ -780,7 +782,7 @@ void who(int msgcode, int mode)
                 total_dspeed += speed;
                 gl_trunc_sprintf(cc.cookie_temp2, 40, "DL: %-12.12s at %-.1f%s", filename, calc_display_val((unsigned long long) speed, speedindex),
                                  speedunits[speedindex]);
-                gl_trunc_sprintf(cc.cookie_temp9, 20, "%-.1f%s", calc_display_val((unsigned long long) total_uspeed, speedindex), speedunits[speedindex]);
+                gl_trunc_sprintf(cc.cookie_temp9, 20, "%-.1f%s", calc_display_val((unsigned long long) total_dspeed, speedindex), speedunits[speedindex]);
             } else if ((time(NULL) - online[i].tstart.tv_sec) > 5) {
                 /* 5 second idle threshold */
                 hms_format(online[i].tstart.tv_sec + zonecorr);
