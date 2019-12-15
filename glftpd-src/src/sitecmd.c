@@ -261,7 +261,7 @@ void list_detail(int msgcode, char *args)
     int numusers = 0, leech = 0, siteops = 0, gadmin = 0;
     int deleted = 0, namematch = 0, found = 0;
     unsigned int files_up = 0, files_down = 0, len;
-    unsigned long uploaded = 0L, downloaded = 0L;
+    unsigned long long uploaded = 0L, downloaded = 0L;
 
     memset(sendstr, '\0', sizeof(sendstr));
     gl_trunc_strcpy(args2, args, sizeof(args2));
@@ -438,33 +438,33 @@ void list_detail(int msgcode, char *args)
         gl_auto_check_strcat(sendstr, tempbuf, sizeof(sendstr));
 
         if (ug.statsection[SECTION].bytes_up < 1)
-            snprintf(tempbuf, sizeof(tempbuf), "0MB");
+            snprintf(tempbuf, sizeof(tempbuf), "0%s", sizeunits[sizeindex]);
         else
-            snprintf(tempbuf, sizeof(tempbuf), "%5lluMB", (ug.statsection[SECTION].bytes_up / 1024U));
-        snprintf(tempbuf2, sizeof(tempbuf), "!gUL!G:!g%7.7s      ", tempbuf);
+            snprintf(tempbuf, sizeof(tempbuf), "%5.0f%s", calc_display_val(ug.statsection[SECTION].bytes_up, sizeindex), sizeunits[sizeindex]);
+        snprintf(tempbuf2, sizeof(tempbuf2), "!gUL!G:!g%8s      ", tempbuf);
         gl_auto_check_strcat(sendstr, tempbuf2, sizeof(sendstr));
-        uploaded += ug.statsection[SECTION].bytes_up / 1024;
+        uploaded += ug.statsection[SECTION].bytes_up;
 
         if (ug.statsection[SECTION].bytes_down < 1)
-            snprintf(tempbuf, sizeof(tempbuf), "0MB");
+            snprintf(tempbuf, sizeof(tempbuf), "0%s", sizeunits[sizeindex]);
         else
-            snprintf(tempbuf, sizeof(tempbuf), "%5lluMB", (ug.statsection[SECTION].bytes_down / 1024U));
-        snprintf(tempbuf2, sizeof(tempbuf), "!gDL!G:!g%7.7s      ", tempbuf);
+            snprintf(tempbuf, sizeof(tempbuf), "%5.0f%s", calc_display_val(ug.statsection[SECTION].bytes_down, sizeindex), sizeunits[sizeindex]);
+        snprintf(tempbuf2, sizeof(tempbuf2), "!gDL!G:!g%8s      ", tempbuf);
         gl_auto_check_strcat(sendstr, tempbuf2, sizeof(sendstr));
-        downloaded += ug.statsection[SECTION].bytes_down / 1024;
+        downloaded += ug.statsection[SECTION].bytes_down;
 
         if (ug.statsection[SECTION].ratio == 0 || (ug.statsection[SECTION].ratio == -1 && ug.statsection[0].ratio == 0)) {
             leech++;
-            snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g !G%5.0fMB", (float) (ug.statsection[CSECTION].credits / 1024.0));
+            snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g !G%5.0f%s", calc_display_val_signed(ug.statsection[CSECTION].credits, sizeindex), sizeunits[sizeindex]);
         } else
-            snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g %5.0fMB", (float) (ug.statsection[CSECTION].credits / 1024.0));
+            snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g %5.0f%s", calc_display_val_signed(ug.statsection[CSECTION].credits, sizeindex), sizeunits[sizeindex]);
         gl_auto_check_strcat(sendstr, tempbuf, sizeof(sendstr));
         lreply(msgcode, "%s", sendstr);
         memset(sendstr, '\0', sizeof(sendstr));
     }                           /* while */
 
-    stringreply(msgcode, 579, 1, uploaded, downloaded, files_up, files_down);
-    /*lreply (msgcode, "!gUploaded:!G%8luMB !gDownloaded:!G%8luMB !gFiles Up:!G%6u !gFiles Down:!G%6u!0", uploaded, downloaded, files_up, files_down ); */
+    stringreply(msgcode, 579, 1, calc_display_val(uploaded, sizeindex), sizeunits[sizeindex], calc_display_val(downloaded, sizeindex), sizeunits[sizeindex], files_up, files_down);
+    /*lreply (msgcode, "!gUploaded:!G%8f%s !gDownloaded:!G%8f%s !gFiles Up:!G%6u !gFiles Down:!G%6u!0", uploaded, downloaded, files_up, files_down ); */
     stringreply(msgcode, 580, 1, siteops, gadmin, leech, deleted);
     /*lreply (msgcode, "!HSITEOPS=%d, !hGADMINS=%d, !GLEECH=%d, !ADELETED=%d!0", siteops, gadmin, leech, deleted); */
     stringreply(msgcode, 581, 0, numusers);

@@ -128,6 +128,7 @@ char *strip_homedir(char *);
 char *trim(char *str);
 double calc_time(int pid);
 float calc_display_val(unsigned long long kbytes, unsigned int index);
+float calc_display_val_signed(signed long long kbytes, unsigned int index);
 int add_dupe(char *addfilename);
 int add_oneliner(char *oneliner);
 int add_request(char *request);
