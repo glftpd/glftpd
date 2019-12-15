@@ -18,6 +18,7 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 REQUIRED:
 * Replace binaries including glstrings.bin.
   Don't forget to chown0.0 and chmod+s the nuker-bin again if needed.
+* Rename or delpurge users with a '!' in the name
 RECOMMENDED:
 * remove ALLOWED_PROTOCOLS setting from glftpd.conf and if needed replace it with new settings
 * if you use DSA certificate please replace it with ECDSA or RSA certificate
