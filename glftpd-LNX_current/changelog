@@ -27,6 +27,7 @@ Fix:	When file is uploaded to the server and no data are coming we check for ABO
 Fix:	Display correct user IP when DNS resolving is disabled (-n0) and a BNC is used which doesn't provide a revDNS in it's IDNT-line (thanks to steakboy7000 for reporting)
 Change:	The '!' char is not allowed anymore in usernames.
 New:	Use the '/' char as prefix to your username to disable the "use_dir_size" option. Can be combined with the '!' function in either order.
+Fix:	The "site users" UL or DL stats aren't cutoff anymore when more than 7 digits are present in the value.
 
 glFTPd v2.09 (2018-12-24):
 Fix:	Installer script on FreeBSD >= 10.
