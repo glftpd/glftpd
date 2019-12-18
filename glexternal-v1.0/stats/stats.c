@@ -606,7 +606,8 @@ static int build_info(int which)
 	if (which & (GRP_DAY_STATS | GRP_WEEK_STATS | GRP_MONTH_STATS | GRP_ALL_STATS)) {
 	    /* loop over all groups a user's in again and get groupstats */
 	    for (i = 0; i < 10; ++i) {
-		if (!(ug.group_user[0][0]))
+		/* Only check for NoGroup once */
+		if (!i && !(ug.group_user[0][0]))
 		    groupname = "NoGroup";
 		else if ((ug.group_user[i][0]))
 		    groupname = &ug.group_user[i][0];
