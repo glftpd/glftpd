@@ -9,7 +9,7 @@ If you want to have its name changed make sure you keep the @.service part.
   Description=glftpd per connection server
   
   [Service]
-  ExecStart=-/glftpd/bin/glftpd glftpd -l -o -i -r /etc/glftpd.conf -e
+  ExecStart=-/glftpd/bin/glftpd -l -o -i -r /etc/glftpd.conf -e
   StandardInput=socket
   SyslogFacility=ftp
 
