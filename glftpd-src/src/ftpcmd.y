@@ -3610,7 +3610,7 @@ int yylex()
                                 len = strlen(work_buff);
                                 if (len>0 && work_buff[len-1]=='\n')
                                     work_buff[--len] = '\0';
-                                gl_auto_check_strcpy(smsgcode, work_buff, sizeof(smsgcode));
+                                gl_trunc_strcpy(smsgcode, work_buff, sizeof(smsgcode));
                                 msgcode = atoi(smsgcode);
                                 strcpy(tmp, work_buff+3);
                             }

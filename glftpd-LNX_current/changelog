@@ -1,7 +1,10 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-glFTPd v2.10 ():
+glFTPd v2.xx ():
+Fix:	Cscript ASSERT
+
+glFTPd v2.10 (2019-12-24):
 Change:	Altered the following cookies to use the "display_speed_unit" and "display_size_unit" config options:
 	A X Cw Ic IX IW iz I& IG IH Ih Ib IB IJ Ik IK Ip IP ID IS IV Iv IU Is Iq IQ IR Ix gb gc gm gn gW Gb Gs Gn Wa Wx Wy.
 Change:	Last Online output now autochanges to TiB when UL or DL is over 2TiB. Changed output units to include the "i" now.
