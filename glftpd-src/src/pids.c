@@ -708,7 +708,7 @@ void who(int msgcode, int mode)
 
     total_uspeed = 0;
     total_dspeed = 0;
- 
+
     gl_trunc_sprintf(cc.cookie_temp8, 20, "%-.1f%s", calc_display_val((unsigned long long) total_uspeed, speedindex), speedunits[speedindex]);
     gl_trunc_sprintf(cc.cookie_temp9, 20, "%-.1f%s", calc_display_val((unsigned long long) total_dspeed, speedindex), speedunits[speedindex]);
 

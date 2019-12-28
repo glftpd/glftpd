@@ -106,6 +106,9 @@ void errorlog(char *fmt, ...)
 {
     va_list argp;
     va_start(argp, fmt);
+#ifdef DEBUG
+    genlog("debug.log", 1, LOG_NOTICE, fmt, argp);
+#endif
     genlog("error.log", 1, LOG_ERR, fmt, argp);
     va_end(argp);
 }
