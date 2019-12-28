@@ -105,10 +105,12 @@ void transferlog(char *fmt, ...)
 void errorlog(char *fmt, ...)
 {
     va_list argp;
-    va_start(argp, fmt);
 #ifdef DEBUG
+    va_start(argp, fmt);
     genlog("debug.log", 1, LOG_NOTICE, fmt, argp);
+    va_end(argp);
 #endif
+    va_start(argp, fmt);
     genlog("error.log", 1, LOG_ERR, fmt, argp);
     va_end(argp);
 }
