@@ -990,8 +990,8 @@ ssize_t tls_read(int fd, void *buf, size_t count)
             case SSL_ERROR_SYSCALL:
                 if (!(err = ERR_get_error())) {
                     if (errno) {
-                        handle_ssl_error(SSL_ERROR_SYSCALL, "tls_read()");
-                        errorlog("       More info: %s", strerror(errno));
+                        /*handle_ssl_error(SSL_ERROR_SYSCALL, "tls_read()");
+                           errorlog("       More info: %s", strerror(errno)); */
                         c = -1;
                         break;
                     } else if (BIO_eof(SSL_get_rbio(ssl))) {
@@ -1042,8 +1042,8 @@ ssize_t tls_write(int fd, const void *buf, size_t count)
             case SSL_ERROR_SYSCALL:
                 if (!(err = ERR_get_error())) {
                     if (errno) {
-                        handle_ssl_error(SSL_ERROR_SYSCALL, "tls_write()");
-                        errorlog("       More info: %s", strerror(errno));
+                        /*handle_ssl_error(SSL_ERROR_SYSCALL, "tls_write()");
+                           errorlog("       More info: %s", strerror(errno)); */
                         c = -1;
                         break;
                     } else if (BIO_eof(SSL_get_wbio(ssl))) {
