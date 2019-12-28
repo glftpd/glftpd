@@ -59,7 +59,7 @@ void toolong(int sig)
     dologout(10);
 }
 
-void debug_alarm(const char *function)
+void debug_alarm(const char *DEBUGONLY(function))
 {
 #ifdef DEBUG_ALARM
     //check_sigalrm();
