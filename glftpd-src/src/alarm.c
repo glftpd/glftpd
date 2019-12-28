@@ -1,8 +1,9 @@
 #include "config.h"
 #include "headers.h"
-#include <signal.h>
-#include <setjmp.h>
+#include "alarm.h"
 #include <time.h>
+
+//#define DEBUG_ALARM
 
 void check_sigalrm(void)
 {
@@ -22,7 +23,7 @@ void check_sigalrm(void)
 //this is signal handler for ALARM
 void toolong(int sig)
 {
-    time_t now;
+    //time_t now;
 
     if (sig > 0) {
         ASSERT(sig == SIGALRM);
@@ -44,8 +45,8 @@ void toolong(int sig)
         reply(421, "Timeout : closing control connection.");
     }
 
-    time(&now);
-    now += zonecorr;
+    //time(&now);
+    //now += zonecorr;
 
     if (logging) {
         if (loglogins == 0) {
@@ -56,4 +57,63 @@ void toolong(int sig)
     }
     connection_timeout = 1;
     dologout(10);
+}
+
+void debug_alarm(const char *function)
+{
+#ifdef DEBUG_ALARM
+    //check_sigalrm();
+    int oldalarm = alarm(timeout);
+    log_debug("%s, oldlarm is %d", function, oldalarm, timeout);
+    alarm(oldalarm);
+#endif
+}
+
+
+sigjmp_buf toolong_jmp;
+sighandler_t toolong_oldsig;
+int toolong_old_alarm;
+volatile int toolong_timeout_count;
+int toolong_timeout_max;
+void toolong_handler(int sig)
+{
+    if (sig > 0) {
+        ASSERT(sig == SIGALRM);
+        sigset_t mask_set;      /* used to set a signal masking set. */
+        sigset_t old_set;       /* used to store the old mask set.   */
+
+        /* mask any further signals while we're inside the handler. */
+        sigfillset(&mask_set);
+        sigprocmask(SIG_SETMASK, &mask_set, &old_set);
+    }
+
+    log_debug("toolong_handler %d", toolong_timeout_count);
+    toolong_timeout_count++;
+    if (toolong_timeout_count >= toolong_timeout_max) {
+        siglongjmp(toolong_jmp, 1);
+    }
+
+    check_for_cmd();
+    alarm(1);
+}
+
+void init_toolong(int timeout_max)
+{
+    toolong_timeout_max = timeout_max;
+    toolong_timeout_count = 0;
+    toolong_oldsig = signal(SIGALRM, toolong_handler);
+    assert(toolong_oldsig == toolong);
+    toolong_old_alarm = alarm(1);
+}
+
+void clean_toolong(void)
+{
+    alarm(toolong_old_alarm);
+    signal(SIGALRM, toolong_oldsig);
+}
+
+void reset_toolong_timer(void)
+{
+    toolong_timeout_count = 0;
+    alarm(1);
 }

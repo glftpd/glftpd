@@ -3288,15 +3288,7 @@ char *gl_getline(char *s, int n, register FILE *iop)
 
     cs = s;
 
-#ifdef DEBUG_ALARM
-
-    {
-        //check_sigalrm();
-        int oldalarm=alarm(timeout);
-        errorlog("getline, oldlarm is %d",oldalarm,timeout);
-        alarm(oldalarm);
-    }
-#endif
+    debug_alarm("gl_getline()");
 
 retry:
     while ((c = GETC(iop)) != EOF)

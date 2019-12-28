@@ -256,9 +256,16 @@ struct ONLINE_EXT *online_ext;
 
 int SECTION, CSECTION;
 
+int logintimeout = 60;          //timeout before user logs in
+int data_conn_timeout = 15;     //timeout for connect/accept and ssl_connect/ssl_accept
+int data_timeout = 120;
 int timeout = 900;              /* timeout after 15 minutes of inactivity */
 int defaulttimeout = 900;
 int maxtimeout = 7200;          /* 2 hours max */
+
+//int data_timeout = 11;
+//int timeout = 12;               /* timeout after 15 minutes of inactivity */
+//int defaulttimeout = 12;
 
 int login_attempts = 0;         /* number of failed login attempts */
 int askpasswd;                  /* had user command, ask for passwd */
@@ -292,7 +299,7 @@ gid_t groupid = 0;
  */
 #define	SWAITMAX	10      /* wait for connection at most this many seconds */
 #define	SWAITINT	1       /* interval between retries */
-int swaitmax = SWAITMAX, swaitint = SWAITINT;
+int swaitint = SWAITINT;
 
 /* Function declarations: */
 //void lostconn(int sig);
@@ -778,9 +785,9 @@ void lostconn(int UNUSED(sig))
         //sigpipe during logout, we dont give a fuck
         return;
     }
-#ifdef DEBUG
-    //log_debug("received SIGPIPE");
+    log_debug("received SIGPIPE");
 
+#ifdef DEBUG
     //print stacktrace to errlog
     //print_trace();
 #endif
@@ -1804,7 +1811,7 @@ int store(char *par_name, char *mode_ptr, int unique)
             unlink(storepath);
         }
         transflag = 0;
-        /* reply is already issuged by dataconn()...
+        /* reply is already issued by dataconn()...
            reply(550, "Connection not established - deleting empty file..."); */
         return 1;
     }
@@ -1921,6 +1928,8 @@ int store(char *par_name, char *mode_ptr, int unique)
 void testfile(int interactive)
 {
     int succ, cnt = 0, ratio;
+
+    log_debug("testfile %d", interactive);
 
     if (transflag != 2) {
         errorlog("testfile() was called but transflag wasnt set to 2, transflag was %d", transflag);
@@ -2313,41 +2322,38 @@ int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, signed cha
 
 FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_type, char *xfer_addr, char *sizebuf)
 {
-    int volatile retry = 0;
-    /* int tos; */
-    int sflags;
     struct sockaddr_storage from;
     volatile int s = -1;
     socklen_t fromlen = sizeof(from);
+
+    debug_alarm("dataconn_passive()");
     if (sigsetjmp(urgcatch, 1)) {
-        //catch for passive mode
+        // i guess ABOR already sent a reply
+        log_debug("urgcatch in dataconn_passive()");
         alarm(timeout);
         if (pdata != -1) {
             CLOSE(pdata);
             pdata = -1;
         }
-        transflag = 0;
         return (NULL);
     }
 
-    /*             alarm(120); */
-    /* set pdata to non-blocking mode, so it won't 'hang' trying to
-       open the connection, it will time out in SWAITMAX seconds */
-    sflags = fcntl(pdata, F_GETFL, 0);
-    fcntl(pdata, F_SETFL, O_NONBLOCK);
-    while (s < 0) {
-        s = accept(pdata, (struct sockaddr *) &from, &fromlen);
-        if (s >= 0 || retry >= swaitmax)
-            break;
-        if (errno == EAGAIN) {  /* no connection found, so we wait */
-            sleep((unsigned) swaitint);
-            retry += swaitint;
-        } else
-            break;
-        /* Maybe we should do a check_for_cmd() here ??? */
-    }                           /* while */
+    if (sigsetjmp(toolong_jmp, 1)) {
+        log_debug("toolong_jmp in dataconn_passive()");
+        alarm(timeout);
+        stringreply(425, 519, 0);
+        /*reply(425, "Can't open data connection."); */
+        if (pdata != -1) {
+            CLOSE(pdata);
+            pdata = -1;
+        }
+        return (NULL);
+    }
 
-/*		alarm((unsigned)timeout);   reset timeout */
+    init_toolong(data_conn_timeout);
+    s = accept(pdata, (struct sockaddr *) &from, &fromlen);
+    clean_toolong();
+
     if (s < 0) {
         stringreply(425, 519, 0);
         /*reply(425, "Can't open data connection."); */
@@ -2364,7 +2370,6 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
         }
         return (NULL);
     }
-    fcntl(s, F_SETFL, sflags);  /* put it back into blocking mode */
     if (pdata != -1) {
         CLOSE(pdata);
         pdata = -1;
@@ -2380,12 +2385,31 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
     /*reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf); */
 #ifdef TLS
     if (tls_on_data) {
+
+        if (sigsetjmp(toolong_jmp, 1)) {
+            log_debug("toolong_jmp ssl in dataconn_passive()");
+            alarm(timeout);
+            const char *errorBuffer = "timeout";
+            stringreply(435, 616, 0, errorBuffer);
+            /*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
+
+            if (pdata != -1) {
+                CLOSE(pdata);
+                pdata = -1;
+            }
+            return (NULL);
+        }
+
         //passive
         if (pdata_tls || (sscn_on && (direction != -1))) {
             /* CPSV was issued
              * disconnect if tls_connect_data() fails */
             char errorBuffer[MAXPATHLEN];
-            if (tls_connect_data(pdata, errorBuffer)) {
+            init_toolong(data_conn_timeout);
+            int res = tls_connect_data(pdata, errorBuffer);
+            clean_toolong();
+
+            if (res) {
                 stringreply(435, 616, 0, errorBuffer);
                 /*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
                 if (pdata != -1) {
@@ -2397,7 +2421,11 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
         } else {
             /* disconnect if tls_accept_data() fails */
             char errorBuffer[MAXPATHLEN];
-            if (tls_accept_data(pdata, direction, errorBuffer)) {
+
+            init_toolong(data_conn_timeout);
+            int res = tls_accept_data(pdata, direction, errorBuffer);
+            clean_toolong();
+            if (res) {
                 stringreply(435, 616, 0, errorBuffer);
                 /*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
                 if (pdata != -1) {
@@ -2505,7 +2533,9 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
         return (NULL);
     }
 
+    debug_alarm("dataconn_active()");
     if (sigsetjmp(urgcatch, 1)) {
+        log_debug("urgcatch in dataconn_active()");
         //catch for port mode
         alarm(timeout);
         if (file) {
@@ -2513,18 +2543,13 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
             file = NULL;
         }
         data = -1;
-        transflag = 0;
         return (NULL);
     }
 
-    data = fileno(file);
-    while (connect(data, (struct sockaddr *) &data_dest, dd_addrlen) < 0) {
-        if (errno == EADDRINUSE || (errno == EINTR && retry < swaitmax)) {
-            sleep((unsigned) swaitint);
-            retry += swaitint;
-            /* Maybe we should do a check_for_cmd() here?? */
-            continue;
-        }
+
+    if (sigsetjmp(toolong_jmp, 1)) {
+        log_debug("toolong_jmp in dataconn_active()");
+        alarm(timeout);
         perror_reply(425, "Can't build data connection");
         if (file) {
             fclose(file);
@@ -2534,6 +2559,25 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
         return (NULL);
     }
 
+    data = fileno(file);
+    init_toolong(data_conn_timeout);
+    while (connect(data, (struct sockaddr *) &data_dest, dd_addrlen) < 0) {
+        if (errno == EADDRINUSE || (errno == EINTR && retry < SWAITMAX)) {
+            log_debug("dataconn_active connect sleeping");
+            sleep((unsigned) swaitint);
+            retry += swaitint;
+            continue;
+        }
+        perror_reply(425, "Can't build data connection");
+        if (file) {
+            fclose(file);
+            file = NULL;
+        }
+        data = -1;
+        clean_toolong();
+        return (NULL);
+    }
+    clean_toolong();
 
 #ifdef TLS
     if (tls_on_data) {
@@ -2545,9 +2589,29 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
     /*reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf); */
 #ifdef TLS
     if (tls_on_data) {
+
+        if (sigsetjmp(toolong_jmp, 1)) {
+            log_debug("toolong_jmp ssl in dataconn_active()");
+            alarm(timeout);
+            const char *errorBuffer = "timeout";
+            stringreply(435, 616, 0, errorBuffer);
+            /*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
+
+            if (file) {
+                fclose(file);
+                file = NULL;
+            }
+            data = -1;
+            return (NULL);
+        }
+
+
         if ((sscn_on) && (direction != -1)) {
             char errorBuffer[MAXPATHLEN];
-            if (tls_connect_data(data, errorBuffer)) {
+            init_toolong(data_conn_timeout);
+            int res = tls_connect_data(data, errorBuffer);
+            clean_toolong();
+            if (res) {
                 stringreply(435, 616, 0, errorBuffer);
                 /*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
                 if (file) {
@@ -2559,8 +2623,10 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
             }
         } else {
             char errorBuffer[MAXPATHLEN];
-            /* disconnect if tls_accept_data() fails */
-            if (tls_accept_data(data, direction, errorBuffer)) {
+            init_toolong(data_conn_timeout);
+            int res = tls_accept_data(data, direction, errorBuffer);
+            clean_toolong();
+            if (res) {
                 stringreply(435, 616, 0, errorBuffer);
                 /*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
                 if (file) {
@@ -2614,13 +2680,13 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
 
 FILE *dataconn(char *name, off_t size, char *mode, signed char direction, int *xfer_type, char *xfer_addr)
 {
-    char sizebuf[32];
+    char sizebuf[64];
     file_size = size;
     byte_count = 0;
     if (size != (off_t) - 1) {
-        (void) sprintf(sizebuf, " (%llu bytes)", (unsigned long long) size);
+        gl_trunc_sprintf(sizebuf, sizeof(sizebuf), " (%llu bytes)", (unsigned long long) size);
     } else {
-        (void) strcpy(sizebuf, "");
+        strcpy(sizebuf, "");
     }
 
     if (pdata >= 0) {           /* if we're in passive mode */
@@ -2737,11 +2803,11 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
     switch (type) {
     case TYPE_A:
         netfd = fileno(outstr);
-        alarm(120);
+        alarm(data_timeout);
         while ((tchar = getc(instr)) != EOF) {
             c = (char) tchar;
             if (++byte_count % 4096 == 0) {
-                alarm(120);
+                alarm(data_timeout);
                 online[PID].bytes_txfer += (byte_count - online[PID].bytes_xfer);
                 online[PID].bytes_xfer = (unsigned long long) byte_count;
                 check_for_cmd();
@@ -2774,7 +2840,7 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
         gl_trunc_strcpy(online[PID].currentdir, receivepath, sizeof(online[PID].currentdir));
         netfd = fileno(outstr);
         filefd = fileno(instr);
-        alarm(120);
+        alarm(data_timeout);
 #ifdef HAVE_SENDFILE
 #ifdef TLS
         if ((get_global_rate(receivepath, 1) == 0) && (uf.traffic_down == 0) && (tls_on_data == 0)) {
@@ -2821,10 +2887,10 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
         perror_reply(451, "Local resource failure: malloc");
         return (-1);
     }
-    alarm(120);
+    alarm(data_timeout);
     while (1) {
         while ((cnt = read(filefd, buf, blksize)) > 0 && WRITE(netfd, buf, cnt) == cnt) {
-            alarm(120);
+            alarm(data_timeout);
             byte_count += cnt;
             check_for_cmd();
             online[PID].bytes_txfer += cnt;
@@ -2884,7 +2950,7 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize)
         cnt = WRITE(netfd, bp, len);
         if (cnt > 0) {
             bp += cnt;
-            alarm(120);
+            alarm(data_timeout);
             byte_count += cnt;
             check_for_cmd();
             online[PID].bytes_txfer += cnt;
@@ -2924,7 +2990,7 @@ int dl_sendfile(char *temppath, int infd, int outfd, int blocksize)
     }
     sendfile_size = blocksize * 1024;
     /* set alarm to 0 but use TIMEO */
-    tv.tv_sec = 120;
+    tv.tv_sec = data_timeout;
     tv.tv_usec = 0;
     error = setsockopt(outfd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
     if (error == -1) {
@@ -3016,7 +3082,7 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
         gl_trunc_strcpy(online[PID].currentdir, storepath, sizeof(online[PID].currentdir));
         netfd = fileno(instr);
         filefd = fileno(outstr);
-        alarm(120);
+        alarm(data_timeout);
 
         int cnt;
         if (buffered_size > 0)
@@ -3042,12 +3108,12 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
         /*reply(553, "Type E not implemented."); */
         return (-1);
     case TYPE_A:
-        alarm(120);
+        alarm(data_timeout);
         while ((c = GETC(instr)) != EOF) {
             if (++byte_count % 4096 == 0) {
                 online[PID].bytes_txfer += (byte_count - online[PID].bytes_xfer);
                 online[PID].bytes_xfer = (unsigned long long) byte_count;
-                alarm(120);
+                alarm(data_timeout);
                 check_for_cmd();
                 check_rate(storepath, uf.traffic_up, 0);
             }
@@ -3056,13 +3122,13 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
             while (c == '\r') {
                 if (ferror(outstr))
                     goto file_err;
-                alarm(120);
+                alarm(data_timeout);
                 if ((c = GETC(instr)) != '\n') {
                     (void) putc('\r', outstr);
                     if (c == EOF)
                         goto contin2;
                     if (++byte_count % 4096 == 0)
-                        alarm(120);
+                        alarm(data_timeout);
                 }
                 check_for_cmd();
             }
@@ -3098,30 +3164,6 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
     return (-1);
 }
 
-volatile int ul_timeout_count = 0;
-
-void toolong_ul(int sig)
-{
-    if (sig > 0) {
-        ASSERT(sig == SIGALRM);
-        sigset_t mask_set;      /* used to set a signal masking set. */
-        sigset_t old_set;       /* used to store the old mask set.   */
-
-        /* mask any further signals while we're inside the handler. */
-        sigfillset(&mask_set);
-        sigprocmask(SIG_SETMASK, &mask_set, &old_set);
-    }
-
-    log_debug("toolong_ul %d", ul_timeout_count);
-    ul_timeout_count++;
-    if (ul_timeout_count >= 120) {
-        toolong(0);
-    }
-
-    check_for_cmd();
-    alarm(1);
-}
-
 int ul_normal(int netfd, int filefd)
 {
     int cnt;
@@ -3129,11 +3171,14 @@ int ul_normal(int netfd, int filefd)
 
     log_debug("ul normal");
 
-    ul_timeout_count = 0;
-    sighandler_t oldsig = signal(SIGALRM, toolong_ul);
-    ASSERT(oldsig == toolong);
+    if (sigsetjmp(toolong_jmp, 1)) {
+        toolong(0);
+        //wont get here
+        assert(0);
+    }
 
-    alarm(1);
+    init_toolong(data_timeout);
+
     while ((cnt = READ(netfd, buf, BIN_TRANSFER_BUFSIZE)) > 0 && write(filefd, buf, cnt) == cnt) {
         byte_count += cnt;
         check_for_cmd();
@@ -3144,13 +3189,10 @@ int ul_normal(int netfd, int filefd)
         online[PID].bytes_xfer = (unsigned long long) byte_count;
         check_rate(storepath, uf.traffic_up, 0);
 
-        ul_timeout_count = 0;
-        alarm(1);
+        reset_toolong_timer();
     }
 
-    //we will set normal alarm soon
-    alarm(0);
-    signal(SIGALRM, oldsig);
+    clean_toolong();
     return cnt;
 }
 
@@ -3170,11 +3212,15 @@ int ul_buffered(int netfd, int filefd, size_t bufsize)
     time_t last_time;
     time(&last_time);
 
-    ul_timeout_count = 0;
-    sighandler_t oldsig = signal(SIGALRM, toolong_ul);
-    ASSERT(oldsig == toolong);
 
-    alarm(1);
+    if (sigsetjmp(toolong_jmp, 1)) {
+        toolong(0);
+        //wont get here
+        assert(0);
+    }
+
+    init_toolong(data_timeout);
+
     while ((cnt = READ(netfd, buf, BIN_TRANSFER_BUFSIZE)) > 0 && buffered_write(buffer, bufsize, &offset, buf, cnt, filefd) == cnt) {
         {
             //because we dont write to file that much we need to update its mtime for reader which checks it
@@ -3199,19 +3245,14 @@ int ul_buffered(int netfd, int filefd, size_t bufsize)
         online[PID].bytes_txfer += cnt;
         online[PID].bytes_xfer = (unsigned long long) byte_count;
         check_rate(storepath, uf.traffic_up, 0);
-
-        ul_timeout_count = 0;
-        alarm(1);
+        reset_toolong_timer();
     }
     if (cnt >= 0) {
         flush_write_buffer(buffer, &offset, filefd);
     }
     (void) free(buffer);
 
-    //we will set normal alarm soon
-    alarm(0);
-    signal(SIGALRM, oldsig);
-
+    clean_toolong();
     return cnt;
 }
 
@@ -4242,6 +4283,8 @@ void dologout(int status)
     char datenow[30];
     struct tm *timebuf;         /* "struct tm" time buffer */
     time_t midnight, timenow = time(NULL);
+
+    log_debug("dologout status %d logging_out %d transflag %d", status, logging_out, transflag);
 
     //unlock if needed
     if (is_glftpd_locked()) {
@@ -5864,7 +5907,7 @@ int main(int argc, char **argv, char **envp)
     }
     time(&logintime);
     logintime += zonecorr;
-    timeout = 60;
+    timeout = logintimeout;
     alarm(timeout);
     defhomedir[0] = '\0';
     (void) setjmp(errcatch);

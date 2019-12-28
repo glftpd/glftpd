@@ -214,10 +214,10 @@ void list(char *path, int nls)
     }
     if (dirp != NULL)
         (void) closedir(dirp);
-    transflag = 0;
     data = -1;
     pdata = -1;
   globfree:
+    transflag = 0;
     if (sdirlist) {
         blkfree(sdirlist);
         free(sdirlist);
