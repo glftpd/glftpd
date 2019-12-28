@@ -441,7 +441,7 @@ void list_detail(int msgcode, char *args)
             snprintf(tempbuf, sizeof(tempbuf), "0%s", sizeunits[sizeindex]);
         else
             snprintf(tempbuf, sizeof(tempbuf), "%5.0f%s", calc_display_val(ug.statsection[SECTION].bytes_up, sizeindex), sizeunits[sizeindex]);
-        snprintf(tempbuf2, sizeof(tempbuf2), "!gUL!G:!g%8s      ", tempbuf);
+        gl_auto_check_sprintf(tempbuf2, sizeof(tempbuf2), "!gUL!G:!g%8s      ", tempbuf);
         gl_auto_check_strcat(sendstr, tempbuf2, sizeof(sendstr));
         uploaded += ug.statsection[SECTION].bytes_up;
 
@@ -449,21 +449,24 @@ void list_detail(int msgcode, char *args)
             snprintf(tempbuf, sizeof(tempbuf), "0%s", sizeunits[sizeindex]);
         else
             snprintf(tempbuf, sizeof(tempbuf), "%5.0f%s", calc_display_val(ug.statsection[SECTION].bytes_down, sizeindex), sizeunits[sizeindex]);
-        snprintf(tempbuf2, sizeof(tempbuf2), "!gDL!G:!g%8s      ", tempbuf);
+        gl_auto_check_sprintf(tempbuf2, sizeof(tempbuf2), "!gDL!G:!g%8s      ", tempbuf);
         gl_auto_check_strcat(sendstr, tempbuf2, sizeof(sendstr));
         downloaded += ug.statsection[SECTION].bytes_down;
 
         if (ug.statsection[SECTION].ratio == 0 || (ug.statsection[SECTION].ratio == -1 && ug.statsection[0].ratio == 0)) {
             leech++;
-            snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g !G%5.0f%s", calc_display_val_signed(ug.statsection[CSECTION].credits, sizeindex), sizeunits[sizeindex]);
+            snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g !G%5.0f%s", calc_display_val_signed(ug.statsection[CSECTION].credits, sizeindex),
+                     sizeunits[sizeindex]);
         } else
-            snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g %5.0f%s", calc_display_val_signed(ug.statsection[CSECTION].credits, sizeindex), sizeunits[sizeindex]);
+            snprintf(tempbuf, sizeof(tempbuf), "!gCredit!G:!g %5.0f%s", calc_display_val_signed(ug.statsection[CSECTION].credits, sizeindex),
+                     sizeunits[sizeindex]);
         gl_auto_check_strcat(sendstr, tempbuf, sizeof(sendstr));
         lreply(msgcode, "%s", sendstr);
         memset(sendstr, '\0', sizeof(sendstr));
     }                           /* while */
 
-    stringreply(msgcode, 579, 1, calc_display_val(uploaded, sizeindex), sizeunits[sizeindex], calc_display_val(downloaded, sizeindex), sizeunits[sizeindex], files_up, files_down);
+    stringreply(msgcode, 579, 1, calc_display_val(uploaded, sizeindex), sizeunits[sizeindex], calc_display_val(downloaded, sizeindex), sizeunits[sizeindex],
+                files_up, files_down);
     /*lreply (msgcode, "!gUploaded:!G%8f%s !gDownloaded:!G%8f%s !gFiles Up:!G%6u !gFiles Down:!G%6u!0", uploaded, downloaded, files_up, files_down ); */
     stringreply(msgcode, 580, 1, siteops, gadmin, leech, deleted);
     /*lreply (msgcode, "!HSITEOPS=%d, !hGADMINS=%d, !GLEECH=%d, !ADELETED=%d!0", siteops, gadmin, leech, deleted); */
