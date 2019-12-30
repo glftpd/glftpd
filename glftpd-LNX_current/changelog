@@ -1,8 +1,11 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-glFTPd v2.xx ():
-Fix:	Cscript ASSERT
+glFTPd v2.10a (2019-12-30):
+Fix:	cscript was not working with an assert error
+Fix:	IDNT parsing from bouncer was giving assert error on long dns entries
+Change:	rewrote data connection timeout handling including the TLS handshake
+	(timeout is 15 seconds during connection creation)
 
 glFTPd v2.10 (2019-12-24):
 Change:	Altered the following cookies to use the "display_speed_unit" and "display_size_unit" config options:

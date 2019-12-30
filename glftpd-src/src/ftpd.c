@@ -470,36 +470,42 @@ void xferlog_write(int xfertime, unsigned long long byte_count, char namebuf[], 
 
 void extract_ident(char *ident)
 {
-    char *tmptr;
+    char *ipstart, *hoststart;
     int hostok = 0;
-    char tempbuf[sizeof(remoteip)] = "";
+    char tempbuf[255];
 
     if (bncused) {
         errorlog("SECURITY : attempt to reissue IDNT command : %s", ident);
         dologout(0);
     }
 
-    gl_auto_check_strcpy(authuser, ident, sizeof(authuser));
+    if (strlen(ident) > sizeof(tempbuf)) {
+        errorlog("SECURITY : IDNT command too long");
+        dologout(0);
+    }
 
-    tmptr = strrchr(authuser, '@');
-
-    if (tmptr == NULL) {
+    gl_auto_check_strcpy(tempbuf, ident, sizeof(tempbuf));
+    ipstart = strrchr(tempbuf, '@');
+    if (ipstart == NULL) {
+        errorlog("SECURITY : IDNT didnt contain @ : %s", ident);
         //we shouldnt return from here without filling remotehost and bnchost
         dologout(0);
     }
-    *tmptr = '\0';
+    *ipstart = '\0';
+    gl_auto_check_strcpy(authuser, tempbuf, sizeof(authuser));
+    ipstart++;
 
     //backup what bnc was used
     bncused = 1;
     gl_auto_check_strcpy(bnchost, remoteip, sizeof(bnchost));
 
-    gl_auto_check_strcpy(tempbuf, strrchr(ident, '@') + 1, sizeof(tempbuf));
-    if (strrchr(tempbuf, ':'))
-        *(strrchr(tempbuf, ':')) = '\0';
-    normalize_addr(tempbuf, remoteip, sizeof(remoteip));
+    hoststart = strrchr(ipstart, ':');
+    if (hoststart)
+        *(hoststart) = '\0';
+    normalize_addr(ipstart, remoteip, sizeof(remoteip));
 
-    if ((tmptr = strrchr(ident, ':'))) {
-        gl_auto_check_strcpy(remotehost, tmptr + 1, sizeof(remotehost));
+    if (hoststart) {
+        gl_auto_check_strcpy(remotehost, hoststart + 1, sizeof(remotehost));
         if (!is_ip(remotehost)) /* dike support */
             hostok = 1;
     } else if (!resolve_dns) {
@@ -2783,9 +2789,9 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
     int netfd, filefd;
     int sendfile_size = 0;
     int tchar;
-    char pchar = '\0';
+    char volatile pchar = '\0';
     char rchar = '\r', c;
-    char *buf = NULL;
+    char * volatile buf = NULL;
     char tempbuf[256];
     struct aclmember *entry = NULL;
     ascii_sendoffset = 0;
