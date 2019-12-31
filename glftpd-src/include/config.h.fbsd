@@ -14,6 +14,8 @@
 #define BSD
 #endif
 
+#define _WANT_SEMUN
+
 #define HAVE_GETDTABLESIZE
 #define HAVE_SYSCONF
 #define HAVE_FLOCK
