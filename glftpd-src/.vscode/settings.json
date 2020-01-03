@@ -7,7 +7,9 @@
         "src/glftpd-*": true
     },
     "files.associations": {
+        "*.c": "c",
         "*.h": "c",
         "*.y": "yacc"
-    }
+    },
+    "C_Cpp.intelliSenseEngineFallback": "Disabled"
 }

@@ -3,13 +3,17 @@
         {
             "name": "Linux",
             "includePath": [
-                "${workspaceFolder}/**"
+                "${workspaceFolder}/include"
             ],
-            "defines": ["TLS","_FILE_OFFSET_BITS=64", "_LARGEFILE_SOURCE"],
+            "defines": [
+                "TLS",
+                "_FILE_OFFSET_BITS=64",
+                "_LARGEFILE_SOURCE"
+            ],
             "compilerPath": "/usr/bin/gcc",
             "cStandard": "c11",
             "cppStandard": "c++17",
-            "intelliSenseMode": "gcc-x64"
+            "intelliSenseMode": "clang-x64"
         }
     ],
     "version": 4
