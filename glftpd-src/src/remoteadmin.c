@@ -756,6 +756,11 @@ void addip(int msgcode, char *args)
         ip_ptr = ug.ip;
         badip = 0;
         while (ip_ptr != NULL) {
+            if (ip_ptr->host[0] == '\0') {
+                ip_ptr = ip_ptr->next;
+                continue;
+            }
+
             normalize_addr(ip_ptr->host, userip, sizeof(userip));
             /* only check match() if the IP's have no / */
             if (matchidentcidr(ip_to_add[ct2][0], userip, maxcidrbits) ||
