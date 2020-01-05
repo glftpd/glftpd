@@ -292,6 +292,11 @@ double deltax;
 uid_t userid = 0;
 gid_t groupid = 0;
 
+static off_t dl_buffer_size = 0;
+static char *dl_buffer = NULL;
+static char *ul_buffer = NULL;
+static off_t ul_buffer_size = 32 * 1024;
+
 /*
  * Timeout intervals for retrying connections
  * to hosts that don't accept PORT cmds.  This
@@ -346,7 +351,7 @@ ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
 ssize_t buffered_write(void *buffer, size_t bufsize, off_t * offset, void *input, off_t inputsize, int netfd);
 ssize_t flush_write_buffer(void *buffer, off_t * offset, int netfd);
 int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize);
-int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf);
+int dl_oldway(char *tempbuf, int netfd, int filefd, char *buf, off_t blksize);
 int ul_normal(int netfd, int filefd);
 int ul_buffered(int netfd, int filefd, size_t bufsize);
 #ifdef HAVE_SENDFILE
@@ -1415,7 +1420,13 @@ int retrieve(char *name)
         tmTO32(&online[PID].txfer, &tmp);
     }
 
-    send_status = send_data(fin, dout, st.st_blksize * 2, st.st_size, (!restart_point && S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0644));
+    size_t blksize = st.st_blksize * 2;
+    if (dl_buffer_size != 0) {
+        blksize = dl_buffer_size;
+    }
+    log_debug("using blksize %d", blksize);
+
+    send_status = send_data(fin, dout, blksize, st.st_size, (!restart_point && S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0644));
     if (dout != NULL) {
         FCLOSE(dout);
         dout = NULL;
@@ -2791,14 +2802,14 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
     int tchar;
     char volatile pchar = '\0';
     char rchar = '\r', c;
-    char *volatile buf = NULL;
+    char *volatile dlbuf = NULL;
     char tempbuf[256];
     struct aclmember *entry = NULL;
     ascii_sendoffset = 0;
     if (sigsetjmp(urgcatch, 1)) {
         alarm(timeout);
-        if (buf && usemmap != 2)
-            (void) free(buf);
+        if (dlbuf)
+            free(dlbuf);
         online[PID].bytes_xfer = (unsigned long long) 0;
         online[PID].bytes_txfer = (unsigned long long) 0;
         usemmap = 0;
@@ -2867,14 +2878,32 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 #endif
         // use mmap if the file fits into the mmap limit and is a fully finished file
         if (usemmap && isreg && filesize < (off_t) mmap_amount * 1024 * 1024) {
-            buf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t) 0);
-            if (buf != MAP_FAILED) {
-                return dl_mmap(tempbuf, buf, netfd, blksize, filesize);
+            char *mmapbuf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t) 0);
+            if (mmapbuf == MAP_FAILED) {
+                errorlog("mmap(%lu): %m", (unsigned long) filesize);
+                usemmap = 0;    /* Global variable, disable use of mmap */
             }
-            errorlog("mmap(%lu): %m", (unsigned long) filesize);
-            usemmap = 0;        /* Global variable, disable use of mmap */
+            int res = dl_mmap(tempbuf, mmapbuf, netfd, blksize, filesize);
+            munmap(mmapbuf, (size_t) filesize);
+            return res;
         }
-        return dl_oldway(tempbuf, netfd, filefd, blksize, buf);
+
+        // check if we have a buffer large enough preallocated
+        if (dl_buffer_size >= blksize) {
+            log_debug("using preallocated buffer");
+            ASSERT(dl_buffer != NULL);
+            return dl_oldway(tempbuf, netfd, filefd, dl_buffer, blksize);
+        } else {
+            log_debug("allocating buffer buffer");
+            if ((dlbuf = (char *) malloc((size_t) blksize)) == NULL) {
+                perror_reply(451, "Local resource failure: malloc");
+                return (-1);
+            }
+            int res = dl_oldway(tempbuf, netfd, filefd, dlbuf, blksize);
+            free(dlbuf);
+            return res;
+        }
+
     default:
         stringreply(550, 523, 0, type, "send_data");
         /*reply(550, "Unimplemented TYPE %d in %s", type, "send_data"); */
@@ -2883,16 +2912,13 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 
 }
 
-int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
+int dl_oldway(char *tempbuf, int netfd, int filefd, char *buf, off_t blksize)
 {
     int cnt;
     struct stat st;
     off_t old_filesize = -1;
     int last_try = 0;
-    if ((buf = (char *) malloc((u_int) blksize)) == NULL) {
-        perror_reply(451, "Local resource failure: malloc");
-        return (-1);
-    }
+
     alarm(data_timeout);
     while (1) {
         while ((cnt = read(filefd, buf, blksize)) > 0 && WRITE(netfd, buf, cnt) == cnt) {
@@ -2928,7 +2954,6 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, off_t blksize, char *buf)
             }
         }
     }
-    (void) free(buf);
     gl_auto_check_strcpy(online[PID].currentdir, tempbuf, sizeof(online[PID].currentdir));
     if (cnt != 0) {
         if (cnt < 0) {
@@ -2967,7 +2992,6 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize)
             }
         }
     } while (cnt > 0 && len > 0);
-    munmap(buf, (size_t) filesize);
     usemmap = 1;
     gl_auto_check_strcpy(online[PID].currentdir, tempbuf, sizeof(online[PID].currentdir));
     alarm(timeout);
@@ -3170,10 +3194,10 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
     return (-1);
 }
 
+
 int ul_normal(int netfd, int filefd)
 {
     int cnt;
-    char buf[BIN_TRANSFER_BUFSIZE];
 
     log_debug("ul normal");
 
@@ -3185,11 +3209,11 @@ int ul_normal(int netfd, int filefd)
 
     init_toolong(data_timeout);
 
-    while ((cnt = READ(netfd, buf, BIN_TRANSFER_BUFSIZE)) > 0 && write(filefd, buf, cnt) == cnt) {
+    while ((cnt = READ(netfd, ul_buffer, ul_buffer_size)) > 0 && write(filefd, ul_buffer, cnt) == cnt) {
         byte_count += cnt;
         check_for_cmd();
         if (calc_crc) {
-            filecrc = crc32_8bytes(buf, cnt, filecrc);
+            filecrc = crc32_8bytes(ul_buffer, cnt, filecrc);
         }
         online[PID].bytes_txfer += cnt;
         online[PID].bytes_xfer = (unsigned long long) byte_count;
@@ -3205,10 +3229,11 @@ int ul_normal(int netfd, int filefd)
 int ul_buffered(int netfd, int filefd, size_t bufsize)
 {
     int cnt;
-    char *buffer, buf[BIN_TRANSFER_BUFSIZE];
+    char *buffer;
+
     off_t offset = 0;
 
-    log_debug("ul buffered");
+    log_debug("ul buffered with %d", bufsize);
 
     if ((buffer = (char *) malloc(bufsize)) == NULL) {
         perror_reply(451, "Local resource failure: malloc");
@@ -3227,7 +3252,7 @@ int ul_buffered(int netfd, int filefd, size_t bufsize)
 
     init_toolong(data_timeout);
 
-    while ((cnt = READ(netfd, buf, BIN_TRANSFER_BUFSIZE)) > 0 && buffered_write(buffer, bufsize, &offset, buf, cnt, filefd) == cnt) {
+    while ((cnt = READ(netfd, ul_buffer, ul_buffer_size)) > 0 && buffered_write(buffer, bufsize, &offset, ul_buffer, cnt, filefd) == cnt) {
         {
             //because we dont write to file that much we need to update its mtime for reader which checks it
             //so it doesnt think the file is timeouted
@@ -3247,7 +3272,7 @@ int ul_buffered(int netfd, int filefd, size_t bufsize)
         byte_count += cnt;
         check_for_cmd();
         if (calc_crc)
-            filecrc = crc32_8bytes(buf, cnt, filecrc);
+            filecrc = crc32_8bytes(ul_buffer, cnt, filecrc);
         online[PID].bytes_txfer += cnt;
         online[PID].bytes_xfer = (unsigned long long) byte_count;
         check_rate(storepath, uf.traffic_up, 0);
@@ -5784,6 +5809,33 @@ int main(int argc, char **argv, char **envp)
             hide_group = GID_T_UNKNOWN_C;
         }
     }
+
+    entry = NULL;
+    if (getaclentry("upload_buffer", &entry) && ARG0) {
+        ul_buffer_size = atoi(ARG0) * 1024;
+    }
+    ASSERT(ul_buffer_size > 0);
+    ul_buffer = (char *) malloc(ul_buffer_size);
+    if (ul_buffer == NULL) {
+        errorlog("Failed to allocate upload buffer.");
+        dologout(-1);
+    }
+    log_debug("using ul_buffer with size %d", ul_buffer_size);
+
+    entry = NULL;
+    if (getaclentry("download_buffer", &entry) && ARG0) {
+        dl_buffer_size = atoi(ARG0) * 1024;
+        dl_buffer = (char *) malloc(dl_buffer_size);
+        if (dl_buffer == NULL) {
+            errorlog("Failed to allocate download buffer.");
+            dologout(-1);
+        }
+        log_debug("using dl_buffer with size %d", dl_buffer_size);
+    } else {
+        ASSERT(dl_buffer_size == 0);
+        ASSERT(dl_buffer == NULL);
+    }
+
 
     entry = NULL;
     if (getaclentry("lslong", &entry) && ARG0) {

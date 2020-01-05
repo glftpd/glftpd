@@ -1,6 +1,11 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+glFTPd v2.xx ():
+Fix:	Rare crash when adding ip
+New:	Added options to configure upload/download buffer size. See
+	upload_buffer and download_buffer config options.
+
 glFTPd v2.10a (2019-12-30):
 Fix:	cscript was not working with an assert error
 Fix:	IDNT parsing from bouncer was giving assert error on long dns entries

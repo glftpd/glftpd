@@ -24,9 +24,6 @@
 #define BUFSIZ 2048
 #endif
 
-#define BIN_TRANSFER_BUFSIZE BUFSIZ
-#define COPY_BUFSIZE BUFSIZ
-
 #ifndef ALIGN
 #define ALIGN(x)        ((x) + (sizeof(long) - (x) % sizeof(long)))
 #endif

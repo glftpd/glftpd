@@ -25,6 +25,8 @@ int filecopy(char *source, char *dest, struct stat *st);
 int glcopy(char *source, char *dest);
 int glrename(char *source, char *dest);
 ssize_t glsendfile(int out_fd, int in_fd, off_t * offset, size_t count);
+#define COPY_BUFSIZE 128*1024
+static char copy_buf[COPY_BUFSIZE];
 
 int filecopy(char *source, char *dest, struct stat *st)
 {
@@ -60,10 +62,9 @@ int filecopy(char *source, char *dest, struct stat *st)
 #endif
         {
             int bytes;
-            char buf[COPY_BUFSIZE];
 
-            while ((bytes = read(in_fd, buf, COPY_BUFSIZE)) > 0) {
-                if (write(out_fd, buf, bytes) != bytes) {
+            while ((bytes = read(in_fd, copy_buf, COPY_BUFSIZE)) > 0) {
+                if (write(out_fd, copy_buf, bytes) != bytes) {
                     perror_reply(550, "filecopy, short write");
                     //errorlog("short write copying %s: %s", source, strerror(errno));
                     goto end;
