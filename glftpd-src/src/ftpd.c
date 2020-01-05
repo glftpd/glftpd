@@ -311,7 +311,7 @@ int swaitint = SWAITINT;
 int is_ip(const char *text);
 void myoob(int sig);
 void randomsig(int sig);
-uint32_t crc32_8bytes(const void *data, size_t length, uint32_t previousCrc32);
+uint32_t crc32_16bytes_prefetch(const void* data, size_t length, uint32_t previousCrc32, size_t prefetchAhead);
 char *sgetsave(char *s);
 struct passwd *sgetpwnam(char *name);
 void user(char *name);
@@ -3213,7 +3213,7 @@ int ul_normal(int netfd, int filefd)
         byte_count += cnt;
         check_for_cmd();
         if (calc_crc) {
-            filecrc = crc32_8bytes(ul_buffer, cnt, filecrc);
+            filecrc = crc32_16bytes_prefetch(ul_buffer, cnt, filecrc, 256);
         }
         online[PID].bytes_txfer += cnt;
         online[PID].bytes_xfer = (unsigned long long) byte_count;
@@ -3272,7 +3272,7 @@ int ul_buffered(int netfd, int filefd, size_t bufsize)
         byte_count += cnt;
         check_for_cmd();
         if (calc_crc)
-            filecrc = crc32_8bytes(ul_buffer, cnt, filecrc);
+            filecrc = crc32_16bytes_prefetch(ul_buffer, cnt, filecrc, 256);
         online[PID].bytes_txfer += cnt;
         online[PID].bytes_xfer = (unsigned long long) byte_count;
         check_rate(storepath, uf.traffic_up, 0);
@@ -5123,8 +5123,9 @@ void test_crc32(void)
         buff[i] = i;
     }
     for (i = 0; i < 500; i++) {
-        crc = crc32_8bytes(buff, 256, crc);
+        crc = crc32_16bytes_prefetch(buff, 256, crc, 256);
     }
+    ASSERT(crc == 0x74508b2b);
     printf("%0x\n", crc);
 }
 #endif
