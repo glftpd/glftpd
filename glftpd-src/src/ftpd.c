@@ -311,7 +311,7 @@ int swaitint = SWAITINT;
 int is_ip(const char *text);
 void myoob(int sig);
 void randomsig(int sig);
-uint32_t crc32_16bytes_prefetch(const void* data, size_t length, uint32_t previousCrc32, size_t prefetchAhead);
+uint32_t crc32_16bytes_prefetch(const void *data, size_t length, uint32_t previousCrc32, size_t prefetchAhead);
 char *sgetsave(char *s);
 struct passwd *sgetpwnam(char *name);
 void user(char *name);
