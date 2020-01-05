@@ -59,15 +59,19 @@ void toolong(int sig)
     dologout(10);
 }
 
-void debug_alarm(const char *DEBUGONLY(function))
-{
 #ifdef DEBUG_ALARM
+void debug_alarm(const char *function)
+{
     //check_sigalrm();
     int oldalarm = alarm(timeout);
     log_debug("%s, oldlarm is %d", function, oldalarm, timeout);
     alarm(oldalarm);
-#endif
 }
+#else
+void debug_alarm(const char *UNUSED(function))
+{
+}
+#endif
 
 
 sigjmp_buf toolong_jmp;

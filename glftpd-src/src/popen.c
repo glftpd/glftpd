@@ -41,7 +41,7 @@ static void sigchld_handler(int val) {
 
 FILE *glftpd_args_popen(const char *command, char **args)
 {
-    FILE * volatile iop;
+    FILE *volatile iop;
     int pdes[2], pid, i;
     struct rlimit rlp;
 

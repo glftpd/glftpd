@@ -2791,7 +2791,7 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
     int tchar;
     char volatile pchar = '\0';
     char rchar = '\r', c;
-    char * volatile buf = NULL;
+    char *volatile buf = NULL;
     char tempbuf[256];
     struct aclmember *entry = NULL;
     ascii_sendoffset = 0;
