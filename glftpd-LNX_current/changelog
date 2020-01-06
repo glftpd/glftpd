@@ -5,6 +5,7 @@ glFTPd v2.xx ():
 Fix:	Rare crash when adding ip
 New:	Added options to configure upload/download buffer size. See
 	upload_buffer and download_buffer config options.
+Change:	crc32 algorithm was changed to slice-by-16 with prefetch (https://create.stephan-brumme.com/crc32/)
 
 glFTPd v2.10a (2019-12-30):
 Fix:	cscript was not working with an assert error
