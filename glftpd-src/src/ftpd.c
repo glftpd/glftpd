@@ -295,7 +295,7 @@ gid_t groupid = 0;
 static off_t dl_buffer_size = 0;
 static char *dl_buffer = NULL;
 static char *ul_buffer = NULL;
-static off_t ul_buffer_size = 32 * 1024;
+static off_t ul_buffer_size = 256 * 1024;
 
 /*
  * Timeout intervals for retrying connections

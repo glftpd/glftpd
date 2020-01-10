@@ -1573,6 +1573,21 @@ ul_buffered_force <#>
 	buffering done by the operating system is always faster and doesn't
 	create such a system load.
 
+upload_buffer <#>
+	Upload buffer size in kb. The default in 2.10b+ is 256 (used to be 8kb
+	before.) This is the buffer size used to receive data sent to
+	glftpd. Chunks of this size are received and written to disk (or to another
+	buffer is ul_buffered_force is used). Making this too small creates
+	bigger overhead but making this too big will also lower the speed
+	due to cpu cache misses etc. Also making this too big will make
+	speed limiting not work properly as we need to control upload speed
+	after every chunk.
+
+download_buffer <#>
+	Download buffer size in kb. By default the download buffer is
+	determined by st.st_blksize*2 returned by the system stat() command
+	of the downloaded file. The buffer is not used if dl_sendfile is
+	used (sendfile can only be used when TLS isnt used).
 
  OTHER SETTINGS:
  ---------------

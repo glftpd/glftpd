@@ -2,7 +2,8 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.xx ():
-Fix:	Rare crash when adding ip
+Fix:	Commented out DHPARAM_FILE line from the default glftpd.conf.
+Fix:	Rare crash when adding ip.
 New:	Added options to configure upload/download buffer size. See
 	upload_buffer and download_buffer config options.
 Change:	crc32 algorithm was changed to slice-by-16 with prefetch (https://create.stephan-brumme.com/crc32/)
