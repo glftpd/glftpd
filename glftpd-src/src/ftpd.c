@@ -219,7 +219,7 @@ gid_t hide_group = GID_T_UNKNOWN_C;
 long dlbytes_this_call = 0L, ulbytes_this_call = 0L;
 uint32_t filecrc = 0l;          /* for on-the-fly-sfv stuff */
 
-int zonecorr = 0, max_users = 1, mmap_amount = 100, buffered_size = 0;
+int zonecorr = 0, max_users = 1, mmap_amount = 100, buffered_size = 0, sendfile_size = 512;
 int dolreplies = 1, resolve_dns = 1;
 int seen_welcome = 0, numchk = 0, euro = 0;
 int logging_out = 0;            //set to 1 during logout, for signals etc
@@ -350,12 +350,12 @@ ssize_t buffered_printf(void *buffer, size_t bufsize, off_t * offset, int netfd,
 ssize_t ascii_buffered_printf(int netfd, const char *fmt, ...);
 ssize_t buffered_write(void *buffer, size_t bufsize, off_t * offset, void *input, off_t inputsize, int netfd);
 ssize_t flush_write_buffer(void *buffer, off_t * offset, int netfd);
-int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize);
-int dl_oldway(char *tempbuf, int netfd, int filefd, char *buf, off_t blksize);
+int dl_mmap(char *oldcurdir, char *mmap_buf, int netfd, off_t blksize, off_t filesize);
+int dl_oldway(char *oldcurdir, int netfd, int filefd, char *buf, off_t blksize);
 int ul_normal(int netfd, int filefd);
 int ul_buffered(int netfd, int filefd, size_t bufsize);
 #ifdef HAVE_SENDFILE
-int dl_sendfile(char *temppath, int infd, int outfd, int blocksize);
+int dl_sendfile(char *oldcurdir, int infd, int outfd);
 #endif
 
 /* end of declarations */
@@ -2790,7 +2790,6 @@ ssize_t flush_write_buffer(void *buffer, off_t * offset, int netfd)
 int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int isreg)
 {
     int netfd, filefd;
-    int sendfile_size = 0;
     int tchar;
     char volatile pchar = '\0';
     char rchar = '\r', c;
@@ -2863,15 +2862,8 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 #else
         if ((get_global_rate(receivepath, 1) == 0) && (uf.traffic_down == 0)) {
 #endif
-            entry = NULL;
-            sendfile_size = 512;        /*default 512kb */
-            if (getaclentry("dl_sendfile", &entry)) {
-                if (ARG0) {
-                    sendfile_size = atoi(ARG0);
-                }
-            }
             if (sendfile_size > 0) {
-                return dl_sendfile(tempbuf, filefd, netfd, sendfile_size);
+                return dl_sendfile(tempbuf, filefd, netfd);
             }
         }
 #endif
@@ -2913,12 +2905,14 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 
 }
 
-int dl_oldway(char *tempbuf, int netfd, int filefd, char *buf, off_t blksize)
+int dl_oldway(char *oldcurdir, int netfd, int filefd, char *buf, off_t blksize)
 {
     int cnt;
     struct stat st;
     off_t old_filesize = -1;
     int last_try = 0;
+
+    log_debug("dl_oldway %s %d", online[PID].status, blksize);
 
     alarm(data_timeout);
     while (1) {
@@ -2955,7 +2949,7 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, char *buf, off_t blksize)
             }
         }
     }
-    gl_auto_check_strcpy(online[PID].currentdir, tempbuf, sizeof(online[PID].currentdir));
+    gl_auto_check_strcpy(online[PID].currentdir, oldcurdir, sizeof(online[PID].currentdir));
     if (cnt != 0) {
         if (cnt < 0) {
             perror_reply(551, "Error on input file");
@@ -2969,18 +2963,17 @@ int dl_oldway(char *tempbuf, int netfd, int filefd, char *buf, off_t blksize)
     return 0;                   /* Transfer Completed Successfully */
 }
 
-int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize)
+int dl_mmap(char *oldcurdir, char *mmap_buf, int netfd, off_t blksize, off_t filesize)
 {
-    char *bp;
     int cnt;
 /*	struct stat st; */
     off_t len;
-    bp = buf;
+    log_debug("dl_mmap %s %d %d", online[PID].status, blksize, filesize);
     len = (filesize < blksize) ? filesize : blksize;
     do {
-        cnt = WRITE(netfd, bp, len);
+        cnt = WRITE(netfd, mmap_buf, len);
         if (cnt > 0) {
-            bp += cnt;
+            mmap_buf += cnt;
             alarm(data_timeout);
             byte_count += cnt;
             check_for_cmd();
@@ -2992,7 +2985,7 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize)
             }
         }
     } while (cnt > 0 && len > 0);
-    gl_auto_check_strcpy(online[PID].currentdir, tempbuf, sizeof(online[PID].currentdir));
+    gl_auto_check_strcpy(online[PID].currentdir, oldcurdir, sizeof(online[PID].currentdir));
     alarm(timeout);
     if (cnt < 0) {
         perror_reply(426, "Data connection");
@@ -3002,22 +2995,22 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize)
 }
 
 #ifdef HAVE_SENDFILE
-int dl_sendfile(char *temppath, int infd, int outfd, int blocksize)
+int dl_sendfile(char *oldcurdir, int infd, int outfd)
 {
     register ssize_t cnt = 0;
     off_t offset = lseek(infd, 0, SEEK_CUR);
     struct stat st;
-    ssize_t sendfile_size;
+    ssize_t real_size;
     struct timeval tv;
     int error;
     int last_try = 0;
     off_t old_filesize = -1;
+
+    log_debug("dl_sendfile %s %d", online[PID].status, sendfile_size);
+
     /* in kbbytes -> bytes */
-    /* first check for bad config */
-    if (blocksize == 1) {
-        blocksize = 512;
-    }
-    sendfile_size = blocksize * 1024;
+    real_size = sendfile_size * 1024;
+
     /* set alarm to 0 but use TIMEO */
     tv.tv_sec = data_timeout;
     tv.tv_usec = 0;
@@ -3034,7 +3027,7 @@ int dl_sendfile(char *temppath, int infd, int outfd, int blocksize)
     while (1) {
         do {
 
-            cnt = glsendfile(outfd, infd, &offset, sendfile_size);
+            cnt = glsendfile(outfd, infd, &offset, real_size);
             if (cnt <= 0) {
                 //dont update anything in this case
                 break;
@@ -3047,7 +3040,7 @@ int dl_sendfile(char *temppath, int infd, int outfd, int blocksize)
             online[PID].bytes_xfer = (unsigned long long) byte_count;
             //dont test speed in here, we dont allow sendfile with speed limit
             //check_rate(receivepath, uf.traffic_down, 1); 
-        } while (cnt == sendfile_size);
+        } while (cnt == real_size);
         if (cnt < 0) {
             break;
         }
@@ -3072,7 +3065,7 @@ int dl_sendfile(char *temppath, int infd, int outfd, int blocksize)
             break;
     }
     alarm(timeout);
-    gl_auto_check_strcpy(online[PID].currentdir, temppath, sizeof(online[PID].currentdir));
+    gl_auto_check_strcpy(online[PID].currentdir, oldcurdir, sizeof(online[PID].currentdir));
     if (cnt < 0) {              /* An error occured */
         perror_reply(426, "Sendfile error");
         return (-1);
@@ -5748,6 +5741,15 @@ int main(int argc, char **argv, char **envp)
         } else if (mmap_amount > MAX_MMAP_AMOUNT) {
             errorlog("mmap_amount higher then %d", MAX_MMAP_AMOUNT);
             dologout(0);
+        }
+    }
+
+    entry = NULL;
+    if (getaclentry("dl_sendfile", &entry) && ARG0) {
+        sendfile_size = atoi(ARG0);
+        if (sendfile_size == 1) {
+            // old config compatibility
+            sendfile_size = 512;
         }
     }
 
