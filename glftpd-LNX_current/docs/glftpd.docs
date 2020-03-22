@@ -1574,13 +1574,13 @@ ul_buffered_force <#>
 	create such a system load.
 
 upload_buffer <#>
-	Upload buffer size in kb. The default in 2.10b+ is 256 (used to be 8kb
+	Upload buffer size in kb. The default in 2.11+ is 256 (used to be 8kb
 	before.) This is the buffer size used to receive data sent to
 	glftpd. Chunks of this size are received and written to disk (or to another
 	buffer is ul_buffered_force is used). Making this too small creates
 	bigger overhead but making this too big will also lower the speed
 	due to cpu cache misses etc. Also making this too big will make
-	speed limiting not work properly as we need to control upload speed
+	speed limiting not work properly as speed limit is applied
 	after every chunk.
 
 download_buffer <#>
