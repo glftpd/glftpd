@@ -163,7 +163,6 @@ static long search_cache_for_dir(dirlog_cache * cache, char *dirpath, int *cache
 
 #ifdef DEBUG_DIRLOG_CACHE
             log_debug("found dir in cache %s with index %d should be pos %ld status %d", dirpath, i, cache[i].fpos, cache[i].status);
-
 #endif                          /*  */
             //we found it in cache, move it to the start
             //so frequently used dirs are not removed from cache
@@ -204,8 +203,7 @@ static void add_dir_to_cache(dirlog_cache * cache, char *dirpath, long filepos)
             assert(0);
         }
     }
-
-#endif                          /*  */
+#endif
 
     //find empty place
     for (i = 0; i < DIRLOG_CACHE_SIZE; i++) {
@@ -216,7 +214,7 @@ static void add_dir_to_cache(dirlog_cache * cache, char *dirpath, long filepos)
 
 #ifdef DEBUG_DIRLOG_CACHE
     log_debug("adding dir to caches end %s", dirpath);
-#endif                          /*  */
+#endif
 
     //no free space,delete oldest
     for (a = 1; a < DIRLOG_CACHE_SIZE; a++) {
@@ -272,7 +270,7 @@ static void remove_dir_from_cache(dirlog_cache * cache, char *dirpath)
 
 //search dirlog for the dir entry
 //returns file pointing to the entry and the entry read in dlog,NULL if not found
-FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath)
+FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath_full)
 {
     char dirlogpath[MAXPATHLEN];
     char dirlogpath_damaged[MAXPATHLEN];
@@ -283,7 +281,12 @@ FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath)
     int cache_index;
     dirlog_cache *cache;
     assert(dlog);
-    assert(dirpath);
+    assert(dirpath_full);
+
+    // cut the dirpath to size of dirlog dirpath
+    char dirpath[255];
+    gl_trunc_strcpy(dirpath, dirpath_full, sizeof(dirpath));
+
     cache = get_dirlog_cache();
     gl_auto_check_sprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
     file = fopen(dirlogpath, "r+b");
@@ -321,7 +324,8 @@ FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath)
         log_debug("cache suggested %s but found %s", dirpath, dlog->dirname);
 
 #endif                          /*  */
-      badcache:remove_dir_from_cache(cache, dirpath);
+      badcache:
+        remove_dir_from_cache(cache, dirpath);
         cache_index = -1;
     }
     if (cache_index != -1) {
@@ -385,11 +389,13 @@ FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath)
     if (file)
         fclose(file);
     file = NULL;
-  end:return_dirlog_cache(cache);
+  end:
+    return_dirlog_cache(cache);
     if (file)
         fclose(file);
     return NULL;
-  good_end:return_dirlog_cache(cache);
+  good_end:
+    return_dirlog_cache(cache);
     return file;
 }
 
@@ -406,36 +412,33 @@ void logdir(char *logdir)
 
 #ifdef DEBUG_DIRLOG_CACHE
     log_debug("logdir() %s", logdir);
+#endif
 
-#endif                          /*  */
     delay_signaling();
     seteuid(0);
     glftpd_lock();
-    fpout = find_in_dirlog(&log, logdir);
 
     /* Clear out structure */
-    log.status = 0;             /* 0 = NEWDIR */
-    log.uptime = (time_t) 0;
-    bzero(log.dirname, sizeof(log.dirname));
-    log.uploader = (uid_t) 0;
-    log.group = (gid_t) 0;
-    log.files = 0;
-    log.bytes = 0U;
+    static_assert(sizeof(log) == sizeof(struct dirlog), "wrong dirlog size");
+    bzero(&log, sizeof(struct dirlog));
 
     /* File structure */
     log.uptime = time(NULL);
     log.uptime += zonecorr;
-    gl_auto_check_strcpy(log.dirname, logdir, sizeof(log.dirname));
     log.uploader = (uid_t) userid;
     log.group = (gid_t) groupid;
+
+    // trunc the full name
+    gl_trunc_strcpy(log.dirname, logdir, sizeof(log.dirname));
+
+    fpout = find_in_dirlog(&log, log.dirname);
     cache = get_dirlog_cache();
     if (fpout == NULL) {
-
         //not found, add to end
         gl_auto_check_sprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
         fpout = fopen(dirlogpath, "ab");
-        remove_dir_from_cache(cache, logdir);
-        add_dir_to_cache(cache, logdir, ftell(fpout));
+        remove_dir_from_cache(cache, log.dirname);
+        add_dir_to_cache(cache, log.dirname, ftell(fpout));
     }
     if (fpout != NULL) {
         fwrite(&log, sizeof(struct dirlog), 1, fpout);
@@ -464,7 +467,6 @@ void logdir(char *logdir)
 //iteration but since we cache eventually its no problem
 void dirlog_update(char *dirpath, unsigned long long bytes, int mode)
 {
-
 /* mode: 0 = add, 1 = subtract */
     FILE *file;
     uid_t oldid = geteuid();
@@ -475,11 +477,12 @@ void dirlog_update(char *dirpath, unsigned long long bytes, int mode)
     seteuid(0);
     glftpd_lock();
 
-#ifdef DEBUG_DIRLOG_CACHE
-    log_debug("dirlog_update() %s", dirpath);
+    // trunc the full name
+    gl_trunc_strcpy(tmp_path, dirpath, sizeof(tmp_path));
 
-#endif                          /*  */
-    gl_auto_check_strcpy(tmp_path, dirpath, sizeof(tmp_path));
+#ifdef DEBUG_DIRLOG_CACHE
+    log_debug("dirlog_update() %s %s", dirpath, tmp_path);
+#endif
 
     //strip ending /
     {
@@ -502,16 +505,10 @@ void dirlog_update(char *dirpath, unsigned long long bytes, int mode)
             file = find_in_dirlog(&log, tmp_path);
             if (file != NULL) {
                 if (log.status == 3) {
-
                     //was deleted before
                     //resurrect it with empty stuff
-                    log.status = 0;     /* 0 = NEWDIR */
-                    log.uptime = (time_t) 0;
-                    bzero(log.dirname, sizeof(log.dirname));
-                    log.uploader = (uid_t) 0;
-                    log.group = (gid_t) 0;
-                    log.files = 0;
-                    log.bytes = 0U;
+                    static_assert(sizeof(log) == sizeof(struct dirlog), "wrong dirlog size");
+                    bzero(&log, sizeof(struct dirlog));
                 }
                 if (mode == 1) {
                     if (log.files > 0)
@@ -546,16 +543,18 @@ void dirlog_update(char *dirpath, unsigned long long bytes, int mode)
     return;
 }
 
-void dirlog_edit(char *dirpath, char *newpath, int update)
+void dirlog_edit(char *dirpath_full, char *newpath, int update)
 {
     FILE *file;
     uid_t oldid = geteuid();
     struct dirlog log;
-    assert(dirpath);
+    assert(dirpath_full);
+    char dirpath[255];
+    gl_trunc_strcpy(dirpath, dirpath_full, sizeof(dirpath));
 
 #ifdef DEBUG_DIRLOG_CACHE
     log_debug("dirlog_edit() %s something %d", dirpath, update);
-#endif                          /*  */
+#endif
     delay_signaling();
     seteuid(0);
     glftpd_lock();

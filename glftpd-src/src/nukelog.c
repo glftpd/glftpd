@@ -24,12 +24,7 @@ void nukelog_update(char *nuker, char *nukee, int mult, float bytes, char *nuked
     uid_t oldid = geteuid();
 
     /* Clear out structure */
-    nukelog.status = 0;
-    nukelog.nuketime = (time_t) 0;
     bzero(&nukelog, sizeof(struct nukelog));
-    nukelog.bytes = 0;
-    nukelog.mult = 0;
-
 
     /* File structure */
     nukelog.nuketime = time(NULL) + zonecorr;
@@ -58,7 +53,7 @@ void nukelog_update(char *nuker, char *nukee, int mult, float bytes, char *nuked
 }
 
 
-void nukelog_edit(char *dirpath, char *unnuker, char *reason)
+void nukelog_edit(char *dirpath_full, char *unnuker, char *reason)
 {
     FILE *file;
     struct stat st;
@@ -66,6 +61,9 @@ void nukelog_edit(char *dirpath, char *unnuker, char *reason)
     long pos;
     char nukelogpath[MAXPATHLEN];
     uid_t oldid = geteuid();
+    char dirpath[255];
+
+    gl_trunc_strcpy(dirpath, dirpath_full, sizeof(dirpath));
 
     gl_auto_check_sprintf(nukelogpath, sizeof(nukelogpath), "%s/logs/nukelog", datapath);
     delay_signaling();
