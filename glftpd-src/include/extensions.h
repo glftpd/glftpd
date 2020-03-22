@@ -31,9 +31,9 @@
 #define MAXARGS         50
 #define MAXKWLEN        20
 
-/* lots of mem around now, allow files up to 100MiB */
-#define MAX_MMAP_AMOUNT 100
-#define MAX_UL_BUFFERED_SIZE 100
+/* lots of mem around now, allow files up to 1000MiB */
+#define MAX_MMAP_AMOUNT 1000
+#define MAX_UL_BUFFERED_SIZE 1000
 
 #define MODE_ACTIVE 0
 #define MODE_PASSIVE 1

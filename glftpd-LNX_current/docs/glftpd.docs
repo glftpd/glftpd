@@ -1554,16 +1554,16 @@ ipc_key_dirlog <string>
 	See the "ipc_key" setting for which strings can be used.
 
 mmap_amount <#>
-	The size can be from 0 to 100 and represents the size in MiB.
+	The size can be from 0 to 1000 and represents the size in MiB.
 	Files being downloaded and smaller than the given size are kept in
 	memory, causing a faster download for users wanting the same file.
-	Setting this to 0 or smaller disables the option, the default is 5.
+	Setting this to 0 or smaller disables the option, the default is 100.
 
 	If you have little memory and big files, setting this to a low number
 	may also improve speed.
 
 ul_buffered_force <#>
-	The size can be from 0 to 100 and represents the size in MiB.
+	The size can be from 0 to 1000 and represents the size in MiB.
 	Data being uploaded is stored in a buffer equal to the given size,
 	which should decrease disk writes.
 	Setting this to 0 or smaller disables the option, which is the default.

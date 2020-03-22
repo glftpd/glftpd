@@ -219,7 +219,7 @@ gid_t hide_group = GID_T_UNKNOWN_C;
 long dlbytes_this_call = 0L, ulbytes_this_call = 0L;
 uint32_t filecrc = 0l;          /* for on-the-fly-sfv stuff */
 
-int zonecorr = 0, max_users = 1, mmap_amount = 5;
+int zonecorr = 0, max_users = 1, mmap_amount = 100, buffered_size = 0;
 int dolreplies = 1, resolve_dns = 1;
 int seen_welcome = 0, numchk = 0, euro = 0;
 int logging_out = 0;            //set to 1 during logout, for signals etc
@@ -1575,7 +1575,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     char *filename, reject = 0;
     char nodupechk = 0, overwrite = 0;
     signed char receiveres = -1;
-    int open_flags, resume = 0, fdout, buffered_size = 0;
+    int open_flags, resume = 0, fdout;
     struct aclmember *entry = NULL;
     char *mode = "w";
 #ifndef LINUX
@@ -1734,14 +1734,6 @@ int store(char *par_name, char *mode_ptr, int unique)
         return 1;
     }
 
-    entry = NULL;
-    if (getaclentry("ul_buffered_force", &entry) && ARG0 != NULL) {
-        buffered_size = atoi(ARG0);
-        if (buffered_size < 0)
-            buffered_size = 0;
-        else if (buffered_size > MAX_UL_BUFFERED_SIZE)
-            buffered_size = MAX_UL_BUFFERED_SIZE;
-    }
     //create or open the file
     entry = NULL;
     if (getaclentry("dl_incomplete", &entry) && ARG0 && (atoi(ARG0) < 1))
@@ -2805,14 +2797,21 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
     char *volatile dlbuf = NULL;
     char tempbuf[256];
     struct aclmember *entry = NULL;
+    char *mmapbuf = NULL;
+
     ascii_sendoffset = 0;
+
     if (sigsetjmp(urgcatch, 1)) {
         alarm(timeout);
         if (dlbuf)
             free(dlbuf);
         online[PID].bytes_xfer = (unsigned long long) 0;
         online[PID].bytes_txfer = (unsigned long long) 0;
-        usemmap = 0;
+
+        if (mmapbuf != NULL) {
+            munmap(mmapbuf, (size_t) filesize);
+            mmapbuf = NULL;
+        }
         return (-1);
     }
     transflag = 1;
@@ -2878,13 +2877,15 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
 #endif
         // use mmap if the file fits into the mmap limit and is a fully finished file
         if (usemmap && isreg && filesize < (off_t) mmap_amount * 1024 * 1024) {
-            char *mmapbuf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t) 0);
+            assert(mmapbuf == NULL);
+            mmapbuf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t) 0);
             if (mmapbuf == MAP_FAILED) {
                 errorlog("mmap(%lu): %m", (unsigned long) filesize);
                 usemmap = 0;    /* Global variable, disable use of mmap */
             }
             int res = dl_mmap(tempbuf, mmapbuf, netfd, blksize, filesize);
             munmap(mmapbuf, (size_t) filesize);
+            mmapbuf = NULL;
             return res;
         }
 
@@ -2974,7 +2975,6 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize)
     int cnt;
 /*	struct stat st; */
     off_t len;
-    usemmap = 2;                /* MMAP transfer in PROGRESS  */
     bp = buf;
     len = (filesize < blksize) ? filesize : blksize;
     do {
@@ -2992,7 +2992,6 @@ int dl_mmap(char *tempbuf, char *buf, int netfd, off_t blksize, off_t filesize)
             }
         }
     } while (cnt > 0 && len > 0);
-    usemmap = 1;
     gl_auto_check_strcpy(online[PID].currentdir, tempbuf, sizeof(online[PID].currentdir));
     alarm(timeout);
     if (cnt < 0) {
@@ -5739,13 +5738,29 @@ int main(int argc, char **argv, char **envp)
     entry = NULL;
     if (getaclentry("botscript_path", &entry) && ARG0)
         gl_auto_check_strcpy(botscript_path, ARG0, sizeof(botscript_path));
+
     entry = NULL;
     if (getaclentry("mmap_amount", &entry) && ARG0) {
         mmap_amount = atoi(ARG0);
-        if (mmap_amount < 0)
-            mmap_amount = 0;
-        else if (mmap_amount > MAX_MMAP_AMOUNT)
-            mmap_amount = MAX_MMAP_AMOUNT;
+        if (mmap_amount < 0) {
+            errorlog("mmap_amount lower then 0");
+            dologout(0);
+        } else if (mmap_amount > MAX_MMAP_AMOUNT) {
+            errorlog("mmap_amount higher then %d", MAX_MMAP_AMOUNT);
+            dologout(0);
+        }
+    }
+
+    entry = NULL;
+    if (getaclentry("ul_buffered_force", &entry) && ARG0 != NULL) {
+        buffered_size = atoi(ARG0);
+        if (buffered_size < 0) {
+            errorlog("ul_buffered_force lower then 0");
+            dologout(0);
+        } else if (buffered_size > MAX_UL_BUFFERED_SIZE) {
+            errorlog("ul_buffered_force higher then %d", MAX_UL_BUFFERED_SIZE);
+            dologout(0);
+        }
     }
 
     entry = NULL;
@@ -5964,6 +5979,7 @@ int main(int argc, char **argv, char **envp)
         else
             reply(220, "FTP (%s) ready.", GetGlVersion());
     }
+
     time(&logintime);
     logintime += zonecorr;
     timeout = logintimeout;
