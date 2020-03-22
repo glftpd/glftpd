@@ -219,7 +219,7 @@ gid_t hide_group = GID_T_UNKNOWN_C;
 long dlbytes_this_call = 0L, ulbytes_this_call = 0L;
 uint32_t filecrc = 0l;          /* for on-the-fly-sfv stuff */
 
-int zonecorr = 0, max_users = 1, mmap_amount = 100, buffered_size = 0, sendfile_size = 512;
+int zonecorr = 0, max_users = 1, mmap_amount = 100, ul_buffered_write_size = 0, sendfile_size = 512;
 int dolreplies = 1, resolve_dns = 1;
 int seen_welcome = 0, numchk = 0, euro = 0;
 int logging_out = 0;            //set to 1 during logout, for signals etc
@@ -1837,7 +1837,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     }
 
 
-    receiveres = receive_data(din, fout, buffered_size);
+    receiveres = receive_data(din, fout, ul_buffered_write_size);
     log_debug("store() after receive_data %s and %d", storepath, receiveres);
 
     gettimeofday(&tstop, (struct timezone *) 0);
@@ -3083,7 +3083,7 @@ int dl_sendfile(char *oldcurdir, int infd, int outfd)
 }
 #endif
 
-int receive_data(FILE * instr, FILE * outstr, int buffered_size)
+int receive_data(FILE * instr, FILE * outstr, int ul_buffered_write_size)
 {
     register int c;
     int volatile bare_lfs = 0;
@@ -3107,8 +3107,8 @@ int receive_data(FILE * instr, FILE * outstr, int buffered_size)
         alarm(data_timeout);
 
         int cnt;
-        if (buffered_size > 0)
-            cnt = ul_buffered(netfd, filefd, buffered_size * 1024 * 1024);
+        if (ul_buffered_write_size > 0)
+            cnt = ul_buffered(netfd, filefd, ul_buffered_write_size * 1024 * 1024);
         else
             cnt = ul_normal(netfd, filefd);
 
@@ -5755,11 +5755,11 @@ int main(int argc, char **argv, char **envp)
 
     entry = NULL;
     if (getaclentry("ul_buffered_force", &entry) && ARG0 != NULL) {
-        buffered_size = atoi(ARG0);
-        if (buffered_size < 0) {
+        ul_buffered_write_size = atoi(ARG0);
+        if (ul_buffered_write_size < 0) {
             errorlog("ul_buffered_force lower then 0");
             dologout(0);
-        } else if (buffered_size > MAX_UL_BUFFERED_SIZE) {
+        } else if (ul_buffered_write_size > MAX_UL_BUFFERED_SIZE) {
             errorlog("ul_buffered_force higher then %d", MAX_UL_BUFFERED_SIZE);
             dologout(0);
         }

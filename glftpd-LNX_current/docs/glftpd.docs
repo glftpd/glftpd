@@ -1587,7 +1587,7 @@ download_buffer <#>
 	Download buffer size in kb. By default the download buffer is
 	determined by st.st_blksize*2 returned by the system stat() command
 	of the downloaded file. The buffer is not used if dl_sendfile is
-	used (sendfile can only be used when TLS isnt used).
+	used but is used with mmap to determine network chunk sizes.
 
  OTHER SETTINGS:
  ---------------
