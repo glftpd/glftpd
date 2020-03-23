@@ -9,7 +9,7 @@ New:	Added options to configure upload/download buffer size. See
 Change:	crc32 algorithm was changed to slice-by-16 with prefetch (https://create.stephan-brumme.com/crc32/)
 Fix:	dirlog asserts when dirname was longer then 255 characters
 Change:	Changed the maximum for mmap_amount and ul_buffered_force to 1000
-Change: Changed the default mmap_ammount to 100 (this allows memory to be reused between glftpd processes
+Change: Changed the default mmap_amount to 100 (this allows memory to be reused between glftpd processes
 	if some fully uploaded files are read by multiple users at the same time)
 
 glFTPd v2.10a (2019-12-30):
