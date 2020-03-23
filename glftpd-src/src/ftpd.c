@@ -2795,7 +2795,6 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
     char rchar = '\r', c;
     char *volatile dlbuf = NULL;
     char tempbuf[256];
-    struct aclmember *entry = NULL;
     char *mmapbuf = NULL;
 
     ascii_sendoffset = 0;
