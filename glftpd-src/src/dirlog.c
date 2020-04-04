@@ -242,7 +242,6 @@ static void remove_dir_from_cache(dirlog_cache * cache, char *dirpath)
 
 #ifdef DEBUG_DIRLOG_CACHE
     log_debug("removing dir from cache %s", dirpath);
-
 #endif                          /*  */
     search_cache_for_dir(cache, dirpath, &i);
 

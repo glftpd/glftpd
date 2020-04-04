@@ -2870,14 +2870,15 @@ int send_data(FILE * instr, FILE * outstr, off_t blksize, off_t filesize, int is
         if (usemmap && isreg && filesize < (off_t) mmap_amount * 1024 * 1024) {
             assert(mmapbuf == NULL);
             mmapbuf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t) 0);
-            if (mmapbuf == MAP_FAILED) {
-                errorlog("mmap(%lu): %m", (unsigned long) filesize);
-                usemmap = 0;    /* Global variable, disable use of mmap */
+            // use mmap if it went ok, else go to old ways
+            if (mmapbuf != MAP_FAILED) {
+                int res = dl_mmap(tempbuf, mmapbuf, netfd, blksize, filesize);
+                munmap(mmapbuf, (size_t) filesize);
+                mmapbuf = NULL;
+                return res;
+            } else {
+                log_debug("mmap(%lu): %m", (unsigned long) filesize);
             }
-            int res = dl_mmap(tempbuf, mmapbuf, netfd, blksize, filesize);
-            munmap(mmapbuf, (size_t) filesize);
-            mmapbuf = NULL;
-            return res;
         }
 
         // check if we have a buffer large enough preallocated
