@@ -405,7 +405,7 @@ void logdir(char *logdir)
     char dirlogpath[MAXPATHLEN];
     FILE *fpout;
     uid_t oldid = geteuid();
-    struct dirlog log;
+    struct dirlog log, searchlog;
     dirlog_cache *cache;
     assert(logdir);
 
@@ -420,6 +420,7 @@ void logdir(char *logdir)
     /* Clear out structure */
     static_assert(sizeof(log) == sizeof(struct dirlog), "wrong dirlog size");
     bzero(&log, sizeof(struct dirlog));
+    bzero(&searchlog, sizeof(struct dirlog));
 
     /* File structure */
     log.uptime = time(NULL);
@@ -430,7 +431,7 @@ void logdir(char *logdir)
     // trunc the full name
     gl_trunc_strcpy(log.dirname, logdir, sizeof(log.dirname));
 
-    fpout = find_in_dirlog(&log, log.dirname);
+    fpout = find_in_dirlog(&searchlog, log.dirname);
     cache = get_dirlog_cache();
     if (fpout == NULL) {
         //not found, add to end
