@@ -26,6 +26,10 @@ if [ -d "$2" ]; then
  exit
 fi
 
+cd openssl
+./build_openssl.sh
+cd ..
+
 cd glftpd-src
 
 echo deleting tls_dh.h to generate new dhparam for each release

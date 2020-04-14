@@ -3,3 +3,4 @@ openssl_bins/*
 openssl_bins-static/*
 openssl-*.tar.gz
 openssl-*/*
+.openssl-*
