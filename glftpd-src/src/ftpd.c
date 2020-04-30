@@ -4780,17 +4780,23 @@ int passive(int pasv_mode, unsigned int af)
         }
     } while (start != pasv_addr && (i || j == 1));
 
-    /* for round-robin, bindip and reportip differ and thus bindip will be passed over w/o this */
-    if (!i && !j) {
-        pasv_addr = report->next;
-    }
-
     if (i) {
         /* no matching pasv_addr to bind found */
         i = 0;
         strcpy(tobindip, ctrlip);
     }
 
+    /* for round-robin, bindip and reportip differ and thus bindip will be passed over w/o this */
+    if (!i && !j) {
+        pasv_addr = report;
+    }
+
+/*    if (!j && start == pasv_addr) {
+  */      /* found an allow_non_local pasv_addr and went through all pasv_addr so w/o this,
+           on next run we'll get the same pasv_addr again even when other non_local exist */
+    /*    pasv_addr = report;
+    }
+*/
     if (j == 1) {
         /* no matching pasv_addr to report found */
         if (af != AF_UNSPEC && ctrl_addr.ss_family != af) {
