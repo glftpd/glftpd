@@ -20,6 +20,7 @@
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <netinet/in_systm.h>
+#include <netinet/tcp.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <netinet/ip.h>
@@ -428,13 +429,11 @@ int gl_set_proto_options(int sock, int lowdelay, int throughput, unsigned int fa
 {
     int tos = 0;
 
-#ifdef TCP_NOPUSH
 #ifdef SOL_TCP
     int tcp_level = SOL_TCP;
 #else
     int tcp_level = IPPROTO_TCP;
 #endif                          /* SOL_TCP */
-#endif                          /* TCP_NOPUSH */
 
     int sock_level = SOL_SOCKET;
 
@@ -471,6 +470,15 @@ int gl_set_proto_options(int sock, int lowdelay, int throughput, unsigned int fa
             errorlog("error setting TCP_NOPUSH: %s", strerror(errno));
     }
 #endif                          /* TCP_NOPUSH */
+
+
+#ifdef TCP_NODELAY
+    if (lowdelay) {
+        if (setsockopt(sock, tcp_level, TCP_NODELAY, (void *) &lowdelay, sizeof(lowdelay)) < 0)
+            errorlog("error setting TCP_NODELAY: %s", strerror(errno));
+    }
+#endif                          /* TCP_NODELAY */
+
 
 //turn on KEEPALIVE for all sockets
 #ifdef SO_KEEPALIVE
