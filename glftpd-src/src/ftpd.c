@@ -5108,17 +5108,17 @@ int get_idnt_from_bnc()
 #ifdef TESTCRC
 void test_crc32(void)
 {
-    uint8_t buff[256];
+    uint8_t buff[2560000];
     uint32_t crc = 0;
     int i;
-    for (i = 0; i < 256; i++) {
-        buff[i] = i;
+    for (i = 0; i < 2560000; i++) {
+        buff[i] = (uint8_t)i;
     }
     for (i = 0; i < 500; i++) {
-        crc = crc32_16bytes_prefetch(buff, 256, crc, 256);
+        crc = crc32_16bytes_prefetch(buff, 2560000, crc, 256);
     }
-    ASSERT(crc == 0x74508b2b);
     printf("%0x\n", crc);
+    ASSERT(crc == 0xcbdc163b);
 }
 #endif
 

@@ -43,30 +43,12 @@ static inline uint32_t swap(uint32_t x)
 #endif
 }
 
-
-// define endianess and some integer data types
-#if defined(_MSC_VER) || defined(__MINGW32__)
-  // Windows always little endian
-#define __BYTE_ORDER __LITTLE_ENDIAN
-
-  // intrinsics / prefetching
-#include <xmmintrin.h>
-#ifdef __MINGW32__
-#define PREFETCH(location) __builtin_prefetch(location)
-#else
-#define PREFETCH(location) _mm_prefetch(location, _MM_HINT_T0)
-#endif
-#else
-  // defines __BYTE_ORDER as __LITTLE_ENDIAN or __BIG_ENDIAN
-#include <sys/param.h>
-
   // intrinsics / prefetching
 #ifdef __GNUC__
 #define PREFETCH(location) __builtin_prefetch(location)
 #else
     // no prefetching
 #define PREFETCH(location) ;
-#endif
 #endif
 
 /// forward declaration, table is at the end of this file
@@ -89,7 +71,7 @@ uint32_t crc32_16bytes_prefetch(const void *data, size_t length, uint32_t previo
         PREFETCH(((const char *) current) + prefetchAhead);
 
         for (size_t unrolling = 0; unrolling < Unroll; unrolling++) {
-#if __BYTE_ORDER == __BIG_ENDIAN
+#if BYTE_ORDER == BIG_ENDIAN
             uint32_t one = *current++ ^ swap(crc);
             uint32_t two = *current++;
             uint32_t three = *current++;
