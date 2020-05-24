@@ -2415,7 +2415,7 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
              * disconnect if tls_connect_data() fails */
             char errorBuffer[MAXPATHLEN];
             init_toolong(data_conn_timeout);
-            int res = tls_connect_data(pdata, errorBuffer);
+            int res = tls_connect_data(pdata, direction, errorBuffer, sizeof(errorBuffer));
             clean_toolong();
 
             if (res) {
@@ -2432,7 +2432,7 @@ FILE *dataconn_passive(char *name, char *mode, signed char direction, int *xfer_
             char errorBuffer[MAXPATHLEN];
 
             init_toolong(data_conn_timeout);
-            int res = tls_accept_data(pdata, direction, errorBuffer);
+            int res = tls_accept_data(pdata, direction, errorBuffer, sizeof(errorBuffer));
             clean_toolong();
             if (res) {
                 stringreply(435, 616, 0, errorBuffer);
@@ -2618,7 +2618,7 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
         if ((sscn_on) && (direction != -1)) {
             char errorBuffer[MAXPATHLEN];
             init_toolong(data_conn_timeout);
-            int res = tls_connect_data(data, errorBuffer);
+            int res = tls_connect_data(data, direction, errorBuffer, sizeof(errorBuffer));
             clean_toolong();
             if (res) {
                 stringreply(435, 616, 0, errorBuffer);
@@ -2633,7 +2633,7 @@ FILE *dataconn_active(char *name, char *mode, signed char direction, int *xfer_t
         } else {
             char errorBuffer[MAXPATHLEN];
             init_toolong(data_conn_timeout);
-            int res = tls_accept_data(data, direction, errorBuffer);
+            int res = tls_accept_data(data, direction, errorBuffer, sizeof(errorBuffer));
             clean_toolong();
             if (res) {
                 stringreply(435, 616, 0, errorBuffer);
@@ -5112,7 +5112,7 @@ void test_crc32(void)
     uint32_t crc = 0;
     int i;
     for (i = 0; i < 2560000; i++) {
-        buff[i] = (uint8_t)i;
+        buff[i] = (uint8_t) i;
     }
     for (i = 0; i < 500; i++) {
         crc = crc32_16bytes_prefetch(buff, 2560000, crc, 256);

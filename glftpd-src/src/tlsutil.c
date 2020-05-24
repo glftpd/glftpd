@@ -47,7 +47,7 @@
 #define DEFAULTCIPHERDIRLIST13    DEFAULTCIPHERLIST13
 
 // disable all compression due to CRIME attack
-#define DEFAULTOPS SSL_OP_NO_COMPRESSION | SSL_OP_CIPHER_SERVER_PREFERENCE      /*| SSL_OP_ALL */
+#define DEFAULTOPS SSL_OP_NO_COMPRESSION | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_PRIORITIZE_CHACHA   /*| SSL_OP_ALL */
 
 /* define if you want to check for OpenSSL-related memory leaks */
 /*#define DEBUG_OPENSSL_MEM*/
@@ -55,6 +55,8 @@
 typedef struct {
     SSL *ssl;
     int sock;
+    int skip_shutdown;
+    int direction;
 } CONN;
 
 static char *file_fullpath(char *fn);
@@ -64,6 +66,7 @@ int sslops = DEFAULTOPS;
 char *ecdhe_curves = NULL;
 int ecdhe_manual = 0;
 
+int force_clean_shutdown = 0;
 int ftps = 0;
 int tls_on_ctrl = 0, tls_on_data = 0, tls_no_verify = 0;
 int verify_error_flag = 0;
@@ -89,25 +92,34 @@ char *tls13_cipher_dir_suites = NULL;
 
 char *tls_dhparam_file = NULL;
 
-CONN data_conn = { NULL, -1 };
-CONN ctrl_conn = { NULL, -1 };
+CONN data_conn = { NULL, -1, 0, -1 };
+CONN ctrl_conn = { NULL, -1, 0, -1 };
 
 DH *tmp_dh = NULL;
 
-static SSL *SOCK_TO_SSL(int s)
+
+static CONN *SOCK_TO_CONN(int s)
 {
     /* stdin/stdout needs special treatment since it's two different file
      * numbers reffering to the same socket
      */
     if (s == 0 || s == 1) {
         if (data_conn.sock == 0 || data_conn.sock == 1)
-            return data_conn.ssl;
+            return &data_conn;
         else if (ctrl_conn.sock == 0 || ctrl_conn.sock == 1)
-            return ctrl_conn.ssl;
+            return &ctrl_conn;
         else
             return NULL;
     } else
-        return s == data_conn.sock ? data_conn.ssl : (s == ctrl_conn.sock ? ctrl_conn.ssl : NULL);
+        return s == data_conn.sock ? &data_conn : (s == ctrl_conn.sock ? &ctrl_conn : NULL);
+}
+
+static SSL *SOCK_TO_SSL(int s)
+{
+    CONN *conn = SOCK_TO_CONN(s);
+    if (conn == NULL)
+        return NULL;
+    return conn->ssl;
 }
 
 const char *get_from_acl(const char *setting, const char *default_setting)
@@ -201,6 +213,8 @@ int tls_set_config(void)
     tls13_cipher_dir_suites = gl_strdup(get_from_acl("CIPHERS13_FOR_DIR", DEFAULTCIPHERDIRLIST13));
     tls13_cipher_data_suites = gl_strdup(get_from_acl("CIPHERS13_FOR_DATA", DEFAULTCIPHERDATALIST13));
     tls13_cipher_ctrl_suites = gl_strdup(get_from_acl("CIPHERS13_FOR_CTRL", DEFAULTCIPHERLIST13));
+
+    force_clean_shutdown = get_from_acl_numeric("FORCE_CLEAN_SHUTDOWN", 0);
 
     ftps = get_from_acl_numeric("TLS_FTPS", 0);
     sslops = get_from_acl_numeric("TLS_OPS", DEFAULTOPS);
@@ -554,6 +568,62 @@ int tls_session_fetcher_data_cb(struct ssl_st *UNUSED(ssl), SSL_SESSION * sess)
     return 1;
 }
 
+SSL_TICKET_RETURN tls_session_data_session_ticket_cb(SSL * s, SSL_SESSION * ss,
+                                                     const unsigned char *UNUSED(keyname), size_t UNUSED(keyname_length), SSL_TICKET_STATUS status,
+                                                     void *UNUSED(arg))
+{
+    int renew_tickets = 1;
+
+    int got_ssl = 0;
+    // we assume this might be tls1.3
+    int ssl_version = TLS1_3_VERSION;
+
+    //check tls version when its possible
+    if (status != SSL_TICKET_EMPTY && status != SSL_TICKET_NO_DECRYPT) {
+        got_ssl = 1;
+        ssl_version = SSL_SESSION_get_protocol_version(ss);
+    }
+
+    //if this is tls1.3 data connection and its upload we dont rewnew ticket
+    if ((got_ssl == 0 || ssl_version == TLS1_3_VERSION) && data_conn.ssl == s && data_conn.direction == 0) {
+        if (got_ssl == 0) {
+            log_debug("unknown tls upload data conn detected, disable renewal");
+
+        } else {
+            log_debug("tls1.3 upload data conn detected, disable renewal");
+        }
+        renew_tickets = 0;
+    }
+
+    SSL_TICKET_RETURN res;
+    switch (status) {
+    case SSL_TICKET_EMPTY:
+    case SSL_TICKET_NO_DECRYPT:
+        res = SSL_TICKET_RETURN_IGNORE_RENEW;
+        if (renew_tickets == 0) {
+            res = SSL_TICKET_RETURN_IGNORE;
+        }
+        break;
+
+    case SSL_TICKET_SUCCESS:
+        res = SSL_TICKET_RETURN_USE;
+        break;
+
+    case SSL_TICKET_SUCCESS_RENEW:
+        res = SSL_TICKET_RETURN_USE_RENEW;
+        if (renew_tickets == 0) {
+            res = SSL_TICKET_RETURN_USE;
+        }
+        break;
+
+    default:
+        res = SSL_TICKET_RETURN_IGNORE;
+    }
+
+    log_debug("tls_session_data_session_ticket_cb() was called with status %d and result %d", (int) status, (int) res);
+    return res;
+}
+
 int tls_init(void)
 {
     int err;
@@ -625,6 +695,14 @@ int tls_init(void)
         return err;
     }
 
+    //we should be able to use readahead just fine for data conn
+    SSL_CTX_set_read_ahead(ssl_data_ctx, 1);
+
+    //for tls 1.3 is client uploads we dont resend ticket since its a one way communication and it causes problems 
+    //https://github.com/openssl/openssl/issues/7948 https://github.com/openssl/openssl/issues/7967
+    SSL_CTX_set_session_ticket_cb(ssl_data_ctx, NULL, tls_session_data_session_ticket_cb, NULL);
+
+    // listen to resumption tickets from server if it sends one and we are fxp client (wont happen from other glftpd as we disable them...)
     SSL_CTX_sess_set_new_cb(ssl_data_ctx, tls_session_fetcher_data_cb);
 
     return 0;
@@ -634,7 +712,7 @@ int tls_init(void)
 void clean_ssl_shutdown(SSL * ssl)
 {
     int ret;
-    while (1) {                 /* We only do unidirectional shutdown */
+    while (1) {                 // We only do unidirectional shutdown
         ret = SSL_shutdown(ssl);
         if (ret == 1)
             break;              // success
@@ -647,7 +725,7 @@ void clean_ssl_shutdown(SSL * ssl)
             case SSL_ERROR_WANT_ASYNC:
             case SSL_ERROR_WANT_ASYNC_JOB:
                 ASSERT(0);      // can this ever happen ?
-                /* We just do busy waiting. Nothing clever */
+                // We just do busy waiting. Nothing clever
                 continue;
             }
             ERR_clear_error();
@@ -660,8 +738,15 @@ void tls_close_session(CONN * conn)
 {
     if (!conn->ssl)
         return;
-    clean_ssl_shutdown(conn->ssl);
+    if (!conn->skip_shutdown) {
+        if (!force_clean_shutdown) {
+            SSL_shutdown(conn->ssl);    // in our case it should be enough to just send close notify and dont wait for one
+        } else {
+            clean_ssl_shutdown(conn->ssl);
+        }
+    }
     SSL_free(conn->ssl);
+    conn->skip_shutdown = 0;
     conn->ssl = NULL;
     conn->sock = -1;
 }
@@ -709,6 +794,8 @@ int tls_accept_ctrl(int s, char *errorBuffer)
         sprintf(errorBuffer, "Already TLS connected!");
         return 1;
     }
+
+    ctrl_conn.skip_shutdown = 0;
     ctrl_conn.ssl = SSL_new(ssl_ctx);
     if (!ctrl_conn.ssl) {
         sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
@@ -735,13 +822,16 @@ int tls_accept_ctrl(int s, char *errorBuffer)
 }
 
 
-int tls_accept_data(int s, int direction, char *errorBuffer)
+int tls_accept_data(int s, int direction, char *errorBuffer, size_t buffersize)
 {
     int err;
     if (data_conn.ssl) {
-        sprintf(errorBuffer, "Already TLS connected!");
+        gl_strcpy(errorBuffer, "Already TLS connected!", buffersize);
         return 1;
     }
+
+    data_conn.skip_shutdown = 0;
+    data_conn.direction = direction;
     if (direction == -1) {
         //dirlist
         data_conn.ssl = SSL_new(ssl_dirlist_ctx);
@@ -749,13 +839,9 @@ int tls_accept_data(int s, int direction, char *errorBuffer)
         data_conn.ssl = SSL_new(ssl_data_ctx);
     }
     if (!data_conn.ssl) {
-        sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+        gl_sprintf(errorBuffer, buffersize, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
         log_debug(errorBuffer);
         return 2;
-    }
-    // no compression if its not dirlist
-    if (direction != -1) {
-        SSL_set_options(data_conn.ssl, SSL_OP_NO_COMPRESSION);
     }
 
     SSL_set_fd(data_conn.ssl, s);
@@ -766,7 +852,7 @@ int tls_accept_data(int s, int direction, char *errorBuffer)
         int ssl_err = SSL_get_error(data_conn.ssl, err);
         if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
             goto retry;
-        sprintf(errorBuffer, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+        gl_sprintf(errorBuffer, buffersize, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
         log_debug(errorBuffer);
         tls_close_session(&data_conn);
         return 3;
@@ -782,16 +868,19 @@ int tls_accept_data(int s, int direction, char *errorBuffer)
 }
 
 //for CPSV
-int tls_connect_data(int s, char *errorBuffer)
+int tls_connect_data(int s, int direction, char *errorBuffer, size_t buffersize)
 {
     int err;
     if (data_conn.ssl) {
-        sprintf(errorBuffer, "Already TLS connected!");
+        gl_strcpy(errorBuffer, "Already TLS connected!", buffersize);
         return 1;
     }
+    data_conn.skip_shutdown = 0;
+    data_conn.direction = direction;
+
     data_conn.ssl = SSL_new(ssl_data_ctx);
     if (!data_conn.ssl) {
-        sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+        gl_sprintf(errorBuffer, buffersize, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
         log_debug(errorBuffer);
         return 2;
     }
@@ -816,7 +905,7 @@ int tls_connect_data(int s, char *errorBuffer)
         int ssl_err = SSL_get_error(data_conn.ssl, err);
         if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
             goto retry;
-        sprintf(errorBuffer, "SSL_connect(): (%d) %s", ssl_err, ERR_error_string(ERR_get_error(), NULL));
+        gl_sprintf(errorBuffer, buffersize, "SSL_connect(): (%d) %s", ssl_err, ERR_error_string(ERR_get_error(), NULL));
         log_debug(errorBuffer);
         tls_close_session(&data_conn);
         return 3;
@@ -828,16 +917,10 @@ int tls_connect_data(int s, char *errorBuffer)
 void tls_shutdown(void)
 {
     if (data_conn.ssl) {
-        clean_ssl_shutdown(data_conn.ssl);
-        SSL_free(data_conn.ssl);
-        data_conn.ssl = NULL;
-        data_conn.sock = -1;
+        tls_close_session(&data_conn);
     }
     if (ctrl_conn.ssl) {
-        clean_ssl_shutdown(ctrl_conn.ssl);
-        SSL_free(ctrl_conn.ssl);
-        ctrl_conn.ssl = NULL;
-        ctrl_conn.sock = -1;
+        tls_close_session(&ctrl_conn);
     }
 }
 
@@ -924,7 +1007,7 @@ void tls_cleanup(void)
 #endif                          /* DEBUG_OPENSSL_MEM */
 }
 
-static void handle_ssl_error(int error, const char *where)
+static void errorlog_ssl_error(int error, const char *where)
 {
     switch (error) {
     case SSL_ERROR_NONE:
@@ -955,30 +1038,21 @@ static void handle_ssl_error(int error, const char *where)
     while ((error = ERR_get_error())) {
         errorlog("       More info: %s", ERR_error_string(error, NULL));
     }
-    /* if we reply() something here, we might just trigger another handle_ssl_error()
-     * call and loop endlessly...
-     */
-
-//we just log the error and go on, the function calling us
-//well return failure hopefully
-
-//    errorlog( "Unexpected OpenSSL error, disconnected.");
-//    dologout(error);
-//    /* NOTREACHED */
 }
 
 ssize_t tls_read(int fd, void *buf, size_t count)
 {
-    SSL *ssl = SOCK_TO_SSL(fd);
-    if (ssl) {
+    CONN *conn = SOCK_TO_CONN(fd);
+    if (conn && conn->ssl) {
         ERR_clear_error();
-        ssize_t c = SSL_read(ssl, buf, count);
+        ssize_t c = SSL_read(conn->ssl, buf, count);
         if (c <= 0) {
-            int err = SSL_get_error(ssl, c);
+            int err = SSL_get_error(conn->ssl, c);
             switch (err) {
             case SSL_ERROR_ZERO_RETURN:
-                /* Clean shutdown did happen, call again to be sure */
-                SSL_shutdown(ssl);
+                /* Clean shutdown did happen, shutdown our side too */
+                SSL_shutdown(conn->ssl);
+                conn->skip_shutdown = 1;
                 c = 0;
                 break;
             case SSL_ERROR_WANT_WRITE:
@@ -987,24 +1061,20 @@ ssize_t tls_read(int fd, void *buf, size_t count)
             case SSL_ERROR_WANT_READ:
                 ASSERT(0);
                 break;
+            case SSL_ERROR_SSL:
+                errorlog_ssl_error(err, "tls_read()");
+                conn->skip_shutdown = 1;
+                c = -1;
+                break;
             case SSL_ERROR_SYSCALL:
-                if (!(err = ERR_get_error())) {
-                    if (errno) {
-                        /*handle_ssl_error(SSL_ERROR_SYSCALL, "tls_read()");
-                           errorlog("       More info: %s", strerror(errno)); */
-                        c = -1;
-                        break;
-                    } else if (BIO_eof(SSL_get_rbio(ssl))) {
-                        /* 99.9% of cases this will mean the peer having closed the connection
-                         * without following the standard of sending a close-notify */
-                        c = 0;
-                        break;
-                    }
-                }
+                log_debug("SSL_read error SSL_ERROR_SYSCALL wth errno %s", strerror(errno));
+                conn->skip_shutdown = 1;
+                c = -1;
+                break;
                 /* falls through with new errorcode */
                 /* FALLTHRU */
             default:
-                handle_ssl_error(err, "tls_read()");
+                errorlog_ssl_error(err, "tls_read()");
                 c = -1;
                 break;
             }
@@ -1016,21 +1086,21 @@ ssize_t tls_read(int fd, void *buf, size_t count)
 
 ssize_t tls_write(int fd, const void *buf, size_t count)
 {
-    //do not write empty buffer
+    //nothing to write
     if (count == 0)
         return count;
-    SSL *ssl = SOCK_TO_SSL(fd);
 
-    if (ssl) {
+    CONN *conn = SOCK_TO_CONN(fd);
+    if (conn && conn->ssl) {
         ERR_clear_error();
-        ssize_t c = SSL_write(ssl, buf, count);
+        ssize_t c = SSL_write(conn->ssl, buf, count);
         if (c <= 0) {
-            int err = SSL_get_error(ssl, c);
+            int err = SSL_get_error(conn->ssl, c);
             switch (err) {
             case SSL_ERROR_ZERO_RETURN:
-                /* Clean shutdown did happen, call again to be sure */
-                SSL_shutdown(ssl);
-                ERR_clear_error();
+                /* Clean shutdown did happen, shutdown our side too */
+                SSL_shutdown(conn->ssl);
+                conn->skip_shutdown = 1;
                 c = 0;
                 break;
             case SSL_ERROR_WANT_READ:
@@ -1039,24 +1109,20 @@ ssize_t tls_write(int fd, const void *buf, size_t count)
             case SSL_ERROR_WANT_WRITE:
                 ASSERT(0);
                 break;
+            case SSL_ERROR_SSL:
+                errorlog_ssl_error(err, "tls_write()");
+                conn->skip_shutdown = 1;
+                c = -1;
+                break;
             case SSL_ERROR_SYSCALL:
-                if (!(err = ERR_get_error())) {
-                    if (errno) {
-                        /*handle_ssl_error(SSL_ERROR_SYSCALL, "tls_write()");
-                           errorlog("       More info: %s", strerror(errno)); */
-                        c = -1;
-                        break;
-                    } else if (BIO_eof(SSL_get_wbio(ssl))) {
-                        /* 99.9% of cases this will mean the peer having closed the connection
-                         * without following the standard of sending a close-notify */
-                        c = 0;
-                        break;
-                    }
-                }
-                /* it falls through with new errorcode */
+                log_debug("SSL_write error SSL_ERROR_SYSCALL wth errno %s", strerror(errno));
+                conn->skip_shutdown = 1;
+                c = -1;
+                break;
+                /* falls through with new errorcode */
                 /* FALLTHRU */
             default:
-                handle_ssl_error(err, "tls_write()");
+                errorlog_ssl_error(err, "tls_write()");
                 c = -1;
                 break;
             }
@@ -1192,43 +1258,20 @@ int tls_fputc(int c, FILE * stream)
         return fputc(c, stream);
 }
 
-int tls_fclose(FILE * stream)
-{
-    SSL *ssl = SOCK_TO_SSL(fileno(stream));
-    if (ssl) {
-        clean_ssl_shutdown(ssl);
-        SSL_free(ssl);
-        if (ssl == data_conn.ssl) {
-            data_conn.ssl = NULL;
-            data_conn.sock = -1;
-        } else if (ssl == ctrl_conn.ssl) {
-            ctrl_conn.ssl = NULL;
-            ctrl_conn.sock = -1;
-        } else {
-            ASSERT(0);
-        }
-    }
-    return fclose(stream);
-}
-
 int tls_close(int fd)
 {
-    SSL *ssl = SOCK_TO_SSL(fd);
-    if (ssl) {
-        clean_ssl_shutdown(ssl);
-        SSL_free(ssl);
-        if (ssl == data_conn.ssl) {
-            data_conn.ssl = NULL;
-            data_conn.sock = -1;
-        } else if (ssl == ctrl_conn.ssl) {
-            ctrl_conn.ssl = NULL;
-            ctrl_conn.sock = -1;
-        } else {
-            ASSERT(0);
-        }
+    CONN *conn = SOCK_TO_CONN(fd);
+    if (conn) {
+        tls_close_session(conn);
     }
     return close(fd);
 }
+
+int tls_fclose(FILE * stream)
+{
+    return tls_close(fileno(stream));
+}
+
 
 int tls_fflush(FILE * stream)
 {
