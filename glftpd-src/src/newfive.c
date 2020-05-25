@@ -48,11 +48,11 @@ void hms_format(time_t dirtime)
     seconds = (int) difftime;
 
     if (days != 0)
-        sprintf(dhmbuf, "%2dd %2dh", days, hours);
+        gl_auto_sprintf(dhmbuf, "%2dd %2dh", days, hours);
     else if (hours != 0)
-        sprintf(dhmbuf, "%2dh %2dm", hours, minutes);
+        gl_auto_sprintf(dhmbuf, "%2dh %2dm", hours, minutes);
     else
-        sprintf(dhmbuf, "%2dm %2ds", minutes, seconds);
+        gl_auto_sprintf(dhmbuf, "%2dm %2ds", minutes, seconds);
 }
 
 int cwdx(char *UNUSED(reqdir), char *numtimes)
@@ -145,12 +145,12 @@ void slocate(int msgcode, char *string)
         hms_format(npath.uptime);
 
         if (npath.status == 1)
-            sprintf(tempbuf3, "!f*NUKED*");
+            gl_auto_strcpy(tempbuf3, "!f*NUKED*");
         else if (npath.files == 0)
-            sprintf(tempbuf3, "!b=Empty=");
+            gl_auto_strcpy(tempbuf3, "!b=Empty=");
         else {
             trim(dhmbuf);
-            snprintf(tempbuf3, BUFSIZ, "!C(!E%dF!C/!E%.1fM!C/!E%s!C)", npath.files, (double) (npath.bytes / 1024000.0L), dhmbuf);
+            gl_auto_sprintf(tempbuf3, "!C(!E%dF!C/!E%.1fM!C/!E%s!C)", npath.files, (double) (npath.bytes / 1024000.0L), dhmbuf);
         }
         shown++;
         stringreply(msgcode, 260, 1, strip_homedir(npath.dirname), tempbuf3);
@@ -223,9 +223,9 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
             continue;
         }
         if (npath.bytes > 1073741824)   /* if more than a gig */
-            sprintf(tempbuf, "%3.3fG", (double) (npath.bytes / 1073741824.0L));
+            gl_auto_sprintf(tempbuf, "%3.3fG", (double) (npath.bytes / 1073741824.0L));
         else
-            sprintf(tempbuf, "%3.1fM", (double) (npath.bytes / 1048576.0L));
+            gl_auto_sprintf(tempbuf, "%3.1fM", (double) (npath.bytes / 1048576.0L));
         trim(tempbuf);
         hms_format(npath.uptime);
         gl_auto_check_strcpy(cc.cookie_temp5, dhmbuf, sizeof(cc.cookie_temp5));
@@ -234,9 +234,9 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
 
         /* If dir is empty, print Empty instead of 0/0.0  */
         if (npath.files == 0)
-            sprintf(cc.cookie_temp3, "   =Empty= ");
+            gl_auto_strcpy(cc.cookie_temp3, "   =Empty= ");
         else
-            sprintf(cc.cookie_temp3, "%3dF%7.7s", npath.files, tempbuf);
+            gl_auto_sprintf(cc.cookie_temp3, "%3dF%7.7s", npath.files, tempbuf);
 
         gl_auto_check_strcpy(cc.cookie_temp1, npath.dirname, sizeof(cc.cookie_temp1));
         if (strrchr(npath.dirname, '/') == NULL)

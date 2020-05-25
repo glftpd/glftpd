@@ -7,28 +7,11 @@
 
 #include "headers.h"
 
-#ifdef TLS
 #include "tlsutil.h"
 #define READ	tls_read
 #define WRITE	tls_write
-#define GETC	tls_fgetc
-#define PUTC	tls_fputc
 #define FFLUSH	tls_fflush
 #define FCLOSE	tls_fclose
-#define PRINTF	tls_printf
-#define FPRINTF	tls_fprintf
-#define VPRINTF	tls_vprintf
-#else                           /*  */
-#define READ	read
-#define WRITE	write
-#define GETC	getc
-#define FFLUSH	fflush
-#define PUTC	putc
-#define FCLOSE	fclose
-#define PRINTF	printf
-#define FPRINTF	fprintf
-#define VPRINTF	vprintf
-#endif                          /* !TLS */
 
 /****************************************************************************
 	COLORFORMAT
@@ -65,13 +48,13 @@ void strcatesc(char *dest, const char *scr)
     }
 }
 
-void colorformat(void *buffer, size_t bufsize, off_t * offset, int netfd, char *outbuf)
+void colorformat(int fd, char *outbuf)
 {
     char buf[BUFSIZ], *pos;
     int ct = 0;
     unsigned int buflen;
     if (nocolorformat) {
-        buffered_printf(buffer, bufsize, offset, netfd, "%s", outbuf);
+        gl_puts(fd, outbuf);
         return;
     }
     buf[0] = '\0';
@@ -265,7 +248,7 @@ void colorformat(void *buffer, size_t bufsize, off_t * offset, int netfd, char *
             ct++;
         }                       /* endif */
     }                           /* while */
-    buffered_printf(buffer, bufsize, offset, netfd, "%s", buf);
+    gl_puts(fd, buf);
 }
 
 

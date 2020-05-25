@@ -71,7 +71,7 @@ int pw_adduser(int msgcode, char *username, char *pass)
 
     ptr = localtime(&timenow);
     strftime(comment, 10, "%m-%d-%y", ptr);
-    sprintf(user_comment, "%.10s", comment);
+    gl_auto_sprintf(user_comment, "%.10s", comment);
 
     pw_encrypt(pass, user_auth, NULL);
 

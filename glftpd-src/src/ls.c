@@ -19,28 +19,11 @@
 #include <stdarg.h>
 
 #include "headers.h"
-#ifdef TLS
 #include "tlsutil.h"
 #define READ	tls_read
 #define WRITE	tls_write
-#define GETC	tls_fgetc
-#define PUTC	tls_fputc
 #define FFLUSH	tls_fflush
 #define FCLOSE	tls_fclose
-#define PRINTF	tls_printf
-#define FPRINTF	tls_fprintf
-#define VPRINTF	tls_vprintf
-#else
-#define READ	read
-#define WRITE	write
-#define GETC	getc
-#define FFLUSH	fflush
-#define PUTC	putc
-#define FCLOSE	fclose
-#define PRINTF	printf
-#define FPRINTF	fprintf
-#define VPRINTF	vprintf
-#endif                          /* !TLS */
 
 
 
@@ -454,7 +437,7 @@ int ls(char *cmd, int nls)
         use_dir_size2 = 0;      /* i don't know how we get here, so let's not do dir sizes */
         print_current_files((char *) NULL);
         if (pending_dirs)
-            ascii_buffered_printf(ls_fd, "\r\n");
+            gl_puts(ls_fd, "\r\n");
     } else if (pending_dirs && pending_dirs->next == 0)
         print_dir_name = 0;
 
@@ -665,14 +648,13 @@ static void print_dir(const char *name, const char *realname)
 
         dir = strdup(realname ? realname : name);
         assert(dir);
-        ascii_buffered_printf(ls_fd, "%s:\r\n", strip_homedir(dir));
-/*      FPRINTF (out,":\r\n"); */
+        gl_printf(ls_fd, "%s:\r\n", strip_homedir(dir));
         byte_count += strlen(dir + 3);
         free(dir);
     }
 
     if (format == long_format || print_block_size)
-        ascii_buffered_printf(ls_fd, "total %u\r\n", total_blocks);
+        gl_printf(ls_fd, "total %u\r\n", total_blocks);
 
     if (files_index) {
         if (realname) {
@@ -693,7 +675,7 @@ static void print_dir(const char *name, const char *realname)
     }
 
     if (pending_dirs)
-        ascii_buffered_printf(ls_fd, "\r\n");
+        gl_puts(ls_fd, "\r\n");
 
 }
 
@@ -1085,7 +1067,7 @@ static void print_current_files(const char *where)
     case one_per_line:
         for (i = 0; i < files_index; i++) {
             print_file_name_and_frills(files + i);
-            ascii_buffered_printf(ls_fd, "\r\n");
+            gl_puts(ls_fd, "\r\n");
         }
         break;
 
@@ -1096,7 +1078,7 @@ static void print_current_files(const char *where)
     case long_format:
         for (i = 0; i < files_index; i++) {
             print_long_format(files + i, where);
-            ascii_buffered_printf(ls_fd, "\r\n");
+            gl_puts(ls_fd, "\r\n");
         }
         break;
     }
@@ -1308,12 +1290,12 @@ static void print_long_format(const struct fileinfo *f, const char *where)
     *p = '\0';
     byte_count += strlen(buf);
 
-    ascii_buffered_printf(ls_fd, "%s", buf);
+    gl_puts(ls_fd, buf);
     print_name_with_quoting(f->name, f->stat.st_mode, f->linkok);
 
     if (f->filetype == symbolic_link) {
         if (f->linkname) {
-            ascii_buffered_printf(ls_fd, " -> ");
+            gl_puts(ls_fd, " -> ");
             print_name_with_quoting(f->linkname, f->linkmode, f->linkok - 1);
             if (indicator_style != none)
                 print_type_indicator(f->linkmode);
@@ -1330,7 +1312,7 @@ static void print_name_with_quoting(const char *p, unsigned int mode, int linkok
         print_color_indicator(p, mode, linkok);
     str = strdup(p);
     assert(str);
-    ascii_buffered_printf(ls_fd, "%s", strip_homedir(str));
+    gl_puts(ls_fd, strip_homedir(str));
     free(str);
 
     if (print_colors)
@@ -1355,7 +1337,7 @@ static void prep_non_filename_text(void)
 static void print_file_name_and_frills(const struct fileinfo *f)
 {
     if (print_block_size)
-        PRINTF("%*u ", block_size_size, (unsigned) convert_blocks(ST_NBLOCKS(f->stat), kilobyte_blocks));
+        gl_printf(ls_fd, "%*u ", block_size_size, (unsigned) convert_blocks(ST_NBLOCKS(f->stat), kilobyte_blocks));
 
     print_name_with_quoting(f->name, f->stat.st_mode, f->linkok);
     if (indicator_style != none)
@@ -1434,31 +1416,31 @@ static void put_indicator(const struct bin_str *ind)
     p = ind->string;
 
     for (i = ind->len; i > 0; --i)
-        ascii_buffered_printf(ls_fd, "%c", *(p++));
+        gl_putc(ls_fd, *(p++));
 }
 
 static void print_type_indicator(unsigned int mode)
 {
     if (S_ISDIR(mode))
-        ascii_buffered_printf(ls_fd, "/");
+        gl_putc(ls_fd, '/');
 
 #ifdef S_ISLNK
     if (S_ISLNK(mode))
-        ascii_buffered_printf(ls_fd, "@");
+        gl_putc(ls_fd, '@');
 #endif
 
 #ifdef S_ISFIFO
     if (S_ISFIFO(mode))
-        ascii_buffered_printf(ls_fd, "|");
+        gl_putc(ls_fd, '|');
 #endif
 
 #ifdef S_ISSOCK
     if (S_ISSOCK(mode))
-        ascii_buffered_printf(ls_fd, "=");
+        gl_putc(ls_fd, '=');
 #endif
 
     if (S_ISREG(mode) && indicator_style == all && (mode & S_IXUGO))
-        ascii_buffered_printf(ls_fd, "*");
+        gl_putc(ls_fd, '*');
 }
 
 static int length_of_file_name_and_frills(const struct fileinfo *f)
@@ -1541,9 +1523,9 @@ static void print_many_per_line(void)
             indent(pos + name_length, pos + max_name_length);
             pos += max_name_length;
         }
-        ascii_buffered_printf(ls_fd, "\r\n");
-/*      FFLUSH(out); */
+        gl_puts(ls_fd, "\r\n");
     }
+    gl_flush(ls_fd);
 }
 
 
@@ -1554,10 +1536,10 @@ static void indent(int from, int to)
 {
     while (from < to) {
         if (tabsize > 0 && to / tabsize > (from + 1) / tabsize) {
-            ascii_buffered_printf(ls_fd, "\t");
+            gl_putc(ls_fd, '\t');
             from += tabsize - from % tabsize;
         } else {
-            ascii_buffered_printf(ls_fd, " ");
+            gl_putc(ls_fd, ' ');
             from++;
         }
     }
@@ -1565,7 +1547,7 @@ static void indent(int from, int to)
 
 
 
-/* Put DIRNAME/NAME into DEST, handling `.' and `/' properly. */
+/* Put DIRNAME/NAME into DEST, handling `.' and ` /' properly. */
 void attach(char *dest, const char *dirname, const char *name)
 {
     const char *dirnamep = dirname;
@@ -1574,7 +1556,7 @@ void attach(char *dest, const char *dirname, const char *name)
     if (dirname[0] != '.' || dirname[1] != 0) {
         while (*dirnamep)
             *dest++ = *dirnamep++;
-        /* Add '/' if `dirname' doesn't already end with it. */
+        /* Add ' / ' if `dirname' doesn 't already end with it. */
         if (dirnamep > dirname && dirnamep[-1] != '/')
             *dest++ = '/';
     }

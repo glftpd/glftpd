@@ -610,7 +610,6 @@ int run_pre_check(char *file_to_check)
                 lreply(150, "%s", work_buff + 2);
             else
                 lreply(553, "%s", work_buff);
-            /*FFLUSH(stdout); */
         }
 
         int cnt = ftpd_pclose(cmdf);

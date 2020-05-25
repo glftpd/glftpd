@@ -30,23 +30,7 @@
 #define NBBY 8
 #endif
 
-#ifdef TLS
 #include "tlsutil.h"
-#define READ	tls_read
-#define WRITE	tls_write
-#define GETC	tls_fgetc
-#define PUTC	tls_fputc
-#define FFLUSH	tls_fflush
-#define PRINTF	tls_printf
-#else
-#define READ	read
-#define WRITE	write
-#define GETC	getc
-#define FFLUSH	fflush
-#define PUTC	putc
-#define PRINTF	printf
-#endif /* !TLS */
-
 
     char **ftpglob();
 
@@ -176,11 +160,7 @@ USER SP username CRLF
         {
             usedefault = MODE_ACTIVE;
             datacmdmode = CMD_MODE_PORT;
-            if (pdata >= 0)
-            {
-                (void) close(pdata);
-                pdata = -1;
-            }
+            close_pdata_fd();
             stringreply(200, 9, 0, "PORT");
             /*reply(200, "%s command successful.", "PORT"); */
         }
@@ -200,11 +180,7 @@ USER SP username CRLF
         {
             usedefault = MODE_ACTIVE;
             datacmdmode = CMD_MODE_EPRT;
-            if (pdata >= 0)
-            {
-                (void) close(pdata);
-                pdata = -1;
-            }
+            close_pdata_fd();
             stringreply(200, 9, 0, "EPRT");
             /*reply(200, "%s command successful.", "EPRT"); */
         }
@@ -2553,7 +2529,7 @@ USER SP username CRLF
             stringreply(234, 215, 0);
             /*reply(234, "AUTH TLS successful"); */
             char errorBuffer[MAXPATHLEN];
-            if (tls_accept_ctrl(fileno(stdin), errorBuffer))
+            if (tls_accept_ctrl(stdin_fd, errorBuffer, sizeof(errorBuffer)))
             {
                 errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);
                 
@@ -2579,7 +2555,7 @@ USER SP username CRLF
             stringreply(234, 217, 0);
             /*reply(234, "AUTH SSL successful"); */
             char errorBuffer[MAXPATHLEN];
-            if (tls_accept_ctrl(fileno(stdin), errorBuffer))
+            if (tls_accept_ctrl(stdin_fd, errorBuffer, sizeof(errorBuffer)))
             {
                 errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);
                 stringreply(421, 216, 0, errorBuffer);
@@ -3280,7 +3256,7 @@ struct tab *lookup(register struct tab *p, char *cmd)
 /*
 * gl_getline - a hacked up version of fgets to ignore TELNET escape codes.
 */
-char *gl_getline(char *s, int n, register FILE *iop)
+char *gl_getline(char *s, int n, int in_fd)
 {
     register int c;
     register char *cs;
@@ -3290,28 +3266,28 @@ char *gl_getline(char *s, int n, register FILE *iop)
 
     debug_alarm("gl_getline()");
 
-retry:
-    while ((c = GETC(iop)) != EOF)
+//retry:
+    while ((c = gl_getc(in_fd)) != EOF)
     {
         c &= 0377;
         if (c == IAC)
         {
-            if ((c = GETC(iop)) != EOF)
+            if ((c = gl_getc(in_fd)) != EOF)
             {
                 c &= 0377;
                 switch (c)
                 {
                 case WILL:
                 case WONT:
-                    c = GETC(iop);
-                    PRINTF("%c%c%c", IAC, DONT, 0377&c);
-                    (void) FFLUSH(stdout);
+                    c = gl_getc(in_fd);
+                    gl_printf(stdout_fd,"%c%c%c", IAC, DONT, 0377&c);
+                    gl_flush(stdout_fd);
                     continue;
                 case DO:
                 case DONT:
-                    c = GETC(iop);
-                    PRINTF("%c%c%c", IAC, WONT, 0377&c);
-                    (void) FFLUSH(stdout);
+                    c = gl_getc(in_fd);
+                    gl_printf(stdout_fd,"%c%c%c", IAC, WONT, 0377&c);
+                    gl_flush(stdout_fd);
                     continue;
                 case IAC:
                     break;
@@ -3326,10 +3302,10 @@ retry:
     }
     if (c == EOF && cs == s)
     {
-        if (ferror(iop) && (errno == EINTR))
+        /*if (ferror(iop) && (errno == EINTR))
         {
             goto retry;
-        }
+        }*/
 
         return (NULL);
     }
@@ -3473,7 +3449,7 @@ int yylex()
 
                 //read next command from the client
                 /* beginning of processing of a new command here (probably) */
-                if ( gl_getline( cbuf, sizeof( cbuf ) - 1, stdin ) == NULL )
+                if ( gl_getline( cbuf, sizeof( cbuf ) - 1, stdin_fd ) == NULL )
                 {
                     dologout( 0 );
                 }
@@ -3596,7 +3572,6 @@ int yylex()
                                 if (tmp[0])
                                 {
                                     lreply(msgcode, "%s", tmp);
-                                    //FFLUSH(stdout);
                                     tmp[0] = '\0';
                                 }
                                 len = strlen(work_buff);
@@ -3624,7 +3599,6 @@ int yylex()
                                 if (tmp[0])
                                 {
                                     lreply(msgcode, "%s", tmp);
-                                    //FFLUSH(stdout);
                                 }
                                 break;
                             }
@@ -3974,7 +3948,7 @@ int help(struct tab *ctab, char *s)
                 }
             }
             *ptr = '\0';
-            PRINTF("%s\r\n", line);
+            gl_printf(stdout_fd, "%s\r\n", line);
         }
         stringreply(214, 229, 1);
         /*lreply(214, "The following SITE commands are also recognized:"); */
@@ -3985,9 +3959,9 @@ int help(struct tab *ctab, char *s)
                 ARG0[i] = tolower(ARG0[i]);
             snprintf(buf, sizeof(buf), "custom-%s", ARG0);
             if (has_access(buf,1,0,NULL))
-                lreply(214, "  %s", ARG0);
+                lreply_noflush(214, "  %s", ARG0);
         }
-        //(void) FFLUSH(stdout);
+        reply_flush();
         entry = NULL;
         getaclentry("email", &entry);
         stringreply(214, 230, 0, entry ? ARG0 : "root@127.0.0.1");
@@ -4118,8 +4092,7 @@ int cdpath()
     stringreply(214, 236, 1);
     /*lreply(214, "The cdpath is:"); */
     while (getaclentry("cdpath", &entry) && ARG0 != NULL)
-        PRINTF("  %s\r\n", ARG0);
-    (void)FFLUSH(stdout);
+        gl_printf(stdout_fd, "  %s\r\n", ARG0);
     reply(214, "");
     return 0;
 }
@@ -4144,8 +4117,7 @@ void alias (char *s)
     stringreply(214, 239, 1);
     /*lreply(214, "The following aliases are available:"); */
     while (getaclentry("alias", &entry) && ARG0 && ARG1 != NULL)
-        PRINTF("   %-8s %s\r\n", ARG0, ARG1);
-    (void)FFLUSH(stdout);
+        gl_printf(stdout_fd, "   %-8s %s\r\n", ARG0, ARG1);
     reply(214, "");
     return;
 }

@@ -54,9 +54,10 @@
 
 typedef struct {
     SSL *ssl;
+    BIO *bio;
     int sock;
     int skip_shutdown;
-    int direction;
+    int has_error;
 } CONN;
 
 static char *file_fullpath(char *fn);
@@ -92,8 +93,11 @@ char *tls13_cipher_dir_suites = NULL;
 
 char *tls_dhparam_file = NULL;
 
-CONN data_conn = { NULL, -1, 0, -1 };
-CONN ctrl_conn = { NULL, -1, 0, -1 };
+int data_direction = -1;
+int data_pasv_fd = -1;
+
+CONN data_conn = { NULL, NULL, -1, 0, 0 };
+CONN ctrl_conn = { NULL, NULL, -1, 0, 0 };
 
 DH *tmp_dh = NULL;
 
@@ -103,13 +107,12 @@ static CONN *SOCK_TO_CONN(int s)
     /* stdin/stdout needs special treatment since it's two different file
      * numbers reffering to the same socket
      */
-    if (s == 0 || s == 1) {
-        if (data_conn.sock == 0 || data_conn.sock == 1)
-            return &data_conn;
-        else if (ctrl_conn.sock == 0 || ctrl_conn.sock == 1)
+    if (s == stdin_fd || s == stdout_fd) {
+        if (ctrl_conn.sock == stdin_fd || ctrl_conn.sock == stdout_fd) {
             return &ctrl_conn;
-        else
+        } else {
             return NULL;
+        }
     } else
         return s == data_conn.sock ? &data_conn : (s == ctrl_conn.sock ? &ctrl_conn : NULL);
 }
@@ -787,18 +790,19 @@ void tls_dump_info(SSL * DEBUGONLY(ssl), char *DEBUGONLY(type))
 #endif
 }
 
-int tls_accept_ctrl(int s, char *errorBuffer)
+int tls_accept_ctrl(int s, char *errorBuffer, size_t bufferSize)
 {
+
     int err;
     if (ctrl_conn.ssl) {
-        sprintf(errorBuffer, "Already TLS connected!");
+        gl_strcpy(errorBuffer, "Already TLS connected!", bufferSize);
         return 1;
     }
 
     ctrl_conn.skip_shutdown = 0;
     ctrl_conn.ssl = SSL_new(ssl_ctx);
     if (!ctrl_conn.ssl) {
-        sprintf(errorBuffer, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+        gl_sprintf(errorBuffer, bufferSize, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
         log_debug(errorBuffer);
         return 2;
     }
@@ -811,7 +815,7 @@ int tls_accept_ctrl(int s, char *errorBuffer)
         int ssl_err = SSL_get_error(ctrl_conn.ssl, err);
         if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
             goto retry;
-        sprintf(errorBuffer, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+        gl_sprintf(errorBuffer, bufferSize, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
         log_debug(errorBuffer);
         tls_close_session(&ctrl_conn);
         return 3;
@@ -1132,155 +1136,83 @@ ssize_t tls_write(int fd, const void *buf, size_t count)
         return write(fd, buf, count);
 }
 
-#ifdef __STDC__
-int tls_fprintf(FILE * stream, const char *fmt, ...)
-#else
-int tls_fprintf(stream, fmt, va_alist)
-FILE *stream;
-char *fmt;
-va_dcl
-#endif
+int gl_printf(int fd, const char *fmt, ...)
 {
-    SSL *ssl = SOCK_TO_SSL(fileno(stream));
-    va_list ap;
-#ifdef __STDC__
-    va_start(ap, fmt);
-#else
-    va_start(ap);
-#endif
-    if (ssl) {
-        /* we _should_ do this with a dynamic buffer, but that relies on a proper
-         * vsnprintf() implementation, ie one that returns the number of bytes it
-         * _wants_ to write, regardless of the output buffer size. this is not
-         * true for glibc < 2.1, so we use a static buffer for now. but we should
-         * fix it for OpenBSD.
-         */
-        char buf[1024];
-        int sent = 0, size, w;
-        vsnprintf(buf, sizeof(buf), fmt, ap);
-        size = strlen(buf);
-        do {
-            w = tls_write(fileno(stream), buf + sent, size - sent);
-            if (w > 0)
-                sent += w;
-//        } while ((w < 0 && errno == EINTR) && sent != size);
-            else if (!(w < 0 && errno == EINTR))
-                break;          /* other error than EINTR or w == 0 */
-        }
-        while (sent != size);
-        return sent;
-    } else
-        return vfprintf(stream, fmt, ap);
+    CONN *conn = SOCK_TO_CONN(fd);
+    ASSERT(conn);
+    BIO *bio = conn->bio;
+    ASSERT(bio);
+    va_list list;
+    va_start(list, fmt);
+    int res = BIO_vprintf(bio, fmt, list);
+    va_end(list);
+    if (res > 0)
+        return res;
+    return EOF;
 }
 
-/* change this shit if u have broken snprintf */
-#define SNPRINTF_OK 1
-
-int tls_vfprintf(FILE * stream, const char *format, va_list ap)
+int gl_flush(int fd)
 {
-#define SNP_MAXBUF 1024000
-    SSL *ssl = SOCK_TO_SSL(fileno(stream));
-    if (ssl) {
-        char *buf;
-        int sent = 0, w, size;
-        size = vasprintf(&buf, format, ap);
-        if (size == -1) {
-            return sent;
-        }
-        /*success */
-        do {
-            w = tls_write(fileno(stream), buf + sent, size - sent);
-            if (w > 0)
-                sent += w;
-            else if (!(w < 0 && errno == EINTR))
-                break;          /* other error than EINTR or w == 0 */
-        }
-        while (sent != size);
-        free(buf);
-        return sent;
-    } else                      /*no ssl */
-        return vfprintf(stream, format, ap);
+    CONN *conn = SOCK_TO_CONN(fd);
+    ASSERT(conn);
+    BIO *bio = conn->bio;
+    ASSERT(bio);
+    int res = BIO_flush(bio);
+    if (res > 0)
+        return res;
+    return EOF;
 }
 
-#ifdef __STDC__
-int tls_printf(const char *fmt, ...)
-#else
-int tls_printf(fmt, va_alist)
-char *fmt;
-va_dcl
-#endif
+int gl_putc(int fd, const char c)
 {
-    va_list ap;
-#ifdef __STDC__
-    va_start(ap, fmt);
-#else
-    va_start(ap);
-#endif
-    return tls_vfprintf(stdout, fmt, ap);
+    CONN *conn = SOCK_TO_CONN(fd);
+    ASSERT(conn);
+    BIO *bio = conn->bio;
+    ASSERT(bio);
+    int res = BIO_write(bio, &c, 1);
+    if (res > 0)
+        return res;
+    return EOF;
 }
 
-int tls_vprintf(const char *format, va_list ap)
+int gl_puts(int fd, const char *s)
 {
-    return tls_vfprintf(stdout, format, ap);
+    CONN *conn = SOCK_TO_CONN(fd);
+    ASSERT(conn);
+    BIO *bio = conn->bio;
+    ASSERT(bio);
+    int res = BIO_puts(bio, s);
+    if (res > 0)
+        return res;
+    return EOF;
 }
 
-int tls_fgetc(FILE * stream)
+int gl_getc(int fd)
 {
-    SSL *ssl = SOCK_TO_SSL(fileno(stream));
-    if (ssl) {
-        unsigned char r;
-        int err;
-        do
-            err = tls_read(fileno(stream), &r, 1);
-        while (err < 0 && errno == EINTR);
-        if (err == 1)
-            return (int) r;
-        else
-            return EOF;
-    } else
-        return fgetc(stream);
+    CONN *conn = SOCK_TO_CONN(fd);
+    ASSERT(conn);
+    BIO *bio = conn->bio;
+    ASSERT(bio);
+    char c;
+    int res = BIO_read(bio, &c, 1);
+    if (res > 0)
+        return c;
+    return EOF;
 }
 
-int tls_fputc(int c, FILE * stream)
+int gl_buffer(int fd, int buffer_activate)
 {
-    SSL *ssl = SOCK_TO_SSL(fileno(stream));
-    if (ssl) {
-        unsigned char uc = c;
-        int err;
-        do
-            err = tls_write(fileno(stream), &uc, 1);
-        while (err < 0 && errno == EINTR);
-        if (err == 1)
-            return (int) uc;
-        else
-            return EOF;
-    } else
-        return fputc(c, stream);
+    CONN *conn = SOCK_TO_CONN(fd);
+
 }
 
-int tls_close(int fd)
+int gl_close(int fd)
 {
     CONN *conn = SOCK_TO_CONN(fd);
     if (conn) {
         tls_close_session(conn);
     }
     return close(fd);
-}
-
-int tls_fclose(FILE * stream)
-{
-    return tls_close(fileno(stream));
-}
-
-
-int tls_fflush(FILE * stream)
-{
-    if (stream == NULL)
-        return fflush(NULL);
-    if (SOCK_TO_SSL(fileno(stream)))
-        return 0;               /* don't do anything! */
-    else
-        return fflush(stream);
 }
 
 static char *file_fullpath(char *fn)

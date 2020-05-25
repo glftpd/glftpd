@@ -175,14 +175,14 @@ int show_lastonline(int msgcode, char *args)
         }
         strftime(timeoff, 10, "%H:%M", ptr);
 
-        strcpy(cc.cookie_temp1, log.uname);
-        strcpy(cc.cookie_temp2, log.gname);
-        strcpy(cc.cookie_temp3, log.tagline);
-        strcpy(cc.cookie_temp4, timeon);
-        strcpy(cc.cookie_temp5, timeoff);
-        sprintf(cc.cookie_temp6, "%u", log.upload);
-        sprintf(cc.cookie_temp7, "%u", log.download);
-        strcpy(cc.cookie_temp8, log.stats);
+        gl_auto_strcpy(cc.cookie_temp1, log.uname);
+        gl_auto_strcpy(cc.cookie_temp2, log.gname);
+        gl_auto_strcpy(cc.cookie_temp3, log.tagline);
+        gl_auto_strcpy(cc.cookie_temp4, timeon);
+        gl_auto_strcpy(cc.cookie_temp5, timeoff);
+        gl_auto_sprintf(cc.cookie_temp6, "%u", log.upload);
+        gl_auto_sprintf(cc.cookie_temp7, "%u", log.download);
+        gl_auto_strcpy(cc.cookie_temp8, log.stats);
 
         cookiefmt(msgcode, COOKIE, message, NULL);
         lreply(msgcode, "%s", message);

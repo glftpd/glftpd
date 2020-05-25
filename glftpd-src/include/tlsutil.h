@@ -46,37 +46,25 @@ int tls_preinit(void);
 int tls_init(void);
 //int tls_optarg(char *optarg);
 int tls_set_config(void);
-int tls_accept_ctrl(int s, char *errorBuffer);
-int tls_accept_data(int s, int direction, char *errorBuffer, size_t buffersize);
-int tls_connect_data(int s, int direction, char *errorBuffer, size_t buffersize);
+int tls_accept_ctrl(int tls_active, int s, char *errorBuffer, size_t bufsize);
+int tls_accept_data(int tls_active, int s, int direction, char *errorBuffer, size_t buffersize);
+int tls_connect_data(int tls_active, int s, int direction, char *errorBuffer, size_t buffersize);
 void tls_cleanup(void);
 void tls_exit(int status);
+
+int gl_printf(int fd, const char *fmt, ...);
+int gl_close(int fd);
+int gl_flush(int fd);
+int gl_puts(int fd, const char *s);
+int gl_putc(int fd, const char c);
+int gl_getc(int fd);
+
+int gl_buffer(int fd, int buffer_activate);
+
 ssize_t tls_read(int fd, void *buf, size_t count);
 ssize_t tls_write(int fd, const void *buf, size_t count);
 char *tls_userid_from_client_cert(void);
 int tls_is_user_valid(char *user);
 void tls_set_defaults(void);
-int tls_vfprintf(FILE * stream, const char *format, va_list ap);
-int tls_vprintf(const char *format, va_list ap);
-int tls_close(int fd);
-int tls_fflush(FILE * stream);
-int tls_fclose(FILE * stream);
-int tls_fgetc(FILE * stream);
-int tls_fputc(int c, FILE * stream);
 void tls_getconninfo(char *buf, int fd);
-#ifdef __STDC__
-int tls_fprintf(FILE * stream, const char *fmt, ...);
-#else
-int tls_fprintf(stream, fmt, va_alist);
-FILE *stream;
-char *fmt;
-va_dcl
-#endif
-#ifdef __STDC__
-int tls_printf(const char *fmt, ...);
-#else
-int tls_printf(fmt, va_alist);
-char *fmt;
-va_dcl
-#endif
 #endif
