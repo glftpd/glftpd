@@ -523,18 +523,24 @@ void tls_preinit(void)
     ASSERT(OPENSSL_init_ssl(OPENSSL_INIT_ENGINE_ALL_BUILTIN, NULL));
 }
 
-int tls_session_fetcher_data_cb(struct ssl_st *UNUSED(ssl), SSL_SESSION * sess)
+int tls_session_fetcher_data_cb(SSL *ssl, SSL_SESSION * sess)
 {
+    // we only care about sessions reuse when we are client
+    if (SSL_is_server(ssl)) {
+        return 0;
+    }
+
+    if (ssl_session_data) {
+        log_debug("got new session but already remembering one");
+        return 0;
+    }
+
     if (!sess) {
         log_debug("no session?");
         return 0;
     }
 
     if (SSL_SESSION_is_resumable(sess)) {
-        if (ssl_session_data) {
-            SSL_SESSION_free(ssl_session_data);
-            ssl_session_data = NULL;
-        }
         ssl_session_data = sess;
         log_debug("got resumable session");
         return 1;
@@ -615,6 +621,11 @@ int tls_init(void)
         return err;
     }
 
+    //send just one reuse ticket by default, no need for 2
+    SSL_CTX_set_num_tickets(ssl_ctx,1);
+    SSL_CTX_set_num_tickets(ssl_data_ctx,1);
+    SSL_CTX_set_num_tickets(ssl_dirlist_ctx,1);
+    
     //we should be able to use readahead just fine for data conn
     SSL_CTX_set_read_ahead(ssl_data_ctx, 1);
 
@@ -833,15 +844,11 @@ int tls_connect_data(char *errorBuffer, size_t buffersize)
     }
     //try to reuse last session
     if (ssl_session_data) {
-        if (SSL_SESSION_is_resumable(ssl_session_data)) {
-            SSL_set_session(data_conn.ssl, ssl_session_data);
-            SSL_CTX_remove_session(ssl_data_ctx, ssl_session_data);
-            SSL_SESSION_free(ssl_session_data);
-            ssl_session_data = NULL;
-            log_debug("is resumable");
-        } else {
-            log_debug("not resumable");
-        }
+        SSL_set_session(data_conn.ssl, ssl_session_data);
+        //throw away the session, we will get a new soon and we cant use it twice
+        SSL_SESSION_free(ssl_session_data);
+        ssl_session_data = NULL;
+        log_debug("trying to reuse session");
     } else {
         log_debug("nothing to reuse");
     }
