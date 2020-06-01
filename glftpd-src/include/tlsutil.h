@@ -84,7 +84,6 @@ void tls_cleanup(void);
 void tls_exit(int status);
 
 
-//void ASSERT_DATA_CLOSED(void);
 void gl_close_data(void);
 void gl_detatch_ctrl(void);
 void gl_attach_data_listening(int fd);
