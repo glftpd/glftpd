@@ -14,18 +14,12 @@
 #include <stdarg.h>
 
 #include "tlsutil.h"
-#define READ	tls_read
-#define WRITE	tls_write
-#define FFLUSH	tls_fflush
-#define CLOSE	tls_close
-#define FCLOSE	tls_fclose
 
 struct ONLINE *online;
 
 
 
 
-int ls_fd;
 static char *onefile[] = { "", 0 };
 
 void list(char *path, int nls)
@@ -55,9 +49,9 @@ void list(char *path, int nls)
         }
     }
 
-    ASSERT(ls_fd == -1);
+    ASSERT(data_conn_status == DATA_CONN_STATUS_EMPTY || data_conn_status == DATA_CONN_STATUS_PASV_LISTENING);
+    int ls_connected = 0;
 
-    ls_fd = -1;
     dirp = NULL;
     sdirlist = NULL;
     if (strpbrk(path, "~{[*?") != NULL) {
@@ -84,30 +78,32 @@ void list(char *path, int nls)
         goto done;
     }
 
-    /* Make sure the sendbuffer ofset starts at the beginning */
-    ascii_sendoffset = 0;
-
     if (!nls) {
-        ls_fd = dataconn("directory listing", (off_t) - 1, -1, NULL, NULL);
-        if (ls_fd == -1)
+        int res = dataconn("directory listing", (off_t) - 1, DATA_CONN_DIRECTION_DIRLIST, NULL, NULL);
+        if (res == -1)
             goto globfree;
-        transflag = 3;
+        ls_connected = 1;
+        transflag = TRANSFLAG_DIRLIST;
+        gl_activate_buffer(&data_conn, 1);
+
         while ((file = *dirlist++) != NULL)
-            ls(file, nls);
+            ls(&data_conn, file, nls);
     } else {
         while ((file = *dirlist++) != NULL) {
             char file_home[MAXPATHLEN];
             restrict_home(file, file_home);
             if (file[0] == '-' || stat(file_home, &st) < 0) {
                 if (file[0] == '-' && *dirlist == NULL && transflag == 0) {
-                    if (ls_fd == -1) {
-                        ls_fd = dataconn("file listing", (off_t) - 1, -1, NULL, NULL);
-                        if (ls_fd == -1)
+                    if (ls_connected == 0) {
+                        int res = dataconn("file listing", (off_t) - 1, DATA_CONN_DIRECTION_DIRLIST, NULL, NULL);
+                        if (res == -1)
                             goto globfree;
-                        transflag = 3;
+                        ls_connected = 1;
+                        transflag = TRANSFLAG_DIRLIST;
+                        gl_activate_buffer(&data_conn, 1);
                     }
-                    ls(file, nls);
-                    gl_flush(ls_fd);
+                    ls(&data_conn, file, nls);
+                    gl_flush(&data_conn);
                     online[PID].bytes_xfer = byte_count;
                     show_stats(0);
                     goto done;
@@ -117,13 +113,15 @@ void list(char *path, int nls)
             }
 
             if ((st.st_mode & S_IFMT) == S_IFREG) {
-                if (ls_fd == -1) {
-                    ls_fd = dataconn("file listing", (off_t) - 1, -1, NULL, NULL);
-                    if (ls_fd == -1)
+                if (ls_connected == 0) {
+                    int res = dataconn("file listing", (off_t) - 1, DATA_CONN_DIRECTION_DIRLIST, NULL, NULL);
+                    if (res == -1)
                         goto globfree;
-                    transflag = 3;
+                    ls_connected = 1;
+                    transflag = TRANSFLAG_DIRLIST;
+                    gl_activate_buffer(&data_conn, 1);
                 }
-                gl_printf(ls_fd, "%s%s\n", file, type == TYPE_A ? "\r" : "");
+                gl_printf(&data_conn, "%s%s\n", file, type == TYPE_A ? "\r" : "");
                 byte_count += strlen(file) + 1;
                 continue;
             } else if ((st.st_mode & S_IFMT) != S_IFDIR)
@@ -150,25 +148,27 @@ void list(char *path, int nls)
                     continue;
 
                 if (simple || (stat(nbuf, &st) == 0 && (st.st_mode & S_IFMT) == S_IFREG)) {
-                    if (ls_fd == -1) {
-                        ls_fd = dataconn("file listing", (off_t) - 1, -1, NULL, NULL);
-                        if (ls_fd == -1) {
+                    if (ls_connected == 0) {
+                        int res = dataconn("file listing", (off_t) - 1, DATA_CONN_DIRECTION_DIRLIST, NULL, NULL);
+                        if (res == -1) {
                             closedir(dirp);
                             goto globfree;
                         }
-                        transflag = 3;
+                        ls_connected = 1;
+                        transflag = TRANSFLAG_DIRLIST;
+                        gl_activate_buffer(&data_conn, 1);
                     }
                     if (nbuf[0] == '.' && nbuf[1] == '/')
-                        gl_printf(ls_fd, "%s%s\n", &nbuf[2], type == TYPE_A ? "\r" : "");
+                        gl_printf(&data_conn, "%s%s\n", &nbuf[2], type == TYPE_A ? "\r" : "");
                     else
-                        gl_printf(ls_fd, "%s%s\n", nbuf, type == TYPE_A ? "\r" : "");
+                        gl_printf(&data_conn, "%s%s\n", nbuf, type == TYPE_A ? "\r" : "");
                     byte_count += strlen(nbuf) + 1;
                 }
             }
             (void) closedir(dirp);
             dirp = NULL;
         }
-        if (ls_fd == -1) {
+        if (ls_connected == 0) {
             stringreply(550, 254, 0);
             /*reply(550, "No files found."); */
             goto done;
@@ -177,21 +177,21 @@ void list(char *path, int nls)
                                    goto done;
                                    } */
     }
-    gl_flush(ls_fd);
+    gl_flush(&data_conn);
     online[PID].bytes_xfer = byte_count;
     show_stats(0);
   done:
-    if (ls_fd != -1)
-        gl_close(ls_fd);
-    else {
-        close_pdata_fd();
+    if (ls_connected) {
+        gl_activate_buffer(&data_conn, 0);
     }
+
+    // close data conn or listening conn
+    gl_close_data();
+
     if (dirp != NULL)
         (void) closedir(dirp);
-    data_fd = -1;
-    pdata_fd = -1;
   globfree:
-    transflag = 0;
+    transflag = TRANSFLAG_EMPTY;
     if (sdirlist) {
         blkfree(sdirlist);
         free(sdirlist);
@@ -207,9 +207,8 @@ void statfilecmd(char *filename)
     usecolor = 0;               /* Colors not allowed */
     //stringreply(213, 255, 1, filename);
     lreply_always(213, "status of %s:", filename);
-    ls_fd = stdout_fd;
-    ls(line, 0);
-    gl_flush(ls_fd);
+    ls(&ctrl_conn, line, 0);
+    gl_flush(&ctrl_conn);
     usecolor = color;
     stringreply(213, 256, 0);
     /*reply(213, "End of Status"); */

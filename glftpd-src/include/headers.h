@@ -15,9 +15,9 @@
 #include <signal.h>
 #include <netinet/in.h>
 
+#include "tlsutil.h"
+
 //#include "gl_globals.h"
-extern int stdout_fd;
-extern int stdin_fd;
 extern char *errmsgs[20];
 extern char *home;              //from glob.c
 extern char *optarg;            //getopt thingie
@@ -59,7 +59,6 @@ extern int connection_adduser;
 extern int connection_lost;     /* Lastonline identifier */
 extern int connection_nuked;
 extern int connection_timeout;  /* Lastonline identifier */
-extern int data_fd;
 extern int datacmdmode;
 extern int debug;
 extern int delaying;
@@ -69,19 +68,26 @@ extern int h_errno;
 extern int logged_in;
 extern int logging;
 extern int loglogins;
-extern int ls_fd;
 extern int max_users;           /* Max number of users allowed on + exempt */
 extern int maxtimeout;
 extern int nocolorformat;
 extern int non_exempt;
 extern int optopt;
-extern int pdata_fd;
 extern int send_xdupe;
 extern int sscn_on;
 extern int timeout;
 extern int total_sim_downloads;
 extern int total_sim_uploads;
+
+enum {
+    TRANSFLAG_EMPTY = 0,
+    TRANSFLAG_DOWNLOAD = 1,
+    TRANSFLAG_UPLOAD = 2,
+    TRANSFLAG_DIRLIST = 3,
+};
+
 extern int transflag;
+
 extern int type;
 extern int ul_this_call;
 extern int usecolor;
@@ -90,7 +96,6 @@ extern int yyerrorcalled;
 extern int zonecorr;
 extern long dlbytes_this_call;
 extern long ulbytes_this_call;
-extern off_t ascii_sendoffset;
 extern off_t byte_count;
 extern sigjmp_buf urgcatch_list;
 extern sigset_t block_sigmask;  /* defined in sigfix.c */
@@ -112,14 +117,14 @@ extern unsigned int sizeindex;
 extern unsigned int speedindex;
 extern unsigned long long restart_point;
 extern int logging_initialized;
-int dataconn(char *name, off_t size, signed char direction, int *xfer_type, char *xfer_addr);
+int dataconn(char *name, off_t size, enum DATA_CONN_DIRECTION direction, int *xfer_type, char *xfer_addr);
 FILE *glftpd_popen(const char *command, int count, ...);
 FILE *glftpd_tokenize_popen(char *command, int count, ...);
 char **ftpglob(register char *v), *globerr;
 char *fgetsx(char *buf, int cnt, FILE * f);
 char *getgroup(gid_t gid);
 char *getuser(uid_t uid);
-char *gl_getline(char *s, int n, int in_fd);
+char *gl_getline(char *s, int n);
 char *gl_real_path(const char *pathname, char *result, int sresolv);
 char *normalize_addr(char *addr, char *result, unsigned int ressize);
 char *renamefrom(char *name);
@@ -150,9 +155,7 @@ int check_tagline(void);
 int check_user_ip_list(char *host_name, char *host_ip, char *auth_user);
 int chpass(int msgcode, char *args);
 int close_files(void);
-void close_pdata_fd(void);
-void close_data_fd(void);
-int compare(char *wildcard, char *filename, int csens);
+int compare(const char *wildcard, const char *filename, int csens);
 int comparedir(char *wildcard, char *filename, int csens);
 int custom_cmd(int msgcode, char *cbuf, struct aclmember *entry);
 int cwd(char *path);
@@ -206,7 +209,7 @@ int load_userfile(char *username);
 int lock_userfile(char *username);
 int lockload_groupfile(char *groupname);
 int lockload_userfile(char *username);
-int ls(char *cmd, int nls);
+int ls(CONN * ls_conn, char *cmd, int nls);
 int makedir(char *name);
 int match(char *s, char *p);
 int matchidentcidr(char *check, char *base, long maxcidrbits);
@@ -287,7 +290,7 @@ void check_rate(char *path, unsigned long user_rate, int direction);
 void chpgroup(int msgcode, char *argus);
 void cleanup_acl(void);
 void clear_pid(void);
-void colorformat(int netfd, char *outbuf);
+void colorformat(CONN * conn, char *outbuf);
 void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st);
 void del_msgs();
 void delete_dupe(char *file_to_delete, int report);

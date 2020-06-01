@@ -20,11 +20,6 @@
 
 #include "headers.h"
 #include "tlsutil.h"
-#define READ	tls_read
-#define WRITE	tls_write
-#define FFLUSH	tls_fflush
-#define FCLOSE	tls_fclose
-
 
 
 /* Get or fake the disk device blocksize.
@@ -164,21 +159,21 @@ static int rev_cmp_extension(const struct fileinfo *file2, const struct fileinfo
 static char *decode_switches(char *p);
 static int gobble_file(const char *name, int explicit_arg, const char *dirname);
 static int is_not_dot_or_dotdot(const char *name);
-static void print_color_indicator(const char *name, unsigned int mode, int linkok);
-static void put_indicator(const struct bin_str *ind);
+static void print_color_indicator(CONN * ls_conn, const char *name, unsigned int mode, int linkok);
+static void put_indicator(CONN * ls_conn, const struct bin_str *ind);
 //void attach(char *dest, const char *dirname, const char *name);
 static void clear_files(void);
-static void print_many_per_line(void);
+static void print_many_per_line(CONN * ls_conn);
 static void extract_dirs_from_files(const char *dirname, int recursive);
 static void get_link_name(const char *filename, struct fileinfo *f);
-static void print_current_files(const char *where);
-static void print_dir(const char *name, const char *realname);
-static void print_file_name_and_frills(const struct fileinfo *f);
-static void print_long_format(const struct fileinfo *f, const char *where);
-static void indent(int from, int to);
-static void print_name_with_quoting(const char *p, unsigned int mode, int linkok);
-static void prep_non_filename_text(void);
-static void print_type_indicator(unsigned int mode);
+static void print_current_files(CONN * ls_conn, const char *where);
+static void print_dir(CONN * ls_conn, const char *name, const char *realname);
+static void print_file_name_and_frills(CONN * ls_conn, const struct fileinfo *f);
+static void print_long_format(CONN * ls_conn, const struct fileinfo *f, const char *where);
+static void indent(CONN * ls_conn, int from, int to);
+static void print_name_with_quoting(CONN * ls_conn, const char *p, unsigned int mode, int linkok);
+static void prep_non_filename_text(CONN * ls_conn);
+static void print_type_indicator(CONN * ls_conn, unsigned int mode);
 static void queue_directory(const char *name, const char *realname);
 static void sort_files(void);
 static int use_dir_size_here(const char *currentdir);
@@ -366,7 +361,7 @@ static int format_needs_stat;
 static int exit_status;
 
 
-int ls(char *cmd, int nls)
+int ls(CONN * ls_conn, char *cmd, int nls)
 {
     register struct pending *thispend;
     char full_path[MAXPATHLEN];
@@ -411,7 +406,7 @@ int ls(char *cmd, int nls)
 
     if (print_colors) {
         tabsize = 0;
-        prep_non_filename_text();
+        prep_non_filename_text(ls_conn);
     }
 
     format_needs_stat = sort_type == sort_time || sort_type == sort_size
@@ -435,9 +430,9 @@ int ls(char *cmd, int nls)
     }
     if (files_index) {
         use_dir_size2 = 0;      /* i don't know how we get here, so let's not do dir sizes */
-        print_current_files((char *) NULL);
+        print_current_files(ls_conn, (char *) NULL);
         if (pending_dirs)
-            gl_puts(ls_fd, "\r\n");
+            gl_puts(ls_conn, "\r\n");
     } else if (pending_dirs && pending_dirs->next == 0)
         print_dir_name = 0;
 
@@ -445,7 +440,7 @@ int ls(char *cmd, int nls)
     while (pending_dirs) {
         thispend = pending_dirs;
         pending_dirs = pending_dirs->next;
-        print_dir(thispend->name, thispend->realname);
+        print_dir(ls_conn, thispend->name, thispend->realname);
         free(thispend->name);
         if (thispend->realname)
             free(thispend->realname);
@@ -455,8 +450,8 @@ int ls(char *cmd, int nls)
 
     /* Restore default color before exiting */
     if (print_colors) {
-        put_indicator(&color_indicator[C_LEFT]);
-        put_indicator(&color_indicator[C_RIGHT]);
+        put_indicator(ls_conn, &color_indicator[C_LEFT]);
+        put_indicator(ls_conn, &color_indicator[C_RIGHT]);
     }
     if (files) {
         clear_files();
@@ -608,7 +603,7 @@ static void queue_directory(const char *name, const char *realname)
    If `realname' is nonzero, print its name instead of `name';
    this is used for symbolic links to directories. */
 
-static void print_dir(const char *name, const char *realname)
+static void print_dir(CONN * ls_conn, const char *name, const char *realname)
 {
     register DIR *reading;
     register struct dirent *next;
@@ -648,13 +643,13 @@ static void print_dir(const char *name, const char *realname)
 
         dir = strdup(realname ? realname : name);
         assert(dir);
-        gl_printf(ls_fd, "%s:\r\n", strip_homedir(dir));
+        gl_printf(ls_conn, "%s:\r\n", strip_homedir(dir));
         byte_count += strlen(dir + 3);
         free(dir);
     }
 
     if (format == long_format || print_block_size)
-        gl_printf(ls_fd, "total %u\r\n", total_blocks);
+        gl_printf(ls_conn, "total %u\r\n", total_blocks);
 
     if (files_index) {
         if (realname) {
@@ -663,19 +658,19 @@ static void print_dir(const char *name, const char *realname)
             }
             if (use_dir_size)
                 use_dir_size2 = use_dir_size_here(realname);
-            print_current_files(realname);
+            print_current_files(ls_conn, realname);
         } else {
             if (hide_user != UID_T_UNKNOWN_C || hide_group != GID_T_UNKNOWN_C) {
                 hidden_user_or_group = is_hidden_user_or_group(name);
             }
             if (use_dir_size)
                 use_dir_size2 = use_dir_size_here(name);
-            print_current_files(name);
+            print_current_files(ls_conn, name);
         }
     }
 
     if (pending_dirs)
-        gl_puts(ls_fd, "\r\n");
+        gl_puts(ls_conn, "\r\n");
 
 }
 
@@ -1059,26 +1054,26 @@ static int rev_cmp_extension(const struct fileinfo *file2, const struct fileinfo
 
 /* List all the files now in the table.  */
 
-static void print_current_files(const char *where)
+static void print_current_files(CONN * ls_conn, const char *where)
 {
     register int i;
 
     switch (format) {
     case one_per_line:
         for (i = 0; i < files_index; i++) {
-            print_file_name_and_frills(files + i);
-            gl_puts(ls_fd, "\r\n");
+            print_file_name_and_frills(ls_conn, files + i);
+            gl_puts(ls_conn, "\r\n");
         }
         break;
 
     case many_per_line:
-        print_many_per_line();
+        print_many_per_line(ls_conn);
         break;
 
     case long_format:
         for (i = 0; i < files_index; i++) {
-            print_long_format(files + i, where);
-            gl_puts(ls_fd, "\r\n");
+            print_long_format(ls_conn, files + i, where);
+            gl_puts(ls_conn, "\r\n");
         }
         break;
     }
@@ -1169,7 +1164,7 @@ static int is_hidden_user_or_group(const char *currentdir)
     return 0;
 }
 
-static void print_long_format(const struct fileinfo *f, const char *where)
+static void print_long_format(CONN * ls_conn, const struct fileinfo *f, const char *where)
 {
     char modebuf[11];
 
@@ -1290,43 +1285,43 @@ static void print_long_format(const struct fileinfo *f, const char *where)
     *p = '\0';
     byte_count += strlen(buf);
 
-    gl_puts(ls_fd, buf);
-    print_name_with_quoting(f->name, f->stat.st_mode, f->linkok);
+    gl_puts(ls_conn, buf);
+    print_name_with_quoting(ls_conn, f->name, f->stat.st_mode, f->linkok);
 
     if (f->filetype == symbolic_link) {
         if (f->linkname) {
-            gl_puts(ls_fd, " -> ");
-            print_name_with_quoting(f->linkname, f->linkmode, f->linkok - 1);
+            gl_puts(ls_conn, " -> ");
+            print_name_with_quoting(ls_conn, f->linkname, f->linkmode, f->linkok - 1);
             if (indicator_style != none)
-                print_type_indicator(f->linkmode);
+                print_type_indicator(ls_conn, f->linkmode);
         }
     } else if (indicator_style != none)
-        print_type_indicator(f->stat.st_mode);
+        print_type_indicator(ls_conn, f->stat.st_mode);
 }
 
-static void print_name_with_quoting(const char *p, unsigned int mode, int linkok)
+static void print_name_with_quoting(CONN * ls_conn, const char *p, unsigned int mode, int linkok)
 {
     char *str;
 
     if (print_colors)
-        print_color_indicator(p, mode, linkok);
+        print_color_indicator(ls_conn, p, mode, linkok);
     str = strdup(p);
     assert(str);
-    gl_puts(ls_fd, strip_homedir(str));
+    gl_puts(ls_conn, strip_homedir(str));
     free(str);
 
     if (print_colors)
-        prep_non_filename_text();
+        prep_non_filename_text(ls_conn);
 }
 
-static void prep_non_filename_text(void)
+static void prep_non_filename_text(CONN * ls_conn)
 {
     if (color_indicator[C_END].string != NULL)
-        put_indicator(&color_indicator[C_END]);
+        put_indicator(ls_conn, &color_indicator[C_END]);
     else {
-        put_indicator(&color_indicator[C_LEFT]);
-        put_indicator(&color_indicator[C_NORM]);
-        put_indicator(&color_indicator[C_RIGHT]);
+        put_indicator(ls_conn, &color_indicator[C_LEFT]);
+        put_indicator(ls_conn, &color_indicator[C_NORM]);
+        put_indicator(ls_conn, &color_indicator[C_RIGHT]);
     }
 }
 
@@ -1334,17 +1329,17 @@ static void prep_non_filename_text(void)
    Also print file size, and filetype indicator character,
    as requested by switches.  */
 
-static void print_file_name_and_frills(const struct fileinfo *f)
+static void print_file_name_and_frills(CONN * ls_conn, const struct fileinfo *f)
 {
     if (print_block_size)
-        gl_printf(ls_fd, "%*u ", block_size_size, (unsigned) convert_blocks(ST_NBLOCKS(f->stat), kilobyte_blocks));
+        gl_printf(ls_conn, "%*u ", block_size_size, (unsigned) convert_blocks(ST_NBLOCKS(f->stat), kilobyte_blocks));
 
-    print_name_with_quoting(f->name, f->stat.st_mode, f->linkok);
+    print_name_with_quoting(ls_conn, f->name, f->stat.st_mode, f->linkok);
     if (indicator_style != none)
-        print_type_indicator(f->stat.st_mode);
+        print_type_indicator(ls_conn, f->stat.st_mode);
 }
 
-static void print_color_indicator(const char *name, unsigned int mode, int linkok)
+static void print_color_indicator(CONN * ls_conn, const char *name, unsigned int mode, int linkok)
 {
     int type = C_FILE;
     struct col_ext_type *ext;   /* Color extension */
@@ -1402,13 +1397,13 @@ static void print_color_indicator(const char *name, unsigned int mode, int linko
         }
     }
 
-    put_indicator(&color_indicator[C_LEFT]);
-    put_indicator(ext ? &(ext->seq) : &color_indicator[type]);
-    put_indicator(&color_indicator[C_RIGHT]);
+    put_indicator(ls_conn, &color_indicator[C_LEFT]);
+    put_indicator(ls_conn, ext ? &(ext->seq) : &color_indicator[type]);
+    put_indicator(ls_conn, &color_indicator[C_RIGHT]);
 }
 
 /* Output a color indicator (which may contain nulls).  */
-static void put_indicator(const struct bin_str *ind)
+static void put_indicator(CONN * ls_conn, const struct bin_str *ind)
 {
     register int i;
     register char *p;
@@ -1416,31 +1411,31 @@ static void put_indicator(const struct bin_str *ind)
     p = ind->string;
 
     for (i = ind->len; i > 0; --i)
-        gl_putc(ls_fd, *(p++));
+        gl_putc(ls_conn, *(p++));
 }
 
-static void print_type_indicator(unsigned int mode)
+static void print_type_indicator(CONN * ls_conn, unsigned int mode)
 {
     if (S_ISDIR(mode))
-        gl_putc(ls_fd, '/');
+        gl_putc(ls_conn, '/');
 
 #ifdef S_ISLNK
     if (S_ISLNK(mode))
-        gl_putc(ls_fd, '@');
+        gl_putc(ls_conn, '@');
 #endif
 
 #ifdef S_ISFIFO
     if (S_ISFIFO(mode))
-        gl_putc(ls_fd, '|');
+        gl_putc(ls_conn, '|');
 #endif
 
 #ifdef S_ISSOCK
     if (S_ISSOCK(mode))
-        gl_putc(ls_fd, '=');
+        gl_putc(ls_conn, '=');
 #endif
 
     if (S_ISREG(mode) && indicator_style == all && (mode & S_IXUGO))
-        gl_putc(ls_fd, '*');
+        gl_putc(ls_conn, '*');
 }
 
 static int length_of_file_name_and_frills(const struct fileinfo *f)
@@ -1479,7 +1474,7 @@ static int length_of_file_name_and_frills(const struct fileinfo *f)
     return len;
 }
 
-static void print_many_per_line(void)
+static void print_many_per_line(CONN * ls_conn)
 {
     int filesno;                /* Index into files. */
     int row;                    /* Current row. */
@@ -1514,32 +1509,32 @@ static void print_many_per_line(void)
         pos = 0;
         /* Print the next row.  */
         while (1) {
-            print_file_name_and_frills(files + filesno);
+            print_file_name_and_frills(ls_conn, files + filesno);
             name_length = length_of_file_name_and_frills(files + filesno);
 
             filesno += rows;
             if (filesno >= files_index)
                 break;
-            indent(pos + name_length, pos + max_name_length);
+            indent(ls_conn, pos + name_length, pos + max_name_length);
             pos += max_name_length;
         }
-        gl_puts(ls_fd, "\r\n");
+        gl_puts(ls_conn, "\r\n");
     }
-    gl_flush(ls_fd);
+    gl_flush(ls_conn);
 }
 
 
 /* Assuming cursor is at position FROM, indent up to position TO.
    Use a TAB character instead of two or more spaces whenever possible.  */
 
-static void indent(int from, int to)
+static void indent(CONN * ls_conn, int from, int to)
 {
     while (from < to) {
         if (tabsize > 0 && to / tabsize > (from + 1) / tabsize) {
-            gl_putc(ls_fd, '\t');
+            gl_putc(ls_conn, '\t');
             from += tabsize - from % tabsize;
         } else {
-            gl_putc(ls_fd, ' ');
+            gl_putc(ls_conn, ' ');
             from++;
         }
     }

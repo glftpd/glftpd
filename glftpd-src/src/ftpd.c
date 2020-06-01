@@ -54,12 +54,6 @@
 #include <string.h>
 
 #include "tlsutil.h"
-#define READ	tls_read
-#define WRITE	tls_write
-#define GETC	tls_fgetc
-#define CLOSE	tls_close
-#define FFLUSH	tls_fflush
-#define FCLOSE	tls_fclose
 
 #ifndef AI_IDN_USE_STD3_ASCII_RULES
 #define AI_IDN_USE_STD3_ASCII_RULES 0
@@ -206,9 +200,9 @@ int zonecorr = 0, max_users = 1, mmap_amount = 100, ul_buffered_write_size = 0, 
 int dolreplies = 1, resolve_dns = 1;
 int seen_welcome = 0, numchk = 0, euro = 0;
 int logging_out = 0;            //set to 1 during logout, for signals etc
-int port_bouncer = 0, data_fd = -1, logged_in = 0, debug = 0, color_mode = 0;
+int port_bouncer = 0, logged_in = 0, debug = 0, color_mode = 0;
 int log_incoming_xfers = 0, log_outbound_xfers = 0;
-int logging = 0, type, mode, transflag = 0;
+int logging = 0, type, mode, transflag = TRANSFLAG_EMPTY;
 int loglogins = 0;              /* 0 log all,1 log errors,2 log nothing */
 int min_freespace = 10, calc_crc = 0, authenticated = 0;
 int dl_this_call = 0, ul_this_call = 0, deltay = 0;
@@ -219,9 +213,6 @@ int total_sim_downloads = -1, total_sim_uploads = -1;
 int send_xdupe = 0;             /* Send extended dupe information? */
 static int diffsecs = 0, dlratio;
 char testing_file = 0;          /* to make sure we don't run zipscript twice */
-
-int stdout_fd = 1;
-int stdin_fd = 0;
 
 #define pasv_array_size 50
 #define max_pasv_binds 300
@@ -254,7 +245,6 @@ int stru;                       /* avoid C keyword */
 int usemmap = 1;                /* memory transfers 1=on, 2=in progress */
 int usedefault = MODE_PASSIVE;  /* for data transfers */
 int datacmdmode = CMD_MODE_PASV;        /* for statcmd, which cmd issued passive or active */
-int pdata_fd = -1;              /* for passive mode */
 int pdata_tls = 0;
 int PID = -1;                   /* Unique process id */
 
@@ -297,9 +287,9 @@ void get_free_space(char *dirname);
 void pass(char *passwd);
 int retrieve(char *name);
 int store(char *name, char *mode, int unique);
-int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, signed char direction);
-int send_data(FILE * instr, int out_fd, off_t blksize, off_t filesize, int isreg);
-int receive_data(int in_fd, FILE * outstr, int buffered);
+int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, enum DATA_CONN_DIRECTION direction);
+int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg);
+int receive_data(FILE * outstr, int buffered);
 void statcmd(void);
 void fatal(char *s);
 void reply(int n, char *fmt, ...);
@@ -321,12 +311,11 @@ void show_stats(int use_lreply);
 void xferlog_write(int xfertime, unsigned long long byte_count, char namebuf[], char direction);
 void testfile(int interactive);
 void substract_creds(void);
-int dl_mmap(char *oldcurdir, char *mmap_buf, int netfd, off_t blksize, off_t filesize);
-int dl_oldway(char *oldcurdir, int netfd, int filefd, char *buf, off_t blksize);
-int ul_normal(int netfd, int filefd);
-int ul_buffered(int netfd, int filefd, size_t bufsize);
+int dl_mmap(char *oldcurdir, char *mmap_buf, off_t blksize, off_t filesize);
+int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize);
+int ul_unified(FILE * f, size_t bufsize);
 #ifdef HAVE_SENDFILE
-int dl_sendfile(char *oldcurdir, int infd, int outfd);
+int dl_sendfile(char *oldcurdir, int infd);
 #endif
 
 /* end of declarations */
@@ -742,8 +731,9 @@ void check_for_cmd(void)
     /* Watch the cmd connection on stdin (fd 0) to see when it has input. */
     // this is NOT correct for SSL, ssl sometimes sends data outside normal times, but seems to work
     FD_ZERO(&rfds);
-    FD_SET(stdin_fd, &rfds);
-    retval = select(1, &rfds, NULL, NULL, &tv);
+    static_assert(STDIN_FILENO == 0, "weird stdin !");
+    FD_SET(STDIN_FILENO, &rfds);
+    retval = select(STDIN_FILENO + 1, &rfds, NULL, NULL, &tv);
     if (retval) {
         myoob(0);
     }
@@ -778,7 +768,7 @@ void lostconn(int UNUSED(sig))
      * and what is not catched here will be catched
      * in the read loop
      */
-    if (transflag != 0)
+    if (transflag != TRANSFLAG_EMPTY)
         return;
 
 
@@ -1256,7 +1246,6 @@ void pass(char *passwd)
 int retrieve(char *name)
 {
     FILE *fin;
-    int out_fd = -1;
     int csection = 0, exitcode = 0;
     int loop, send_status = -1;
     struct stat st;
@@ -1378,8 +1367,8 @@ int retrieve(char *name)
             goto done;
         }
     }
-    out_fd = dataconn(name, st.st_size, 1, &online_ext[PID].xfer_type, online_ext[PID].xfer_addr);
-    if (out_fd == -1) {
+    int res = dataconn(name, st.st_size, DATA_CONN_DIRECTION_DOWNLOAD, &online_ext[PID].xfer_type, online_ext[PID].xfer_addr);
+    if (res == -1) {
         exitcode = 1;
         goto done;
     }
@@ -1398,10 +1387,10 @@ int retrieve(char *name)
     }
     log_debug("using blksize %d", blksize);
 
-    send_status = send_data(fin, out_fd, blksize, st.st_size, (!restart_point && S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0644));
-    if (out_fd != -1) {
-        gl_close(out_fd);
-        out_fd = -1;
+    send_status = send_data(fin, blksize, st.st_size, (!restart_point && S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0644));
+    if (res != -1) {
+        gl_close_data();
+        res = -1;
     }
 
     gettimeofday(&tstop, (struct timezone *) 0);
@@ -1443,13 +1432,10 @@ int retrieve(char *name)
         tmTO32(&online[PID].txfer, &tmp);
     }
     deltay = 0;
-    data_fd = -1;
-    pdata_fd = -1;
   done:
-/*	if (pdata >= 0)
-		(void) CLOSE(pdata); */
+    ASSERT(data_conn_status == DATA_CONN_STATUS_EMPTY);
     fclose(fin);
-    transflag = 0;
+    transflag = TRANSFLAG_EMPTY;
     return exitcode;
 }
 
@@ -1542,7 +1528,6 @@ int store(char *par_name, char *mode_ptr, int unique)
 //    char *gunique(char *local);
     char xferbuf[MAXPATHLEN] = "";
     FILE *fout;
-    int in_fd = -1;
     struct stat st;
     struct timeval tstop;
     char *filename, reject = 0;
@@ -1780,11 +1765,11 @@ int store(char *par_name, char *mode_ptr, int unique)
         }
     }
 
-    transflag = 2;
+    transflag = TRANSFLAG_UPLOAD;
     log_debug("store() before dataconn %s", storepath);
     //connect to the uploader
-    in_fd = dataconn(filename, (off_t) - 1, 0, &online_ext[PID].xfer_type, online_ext[PID].xfer_addr);
-    if (in_fd == -1) {          /* data connection wasn't established... */
+    int res = dataconn(filename, (off_t) - 1, DATA_CONN_DIRECTION_UPLOAD, &online_ext[PID].xfer_type, online_ext[PID].xfer_addr);
+    if (res == -1) {            /* data connection wasn't established... */
         fclose(fout);
         if (added_dupe)
             delete_dupe(storepath, 0);
@@ -1792,7 +1777,7 @@ int store(char *par_name, char *mode_ptr, int unique)
         if (!resume) {          /* if we're not resuming/appending */
             unlink(storepath);
         }
-        transflag = 0;
+        transflag = TRANSFLAG_EMPTY;
         /* reply is already issued by dataconn()...
            reply(550, "Connection not established - deleting empty file..."); */
         return 1;
@@ -1810,21 +1795,14 @@ int store(char *par_name, char *mode_ptr, int unique)
     }
 
 
-    receiveres = receive_data(in_fd, fout, ul_buffered_write_size);
+    receiveres = receive_data(fout, ul_buffered_write_size);
     log_debug("store() after receive_data %s and %d", storepath, receiveres);
 
     gettimeofday(&tstop, (struct timezone *) 0);
 
-    //all done, close connection        
-    if (in_fd != -1) {
-        gl_close(in_fd);
-        in_fd = -1;
-    }
-    data_fd = -1;
-    pdata_fd = -1;
+    gl_close_data();
 
   done:
-
     log_debug("store() done: %s", storepath);
     {
         int res;
@@ -1913,15 +1891,15 @@ void testfile(int interactive)
 
     log_debug("testfile %d", interactive);
 
-    if (transflag != 2) {
-        errorlog("testfile() was called but transflag wasnt set to 2, transflag was %d", transflag);
+    if (transflag != TRANSFLAG_UPLOAD) {
+        errorlog("testfile() was called but transflag wasnt set to TRANSFLAG_UPLOAD, transflag was %d", transflag);
     }
 
     if (testing_file == 1) {
         /* probably got a signal while zipscript was running, so we're here
            again by way of dologout() */
         errorlog("it seems that testfile() was called while we were testing file");
-        transflag = 0;
+        transflag = TRANSFLAG_EMPTY;
         unlink(storepath);
         return;                 /* is this the best solution? */
     }
@@ -2013,12 +1991,12 @@ void testfile(int interactive)
     }
   bad:
     unlock_userfile(uf.name);
-    transflag = 0;
+    transflag = TRANSFLAG_EMPTY;
     signal(SIGPIPE, lostconn);
     testing_file = 0;
 }
 
-int getdatasock(signed char direction, char *name, char *xfer_addr)
+int getdatasock(enum DATA_CONN_DIRECTION data_direction, char *name, char *xfer_addr)
 {
     int s = -1;
     int on = 1;
@@ -2027,11 +2005,10 @@ int getdatasock(signed char direction, char *name, char *xfer_addr)
     char tobindip[INET6_ADDRSTRLEN];
     unsigned int af = data_dest.ss_family;
 
-    if (data_fd >= 0)
-        return data_fd;
+    ASSERT(data_direction != DATA_CONN_DIRECTION_EMPTY);
 
     /* if we have active_addr entries bind to those */
-    if (active_addr->name[0] != '\0' && (direction == 1 || direction == 0)) {
+    if (active_addr->name[0] != '\0' && (data_direction != DATA_CONN_DIRECTION_DIRLIST)) {
         struct data_addr_actv *start_active_addr = active_addr;
         struct data_addr_actv *selected_active_addr = NULL;
         struct data_addr_actv *fallback_active_addr = NULL;
@@ -2053,8 +2030,8 @@ int getdatasock(signed char direction, char *name, char *xfer_addr)
             /* check load balancer data */
             calc_speed_kbs(&current_upload_speed_kbs, &current_download_speed_kbs, active_addr);
 
-            // Retrieve (Provider Upload)
-            if (direction == 1) {
+            // download from server
+            if (data_direction == DATA_CONN_DIRECTION_DOWNLOAD) {
                 if (!active_addr->max_download_speed_kbs) {
                     if (!fallback_active_addr) {
                         fallback_active_addr = active_addr;
@@ -2070,7 +2047,7 @@ int getdatasock(signed char direction, char *name, char *xfer_addr)
                     }
                 }
             }
-            // Store (Provider Download)
+            // upload to server
             else {
                 if (!active_addr->max_upload_speed_kbs) {
                     if (!fallback_active_addr) {
@@ -2106,10 +2083,10 @@ int getdatasock(signed char direction, char *name, char *xfer_addr)
         calc_speed_kbs(&total_upload_speed_kbs, &total_download_speed_kbs, NULL);
 
         log_debug("[%-8s] LB: [%s] using %sactive ip %s (usage %d/%d kBs) total is %d kB/s [%s]", online[PID].username,
-                  (direction == 1) ? "Download" : "Upload  ", (active_addr == fallback_active_addr) ? "fallback " : "", active_addr->name,
-                  (active_addr == fallback_active_addr) ? fallback_current_speed_kbs : selected_active_addr_current_speed_kbs,
-                  (direction == 1) ? active_addr->max_download_speed_kbs : active_addr->max_upload_speed_kbs,
-                  (direction == 1) ? total_download_speed_kbs : total_upload_speed_kbs, name);
+                  (data_direction == DATA_CONN_DIRECTION_DOWNLOAD) ? "Download" : "Upload  ", (active_addr == fallback_active_addr) ? "fallback " : "",
+                  active_addr->name, (active_addr == fallback_active_addr) ? fallback_current_speed_kbs : selected_active_addr_current_speed_kbs,
+                  (data_direction == DATA_CONN_DIRECTION_DOWNLOAD) ? active_addr->max_download_speed_kbs : active_addr->max_upload_speed_kbs,
+                  (data_direction == DATA_CONN_DIRECTION_DOWNLOAD) ? total_download_speed_kbs : total_upload_speed_kbs, name);
 
         gl_auto_check_strcpy(tobindip, active_addr->name, sizeof(tobindip));
     } else
@@ -2210,15 +2187,14 @@ int getdatasock(signed char direction, char *name, char *xfer_addr)
     return -1;
 }
 
-int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, signed char direction)
+int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, enum DATA_CONN_DIRECTION data_direction)
 {
     int found = 0;
     struct aclmember *entry = NULL;
     char rip[INET6_ADDRSTRLEN] = "", hip[INET6_ADDRSTRLEN] = "";
 
-    /* direction: 1 = retrieve, 0 = store */
-
-    if (direction == -1)        /* bypassing the check, like for dir listing */
+    ASSERT(data_direction != DATA_CONN_DIRECTION_EMPTY);
+    if (data_direction == DATA_CONN_DIRECTION_DIRLIST)  /* bypassing the check, like for dir listing */
         return 0;
 
     if (getnormalizednameinfo(remote, remlen, rip, sizeof(rip), NULL, 0, NI_NUMERICHOST)) {
@@ -2240,22 +2216,24 @@ int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, signed cha
     char pathname[MAXPATHLEN];
     char responseline[BUFSIZ];
 
+    char *direction_path = (data_direction == DATA_CONN_DIRECTION_DOWNLOAD) ? receivepath : storepath;
+    const char *direction_text = (data_direction == DATA_CONN_DIRECTION_DOWNLOAD) ? "to" : "from";
     while (getaclentry("pre_fxp_check", &entry) && ARG0) {
-        if (ARG1 != NULL && !compare(ARG1, direction ? receivepath : storepath, 1))
+        if (ARG1 != NULL && !compare(ARG1, direction_path, 1))
             continue;
         if (stat(ARG0, &st) != 0)
             break;              /* if script doesn't exist, move on to allow_fxp */
-        gl_auto_check_strcpy(pathname, direction ? receivepath : storepath, sizeof(pathname));
+        gl_auto_check_strcpy(pathname, direction_path, sizeof(pathname));
         strptr = strrchr(pathname, '/');
         if (strptr) {
             *strptr = '\0';     /* replace slash with null (for pathname) */
             strptr++;
         } else {                /* i can't imagine why this would happen, but just in case */
-            strptr = direction ? receivepath : storepath;
+            strptr = direction_path;
             pathname[0] = '/';
             pathname[1] = '\0';
         }
-        cmdf = glftpd_popen(ARG0, 4, direction ? "to" : "from", rip, strptr, pathname);
+        cmdf = glftpd_popen(ARG0, 4, direction_text, rip, strptr, pathname);
         if (!cmdf) {
             errorlog("Unable to execute pre_fxp_check script '%s'", ARG0);
             return 0;
@@ -2275,8 +2253,8 @@ int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, signed cha
                 stringreply(550, 637, 0);
             /*reply(550, "Check FXP Script could not be executed!"); */
             else
-                stringreply(msgcode, 150, 0, direction ? "to" : "from");
-            /*reply(msgcode, "Transfers %s 3rd party addresses are not supported.", direction ? "to" : "from"); */
+                stringreply(msgcode, 150, 0, direction_text);
+            /*reply(msgcode, "Transfers %s 3rd party addresses are not supported.", direction_text"); */
             return 1;
         }
         break;
@@ -2292,28 +2270,21 @@ int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, signed cha
         return 0;               /* if no suitable rule was found, allow all */
 
     if (strcasecmp(ARG2, "yes") == 0)   /* if logging is turned on */
-        transferlog("'%s' attempting %s a foreign address %s", uf.name, direction ? "download to" : "upload from", rip);
+        transferlog("'%s' attempting %s a foreign address %s", uf.name, (data_direction == DATA_CONN_DIRECTION_DOWNLOAD) ? "download to" : "upload from", rip);
 
-    if ((direction == 1 && strcasecmp(ARG0, "no") != 0) || (direction == 0 && strcasecmp(ARG1, "no") != 0))
+    if ((data_direction == DATA_CONN_DIRECTION_DOWNLOAD && strcasecmp(ARG0, "no") != 0)
+        || (data_direction == DATA_CONN_DIRECTION_UPLOAD && strcasecmp(ARG1, "no") != 0))
         return 0;               /* if setting isn't no (so it's yes), allow */
 
-    stringreply(msgcode, 150, 0, direction ? "to" : "from");
-    /*reply(msgcode, "Transfers %s 3rd party addresses are not supported.", direction ? "to" : "from"); */
+    stringreply(msgcode, 150, 0, direction_text);
+    /*reply(msgcode, "Transfers %s 3rd party addresses are not supported.", direction_text); */
     return 1;
 }
 
-void close_pdata_fd(void)
-{
-    if (pdata_fd != -1) {
-        gl_close(pdata_fd);
-        pdata_fd = -1;
-    }
-}
 
-int dataconn_passive(char *name, signed char direction, int *xfer_type, char *xfer_addr, char *sizebuf)
+int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *xfer_type, char *xfer_addr, char *sizebuf)
 {
     struct sockaddr_storage from;
-    volatile int s = -1;
     socklen_t fromlen = sizeof(from);
 
     debug_alarm("dataconn_passive()");
@@ -2321,7 +2292,7 @@ int dataconn_passive(char *name, signed char direction, int *xfer_type, char *xf
         // i guess ABOR already sent a reply
         log_debug("urgcatch in dataconn_passive()");
         alarm(timeout);
-        close_pdata_fd();
+        gl_close_data();
         return -1;
     }
 
@@ -2330,26 +2301,31 @@ int dataconn_passive(char *name, signed char direction, int *xfer_type, char *xf
         alarm(timeout);
         stringreply(425, 519, 0);
         /*reply(425, "Can't open data connection."); */
-        close_pdata_fd();
+        gl_close_data();
         return -1;
     }
 
+    ASSERT(data_conn_status == DATA_CONN_STATUS_PASV_LISTENING);
+    ASSERT(data_pasv_fd != -1);
+
     init_toolong(data_conn_timeout);
-    s = accept(pdata_fd, (struct sockaddr *) &from, &fromlen);
+    int s = accept(data_pasv_fd, (struct sockaddr *) &from, &fromlen);
     clean_toolong();
+
+    // close pasv listening
+    gl_close_data();
 
     if (s < 0) {
         stringreply(425, 519, 0);
         /*reply(425, "Can't open data connection."); */
-        close_pdata_fd();
         return -1;
     }
-    if (check_fxp(425, (struct sockaddr *) &from, fromlen, direction)) {
-        close_pdata_fd();
+    if (check_fxp(425, (struct sockaddr *) &from, fromlen, data_direction)) {
         return -1;
     }
-    close_pdata_fd();
-    pdata_fd = s;
+
+    gl_attach_data_conn(s, data_direction);
+
 #ifdef TLS
     if (tls_on_data) {
         stringreply(150, 615, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
@@ -2367,23 +2343,23 @@ int dataconn_passive(char *name, signed char direction, int *xfer_type, char *xf
             const char *errorBuffer = "timeout";
             stringreply(435, 616, 0, errorBuffer);
             /*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
-            close_pdata_fd();
+            gl_close_data();
             return -1;
         }
 
         //passive
-        if (pdata_tls || (sscn_on && (direction != -1))) {
+        if (pdata_tls || (sscn_on && (data_direction != DATA_CONN_DIRECTION_DIRLIST))) {
             /* CPSV was issued
              * disconnect if tls_connect_data() fails */
             char errorBuffer[MAXPATHLEN];
             init_toolong(data_conn_timeout);
-            int res = tls_connect_data(pdata_fd, direction, errorBuffer, sizeof(errorBuffer));
+            int res = tls_connect_data(errorBuffer, sizeof(errorBuffer));
             clean_toolong();
 
             if (res) {
                 stringreply(435, 616, 0, errorBuffer);
                 /*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
-                close_pdata_fd();
+                gl_close_data();
                 return -1;
             }
         } else {
@@ -2391,12 +2367,12 @@ int dataconn_passive(char *name, signed char direction, int *xfer_type, char *xf
             char errorBuffer[MAXPATHLEN];
 
             init_toolong(data_conn_timeout);
-            int res = tls_accept_data(pdata_fd, direction, errorBuffer, sizeof(errorBuffer));
+            int res = tls_accept_data(errorBuffer, sizeof(errorBuffer));
             clean_toolong();
             if (res) {
                 stringreply(435, 616, 0, errorBuffer);
                 /*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
-                close_pdata_fd();
+                gl_close_data();
                 return -1;
             }
         }
@@ -2405,12 +2381,12 @@ int dataconn_passive(char *name, signed char direction, int *xfer_type, char *xf
            if yes we should reply with 522 error according to draft
            example : "denyuseruncrypted !-lamer *"  will reject everyone except "lamer" to accept this
            data connection */
-        if (direction == -1) {
+        if (data_direction == DATA_CONN_DIRECTION_DIRLIST) {
             /* dirlist */
             if (has_access("denydiruncrypted", 1, 0, NULL)) {
                 stringreply(522, 583, 0);
                 /*reply(522, "You have to turn on secure data connection."); */
-                close_pdata_fd();
+                gl_close_data();
                 return -1;
             }
         } else {
@@ -2418,7 +2394,7 @@ int dataconn_passive(char *name, signed char direction, int *xfer_type, char *xf
             if (has_access("denydatauncrypted", 1, 0, NULL)) {
                 stringreply(522, 583, 0);
                 /*reply(522, "You have to turn on secure data connection."); */
-                close_pdata_fd();
+                gl_close_data();
                 return -1;
             }
         }
@@ -2440,40 +2416,34 @@ int dataconn_passive(char *name, signed char direction, int *xfer_type, char *xf
         if (getnormalizednameinfo((struct sockaddr *) &sock_addr, sizeof(sock_addr), sip, sizeof(sip), NULL, 0, NI_NUMERICHOST)) {
             strcpy(sip, "unknown");
         }
-        log_debug("[%-8s] LB: [%s] PASV transfer, binding to %s (reporting %s) [%s]", online[PID].username, direction ? "Download" : "Upload  ", sip,
-                  pasv_addr->name[0] ? pasv_addr->name : ctrlip, name);
+        log_debug("[%-8s] LB: [%s] PASV transfer, binding to %s (reporting %s) [%s]", online[PID].username,
+                  data_direction == DATA_CONN_DIRECTION_DOWNLOAD ? "Download" : "Upload  ", sip, pasv_addr->name[0] ? pasv_addr->name : ctrlip, name);
     }
 #endif
 
-    return pdata_fd;
+    return 1;
     /* end passive mode block */
 }
 
-void close_data_fd(void)
-{
-    if (data_fd != -1) {
-        close(data_fd);
-        data_fd = -1;
-    }
-}
-
-int dataconn_active(char *name, signed char direction, int *xfer_type, char *xfer_addr, char *sizebuf)
+int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xfer_type, char *xfer_addr, char *sizebuf)
 {
     int volatile retry = 0;
     char portn[6] = "";
-    /* int tos; */
-    if (data_fd >= 0) {
-        stringreply(125, 520, 0, name, sizebuf);
-        /*reply(125, "Using existing data connection for %s%s.", name, sizebuf); */
-        usedefault = MODE_PASSIVE;
-        return data_fd;
-    }
+
+    ASSERT(data_conn_status == DATA_CONN_STATUS_EMPTY);
+
+    /*if (data_fd >= 0) {
+       stringreply(125, 520, 0, name, sizebuf);
+       //reply(125, "Using existing data connection for %s%s.", name, sizebuf);
+       usedefault = MODE_PASSIVE;
+       return data_fd;
+       } */
 
     if (usedefault == MODE_PASSIVE) {
         data_dest = his_addr;
         dd_addrlen = his_addrlen;
     }
-    if (check_fxp(500, (struct sockaddr *) &data_dest, dd_addrlen, direction))
+    if (check_fxp(500, (struct sockaddr *) &data_dest, dd_addrlen, data_direction))
         return -1;
     if (!(getnameinfo((struct sockaddr *) &data_dest, dd_addrlen, NULL, 0, portn, sizeof(portn), NI_NUMERICSERV)) && portn[0] == '0' && !portn[1]) {
         stringreply(500, 521, 0);
@@ -2481,8 +2451,8 @@ int dataconn_active(char *name, signed char direction, int *xfer_type, char *xfe
         return -1;
     }
     usedefault = MODE_PASSIVE;
-    data_fd = getdatasock(direction, name, xfer_addr);
-    if (data_fd == -1) {
+    volatile int data_sock = getdatasock(data_direction, name, xfer_addr);
+    if (data_sock == -1) {
         if (!errno) {
             stringreply(425, 35, 0);
             /*reply(425, "No addresses found to connect with for the requested network protocol."); */
@@ -2505,7 +2475,11 @@ int dataconn_active(char *name, signed char direction, int *xfer_type, char *xfe
         log_debug("urgcatch in dataconn_active()");
         //catch for port mode
         alarm(timeout);
-        close_data_fd();
+        if (data_sock != -1) {
+            close(data_sock);
+            data_sock = -1;
+        }
+        gl_close_data();
         return -1;
     }
 
@@ -2514,12 +2488,16 @@ int dataconn_active(char *name, signed char direction, int *xfer_type, char *xfe
         log_debug("toolong_jmp in dataconn_active()");
         alarm(timeout);
         perror_reply(425, "Can't build data connection");
-        close_data_fd();
+        if (data_sock != -1) {
+            close(data_sock);
+            data_sock = -1;
+        }
+        gl_close_data();
         return -1;
     }
 
     init_toolong(data_conn_timeout);
-    while (connect(data_fd, (struct sockaddr *) &data_dest, dd_addrlen) < 0) {
+    while (connect(data_sock, (struct sockaddr *) &data_dest, dd_addrlen) < 0) {
         if (errno == EADDRINUSE || (errno == EINTR && retry < SWAITMAX)) {
             log_debug("dataconn_active connect sleeping");
             sleep((unsigned) swaitint);
@@ -2527,11 +2505,15 @@ int dataconn_active(char *name, signed char direction, int *xfer_type, char *xfe
             continue;
         }
         perror_reply(425, "Can't build data connection");
-        close_data_fd();
+        close(data_sock);
+        data_sock = -1;
         clean_toolong();
         return -1;
     }
     clean_toolong();
+
+    gl_attach_data_conn(data_sock, data_direction);
+    data_sock = -1;             // attached to conn
 
 #ifdef TLS
     if (tls_on_data) {
@@ -2551,31 +2533,31 @@ int dataconn_active(char *name, signed char direction, int *xfer_type, char *xfe
             stringreply(435, 616, 0, errorBuffer);
             /*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
 
-            close_data_fd();
+            gl_close_data();
             return -1;
         }
 
 
-        if ((sscn_on) && (direction != -1)) {
+        if ((sscn_on) && (data_direction != DATA_CONN_DIRECTION_DIRLIST)) {
             char errorBuffer[MAXPATHLEN];
             init_toolong(data_conn_timeout);
-            int res = tls_connect_data(data_fd, direction, errorBuffer, sizeof(errorBuffer));
+            int res = tls_connect_data(errorBuffer, sizeof(errorBuffer));
             clean_toolong();
             if (res) {
                 stringreply(435, 616, 0, errorBuffer);
                 /*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
-                close_data_fd();
+                gl_close_data();
                 return -1;
             }
         } else {
             char errorBuffer[MAXPATHLEN];
             init_toolong(data_conn_timeout);
-            int res = tls_accept_data(data_fd, direction, errorBuffer, sizeof(errorBuffer));
+            int res = tls_accept_data(errorBuffer, sizeof(errorBuffer));
             clean_toolong();
             if (res) {
                 stringreply(435, 616, 0, errorBuffer);
                 /*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
-                close_data_fd();
+                gl_close_data();
                 return -1;
             }
         }
@@ -2584,12 +2566,12 @@ int dataconn_active(char *name, signed char direction, int *xfer_type, char *xfe
          * if yes we should reply with 522 error according to draft
          * example : "denyuseruncrypted !-lamer *"  will reject everyone except "lamer" to accept this
          * data connection */
-        if (direction == -1) {
+        if (data_direction == DATA_CONN_DIRECTION_DIRLIST) {
             /* dirlist */
             if (has_access("denydiruncrypted", 1, 0, NULL)) {
                 stringreply(522, 583, 0);
                 /*reply(522, "You have to turn on secure data connection."); */
-                close_data_fd();
+                gl_close_data();
                 return -1;
             }
         } else {
@@ -2597,7 +2579,7 @@ int dataconn_active(char *name, signed char direction, int *xfer_type, char *xfe
             if (has_access("denydatauncrypted", 1, 0, NULL)) {
                 stringreply(522, 583, 0);
                 /*reply(522, "You have to turn on secure data connection."); */
-                close_data_fd();
+                gl_close_data();
                 return -1;
             }
         }
@@ -2609,10 +2591,10 @@ int dataconn_active(char *name, signed char direction, int *xfer_type, char *xfe
         active_addr = active_addr->next;
     if (xfer_type)
         *xfer_type = 2;
-    return data_fd;
+    return 1;
 }
 
-int dataconn(char *name, off_t size, signed char direction, int *xfer_type, char *xfer_addr)
+int dataconn(char *name, off_t size, enum DATA_CONN_DIRECTION direction, int *xfer_type, char *xfer_addr)
 {
     char sizebuf[64];
     file_size = size;
@@ -2622,21 +2604,24 @@ int dataconn(char *name, off_t size, signed char direction, int *xfer_type, char
     } else {
         strcpy(sizebuf, "");
     }
+    ASSERT(data_conn_status == DATA_CONN_STATUS_EMPTY || data_conn_status == DATA_CONN_STATUS_PASV_LISTENING);
 
-    if (pdata_fd >= 0) {        /* if we're in passive mode */
-        int fd = dataconn_passive(name, direction, xfer_type, xfer_addr, sizebuf);
-        ASSERT(pdata_fd == fd);
-        return fd;
+    int res;
+    if (data_conn_status == DATA_CONN_STATUS_PASV_LISTENING) {  /* if we're in passive mode */
+        res = dataconn_passive(name, direction, xfer_type, xfer_addr, sizebuf);
     } else {
-        int fd = dataconn_active(name, direction, xfer_type, xfer_addr, sizebuf);
-        ASSERT(data_fd == fd);
-        return fd;
+        res = dataconn_active(name, direction, xfer_type, xfer_addr, sizebuf);
     }
+    if (res == -1) {
+        ASSERT(data_conn_status == DATA_CONN_STATUS_EMPTY);
+    } else {
+        ASSERT(data_conn_status == DATA_CONN_STATUS_CONNECTED);
+    }
+    return res;
 }
 
-int send_data(FILE * instr, int out_fd, off_t blksize, off_t filesize, int isreg)
+int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
 {
-    int filefd;
     int tchar;
     char volatile pchar = '\0';
     const char rchar = '\r';
@@ -2644,8 +2629,6 @@ int send_data(FILE * instr, int out_fd, off_t blksize, off_t filesize, int isreg
     char *volatile dlbuf = NULL;
     char tempbuf[256];
     char *mmapbuf = NULL;
-
-    ascii_sendoffset = 0;
 
     if (sigsetjmp(urgcatch, 1)) {
         alarm(timeout);
@@ -2660,12 +2643,12 @@ int send_data(FILE * instr, int out_fd, off_t blksize, off_t filesize, int isreg
         }
         return (-1);
     }
-    transflag = 1;
+    transflag = TRANSFLAG_DOWNLOAD;
 /*	gettimeofday(&online[PID].tstart, (struct timezone *)0); */
     switch (type) {
     case TYPE_A:
         alarm(data_timeout);
-        gl_buffer(out_fd, 1);
+        gl_activate_buffer(&data_conn, 1);
         int out_ok = 1;
         while (out_ok && (tchar = getc(instr)) != EOF) {
             c = (char) tchar;
@@ -2678,7 +2661,7 @@ int send_data(FILE * instr, int out_fd, off_t blksize, off_t filesize, int isreg
             }
             if (c == '\n') {
                 if (pchar != rchar) {
-                    char written = gl_putc(rchar, out_fd);      // add \r to \n if it wasnt sent before
+                    char written = gl_putc(&data_conn, rchar);  // add \r to \n if it wasnt sent before
                     if (written == EOF) {
                         out_ok = 0;
                     }
@@ -2687,14 +2670,14 @@ int send_data(FILE * instr, int out_fd, off_t blksize, off_t filesize, int isreg
                 pchar = c;
             }
 
-            char written = gl_putc(c, out_fd);
+            char written = gl_putc(&data_conn, c);
             if (written == EOF) {
                 out_ok = 0;
             }
         }
         alarm(timeout);
-        gl_flush(out_fd);
-        gl_buffer(out_fd, 0);
+        gl_flush(&data_conn);
+        gl_activate_buffer(&data_conn, 0);
         if (ferror(instr)) {
             perror_reply(551, "Error on input file");
             return (-1);
@@ -2709,7 +2692,7 @@ int send_data(FILE * instr, int out_fd, off_t blksize, off_t filesize, int isreg
         memset(tempbuf, '\0', sizeof(tempbuf));
         gl_auto_check_strcpy(tempbuf, online[PID].currentdir, sizeof(tempbuf));
         gl_trunc_strcpy(online[PID].currentdir, receivepath, sizeof(online[PID].currentdir));
-        filefd = fileno(instr);
+        int filefd = fileno(instr);
         alarm(data_timeout);
 #ifdef HAVE_SENDFILE
 #ifdef TLS
@@ -2718,7 +2701,7 @@ int send_data(FILE * instr, int out_fd, off_t blksize, off_t filesize, int isreg
         if ((get_global_rate(receivepath, 1) == 0) && (uf.traffic_down == 0)) {
 #endif
             if (sendfile_size > 0) {
-                return dl_sendfile(tempbuf, filefd, out_fd);
+                return dl_sendfile(tempbuf, filefd);
             }
         }
 #endif
@@ -2728,7 +2711,7 @@ int send_data(FILE * instr, int out_fd, off_t blksize, off_t filesize, int isreg
             mmapbuf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t) 0);
             // use mmap if it went ok, else go to old ways
             if (mmapbuf != MAP_FAILED) {
-                int res = dl_mmap(tempbuf, mmapbuf, out_fd, blksize, filesize);
+                int res = dl_mmap(tempbuf, mmapbuf, blksize, filesize);
                 munmap(mmapbuf, (size_t) filesize);
                 mmapbuf = NULL;
                 return res;
@@ -2741,14 +2724,14 @@ int send_data(FILE * instr, int out_fd, off_t blksize, off_t filesize, int isreg
         if (dl_buffer_size >= blksize) {
             log_debug("using preallocated buffer");
             ASSERT(dl_buffer != NULL);
-            return dl_oldway(tempbuf, out_fd, filefd, dl_buffer, blksize);
+            return dl_oldway(tempbuf, filefd, dl_buffer, blksize);
         } else {
             log_debug("allocating buffer buffer");
             if ((dlbuf = (char *) malloc((size_t) blksize)) == NULL) {
                 perror_reply(451, "Local resource failure: malloc");
                 return (-1);
             }
-            int res = dl_oldway(tempbuf, out_fd, filefd, dlbuf, blksize);
+            int res = dl_oldway(tempbuf, filefd, dlbuf, blksize);
             free(dlbuf);
             return res;
         }
@@ -2761,7 +2744,7 @@ int send_data(FILE * instr, int out_fd, off_t blksize, off_t filesize, int isreg
 
 }
 
-int dl_oldway(char *oldcurdir, int netfd, int filefd, char *buf, off_t blksize)
+int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize)
 {
     int cnt;
     struct stat st;
@@ -2772,7 +2755,7 @@ int dl_oldway(char *oldcurdir, int netfd, int filefd, char *buf, off_t blksize)
 
     alarm(data_timeout);
     while (1) {
-        while ((cnt = read(filefd, buf, blksize)) > 0 && WRITE(netfd, buf, cnt) == cnt) {
+        while ((cnt = read(filefd, buf, blksize)) > 0 && gl_write(&data_conn, buf, cnt) == cnt) {
             alarm(data_timeout);
             byte_count += cnt;
             check_for_cmd();
@@ -2819,7 +2802,7 @@ int dl_oldway(char *oldcurdir, int netfd, int filefd, char *buf, off_t blksize)
     return 0;                   /* Transfer Completed Successfully */
 }
 
-int dl_mmap(char *oldcurdir, char *mmap_buf, int netfd, off_t blksize, off_t filesize)
+int dl_mmap(char *oldcurdir, char *mmap_buf, off_t blksize, off_t filesize)
 {
     int cnt;
 /*	struct stat st; */
@@ -2827,7 +2810,7 @@ int dl_mmap(char *oldcurdir, char *mmap_buf, int netfd, off_t blksize, off_t fil
     log_debug("dl_mmap %s %d %d", online[PID].status, blksize, filesize);
     len = (filesize < blksize) ? filesize : blksize;
     do {
-        cnt = WRITE(netfd, mmap_buf, len);
+        cnt = gl_write(&data_conn, mmap_buf, len);
         if (cnt > 0) {
             mmap_buf += cnt;
             alarm(data_timeout);
@@ -2851,7 +2834,7 @@ int dl_mmap(char *oldcurdir, char *mmap_buf, int netfd, off_t blksize, off_t fil
 }
 
 #ifdef HAVE_SENDFILE
-int dl_sendfile(char *oldcurdir, int infd, int outfd)
+int dl_sendfile(char *oldcurdir, int infd)
 {
     register ssize_t cnt = 0;
     off_t offset = lseek(infd, 0, SEEK_CUR);
@@ -2867,10 +2850,13 @@ int dl_sendfile(char *oldcurdir, int infd, int outfd)
     /* in kbbytes -> bytes */
     real_size = sendfile_size * 1024;
 
+    ASSERT(data_conn_status == DATA_CONN_STATUS_CONNECTED);
+    ASSERT(data_conn.ssl == 0);
+
     /* set alarm to 0 but use TIMEO */
     tv.tv_sec = data_timeout;
     tv.tv_usec = 0;
-    error = setsockopt(outfd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+    error = setsockopt(data_conn.wsock, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
     if (error == -1) {
         perror_reply(426, "Cannot set timeout with setsockopt()");
         return (-1);
@@ -2883,7 +2869,7 @@ int dl_sendfile(char *oldcurdir, int infd, int outfd)
     while (1) {
         do {
 
-            cnt = glsendfile(outfd, infd, &offset, real_size);
+            cnt = glsendfile(data_conn.wsock, infd, &offset, real_size);
             if (cnt <= 0) {
                 //dont update anything in this case
                 break;
@@ -2939,33 +2925,29 @@ int dl_sendfile(char *oldcurdir, int infd, int outfd)
 }
 #endif
 
-int receive_data(int in_fd, FILE * outstr, int ul_buffered_write_size)
+int receive_data(FILE * outstr, int ul_buffered_write_size)
 {
     register int c;
     int volatile bare_lfs = 0;
     char temppath[256];         /* Temp buf to store CWD */
-    int filefd;
     if (sigsetjmp(urgcatch, 1)) {
         // jump here from ABOR catcher
         alarm(timeout);
         return -1;
     }
 
-    transflag = 2;
+    ASSERT(data_conn_status == DATA_CONN_STATUS_CONNECTED);
+
+    transflag = TRANSFLAG_UPLOAD;
     switch (type) {
     case TYPE_I:
     case TYPE_L:
         memset(temppath, '\0', sizeof(temppath));
         gl_auto_check_strcpy(temppath, online[PID].currentdir, sizeof(temppath));
         gl_trunc_strcpy(online[PID].currentdir, storepath, sizeof(online[PID].currentdir));
-        filefd = fileno(outstr);
         alarm(data_timeout);
 
-        int cnt;
-        if (ul_buffered_write_size > 0)
-            cnt = ul_buffered(in_fd, filefd, ul_buffered_write_size * 1024 * 1024);
-        else
-            cnt = ul_normal(in_fd, filefd);
+        int cnt = ul_unified(outstr, ul_buffered_write_size * 1024 * 1024);
 
         alarm(timeout);
         gl_auto_check_strcpy(online[PID].currentdir, temppath, sizeof(online[PID].currentdir));
@@ -2986,11 +2968,11 @@ int receive_data(int in_fd, FILE * outstr, int ul_buffered_write_size)
         return (-1);
     case TYPE_A:
         alarm(data_timeout);
-        gl_buffer(in_fd, 1);
+        gl_activate_buffer(&data_conn, 1);
         int in_ok = 1;
 
         while (in_ok == 1) {
-            c = gl_getc(in_fd);
+            c = gl_getc(&data_conn);
             if (c == EOF) {
                 in_ok = 0;
                 goto contin2;
@@ -3008,7 +2990,7 @@ int receive_data(int in_fd, FILE * outstr, int ul_buffered_write_size)
                 if (ferror(outstr))
                     goto file_err;
                 alarm(data_timeout);
-                if ((c = gl_getc(in_fd)) != '\n') {
+                if ((c = gl_getc(&data_conn)) != '\n') {
                     (void) putc('\r', outstr);
                     if (c == EOF) {
                         in_ok = 0;
@@ -3023,7 +3005,7 @@ int receive_data(int in_fd, FILE * outstr, int ul_buffered_write_size)
           contin2:;
 /*			check_rate(storepath, uf.traffic_up, 0); */
         }
-        gl_buffer(in_fd, 0);
+        gl_activate_buffer(&data_conn, 0);
         alarm(timeout);
         fflush(outstr);
         if (in_ok == 0)
@@ -3052,50 +3034,21 @@ int receive_data(int in_fd, FILE * outstr, int ul_buffered_write_size)
     return (-1);
 }
 
-
-int ul_normal(int netfd, int filefd)
+int ul_unified(FILE * f, size_t bufsize)
 {
-    int cnt;
-
-    log_debug("ul normal");
-
-    if (sigsetjmp(toolong_jmp, 1)) {
-        toolong(0);
-        //wont get here
-        assert(0);
-    }
-
-    init_toolong(data_timeout);
-
-    while ((cnt = READ(netfd, ul_buffer, ul_buffer_size)) > 0 && write(filefd, ul_buffer, cnt) == cnt) {
-        byte_count += cnt;
-        check_for_cmd();
-        if (calc_crc) {
-            filecrc = crc32_16bytes_prefetch(ul_buffer, cnt, filecrc, 256);
-        }
-        online[PID].bytes_txfer += cnt;
-        online[PID].bytes_xfer = (unsigned long long) byte_count;
-        check_rate(storepath, uf.traffic_up, 0);
-
-        reset_toolong_timer();
-    }
-
-    clean_toolong();
-    return cnt;
-}
-
-int ul_buffered(int netfd, int filefd, size_t bufsize)
-{
-    int cnt;
-    char *buffer;
-
-    off_t offset = 0;
+    size_t cnt;
+    char *buffer = NULL;
 
     log_debug("ul buffered with %d", bufsize);
 
-    if ((buffer = (char *) malloc(bufsize)) == NULL) {
-        perror_reply(451, "Local resource failure: malloc");
-        return (-1);
+    if (bufsize > 0) {
+        if ((buffer = (char *) malloc(bufsize)) == NULL) {
+            perror_reply(451, "Local resource failure: malloc");
+            return (-1);
+        }
+        setvbuf(f, buffer, _IOFBF, bufsize);
+    } else {
+        setvbuf(f, NULL, _IONBF, 0);
     }
 
     time_t last_time;
@@ -3110,8 +3063,8 @@ int ul_buffered(int netfd, int filefd, size_t bufsize)
 
     init_toolong(data_timeout);
 
-    while ((cnt = READ(netfd, ul_buffer, ul_buffer_size)) > 0 && buffered_write(buffer, bufsize, &offset, ul_buffer, cnt, filefd) == cnt) {
-        {
+    while ((cnt = gl_read(&data_conn, ul_buffer, ul_buffer_size)) > 0 && fwrite(ul_buffer, 1, cnt, f) == cnt) {
+        if (bufsize > 0) {
             //because we dont write to file that much we need to update its mtime for reader which checks it
             //so it doesnt think the file is timeouted
             time_t now;
@@ -3136,10 +3089,13 @@ int ul_buffered(int netfd, int filefd, size_t bufsize)
         check_rate(storepath, uf.traffic_up, 0);
         reset_toolong_timer();
     }
-    if (cnt >= 0) {
-        flush_write_buffer(buffer, &offset, filefd);
+    if (cnt > 0) {
+        fflush(f);
     }
-    (void) free(buffer);
+    if (buffer) {
+        setvbuf(f, NULL, _IONBF, 0);
+        free(buffer);
+    }
 
     clean_toolong();
     return cnt;
@@ -3167,15 +3123,18 @@ void statcmd(void)
         strcpy(actionstr, "Waiting for user name");
     }
 
-    if (data_fd != -1) {
+    if (data_conn_status == DATA_CONN_STATUS_CONNECTED) {
         ptr2 = "Data connection open";
-    } else if (pdata_fd != -1) {
-        ptr2 = "in Passive mode";
-        sin = sock_addr;
-        if (datacmdmode == CMD_MODE_EPSV)
-            goto printeaddr;
-        else
+        if (datacmdmode == CMD_MODE_PASV || datacmdmode == CMD_MODE_CPSV) {
+            ptr2 = "in Passive mode";
+            sin = sock_addr;
             goto printaddr;
+        }
+        if (datacmdmode == CMD_MODE_EPSV) {
+            ptr2 = "in Passive mode";
+            sin = sock_addr;
+            goto printeaddr;
+        }
     } else if (datacmdmode == CMD_MODE_PORT) {
         ptr2 = "PORT";
         sin = data_dest;
@@ -3201,6 +3160,7 @@ void statcmd(void)
     } else {
         ptr2 = "No data connection";
     }
+
     stringreply(211, 550, 1, ptr, GetGlVersion(), remotehost, remoteip, actionstr, typenames[type], strunames[stru], modenames[mode], ptr2, portnum);
     /*lreply(211, "%s server status:\n     %s\n     Connected to %s (%s)\n     %s
        TYPE: %s; STRUcture: %s; transfer MODE: %s\n     %s%s", ptr, GetGlVersion(), remotehost, remoteip, actionstr, typenames[type], strunames[stru], modenames[mode], ptr2, portnum); */
@@ -3236,10 +3196,10 @@ void vreply_noflush(int n, char *fmt, va_list valist)
 {
     char outbuf[BUFSIZ];
 
-    gl_printf(stdout_fd, "%d ", n);
+    gl_printf(&ctrl_conn, "%d ", n);
     vsnprintf(outbuf, BUFSIZ - 1, fmt, valist);
-    colorformat(stdout_fd, outbuf);
-    gl_puts(stdout_fd, "\r\n");
+    colorformat(&ctrl_conn, outbuf);
+    gl_puts(&ctrl_conn, "\r\n");
 }
 
 void vlreply_noflush(int n, char *fmt, va_list valist, int dolrep)
@@ -3247,15 +3207,15 @@ void vlreply_noflush(int n, char *fmt, va_list valist, int dolrep)
     char outbuf[BUFSIZ];
     if (dolrep) {
         if (usecolor)
-            gl_printf(stdout_fd, "%d- %c[1;37m", n, 27);
+            gl_printf(&ctrl_conn, "%d- %c[1;37m", n, 27);
         else
-            gl_printf(stdout_fd, "%d- ", n);
+            gl_printf(&ctrl_conn, "%d- ", n);
         vsnprintf(outbuf, BUFSIZ - 1, fmt, valist);
-        colorformat(stdout_fd, outbuf);
+        colorformat(&ctrl_conn, outbuf);
         if (usecolor)
-            gl_printf(stdout_fd, "%c[0m%c[0;37m\r\n", 27, 27);
+            gl_printf(&ctrl_conn, "%c[0m%c[0;37m\r\n", 27, 27);
         else
-            gl_puts(stdout_fd, "\r\n");
+            gl_puts(&ctrl_conn, "\r\n");
     }
 }
 
@@ -3270,7 +3230,7 @@ void reply(int n, char *fmt, ...)
 
 void reply_flush(void)
 {
-    gl_flush(stdout_fd);
+    gl_flush(&ctrl_conn);
 }
 
 void lreply(int n, char *fmt, ...)
@@ -4201,12 +4161,12 @@ void dologout(int status)
 
     reply_flush();
     timenow += zonecorr;
-    if (transflag == 2) {       /* was uploading when some signal brought us here */
+    if (transflag == TRANSFLAG_UPLOAD) {        /* was uploading when some signal brought us here */
         filecrc = 0l;
         testfile(0);
-    } else if (transflag == 1)  /* user was downloading */
+    } else if (transflag == TRANSFLAG_DOWNLOAD) /* user was downloading */
         substract_creds();
-    transflag = 0;
+    transflag = TRANSFLAG_EMPTY;
     delay_signaling();
     seteuid(0);
     if (logged_in) {
@@ -4245,8 +4205,8 @@ void dologout(int status)
 
     cleanup_acl();
     clear_pid();
-    close_data_fd();
-    close_pdata_fd();
+    gl_close_data();
+    gl_detatch_ctrl();
 
     /* unlock possible locked userfiles as we dologout when getting a SIGNAL
        from outside, meaning we could have locked our own or another userfile
@@ -4280,7 +4240,7 @@ void myoob(int sig)
     //(this also means we dont support ABOR while connecting data conn)
     //we can get here either from URG signal or command sent during transfer
     //if its from urg lets ignore it unless in transfer (is this ok ? i dont know)
-    if (!transflag && pdata_fd <= 0 && data_fd <= 0) {
+    if (transflag == TRANSFLAG_EMPTY && data_conn_status != DATA_CONN_STATUS_CONNECTED) {
         // this code is only called from signal or during transfer
         // if there is no transfer then this was signal
         ASSERT(sig > 0);
@@ -4290,7 +4250,7 @@ void myoob(int sig)
 
     //set timeout for reading this command
     oldalarm = alarm(timeout);
-    if (gl_getline(tmpline, sizeof(tmpline) - 1, stdin_fd) == NULL) {
+    if (gl_getline(tmpline, sizeof(tmpline) - 1) == NULL) {
         log_debug("something triggered myoob ABOR check but nothing was found in control conn (or control conn was closed)");
         dologout(0);
     }
@@ -4304,7 +4264,7 @@ void myoob(int sig)
         stringreply(226, 566, 0);
         /*reply(226, "Abort successful"); */
         // call corresponding ABOR code
-        if (transflag == 3)
+        if (transflag == TRANSFLAG_DIRLIST)
             siglongjmp(urgcatch_list, 1);
         else
             siglongjmp(urgcatch, 1);
@@ -4602,7 +4562,7 @@ int passive(int pasv_mode, unsigned int af)
 
     uid_t oldid = geteuid();
 
-    close_pdata_fd();
+    gl_close_data();
 
     if (!logged_in) {
         stringreply(530, 4, 0);
@@ -4649,6 +4609,8 @@ int passive(int pasv_mode, unsigned int af)
         pasv_addr = report;
     }
 
+    int pasv_fd = -1;
+
     if (j == 1) {
         /* no matching pasv_addr to report found */
         if (af != AF_UNSPEC && ctrl_addr.ss_family != af) {
@@ -4684,17 +4646,18 @@ int passive(int pasv_mode, unsigned int af)
 
         if (!(i = getaddrinfo(tobindip, portn, &hints_num, &result))) {
             for (rp = result; rp; rp = rp->ai_next) {
-                pdata_fd = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
-                if (pdata_fd < 0) {
+                pasv_fd = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
+                if (pasv_fd < 0) {
                     error = strerror(errno);
                     continue;
                 }
 
                 errno = 0;
-                i = bind(pdata_fd, rp->ai_addr, rp->ai_addrlen);
+                i = bind(pasv_fd, rp->ai_addr, rp->ai_addrlen);
                 error = strerror(errno);
                 if (i < 0 && errno != EADDRINUSE) {
-                    close_pdata_fd();
+                    close(pasv_fd);
+                    pasv_fd = -1;
                     continue;
                 } else if (!i) {
                     ASSERT(sizeof(sock_addr) >= rp->ai_addrlen);
@@ -4702,7 +4665,8 @@ int passive(int pasv_mode, unsigned int af)
                     memcpy(&sock_addr, rp->ai_addr, rp->ai_addrlen);
                     break;
                 } else if (errno == EADDRINUSE) {
-                    close_pdata_fd();
+                    close(pasv_fd);
+                    pasv_fd = -1;
                     break;
                 }
             }
@@ -4732,7 +4696,7 @@ int passive(int pasv_mode, unsigned int af)
 
     seteuid(oldid);
     enable_signaling();
-    if (pdata_fd < 0) {
+    if (pasv_fd < 0) {
         goto pasv_error;
     }
 
@@ -4746,12 +4710,12 @@ int passive(int pasv_mode, unsigned int af)
     }
 
     len = sizeof(sock_addr);
-    if ((i = getsockname(pdata_fd, (struct sockaddr *) &sock_addr, &len)) < 0) {
+    if ((i = getsockname(pasv_fd, (struct sockaddr *) &sock_addr, &len)) < 0) {
         error = strerror(errno);
         goto pasv_error;
     }
-    gl_set_proto_options(pdata_fd, 0, 1, af, 0);
-    if ((i = listen(pdata_fd, 1)) < 0) {
+    gl_set_proto_options(pasv_fd, 0, 1, af, 0);
+    if ((i = listen(pasv_fd, 1)) < 0) {
         error = strerror(errno);
         goto pasv_error;
     }
@@ -4790,13 +4754,16 @@ int passive(int pasv_mode, unsigned int af)
         /*reply(227, "Entering Passive Mode (%s,%u,%u)", toreportip, (portnum >> 8) & 0xff, portnum & 0xff); */
     }
 
-#ifdef TLS
     pdata_tls = (pasv_mode == CMD_MODE_CPSV);
-#endif
     datacmdmode = pasv_mode;
+
+    gl_attach_data_listening(pasv_fd);
     return 0;
   pasv_error:
-    close_pdata_fd();
+    if (pasv_fd != -1) {
+        close(pasv_fd);
+        pasv_fd = -1;
+    }
     if (i < 0) {
         stringreply(425, 32, 0, error);
         /*reply(425, "Can't open passive connection: %s", error); */
@@ -4914,7 +4881,7 @@ int get_idnt_from_bnc()
 {
     char *tmptr;
     //get one line
-    if (gl_getline(cbuf, 511, stdin_fd) == NULL) {
+    if (gl_getline(cbuf, 511) == NULL) {
         return 0;
     }
 
@@ -4998,11 +4965,12 @@ int main(int argc, char **argv, char **envp)
     //sleep(20);
 
     memset(&g_environment, 0x00, sizeof(g_environment));
-    ASSERT(1 == fileno(stdout));
-    stdout_fd = 1;
 
-    ASSERT(0 == fileno(stdin));
-    stdin_fd = 0;
+    static_assert(STDOUT_FILENO == 1, "stdin not 1");
+    static_assert(STDIN_FILENO == 0, "stdout not 0");
+
+    ASSERT(STDOUT_FILENO == fileno(stdout));
+    ASSERT(STDIN_FILENO == fileno(stdin));
 
 #ifdef TLS
     tls_preinit();
@@ -5358,12 +5326,12 @@ int main(int argc, char **argv, char **envp)
         errorlog("setsockopt (SO_OOBINLINE): %m");
 #endif
 #ifdef  F_SETOWN
-    if (fcntl(stdin_fd, F_SETOWN, getpid()) == -1)
+    if (fcntl(STDIN_FILENO, F_SETOWN, getpid()) == -1)
         errorlog("fcntl F_SETOWN: %m");
 #elif defined(SIOCSPGRP)
     {
         int pid = getpid();
-        if (ioctl(stdin_fd, SIOCSPGRP, &pid) == -1)
+        if (ioctl(STDIN_FILENO, SIOCSPGRP, &pid) == -1)
             errorlog("ioctl SIOCSPGRP: %m");
     }
 #endif
@@ -5371,8 +5339,6 @@ int main(int argc, char **argv, char **envp)
     /*
      * Set up default state
      */
-    data_fd = -1;
-    pdata_fd = -1;
 
     type = TYPE_I;
     stru = STRU_F;
@@ -5384,6 +5350,9 @@ int main(int argc, char **argv, char **envp)
     (void) gethostname(hostname, sizeof(hostname));
     /* if hostnamelength >= sizeof(hostname) it's undefined if the buf has terminating \0 */
     hostname[sizeof(hostname) - 1] = '\0';
+
+    gl_attach_ctrl_conn();
+    gl_activate_buffer(&ctrl_conn, 1);
 
     if (debug)
         openlog("[glftpd]", LOG_PID | LOG_NDELAY, LOG_DAEMON);
@@ -5816,7 +5785,7 @@ int main(int argc, char **argv, char **envp)
 
     if (ftps) {
         char errorBuffer[MAXPATHLEN];
-        if (tls_accept_ctrl(1, stdin_fd, errorBuffer, sizeof(errorBuffer))) {
+        if (tls_accept_ctrl(errorBuffer, sizeof(errorBuffer))) {
             /* exit if we fail */
             errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);
             /* TODO: is this _really_ a clean shutdown? */
@@ -5828,13 +5797,6 @@ int main(int argc, char **argv, char **envp)
         tls_on_ctrl = 1;
         tls_on_data = 1;
         online[PID].ssl_flag = 2;
-    } else {
-        if (tls_accept_ctrl(0, stdin_fd, errorBuffer, sizeof(errorBuffer))) {
-            /* exit if we fail */
-            errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);
-            /* TODO: is this _really_ a clean shutdown? */
-            dologout(0);
-        }
     }
 
     entry = NULL;

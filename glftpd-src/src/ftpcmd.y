@@ -160,7 +160,7 @@ USER SP username CRLF
         {
             usedefault = MODE_ACTIVE;
             datacmdmode = CMD_MODE_PORT;
-            close_pdata_fd();
+            gl_close_data();
             stringreply(200, 9, 0, "PORT");
             /*reply(200, "%s command successful.", "PORT"); */
         }
@@ -180,7 +180,7 @@ USER SP username CRLF
         {
             usedefault = MODE_ACTIVE;
             datacmdmode = CMD_MODE_EPRT;
-            close_pdata_fd();
+            gl_close_data();
             stringreply(200, 9, 0, "EPRT");
             /*reply(200, "%s command successful.", "EPRT"); */
         }
@@ -2529,7 +2529,7 @@ USER SP username CRLF
             stringreply(234, 215, 0);
             /*reply(234, "AUTH TLS successful"); */
             char errorBuffer[MAXPATHLEN];
-            if (tls_accept_ctrl(stdin_fd, errorBuffer, sizeof(errorBuffer)))
+            if (tls_accept_ctrl(errorBuffer, sizeof(errorBuffer)))
             {
                 errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);
                 
@@ -2555,7 +2555,7 @@ USER SP username CRLF
             stringreply(234, 217, 0);
             /*reply(234, "AUTH SSL successful"); */
             char errorBuffer[MAXPATHLEN];
-            if (tls_accept_ctrl(stdin_fd, errorBuffer, sizeof(errorBuffer)))
+            if (tls_accept_ctrl(errorBuffer, sizeof(errorBuffer)))
             {
                 errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);
                 stringreply(421, 216, 0, errorBuffer);
@@ -3256,7 +3256,7 @@ struct tab *lookup(register struct tab *p, char *cmd)
 /*
 * gl_getline - a hacked up version of fgets to ignore TELNET escape codes.
 */
-char *gl_getline(char *s, int n, int in_fd)
+char *gl_getline(char *s, int n)
 {
     register int c;
     register char *cs;
@@ -3267,27 +3267,27 @@ char *gl_getline(char *s, int n, int in_fd)
     debug_alarm("gl_getline()");
 
 //retry:
-    while ((c = gl_getc(in_fd)) != EOF)
+    while ((c = gl_getc(&ctrl_conn)) != EOF)
     {
         c &= 0377;
         if (c == IAC)
         {
-            if ((c = gl_getc(in_fd)) != EOF)
+            if ((c = gl_getc(&ctrl_conn)) != EOF)
             {
                 c &= 0377;
                 switch (c)
                 {
                 case WILL:
                 case WONT:
-                    c = gl_getc(in_fd);
-                    gl_printf(stdout_fd,"%c%c%c", IAC, DONT, 0377&c);
-                    gl_flush(stdout_fd);
+                    c = gl_getc(&ctrl_conn);
+                    gl_printf(&ctrl_conn,"%c%c%c", IAC, DONT, 0377&c);
+                    gl_flush(&ctrl_conn);
                     continue;
                 case DO:
                 case DONT:
-                    c = gl_getc(in_fd);
-                    gl_printf(stdout_fd,"%c%c%c", IAC, WONT, 0377&c);
-                    gl_flush(stdout_fd);
+                    c = gl_getc(&ctrl_conn);
+                    gl_printf(&ctrl_conn,"%c%c%c", IAC, WONT, 0377&c);
+                    gl_flush(&ctrl_conn);
                     continue;
                 case IAC:
                     break;
@@ -3449,7 +3449,7 @@ int yylex()
 
                 //read next command from the client
                 /* beginning of processing of a new command here (probably) */
-                if ( gl_getline( cbuf, sizeof( cbuf ) - 1, stdin_fd ) == NULL )
+                if ( gl_getline( cbuf, sizeof( cbuf ) - 1 ) == NULL )
                 {
                     dologout( 0 );
                 }
@@ -3948,7 +3948,7 @@ int help(struct tab *ctab, char *s)
                 }
             }
             *ptr = '\0';
-            gl_printf(stdout_fd, "%s\r\n", line);
+            gl_printf(&ctrl_conn, "%s\r\n", line);
         }
         stringreply(214, 229, 1);
         /*lreply(214, "The following SITE commands are also recognized:"); */
@@ -4092,7 +4092,7 @@ int cdpath()
     stringreply(214, 236, 1);
     /*lreply(214, "The cdpath is:"); */
     while (getaclentry("cdpath", &entry) && ARG0 != NULL)
-        gl_printf(stdout_fd, "  %s\r\n", ARG0);
+        gl_printf(&ctrl_conn, "  %s\r\n", ARG0);
     reply(214, "");
     return 0;
 }
@@ -4117,7 +4117,7 @@ void alias (char *s)
     stringreply(214, 239, 1);
     /*lreply(214, "The following aliases are available:"); */
     while (getaclentry("alias", &entry) && ARG0 && ARG1 != NULL)
-        gl_printf(stdout_fd, "   %-8s %s\r\n", ARG0, ARG1);
+        gl_printf(&ctrl_conn, "   %-8s %s\r\n", ARG0, ARG1);
     reply(214, "");
     return;
 }

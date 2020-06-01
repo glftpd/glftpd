@@ -8,10 +8,6 @@
 #include "headers.h"
 
 #include "tlsutil.h"
-#define READ	tls_read
-#define WRITE	tls_write
-#define FFLUSH	tls_fflush
-#define FCLOSE	tls_fclose
 
 /****************************************************************************
 	COLORFORMAT
@@ -48,13 +44,13 @@ void strcatesc(char *dest, const char *scr)
     }
 }
 
-void colorformat(int fd, char *outbuf)
+void colorformat(CONN * conn, char *outbuf)
 {
     char buf[BUFSIZ], *pos;
     int ct = 0;
     unsigned int buflen;
     if (nocolorformat) {
-        gl_puts(fd, outbuf);
+        gl_puts(conn, outbuf);
         return;
     }
     buf[0] = '\0';
@@ -248,7 +244,7 @@ void colorformat(int fd, char *outbuf)
             ct++;
         }                       /* endif */
     }                           /* while */
-    gl_puts(fd, buf);
+    gl_puts(conn, buf);
 }
 
 

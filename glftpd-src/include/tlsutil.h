@@ -32,6 +32,37 @@
 #define _TLSUTIL_H_
 #include "config.h"
 
+#include <openssl/ssl.h>
+
+typedef struct {
+    SSL *ssl;
+    BIO *rbio;
+    BIO *wbio;
+    int rsock, wsock;
+    int skip_shutdown;
+    int buffering;
+//    int has_error;
+} CONN;
+
+enum DATA_CONN_DIRECTION {
+    DATA_CONN_DIRECTION_EMPTY,
+    DATA_CONN_DIRECTION_DIRLIST,
+    DATA_CONN_DIRECTION_UPLOAD,
+    DATA_CONN_DIRECTION_DOWNLOAD
+};
+
+enum DATA_CONN_STATUS {
+    DATA_CONN_STATUS_EMPTY,
+    DATA_CONN_STATUS_PASV_LISTENING,
+    DATA_CONN_STATUS_CONNECTED
+};
+
+extern CONN data_conn;
+extern CONN ctrl_conn;
+extern int data_pasv_fd;
+extern enum DATA_CONN_STATUS data_conn_status;
+extern enum DATA_CONN_DIRECTION data_conn_direction;
+
 extern int ftps;
 extern int tls_implicit;
 extern int tls_on_ctrl;
@@ -42,29 +73,35 @@ extern char *tls_rsa_cert_file;
 extern char *tls_dsa_key_file;
 extern char *tls_dsa_cert_file;
 
-int tls_preinit(void);
+void tls_preinit(void);
 int tls_init(void);
 //int tls_optarg(char *optarg);
 int tls_set_config(void);
-int tls_accept_ctrl(int tls_active, int s, char *errorBuffer, size_t bufsize);
-int tls_accept_data(int tls_active, int s, int direction, char *errorBuffer, size_t buffersize);
-int tls_connect_data(int tls_active, int s, int direction, char *errorBuffer, size_t buffersize);
+int tls_accept_ctrl(char *errorBuffer, size_t bufsize);
+int tls_accept_data(char *errorBuffer, size_t buffersize);
+int tls_connect_data(char *errorBuffer, size_t buffersize);
 void tls_cleanup(void);
 void tls_exit(int status);
 
-int gl_printf(int fd, const char *fmt, ...);
-int gl_close(int fd);
-int gl_flush(int fd);
-int gl_puts(int fd, const char *s);
-int gl_putc(int fd, const char c);
-int gl_getc(int fd);
 
-int gl_buffer(int fd, int buffer_activate);
+//void ASSERT_DATA_CLOSED(void);
+void gl_close_data(void);
+void gl_detatch_ctrl(void);
+void gl_attach_data_listening(int fd);
+void gl_attach_ctrl_conn(void);
+void gl_attach_data_conn(int fd, enum DATA_CONN_DIRECTION direction);
+int gl_printf(CONN * conn, const char *fmt, ...);
+int gl_flush(CONN * conn);
+int gl_puts(CONN * conn, const char *s);
+int gl_putc(CONN * conn, const char c);
+int gl_getc(CONN * conn);
 
-ssize_t tls_read(int fd, void *buf, size_t count);
-ssize_t tls_write(int fd, const void *buf, size_t count);
+void gl_activate_buffer(CONN * conn, int buffer_activate);
+
+ssize_t gl_read(CONN * conn, void *buf, size_t count);
+ssize_t gl_write(CONN * conn, const void *buf, size_t count);
 char *tls_userid_from_client_cert(void);
 int tls_is_user_valid(char *user);
 void tls_set_defaults(void);
-void tls_getconninfo(char *buf, int fd);
+void tls_getconninfo(CONN * conn, char *buf, size_t buf_size);
 #endif

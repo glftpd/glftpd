@@ -41,7 +41,6 @@ static void matchdir(char *pattern);
 int any(register int c, register char *s);
 int letter(register char);
 int digit(register char);
-int compare(char *wildcard, char *filename, int csens);
 static int globcnt;
 int match(char *s, char *p);
 char *globchars = "`{[*?";
@@ -606,13 +605,13 @@ int comparedir(char *wildcard, char *filename, int csens)
     return compare_result;
 }
 
-int compare(char *wildcard, char *filename, int csens)
+int compare(const char *wildcard, const char *filename, int csens)
 {
 
 /* if csens == 1, this is case-sensitive, so ab and Ab won't match (i think) */
     unsigned char c1, c2, c3 = '\0', c4 = '\0';
-    unsigned char *name = (unsigned char *) filename;
-    unsigned char *wc = (unsigned char *) wildcard;
+    const unsigned char *name = (const unsigned char *) filename;
+    const unsigned char *wc = (const unsigned char *) wildcard;
     char *star_string = "*";
     if (!*wc)
         return 1;

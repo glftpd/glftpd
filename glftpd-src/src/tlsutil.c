@@ -4,6 +4,7 @@
 
 #include <config.h>
 #include "headers.h"
+#include "tlsutil.h"
 
 #include <string.h>
 #include <errno.h>
@@ -52,16 +53,9 @@
 /* define if you want to check for OpenSSL-related memory leaks */
 /*#define DEBUG_OPENSSL_MEM*/
 
-typedef struct {
-    SSL *ssl;
-    BIO *bio;
-    int sock;
-    int skip_shutdown;
-    int has_error;
-} CONN;
-
 static char *file_fullpath(char *fn);
 int x509_to_user(X509 * peer_cert, char *userid, int len);
+static void gl_close(CONN * conn, int close_sock);
 
 int sslops = DEFAULTOPS;
 char *ecdhe_curves = NULL;
@@ -93,37 +87,16 @@ char *tls13_cipher_dir_suites = NULL;
 
 char *tls_dhparam_file = NULL;
 
-int data_direction = -1;
+enum DATA_CONN_DIRECTION data_conn_direction = DATA_CONN_DIRECTION_EMPTY;
+
 int data_pasv_fd = -1;
 
-CONN data_conn = { NULL, NULL, -1, 0, 0 };
-CONN ctrl_conn = { NULL, NULL, -1, 0, 0 };
+enum DATA_CONN_STATUS data_conn_status = DATA_CONN_STATUS_EMPTY;
+
+CONN data_conn = { NULL, NULL, NULL, -1, -1, 0, 0 };
+CONN ctrl_conn = { NULL, NULL, NULL, -1, -1, 0, 0 };
 
 DH *tmp_dh = NULL;
-
-
-static CONN *SOCK_TO_CONN(int s)
-{
-    /* stdin/stdout needs special treatment since it's two different file
-     * numbers reffering to the same socket
-     */
-    if (s == stdin_fd || s == stdout_fd) {
-        if (ctrl_conn.sock == stdin_fd || ctrl_conn.sock == stdout_fd) {
-            return &ctrl_conn;
-        } else {
-            return NULL;
-        }
-    } else
-        return s == data_conn.sock ? &data_conn : (s == ctrl_conn.sock ? &ctrl_conn : NULL);
-}
-
-static SSL *SOCK_TO_SSL(int s)
-{
-    CONN *conn = SOCK_TO_CONN(s);
-    if (conn == NULL)
-        return NULL;
-    return conn->ssl;
-}
 
 const char *get_from_acl(const char *setting, const char *default_setting)
 {
@@ -237,13 +210,6 @@ int tls_set_config(void)
     return 0;
 }
 
-int tls_active(int s)
-{
-    if (SOCK_TO_SSL(s))
-        return 1;
-    else
-        return 0;
-}
 
 /* if we are using OpenSSL 0.9.6 or newer, we want to use X509_NAME_print_ex()
  * instead of X509_NAME_oneline().
@@ -588,7 +554,7 @@ SSL_TICKET_RETURN tls_session_data_session_ticket_cb(SSL * s, SSL_SESSION * ss,
     }
 
     //if this is tls1.3 data connection and its upload we dont rewnew ticket
-    if ((got_ssl == 0 || ssl_version == TLS1_3_VERSION) && data_conn.ssl == s && data_conn.direction == 0) {
+    if ((got_ssl == 0 || ssl_version == TLS1_3_VERSION) && data_conn.ssl == s && data_conn_direction == DATA_CONN_DIRECTION_UPLOAD) {
         if (got_ssl == 0) {
             log_debug("unknown tls upload data conn detected, disable renewal");
 
@@ -703,6 +669,7 @@ int tls_init(void)
 
     //for tls 1.3 is client uploads we dont resend ticket since its a one way communication and it causes problems 
     //https://github.com/openssl/openssl/issues/7948 https://github.com/openssl/openssl/issues/7967
+    //ASSERT(0);
     SSL_CTX_set_session_ticket_cb(ssl_data_ctx, NULL, tls_session_data_session_ticket_cb, NULL);
 
     // listen to resumption tickets from server if it sends one and we are fxp client (wont happen from other glftpd as we disable them...)
@@ -739,6 +706,8 @@ void clean_ssl_shutdown(SSL * ssl)
 
 void tls_close_session(CONN * conn)
 {
+    ASSERT(conn);
+    ASSERT(!conn->buffering);
     if (!conn->ssl)
         return;
     if (!conn->skip_shutdown) {
@@ -751,7 +720,6 @@ void tls_close_session(CONN * conn)
     SSL_free(conn->ssl);
     conn->skip_shutdown = 0;
     conn->ssl = NULL;
-    conn->sock = -1;
 }
 
 /*void tls_getconninfo(char *buf, int fd)
@@ -790,10 +758,11 @@ void tls_dump_info(SSL * DEBUGONLY(ssl), char *DEBUGONLY(type))
 #endif
 }
 
-int tls_accept_ctrl(int s, char *errorBuffer, size_t bufferSize)
+int tls_accept_ctrl(char *errorBuffer, size_t bufferSize)
 {
+    ASSERT(ctrl_conn.rsock == STDIN_FILENO);
+    ASSERT(ctrl_conn.wsock == STDOUT_FILENO);
 
-    int err;
     if (ctrl_conn.ssl) {
         gl_strcpy(errorBuffer, "Already TLS connected!", bufferSize);
         return 1;
@@ -807,18 +776,39 @@ int tls_accept_ctrl(int s, char *errorBuffer, size_t bufferSize)
         return 2;
     }
 
-    SSL_set_fd(ctrl_conn.ssl, s);
-    ctrl_conn.sock = s;
+    int buffering = ctrl_conn.buffering;
+    ASSERT(buffering);
+
+    if (buffering) {
+        gl_activate_buffer(&ctrl_conn, 0);
+    }
+
+    SSL_set_rfd(ctrl_conn.ssl, ctrl_conn.rsock);
+    SSL_set_wfd(ctrl_conn.ssl, ctrl_conn.wsock);
+
+    int err;
   retry:
     err = SSL_accept(ctrl_conn.ssl);
     if (err < 1) {
         int ssl_err = SSL_get_error(ctrl_conn.ssl, err);
-        if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
+        if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
             goto retry;
+        }
+        tls_close_session(&ctrl_conn);
+
+        // error accepting, reactivate buffering without ssl
+        if (buffering) {
+            gl_activate_buffer(&ctrl_conn, 1);
+        }
+
         gl_sprintf(errorBuffer, bufferSize, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
         log_debug(errorBuffer);
-        tls_close_session(&ctrl_conn);
         return 3;
+    }
+
+    // reactivate buffering on ssl
+    if (buffering) {
+        gl_activate_buffer(&ctrl_conn, 1);
     }
 
     tls_dump_info(ctrl_conn.ssl, "ctrl");
@@ -826,30 +816,35 @@ int tls_accept_ctrl(int s, char *errorBuffer, size_t bufferSize)
 }
 
 
-int tls_accept_data(int s, int direction, char *errorBuffer, size_t buffersize)
+int tls_accept_data(char *errorBuffer, size_t buffersize)
 {
     int err;
+    ASSERT(data_conn_status == DATA_CONN_STATUS_CONNECTED);
+    ASSERT(data_conn_direction != DATA_CONN_DIRECTION_EMPTY);
+
     if (data_conn.ssl) {
         gl_strcpy(errorBuffer, "Already TLS connected!", buffersize);
         return 1;
     }
 
+    ASSERT(!data_conn.buffering);
+
     data_conn.skip_shutdown = 0;
-    data_conn.direction = direction;
-    if (direction == -1) {
+    if (data_conn_direction == DATA_CONN_DIRECTION_DIRLIST) {
         //dirlist
         data_conn.ssl = SSL_new(ssl_dirlist_ctx);
     } else {
         data_conn.ssl = SSL_new(ssl_data_ctx);
     }
+
     if (!data_conn.ssl) {
         gl_sprintf(errorBuffer, buffersize, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
         log_debug(errorBuffer);
         return 2;
     }
 
-    SSL_set_fd(data_conn.ssl, s);
-    data_conn.sock = s;
+    ASSERT(data_conn.rsock == data_conn.wsock);
+    SSL_set_fd(data_conn.ssl, data_conn.wsock);
   retry:
     err = SSL_accept(data_conn.ssl);
     if (err < 1) {
@@ -862,7 +857,7 @@ int tls_accept_data(int s, int direction, char *errorBuffer, size_t buffersize)
         return 3;
     }
 
-    if (direction == -1) {
+    if (data_conn_direction == DATA_CONN_DIRECTION_DIRLIST) {
         tls_dump_info(data_conn.ssl, "dirlist");
     } else {
         tls_dump_info(data_conn.ssl, "data");
@@ -872,15 +867,21 @@ int tls_accept_data(int s, int direction, char *errorBuffer, size_t buffersize)
 }
 
 //for CPSV
-int tls_connect_data(int s, int direction, char *errorBuffer, size_t buffersize)
+int tls_connect_data(char *errorBuffer, size_t buffersize)
 {
     int err;
+
+    ASSERT(data_conn_status == DATA_CONN_STATUS_CONNECTED);
+    ASSERT(data_conn_direction != DATA_CONN_DIRECTION_EMPTY);
+
     if (data_conn.ssl) {
         gl_strcpy(errorBuffer, "Already TLS connected!", buffersize);
         return 1;
     }
+
+    ASSERT(!data_conn.buffering);
+
     data_conn.skip_shutdown = 0;
-    data_conn.direction = direction;
 
     data_conn.ssl = SSL_new(ssl_data_ctx);
     if (!data_conn.ssl) {
@@ -901,8 +902,8 @@ int tls_connect_data(int s, int direction, char *errorBuffer, size_t buffersize)
     }
     // no compression for data files
     SSL_set_options(data_conn.ssl, SSL_OP_NO_COMPRESSION);
-    SSL_set_fd(data_conn.ssl, s);
-    data_conn.sock = s;
+    ASSERT(data_conn.rsock == data_conn.wsock);
+    SSL_set_fd(data_conn.ssl, data_conn.wsock);
   retry:
     err = SSL_connect(data_conn.ssl);
     if (err < 1) {
@@ -1044,9 +1045,9 @@ static void errorlog_ssl_error(int error, const char *where)
     }
 }
 
-ssize_t tls_read(int fd, void *buf, size_t count)
+ssize_t gl_read(CONN * conn, void *buf, size_t count)
 {
-    CONN *conn = SOCK_TO_CONN(fd);
+    ASSERT(!conn->buffering);
     if (conn && conn->ssl) {
         ERR_clear_error();
         ssize_t c = SSL_read(conn->ssl, buf, count);
@@ -1085,16 +1086,16 @@ ssize_t tls_read(int fd, void *buf, size_t count)
         }
         return c;
     } else
-        return read(fd, buf, count);
+        return read(conn->rsock, buf, count);
 }
 
-ssize_t tls_write(int fd, const void *buf, size_t count)
+ssize_t gl_write(CONN * conn, const void *buf, size_t count)
 {
     //nothing to write
     if (count == 0)
         return count;
 
-    CONN *conn = SOCK_TO_CONN(fd);
+    ASSERT(!conn->buffering);
     if (conn && conn->ssl) {
         ERR_clear_error();
         ssize_t c = SSL_write(conn->ssl, buf, count);
@@ -1133,14 +1134,14 @@ ssize_t tls_write(int fd, const void *buf, size_t count)
         }
         return c;
     } else
-        return write(fd, buf, count);
+        return write(conn->wsock, buf, count);
 }
 
-int gl_printf(int fd, const char *fmt, ...)
+int gl_printf(CONN * conn, const char *fmt, ...)
 {
-    CONN *conn = SOCK_TO_CONN(fd);
     ASSERT(conn);
-    BIO *bio = conn->bio;
+    ASSERT(conn->buffering);
+    BIO *bio = conn->wbio;
     ASSERT(bio);
     va_list list;
     va_start(list, fmt);
@@ -1151,11 +1152,11 @@ int gl_printf(int fd, const char *fmt, ...)
     return EOF;
 }
 
-int gl_flush(int fd)
+int gl_flush(CONN * conn)
 {
-    CONN *conn = SOCK_TO_CONN(fd);
     ASSERT(conn);
-    BIO *bio = conn->bio;
+    ASSERT(conn->buffering);
+    BIO *bio = conn->wbio;
     ASSERT(bio);
     int res = BIO_flush(bio);
     if (res > 0)
@@ -1163,11 +1164,11 @@ int gl_flush(int fd)
     return EOF;
 }
 
-int gl_putc(int fd, const char c)
+int gl_putc(CONN * conn, const char c)
 {
-    CONN *conn = SOCK_TO_CONN(fd);
     ASSERT(conn);
-    BIO *bio = conn->bio;
+    ASSERT(conn->buffering);
+    BIO *bio = conn->wbio;
     ASSERT(bio);
     int res = BIO_write(bio, &c, 1);
     if (res > 0)
@@ -1175,11 +1176,11 @@ int gl_putc(int fd, const char c)
     return EOF;
 }
 
-int gl_puts(int fd, const char *s)
+int gl_puts(CONN * conn, const char *s)
 {
-    CONN *conn = SOCK_TO_CONN(fd);
     ASSERT(conn);
-    BIO *bio = conn->bio;
+    ASSERT(conn->buffering);
+    BIO *bio = conn->wbio;
     ASSERT(bio);
     int res = BIO_puts(bio, s);
     if (res > 0)
@@ -1187,11 +1188,11 @@ int gl_puts(int fd, const char *s)
     return EOF;
 }
 
-int gl_getc(int fd)
+int gl_getc(CONN * conn)
 {
-    CONN *conn = SOCK_TO_CONN(fd);
     ASSERT(conn);
-    BIO *bio = conn->bio;
+    ASSERT(conn->buffering);
+    BIO *bio = conn->rbio;
     ASSERT(bio);
     char c;
     int res = BIO_read(bio, &c, 1);
@@ -1200,19 +1201,133 @@ int gl_getc(int fd)
     return EOF;
 }
 
-int gl_buffer(int fd, int buffer_activate)
+BIO *create_conn_io_bio(CONN * conn, int read)
 {
-    CONN *conn = SOCK_TO_CONN(fd);
-
+    ASSERT(conn);
+    BIO *bio;
+    if (conn->ssl) {
+        bio = BIO_new(BIO_f_ssl());
+        ASSERT(bio);
+        BIO_set_ssl(bio, conn->ssl, SSL_is_server(conn->ssl) ? 0 : 1);
+    } else {
+        bio = BIO_new(BIO_s_fd());
+        ASSERT(bio);
+        int sock;
+        if (read) {
+            sock = conn->rsock;
+        } else {
+            sock = conn->wsock;
+        }
+        BIO_set_fd(bio, sock, BIO_NOCLOSE);
+    }
+    (void) BIO_set_close(bio, BIO_NOCLOSE);
+    return bio;
 }
 
-int gl_close(int fd)
+void gl_activate_buffer(CONN * conn, int buffer_activate)
 {
-    CONN *conn = SOCK_TO_CONN(fd);
-    if (conn) {
+    ASSERT(conn);
+    if (buffer_activate) {
+        ASSERT(conn->buffering == 0);
+        conn->rbio = BIO_new(BIO_f_buffer());
+        BIO_push(conn->rbio, create_conn_io_bio(conn, 1));
+        conn->wbio = BIO_new(BIO_f_buffer());
+        BIO_push(conn->wbio, create_conn_io_bio(conn, 0));
+        conn->buffering = 1;
+    } else {
+        ASSERT(conn->buffering == 1);
+
+        (void) BIO_flush(conn->wbio);
+
+        conn->buffering = 0;
+        BIO_free_all(conn->rbio);
+        conn->rbio = NULL;
+        BIO_free_all(conn->wbio);
+        conn->wbio = NULL;
+    }
+}
+
+void gl_assert_conn_empty(CONN * conn)
+{
+    ASSERT(conn);
+    ASSERT(conn->buffering == 0);
+    ASSERT(conn->ssl == NULL);
+    ASSERT(conn->rbio == NULL);
+    ASSERT(conn->wbio == NULL);
+    ASSERT(conn->rsock == -1);
+    ASSERT(conn->wsock == -1);
+}
+
+void gl_detatch_ctrl(void) {
+    gl_close(&ctrl_conn, 0);
+    gl_assert_conn_empty(&ctrl_conn);
+}
+
+void gl_close_data(void)
+{
+    if (data_conn_status == DATA_CONN_STATUS_EMPTY) {
+        gl_assert_conn_empty(&data_conn);
+        return;
+    }
+    if (data_conn_status == DATA_CONN_STATUS_CONNECTED) {
+        gl_close(&data_conn, 1);
+    } else if (data_conn_status == DATA_CONN_STATUS_PASV_LISTENING) {
+        ASSERT(data_pasv_fd != -1);
+        close(data_pasv_fd);
+        data_pasv_fd = -1;
+    }
+    gl_assert_conn_empty(&data_conn);
+    data_conn_status = DATA_CONN_STATUS_EMPTY;
+    data_conn_direction = DATA_CONN_DIRECTION_EMPTY;
+}
+
+void gl_attach_data_listening(int fd)
+{
+    gl_assert_conn_empty(&data_conn);
+    ASSERT(data_pasv_fd == -1);
+    data_pasv_fd = fd;
+    ASSERT(data_conn_status == DATA_CONN_STATUS_EMPTY);
+    data_conn_status = DATA_CONN_STATUS_PASV_LISTENING;
+}
+
+void gl_attach_ctrl_conn(void)
+{
+    gl_assert_conn_empty(&ctrl_conn);
+    ctrl_conn.rsock = STDIN_FILENO;
+    ctrl_conn.wsock = STDOUT_FILENO;
+}
+
+void gl_attach_data_conn(int fd, enum DATA_CONN_DIRECTION direction)
+{
+    ASSERT(data_conn_status == DATA_CONN_STATUS_EMPTY);
+    ASSERT(data_conn_direction == DATA_CONN_DIRECTION_EMPTY);
+    ASSERT(direction != DATA_CONN_DIRECTION_EMPTY);
+    gl_assert_conn_empty(&data_conn);
+    data_conn.rsock = fd;
+    data_conn.wsock = fd;
+    data_conn_direction = direction;
+    data_conn_status = DATA_CONN_STATUS_CONNECTED;
+}
+
+static void gl_close(CONN * conn, int close_socket)
+{
+    ASSERT(conn);
+    if (conn->buffering) {
+        gl_activate_buffer(conn, 0);
+    }
+    if (conn->ssl) {
         tls_close_session(conn);
     }
-    return close(fd);
+    if (close_socket){
+        if (conn->rsock == conn->wsock) {
+            close(conn->rsock);
+        } else {
+            close(conn->rsock);
+            close(conn->wsock);
+        }
+    }
+    conn->rsock = -1;
+    conn->wsock = -1;
 }
 
 static char *file_fullpath(char *fn)
