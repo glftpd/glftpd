@@ -523,7 +523,7 @@ void tls_preinit(void)
     ASSERT(OPENSSL_init_ssl(OPENSSL_INIT_ENGINE_ALL_BUILTIN, NULL));
 }
 
-int tls_session_fetcher_data_cb(SSL *ssl, SSL_SESSION * sess)
+int tls_session_fetcher_data_cb(SSL * ssl, SSL_SESSION * sess)
 {
     // we only care about sessions reuse when we are client
     if (SSL_is_server(ssl)) {
@@ -622,10 +622,10 @@ int tls_init(void)
     }
 
     //send just one reuse ticket by default, no need for 2
-    SSL_CTX_set_num_tickets(ssl_ctx,1);
-    SSL_CTX_set_num_tickets(ssl_data_ctx,1);
-    SSL_CTX_set_num_tickets(ssl_dirlist_ctx,1);
-    
+    SSL_CTX_set_num_tickets(ssl_ctx, 1);
+    SSL_CTX_set_num_tickets(ssl_data_ctx, 1);
+    SSL_CTX_set_num_tickets(ssl_dirlist_ctx, 1);
+
     //we should be able to use readahead just fine for data conn
     SSL_CTX_set_read_ahead(ssl_data_ctx, 1);
 
