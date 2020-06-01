@@ -792,6 +792,8 @@ int tls_accept_data(char *errorBuffer, size_t buffersize)
     ASSERT(data_conn.rsock == data_conn.wsock);
     SSL_set_fd(data_conn.ssl, data_conn.wsock);
 
+    //workaround for TLS1.3 issue with one way upload transfers being cut if client never reads anything coming from server
+    //https://github.com/openssl/openssl/issues/7948
     if (data_conn_direction == DATA_CONN_DIRECTION_UPLOAD) {
         log_debug("upload detected, disabling ssl tickets on data conn");
         SSL_set_num_tickets(data_conn.ssl, 0);

@@ -1,6 +1,17 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+glFTPd v2.11 BETA 3 ():
+Change:	The networking code for control connection was rewritten. Should result on much less flushes when TLS is used which means
+	less packets sent and much lower latency.
+Change:	Enable SSL read-ahead for data connection.
+Fix:	Added workaround for TLS1.3 issues with upload not being complete if client never reads anything from the data connection (or doesnt use proper SSL_shutdown()).
+	The workaround is to disable TLS session ticket sending for data connection that only writes to glftpd but never reads. This however means that TLS session reuse isnt possible for uploads.
+	See https://github.com/openssl/openssl/issues/7948 for details. For FTP client authors. If you care about session reuse for FXP its possible to use "reverse" fxp and send the CPSV to the server
+	which will be sending the data so it looks like upload to the server which does the SSL_accept(). Unfortunately this is not the default behaviour for most clients.
+Change:	Disabled bidirectional SSL_shutdown() by default in glftpd. With the workaround mentioned above its not needed anymore (previously glftpd was waiting for confirmation from the server that
+	 the shutdown was successful). This might cause issues with clients or fxp sources that dont have the previous workaround so you can enable the old behaviour with "FORCE_CLEAN_SHUTDOWN 1" in glftpd.conf
+
 glFTPd v2.11 BETA 2 (2020-05-03):
 Fix:	dirlog is again properly adding entries
 Fix:	improve mmap error handling
