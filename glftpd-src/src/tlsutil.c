@@ -48,7 +48,7 @@
 #define DEFAULTCIPHERDIRLIST13    DEFAULTCIPHERLIST13
 
 // disable all compression due to CRIME attack
-#define DEFAULTOPS SSL_OP_NO_COMPRESSION | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_PRIORITIZE_CHACHA   /*| SSL_OP_ALL */
+#define DEFAULTOPS SSL_OP_NO_COMPRESSION | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_PRIORITIZE_CHACHA  | SSL_OP_SINGLE_ECDH_USE
 
 /* define if you want to check for OpenSSL-related memory leaks */
 /*#define DEBUG_OPENSSL_MEM*/
@@ -525,72 +525,23 @@ void tls_preinit(void)
 
 int tls_session_fetcher_data_cb(struct ssl_st *UNUSED(ssl), SSL_SESSION * sess)
 {
-    if (ssl_session_data) {
-        SSL_SESSION_free(ssl_session_data);
-    }
-    ssl_session_data = sess;
-    if (ssl_session_data) {
-        log_debug("got session reusable %d", SSL_SESSION_is_resumable(ssl_session_data));
-    } else {
+    if (!sess) {
         log_debug("no session?");
-    }
-    return 1;
-}
-
-SSL_TICKET_RETURN tls_session_data_session_ticket_cb(SSL * s, SSL_SESSION * ss,
-                                                     const unsigned char *UNUSED(keyname), size_t UNUSED(keyname_length), SSL_TICKET_STATUS status,
-                                                     void *UNUSED(arg))
-{
-    int renew_tickets = 1;
-
-    int got_ssl = 0;
-    // we assume this might be tls1.3
-    int ssl_version = TLS1_3_VERSION;
-
-    //check tls version when its possible
-    if (status != SSL_TICKET_EMPTY && status != SSL_TICKET_NO_DECRYPT) {
-        got_ssl = 1;
-        ssl_version = SSL_SESSION_get_protocol_version(ss);
+        return 0;
     }
 
-    //if this is tls1.3 data connection and its upload we dont rewnew ticket
-    if ((got_ssl == 0 || ssl_version == TLS1_3_VERSION) && data_conn.ssl == s && data_conn_direction == DATA_CONN_DIRECTION_UPLOAD) {
-        if (got_ssl == 0) {
-            log_debug("unknown tls upload data conn detected, disable renewal");
-
-        } else {
-            log_debug("tls1.3 upload data conn detected, disable renewal");
+    if (SSL_SESSION_is_resumable(sess)) {
+        if (ssl_session_data) {
+            SSL_SESSION_free(ssl_session_data);
+            ssl_session_data = NULL;
         }
-        renew_tickets = 0;
+        ssl_session_data = sess;
+        log_debug("got resumable session");
+        return 1;
+    } else {
+        log_debug("got non-resumable session");
+        return 0;
     }
-
-    SSL_TICKET_RETURN res;
-    switch (status) {
-    case SSL_TICKET_EMPTY:
-    case SSL_TICKET_NO_DECRYPT:
-        res = SSL_TICKET_RETURN_IGNORE_RENEW;
-        if (renew_tickets == 0) {
-            res = SSL_TICKET_RETURN_IGNORE;
-        }
-        break;
-
-    case SSL_TICKET_SUCCESS:
-        res = SSL_TICKET_RETURN_USE;
-        break;
-
-    case SSL_TICKET_SUCCESS_RENEW:
-        res = SSL_TICKET_RETURN_USE_RENEW;
-        if (renew_tickets == 0) {
-            res = SSL_TICKET_RETURN_USE;
-        }
-        break;
-
-    default:
-        res = SSL_TICKET_RETURN_IGNORE;
-    }
-
-    log_debug("tls_session_data_session_ticket_cb() was called with status %d and result %d", (int) status, (int) res);
-    return res;
 }
 
 int tls_init(void)
@@ -667,12 +618,9 @@ int tls_init(void)
     //we should be able to use readahead just fine for data conn
     SSL_CTX_set_read_ahead(ssl_data_ctx, 1);
 
-    //for tls 1.3 is client uploads we dont resend ticket since its a one way communication and it causes problems 
-    //https://github.com/openssl/openssl/issues/7948 https://github.com/openssl/openssl/issues/7967
-    //ASSERT(0);
-    SSL_CTX_set_session_ticket_cb(ssl_data_ctx, NULL, tls_session_data_session_ticket_cb, NULL);
-
     // listen to resumption tickets from server if it sends one and we are fxp client (wont happen from other glftpd as we disable them...)
+    // this is NOT going to work currently as gl only acts as client during fxp (cpsv), usually fxp does upload from the client side and because of tls1.3
+    // we had to disable resumption tickets on upload, so yeah...
     SSL_CTX_sess_set_new_cb(ssl_data_ctx, tls_session_fetcher_data_cb);
 
     return 0;
@@ -721,19 +669,6 @@ void tls_close_session(CONN * conn)
     conn->skip_shutdown = 0;
     conn->ssl = NULL;
 }
-
-/*void tls_getconninfo(char *buf, int fd)
-{
-    // empty
-    buf[0] = 0;
-    SSL *ssl = SOCK_TO_SSL(fd);
-    if (!ssl) {
-        return;
-    }
-
-    const char *reusedInfo = SSL_session_reused(ssl) ? "Session Reused : yes" : "Session Reused :  no";
-    sprintf(buf, "%s %s (%d bits) (%s)", SSL_get_cipher(ssl), SSL_get_cipher_version(ssl), SSL_get_cipher_bits(ssl, NULL), reusedInfo);
-}*/
 
 void tls_dump_info(SSL * DEBUGONLY(ssl), char *DEBUGONLY(type))
 {
@@ -845,6 +780,13 @@ int tls_accept_data(char *errorBuffer, size_t buffersize)
 
     ASSERT(data_conn.rsock == data_conn.wsock);
     SSL_set_fd(data_conn.ssl, data_conn.wsock);
+
+    if (data_conn_direction == DATA_CONN_DIRECTION_UPLOAD) {
+        log_debug("upload detected, disabling ssl tickets on data conn");
+        SSL_set_num_tickets(data_conn.ssl, 0);
+    }
+
+
   retry:
     err = SSL_accept(data_conn.ssl);
     if (err < 1) {
@@ -858,9 +800,9 @@ int tls_accept_data(char *errorBuffer, size_t buffersize)
     }
 
     if (data_conn_direction == DATA_CONN_DIRECTION_DIRLIST) {
-        tls_dump_info(data_conn.ssl, "dirlist");
+        tls_dump_info(data_conn.ssl, "dirlist accept");
     } else {
-        tls_dump_info(data_conn.ssl, "data");
+        tls_dump_info(data_conn.ssl, "data accept");
     }
 
     return 0;
@@ -893,6 +835,9 @@ int tls_connect_data(char *errorBuffer, size_t buffersize)
     if (ssl_session_data) {
         if (SSL_SESSION_is_resumable(ssl_session_data)) {
             SSL_set_session(data_conn.ssl, ssl_session_data);
+            SSL_CTX_remove_session(ssl_data_ctx, ssl_session_data);
+            SSL_SESSION_free(ssl_session_data);
+            ssl_session_data = NULL;
             log_debug("is resumable");
         } else {
             log_debug("not resumable");
@@ -915,7 +860,7 @@ int tls_connect_data(char *errorBuffer, size_t buffersize)
         tls_close_session(&data_conn);
         return 3;
     }
-    tls_dump_info(data_conn.ssl, "data conn");
+    tls_dump_info(data_conn.ssl, "data connect");
     return 0;
 }
 
@@ -1258,7 +1203,8 @@ void gl_assert_conn_empty(CONN * conn)
     ASSERT(conn->wsock == -1);
 }
 
-void gl_detatch_ctrl(void) {
+void gl_detatch_ctrl(void)
+{
     gl_close(&ctrl_conn, 0);
     gl_assert_conn_empty(&ctrl_conn);
 }
@@ -1318,7 +1264,7 @@ static void gl_close(CONN * conn, int close_socket)
     if (conn->ssl) {
         tls_close_session(conn);
     }
-    if (close_socket){
+    if (close_socket) {
         if (conn->rsock == conn->wsock) {
             close(conn->rsock);
         } else {

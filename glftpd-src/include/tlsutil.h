@@ -103,5 +103,4 @@ ssize_t gl_write(CONN * conn, const void *buf, size_t count);
 char *tls_userid_from_client_cert(void);
 int tls_is_user_valid(char *user);
 void tls_set_defaults(void);
-void tls_getconninfo(CONN * conn, char *buf, size_t buf_size);
 #endif

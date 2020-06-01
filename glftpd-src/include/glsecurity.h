@@ -11,10 +11,10 @@
 //_trunc_ functions will allow text truncating but make sure they dont overflow buffer
 //other gl_functions will ASSERT() on truncation as we never really handle those correctly anyway
 
-#define gl_auto_check_sprintf(dest, size, format, ...) do { static_assert(size==sizeof(dest),"size doesnt match");gl_sprintf_internal(__FILE__, __LINE__, dest, size, format, __VA_ARGS__);} while(0)
+#define gl_auto_check_sprintf(dest, dest_size, format, ...) do { static_assert(dest_size==sizeof(dest),"size doesnt match");gl_sprintf_internal(__FILE__, __LINE__, dest, dest_size, format, __VA_ARGS__);} while(0)
 #define gl_auto_sprintf(dest, format, ...) gl_sprintf_internal(__FILE__, __LINE__, dest, sizeof(dest), format, __VA_ARGS__)
-#define gl_sprintf(dest,dest_size, format, ...) gl_sprintf_internal(__FILE__, __LINE__, dest, sizeof(dest), format, __VA_ARGS__)
-#define gl_trunc_sprintf(dest,dest_size, format, ...) gl_trunc_sprintf_internal(__FILE__, __LINE__, dest, sizeof(dest), format, __VA_ARGS__)
+#define gl_sprintf(dest,dest_size, format, ...) gl_sprintf_internal(__FILE__, __LINE__, dest, dest_size, format, __VA_ARGS__)
+#define gl_trunc_sprintf(dest,dest_size, format, ...) gl_trunc_sprintf_internal(__FILE__, __LINE__, dest, dest_size, format, __VA_ARGS__)
 
 
 static inline void gl_sprintf_internal(const char *file, unsigned int line, char *dest, size_t dest_size, const char *format, ...)

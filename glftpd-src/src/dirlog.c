@@ -304,12 +304,10 @@ FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath_full)
 
         //read what we remember from cache
         if (check_dirlog_struct(dlog) != 0) {
-
             //damaged dirlog
             goto damaged;
         }
         if (strcmp(dlog->dirname, dirpath) == 0) {
-
             //wow our cache actually found the dir
             //so all the work wasnt for nothing :)
 
@@ -328,7 +326,6 @@ FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath_full)
         cache_index = -1;
     }
     if (cache_index != -1) {
-
         //ok it was in cache
         //status must be -1 (not in dirlog file)
         //because if it was the first path would be used
@@ -340,7 +337,6 @@ FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath_full)
         //we know the file isnt in dirlog at all
 #ifdef DEBUG_DIRLOG_CACHE
         log_debug("cache suggested that %s isnt in dirlog, we agree :)", dirpath);
-
 #endif                          /*  */
         goto end;
     }
