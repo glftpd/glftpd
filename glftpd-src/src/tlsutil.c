@@ -190,7 +190,7 @@ int tls_set_config(void)
     tls13_cipher_data_suites = gl_strdup(get_from_acl("CIPHERS13_FOR_DATA", DEFAULTCIPHERDATALIST13));
     tls13_cipher_ctrl_suites = gl_strdup(get_from_acl("CIPHERS13_FOR_CTRL", DEFAULTCIPHERLIST13));
 
-    force_clean_shutdown = get_from_acl_numeric("FORCE_CLEAN_SHUTDOWN", 0);
+    force_clean_shutdown = get_from_acl_numeric("SSL_CLEAN_SHUTDOWN", 0);
 
     ftps = get_from_acl_numeric("TLS_FTPS", 0);
     sslops = get_from_acl_numeric("TLS_OPS", DEFAULTOPS);
