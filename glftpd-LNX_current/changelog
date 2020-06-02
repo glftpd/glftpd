@@ -10,7 +10,8 @@ Fix:	Added workaround for TLS1.3 issues with upload not being complete if client
 	See https://github.com/openssl/openssl/issues/7948 for details. For FTP client authors. If you care about session reuse for FXP its possible to use "reverse" fxp and send the CPSV to the server
 	which will be sending the data so it looks like upload to the server which does the SSL_accept(). Unfortunately this is not the default behaviour for most clients.
 Change:	Disabled bidirectional SSL_shutdown() by default in glftpd. With the workaround mentioned above its not needed anymore (previously glftpd was waiting for confirmation from the server that
-	 the shutdown was successful). This might cause issues with clients or fxp sources that dont have the previous workaround so you can enable the old behaviour with "FORCE_CLEAN_SHUTDOWN 1" in glftpd.conf
+	the shutdown was successful). This might cause issues with clients or fxp sources that dont have the previous workaround (you will get "Connection reset by peer") so you can enable the old behaviour
+	with "FORCE_CLEAN_SHUTDOWN 1" in glftpd.conf.
 
 glFTPd v2.11 BETA 2 (2020-05-03):
 Fix:	dirlog is again properly adding entries
