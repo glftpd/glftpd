@@ -2,6 +2,7 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.11 BETA 3 ():
+Fix:	Fix real time CRC32 calculation on the fbsd build.
 Change:	The networking code for control connection was rewritten. Should result on much less flushes when TLS is used which means
 	less packets sent and much lower latency.
 Change:	Enable SSL read-ahead for data connection.
