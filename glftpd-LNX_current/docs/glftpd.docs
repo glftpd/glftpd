@@ -2112,6 +2112,7 @@ site delip <user> <#|string@<IPmask|hostmask|IP/#>> [#|string@<IPmask|hostmask|I
 site deluser <user>
 	Delete a user, may be readded with 'site readd'.
 	In order to delete a user permanently, 'site purge' must be used.
+	The user is not automatically kicked out if logged in !
 
 	Example: site deluser Archimede
 	This will activate the DELETED (6) flag for user "Archimede".
