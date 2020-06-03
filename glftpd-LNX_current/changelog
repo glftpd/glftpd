@@ -8,11 +8,14 @@ Change:	The networking code for control connection was rewritten. Should result 
 Change:	Enable SSL read-ahead for data connection.
 Fix:	Added workaround for TLS1.3 issues with upload not being complete if client never reads anything from the data connection (or doesnt use proper SSL_shutdown()).
 	The workaround is to disable TLS session ticket sending for data connection that only writes to glftpd but never reads. This however means that TLS session reuse isnt possible for uploads.
-	See https://github.com/openssl/openssl/issues/7948 for details. For FTP client authors. If you care about session reuse for FXP its possible to use "reverse" fxp and send the CPSV to the server
-	which will be sending the data so it looks like upload to the server which does the SSL_accept(). Unfortunately this is not the default behaviour for most clients.
+	See https://github.com/openssl/openssl/issues/7948 for details. For FTP client authors. If you care about session reuse for FXP its possible to use kind of "reverse" fxp and send the CPSV
+	to the server which will be sending the data so it looks like upload to the server which does the SSL_accept(). Unfortunately this is not the default behaviour for most clients. Another option
+	if to use the SSCN command together with normal PASV fxp mode and make the source act like SSL server and target as SSL client. If the client doesnt receive the TLS 1.3 renegotiation ticket
+	it will still connect just fine but it needs to do the whole SSL handshake and key exchange resulting in a small performance loss.
 Change:	Disabled bidirectional SSL_shutdown() by default in glftpd. With the workaround mentioned above its not needed anymore (previously glftpd was waiting for confirmation from the server that
-	the shutdown was successful). This might cause issues with clients or fxp sources that dont have the previous workaround (you will get "Connection reset by peer") so you can enable the old behaviour
-	with "SSL_CLEAN_SHUTDOWN 1" in glftpd.conf.
+	the shutdown was successful, which for upload/download doesnt make so much sense). This will cause issues with clients or fxp sources that dont have the previous workaround (you will get
+	"Connection reset by peer") so you can enable the old behaviour with "SSL_CLEAN_SHUTDOWN 1" in glftpd.conf. In case you are worried about compatibility its probably better to use it as it only
+	results in small performance loss.
 
 glFTPd v2.11 BETA 2 (2020-05-03):
 Fix:	dirlog is again properly adding entries
