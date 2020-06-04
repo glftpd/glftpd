@@ -2624,7 +2624,6 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
 {
     int tchar;
     char volatile pchar = '\0';
-    const char rchar = '\r';
     char c;
     char *volatile dlbuf = NULL;
     char tempbuf[256];
@@ -2649,10 +2648,12 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
     case TYPE_A:
         alarm(data_timeout);
         gl_activate_buffer(&data_conn, 1);
+        log_debug("ascii download");
         int out_ok = 1;
         while (out_ok && (tchar = getc(instr)) != EOF) {
             c = (char) tchar;
             if (++byte_count % 4096 == 0) {
+                //log_debug("ascii download speedcheck");
                 alarm(data_timeout);
                 online[PID].bytes_txfer += (byte_count - online[PID].bytes_xfer);
                 online[PID].bytes_xfer = (unsigned long long) byte_count;
@@ -2660,21 +2661,25 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
                 check_rate(receivepath, uf.traffic_down, 1);
             }
             if (c == '\n') {
-                if (pchar != rchar) {
-                    char written = gl_putc(&data_conn, rchar);  // add \r to \n if it wasnt sent before
+                //log_debug("found eol and pchar was %d", pchar);
+                if (pchar != '\r') {
+                    //log_debug("writing rchar");
+                    char written = gl_putc(&data_conn, '\r');  // add \r to \n if it wasnt sent before
                     if (written == EOF) {
                         out_ok = 0;
+                        log_debug("ascii download EOF during rchar write");
                     }
                 }
-            } else {
-                pchar = c;
             }
+            pchar = c;
 
             char written = gl_putc(&data_conn, c);
             if (written == EOF) {
+                log_debug("ascii download EOF during %c write", c);
                 out_ok = 0;
             }
         }
+        log_debug("ascii download finished, byte_count %d",byte_count);
         alarm(timeout);
         gl_flush(&data_conn);
         gl_activate_buffer(&data_conn, 0);
@@ -2868,8 +2873,8 @@ int dl_sendfile(char *oldcurdir, int infd)
 /*	while((cnt = glsendfile(outfd, infd, &offset, SENDFILE_BUFSIZE)) > 0) { */
     while (1) {
         do {
-
             cnt = glsendfile(data_conn.wsock, infd, &offset, real_size);
+            log_debug("sendfile got cnt=%d real_size=%d",cnt, real_size);
             if (cnt <= 0) {
                 //dont update anything in this case
                 break;
@@ -3008,8 +3013,8 @@ int receive_data(FILE * outstr, int ul_buffered_write_size)
         gl_activate_buffer(&data_conn, 0);
         alarm(timeout);
         fflush(outstr);
-        if (in_ok == 0)
-            goto data_err;
+        /*if (in_ok == 0)
+            goto data_err;*/
         if (ferror(outstr))
             goto file_err;
         if (bare_lfs) {
@@ -3025,9 +3030,9 @@ int receive_data(FILE * outstr, int ul_buffered_write_size)
         return -1;
     }
 
-  data_err:
+ /* data_err:
     reply(426, "Data Connection: EOF occured.");
-    return (-1);
+    return (-1);*/
   file_err:
     alarm(timeout);
     perror_reply(452, "Error writing file");
