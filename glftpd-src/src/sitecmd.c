@@ -116,6 +116,11 @@ void show_bytes(int msgcode, int maxlines)
     float tot_bytes = 0;
     int tot_files = 0, numnames = 0, ct, count, discount_file;
     struct Symbol uploader[maxlines];
+
+    if (maxlines <= 0) {
+        return;
+    }
+
     /*
      * Clear names!
      */
@@ -132,7 +137,7 @@ void show_bytes(int msgcode, int maxlines)
         if (!dn)
             break;
 
-        stat(dn->d_name, &st);
+        lstat(dn->d_name, &st);
 
         if (S_ISREG(st.st_mode)) {
             entry = NULL;

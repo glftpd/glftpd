@@ -19,6 +19,7 @@ REQUIRED:
 * Replace binaries
 RECOMMENDED:
 * Add SSL_CLEAN_SHUTDOWN 1 to glftpd.conf to avoid issues with older TLS 1.3 servers or clients
+* Fix your "show_totals" line in glftpd.conf so the first parameter is actually a number.
 
 2.09->2.10:
 REQUIRED:

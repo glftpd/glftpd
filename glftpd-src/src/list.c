@@ -200,14 +200,12 @@ void list(char *path, int nls)
 
 void statfilecmd(char *filename)
 {
-    char line[BUFSIZ];
     int color = usecolor;
 
-    (void) snprintf(line, sizeof(line), "%s", filename);
     usecolor = 0;               /* Colors not allowed */
     //stringreply(213, 255, 1, filename);
     lreply_always(213, "status of %s:", filename);
-    ls(&ctrl_conn, line, 0);
+    ls(&ctrl_conn, filename, 0);
     gl_flush(&ctrl_conn);
     usecolor = color;
     stringreply(213, 256, 0);

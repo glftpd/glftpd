@@ -16,6 +16,8 @@ Change:	Disabled bidirectional SSL_shutdown() by default in glftpd. With the wor
 	the shutdown was successful, which for upload/download doesnt make so much sense). This will cause issues with clients or fxp sources that dont have the previous workaround (you will get
 	"Connection reset by peer") so you can enable the old behaviour with "SSL_CLEAN_SHUTDOWN 1" in glftpd.conf. In case you are worried about compatibility its probably better to use it as it only
 	results in small performance loss.
+Fix:	the "show_totals" line in glftpd.conf was wrong for last 17+ years and noone complained. Anyway if you want show_totals to actually work, change the second parameter to max number of lines you want to show.
+Change: optimize "show_totals" feature so it doesnt follow symlinks. Interestingly enough it was doing that even tho it wasnt actually working due to the glftpd.conf bug.
 
 glFTPd v2.11 BETA 2 (2020-05-03):
 Fix:	dirlog is again properly adding entries
