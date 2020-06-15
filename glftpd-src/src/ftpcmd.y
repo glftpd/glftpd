@@ -75,7 +75,7 @@
 A    B    C    E    F    I
 L    N    P    R    S    T
 
-SP   CRLF COMMA     STRING    NUMBER
+SP   CRLF COMMA
 
 USER PASS ACCT REIN QUIT PORT
 PASV TYPE STRU MODE RETR STOR
@@ -109,9 +109,12 @@ LEXERR
     int Number;
 }
 
-%type <String>  STRING password pathname pathstring username
-%type <Number>  NUMBER byte_size check_login form_code mode_code octal_number
-%type <Number>  struct_code
+%token <String> STRING
+%token <Number> NUMBER
+
+%type <String> password pathname pathstring username
+%type <Number>  byte_size check_login form_code mode_code octal_number
+%type <Number> struct_code
 %type <String> auth_type prot_level af_host_port
 %type <Number> pbsz_size
 
@@ -4046,37 +4049,6 @@ int sizecmd(char *filename)
             /*reply(550, "%s: not a plain file.", filename); */
             else
                 reply(213, "%llu", (unsigned long long)stbuf.st_size);
-            break;
-        }
-    case TYPE_A:
-        {
-            FILE *fin;
-            register int c;
-            register long count;
-            struct stat stbuf;
-            fin = fopen(filebuf, "r");
-            if (fin == NULL)
-            {
-                perror_reply(550, filename);
-                return 1;
-            }
-            if (fstat(fileno(fin), &stbuf) < 0 ||
-                (stbuf.st_mode&S_IFMT) != S_IFREG)
-            {
-                stringreply(550, 165, 0, filename);
-                /*reply(550, "%s: not a plain file.", filename); */
-                (void) fclose(fin);
-                return 1;
-            }
-            count = 0;
-            while((c=getc(fin)) != EOF)
-            {
-                if (c == '\n')	/* will get expanded to \r\n */
-                    count++;
-                count++;
-            }
-            (void) fclose(fin);
-            reply(213, "%ld", count);
             break;
         }
     default:
