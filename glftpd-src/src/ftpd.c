@@ -1276,6 +1276,12 @@ int retrieve(char *name)
         /*reply(553, "Permission Denied: not allowed to download from this directory!"); */
         return 1;
     }
+
+    if (restart_point && type == TYPE_A) {
+        reply(553, "Error: its not allowed to resume an ASCII transfer !");
+        return 1;
+    }
+
     fname = strrchr(receivepath, '/') + 1;
     if (fname == NULL)
         fname = receivepath;
@@ -1347,20 +1353,21 @@ int retrieve(char *name)
 
     if (restart_point) {
         if (type == TYPE_A) {
-            register int i, n, c;
+            ASSERT(0);
+            /*register int i, n, c;
 
-            n = restart_point;
-            i = 0;
-            while (i++ < n) {
-                if ((c = getc(fin)) == EOF) {
-                    perror_reply(550, name);
-                    exitcode = 1;
-                    goto done;
-                }
+               n = restart_point;
+               i = 0;
+               while (i++ < n) {
+               if ((c = getc(fin)) == EOF) {
+               perror_reply(550, name);
+               exitcode = 1;
+               goto done;
+               }
 
-                if (c == '\n')
-                    i++;
-            }
+               if (c == '\n')
+               i++;
+               } */
         } else if (lseek(fileno(fin), restart_point, SEEK_SET) < 0) {
             perror_reply(550, name);
             exitcode = 1;
@@ -1606,6 +1613,12 @@ int store(char *par_name, char *mode_ptr, int unique)
         return 1;
     }
 
+    if (restart_point && type == TYPE_A) {
+        reply(553, "Error: its not allowed to resume an ASCII transfer !");
+        return 1;
+    }
+
+
     if (stat(storepath, &st) < 0) {     /* file does not exist */
         open_flags = O_RDWR | O_CREAT | O_EXCL;
     } else {                    /* file exists */
@@ -1722,6 +1735,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     seteuid(oldid);
     enable_signaling();
 #endif
+
     if (restart_point && (open_flags & O_APPEND) == 0)
         mode = "r+";
 
@@ -1743,22 +1757,23 @@ int store(char *par_name, char *mode_ptr, int unique)
     //seek to right point
     if (restart_point) {
         if (type == TYPE_A) {
-            register int i, n, c;
+            ASSERT(0);
+            /*register int i, n, c;
 
-            n = restart_point;
-            i = 0;
-            while (i++ < n) {
-                if ((c = getc(fout)) == EOF) {
-                    perror_reply(550, filename);
-                    goto done;
-                }
-                if (c == '\n')
-                    i++;
-            }
-            if (fseek(fout, 0L, L_INCR) < 0) {
-                perror_reply(550, filename);
-                goto done;
-            }
+               n = restart_point;
+               i = 0;
+               while (i++ < n) {
+               if ((c = getc(fout)) == EOF) {
+               perror_reply(550, filename);
+               goto done;
+               }
+               if (c == '\n')
+               i++;
+               }
+               if (fseek(fout, 0L, L_INCR) < 0) {
+               perror_reply(550, filename);
+               goto done;
+               } */
         } else if (lseek(fileno(fout), restart_point, L_SET) < 0) {
             perror_reply(550, filename);
             goto done;
@@ -2623,7 +2638,6 @@ int dataconn(char *name, off_t size, enum DATA_CONN_DIRECTION direction, int *xf
 int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
 {
     int tchar;
-    char volatile pchar = '\0';
     char c;
     char *volatile dlbuf = NULL;
     char tempbuf[256];
@@ -2661,25 +2675,22 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
                 check_rate(receivepath, uf.traffic_down, 1);
             }
             if (c == '\n') {
-                //log_debug("found eol and pchar was %d", pchar);
-                if (pchar != '\r') {
-                    //log_debug("writing rchar");
-                    char written = gl_putc(&data_conn, '\r');  // add \r to \n if it wasnt sent before
-                    if (written == EOF) {
-                        out_ok = 0;
-                        log_debug("ascii download EOF during rchar write");
-                    }
+                char written = gl_putc(&data_conn, '\r');       // add \r to \n, even if this file contained \r before
+                if (written == EOF) {
+                    out_ok = 0;
+                    log_debug("ascii download EOF during rchar write");
+                    break;
                 }
             }
-            pchar = c;
 
             char written = gl_putc(&data_conn, c);
             if (written == EOF) {
                 log_debug("ascii download EOF during %c write", c);
                 out_ok = 0;
+                break;
             }
         }
-        log_debug("ascii download finished, byte_count %d",byte_count);
+        log_debug("ascii download finished, byte_count %d", byte_count);
         alarm(timeout);
         gl_flush(&data_conn);
         gl_activate_buffer(&data_conn, 0);
@@ -2731,7 +2742,7 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
             ASSERT(dl_buffer != NULL);
             return dl_oldway(tempbuf, filefd, dl_buffer, blksize);
         } else {
-            log_debug("allocating buffer buffer");
+            log_debug("allocating buffer");
             if ((dlbuf = (char *) malloc((size_t) blksize)) == NULL) {
                 perror_reply(451, "Local resource failure: malloc");
                 return (-1);
@@ -2874,7 +2885,7 @@ int dl_sendfile(char *oldcurdir, int infd)
     while (1) {
         do {
             cnt = glsendfile(data_conn.wsock, infd, &offset, real_size);
-            log_debug("sendfile got cnt=%d real_size=%d",cnt, real_size);
+            log_debug("sendfile got cnt=%d real_size=%d", cnt, real_size);
             if (cnt <= 0) {
                 //dont update anything in this case
                 break;
@@ -2992,19 +3003,21 @@ int receive_data(FILE * outstr, int ul_buffered_write_size)
             if (c == '\n')
                 bare_lfs++;
             while (c == '\r') {
+                //log_debug("found rchar");
                 if (ferror(outstr))
                     goto file_err;
-                alarm(data_timeout);
                 if ((c = gl_getc(&data_conn)) != '\n') {
+                    //log_debug("next char was not nchar but %d so writing this rchar", c);
                     (void) putc('\r', outstr);
                     if (c == EOF) {
                         in_ok = 0;
                         goto contin2;
                     }
-                    if (++byte_count % 4096 == 0)
+                    if (++byte_count % 4096 == 0) {
+                        check_for_cmd();
                         alarm(data_timeout);
+                    }
                 }
-                check_for_cmd();
             }
             (void) putc(c, outstr);
           contin2:;
@@ -3014,7 +3027,7 @@ int receive_data(FILE * outstr, int ul_buffered_write_size)
         alarm(timeout);
         fflush(outstr);
         /*if (in_ok == 0)
-            goto data_err;*/
+           goto data_err; */
         if (ferror(outstr))
             goto file_err;
         if (bare_lfs) {
@@ -3030,9 +3043,9 @@ int receive_data(FILE * outstr, int ul_buffered_write_size)
         return -1;
     }
 
- /* data_err:
-    reply(426, "Data Connection: EOF occured.");
-    return (-1);*/
+    /* data_err:
+       reply(426, "Data Connection: EOF occured.");
+       return (-1); */
   file_err:
     alarm(timeout);
     perror_reply(452, "Error writing file");

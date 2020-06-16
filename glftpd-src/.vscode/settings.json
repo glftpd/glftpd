@@ -11,5 +11,4 @@
         "*.h": "c",
         "*.y": "yacc"
     },
-    "C_Cpp.intelliSenseEngineFallback": "Disabled"
 }

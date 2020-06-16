@@ -18,6 +18,7 @@ Change:	Disabled bidirectional SSL_shutdown() by default in glftpd. With the wor
 	results in small performance loss.
 Fix:	the "show_totals" line in glftpd.conf was wrong for last 17+ years and noone complained. Anyway if you want show_totals to actually work, change the second parameter to max number of lines you want to show.
 Change: optimize "show_totals" feature so it doesnt follow symlinks. Interestingly enough it was doing that even tho it wasnt actually working due to the glftpd.conf bug.
+Change:	Disable resuming or upload/download for ASCII transfers. Also disable SIZE command for ASCII transfers.
 
 glFTPd v2.11 BETA 2 (2020-05-03):
 Fix:	dirlog is again properly adding entries
