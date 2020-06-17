@@ -1047,7 +1047,7 @@ ssize_t gl_write(CONN * conn, const void *buf, size_t count)
 {
     //nothing to write
     if (count == 0)
-        return count;
+        return 0;
 
     ASSERT(!conn->buffering);
     if (conn && conn->ssl) {

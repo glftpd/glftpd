@@ -3641,7 +3641,7 @@ int yylex()
             cbuf[ cpos ] = '\0';
             upper( cp );
 
-            if (logged_in )
+            if (logged_in && yyerrorcalled == 0)
             {
                 entry = NULL;
                 while (getaclentry("site_cmd", &entry) && ARG0)
@@ -4120,6 +4120,7 @@ void yyerror(char *s)
         stringreply(500, 5, 0, mystatus);
         /*reply(500, "'%s': Command not understood.", mystatus); */
     }
+    
     commandret=1;
     yyerrorcalled = 1;    
 }
