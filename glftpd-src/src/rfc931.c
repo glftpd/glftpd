@@ -163,9 +163,10 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
                 }
             }
             alarm(timeout);
+            
+            if (our_result)
+                freeaddrinfo(our_result);
         }
-        if (our_result)
-            freeaddrinfo(our_result);
     }
 
     return (result);
