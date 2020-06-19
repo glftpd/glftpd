@@ -3360,9 +3360,9 @@ int yylex()
                 cscript = cscript_head;
                 gl_auto_check_strcpy(cbuf2, cbuf, sizeof(cbuf2));
                 int cbuf2len = strlen(cbuf2);
-                if (cbuf2[cbuf2len-1]=='\n') {
+                if (cbuf2len >= 1 && cbuf2[cbuf2len-1]=='\n') {
                     cbuf2[cbuf2len-1] = '\0';
-                    if (cbuf2[cbuf2len-2]=='\r') {
+                    if (cbuf2len >= 2 && cbuf2[cbuf2len-2]=='\r') {
                         cbuf2[cbuf2len-2] = '\0';
                     }
                 }
@@ -3549,9 +3549,9 @@ int yylex()
                     cscript = cscript_head;
                     gl_auto_check_strcpy(cbuf2, cbuf, sizeof(cbuf2));
                     int cbuf2len = strlen(cbuf2);
-                    if (cbuf2[cbuf2len-1]=='\n') {
+                    if (cbuf2len >= 1 && cbuf2[cbuf2len-1]=='\n') {
                         cbuf2[cbuf2len-1] = '\0';
-                        if (cbuf2[cbuf2len-2]=='\r') {
+                        if (cbuf2len >= 2 && cbuf2[cbuf2len-2]=='\r') {
                             cbuf2[cbuf2len-2] = '\0';
                         }
                     }

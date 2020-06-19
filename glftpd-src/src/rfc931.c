@@ -155,15 +155,15 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
                                 }
                             }
                         }
+                        if (rmt_result)
+                            freeaddrinfo(rmt_result);
                     }
-                    if (rmt_result)
-                        freeaddrinfo(rmt_result);
 
                     fclose(fp);
                 }
             }
             alarm(timeout);
-            
+
             if (our_result)
                 freeaddrinfo(our_result);
         }
