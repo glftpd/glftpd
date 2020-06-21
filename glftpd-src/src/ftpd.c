@@ -98,7 +98,7 @@ struct data_addr_actv {
 };
 
 struct host_ip_dict {
-    char name[MAXHOSTNAMELEN + 1];
+    char name[FQDN_LEN + 1];
     unsigned char used;
     unsigned int ipcount;
     char **ips;
@@ -139,9 +139,9 @@ char botscript_path[MAXPATHLEN] = "/bin/botscript";
 
 char storepath[MAXPATHLEN], dirpath[MAXPATHLEN], receivepath[MAXPATHLEN];
 char remoteip[INET6_ADDRSTRLEN] = "", ctrlip[INET6_ADDRSTRLEN] = "";
-char bnchost[MAXHOSTNAMELEN] = "";
+char bnchost[FQDN_LEN+1] = "";
 int bncused = 0;
-char hostname[MAXHOSTNAMELEN] = "", remotehost[MAXHOSTNAMELEN] = "";
+char hostname[FQDN_LEN+1] = "", remotehost[FQDN_LEN+1] = "";
 char matchdir[MAXPATHLEN], currentdir[MAXPATHLEN], pwddir[MAXPATHLEN];
 char authuser[255];
 char **Argv = NULL;             /* pointer to argument vector */
@@ -5366,7 +5366,6 @@ int main(int argc, char **argv, char **envp)
     yyerrorcalled = 0;
 
     (void) gethostname(hostname, sizeof(hostname));
-    /* if hostnamelength >= sizeof(hostname) it's undefined if the buf has terminating \0 */
     hostname[sizeof(hostname) - 1] = '\0';
 
     gl_attach_ctrl_conn();

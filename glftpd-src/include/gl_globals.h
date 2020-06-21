@@ -27,6 +27,8 @@
 #define DEBUGONLY(x) x
 #endif
 
+#define FQDN_LEN 253
+
 /* Force structure alignment to 4 bytes (for 64bit support). */
 #pragma pack(push, 4)
 

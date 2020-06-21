@@ -35,13 +35,13 @@ extern char envsection[60];
 extern char file_dl_count;
 extern char grp_path[MAXPATHLEN];
 extern char hmsbuf[20];
-extern char hostname[MAXHOSTNAMELEN];
+extern char hostname[FQDN_LEN+1];
 extern char icandositestat;
 extern char lldhmbuf[40];
 extern char maxstars;
 extern char newusername[24];
 extern char pwd_path[MAXPATHLEN];
-extern char remotehost[MAXHOSTNAMELEN]; /* Remote hostname */
+extern char remotehost[FQDN_LEN+1]; /* Remote hostname */
 extern char remoteip[INET6_ADDRSTRLEN];
 extern char switches[30];
 extern char use_dir_size;
