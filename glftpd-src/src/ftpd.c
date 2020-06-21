@@ -4898,6 +4898,8 @@ void show_stats(int use_lreply)
 int get_idnt_from_bnc()
 {
     char *tmptr;
+    char cbuf[512];
+
     //get one line
     if (gl_getline(cbuf, 511) == NULL) {
         return 0;

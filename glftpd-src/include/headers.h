@@ -26,7 +26,6 @@ extern const char *speedunits[];
 extern char ascii_sendbuffer[ASCII_TRANSFER_BUFSIZE];
 extern char authuser[255];
 extern char botscript_path[MAXPATHLEN];
-extern char cbuf[1024];
 extern char currentdir[MAXPATHLEN];
 extern char datapath[MAXPATHLEN];
 extern char defhomedir[255];

@@ -3303,6 +3303,13 @@ char *gl_getline(char *s, int n)
         if (--n <= 0 || c == '\n')
             break;
     }
+
+    if (n == 0) {
+        // line too long
+        *(--cs) = '\0';
+        return NULL;
+    }
+
     if (c == EOF && cs == s)
     {
         /*if (ferror(iop) && (errno == EINTR))
@@ -3454,6 +3461,8 @@ int yylex()
                 /* beginning of processing of a new command here (probably) */
                 if ( gl_getline( cbuf, sizeof( cbuf ) - 1 ) == NULL )
                 {
+                    reply(502, "%s", "Command line too long. Logging out...");
+                    errorlog("WARNING: line too long detected (%s)...", cbuf);
                     dologout( 0 );
                 }
 
