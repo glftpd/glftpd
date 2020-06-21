@@ -139,9 +139,9 @@ char botscript_path[MAXPATHLEN] = "/bin/botscript";
 
 char storepath[MAXPATHLEN], dirpath[MAXPATHLEN], receivepath[MAXPATHLEN];
 char remoteip[INET6_ADDRSTRLEN] = "", ctrlip[INET6_ADDRSTRLEN] = "";
-char bnchost[FQDN_LEN+1] = "";
+char bnchost[FQDN_LEN + 1] = "";
 int bncused = 0;
-char hostname[FQDN_LEN+1] = "", remotehost[FQDN_LEN+1] = "";
+char hostname[FQDN_LEN + 1] = "", remotehost[FQDN_LEN + 1] = "";
 char matchdir[MAXPATHLEN], currentdir[MAXPATHLEN], pwddir[MAXPATHLEN];
 char authuser[255];
 char **Argv = NULL;             /* pointer to argument vector */

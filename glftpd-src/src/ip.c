@@ -61,7 +61,7 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 {
     struct IPS *ip_ptr;
     char usermask[88], hostmask[168], inputline[261], *ipptr;
-    char host_name_ci[FQDN_LEN+1];
+    char host_name_ci[FQDN_LEN + 1];
     char hostmask_ci[168];
 
     ASSERT(strlen(host_name) < sizeof(host_name_ci));
