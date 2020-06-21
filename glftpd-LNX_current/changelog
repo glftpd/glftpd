@@ -20,6 +20,7 @@ Fix:	the "show_totals" line in glftpd.conf was wrong for last 17+ years and noon
 Change: optimize "show_totals" feature so it doesnt follow symlinks. Interestingly enough it was doing that even tho it wasnt actually working due to the glftpd.conf bug.
 Change:	Disable resuming or upload/download for ASCII transfers. Also disable SIZE command for ASCII transfers.
 Fix:	Fix handling of spaces while handling SITE commands ("SITE <SPACE> <SPACE> RULES").
+Change: Max FQDN hostname length is now properly set to 253.
 
 glFTPd v2.11 BETA 2 (2020-05-03):
 Fix:	dirlog is again properly adding entries
