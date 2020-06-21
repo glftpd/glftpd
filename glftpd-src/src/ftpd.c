@@ -2540,7 +2540,6 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
     /*reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf); */
 #ifdef TLS
     if (tls_on_data) {
-
         if (sigsetjmp(toolong_jmp, 1)) {
             log_debug("toolong_jmp ssl in dataconn_active()");
             alarm(timeout);
@@ -4254,17 +4253,18 @@ void myoob(int sig)
         sigfillset(&mask_set);
         sigprocmask(SIG_SETMASK, &mask_set, &old_set);
     }
-    //Only process if transfer occurring  or an pasv or active connection is active
-    //(this also means we dont support ABOR while connecting data conn)
-    //we can get here either from URG signal or command sent during transfer
-    //if its from urg lets ignore it unless in transfer (is this ok ? i dont know)
-    if (transflag == TRANSFLAG_EMPTY && data_conn_status != DATA_CONN_STATUS_CONNECTED) {
-        // this code is only called from signal or during transfer
-        // if there is no transfer then this was signal
-        ASSERT(sig > 0);
-        return;
+
+    if (sig > 0) {
+        // real signal! lets verify we have some urg catcher set
+        // if we are not actually transfering we ignore it, when normal abor check will come we get here with sig == 0
+        if (transflag == TRANSFLAG_EMPTY) {
+            return;
+        }
+    } else {
+        //called from code directly, we have urgcatcher set (no way to verify right now)
     }
-    //if we got here we are transfering and either something appeared in control channel or SIGURG happened (not supported in ssl)
+
+    //if we got here we are set up with urgcatcher and either something appeared in control channel or SIGURG happened (not supported in ssl)
 
     //set timeout for reading this command
     oldalarm = alarm(timeout);
