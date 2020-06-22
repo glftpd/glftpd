@@ -15,7 +15,7 @@
 #include "extensions.h"
 #include "flagdefs.h"
 
-char newusername[24];
+extern char newusername[24];
 
 static int d_reset = 0;
 static int w_reset = 0;
