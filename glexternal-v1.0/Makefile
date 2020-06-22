@@ -1,10 +1,10 @@
 include ../glftpd-src/Makefile.include
-CFLAGS=$(CCFLAGS_ADD) -Iinclude -Wall $(LFSFLAGS)
+CFLAGS=$(CCFLAGS_ADD) -fno-exceptions -Iinclude -Wall $(LFSFLAGS)
 BINDIR=bin
 CURSESFLAGS=-lncurses  $(TINFO)
 
 REALSTRIP=$(STRIP)
-LDFLAGS=$(EXTERNALLDFLAG)
+LDFLAGS=$(EXTERNALSTATICFLAG)
 
 NUKER_OBJ=nuker/nuke.o nuker/nuker.o common/userfile.o common/acl.o common/compare.o common/util.o common/realpath.o common/dirlog.o common/flags.o common/logwtmp.o common/nukelog.o common/pwent.o
 USEREDIT_OBJ=useredit/useredit.o common/acl.o common/userfile.o common/compare.o useredit/menu.o common/util.o common/flags.o

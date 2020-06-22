@@ -153,17 +153,20 @@ fi
 
 if [ "$os" != "osx" ]; then
   FULLSTRIP="$STRIP -s -R '.note' -R '.comment'"
-  EXTERNALLDFLAG="-static"
 else
   FULLSTRIP="$STRIP"
-  EXTERNALLDFLAG=
 fi
 
 trybuild()
 {
  rm -f tmp.out
- $GCC $trybuildflags -o tmp.out tmp.c $trybuildldflags >/dev/null 2>/dev/null
+ $GCC $trybuildflags -o tmp.out tmp.c $trybuildldflags >/dev/null 2>tmp.errout
  res=$?
+ if [ -s tmp.errout ]; then
+  res=1
+ fi
+ rm -f tmp.errout
+ 
  if [ $res = 0 ]; then
   if [ -f tmp.out ]; then
    rm -f tmp.out   
@@ -189,6 +192,12 @@ if [ "$os" != "fbsd" ]; then
  if [ $res = 0 ]; then
   staticflag="-static-pie"
  fi
+fi
+
+if [ "$os" != "osx" ]; then
+ EXTERNALSTATICFLAG="$staticflag"
+else
+ EXTERNALSTATICFLAG=""
 fi
 
 trybuildflags="-Wl,-z,now"
@@ -274,17 +283,17 @@ int  main(void) {
 EOF
  
 TINFO=2
-$GCC $EXTERNALLDFLAGS -o tmp.out tmp.c -lncurses -lgpm -ltinfo >/dev/null 2>/dev/null
+$GCC $EXTERNALSTATICFLAGS -o tmp.out tmp.c -lncurses -lgpm -ltinfo >/dev/null 2>/dev/null
 res=$?
  
 if [ $res -ne 0 ]; then
  TINFO=1
- $GCC $EXTERNALLDFLAGS -o tmp.out tmp.c -lncurses -ltinfo >/dev/null 2>/dev/null
+ $GCC $EXTERNALSTATICFLAGS -o tmp.out tmp.c -lncurses -ltinfo >/dev/null 2>/dev/null
  res=$?
  
  if [ $res -ne 0 ]; then
   TINFO=0
-  $GCC $EXTERNALLDFLAGS -o tmp.out tmp.c -lncurses >/dev/null 2>/dev/null
+  $GCC $EXTERNALSTATICFLAGS -o tmp.out tmp.c -lncurses >/dev/null 2>/dev/null
   res=$?
   if [ $res -ne 0 ]; then
    if [ $CROSSCOMP -ne 1 ]; then
@@ -412,7 +421,7 @@ echo "CC               = $GCC" >>Makefile.include
 echo "STRIP            = $FULLSTRIP" >>Makefile.include
 echo "LZLIBS           = $LZLIBS" >>Makefile.include
 echo "MAKE             = $MAKE" >>Makefile.include
-echo "EXTERNALLDFLAG   = $EXTERNALLDFLAG" >>Makefile.include
+echo "EXTERNALSTATICFLAG   = $EXTERNALSTATICFLAG" >>Makefile.include
 echo "LINKFLAGS        = $linkflags" >>Makefile.include
 echo "STATICFLAG       = $staticflag" >>Makefile.include
 
