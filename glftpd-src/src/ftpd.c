@@ -3054,7 +3054,7 @@ int receive_data(FILE * outstr, int ul_buffered_write_size)
 int ul_unified(FILE * f, size_t bufsize)
 {
     size_t cnt;
-    char *buffer = NULL;
+    char *volatile buffer = NULL;
 
     log_debug("ul buffered with %d", bufsize);
 
@@ -3076,6 +3076,7 @@ int ul_unified(FILE * f, size_t bufsize)
         toolong(0);
         //wont get here
         assert(0);
+        return 0;
     }
 
     init_toolong(data_timeout);

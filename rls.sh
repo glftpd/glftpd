@@ -26,9 +26,11 @@ if [ -d "$2" ]; then
  exit
 fi
 
+if [ $CROSSCOMP = 0 ]; then
 cd openssl
 ./build_openssl.sh
 cd ..
+fi
 
 cd glftpd-src
 
