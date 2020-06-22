@@ -27,9 +27,6 @@ void addip(int msgcode, char *args);
 int ufchange(int msgcode, char *args, int quiet);
 int gfchange(int msgcode, char *args, int quiet);
 
-
-struct ONLINE *online;
-
 char newusername[24];
 
 int renuser(int msgcode, char *args)

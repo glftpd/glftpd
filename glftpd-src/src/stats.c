@@ -17,9 +17,6 @@
 #include <online.h>
 #include <stats.h>
 
-struct ONLINE *online;
-
-
 void uf_into_user_nuke(void);
 
 char statsline[255];

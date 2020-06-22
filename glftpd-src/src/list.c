@@ -15,11 +15,6 @@
 
 #include "tlsutil.h"
 
-struct ONLINE *online;
-
-
-
-
 static char *onefile[] = { "", 0 };
 
 void list(char *path, int nls)

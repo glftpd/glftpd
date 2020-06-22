@@ -222,8 +222,8 @@ unsigned int active_ports[pasv_array_size][2];
 struct UF uf;
 struct UF ug;
 struct GF gf;
-struct ONLINE *online;
-struct ONLINE_EXT *online_ext;
+struct ONLINE *online = NULL;
+struct ONLINE_EXT *online_ext = NULL;
 
 int SECTION, CSECTION;
 

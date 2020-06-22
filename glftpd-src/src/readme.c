@@ -21,8 +21,6 @@
 
 #include "headers.h"
 
-struct ONLINE *online;
-
 struct cookie_struct cc;
 char lldhmbuf[40];
 

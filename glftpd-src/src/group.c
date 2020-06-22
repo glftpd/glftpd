@@ -21,9 +21,6 @@
 
 #include "headers.h"
 
-
-struct ONLINE *online;
-
 void list_user_groups();
 void load_groups();
 

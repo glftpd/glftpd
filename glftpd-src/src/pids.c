@@ -21,10 +21,6 @@
 #include "headers.h"
 
 
-
-struct ONLINE *online = NULL;
-struct ONLINE_EXT *online_ext = NULL;
-
 char hmsbuf[20];
 time_t online_login;
 time_t online_idle;

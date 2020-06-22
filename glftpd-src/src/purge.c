@@ -12,9 +12,6 @@
 #include <errno.h>
 #include <online.h>
 
-struct ONLINE *online;
-
-
 static int delete_user(char *username);
 
 void purge_users(int msgcode, char *username)
