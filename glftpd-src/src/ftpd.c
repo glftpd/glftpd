@@ -2674,7 +2674,7 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
                 check_rate(receivepath, uf.traffic_down, 1);
             }
             if (c == '\n') {
-                char written = gl_putc(&data_conn, '\r');       // add \r to \n, even if this file contained \r before
+                int written = gl_putc(&data_conn, '\r');       // add \r to \n, even if this file contained \r before
                 if (written == EOF) {
                     out_ok = 0;
                     log_debug("ascii download EOF during rchar write");
@@ -2682,7 +2682,7 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
                 }
             }
 
-            char written = gl_putc(&data_conn, c);
+            int written = gl_putc(&data_conn, c);
             if (written == EOF) {
                 log_debug("ascii download EOF during %c write", c);
                 out_ok = 0;
