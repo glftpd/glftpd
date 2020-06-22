@@ -25,7 +25,7 @@ static int gnleft;
 static short gflag;
 static int tglob(register char c);
 char **ftpglob();
-char *globerr;
+char *globerr = NULL;
 char *home = NULL;
 char *strspl();
 
@@ -202,8 +202,10 @@ static void matchdir(char *pattern)
     }
     closedir(dirptr);
     return;
-  patherr1:closedir(dirptr);
-  patherr2:globerr = "Bad directory components";
+  patherr1:
+    closedir(dirptr);
+  patherr2:
+    globerr = "Bad directory components";
 }
 
 static int execbrc(char *p, char *s)

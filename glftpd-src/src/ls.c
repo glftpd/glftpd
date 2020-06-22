@@ -1202,6 +1202,8 @@ static void print_long_format(CONN * ls_conn, const struct fileinfo *f, const ch
     case time_atime:
         when = f->stat.st_atime;
         break;
+    default:
+        ASSERT(0);
     }
 
     if (current_time > when + 6L * 30L * 24L * 60L * 60L        /* Old. */
