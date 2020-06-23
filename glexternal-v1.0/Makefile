@@ -1,5 +1,5 @@
 include ../glftpd-src/Makefile.include
-CFLAGS=$(CCFLAGS_ADD) -fno-exceptions -Iinclude -Wall $(LFSFLAGS)
+CFLAGS=$(CCFLAGS_ADD) -Iinclude -Wall $(LFSFLAGS)
 BINDIR=bin
 CURSESFLAGS=-lncurses  $(TINFO)
 
