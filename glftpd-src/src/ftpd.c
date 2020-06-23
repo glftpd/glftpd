@@ -2366,7 +2366,7 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
         if (pdata_tls || (sscn_on && (data_direction != DATA_CONN_DIRECTION_DIRLIST))) {
             /* CPSV was issued
              * disconnect if tls_connect_data() fails */
-            char errorBuffer[MAXPATHLEN];
+            char errorBuffer[MAXPATHLEN] = "";
             init_toolong(data_conn_timeout);
             int res = tls_connect_data(errorBuffer, sizeof(errorBuffer));
             clean_toolong();
@@ -2379,7 +2379,7 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
             }
         } else {
             /* disconnect if tls_accept_data() fails */
-            char errorBuffer[MAXPATHLEN];
+            char errorBuffer[MAXPATHLEN] = "";
 
             init_toolong(data_conn_timeout);
             int res = tls_accept_data(errorBuffer, sizeof(errorBuffer));
@@ -2553,7 +2553,7 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
 
 
         if ((sscn_on) && (data_direction != DATA_CONN_DIRECTION_DIRLIST)) {
-            char errorBuffer[MAXPATHLEN];
+            char errorBuffer[MAXPATHLEN] = "";
             init_toolong(data_conn_timeout);
             int res = tls_connect_data(errorBuffer, sizeof(errorBuffer));
             clean_toolong();
@@ -2564,7 +2564,7 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
                 return -1;
             }
         } else {
-            char errorBuffer[MAXPATHLEN];
+            char errorBuffer[MAXPATHLEN] = "";
             init_toolong(data_conn_timeout);
             int res = tls_accept_data(errorBuffer, sizeof(errorBuffer));
             clean_toolong();
@@ -4269,8 +4269,13 @@ void myoob(int sig)
 
     //set timeout for reading this command
     oldalarm = alarm(timeout);
-    if (gl_getline(tmpline, sizeof(tmpline) - 1) == NULL) {
+    int getline_res = gl_getline(tmpline, sizeof(tmpline) - 1);
+    if (getline_res == -1) {
         log_debug("something triggered myoob ABOR check but nothing was found in control conn (or control conn was closed)");
+        dologout(0);
+    }
+    if (getline_res == 0) {
+        log_debug("too long line in control conn while handling myoob");
         dologout(0);
     }
     //log_debug("myoob %d %s", sig, tmpline);
@@ -4902,7 +4907,13 @@ int get_idnt_from_bnc()
     char cbuf[512];
 
     //get one line
-    if (gl_getline(cbuf, 511) == NULL) {
+    int getline_res = gl_getline(cbuf, sizeof(cbuf)-1);
+    if (getline_res == -1) {
+        log_debug("no line could be read while reading IDNT");
+        return 0;
+    }
+    if (getline_res == 0) {
+        log_debug("too long line detected while reading IDNT");
         return 0;
     }
 

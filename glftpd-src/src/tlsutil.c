@@ -724,6 +724,7 @@ int tls_accept_ctrl(char *errorBuffer, size_t bufferSize)
 
     if (ctrl_conn.ssl) {
         gl_strcpy(errorBuffer, "Already TLS connected!", bufferSize);
+        log_debug(errorBuffer);
         return 1;
     }
 
@@ -786,6 +787,7 @@ int tls_accept_data(char *errorBuffer, size_t bufferSize)
 
     if (data_conn.ssl) {
         gl_strcpy(errorBuffer, "Already TLS connected!", bufferSize);
+        log_debug(errorBuffer);
         return 1;
     }
 
@@ -852,6 +854,7 @@ int tls_connect_data(char *errorBuffer, size_t bufferSize)
 
     if (data_conn.ssl) {
         gl_strcpy(errorBuffer, "Already TLS connected!", bufferSize);
+        log_debug(errorBuffer);
         return 1;
     }
 

@@ -3259,7 +3259,7 @@ struct tab *lookup(register struct tab *p, char *cmd)
 /*
 * gl_getline - a hacked up version of fgets to ignore TELNET escape codes.
 */
-char *gl_getline(char *s, int n)
+int gl_getline(char *s, int n)
 {
     register int c;
     register char *cs;
@@ -3307,7 +3307,7 @@ char *gl_getline(char *s, int n)
     if (n == 0) {
         // line too long
         *(--cs) = '\0';
-        return NULL;
+        return 0;
     }
 
     if (c == EOF && cs == s)
@@ -3317,7 +3317,7 @@ char *gl_getline(char *s, int n)
             goto retry;
         }*/
 
-        return (NULL);
+        return -1;
     }
 
     *cs++ = '\0';
@@ -3329,7 +3329,7 @@ char *gl_getline(char *s, int n)
         else
             errorlog("command: %s", s);
     }
-    return (s);
+    return 1;
 }
 
 unsigned int oldalarm = 0L;
@@ -3459,10 +3459,15 @@ int yylex()
 
                 //read next command from the client
                 /* beginning of processing of a new command here (probably) */
-                if ( gl_getline( cbuf, sizeof( cbuf ) - 1 ) == NULL )
+                int getline_res = gl_getline( cbuf, sizeof( cbuf ) - 1 );
+                if (getline_res == 0 )
                 {
                     reply(502, "%s", "Command line too long. Logging out...");
                     errorlog("WARNING: line too long detected (%s)...", cbuf);
+                    dologout( 0 );
+                }
+                if (getline_res == -1) {
+                    //connection error
                     dologout( 0 );
                 }
 

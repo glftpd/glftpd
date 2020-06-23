@@ -125,7 +125,7 @@ char **ftpglob(register char *v);
 char *fgetsx(char *buf, int cnt, FILE * f);
 char *getgroup(gid_t gid);
 char *getuser(uid_t uid);
-char *gl_getline(char *s, int n);
+int gl_getline(char *s, int n);
 char *gl_real_path(const char *pathname, char *result, int sresolv);
 char *normalize_addr(char *addr, char *result, unsigned int ressize);
 char *renamefrom(char *name);
