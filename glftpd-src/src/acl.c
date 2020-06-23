@@ -73,8 +73,13 @@ static int parseacl(char *aclbuf)
 
     while (*aclptr != '\0') {
         line = aclptr;
-        while (*aclptr && *aclptr != '\n')
+        while (*aclptr && *aclptr != '\n') {
             aclptr++;
+        }
+
+        if (*aclptr == '\n' && aclptr > line && *(aclptr - 1) == '\r') {
+            *(aclptr - 1) = 0;
+        }
         *aclptr++ = (char) 0;
 
         /* deal with comments */
