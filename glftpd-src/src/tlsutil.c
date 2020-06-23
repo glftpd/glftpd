@@ -1165,7 +1165,7 @@ int gl_puts(CONN * conn, const char *s)
     ASSERT(conn->buffering);
     BIO *bio = conn->wbio;
     ASSERT(bio);
-#if DEBUG
+#ifdef DEBUG
     if (conn == &ctrl_conn) {
         log_debug("written (%s)", s);
     }
