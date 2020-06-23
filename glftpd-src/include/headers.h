@@ -291,7 +291,7 @@ void check_rate(char *path, unsigned long user_rate, int direction);
 void chpgroup(int msgcode, char *argus);
 void cleanup_acl(void);
 void clear_pid(void);
-void colorformat(CONN * conn, char *outbuf);
+void colorformat(CONN * conn, const char *outbuf);
 void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st);
 void del_msgs();
 void delete_dupe(char *file_to_delete, int report);
