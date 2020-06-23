@@ -2640,7 +2640,7 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
     char c;
     char *volatile dlbuf = NULL;
     char tempbuf[256];
-    char *mmapbuf = NULL;
+    char *volatile mmapbuf = NULL;
 
     if (sigsetjmp(urgcatch, 1)) {
         alarm(timeout);
