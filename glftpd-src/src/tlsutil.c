@@ -704,6 +704,19 @@ void tls_dump_info(SSL * DEBUGONLY(ssl), char *DEBUGONLY(type))
 #endif
 }
 
+void ssl_get_errorstring(const char *where, int ssl_err, char *errorBuffer, size_t bufferSize)
+{
+
+    if (ssl_err == SSL_ERROR_SYSCALL) {
+        gl_sprintf(errorBuffer, bufferSize, "%s: (SSL_ERROR_SYSCALL) with errno %s", where, strerror(errno));
+    } else if (ssl_err == SSL_ERROR_SSL) {
+        gl_sprintf(errorBuffer, bufferSize, "%s: (SSL_ERROR_SSL) %s", where, (char *) ERR_error_string(ERR_get_error(), NULL));
+        ERR_clear_error();
+    } else {
+        gl_sprintf(errorBuffer, bufferSize, "%s: SSL error %d", where, ssl_err);
+    }
+}
+
 int tls_accept_ctrl(char *errorBuffer, size_t bufferSize)
 {
     ASSERT(ctrl_conn.rsock == STDIN_FILENO);
@@ -740,6 +753,9 @@ int tls_accept_ctrl(char *errorBuffer, size_t bufferSize)
         if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
             goto retry;
         }
+        if (ssl_err == SSL_ERROR_SSL) {
+            ctrl_conn.skip_shutdown = 1;
+        }
         tls_close_session(&ctrl_conn);
 
         // error accepting, reactivate buffering without ssl
@@ -747,7 +763,7 @@ int tls_accept_ctrl(char *errorBuffer, size_t bufferSize)
             gl_activate_buffer(&ctrl_conn, 1);
         }
 
-        gl_sprintf(errorBuffer, bufferSize, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
+        ssl_get_errorstring("SSL_accept(ctrl)", ssl_err, errorBuffer, bufferSize);
         log_debug(errorBuffer);
         return 3;
     }
@@ -762,14 +778,14 @@ int tls_accept_ctrl(char *errorBuffer, size_t bufferSize)
 }
 
 
-int tls_accept_data(char *errorBuffer, size_t buffersize)
+int tls_accept_data(char *errorBuffer, size_t bufferSize)
 {
     int err;
     ASSERT(data_conn_status == DATA_CONN_STATUS_CONNECTED);
     ASSERT(data_conn_direction != DATA_CONN_DIRECTION_EMPTY);
 
     if (data_conn.ssl) {
-        gl_strcpy(errorBuffer, "Already TLS connected!", buffersize);
+        gl_strcpy(errorBuffer, "Already TLS connected!", bufferSize);
         return 1;
     }
 
@@ -784,7 +800,7 @@ int tls_accept_data(char *errorBuffer, size_t buffersize)
     }
 
     if (!data_conn.ssl) {
-        gl_sprintf(errorBuffer, buffersize, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+        gl_sprintf(errorBuffer, bufferSize, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
         log_debug(errorBuffer);
         return 2;
     }
@@ -804,11 +820,16 @@ int tls_accept_data(char *errorBuffer, size_t buffersize)
     err = SSL_accept(data_conn.ssl);
     if (err < 1) {
         int ssl_err = SSL_get_error(data_conn.ssl, err);
-        if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
+        if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
             goto retry;
-        gl_sprintf(errorBuffer, buffersize, "SSL_accept(): (%d) %s", ssl_err, (char *) ERR_error_string(ERR_get_error(), NULL));
-        log_debug(errorBuffer);
+        }
+        if (ssl_err == SSL_ERROR_SSL) {
+            data_conn.skip_shutdown = 1;
+        }
         tls_close_session(&data_conn);
+
+        ssl_get_errorstring("SSL_accept(data)", ssl_err, errorBuffer, bufferSize);
+        log_debug(errorBuffer);
         return 3;
     }
 
@@ -822,7 +843,7 @@ int tls_accept_data(char *errorBuffer, size_t buffersize)
 }
 
 //for CPSV
-int tls_connect_data(char *errorBuffer, size_t buffersize)
+int tls_connect_data(char *errorBuffer, size_t bufferSize)
 {
     int err;
 
@@ -830,7 +851,7 @@ int tls_connect_data(char *errorBuffer, size_t buffersize)
     ASSERT(data_conn_direction != DATA_CONN_DIRECTION_EMPTY);
 
     if (data_conn.ssl) {
-        gl_strcpy(errorBuffer, "Already TLS connected!", buffersize);
+        gl_strcpy(errorBuffer, "Already TLS connected!", bufferSize);
         return 1;
     }
 
@@ -840,7 +861,7 @@ int tls_connect_data(char *errorBuffer, size_t buffersize)
 
     data_conn.ssl = SSL_new(ssl_data_ctx);
     if (!data_conn.ssl) {
-        gl_sprintf(errorBuffer, buffersize, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
+        gl_sprintf(errorBuffer, bufferSize, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
         log_debug(errorBuffer);
         return 2;
     }
@@ -862,11 +883,16 @@ int tls_connect_data(char *errorBuffer, size_t buffersize)
     err = SSL_connect(data_conn.ssl);
     if (err < 1) {
         int ssl_err = SSL_get_error(data_conn.ssl, err);
-        if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE)
+        if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
             goto retry;
-        gl_sprintf(errorBuffer, buffersize, "SSL_connect(): (%d) %s", ssl_err, ERR_error_string(ERR_get_error(), NULL));
-        log_debug(errorBuffer);
+        }
+        if (ssl_err == SSL_ERROR_SSL) {
+            data_conn.skip_shutdown = 1;
+        }
         tls_close_session(&data_conn);
+
+        ssl_get_errorstring("SSL_connect(data)", ssl_err, errorBuffer, bufferSize);
+        log_debug(errorBuffer);
         return 3;
     }
     tls_dump_info(data_conn.ssl, "data connect");
@@ -1026,7 +1052,7 @@ ssize_t gl_read(CONN * conn, void *buf, size_t count)
                 c = -1;
                 break;
             case SSL_ERROR_SYSCALL:
-                log_debug("SSL_read error SSL_ERROR_SYSCALL wth errno %s", strerror(errno));
+                log_debug("SSL_read error SSL_ERROR_SYSCALL with errno %s", strerror(errno));
                 conn->skip_shutdown = 1;
                 c = -1;
                 break;
@@ -1074,7 +1100,7 @@ ssize_t gl_write(CONN * conn, const void *buf, size_t count)
                 c = -1;
                 break;
             case SSL_ERROR_SYSCALL:
-                log_debug("SSL_write error SSL_ERROR_SYSCALL wth errno %s", strerror(errno));
+                log_debug("SSL_write error SSL_ERROR_SYSCALL with errno %s", strerror(errno));
                 conn->skip_shutdown = 1;
                 c = -1;
                 break;
