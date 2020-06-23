@@ -386,7 +386,7 @@ echo "BUILD_BINARIES = glftpd glftpd-full-dynamic glftpd-full-static" >>Makefile
 #   fi
 #fi
 if [ $DEBUG -eq 1 ]; then
- gccflags="$gccflags -g -DDEBUG"
+ gccflags="$gccflags -g -rdynamic -DDEBUG"
  if [ $SANITIZE -eq 1 ]; then
   gccflags="$gccflags $SANITIZE_FLAGS"
  fi
