@@ -4907,7 +4907,7 @@ int get_idnt_from_bnc()
     char cbuf[512];
 
     //get one line
-    int getline_res = gl_getline(cbuf, sizeof(cbuf)-1);
+    int getline_res = gl_getline(cbuf, sizeof(cbuf) - 1);
     if (getline_res == -1) {
         log_debug("no line could be read while reading IDNT");
         return 0;

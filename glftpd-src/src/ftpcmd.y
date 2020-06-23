@@ -3328,6 +3328,8 @@ int gl_getline(char *s, int n)
             errorlog("command: %s", passtext);
         else
             errorlog("command: %s", s);
+    } else {
+        log_debug("read line %s", s);
     }
     return 1;
 }
