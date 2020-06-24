@@ -656,6 +656,13 @@ void randomsig(int sig)
     /* mask any further signals while we're inside the handler. */
     sigfillset(&mask_set);
     sigprocmask(SIG_SETMASK, &mask_set, &old_set);
+    
+    if (sig == SIGABRT) {
+        print_trace();
+        
+        //just exit on assert, we logged it already
+        _exit(SIGABRT);
+    }
 
     if (sig == SIGSEGV) {
         if (online) {
@@ -1293,8 +1300,7 @@ int retrieve(char *name)
     }
     fin = fopen(receivepath, "r");
     if (fin == NULL) {
-        if (errno != 0)
-            perror_reply(550, name);
+        perror_reply(550, name);
         return 1;
     }
     if (fstat(fileno(fin), &st) < 0 || (st.st_mode & S_IFMT) != S_IFREG) {
@@ -1328,7 +1334,8 @@ int retrieve(char *name)
     if ((dlratio = get_dlratio(&uf, receivepath, get_section(receivepath))) == -1) {
         stringreply(553, 163, 0);
         /*reply(553, "Permission Denied: not allowed to download from this directory!"); */
-        return 1;
+        exitcode = 1;
+        goto done;
     } else if (dlratio) {
         /* check if file matches a free file mask */
         entry = NULL;
@@ -1440,7 +1447,11 @@ int retrieve(char *name)
     }
     deltay = 0;
   done:
-    ASSERT(data_conn_status == DATA_CONN_STATUS_EMPTY);
+    if (exitcode == 0) {
+        ASSERT(data_conn_status == DATA_CONN_STATUS_EMPTY);
+    } else {
+        ASSERT(data_conn_status == DATA_CONN_STATUS_EMPTY || data_conn_status == DATA_CONN_STATUS_PASV_LISTENING);
+    }
     fclose(fin);
     transflag = TRANSFLAG_EMPTY;
     return exitcode;
@@ -4224,7 +4235,6 @@ void dologout(int status)
     cleanup_acl();
     clear_pid();
     gl_close_data();
-    gl_detatch_ctrl();
 
     /* unlock possible locked userfiles as we dologout when getting a SIGNAL
        from outside, meaning we could have locked our own or another userfile
@@ -4233,9 +4243,10 @@ void dologout(int status)
     unlock_userfile(ug.name);
     clear_user_struct(&ug);
     clear_user_struct(&uf);
-#ifdef TLS
+
+    gl_detatch_ctrl();
     tls_cleanup();
-#endif                          /* TLS */
+
     if (status == 10)
         status = 1;             /* exception for toolong() */
     _exit(status);
@@ -5210,10 +5221,10 @@ int main(int argc, char **argv, char **envp)
     sigaddset(&block_sigmask, SIGTRAP);
 #endif
 #endif
-#ifdef SIGIOT
-    (void) signal(SIGIOT, randomsig);
+#ifdef SIGABRT
+    (void) signal(SIGABRT, randomsig);
 #ifdef NEED_SIGFIX
-    sigaddset(&block_sigmask, SIGIOT);
+    sigaddset(&block_sigmask, SIGABRT);
 #endif
 #endif
 #ifdef SIGEMT
@@ -5853,15 +5864,20 @@ int main(int argc, char **argv, char **envp)
 
 int is_numeric(char *str)
 {
-
     while (str && *str)
         if (!isdigit(*str++))
             return 0;           /* false */
     return 1;                   /* true, str is numeric */
 }
 
+static int in_assert = 0;
 void my_assert_fail(const char *__assertion, const char *__file, unsigned int __line, const char *__func)
 {
+    if (in_assert) {
+        //assert in assert
+        abort();
+    }
+    in_assert = 1;
     errorlog("ASSERT: (%s) in file %s line %d inside function %s", __assertion, __file, __line, __func);
     //print stacktrace to errlog
     print_trace();

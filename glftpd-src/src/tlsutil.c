@@ -704,11 +704,11 @@ void tls_dump_info(SSL * DEBUGONLY(ssl), char *DEBUGONLY(type))
 #endif
 }
 
-void ssl_get_errorstring(const char *where, int ssl_err, char *errorBuffer, size_t bufferSize)
+void ssl_get_errorstring(const char *where, int ssl_err, char *errorBuffer, size_t bufferSize, int errno_copy)
 {
 
     if (ssl_err == SSL_ERROR_SYSCALL) {
-        gl_sprintf(errorBuffer, bufferSize, "%s: (SSL_ERROR_SYSCALL) with errno %s", where, strerror(errno));
+        gl_sprintf(errorBuffer, bufferSize, "%s: (SSL_ERROR_SYSCALL) with errno %s", where, strerror(errno_copy));
     } else if (ssl_err == SSL_ERROR_SSL) {
         gl_sprintf(errorBuffer, bufferSize, "%s: (SSL_ERROR_SSL) %s", where, (char *) ERR_error_string(ERR_get_error(), NULL));
         ERR_clear_error();
@@ -749,14 +749,18 @@ int tls_accept_ctrl(char *errorBuffer, size_t bufferSize)
     int err;
   retry:
     err = SSL_accept(ctrl_conn.ssl);
+    int errno_copy = errno;
     if (err < 1) {
         int ssl_err = SSL_get_error(ctrl_conn.ssl, err);
         if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
             goto retry;
         }
-        if (ssl_err == SSL_ERROR_SSL) {
+        if (ssl_err == SSL_ERROR_SSL || ssl_err == SSL_ERROR_SYSCALL) {
             ctrl_conn.skip_shutdown = 1;
         }
+        ssl_get_errorstring("SSL_accept(ctrl)", ssl_err, errorBuffer, bufferSize, errno_copy);
+        log_debug("%s", errorBuffer);
+
         tls_close_session(&ctrl_conn);
 
         // error accepting, reactivate buffering without ssl
@@ -764,8 +768,6 @@ int tls_accept_ctrl(char *errorBuffer, size_t bufferSize)
             gl_activate_buffer(&ctrl_conn, 1);
         }
 
-        ssl_get_errorstring("SSL_accept(ctrl)", ssl_err, errorBuffer, bufferSize);
-        log_debug("%s", errorBuffer);
         return 3;
     }
 
@@ -820,18 +822,19 @@ int tls_accept_data(char *errorBuffer, size_t bufferSize)
 
   retry:
     err = SSL_accept(data_conn.ssl);
+    int errno_copy = errno;
     if (err < 1) {
         int ssl_err = SSL_get_error(data_conn.ssl, err);
         if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
             goto retry;
         }
-        if (ssl_err == SSL_ERROR_SSL) {
+        if (ssl_err == SSL_ERROR_SSL || ssl_err == SSL_ERROR_SYSCALL) {
             data_conn.skip_shutdown = 1;
         }
-        tls_close_session(&data_conn);
-
-        ssl_get_errorstring("SSL_accept(data)", ssl_err, errorBuffer, bufferSize);
+        ssl_get_errorstring("SSL_accept(data)", ssl_err, errorBuffer, bufferSize, errno_copy);
         log_debug("%s", errorBuffer);
+
+        tls_close_session(&data_conn);
         return 3;
     }
 
@@ -884,37 +887,29 @@ int tls_connect_data(char *errorBuffer, size_t bufferSize)
     SSL_set_fd(data_conn.ssl, data_conn.wsock);
   retry:
     err = SSL_connect(data_conn.ssl);
+    int errno_copy = errno;
     if (err < 1) {
         int ssl_err = SSL_get_error(data_conn.ssl, err);
         if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {
             goto retry;
         }
-        if (ssl_err == SSL_ERROR_SSL) {
+
+        if (ssl_err == SSL_ERROR_SSL || ssl_err == SSL_ERROR_SYSCALL) {
             data_conn.skip_shutdown = 1;
         }
-        tls_close_session(&data_conn);
 
-        ssl_get_errorstring("SSL_connect(data)", ssl_err, errorBuffer, bufferSize);
+        ssl_get_errorstring("SSL_connect(data)", ssl_err, errorBuffer, bufferSize, errno_copy);
         log_debug("%s", errorBuffer);
+
+        tls_close_session(&data_conn);
         return 3;
     }
     tls_dump_info(data_conn.ssl, "data connect");
     return 0;
 }
 
-void tls_shutdown(void)
-{
-    if (data_conn.ssl) {
-        tls_close_session(&data_conn);
-    }
-    if (ctrl_conn.ssl) {
-        tls_close_session(&ctrl_conn);
-    }
-}
-
 void tls_cleanup(void)
 {
-    tls_shutdown();
     if (crl_store) {
         X509_STORE_free(crl_store);
         crl_store = NULL;
