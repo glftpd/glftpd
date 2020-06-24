@@ -823,6 +823,7 @@ int tls_accept_data(char *errorBuffer, size_t bufferSize)
   retry:
     err = SSL_accept(data_conn.ssl);
     int errno_copy = errno;
+
     if (err < 1) {
         int ssl_err = SSL_get_error(data_conn.ssl, err);
         if (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE) {

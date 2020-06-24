@@ -659,7 +659,7 @@ void randomsig(int sig)
     
     if (sig == SIGABRT) {
         print_trace();
-        
+
         //just exit on assert, we logged it already
         _exit(SIGABRT);
     }
@@ -2346,21 +2346,23 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
         /*reply(425, "Can't open data connection."); */
         return -1;
     }
-    if (check_fxp(425, (struct sockaddr *) &from, fromlen, data_direction)) {
-        return -1;
-    }
 
     gl_attach_data_conn(s, data_direction);
 
-#ifdef TLS
+    if (check_fxp(425, (struct sockaddr *) &from, fromlen, data_direction)) {
+        gl_close_data();
+        return -1;
+    }
+
+
     if (tls_on_data) {
         stringreply(150, 615, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
         /*reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf); */
-    } else
-#endif
-        stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
-    /*reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf); */
-#ifdef TLS
+    } else {
+        stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);    
+        /*reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf); */
+    }
+
     if (tls_on_data) {
 
         if (sigsetjmp(toolong_jmp, 1)) {
@@ -2369,14 +2371,14 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
             const char *errorBuffer = "timeout";
             stringreply(435, 616, 0, errorBuffer);
             /*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
+
             gl_close_data();
             return -1;
         }
 
         //passive
         if (pdata_tls || (sscn_on && (data_direction != DATA_CONN_DIRECTION_DIRLIST))) {
-            /* CPSV was issued
-             * disconnect if tls_connect_data() fails */
+            // CPSV was issued
             char errorBuffer[MAXPATHLEN] = "";
             init_toolong(data_conn_timeout);
             int res = tls_connect_data(errorBuffer, sizeof(errorBuffer));
@@ -2389,12 +2391,12 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
                 return -1;
             }
         } else {
-            /* disconnect if tls_accept_data() fails */
             char errorBuffer[MAXPATHLEN] = "";
 
             init_toolong(data_conn_timeout);
             int res = tls_accept_data(errorBuffer, sizeof(errorBuffer));
             clean_toolong();
+
             if (res) {
                 stringreply(435, 616, 0, errorBuffer);
                 /*reply(435, "Failed TLS negotiation on data channel (%s), disconnected", errorBuffer); */
@@ -2425,7 +2427,6 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
             }
         }
     }
-#endif                          /* TLS */
 
     if (xfer_addr) {
         if (pasv_addr->allow_non_local && pasv_addr->name[0])
@@ -4259,6 +4260,9 @@ void myoob(int sig)
     sigset_t mask_set;          /* used to set a signal masking set. */
     sigset_t old_set;           /* used to store the old mask set.   */
     unsigned int oldalarm;
+    
+    log_debug("myoob %d", sig);
+    
     /* was this real signal ? */
     if (sig > 0) {
         /* mask any further signals while we're inside the handler. */
@@ -4270,6 +4274,7 @@ void myoob(int sig)
         // real signal! lets verify we have some urg catcher set
         // if we are not actually transfering we ignore it, when normal abor check will come we get here with sig == 0
         if (transflag == TRANSFLAG_EMPTY) {
+            log_debug("myoob with signal but no transflag");
             return;
         }
     } else {

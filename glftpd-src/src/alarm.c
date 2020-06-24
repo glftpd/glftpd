@@ -91,9 +91,10 @@ void toolong_handler(int sig)
         sigprocmask(SIG_SETMASK, &mask_set, &old_set);
     }
 
-    log_debug("toolong_handler %d", toolong_timeout_count);
+    log_debug("toolong_handler %d with max %d", toolong_timeout_count, toolong_timeout_max);
     toolong_timeout_count++;
     if (toolong_timeout_count >= toolong_timeout_max) {
+        log_debug("toolong_handler timeout... jumping");
         siglongjmp(toolong_jmp, 1);
     }
 
@@ -103,6 +104,7 @@ void toolong_handler(int sig)
 
 void init_toolong(int timeout_max)
 {
+    log_debug("init_toolong %d", timeout_max);
     toolong_timeout_max = timeout_max;
     toolong_timeout_count = 0;
     toolong_oldsig = signal(SIGALRM, toolong_handler);
