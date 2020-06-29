@@ -656,7 +656,7 @@ void randomsig(int sig)
     /* mask any further signals while we're inside the handler. */
     sigfillset(&mask_set);
     sigprocmask(SIG_SETMASK, &mask_set, &old_set);
-    
+
     if (sig == SIGABRT) {
         print_trace();
 
@@ -748,6 +748,7 @@ void check_for_cmd(void)
 
 void lostconn(int UNUSED(sig))
 {
+    int old_errno = errno;
     sigset_t mask_set;          /* used to set a signal masking set. */
     sigset_t old_set;           /* used to store the old mask set.   */
 
@@ -757,11 +758,13 @@ void lostconn(int UNUSED(sig))
 
     //ignore the signal if we are inside
     if (testing_file) {
+        errno = old_errno;
         return;
     }
 
     if (logging_out) {
         //sigpipe during logout, we dont give a fuck
+        errno = old_errno;
         return;
     }
     log_debug("received SIGPIPE");
@@ -775,8 +778,10 @@ void lostconn(int UNUSED(sig))
      * and what is not catched here will be catched
      * in the read loop
      */
-    if (transflag != TRANSFLAG_EMPTY)
+    if (transflag != TRANSFLAG_EMPTY) {
+        errno = old_errno;
         return;
+    }
 
 
     connection_lost = 1;
@@ -2359,7 +2364,7 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
         stringreply(150, 615, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
         /*reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf); */
     } else {
-        stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);    
+        stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
         /*reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf); */
     }
 
@@ -4256,13 +4261,15 @@ void dologout(int status)
 // sig is 0 if we call this with intent of looking for ABOR or STAT
 void myoob(int sig)
 {
+    int old_errno = errno;
+
     char tmpline[512] = "\0";
     sigset_t mask_set;          /* used to set a signal masking set. */
     sigset_t old_set;           /* used to store the old mask set.   */
     unsigned int oldalarm;
-    
+
     log_debug("myoob %d", sig);
-    
+
     /* was this real signal ? */
     if (sig > 0) {
         /* mask any further signals while we're inside the handler. */
@@ -4275,6 +4282,7 @@ void myoob(int sig)
         // if we are not actually transfering we ignore it, when normal abor check will come we get here with sig == 0
         if (transflag == TRANSFLAG_EMPTY) {
             log_debug("myoob with signal but no transflag");
+            errno = old_errno;
             return;
         }
     } else {
@@ -4304,31 +4312,40 @@ void myoob(int sig)
         stringreply(226, 566, 0);
         /*reply(226, "Abort successful"); */
         // call corresponding ABOR code
-        if (transflag == TRANSFLAG_DIRLIST)
+        if (transflag == TRANSFLAG_DIRLIST) {
             siglongjmp(urgcatch_list, 1);
-        else
+        } else {
             siglongjmp(urgcatch, 1);
+        }
+
+        errno = old_errno;
         return;
     }
     //set it back if it wasnt ABOR
     alarm(oldalarm);
     if (strcmp(tmpline, "STAT\r\n") == 0) {
-        if (file_size != (off_t) - 1)
+        if (file_size != (off_t) - 1) {
             stringreply(213, 567, 0, byte_count, file_size);
-        /*reply(213, "Status: %lu of %lu bytes transferred", byte_count, file_size); */
-        else
+            /*reply(213, "Status: %lu of %lu bytes transferred", byte_count, file_size); */
+        } else {
             stringreply(213, 568, 0, byte_count);
-        /*reply(213, "Status: %lu bytes transferred", byte_count); */
+            /*reply(213, "Status: %lu bytes transferred", byte_count); */
+        }
+
+        errno = old_errno;
         return;
     }
     if (strcmp(tmpline, "NOOP\r\n") == 0) {
         stringreply(200, 9, 0, "NOOP");
         /*reply(200, "%s command successful.", "NOOP"); */
+
+        errno = old_errno;
         return;
     }
     //else unknown command
     stringreply(500, 620, 0);
     /*reply(500, "Unsupported command during transfer."); */
+    errno = old_errno;
 }
 
 int is_ip(const char *text)
