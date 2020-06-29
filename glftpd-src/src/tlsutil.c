@@ -1124,18 +1124,20 @@ int gl_printf(CONN * conn, const char *fmt, ...)
     BIO *bio = conn->wbio;
     ASSERT(bio);
     va_list list;
-    va_start(list, fmt);
 
 #ifdef DEBUG
     if (conn == &ctrl_conn) {
+        va_start(list, fmt);
         char *buf;
         int res = vasprintf(&buf, fmt, list);
         ASSERT(res != -1);
         log_debug("written printf (%s)", buf);
         free(buf);
+        va_end(list);
     }
 #endif
 
+    va_start(list, fmt);
     int res = BIO_vprintf(bio, fmt, list);
     va_end(list);
     if (res > 0)
