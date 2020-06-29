@@ -1030,6 +1030,7 @@ ssize_t gl_read(CONN * conn, void *buf, size_t count)
     if (conn && conn->ssl) {
         ERR_clear_error();
         ssize_t c = SSL_read(conn->ssl, buf, count);
+        int read_errno = errno;
         if (c <= 0) {
             int err = SSL_get_error(conn->ssl, c);
             switch (err) {
@@ -1046,21 +1047,20 @@ ssize_t gl_read(CONN * conn, void *buf, size_t count)
                 ASSERT(0);
                 break;
             case SSL_ERROR_SSL:
-                errorlog_ssl_error(err, "tls_read()");
+                errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_read(ctrl)" : "gl_read(data)");
                 conn->skip_shutdown = 1;
                 c = -1;
                 break;
             case SSL_ERROR_SYSCALL:
-                log_debug("SSL_read error SSL_ERROR_SYSCALL with errno %s", strerror(errno));
+                log_debug("SSL_read(%s) error SSL_ERROR_SYSCALL with errno %s", conn == &ctrl_conn ? "ctrl" : "data", strerror(read_errno));
                 conn->skip_shutdown = 1;
                 c = -1;
                 break;
                 /* falls through with new errorcode */
                 /* FALLTHRU */
             default:
-                errorlog_ssl_error(err, "tls_read()");
+                errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_read(ctrl)" : "gl_read(data)");
                 c = -1;
-                break;
             }
         }
         return c;
@@ -1078,6 +1078,7 @@ ssize_t gl_write(CONN * conn, const void *buf, size_t count)
     if (conn && conn->ssl) {
         ERR_clear_error();
         ssize_t c = SSL_write(conn->ssl, buf, count);
+        int write_errno = errno;
         if (c <= 0) {
             int err = SSL_get_error(conn->ssl, c);
             switch (err) {
@@ -1094,19 +1095,19 @@ ssize_t gl_write(CONN * conn, const void *buf, size_t count)
                 ASSERT(0);
                 break;
             case SSL_ERROR_SSL:
-                errorlog_ssl_error(err, "tls_write()");
+                errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_write(ctrl)" : "gl_write(data)");
                 conn->skip_shutdown = 1;
                 c = -1;
                 break;
             case SSL_ERROR_SYSCALL:
-                log_debug("SSL_write error SSL_ERROR_SYSCALL with errno %s", strerror(errno));
+                log_debug("SSL_write(%s) error SSL_ERROR_SYSCALL with errno %s", conn == &ctrl_conn ? "ctrl" : "data", strerror(write_errno));
                 conn->skip_shutdown = 1;
                 c = -1;
                 break;
                 /* falls through with new errorcode */
                 /* FALLTHRU */
             default:
-                errorlog_ssl_error(err, "tls_write()");
+                errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_write(ctrl)" : "gl_write(data)");
                 c = -1;
                 break;
             }
