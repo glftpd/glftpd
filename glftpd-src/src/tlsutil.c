@@ -1124,6 +1124,17 @@ int gl_printf(CONN * conn, const char *fmt, ...)
     ASSERT(bio);
     va_list list;
     va_start(list, fmt);
+
+#ifdef DEBUG
+    if (conn == &ctrl_conn) {
+        char *buf;
+        int res = vasprintf(&buf, fmt, list);
+        ASSERT(res != -1);
+        log_debug("written printf (%s)", buf);
+        free(buf);
+    }
+#endif
+
     int res = BIO_vprintf(bio, fmt, list);
     va_end(list);
     if (res > 0)
@@ -1137,6 +1148,7 @@ int gl_flush(CONN * conn)
     ASSERT(conn->buffering);
     BIO *bio = conn->wbio;
     ASSERT(bio);
+
     int res = BIO_flush(bio);
     if (res > 0)
         return res;
@@ -1149,6 +1161,13 @@ int gl_putc(CONN * conn, const char c)
     ASSERT(conn->buffering);
     BIO *bio = conn->wbio;
     ASSERT(bio);
+
+#ifdef DEBUG
+    if (conn == &ctrl_conn) {
+        log_debug("written putc (%s)", c);
+    }
+#endif
+
     int res = BIO_write(bio, &c, 1);
     if (res > 0)
         return res;
@@ -1161,11 +1180,13 @@ int gl_puts(CONN * conn, const char *s)
     ASSERT(conn->buffering);
     BIO *bio = conn->wbio;
     ASSERT(bio);
+
 #ifdef DEBUG
     if (conn == &ctrl_conn) {
-        log_debug("written (%s)", s);
+        log_debug("written puts (%s)", s);
     }
 #endif
+
     int res = BIO_puts(bio, s);
     if (res > 0)
         return res;
