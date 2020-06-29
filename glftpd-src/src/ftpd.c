@@ -2779,6 +2779,7 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
 int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize)
 {
     int cnt;
+    ssize_t write_cnt;
     struct stat st;
     off_t old_filesize = -1;
     int last_try = 0;
@@ -2787,7 +2788,7 @@ int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize)
 
     alarm(data_timeout);
     while (1) {
-        while ((cnt = read(filefd, buf, blksize)) > 0 && gl_write(&data_conn, buf, cnt) == cnt) {
+        while ((cnt = read(filefd, buf, blksize)) > 0 && (write_cnt = gl_write(&data_conn, buf, cnt)) == cnt) {
             alarm(data_timeout);
             byte_count += cnt;
             check_for_cmd();
@@ -2796,7 +2797,7 @@ int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize)
             check_rate(receivepath, uf.traffic_down, 1);
         }
 
-        if (cnt < 0) {
+        if ((cnt < 0) || write_cnt < 0) {
             break;
         }
 
@@ -2821,6 +2822,13 @@ int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize)
         }
     }
     gl_auto_check_strcpy(online[PID].currentdir, oldcurdir, sizeof(online[PID].currentdir));
+
+    if (write_cnt < 0) {
+        alarm(timeout);
+        perror_reply(426, "Data connection");
+        return -1;
+    }
+
     if (cnt != 0) {
         if (cnt < 0) {
             perror_reply(551, "Error on input file");
@@ -2836,7 +2844,7 @@ int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize)
 
 int dl_mmap(char *oldcurdir, char *mmap_buf, off_t blksize, off_t filesize)
 {
-    int cnt;
+    ssize_t cnt;
 /*	struct stat st; */
     off_t len;
     log_debug("dl_mmap %s %d %d", online[PID].status, blksize, filesize);
