@@ -2328,10 +2328,11 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
     }
 
     if (sigsetjmp(toolong_jmp, 1)) {
+        clean_toolong();
         log_debug("toolong_jmp in dataconn_passive()");
         alarm(timeout);
-        stringreply(425, 519, 0);
-        /*reply(425, "Can't open data connection."); */
+        //stringreply(425, 519, 0);
+        reply(425, "Can't open data connection (timeout).");
         gl_close_data();
         return -1;
     }
@@ -2371,6 +2372,7 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
     if (tls_on_data) {
 
         if (sigsetjmp(toolong_jmp, 1)) {
+            clean_toolong();
             log_debug("toolong_jmp ssl in dataconn_passive()");
             alarm(timeout);
             const char *errorBuffer = "timeout";
@@ -2517,9 +2519,10 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
 
 
     if (sigsetjmp(toolong_jmp, 1)) {
+        clean_toolong();
         log_debug("toolong_jmp in dataconn_active()");
         alarm(timeout);
-        perror_reply(425, "Can't build data connection");
+        reply(425, "Can't build data connection (timeout).");
         if (data_sock != -1) {
             close(data_sock);
             data_sock = -1;
@@ -2558,6 +2561,7 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
 #ifdef TLS
     if (tls_on_data) {
         if (sigsetjmp(toolong_jmp, 1)) {
+            clean_toolong();
             log_debug("toolong_jmp ssl in dataconn_active()");
             alarm(timeout);
             const char *errorBuffer = "timeout";
@@ -3098,6 +3102,7 @@ int ul_unified(FILE * f, size_t bufsize)
 
 
     if (sigsetjmp(toolong_jmp, 1)) {
+        clean_toolong();
         toolong(0);
         //wont get here
         assert(0);
