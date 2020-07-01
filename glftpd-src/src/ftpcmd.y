@@ -4059,12 +4059,14 @@ int sizecmd(char *filename)
     case TYPE_I:
         {
             struct stat stbuf;
-            if (stat(filebuf, &stbuf) < 0 ||
-                (stbuf.st_mode&S_IFMT) != S_IFREG)
+            if (stat(filebuf, &stbuf) < 0) {
+                perror_reply(550, filename);
+            } else if ((stbuf.st_mode&S_IFMT) != S_IFREG) {
                 stringreply(550, 165, 0, filename);
-            /*reply(550, "%s: not a plain file.", filename); */
-            else
+                /*reply(550, "%s: not a plain file.", filename); */
+            } else {
                 reply(213, "%llu", (unsigned long long)stbuf.st_size);
+            }
             break;
         }
     default:
