@@ -2792,6 +2792,7 @@ int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize)
 
     alarm(data_timeout);
     while (1) {
+        write_cnt = 0;
         while ((cnt = read(filefd, buf, blksize)) > 0 && (write_cnt = gl_write(&data_conn, buf, cnt)) == cnt) {
             alarm(data_timeout);
             byte_count += cnt;
