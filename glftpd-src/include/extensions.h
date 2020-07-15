@@ -29,7 +29,7 @@
 #endif
 
 #define MAXARGS         50
-#define MAXKWLEN        20
+#define MAXKWLEN        30
 
 /* lots of mem around now, allow files up to 1000MiB */
 #define MAX_MMAP_AMOUNT 1000

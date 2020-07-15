@@ -13,7 +13,7 @@
 static struct aclcookie *aclmembers = NULL;
 static struct aclcookie *acltail = NULL;
 
-static char acl_keyword[20];
+static char acl_keyword[MAXKWLEN];
 
 /*************************************************************************/
 /* FUNCTION  : getaclentry                                               */
@@ -34,13 +34,13 @@ struct aclcookie *getacookie(char *keyword, struct aclcookie **next)
 }
 
 /*************************************************************************/
-/* FUNCTION  : parseacl (static)                                         */
+/* FUNCTION  : parsecookie (static)                                         */
 /* PURPOSE   : Parse the acl buffer into its components                  */
 /* ARGUMENTS : A pointer to the acl buffer                               */
 /* RETURNS   : nothing                                                   */
 /*************************************************************************/
 
-static int parseacl(char *aclbuf)
+static int parsecookie(char *aclbuf)
 {
     char *aclptr = aclbuf, *line;
     struct aclcookie *member;
@@ -110,7 +110,7 @@ int readcookies(char *aclpath)
             return 0;
         sprintf(aclbuf, "%s%s", cantr, aclpath);
     }
-    if (parseacl(aclbuf)) {
+    if (parsecookie(aclbuf)) {
         free(aclbuf);
         return (1);
     } else {
