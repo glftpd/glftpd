@@ -3352,7 +3352,9 @@ int yylex()
     for (;;)
     {
         /* Return point for ABOR on connection open */
-        (void)sigsetjmp(urgcatch, 1);
+        if (sigsetjmp(urgcatch, 1)) {
+            ASSERT(0); //when can this happen ?
+        }
         
         switch( state )
         {
@@ -3919,7 +3921,7 @@ int help(struct tab *ctab, char *s)
 {
     register struct tab *c;
     register int width, NCMDS;
-    char *type, buf[100];
+    char *type;
     register int i, j, w;
 
     if (ctab == sitetab)
@@ -3974,6 +3976,7 @@ int help(struct tab *ctab, char *s)
         entry = NULL;
         while (getaclentry("site_cmd", &entry) && ARG0 != NULL)
         {
+            char buf[BUFSIZ];
             for (i=0; ARG0[i] != '\0'; i++)
                 ARG0[i] = tolower(ARG0[i]);
             snprintf(buf, sizeof(buf), "custom-%s", ARG0);

@@ -68,17 +68,19 @@ void list(char *path, int nls)
         simple = 1;
     }
 
+    ASSERT(transflag == TRANSFLAG_EMPTY);
+
     if (sigsetjmp(urgcatch_list, 1)) {
         alarm(timeout);
         goto done;
     }
 
     if (!nls) {
+        transflag = TRANSFLAG_DIRLIST;
         int res = dataconn("directory listing", (off_t) - 1, DATA_CONN_DIRECTION_DIRLIST, NULL, NULL);
         if (res == -1)
             goto globfree;
         ls_connected = 1;
-        transflag = TRANSFLAG_DIRLIST;
         gl_activate_buffer(&data_conn, 1);
 
         while ((file = *dirlist++) != NULL)
@@ -90,11 +92,11 @@ void list(char *path, int nls)
             if (file[0] == '-' || stat(file_home, &st) < 0) {
                 if (file[0] == '-' && *dirlist == NULL && transflag == 0) {
                     if (ls_connected == 0) {
+                        transflag = TRANSFLAG_DIRLIST;
                         int res = dataconn("file listing", (off_t) - 1, DATA_CONN_DIRECTION_DIRLIST, NULL, NULL);
                         if (res == -1)
                             goto globfree;
                         ls_connected = 1;
-                        transflag = TRANSFLAG_DIRLIST;
                         gl_activate_buffer(&data_conn, 1);
                     }
                     ls(&data_conn, file, nls);
@@ -109,11 +111,11 @@ void list(char *path, int nls)
 
             if ((st.st_mode & S_IFMT) == S_IFREG) {
                 if (ls_connected == 0) {
+                    transflag = TRANSFLAG_DIRLIST;
                     int res = dataconn("file listing", (off_t) - 1, DATA_CONN_DIRECTION_DIRLIST, NULL, NULL);
                     if (res == -1)
                         goto globfree;
                     ls_connected = 1;
-                    transflag = TRANSFLAG_DIRLIST;
                     gl_activate_buffer(&data_conn, 1);
                 }
                 gl_printf(&data_conn, "%s%s\n", file, type == TYPE_A ? "\r" : "");
@@ -144,13 +146,13 @@ void list(char *path, int nls)
 
                 if (simple || (stat(nbuf, &st) == 0 && (st.st_mode & S_IFMT) == S_IFREG)) {
                     if (ls_connected == 0) {
+                        transflag = TRANSFLAG_DIRLIST;
                         int res = dataconn("file listing", (off_t) - 1, DATA_CONN_DIRECTION_DIRLIST, NULL, NULL);
                         if (res == -1) {
                             closedir(dirp);
                             goto globfree;
                         }
                         ls_connected = 1;
-                        transflag = TRANSFLAG_DIRLIST;
                         gl_activate_buffer(&data_conn, 1);
                     }
                     if (nbuf[0] == '.' && nbuf[1] == '/')

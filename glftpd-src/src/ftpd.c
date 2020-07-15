@@ -1386,6 +1386,10 @@ int retrieve(char *name)
             goto done;
         }
     }
+
+    ASSERT(transflag == TRANSFLAG_EMPTY);
+    transflag = TRANSFLAG_DOWNLOAD;
+
     int res = dataconn(name, st.st_size, DATA_CONN_DIRECTION_DOWNLOAD, &online_ext[PID].xfer_type, online_ext[PID].xfer_addr);
     if (res == -1) {
         exitcode = 1;
@@ -1796,7 +1800,9 @@ int store(char *par_name, char *mode_ptr, int unique)
         }
     }
 
+    ASSERT(transflag == TRANSFLAG_EMPTY);
     transflag = TRANSFLAG_UPLOAD;
+
     log_debug("store() before dataconn %s", storepath);
     //connect to the uploader
     int res = dataconn(filename, (off_t) - 1, DATA_CONN_DIRECTION_UPLOAD, &online_ext[PID].xfer_type, online_ext[PID].xfer_addr);
@@ -2320,6 +2326,8 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
 
     debug_alarm("dataconn_passive()");
     if (sigsetjmp(urgcatch, 1)) {
+        try_clean_toolong();
+
         // i guess ABOR already sent a reply
         log_debug("urgcatch in dataconn_passive()");
         alarm(timeout);
@@ -2506,6 +2514,8 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
 
     debug_alarm("dataconn_active()");
     if (sigsetjmp(urgcatch, 1)) {
+        try_clean_toolong();
+
         log_debug("urgcatch in dataconn_active()");
         //catch for port mode
         alarm(timeout);
@@ -2639,7 +2649,9 @@ int dataconn(char *name, off_t size, enum DATA_CONN_DIRECTION direction, int *xf
     } else {
         strcpy(sizebuf, "");
     }
+    
     ASSERT(data_conn_status == DATA_CONN_STATUS_EMPTY || data_conn_status == DATA_CONN_STATUS_PASV_LISTENING);
+    ASSERT(transflag != TRANSFLAG_EMPTY);
 
     int res;
     if (data_conn_status == DATA_CONN_STATUS_PASV_LISTENING) {  /* if we're in passive mode */
@@ -2663,7 +2675,12 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
     char tempbuf[256];
     char *volatile mmapbuf = NULL;
 
+    ASSERT(data_conn_status == DATA_CONN_STATUS_CONNECTED);
+    ASSERT(transflag == TRANSFLAG_DOWNLOAD);
+
     if (sigsetjmp(urgcatch, 1)) {
+        try_clean_toolong();
+
         alarm(timeout);
         if (dlbuf)
             free(dlbuf);
@@ -2676,7 +2693,7 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
         }
         return (-1);
     }
-    transflag = TRANSFLAG_DOWNLOAD;
+
 /*	gettimeofday(&online[PID].tstart, (struct timezone *)0); */
     switch (type) {
     case TYPE_A:
@@ -2975,15 +2992,18 @@ int receive_data(FILE * outstr, int ul_buffered_write_size)
     register int c;
     int volatile bare_lfs = 0;
     char temppath[256];         /* Temp buf to store CWD */
+
+    ASSERT(data_conn_status == DATA_CONN_STATUS_CONNECTED);
+    ASSERT(transflag == TRANSFLAG_UPLOAD);
+
     if (sigsetjmp(urgcatch, 1)) {
+        try_clean_toolong();
+
         // jump here from ABOR catcher
         alarm(timeout);
         return -1;
     }
 
-    ASSERT(data_conn_status == DATA_CONN_STATUS_CONNECTED);
-
-    transflag = TRANSFLAG_UPLOAD;
     switch (type) {
     case TYPE_I:
     case TYPE_L:
@@ -4319,25 +4339,31 @@ void myoob(int sig)
     //log_debug("myoob %d %s", sig, tmpline);
 
     upper(tmpline);
-    if (strcmp(tmpline, "ABOR\r\n") == 0) {
-        // should be moved to urgcatch too
+    if (strcmp(tmpline, "ABOR\r\n") == 0) {        
+        ASSERT(transflag != TRANSFLAG_EMPTY);
+        
         stringreply(426, 565, 0);
         /*reply(426, "Transfer aborted. Data connection closed."); */
         stringreply(226, 566, 0);
         /*reply(226, "Abort successful"); */
+
         // call corresponding ABOR code
+        errno = old_errno;
         if (transflag == TRANSFLAG_DIRLIST) {
             siglongjmp(urgcatch_list, 1);
         } else {
             siglongjmp(urgcatch, 1);
         }
 
-        errno = old_errno;
+        // will not get here
+        ASSERT(0);        
         return;
     }
     //set it back if it wasnt ABOR
     alarm(oldalarm);
     if (strcmp(tmpline, "STAT\r\n") == 0) {
+        ASSERT(transflag != TRANSFLAG_EMPTY);
+        
         if (file_size != (off_t) - 1) {
             stringreply(213, 567, 0, byte_count, file_size);
             /*reply(213, "Status: %lu of %lu bytes transferred", byte_count, file_size); */

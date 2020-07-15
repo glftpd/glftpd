@@ -14,4 +14,5 @@ void debug_alarm(const char *function);
 
 void init_toolong(int timeout_max);
 void clean_toolong(void);
+void try_clean_toolong(void);
 void reset_toolong_timer(void);
