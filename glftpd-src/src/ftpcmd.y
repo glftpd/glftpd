@@ -2078,6 +2078,7 @@ USER SP username CRLF
     if ($4 && has_access("-show", 0, 0, NULL))
     {
         show_help(200, "site.show");
+        stringreply(200, 7, 0);
         /*reply(200, "!HCommand Successful.!0"); */
     }
 }
