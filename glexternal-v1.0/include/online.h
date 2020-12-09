@@ -3,4 +3,4 @@
 
 #include "gl_globals.h"
 
-struct ONLINE *online;
+extern struct ONLINE *online;

@@ -24,7 +24,8 @@ void quit();
 void init_shmem();
 double calc_time(int pid);
 char *get_grpid();
-
+struct ONLINE *online;
+ 
 extern void init_scr(void);
 extern void mainMenu(void);
 struct aclmember *getaclentry(char *keyword, struct aclmember **next);
