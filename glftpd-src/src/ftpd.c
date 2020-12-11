@@ -2649,7 +2649,7 @@ int dataconn(char *name, off_t size, enum DATA_CONN_DIRECTION direction, int *xf
     } else {
         strcpy(sizebuf, "");
     }
-    
+
     ASSERT(data_conn_status == DATA_CONN_STATUS_EMPTY || data_conn_status == DATA_CONN_STATUS_PASV_LISTENING);
     ASSERT(transflag != TRANSFLAG_EMPTY);
 
@@ -2694,7 +2694,7 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
         return (-1);
     }
 
-/*	gettimeofday(&online[PID].tstart, (struct timezone *)0); */
+    /*     gettimeofday(&online[PID].tstart, (struct timezone *)0); */
     switch (type) {
     case TYPE_A:
         alarm(data_timeout);
@@ -4339,9 +4339,9 @@ void myoob(int sig)
     //log_debug("myoob %d %s", sig, tmpline);
 
     upper(tmpline);
-    if (strcmp(tmpline, "ABOR\r\n") == 0) {        
+    if (strcmp(tmpline, "ABOR\r\n") == 0) {
         ASSERT(transflag != TRANSFLAG_EMPTY);
-        
+
         stringreply(426, 565, 0);
         /*reply(426, "Transfer aborted. Data connection closed."); */
         stringreply(226, 566, 0);
@@ -4356,14 +4356,14 @@ void myoob(int sig)
         }
 
         // will not get here
-        ASSERT(0);        
+        ASSERT(0);
         return;
     }
     //set it back if it wasnt ABOR
     alarm(oldalarm);
     if (strcmp(tmpline, "STAT\r\n") == 0) {
         ASSERT(transflag != TRANSFLAG_EMPTY);
-        
+
         if (file_size != (off_t) - 1) {
             stringreply(213, 567, 0, byte_count, file_size);
             /*reply(213, "Status: %lu of %lu bytes transferred", byte_count, file_size); */

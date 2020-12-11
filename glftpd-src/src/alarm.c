@@ -100,7 +100,7 @@ void clean_toolong(void)
 {
     log_debug("clean_toolong");
     alarm(toolong_old_alarm);
-    toolong_old_alarm = -1;    
+    toolong_old_alarm = -1;
     ASSERT(toolong_oldsig == toolong);
     toolong_oldsig = signal(SIGALRM, toolong_oldsig);
     ASSERT(toolong_oldsig == toolong_handler);
@@ -132,12 +132,11 @@ void check_sigalrm(void)
     sigemptyset(&sigset_tmp);
     sigprocmask(SIG_BLOCK, &sigset_tmp, &sigset);
     if (sigismember(&sigset, SIGALRM) == 1) {
-        errorlog("ALRM is BLOCKED !!! fixing... maybe we should clean all blocks on glftpd start, report this to gl devs");        
+        errorlog("ALRM is BLOCKED !!! fixing... maybe we should clean all blocks on glftpd start, report this to gl devs");
         sigemptyset(&sigset_tmp);
         sigaddset(&sigset_tmp, SIGALRM);
         sigprocmask(SIG_UNBLOCK, &sigset_tmp, &sigset);
     }
-
     //make sure we didnt forget to turn off toolong alarm
-     ASSERT(toolong_oldsig == NULL);
+    ASSERT(toolong_oldsig == NULL);
 }

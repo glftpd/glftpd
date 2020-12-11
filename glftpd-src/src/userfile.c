@@ -1113,7 +1113,7 @@ int load_userfile(char *username)
             gl_auto_check_strcpy(record.keyword, ptr, sizeof(record.keyword));
             cnt = 0;
             while ((ptr = strtok(NULL, " \t")) != NULL) {
-                if (cnt > MAX_ARGS) {    /*MAX ARGS allowed in LINE */
+                if (cnt > MAX_ARGS) {   /*MAX ARGS allowed in LINE */
                     ASSERT(0);
                     break;
                 }

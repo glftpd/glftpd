@@ -243,7 +243,7 @@ int load_groupfile(char *groupname)
             gl_auto_check_strcpy(record.keyword, ptr, MAX_GKYLEN);
             cnt = 0;
             while ((ptr = strtok(NULL, " \t")) != NULL) {
-                if (cnt > MAX_GARGS) {    /*MAX ARGS allowed in LINE */
+                if (cnt > MAX_GARGS) {  /*MAX ARGS allowed in LINE */
                     ASSERT(0);
                     break;
                 }
