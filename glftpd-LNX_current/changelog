@@ -5,6 +5,7 @@ glFTPd v2.11 (2020-12-24):
 Fix:	Improved ABOR handling to fix some bugs introduced in BETA3.
 Change:	Increased keyword size (to 30 chars) to allow longer custom commands.
 Fix:	Fixed "site show" command.
+Fix:	Fix group filtering in the stats binary with -o.
 
 glFTPd v2.11 BETA 3 (2020-07-02):
 Fix:	Fix real time CRC32 calculation on the fbsd build.

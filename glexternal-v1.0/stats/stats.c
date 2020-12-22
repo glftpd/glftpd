@@ -561,7 +561,7 @@ static int build_info(int which)
 	if (which & (DAY_STATS | WEEK_STATS | MONTH_STATS | ALL_STATS | NUKE_STATS)) {
 	    /* loop over all groups a user's in and check if we should exclude */
 	    while (i < 10 && gmatch != 1) {
-		if (!(ug.group_user[0][0]))
+		if (!i && !(ug.group_user[0][0]))
 		    groupname = "NoGroup";
 		else if ((ug.group_user[i][0]))
 		    groupname = &ug.group_user[i][0];
@@ -577,7 +577,7 @@ static int build_info(int which)
 		++i;
 	    }
 
-	    if (!gmatch || (onlygroups && gmatch == 2)) {
+	    if ((!onlygroups && gmatch == 0) || (onlygroups && gmatch == 2)) {
 		usr = user_new(ug.name, ug.tagline);
 		ustat = &ug.statsection[section];
 		usr->nukes = ustat->times_nuked;
@@ -613,7 +613,6 @@ static int build_info(int which)
 		    groupname = &ug.group_user[i][0];
 		else
 		    break;	/* no more groups */
-
 		if (stringlist_find(exclude_groups, groupname) != -1)
 		    continue;	/* don't include this group */
 
