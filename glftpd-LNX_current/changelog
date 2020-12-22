@@ -1,7 +1,12 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-glFTPd v2.11 BETA 3 ():
+glFTPd v2.11 (2020-12-24):
+Fix:	Improved ABOR handling to fix some bugs introduced in BETA3.
+Change:	Increased keyword size (to 30 chars) to allow longer custom commands.
+Fix:	Fixed "site show" command.
+
+glFTPd v2.11 BETA 3 (2020-07-02):
 Fix:	Fix real time CRC32 calculation on the fbsd build.
 Change:	The networking code for control connection was rewritten. Should result on much less flushes when TLS is used which means
 	less packets sent and much lower latency.
