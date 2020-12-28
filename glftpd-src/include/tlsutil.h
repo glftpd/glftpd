@@ -92,7 +92,7 @@ void gl_attach_data_conn(int fd, enum DATA_CONN_DIRECTION direction);
 int gl_printf(CONN * conn, const char *fmt, ...);
 int gl_flush(CONN * conn);
 int gl_puts(CONN * conn, const char *s);
-int gl_putc(CONN * conn, const char c);
+int gl_putc(CONN * conn, const int c);
 int gl_getc(CONN * conn);
 
 void gl_activate_buffer(CONN * conn, int buffer_activate);

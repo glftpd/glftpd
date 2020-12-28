@@ -1158,7 +1158,7 @@ int gl_flush(CONN * conn)
     return EOF;
 }
 
-int gl_putc(CONN * conn, const char c)
+int gl_putc(CONN * conn, const int c)
 {
     ASSERT(conn);
     ASSERT(conn->buffering);
@@ -1167,11 +1167,11 @@ int gl_putc(CONN * conn, const char c)
 
 #ifdef DEBUG
     if (conn == &ctrl_conn) {
-        log_debug("written putc (%s)", c);
+        log_debug("written putc (%d)", c);
     }
 #endif
-
-    int res = BIO_write(bio, &c, 1);
+    unsigned char uc = (unsigned char)c;
+    int res = BIO_write(bio, &uc, 1);
     if (res > 0)
         return res;
     return EOF;
@@ -1202,10 +1202,10 @@ int gl_getc(CONN * conn)
     ASSERT(conn->buffering);
     BIO *bio = conn->rbio;
     ASSERT(bio);
-    char c;
-    int res = BIO_read(bio, &c, 1);
+    unsigned char uc;
+    int res = BIO_read(bio, &uc, 1);
     if (res > 0)
-        return c;
+        return (int)uc;
     return EOF;
 }
 

@@ -2669,8 +2669,6 @@ int dataconn(char *name, off_t size, enum DATA_CONN_DIRECTION direction, int *xf
 
 int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
 {
-    int tchar;
-    char c;
     char *volatile dlbuf = NULL;
     char tempbuf[256];
     char *volatile mmapbuf = NULL;
@@ -2701,8 +2699,8 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
         gl_activate_buffer(&data_conn, 1);
         log_debug("ascii download");
         int out_ok = 1;
+        int tchar;
         while (out_ok && (tchar = getc(instr)) != EOF) {
-            c = (char) tchar;
             if (++byte_count % 4096 == 0) {
                 //log_debug("ascii download speedcheck");
                 alarm(data_timeout);
@@ -2711,7 +2709,7 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
                 check_for_cmd();
                 check_rate(receivepath, uf.traffic_down, 1);
             }
-            if (c == '\n') {
+            if ((unsigned char)tchar == '\n') {
                 int written = gl_putc(&data_conn, '\r');        // add \r to \n, even if this file contained \r before
                 if (written == EOF) {
                     out_ok = 0;
@@ -2720,9 +2718,9 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
                 }
             }
 
-            int written = gl_putc(&data_conn, c);
+            int written = gl_putc(&data_conn, tchar);
             if (written == EOF) {
-                log_debug("ascii download EOF during %c write", c);
+                log_debug("ascii download EOF during %u write", (unsigned char)tchar);
                 out_ok = 0;
                 break;
             }
