@@ -1643,11 +1643,11 @@ int store(char *par_name, char *mode_ptr, int unique)
 
         if (getaclentry("allow_ascii_uploads", &entry) && ARG0) {
             int allow_upload = 1;
-                for (int loop = 0; entry->arg[loop]; loop++) {
-                    if (match(filename, entry->arg[loop])) {
-                        allow_upload = 0;
-                    }
+            for (int loop = 0; entry->arg[loop]; loop++) {
+                if (match(filename, entry->arg[loop])) {
+                    allow_upload = 0;
                 }
+            }
             if (allow_upload == 1) {
                 reply(553, "Error: upload in ASCII mode is not allowed for this file type!");
                 return 1;
@@ -2717,7 +2717,7 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
         gl_activate_buffer(&data_conn, 1);
         log_debug("ascii download");
         int out_ok = 1;
-        int tchar;
+        int tchar, pchar = 0;
         while (out_ok && (tchar = getc(instr)) != EOF) {
             if (++byte_count % 4096 == 0) {
                 //log_debug("ascii download speedcheck");
@@ -2727,18 +2727,20 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
                 check_for_cmd();
                 check_rate(receivepath, uf.traffic_down, 1);
             }
-            if ((unsigned char)tchar == '\n') {
-                int written = gl_putc(&data_conn, '\r');        // add \r to \n, even if this file contained \r before
+
+            if (((unsigned char) tchar == '\n') && ((unsigned char) pchar != '\r')) {
+                int written = gl_putc(&data_conn, '\r');
                 if (written == EOF) {
                     out_ok = 0;
                     log_debug("ascii download EOF during rchar write");
                     break;
                 }
             }
+            pchar = tchar;
 
             int written = gl_putc(&data_conn, tchar);
             if (written == EOF) {
-                log_debug("ascii download EOF during %u write", (unsigned char)tchar);
+                log_debug("ascii download EOF during %u write", (unsigned char) tchar);
                 out_ok = 0;
                 break;
             }
