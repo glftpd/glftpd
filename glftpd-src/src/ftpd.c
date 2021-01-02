@@ -1259,7 +1259,7 @@ int retrieve(char *name)
 {
     FILE *fin;
     int csection = 0, exitcode = 0;
-    int loop, send_status = -1;
+    int send_status = -1;
     struct stat st;
     struct timeval tstop;
     char xferbuf[MAXPATHLEN], *fname;
@@ -1318,7 +1318,7 @@ int retrieve(char *name)
     if ((type == TYPE_A) && getaclentry("ascii_downloads", &entry) && ARG0) {
         exitcode = 1;
         if (is_numeric(ARG0) && (st.st_size <= atoi(ARG0) || atoi(ARG0) == 0)) {
-            for (loop = 1; entry->arg[loop]; loop++) {
+            for (int loop = 1; entry->arg[loop]; loop++) {
                 if (match(fname, entry->arg[loop])) {
                     exitcode = 0;
                 }
@@ -1438,7 +1438,7 @@ int retrieve(char *name)
     if (byte_count > 0) {       /* byte_count == 0 on send error */
         if (log_outbound_xfers) {
             strcpy(xferbuf, receivepath);
-            for (loop = 0; xferbuf[loop]; loop++)
+            for (int loop = 0; xferbuf[loop]; loop++)
                 if (isspace(xferbuf[loop]) || iscntrl(xferbuf[loop]))
                     xferbuf[loop] = '?';
             xferlog_write(diffsecs, byte_count, xferbuf, 'o');
@@ -1638,6 +1638,25 @@ int store(char *par_name, char *mode_ptr, int unique)
         return 1;
     }
 
+    if (type == TYPE_A) {
+        entry = NULL;
+
+        if (getaclentry("allow_ascii_uploads", &entry) && ARG0) {
+            int allow_upload = 1;
+                for (int loop = 0; entry->arg[loop]; loop++) {
+                    if (match(filename, entry->arg[loop])) {
+                        allow_upload = 0;
+                    }
+                }
+            if (allow_upload == 1) {
+                reply(553, "Error: upload in ASCII mode is not allowed for this file type!");
+                return 1;
+            }
+        } else {
+            reply(553, "Error: upload in ASCII mode is not allowed!");
+            return 1;
+        }
+    }
 
     if (stat(storepath, &st) < 0) {     /* file does not exist */
         open_flags = O_RDWR | O_CREAT | O_EXCL;
@@ -1882,9 +1901,8 @@ int store(char *par_name, char *mode_ptr, int unique)
     putenv(g_environment.speed);
 
     if (log_incoming_xfers) {
-        int loop;
         gl_auto_check_strcpy(xferbuf, storepath, sizeof(xferbuf));
-        for (loop = 0; xferbuf[loop]; loop++)
+        for (int loop = 0; xferbuf[loop]; loop++)
             if (isspace(xferbuf[loop]) || iscntrl(xferbuf[loop]))
                 xferbuf[loop] = '_';
         xferlog_write(diffsecs, byte_count, xferbuf, 'i');
