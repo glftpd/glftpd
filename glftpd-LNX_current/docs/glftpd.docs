@@ -1417,6 +1417,13 @@ pre_fxp_check <filepath> [pathmask]
  
         See "pre_check" for pathmask info, echoing and exitcodes.
 
+allow_ascii_uploads [filemask ...]
+	In case you want to allow ASCII mode upload for certain file types.
+	The file name will be matched against the filemasks and if it
+	matches any of them the upload will be allowed.
+ 
+	Example: allow_ascii_uploads *.[Tt][Xx][Tt] *.[Dd][Ii][Zz]
+	
 ascii_downloads <#> [filemask ...]
 	The maximum byte size that can be downloaded in ASCII mode.
 	Set it to 0 or any string (like 'disabled') to disable size check.
