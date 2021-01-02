@@ -42,7 +42,7 @@ static struct aclmember *parseline(char *keyword)
     gl_auto_check_strcpy(member->keyword, keyword, sizeof(member->keyword));
     cnt = 0;
     while ((ptr = strtok(NULL, " \t")) != NULL) {
-        if (cnt >= MAXARGS-1) {
+        if (cnt >= MAXARGS - 1) {
             errorlog("Too many args (>%d) in config file: %s %s %s %s %s ...",
                      MAXARGS - 1, member->keyword, member->arg[0], member->arg[1], member->arg[2], member->arg[3]);
             ASSERT(0);
@@ -82,7 +82,6 @@ static int parseacl(char *aclbuf)
         if (*aclptr == '\n' && aclptr > line && *(aclptr - 1) == '\r') {
             *(aclptr - 1) = 0;
         }
-
         //replace \n with \0 and skip to next line in if not end of file
         if (*aclptr != '\0') {
             *aclptr++ = (char) 0;

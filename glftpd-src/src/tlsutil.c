@@ -1170,7 +1170,7 @@ int gl_putc(CONN * conn, const int c)
         log_debug("written putc (%d)", c);
     }
 #endif
-    unsigned char uc = (unsigned char)c;
+    unsigned char uc = (unsigned char) c;
     int res = BIO_write(bio, &uc, 1);
     if (res > 0)
         return res;
@@ -1205,7 +1205,7 @@ int gl_getc(CONN * conn)
     unsigned char uc;
     int res = BIO_read(bio, &uc, 1);
     if (res > 0)
-        return (int)uc;
+        return (int) uc;
     return EOF;
 }
 
