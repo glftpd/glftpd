@@ -1,11 +1,14 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-glFTPd v2.11a ():
+glFTPd v2.11a (2021-01-03):
 Change: ASCII uploads are now not allowed by default! If you want to allow them for some (or all) files please add "allow_ascii_uploads" setting to your config file.
 	ASCII downloads are enabled by default but you can disable them using "ascii_downloads -1 *" for example.
 Change:	Returned to pre-2.11 ASCII download behaviour and dont add \r before \n in files that already have it. (For example if uploaded in BINARY mode.)
 Fix:	Fixed handling of ASCII uploads that contained 0xFF character.
+New:	Added "show_extension_utf8 yes" option for glftpd.conf to add UTF8 as a FEAT reply. Try this if you need unicode support for filenames/directories.
+	Please note that not all possible characters might be supported so please test and report any possible issues. Remember to remove the restrictions from
+	path-filter etc.
 
 glFTPd v2.11 (2020-12-24):
 Fix:	Improved ABOR handling to fix some bugs introduced in BETA3.

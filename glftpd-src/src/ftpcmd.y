@@ -581,14 +581,18 @@ USER SP username CRLF
 }
 |  FEAT CRLF
 {
-#ifdef TLS
-    stringreply(211, 629, 1, " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST\r\n EPRT\r\n EPSV\r\n CEPR");
-    /*lreply(211, "Extensions supported:\r\n%s", " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST\r\n EPRT\r\n EPSV\r\n CEPR"); */
-#else
-    stringreply(211, 629, 1, " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM\r\n EPRT\r\n EPSV\r\n CEPR");
-    /*lreply(211, "Extensions supported:\r\n%s", " MDTM\r\n SIZE\r\n SYST\r\n REST STREAM\r\n EPRT\r\n EPSV\r\n CEPR"); */
-#endif /*TLS*/
+    char *feats = " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST\r\n EPRT\r\n EPSV\r\n CEPR";
 
+    struct aclmember* entry = NULL;
+    if (getaclentry("show_extension_utf8", &entry) && ARG0) {
+        if (strcasecmp("yes", ARG0) == 0) {
+            feats = " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST\r\n UTF8\r\n EPRT\r\n EPSV\r\n CEPR";
+        }
+    }
+
+    stringreply(211, 629, 1, feats);
+    /*lreply(211, "Extensions supported:\r\n%s", feats); */
+    
     stringreply(211, 630, 0);
     /*reply(211, "End"); */
 }

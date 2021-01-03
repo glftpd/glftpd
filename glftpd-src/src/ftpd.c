@@ -63,6 +63,10 @@
 #define NI_IDN_USE_STD3_ASCII_RULES 0
 #endif
 
+#ifndef TLS
+#error we now require TLS to be enabled
+#endif
+
 //for loading ssl lib
 //#include <openssl/ssl.h>
 //#include <openssl/x509v3.h>
