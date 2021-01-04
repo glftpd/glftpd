@@ -456,6 +456,20 @@ tls_ops <stringlist>
 	need to be added here, and the SSL_OP_NO_TLS* options are controlled
 	through the allowed_protocols setting.
 
+SSL_CLEAN_SHUTDOWN <0/1>
+	Can be used to enable bidirectional shutdown of SSL protocol when
+	closing a data connection. This is usually not required since FTP
+	transfers are one directional (upload or download) so the usual way
+	was to send all data, close SSL and close the connection without
+	waiting for confirmation from the other side. With TLS 1.3 this
+	however can cause problems since the resumption tickets are now
+	sent by the server to the client after the handshake. If the
+	client just uploads data and closes the connection without waiting for
+	SSL shutdown, the server will get an error when trying to send the
+	ticket. Glftpd implements a workaround that tells openssl not to
+	attempt to send the ticker on uploads so everything should still
+	work even without bidirectional shutdown (default behaviour). See
+	https://github.com/openssl/openssl/issues/7948 for details.
 
  SECURITY SETTINGS:
  ------------------
@@ -1000,6 +1014,13 @@ valid_ip <IP> [IP ...]
 	This will only allow connections to localhost, and thus only connections
 	from localhost will work.
 
+show_extension_utf8 <yes/no>
+	If set to yes (no is the default), will make the FEAT command return
+	UTF8 flag to tell the ftp client that the server supports UTF8.
+	Please only enable this if your system and filesystem does support
+	UTF8 and you really want to support unicode characters in
+	directories and filenames. Remember you might need to modify
+	path-filter and other settings too.
 
  BANDWIDTH SETTINGS:
  -------------------
