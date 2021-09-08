@@ -319,33 +319,11 @@ ln -s config.h.$os include/config.h
 echo Creating Makefile.include...
 rm -f Makefile.include
 
-DH_SIZES="2048"
-DH_INC_FILE="include/tls_dh.h"
-if [ ! -f $DH_INC_FILE ]; then
- echo Creating $DH_INC_FILE...
- rm -f $DH_INC_FILE
- for dhsize in $DH_SIZES; do
-  if [ $CROSSCOMP -eq 1 ]; then
-   $PWD/../openssl/openssl_bins/bin/openssl dhparam -noout -C $dhsize >>$DH_INC_FILE
-   res=$?
-  else
-   $SSLDIR/bin/openssl dhparam -noout -C $dhsize >>$DH_INC_FILE
-   res=$?
-  fi
-  
-  if [ ! $res -eq 0 ]; then
-   rm -f $DH_INC_FILE
-   echo error generating dh params
-   exit 1
-  fi
- done
-fi
-
 # Set the TLS options in the Makefile
 if [ $TLS -eq 1 ]; then
  if [ $SSLDIR != "/usr" ]; then
   echo "SSLINCLUDE = -I$SSLDIR/include" >Makefile.include
-  echo "SSLLIBS    = -L$SSLDIR/lib" >>Makefile.include
+  echo "SSLLIBS    = -L$SSLDIR/lib -L$SSLDIR/lib64" >>Makefile.include
  else
   echo "SSLINCLUDE =" >>Makefile.include
   echo "SSLLIBS    =" >>Makefile.include

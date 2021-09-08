@@ -21,7 +21,6 @@
 #include <openssl/err.h>
 #include <openssl/rand.h>
 #include <openssl/engine.h>
-#include "tls_dh.h"
 
 #ifdef __STDC__
 #include <stdarg.h>
@@ -85,8 +84,6 @@ char *tls13_cipher_ctrl_suites = NULL;
 char *tls13_cipher_data_suites = NULL;
 char *tls13_cipher_dir_suites = NULL;
 
-char *tls_dhparam_file = NULL;
-
 enum DATA_CONN_DIRECTION data_conn_direction = DATA_CONN_DIRECTION_EMPTY;
 
 int data_pasv_fd = -1;
@@ -95,8 +92,6 @@ enum DATA_CONN_STATUS data_conn_status = DATA_CONN_STATUS_EMPTY;
 
 CONN data_conn = { NULL, NULL, NULL, -1, -1, 0, 0 };
 CONN ctrl_conn = { NULL, NULL, NULL, -1, -1, 0, 0 };
-
-DH *tmp_dh = NULL;
 
 const char *get_from_acl(const char *setting, const char *default_setting)
 {
@@ -179,8 +174,6 @@ int tls_set_config(void)
     if (tls_cert_file == NULL) {
         tls_cert_file = strdup(DEFCERTFILE);
     }
-
-    tls_dhparam_file = gl_strdup(get_from_acl("DHPARAM_FILE", NULL));
 
     tls_cipher_dir_list = gl_strdup(get_from_acl("CIPHERS_FOR_DIR", DEFAULTCIPHERDIRLIST));
     tls_cipher_data_list = gl_strdup(get_from_acl("CIPHERS_FOR_DATA", DEFAULTCIPHERDATALIST));
@@ -497,15 +490,9 @@ int tls_init_ctx(const char *id, SSL_CTX ** ssl_ctx_res, char *tls_cipher_list, 
         }
     }
 
-    ASSERT(tmp_dh != NULL);
-    SSL_CTX_set_tmp_dh(ssl_ctx, tmp_dh); {
-#if OPENSSL_VERSION_NUMBER >= 0x10100000L       //openssl 1.1.0 and higher
-        if (ecdhe_manual != 0) {
-            ASSERT(SSL_CTX_set1_curves_list(ssl_ctx, ecdhe_curves));
-        }
-#else
-#error not supported openssl
-#endif
+    SSL_CTX_set_dh_auto(ssl_ctx, 1);
+    if (ecdhe_manual != 0) {
+        ASSERT(SSL_CTX_set1_curves_list(ssl_ctx, ecdhe_curves));
     }
 
     ASSERT(tls_cipher_list);
@@ -570,33 +557,6 @@ int tls_init(void)
         return 2;
     }
 
-
-    {
-        if (tls_dhparam_file) {
-            check_file_tls(&tls_dhparam_file);
-            if (!tls_dhparam_file) {
-                errorlog("DHPARAM certificate file not found!");
-                return 2;
-            }
-        }
-        // set DHE 2048 key, no support for variable key size, allow override from file
-        ASSERT(tmp_dh == NULL);
-        tmp_dh = get_dh2048();
-        if (tls_dhparam_file) {
-            FILE *fp = NULL;
-            if ((fp = fopen(tls_dhparam_file, "r")) != NULL) {
-                tmp_dh = PEM_read_DHparams(fp, NULL, NULL, NULL);
-                if (tmp_dh == NULL) {
-                    errorlog("PEM_read_DHparams(%s) %s", tls_dhparam_file, (char *) ERR_error_string(ERR_get_error(), NULL));
-                    return 3;
-                }
-                fclose(fp);
-            } else {
-                errorlog("DHPARAM file defined but cannot be opened. %s", tls_dhparam_file);
-                return 3;
-            }
-        }
-    }
 
     if (!tls_key_file)
         tls_key_file = strdup(tls_cert_file);
@@ -928,11 +888,6 @@ void tls_cleanup(void)
         ssl_dirlist_ctx = NULL;
     }
 
-    if (tmp_dh) {
-        DH_free(tmp_dh);
-        tmp_dh = NULL;
-    }
-
     if (ssl_session_data) {
         SSL_SESSION_free(ssl_session_data);
     }
@@ -971,10 +926,6 @@ void tls_cleanup(void)
         tls13_cipher_data_suites = NULL;
     }
 
-    if (tls_dhparam_file) {
-        free(tls_dhparam_file);
-        tls_dhparam_file = NULL;
-    }
 #ifdef DEBUG_OPENSSL_MEM
     {
 
