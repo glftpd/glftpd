@@ -2081,51 +2081,47 @@ int getdatasock(enum DATA_CONN_DIRECTION data_direction, char *name, char *xfer_
 
         do {
             /* check if it matches af family we want */
-            if (af != active_addr->af) {
-                active_addr = active_addr->next;
-                continue;
-            }
+            if (af == active_addr->af) {
 
-            /* check load balancer data */
-            calc_speed_kbs(&current_upload_speed_kbs, &current_download_speed_kbs, active_addr);
+                /* check load balancer data */
+                calc_speed_kbs(&current_upload_speed_kbs, &current_download_speed_kbs, active_addr);
 
-            // download from server
-            if (data_direction == DATA_CONN_DIRECTION_DOWNLOAD) {
-                if (!active_addr->max_download_speed_kbs) {
-                    if (!fallback_active_addr) {
-                        fallback_active_addr = active_addr;
-                        fallback_current_speed_kbs = current_download_speed_kbs;
+                // download from server
+                if (data_direction == DATA_CONN_DIRECTION_DOWNLOAD) {
+                    if (!active_addr->max_download_speed_kbs) {
+                        if (!fallback_active_addr) {
+                            fallback_active_addr = active_addr;
+                            fallback_current_speed_kbs = current_download_speed_kbs;
+                        }
+                    } else {
+                        if (current_download_speed_kbs < active_addr->max_download_speed_kbs) {
+                            if ((active_addr->max_download_speed_kbs - current_download_speed_kbs) > selected_active_addr_avail_speed_kbs) {
+                                selected_active_addr = active_addr;
+                                selected_active_addr_avail_speed_kbs = active_addr->max_download_speed_kbs - current_download_speed_kbs;
+                                selected_active_addr_current_speed_kbs = current_download_speed_kbs;
+                            }
+                        }
                     }
-                } else {
-                    if (current_download_speed_kbs < active_addr->max_download_speed_kbs) {
-                        if ((active_addr->max_download_speed_kbs - current_download_speed_kbs) > selected_active_addr_avail_speed_kbs) {
-                            selected_active_addr = active_addr;
-                            selected_active_addr_avail_speed_kbs = active_addr->max_download_speed_kbs - current_download_speed_kbs;
-                            selected_active_addr_current_speed_kbs = current_download_speed_kbs;
+                }
+                // upload to server
+                else {
+                    if (!active_addr->max_upload_speed_kbs) {
+                        if (!fallback_active_addr) {
+                            fallback_active_addr = active_addr;
+                            fallback_current_speed_kbs = current_upload_speed_kbs;
+                        }
+                    } else {
+                        if (current_upload_speed_kbs < active_addr->max_upload_speed_kbs) {
+                            if ((active_addr->max_upload_speed_kbs - current_upload_speed_kbs) > selected_active_addr_avail_speed_kbs) {
+                                selected_active_addr = active_addr;
+                                selected_active_addr_avail_speed_kbs = active_addr->max_upload_speed_kbs - current_upload_speed_kbs;
+                                selected_active_addr_current_speed_kbs = current_upload_speed_kbs;
+                            }
                         }
                     }
                 }
             }
-            // upload to server
-            else {
-                if (!active_addr->max_upload_speed_kbs) {
-                    if (!fallback_active_addr) {
-                        fallback_active_addr = active_addr;
-                        fallback_current_speed_kbs = current_upload_speed_kbs;
-                    }
-                } else {
-                    if (current_upload_speed_kbs < active_addr->max_upload_speed_kbs) {
-                        if ((active_addr->max_upload_speed_kbs - current_upload_speed_kbs) > selected_active_addr_avail_speed_kbs) {
-                            selected_active_addr = active_addr;
-                            selected_active_addr_avail_speed_kbs = active_addr->max_upload_speed_kbs - current_upload_speed_kbs;
-                            selected_active_addr_current_speed_kbs = current_upload_speed_kbs;
-                        }
-                    }
-                }
-            }
-
             active_addr = active_addr->next;
-
         } while (active_addr != start_active_addr);
 
         if (!selected_active_addr) {
@@ -2568,7 +2564,7 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
         if (errno == EADDRINUSE || (errno == EINTR && retry < SWAITMAX)) {
             log_debug("dataconn_active connect sleeping");
             sleep((unsigned) swaitint);
-            retry += swaitint;
+            retry += 1;
             continue;
         }
         perror_reply(425, "Can't build data connection");
@@ -3264,6 +3260,7 @@ void fill_data_dest(char *host, char *port)
     struct addrinfo *result = NULL;
     if (!getaddrinfo(host, port, &hints_num, &result)) {
         ASSERT(sizeof(data_dest) >= result->ai_addrlen);
+        ASSERT(result == NULL);
 
         memcpy(&data_dest, result->ai_addr, result->ai_addrlen);
         dd_addrlen = result->ai_addrlen;
