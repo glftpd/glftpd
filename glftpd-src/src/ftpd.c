@@ -2082,7 +2082,6 @@ int getdatasock(enum DATA_CONN_DIRECTION data_direction, char *name, char *xfer_
         do {
             /* check if it matches af family we want */
             if (af == active_addr->af) {
-
                 /* check load balancer data */
                 calc_speed_kbs(&current_upload_speed_kbs, &current_download_speed_kbs, active_addr);
 
@@ -3260,11 +3259,13 @@ void fill_data_dest(char *host, char *port)
     struct addrinfo *result = NULL;
     if (!getaddrinfo(host, port, &hints_num, &result)) {
         ASSERT(sizeof(data_dest) >= result->ai_addrlen);
-        ASSERT(result == NULL);
 
         memcpy(&data_dest, result->ai_addr, result->ai_addrlen);
         dd_addrlen = result->ai_addrlen;
+    } else {
+        ASSERT(result == NULL);
     }
+
     if (result)
         freeaddrinfo(result);
 }
