@@ -1068,6 +1068,8 @@ ssize_t gl_write(CONN * conn, const void *buf, size_t count)
         return write(conn->wsock, buf, count);
 }
 
+//#define DEBUG_OUTPUT
+
 int gl_printf(CONN * conn, const char *fmt, ...)
 {
     ASSERT(conn);
@@ -1076,7 +1078,7 @@ int gl_printf(CONN * conn, const char *fmt, ...)
     ASSERT(bio);
     va_list list;
 
-#ifdef DEBUG
+#ifdef DEBUG_OUTPUT
     if (conn == &ctrl_conn) {
         va_start(list, fmt);
         char *buf;
@@ -1116,7 +1118,7 @@ int gl_putc(CONN * conn, const int c)
     BIO *bio = conn->wbio;
     ASSERT(bio);
 
-#ifdef DEBUG
+#ifdef DEBUG_OUTPUT
     if (conn == &ctrl_conn) {
         log_debug("written putc (%d)", c);
     }
@@ -1135,7 +1137,7 @@ int gl_puts(CONN * conn, const char *s)
     BIO *bio = conn->wbio;
     ASSERT(bio);
 
-#ifdef DEBUG
+#ifdef DEBUG_OUTPUT
     if (conn == &ctrl_conn) {
         log_debug("written puts (%s)", s);
     }

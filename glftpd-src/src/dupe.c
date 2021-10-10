@@ -150,8 +150,6 @@ int add_dupe(char *filename_to_add)
      *
      */
 
-    srand(time(NULL));
-
     gl_auto_check_sprintf(dupefile, sizeof(dupefile), "%s/logs/dupefile", datapath);
     delay_signaling();
     seteuid(0);
