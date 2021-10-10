@@ -47,7 +47,7 @@
 #define DEFAULTCIPHERDIRLIST13    DEFAULTCIPHERLIST13
 
 // disable all compression due to CRIME attack
-#define DEFAULTOPS SSL_OP_NO_COMPRESSION | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_PRIORITIZE_CHACHA  | SSL_OP_SINGLE_ECDH_USE
+#define DEFAULTOPS SSL_OP_NO_COMPRESSION | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_PRIORITIZE_CHACHA  | SSL_OP_SINGLE_ECDH_USE | SSL_OP_ENABLE_KTLS
 
 /* define if you want to check for OpenSSL-related memory leaks */
 /*#define DEBUG_OPENSSL_MEM*/
@@ -661,6 +661,8 @@ void tls_dump_info(SSL * DEBUGONLY(ssl), char *DEBUGONLY(type))
     const char *comp_text = comp ? SSL_COMP_get_name(comp) : "NONE";
     const char *exp_text = expansion ? SSL_COMP_get_name(expansion) : "NONE";
     log_debug("%s TLS compression status %s, Expansion %s", type, comp_text, exp_text);
+
+    log_debug("KTLS enabled ? read %d write %d", BIO_get_ktls_recv(SSL_get_rbio(ssl)), BIO_get_ktls_send(SSL_get_wbio(ssl)));
 #endif
 }
 

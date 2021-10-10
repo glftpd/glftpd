@@ -2070,9 +2070,9 @@ int getdatasock(enum DATA_CONN_DIRECTION data_direction, char *name, char *xfer_
         unsigned int selected_active_addr_avail_speed_kbs = 0;
         unsigned int selected_active_addr_current_speed_kbs = 0;
         unsigned int fallback_current_speed_kbs = 0;
-        
+
         log_debug("detdatasock with active_addr");
-        
+
         do {
             /* check if it matches af family we want */
             if (af == active_addr->af) {
@@ -2167,7 +2167,7 @@ int getdatasock(enum DATA_CONN_DIRECTION data_direction, char *name, char *xfer_
             portnum = 0;        /* let system choose */
 
         snprintf(portn, sizeof(portn), "%u", portnum);
-        
+
         log_debug("trying to getaddrinfo");
         if (!(i = getaddrinfo(tobindip, portn, &hints_num, &result))) {
             for (rp = result; rp; rp = rp->ai_next) {
@@ -2182,7 +2182,7 @@ int getdatasock(enum DATA_CONN_DIRECTION data_direction, char *name, char *xfer_
                         freeaddrinfo(result);
                     goto bad;
                 }
-                
+
                 errno = 0;
                 i = bind(s, rp->ai_addr, rp->ai_addrlen);
                 log_debug("trying to bind %d", i);
@@ -2767,12 +2767,13 @@ int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
         int filefd = fileno(instr);
         alarm(data_timeout);
 #ifdef HAVE_SENDFILE
-#ifdef TLS
-        if ((get_global_rate(receivepath, 1) == 0) && (uf.traffic_down == 0) && (tls_on_data == 0)) {
-#else
         if ((get_global_rate(receivepath, 1) == 0) && (uf.traffic_down == 0)) {
-#endif
-            if (sendfile_size > 0) {
+            int cansendfile = 1;
+            if (tls_on_data != 0) {
+                ASSERT(data_conn.ssl != NULL);
+                cansendfile = BIO_get_ktls_send(SSL_get_wbio(data_conn.ssl));
+            }
+            if (sendfile_size > 0 && cansendfile != 0) {
                 return dl_sendfile(tempbuf, filefd);
             }
         }
@@ -2932,7 +2933,6 @@ int dl_sendfile(char *oldcurdir, int infd)
     real_size = sendfile_size * 1024;
 
     ASSERT(data_conn_status == DATA_CONN_STATUS_CONNECTED);
-    ASSERT(data_conn.ssl == 0);
 
     /* set alarm to 0 but use TIMEO */
     tv.tv_sec = data_timeout;
@@ -2946,10 +2946,14 @@ int dl_sendfile(char *oldcurdir, int infd)
     alarm(0);
     //make it look like user is doing something during the first chunk
     online[PID].bytes_xfer = (unsigned long long) 1;
-/*	while((cnt = glsendfile(outfd, infd, &offset, SENDFILE_BUFSIZE)) > 0) { */
     while (1) {
         do {
-            cnt = glsendfile(data_conn.wsock, infd, &offset, real_size);
+            if (data_conn.ssl != NULL) {
+                cnt = SSL_sendfile(data_conn.ssl, infd, offset, real_size, 0);
+                offset += cnt;
+            } else {
+                cnt = glsendfile(data_conn.wsock, infd, &offset, real_size);
+            }
             log_debug("sendfile got cnt=%d real_size=%d", cnt, real_size);
             if (cnt <= 0) {
                 //dont update anything in this case

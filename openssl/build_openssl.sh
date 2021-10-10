@@ -28,11 +28,11 @@ fi
 
 rm -rf "$OPENSSL_BINS" "$OPENSSL_BINS_STATIC"
 cd "$OPENSSL_DIR"
-./config --prefix="$OPENSSL_BINS" no-threads no-tests
+./config --prefix="$OPENSSL_BINS" no-threads no-tests enable-ktls
 make clean
 make
 make install_sw
-./config --prefix="$OPENSSL_BINS_STATIC" no-shared no-threads no-tests
+./config --prefix="$OPENSSL_BINS_STATIC" no-shared no-threads no-tests enable-ktls
 make clean
 make
 make install_sw
