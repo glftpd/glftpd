@@ -379,15 +379,18 @@ static void calc_speed_kbs(unsigned int *upload, unsigned int *download, struct 
                 }
 
                 /* Find related passive address if any */
-                unsigned int j = 0, notfound = 1;
-                while (notfound && j < active_addr->passive_name_cnt) {
+                int notfound = 1;
+                for (unsigned int j = 0; j < active_addr->passive_name_cnt; j++) {
                     if (!strcmp(active_addr->passive_name[j], online_ext[i].xfer_addr)) {
+                        //found match
                         notfound = 0;
 #ifdef DEBUG_CALC_SPEED
-                        log_debug("LB:    skipped passive address %s (we want %s)", online_ext[i].xfer_addr, active_addr->passive_name);
+                        log_debug("LB:    found passive address %s (we want %s)", online_ext[i].xfer_addr, active_addr->passive_name[j]);
 #endif
+                        break;
                     }
                 }
+
                 if (notfound) {
 #ifdef DEBUG_CALC_SPEED
                     log_debug("LB:    no matching passive address at all");
@@ -5077,7 +5080,10 @@ int get_idnt_from_bnc()
     return 1;
 }
 
-//#define TESTCRC
+#ifdef DEBUG
+#define TESTCRC
+#endif
+
 #ifdef TESTCRC
 void test_crc32(void)
 {
@@ -5087,11 +5093,11 @@ void test_crc32(void)
     for (i = 0; i < 2560000; i++) {
         buff[i] = (uint8_t) i;
     }
-    for (i = 0; i < 500; i++) {
+    for (i = 0; i < 10; i++) {
         crc = crc32_16bytes_prefetch(buff, 2560000, crc, 256);
     }
-    printf("%0x\n", crc);
-    ASSERT(crc == 0xcbdc163b);
+    //printf("%0x\n", crc);
+    ASSERT(crc == 0xf80f060d);
 }
 #endif
 
