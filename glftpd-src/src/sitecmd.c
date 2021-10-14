@@ -255,11 +255,23 @@ int list_deleted_users(int msgcode)
     return (numusers);
 }
 
+void free_dnlist(struct dirent **dn_list, int count)
+{
+    // in case we didnt actually read anything
+    if (dn_list == NULL || count == 0) {
+        ASSERT(dn_list == NULL);
+        ASSERT(count == 0);
+        return;
+    }
+
+    for (int i = 0; i < count; i++) {
+        free(dn_list[i]);
+    }
+    free(dn_list);
+}
 
 void list_detail(int msgcode, char *args)
 {
-    struct dirent *dn;
-    DIR *dirg;
     //sendstr can get easily over 80
     char sendstr[500], tempbuf[100], tempbuf2[100], userpath[MAXPATHLEN];
     char *tokptr, *groupname = NULL, args2[128];
@@ -292,13 +304,17 @@ void list_detail(int msgcode, char *args)
     stringreply(msgcode, 578, 1);
     /*lreply(msgcode, "!GD!getailed !GU!gser !GL!gisting...!0"); */
     gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users", datapath);
-    dirg = opendir(userpath);
-    if (!dirg) {
+
+    // Use scandir instead of readdir to get a sorted output list.
+    struct dirent **dn_list;
+    int userfile_count = scandir(userpath, &dn_list, NULL, alphasort);
+    if (userfile_count < 0) {
         stringreply(msgcode, 299, 0, userpath);
         /*reply(msgcode, "!HCan't read user directory %s.!0", userpath); */
         return;
     }
-    while ((dn = readdir(dirg))) {
+    for (int current_user = 0; current_user < userfile_count; current_user++) {
+        struct dirent *dn = dn_list[current_user];
         gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
         if (invaliduser(dn->d_name, 1))
             continue;
@@ -413,8 +429,7 @@ void list_detail(int msgcode, char *args)
         if (!found) {
             stringreply(msgcode, 582, 0);
             /*reply(msgcode, "Incorrect keyword. Try 'site users help'."); */
-            if (dirg)
-                closedir(dirg);
+            free_dnlist(dn_list, userfile_count);
             return;
         }
         if (has_type(ug.flags, _DELETED_) && strcasecmp(tokptr, "deleted") != 0 && strcmp(tokptr, "6") != 0) {
@@ -478,8 +493,7 @@ void list_detail(int msgcode, char *args)
     stringreply(msgcode, 581, 0, numusers);
     /*reply (msgcode, "!g%d Total members.!0", numusers); */
 
-    if (dirg)
-        closedir(dirg);
+    free_dnlist(dn_list, userfile_count);
 }
 
 int userlist(int msgcode)
