@@ -629,7 +629,11 @@ echo "Done."
 if [ "$jail" = "y" ]; then
     confdir="$jaildir"
 else
-    confdir="/etc"
+     if [[ $os = freebsd* ]]; then
+         confdir="/usr/local/etc"
+     else
+         confdir="/etc"
+     fi
 fi
 
 echo -e "\nCopying required binaries to $jaildir$glroot/bin:"

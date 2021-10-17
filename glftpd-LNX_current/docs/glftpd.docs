@@ -1981,7 +1981,8 @@ site change <*> <string> <string>
 	wkly_allotment	[#,]<#>	Number of KiB this user will be given once a
 				week; needs the reset binary enabled in crontab.
 				First number is the section number (default 0),
-				second the number of KiB to give.
+				second the number of KiB to give (or
+				other units if [m/g/t] suffix is used).
 				User's credits are replaced, not added to.
 				Only one section at a time is supported.
 				Changing this immediately replaces the amount if
@@ -2024,7 +2025,8 @@ site change <*> <string> <string>
 				0 = Unlimited.
 	tagline		<stringlist> User's tagline (max 63 symbols).
 	comment		<stringlist> Changes the user's comment (max 49 symbols).
-	max_dlspeed	<#>	Downstream bandwidth control in KiB/s.
+	max_dlspeed	<#>	Downstream bandwidth control in KiB/s (or
+				other units if [m/g/t] suffix is used).
 				0 = Unlimited.
 	max_ulspeed	<#>	Same but for upstream.
 	max_sim_down	<#>	Maximum number of simultaneous downloads for the

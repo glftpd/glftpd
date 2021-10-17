@@ -1087,6 +1087,50 @@ void ufchange_help(int msgcode)
     /*reply(msgcode, "!HCommand Successful.!0"); */
 }
 
+int parse_size(const char *value, unsigned long *output)
+{
+    ASSERT(value);
+    ASSERT(output);
+
+    *output = 0;
+
+    log_debug("parse_size %s", value);
+
+    int multiplier = 1;
+
+    // Parse M/G/T
+    int i = strlen(value) - 1;
+    if (i > 0) {
+        if (value[i] == 'm' || value[i] == 'M') {
+            multiplier = 1024;
+        } else if (value[i] == 'g' || value[i] == 'G') {
+            multiplier = 1024 * 1024;
+        } else if (value[i] == 't' || value[i] == 'T') {
+            multiplier = 1024 * 1024 * 1024;
+        }
+    }
+    char *e;
+    errno = 0;
+    unsigned long res = strtoul(value, &e, 0) * multiplier;
+    if ((errno == ERANGE) || (errno == EINVAL)) {
+        return 0;
+    }
+    ASSERT(e);
+    if (multiplier == 1) {
+        if (*e != '\0') {
+            return 0;
+        }
+    } else {
+        if (e != &value[i]) {
+            return 0;
+        }
+    }
+
+    *output = res;
+    log_debug("parse_size parsed %lu", res);
+    return 1;
+}
+
 int ufchange(int msgcode, char *args, int quiet)
 {
     char *tokptr, user_name[24];
@@ -1414,10 +1458,9 @@ int ufchange(int msgcode, char *args, int quiet)
         sysoplog("'%.23s' changed ratio for '%.23s' from '%d' to '%d'", uf.name, user_name, ug.statsection[0].ratio, itmp);
         ug.statsection[0].ratio = itmp;
     } else if (strcmp(field, "max_dlspeed") == 0) {
-        char *e;
-        errno = 0;
-        unsigned long ultmp = strtoul(value, &e, 0);
-        if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
+        unsigned long ultmp;
+        int res = parse_size(value, &ultmp);
+        if (!res) {
             unlock_userfile(user_name);
             if (!quiet)
                 stringreply(msgcode, 430, 0);
@@ -1431,10 +1474,9 @@ int ufchange(int msgcode, char *args, int quiet)
         sysoplog("'%.23s' changed max_dlspeed for '%.23s' from '%lu' to '%lu'", uf.name, user_name, ug.traffic_down, ultmp);
         ug.traffic_down = ultmp;
     } else if (strcmp(field, "max_ulspeed") == 0) {
-        char *e;
-        errno = 0;
-        unsigned long ultmp = strtoul(value, &e, 0);
-        if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
+        unsigned long ultmp;
+        int res = parse_size(value, &ultmp);
+        if (!res) {
             unlock_userfile(user_name);
             if (!quiet)
                 stringreply(msgcode, 430, 0);
@@ -1564,17 +1606,16 @@ int ufchange(int msgcode, char *args, int quiet)
     } else if (strcmp(field, "wkly_allotment") == 0) {
         int sec = 0;
         char *val = value;
-        unsigned long ultmp;
-        char *e;
 
         if (val[1] == ',') {
             if (isdigit(val[0]))
                 sec = val[0] - 48;
             val += 2;
         }
-        errno = 0;
-        ultmp = strtoul(val, &e, 0);
-        if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
+
+        unsigned long ultmp;
+        int res = parse_size(val, &ultmp);
+        if (!res) {
             unlock_userfile(user_name);
             if (!quiet)
                 stringreply(msgcode, 430, 0);
@@ -1938,10 +1979,9 @@ int gfchange(int msgcode, char *args, int quiet)
         sysoplog("'%.23s' changed group allot_slots for '%.23s' from '%d' to '%d'", uf.name, group_name, gf.allot_slots, itmp);
         gf.allot_slots = itmp;
     } else if (strcmp(field, "max_allot_size") == 0) {
-        char *e;
-        errno = 0;
-        unsigned long ultmp = strtoul(value, &e, 0);
-        if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
+        unsigned long ultmp;
+        int res = parse_size(value, &ultmp);
+        if (!res) {
             if (!quiet)
                 stringreply(msgcode, 430, 0);
             /*reply(msgcode, "!GThe value specified is out of range.!0"); */
