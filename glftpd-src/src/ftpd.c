@@ -5284,12 +5284,12 @@ int main(int argc, char **argv, char **envp)
                 break;
             default:
                 errorlog("option -%c requires an argument", optopt);
-                break;
+                exit(1);
             }
             break;
         default:
             errorlog("unknown option -%c ignored", optopt);
-            break;
+            exit(1);
         }
     }                           /* while */
 
