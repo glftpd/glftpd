@@ -946,7 +946,7 @@ void tls_cleanup(void)
 
 typedef void (*mylogfunc)(char *fmt, ...);
 static void errorlog_ssl_error(int error, const char *where, int logAsError)
-{    
+{
     mylogfunc mylog;
     if (logAsError) {
         mylog = errorlog;
@@ -1007,7 +1007,7 @@ ssize_t gl_read(CONN * conn, void *buf, size_t count)
             case SSL_ERROR_WANT_READ:
                 ASSERT(0);
                 break;
-            case SSL_ERROR_SSL:            
+            case SSL_ERROR_SSL:
                 errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_read(ctrl)" : "gl_read(data)", 0);
                 conn->skip_shutdown = 1;
                 c = -1;
