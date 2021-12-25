@@ -4541,7 +4541,8 @@ void getpasvname(void)
                 sleep(3);
             }
 
-            if (ret_ai) {
+            // seems we sometimes get success but result as NULL ? why ?
+            if (ret_ai != 0 || result == NULL) {
                 ASSERT(result == NULL);
                 errorlog("Couldn't canonicalize hostname %s (%d: %s)", ARG0, ret_ai, gai_strerror(ret_ai));
                 dologout(-1);
