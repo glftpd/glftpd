@@ -608,14 +608,14 @@ void clean_ssl_shutdown(SSL * ssl)
         if (ret == 0)
             continue;           // try again
         if (ret < 0) {
-            switch (SSL_get_error(ssl, ret)) {
+            int newErr = SSL_get_error(ssl, ret);
+            switch (newErr) {
             case SSL_ERROR_WANT_READ:
             case SSL_ERROR_WANT_WRITE:
             case SSL_ERROR_WANT_ASYNC:
             case SSL_ERROR_WANT_ASYNC_JOB:
-                ASSERT(0);      // can this ever happen ?
-                // We just do busy waiting. Nothing clever
-                continue;
+                // can this ever happen ? we dont use non-blocking connections !
+                errorlog("WANT error happened during SSL_shutdown with error code '%d'", newErr);
             }
             ERR_clear_error();
             break;              // failed
@@ -1080,10 +1080,29 @@ ssize_t gl_write(CONN * conn, const void *buf, size_t count)
 
 //#define DEBUG_OUTPUT
 
+void tls_assure_buffering(CONN * conn)
+{
+    ASSERT(conn);
+    if (!conn->buffering) {
+        int isControl = 0;
+        int isEmpty = 0;
+
+        if (conn->wbio == NULL || conn->rbio == NULL) {
+            isEmpty = 1;
+        }
+        if (conn == &ctrl_conn) {
+            isControl = 1;
+        }
+        errorlog("Error trying to write to CONN! isControl %d isEmpty %d logging initialized %d", isControl, isEmpty, logging_initialized);
+        ASSERT(0);
+    }
+}
+
+
 int gl_printf(CONN * conn, const char *fmt, ...)
 {
     ASSERT(conn);
-    ASSERT(conn->buffering);
+    tls_assure_buffering(conn);
     BIO *bio = conn->wbio;
     ASSERT(bio);
     va_list list;
@@ -1111,7 +1130,8 @@ int gl_printf(CONN * conn, const char *fmt, ...)
 int gl_flush(CONN * conn)
 {
     ASSERT(conn);
-    ASSERT(conn->buffering);
+    tls_assure_buffering(conn);
+
     BIO *bio = conn->wbio;
     ASSERT(bio);
 
@@ -1124,7 +1144,8 @@ int gl_flush(CONN * conn)
 int gl_putc(CONN * conn, const int c)
 {
     ASSERT(conn);
-    ASSERT(conn->buffering);
+    tls_assure_buffering(conn);
+
     BIO *bio = conn->wbio;
     ASSERT(bio);
 
@@ -1143,7 +1164,8 @@ int gl_putc(CONN * conn, const int c)
 int gl_puts(CONN * conn, const char *s)
 {
     ASSERT(conn);
-    ASSERT(conn->buffering);
+    tls_assure_buffering(conn);
+
     BIO *bio = conn->wbio;
     ASSERT(bio);
 
@@ -1162,7 +1184,8 @@ int gl_puts(CONN * conn, const char *s)
 int gl_getc(CONN * conn)
 {
     ASSERT(conn);
-    ASSERT(conn->buffering);
+    tls_assure_buffering(conn);
+
     BIO *bio = conn->rbio;
     ASSERT(bio);
     unsigned char uc;
