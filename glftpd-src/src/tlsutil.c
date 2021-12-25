@@ -944,36 +944,44 @@ void tls_cleanup(void)
 #endif                          /* DEBUG_OPENSSL_MEM */
 }
 
-static void errorlog_ssl_error(int error, const char *where)
-{
+typedef void (*mylogfunc)(char *fmt, ...);
+static void errorlog_ssl_error(int error, const char *where, int logAsError)
+{    
+    mylogfunc mylog;
+    if (logAsError) {
+        mylog = errorlog;
+    } else {
+        mylog = log_debug;
+    }
+
     switch (error) {
     case SSL_ERROR_NONE:
     case SSL_ERROR_ZERO_RETURN:
         return;
     case SSL_ERROR_SSL:
-        errorlog("Panic: SSL_ERROR_SSL in %s!", where);
+        mylog("Panic: SSL_ERROR_SSL in %s!", where);
         break;
     case SSL_ERROR_WANT_READ:
-        errorlog("Panic: SSL_ERROR_WANT_READ in %s!", where);
+        mylog("Panic: SSL_ERROR_WANT_READ in %s!", where);
         break;
     case SSL_ERROR_WANT_WRITE:
-        errorlog("Panic: SSL_ERROR_WANT_WRITE in %s!", where);
+        mylog("Panic: SSL_ERROR_WANT_WRITE in %s!", where);
         break;
     case SSL_ERROR_WANT_X509_LOOKUP:
-        errorlog("Panic: SSL_ERROR_WANT_X509_LOOKUP in %s!", where);
+        mylog("Panic: SSL_ERROR_WANT_X509_LOOKUP in %s!", where);
         break;
     case SSL_ERROR_SYSCALL:
-        errorlog("Panic: SSL_ERROR_SYSCALL in %s!", where);
+        mylog("Panic: SSL_ERROR_SYSCALL in %s!", where);
         break;
     case SSL_ERROR_WANT_CONNECT:
-        errorlog("Panic: SSL_ERROR_WANT_CONNECT in %s!", where);
+        mylog("Panic: SSL_ERROR_WANT_CONNECT in %s!", where);
         break;
     default:
-        errorlog("Panic: SSL_ERROR %d in %s!", error, where);
+        mylog("Panic: SSL_ERROR %d in %s!", error, where);
         break;
     }
     while ((error = ERR_get_error())) {
-        errorlog("       More info: %s", ERR_error_string(error, NULL));
+        mylog("       More info: %s", ERR_error_string(error, NULL));
     }
 }
 
@@ -999,8 +1007,8 @@ ssize_t gl_read(CONN * conn, void *buf, size_t count)
             case SSL_ERROR_WANT_READ:
                 ASSERT(0);
                 break;
-            case SSL_ERROR_SSL:
-                errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_read(ctrl)" : "gl_read(data)");
+            case SSL_ERROR_SSL:            
+                errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_read(ctrl)" : "gl_read(data)", 0);
                 conn->skip_shutdown = 1;
                 c = -1;
                 break;
@@ -1012,7 +1020,7 @@ ssize_t gl_read(CONN * conn, void *buf, size_t count)
                 /* falls through with new errorcode */
                 /* FALLTHRU */
             default:
-                errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_read(ctrl)" : "gl_read(data)");
+                errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_read(ctrl)" : "gl_read(data)", 1);
                 c = -1;
             }
         }
@@ -1048,7 +1056,7 @@ ssize_t gl_write(CONN * conn, const void *buf, size_t count)
                 ASSERT(0);
                 break;
             case SSL_ERROR_SSL:
-                errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_write(ctrl)" : "gl_write(data)");
+                errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_write(ctrl)" : "gl_write(data)", 0);
                 conn->skip_shutdown = 1;
                 c = -1;
                 break;
@@ -1060,7 +1068,7 @@ ssize_t gl_write(CONN * conn, const void *buf, size_t count)
                 /* falls through with new errorcode */
                 /* FALLTHRU */
             default:
-                errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_write(ctrl)" : "gl_write(data)");
+                errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_write(ctrl)" : "gl_write(data)", 1);
                 c = -1;
                 break;
             }
