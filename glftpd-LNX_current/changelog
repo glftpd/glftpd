@@ -1,8 +1,8 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-glFTPd v2.12 ():
-Change: added support for OpenSSL 3.0
+glFTPd v2.12 (2021-12-25):
+Change: added support for OpenSSL 3.0 and switch version to OpenSSL 3.0.1
 Change: add support for KTLS and SSL_sendfile
 Change: removed support for DHPARAM_FILE option
 Change: cleanup glftpd.conf parsing for pasv_addr and active_addr
@@ -11,6 +11,9 @@ Fix:	Fix infinite loop sometimes happening with load balacing multiple named int
 Change: Make "site users" alphabetically sorted.
 Change: Site change now supports "xx[m/g/t]" units for max_dlspeed, max_ulspeed, wkly_allotment, max_allot_size. For example "site change username max_dlspeed 2g".
 Change: Improved installgl.sh to use "/usr/local/etc" for glftpd on fbsd.
+New:	Enhance some errors in error.log to provide more info.
+New:	Commandline parsing errors now stop glftpd from starting so check your syslogs if gl doesnt start :)
+Change:	Dont report some ssl errors so error.log isnt so spammed with common network problems.
 
 glFTPd v2.11a (2021-01-03):
 Change: ASCII uploads are now not allowed by default! If you want to allow them for some (or all) files please add "allow_ascii_uploads" setting to your config file.
