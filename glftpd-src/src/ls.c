@@ -644,7 +644,7 @@ static void print_dir(CONN * ls_conn, const char *name, const char *realname)
         dir = strdup(realname ? realname : name);
         assert(dir);
         gl_printf(ls_conn, "%s:\r\n", strip_homedir(dir));
-        byte_count += strlen(dir + 3);
+        byte_count += strlen(strip_homedir(dir)) + 3;
         free(dir);
     }
 

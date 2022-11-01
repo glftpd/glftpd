@@ -251,7 +251,7 @@ if [ $res = 0 ]; then
  gccflags="$gccflags $trybuildflags"
 fi
 
-trybuildflags="-flto"
+trybuildflags="-flto=auto"
 trybuildldflags=""
 trybuild
 if [ $res = 0 ]; then

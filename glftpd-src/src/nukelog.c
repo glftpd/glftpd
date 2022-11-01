@@ -137,7 +137,7 @@ void list_nukes(int msgcode, char *numtimes)
             gl_auto_check_strcpy(cc.cookie_temp1, strrchr(npath.dirname, '/') + sizeof(char), sizeof(cc.cookie_temp1));
 
         gl_auto_sprintf(cc.cookie_temp3, "%2dx%5.1fM", npath.mult, (float) npath.bytes);
-        while (getacookie("nukes.body", &cookie) && COOKIE) {
+        while (getacookie("nukes.body", &cookie) && COOKIE[0]) {
             cookiefmt(msgcode, COOKIE, tempbuf2, NULL);
             lreply(msgcode, "%s", tempbuf2);
         }
@@ -186,7 +186,7 @@ void list_unnukes(int msgcode, char *numtimes)
             gl_auto_check_strcpy(cc.cookie_temp1, strrchr(npath.dirname, '/') + sizeof(char), sizeof(cc.cookie_temp1));
 
         gl_auto_sprintf(cc.cookie_temp3, "%2dx%5.1fM", npath.mult, (float) npath.bytes);
-        while (getacookie("unnukes.body", &cookie) && COOKIE) {
+        while (getacookie("unnukes.body", &cookie) && COOKIE[0]) {
             cookiefmt(msgcode, COOKIE, tempbuf2, NULL);
             lreply(msgcode, "%s", tempbuf2);
         }

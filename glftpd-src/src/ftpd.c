@@ -468,7 +468,7 @@ void extract_ident(char *ident)
         *(hoststart) = '\0';
     normalize_addr(ipstart, remoteip, sizeof(remoteip));
 
-    if (hoststart) {
+    if (hoststart && strlen(hoststart) > 0) {
         gl_auto_check_strcpy(remotehost, hoststart + 1, sizeof(remotehost));
         if (!is_ip(remotehost)) /* dike support */
             hostok = 1;
@@ -3682,7 +3682,7 @@ int cwd(char *dir)
          * and use / at end in case dir is . or .. so gl_real_path resolves it */
         /* also if pwddir == home then pwddir + hlen will point to \0 and wannabe_path will be "/" then,
          * thus we need to check for that */
-        snprintf(wannabe_path, sizeof(wannabe_path), "/%s/%s/", (pwddir + hlen) ? (pwddir + hlen) : "", dir);
+        snprintf(wannabe_path, sizeof(wannabe_path), "/%s/%s/", *(pwddir + hlen) ? (pwddir + hlen) : "", dir);
     }
     gl_real_path(wannabe_path, path, 0);
     while (getaclentry("nosymderef", &entry) && ARG0 && nosymmatch) {
@@ -4997,7 +4997,7 @@ void show_stats(int use_lreply)
     }
 
     get_free_space(NULL);
-    if (getacookie("statline.txt", &cookie) && COOKIE)
+    if (getacookie("statline.txt", &cookie) && COOKIE[0])
         cookiefmt(226, COOKIE, work_buff, NULL);
     else {
         cnt = get_section(online[PID].currentdir);
@@ -5011,7 +5011,7 @@ void show_stats(int use_lreply)
                       work_buff, NULL);
     }
 
-    while (getacookie("statline.txt", &cookie) && COOKIE) {
+    while (getacookie("statline.txt", &cookie) && COOKIE[0]) {
         lreply(226, "%s!0", work_buff);
         cookiefmt(226, COOKIE, work_buff, NULL);
     }

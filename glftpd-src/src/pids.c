@@ -791,12 +791,12 @@ void who(int msgcode, int mode)
                 gl_auto_check_strcpy(cc.cookie_temp2, actionbuf, sizeof(cc.cookie_temp2));
             }
             if (mode) {         /* who display */
-                while (getacookie("who.body", &cookie) && COOKIE) {
+                while (getacookie("who.body", &cookie) && COOKIE[0]) {
                     cookiefmt(msgcode, COOKIE, work_buff, NULL);
                     lreply(msgcode, "%s", work_buff);
                 }
             } else {            /* swho display */
-                while (getacookie("swho.body", &cookie) && COOKIE) {
+                while (getacookie("swho.body", &cookie) && COOKIE[0]) {
                     cookiefmt(msgcode, COOKIE, work_buff, NULL);
                     lreply(msgcode, "%s", work_buff);
                 }

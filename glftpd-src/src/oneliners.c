@@ -42,7 +42,7 @@ int show_oneliners(int msgcode)
         fseek(file, startpos, SEEK_SET);
 
     /* Check if we have the cookie in the mem, if not read it */
-    if (!getacookie("onel.body", &cookie) && COOKIE) {
+    if (!(getacookie("onel.body", &cookie) && COOKIE[0])) {
         readcookies("onel.body");
         getacookie("onel.body", &cookie);
     }

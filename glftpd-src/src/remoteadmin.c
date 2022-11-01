@@ -685,7 +685,7 @@ int ip_warning(int msgcode, int ipcheck)
 void free_normalized_ips(char *ips[][2], int numips)
 {
     for (--numips; numips >= 0; --numips) {
-        if (ips[numips] && ips[numips][0] && free(ips[numips][0]))
+        if (ips[numips][0] && free(ips[numips][0]))
             ips[numips][0] = NULL;
     }
 }
@@ -988,7 +988,7 @@ int ufchange_grp(char *incoming)
         if (load_userfile(dn->d_name))
             continue;
         for (i = 0; i < 10; i++) {
-            if ((ug.group_user[i] != NULL && !strcmp(ug.group_user[i], gname)) || (ug.group_priv[i] != NULL && !strcmp(ug.group_priv[i], gname)))
+            if ((ug.group_user[i][0] != '\0' && !strcmp(ug.group_user[i], gname)) || (ug.group_priv[i][0] != '\0' && !strcmp(ug.group_priv[i], gname)))
                 break;
         }
         if (i == 10)

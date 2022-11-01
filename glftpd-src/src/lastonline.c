@@ -126,9 +126,9 @@ int show_lastonline(int msgcode, char *args)
         tmpptr = strtok(NULL, " ");
     }
 
-    if (!getacookie("laston.body", &cookie) && COOKIE) {
+    if (!(getacookie("laston.body", &cookie) && COOKIE[0])) {
         readcookies("laston.body");
-        if (!getacookie("laston.body", &cookie) && COOKIE)
+        if (!(getacookie("laston.body", &cookie) && COOKIE[0]))
             return 0;
     }
 

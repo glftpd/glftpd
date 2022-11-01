@@ -120,7 +120,7 @@ int print_nuke(void)
 
     uptr = uhead;
     cc.cookie_count = 0;
-    if (!getacookie("nuketop.body", &cookie) && COOKIE) {
+    if (!(getacookie("nuketop.body", &cookie) && COOKIE[0])) {
         readcookies("nuketop.body");
         getacookie("nuketop.body", &cookie);
     }
@@ -692,7 +692,7 @@ void site_stats(int code, int stat, char *args)
         build_info(2, grpname);
         if (uhead != NULL)
             qs_list_up();
-        if (!getacookie("wkup.body", &cookie) && COOKIE) {
+        if (!(getacookie("wkup.body", &cookie) && COOKIE[0])) {
             readcookies("wkup.body");
             getacookie("wkup.body", &cookie);
         }
@@ -707,7 +707,7 @@ void site_stats(int code, int stat, char *args)
         build_info(2, grpname);
         if (uhead != NULL)
             qs_list_down();
-        if (!getacookie("wkdn.body", &cookie) && COOKIE) {
+        if (!(getacookie("wkdn.body", &cookie) && COOKIE[0])) {
             readcookies("wkdn.body");
             getacookie("wkdn.body", &cookie);
         }
@@ -722,7 +722,7 @@ void site_stats(int code, int stat, char *args)
         build_info(3, grpname);
         if (uhead != NULL)
             qs_list_up();
-        if (!getacookie("dayup.body", &cookie) && COOKIE) {
+        if (!(getacookie("dayup.body", &cookie) && COOKIE[0])) {
             readcookies("dayup.body");
             getacookie("dayup.body", &cookie);
         }
@@ -737,7 +737,7 @@ void site_stats(int code, int stat, char *args)
         build_info(3, grpname);
         if (uhead != NULL)
             qs_list_down();
-        if (!getacookie("daydn.body", &cookie) && COOKIE) {
+        if (!(getacookie("daydn.body", &cookie) && COOKIE[0])) {
             readcookies("daydn.body");
             getacookie("daydn.body", &cookie);
         }
@@ -752,7 +752,7 @@ void site_stats(int code, int stat, char *args)
         build_info(4, grpname);
         if (uhead != NULL)
             qs_list_up();
-        if (!getacookie("monthup.body", &cookie) && COOKIE) {
+        if (!(getacookie("monthup.body", &cookie) && COOKIE[0])) {
             readcookies("monthup.body");
             getacookie("monthup.body", &cookie);
         }
@@ -767,7 +767,7 @@ void site_stats(int code, int stat, char *args)
         build_info(4, grpname);
         if (uhead != NULL)
             qs_list_down();
-        if (!getacookie("monthdn.body", &cookie) && COOKIE) {
+        if (!(getacookie("monthdn.body", &cookie) && COOKIE[0])) {
             readcookies("monthdn.body");
             getacookie("monthdn.body", &cookie);
         }
@@ -782,7 +782,7 @@ void site_stats(int code, int stat, char *args)
         build_info(1, grpname);
         if (uhead != NULL)
             qs_list_up();
-        if (!getacookie("alup.body", &cookie) && COOKIE) {
+        if (!(getacookie("alup.body", &cookie) && COOKIE[0])) {
             readcookies("alup.body");
             getacookie("alup.body", &cookie);
         }
@@ -797,7 +797,7 @@ void site_stats(int code, int stat, char *args)
         build_info(1, grpname);
         if (uhead != NULL)
             qs_list_down();
-        if (!getacookie("aldn.body", &cookie) && COOKIE) {
+        if (!(getacookie("aldn.body", &cookie) && COOKIE[0])) {
             readcookies("aldn.body");
             getacookie("aldn.body", &cookie);
         }
@@ -822,7 +822,7 @@ void site_stats(int code, int stat, char *args)
         accum_stats(1);
         if (ghead != NULL)
             qs_list_gup();
-        if (!getacookie("gpal.body", &cookie) && COOKIE) {
+        if (!(getacookie("gpal.body", &cookie) && COOKIE[0])) {
             readcookies("gpal.body");
             getacookie("gpal.body", &cookie);
         }
@@ -837,7 +837,7 @@ void site_stats(int code, int stat, char *args)
         accum_stats(2);
         if (ghead != NULL)
             qs_list_gup();
-        if (!getacookie("gpwk.body", &cookie) && COOKIE) {
+        if (!(getacookie("gpwk.body", &cookie) && COOKIE[0])) {
             readcookies("gpwk.body");
             getacookie("gpwk.body", &cookie);
         }
@@ -852,7 +852,7 @@ void site_stats(int code, int stat, char *args)
         accum_stats(2);
         if (ghead != NULL)
             qs_list_gdn();
-        if (!getacookie("gpwd.body", &cookie) && COOKIE) {
+        if (!(getacookie("gpwd.body", &cookie) && COOKIE[0])) {
             readcookies("gpwd.body");
             getacookie("gpwd.body", &cookie);
         }
@@ -867,7 +867,7 @@ void site_stats(int code, int stat, char *args)
         accum_stats(1);
         if (ghead != NULL)
             qs_list_gdn();
-        if (!getacookie("gpad.body", &cookie) && COOKIE) {
+        if (!(getacookie("gpad.body", &cookie) && COOKIE[0])) {
             readcookies("gpad.body");
             getacookie("gpad.body", &cookie);
         }
@@ -882,7 +882,7 @@ void site_stats(int code, int stat, char *args)
         accum_stats(3);
         if (ghead != NULL)
             qs_list_gup();
-        if (!getacookie("gpmu.body", &cookie) && COOKIE) {
+        if (!(getacookie("gpmu.body", &cookie) && COOKIE[0])) {
             readcookies("gpmu.body");
             getacookie("gpmu.body", &cookie);
         }
@@ -897,7 +897,7 @@ void site_stats(int code, int stat, char *args)
         accum_stats(3);
         if (ghead != NULL)
             qs_list_gdn();
-        if (!getacookie("gpmd.body", &cookie) && COOKIE) {
+        if (!(getacookie("gpmd.body", &cookie) && COOKIE[0])) {
             readcookies("gpmd.body");
             getacookie("gpmd.body", &cookie);
         }
@@ -912,7 +912,7 @@ void site_stats(int code, int stat, char *args)
         accum_stats(4);
         if (ghead != NULL)
             qs_list_gup();
-        if (!getacookie("gpdu.body", &cookie) && COOKIE) {
+        if (!(getacookie("gpdu.body", &cookie) && COOKIE[0])) {
             readcookies("gpdu.body");
             getacookie("gpdu.body", &cookie);
         }
@@ -927,7 +927,7 @@ void site_stats(int code, int stat, char *args)
         accum_stats(4);
         if (ghead != NULL)
             qs_list_gdn();
-        if (!getacookie("gpdd.body", &cookie) && COOKIE) {
+        if (!(getacookie("gpdd.body", &cookie) && COOKIE[0])) {
             readcookies("gpdd.body");
             getacookie("gpdd.body", &cookie);
         }

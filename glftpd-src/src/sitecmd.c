@@ -181,7 +181,7 @@ void show_bytes(int msgcode, int maxlines)
 
     if (numnames == 0)
         return;
-    if (!getacookie("show_totals.body", &cookie) && COOKIE)
+    if (!(getacookie("show_totals.body", &cookie) && COOKIE[0]))
         return;
     qsort(uploader, maxlines, sizeof(struct Symbol), (void *) Compare);
     cc.cookie_count = 0;
@@ -1082,7 +1082,7 @@ void send_grp_msg(char *incoming)
         if (load_userfile(dn->d_name))
             continue;
         for (i = 0; i < 10; i++) {
-            if ((ug.group_user[i] != NULL && !strcasecmp(ug.group_user[i], gname)) || (ug.group_priv[i] != NULL && !strcasecmp(ug.group_priv[i], gname)))
+            if ((ug.group_user[i][0] != '\0' && !strcasecmp(ug.group_user[i], gname)) || (ug.group_priv[i][0] != '\0' && !strcasecmp(ug.group_priv[i], gname)))
                 break;
         }
         if (i == 10)
