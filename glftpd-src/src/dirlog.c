@@ -163,7 +163,7 @@ static long search_cache_for_dir(dirlog_cache * cache, char *dirpath, int *cache
 
 #ifdef DEBUG_DIRLOG_CACHE
             log_debug("found dir in cache %s with index %d should be pos %ld status %d", dirpath, i, cache[i].fpos, cache[i].status);
-#endif                          /*  */
+#endif
             //we found it in cache, move it to the start
             //so frequently used dirs are not removed from cache
             if (i != 0) {
@@ -213,15 +213,20 @@ static void add_dir_to_cache(dirlog_cache * cache, char *dirpath, long filepos)
     }
 
 #ifdef DEBUG_DIRLOG_CACHE
-    log_debug("adding dir to caches end %s", dirpath);
+    log_debug("adding dir to caches start and deleting oldest %s", dirpath);
 #endif
 
-    //no free space,delete oldest
-    for (a = 1; a < DIRLOG_CACHE_SIZE; a++) {
-        cache[a - 1] = cache[a];
+    //no free space,delete oldest and add to the start
+    for (a = DIRLOG_CACHE_SIZE - 1; a > 0; a--) {
+        cache[a] = cache[a - 1];
     }
-    i = DIRLOG_CACHE_SIZE - 1;
+    i = 0;
   add:
+
+#ifdef DEBUG_DIRLOG_CACHE
+    log_debug("adding dir to caches %s position %d", dirpath, i);
+#endif  
+
     gl_auto_check_strcpy(cache[i].name, dirpath, sizeof(cache[i].name));
     cache[i].fpos = filepos;
     if (filepos == -1) {
