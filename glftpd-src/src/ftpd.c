@@ -144,6 +144,7 @@ char **Argv = NULL;             /* pointer to argument vector */
 char *LastArgv = NULL;          /* end of argv */
 char proctitle[BUFSIZ];         /* initial part of title */
 int added_dupe = 0;
+int ignore_recursive_dirlist = 0;       /* ignore recursive -R dirlist */
 char switches[30];              /* switches for lslong */
 char maxstars = 2;              /* maximum asterisks in ls arguments */
 char file_dl_count = 1;         /* by default, change files' GID by +1 each time
@@ -468,7 +469,7 @@ void extract_ident(char *ident)
         *(hoststart) = '\0';
     normalize_addr(ipstart, remoteip, sizeof(remoteip));
 
-    if (hoststart && strlen(hoststart) > 0) {
+    if (hoststart && strlen(hoststart + 1) > 0) {
         gl_auto_check_strcpy(remotehost, hoststart + 1, sizeof(remotehost));
         if (!is_ip(remotehost)) /* dike support */
             hostok = 1;
@@ -476,6 +477,7 @@ void extract_ident(char *ident)
         /* for bnc that do not provide revdns part (like cbbncd <= 0.11) */
         gl_auto_check_strcpy(remotehost, remoteip, sizeof(remotehost));
     }
+
     if (!hostok && resolve_dns) {
         struct addrinfo *result = NULL, *rp;
         int tries = 0;
@@ -3729,7 +3731,16 @@ int cwd(char *dir)
                 return 0;
             }
         }
-        if (isdigit(dir[0]) && (!dir[1] || (isdigit(dir[1]) && !dir[2]))) {
+
+        int nonumdir = 0;
+        entry = NULL;
+        while (getaclentry("nonumdir", &entry) && ARG0 && !nonumdir) {
+            if (comparedir(ARG0, path, 1)) {
+                nonumdir = 1;
+            }
+        }
+
+        if (!nonumdir && isdigit(dir[0]) && (!dir[1] || (isdigit(dir[1]) && !dir[2]))) {
             /* cd to one of the newest dirs */
             numchk = atoi(dir);
             if ((numchk > 0) && (numchk < 100)) {
@@ -3739,6 +3750,7 @@ int cwd(char *dir)
                 return ret;
             }
         }
+
         /* start of pathmatch code */
         entry = NULL;
         while (getaclentry("nopathmatch", &entry) && ARG0) {
@@ -5844,6 +5856,10 @@ int main(int argc, char **argv, char **envp)
         ASSERT(dl_buffer == NULL);
     }
 
+    entry = NULL;
+    if (getaclentry("ignore_recursive_dirlist", &entry) && ARG0) {
+        ignore_recursive_dirlist = atoi(ARG0);
+    }
 
     entry = NULL;
     if (getaclentry("lslong", &entry) && ARG0) {
@@ -5851,10 +5867,12 @@ int main(int argc, char **argv, char **envp)
         if (ARG1)
             maxstars = atoi(ARG1);
     }
+
     entry = NULL;
     if (getaclentry("file_dl_count", &entry) && ARG0) {
         file_dl_count = atoi(ARG0);
     }
+
     entry = NULL;
     cscript_head = NULL;
     if (getaclentry("cscript", &entry) && ARG2) {

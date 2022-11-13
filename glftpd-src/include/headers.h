@@ -43,6 +43,7 @@ extern char pwd_path[MAXPATHLEN];
 extern char remotehost[FQDN_LEN + 1];   /* Remote hostname */
 extern char remoteip[INET6_ADDRSTRLEN];
 extern char switches[30];
+extern int ignore_recursive_dirlist;
 extern char use_dir_size;
 extern uid_t hide_user;
 extern gid_t hide_group;

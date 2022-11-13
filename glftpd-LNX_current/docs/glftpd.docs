@@ -1734,6 +1734,15 @@ nosymderef <pathmask>
 	directory containing the symlink, previously having cwd'd to, by cwd'ing
 	to the parent (either via 'cdup', 'xcup', 'cwd ..' or 'xcwd ..').
 
+nonumdir <pathmask>
+	This disables "CWD <number>" feature inside matching paths as it
+	might not always be desirable. The function (if not disabled) allows you to
+	quickly jump to one of the latest directories created.
+
+ignore_recursive_dirlist [0/1]
+	Allows you to ignore the recursive dirlist ability of STAT/LIST
+	commands (STAT -R) as those can be quite resource heavy. 
+
 oneliners <#>
 	This tells the number of oneliners to show on the site onel command.
 	Set to 0 to disable oneliners, which is the default.

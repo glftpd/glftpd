@@ -9,6 +9,8 @@
     "files.associations": {
         "*.c": "c",
         "*.h": "c",
-        "*.y": "yacc"
+        "*.y": "yacc",
+        "limits": "c",
+        "type_traits": "c"
     },
 }

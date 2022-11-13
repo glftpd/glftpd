@@ -225,7 +225,7 @@ static void add_dir_to_cache(dirlog_cache * cache, char *dirpath, long filepos)
 
 #ifdef DEBUG_DIRLOG_CACHE
     log_debug("adding dir to caches %s position %d", dirpath, i);
-#endif  
+#endif
 
     gl_auto_check_strcpy(cache[i].name, dirpath, sizeof(cache[i].name));
     cache[i].fpos = filepos;

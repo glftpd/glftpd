@@ -14,6 +14,12 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
         use: cp -f glftpd /glftpd/bin
 
 --------------------------------------------------------------------------------
+2.12->2.13:
+REQUIRED:
+* Replace binaries
+RECOMMENDED:
+* Check the changelog and see if you want to enable some of the new settings.
+
 2.11->2.12:
 REQUIRED:
 * Replace binaries

@@ -551,7 +551,9 @@ static char *decode_switches(char *p)
                 break;
 
             case 'R':
-                trace_dirs = 1;
+                if (!ignore_recursive_dirlist) {
+                    trace_dirs = 1;
+                }
                 break;
 
             case 'S':
