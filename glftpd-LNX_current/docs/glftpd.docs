@@ -207,6 +207,7 @@ glFTPD Docs
 		of directories to glftpd.log. The -l option only logs those if
 		they are in dirlog path (specified in glftpd.conf).
 		Most likely, you want to use -l, this is for special cases.
+   -m		xferlog will do transfer time logging in miliseconds.
    -n <#>	Number of DNS retries, 0 disables DNS resolving.
    -o		Logs downloads to "rootpath/datapath/logs/xferlog".
    -r<filepath>	Full path to "glftpd.conf" if not using the default in "/etc/".

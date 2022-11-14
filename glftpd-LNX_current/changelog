@@ -7,6 +7,7 @@ Change: its now possible to use bouncer IDNT with ipv6 even without providng DNS
 New:	Added 'nonumdir <path>' config option to disable the "CWD <number>" feature in certain paths. It normally jumps to <number>-newest directory but its not useful for everyone.
 New:	Added 'ignore_recursive_dirlist [0/1]' option to ignore the recursive directory listion option (like 'STAT -R') as it can be quite resource heavy.
 Fix:	Fixed dirlog cache update when the dirlog is full and a new entry needs to be added. This can have quite huge influence on dirlog performance.
+New:	Added option '-m' for glftpd to switch xferlog time logging from seconds to miliseconds.
 
 glFTPd v2.12 (2021-12-25):
 Change: added support for OpenSSL 3.0 and switch version to OpenSSL 3.0.1

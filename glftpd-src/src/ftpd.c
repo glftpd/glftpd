@@ -210,6 +210,8 @@ int total_sim_downloads = -1, total_sim_uploads = -1;
 int send_xdupe = 0;             /* Send extended dupe information? */
 static int diffsecs = 0, dlratio;
 char testing_file = 0;          /* to make sure we don't run zipscript twice */
+int xferlog_msec = 0;           /* xferlog in milisecs */
+int diffmsecs = 0;
 
 #define pasv_array_size 50
 #define max_pasv_binds 300
@@ -305,7 +307,7 @@ void dologout(int status);
 void perror_reply(int code, char *string);
 void glsetproctitle(char *fmt, ...);
 void show_stats(int use_lreply);
-void xferlog_write(int xfertime, unsigned long long byte_count, char namebuf[], char direction);
+void xferlog_write(uint64_t xfertime, unsigned long long byte_count, char namebuf[], char direction);
 void testfile(int interactive);
 void substract_creds(void);
 int dl_mmap(char *oldcurdir, char *mmap_buf, off_t blksize, off_t filesize);
@@ -425,9 +427,9 @@ static void calc_speed_kbs(unsigned int *upload, unsigned int *download, struct 
 }
 
 
-void xferlog_write(int xfertime, unsigned long long byte_count, char namebuf[], char direction)
+void xferlog_write(uint64_t xfertime, unsigned long long byte_count, char namebuf[], char direction)
 {
-    xferlog("%d %s %llu %s %c _ %c r %s %s %d %s", xfertime, loglogins ? "disabled" : remotehost,
+    xferlog("%" PRIu64 " %s %llu %s %c _ %c r %s %s %d %s", xfertime, loglogins ? "disabled" : remotehost,
             byte_count, namebuf, (type == TYPE_A) ? 'a' : 'b', direction, pw->pw_name,
             (uf.group_user[0][0] != '\0') ? uf.group_user[0] : "ftp", authenticated, loglogins ? "disabled" : (authenticated ? authuser : "*"));
 }
@@ -1398,6 +1400,7 @@ int retrieve(char *name)
     }
 
     {
+        deltay = 0;
         struct timeval tmp;
         gettimeofday(&tmp, (struct timezone *) 0);
         tmTO32(&online[PID].tstart, &tmp);
@@ -1418,7 +1421,10 @@ int retrieve(char *name)
     }
 
     gettimeofday(&tstop, (struct timezone *) 0);
+    diffmsecs =
+        (tstop.tv_sec * (uint64_t) 1000) + (tstop.tv_usec / 1000) - ((online[PID].tstart.tv_sec * (uint64_t) 1000) + (online[PID].tstart.tv_usec / 1000));
     diffsecs = tstop.tv_sec - online[PID].tstart.tv_sec;
+
     deltax = ((tstop.tv_sec * 10.0) + (tstop.tv_usec / 100000.0)) - ((online[PID].tstart.tv_sec * 10.0) + (online[PID].tstart.tv_usec / 100000.0));
     deltax = deltax / 10.0;
     deltay++;
@@ -1442,20 +1448,23 @@ int retrieve(char *name)
             for (int loop = 0; xferbuf[loop]; loop++)
                 if (isspace(xferbuf[loop]) || iscntrl(xferbuf[loop]))
                     xferbuf[loop] = '?';
-            xferlog_write(diffsecs, byte_count, xferbuf, 'o');
+            xferlog_write(xferlog_msec ? diffmsecs : diffsecs, byte_count, xferbuf, 'o');
         }
         if (byte_count > 1023)
             substract_creds();
     }
+
     if (send_status != -1)      /* no stat_line if the transfer failed */
         show_stats(0);
-    tmTO32(&online[PID].tstart, &tstop);        /* Reset update counter */
+
     {
+        deltay = 0;
+        tmTO32(&online[PID].tstart, &tstop);    /* Reset update counter */
+
         struct timeval tmp;
         gettimeofday(&tmp, (struct timezone *) 0);
         tmTO32(&online[PID].txfer, &tmp);
     }
-    deltay = 0;
   done:
     if (exitcode == 0) {
         ASSERT(data_conn_status == DATA_CONN_STATUS_EMPTY);
@@ -1844,6 +1853,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     calc_crc = check_crc(storepath);
 
     {
+        deltay = 0;
         struct timeval tmp;
         gettimeofday(&tmp, (struct timezone *) 0);
         tmTO32(&online[PID].tstart, &tmp);
@@ -1894,7 +1904,10 @@ int store(char *par_name, char *mode_ptr, int unique)
         //it may be other uploader who deleted our file
     }
 
+    diffmsecs =
+        (tstop.tv_sec * (uint64_t) 1000) + (tstop.tv_usec / 1000) - ((online[PID].tstart.tv_sec * (uint64_t) 1000) + (online[PID].tstart.tv_usec / 1000));
     diffsecs = tstop.tv_sec - online[PID].tstart.tv_sec;
+
     deltax = ((tstop.tv_sec * 10.) + (tstop.tv_usec / 100000.)) - ((online[PID].tstart.tv_sec * 10.) + (online[PID].tstart.tv_usec / 100000.));
     deltax = deltax / 10.;
     deltay++;
@@ -1906,7 +1919,7 @@ int store(char *par_name, char *mode_ptr, int unique)
         for (int loop = 0; xferbuf[loop]; loop++)
             if (isspace(xferbuf[loop]) || iscntrl(xferbuf[loop]))
                 xferbuf[loop] = '_';
-        xferlog_write(diffsecs, byte_count, xferbuf, 'i');
+        xferlog_write(xferlog_msec ? diffmsecs : diffsecs, byte_count, xferbuf, 'i');
     }
     //only supported values
     //0 all seemed ok
@@ -5224,7 +5237,7 @@ int main(int argc, char **argv, char **envp)
     }
 #endif    
 */
-    while ((c = getopt(argc, argv, ":vdebBxXlLioI:n:t:T:u:r:s:")) != -1) {
+    while ((c = getopt(argc, argv, ":vdebBxXlLmioI:n:t:T:u:r:s:")) != -1) {
         switch (c) {
         case 'v':
         case 'd':
@@ -5265,6 +5278,9 @@ int main(int argc, char **argv, char **envp)
             break;
         case 'L':
             logging = 2;
+            break;
+        case 'm':
+            xferlog_msec = 1;
             break;
         case 'n':
             resolve_dns = atoi(optarg);
