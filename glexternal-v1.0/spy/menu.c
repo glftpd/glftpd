@@ -300,16 +300,16 @@ void mvparse(int pos)
 
     length = sprintf(str_online, "Users Online [%02d/%02d]", num_online, max_users);
     wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
-    mvwprintw(mainmenu, 1, ((3 * max_x / 4) - (length / 2) - 5), str_online);
+    mvwprintw(mainmenu, 1, ((3 * max_x / 4) - (length / 2) - 5), "%s", str_online);
 
     sprintf(str_totalspeed, "Total Up: %7.1f K/s", upload_speed);
-    mvwprintw(mainmenu, max_y - YLINES + 4, 2, str_totalspeed);
+    mvwprintw(mainmenu, max_y - YLINES + 4, 2, "%s", str_totalspeed);
 
     length = sprintf(str_totalspeed, "Total Down: %7.1f K/s", download_speed);
-    mvwprintw(mainmenu, max_y - YLINES + 4, ((max_x / 2) - (length / 2) - 3), str_totalspeed);
+    mvwprintw(mainmenu, max_y - YLINES + 4, ((max_x / 2) - (length / 2) - 3), "%s", str_totalspeed);
 
     length = sprintf(str_totalspeed, "Total Bandwidth: %7.1f K/s", total_speed);
-    mvwprintw(mainmenu, max_y - YLINES + 4, (max_x - length - 2), str_totalspeed);
+    mvwprintw(mainmenu, max_y - YLINES + 4, (max_x - length - 2), "%s", str_totalspeed);
 
     wattroff(mainmenu, COLOR_PAIR(STYLE_NORMAL));
 
@@ -348,7 +348,7 @@ void display_userdata(int row, int user)
 	upload_num++;
 	total_num++;
 
-	mvwprintw(mainmenu, row, 15, action);
+	mvwprintw(mainmenu, row, 15, "%s", action);
 	wattron(mainmenu, A_BOLD);
 	wattron(mainmenu, COLOR_PAIR(STYLE_RED));
 	mvwaddch(mainmenu, row, 15, 'U');
@@ -373,7 +373,7 @@ void display_userdata(int row, int user)
 	download_num++;
 	total_num++;
 
-	mvwprintw(mainmenu, row, 15, action);
+	mvwprintw(mainmenu, row, 15, "%s", action);
 	wattron(mainmenu, A_BOLD);
 	wattron(mainmenu, COLOR_PAIR(STYLE_BLUE));
 	mvwaddch(mainmenu, row, 15, 'D');
@@ -388,7 +388,7 @@ void display_userdata(int row, int user)
 	trim(dhmbuf);
 	snprintf(action, max_x - 1, "IDLE for %-s", dhmbuf);
 	trim(action);
-	mvwprintw(mainmenu, row, 15, action);
+	mvwprintw(mainmenu, row, 15, "%s", action);
     } else {
 	trim(action);
 	mvwprintw(mainmenu, row, 15, "%-*.*s", (max_x - 17), (max_x - 17), action);
@@ -422,7 +422,7 @@ void display_userinfo(void)
     wattron(infowin, COLOR_PAIR(STYLE_GREEN));
     mvwprintw(infowin, 1, 3, "User: %s", online[currentuser].username);
     mvwprintw(infowin, 2, 3, "TAG: %-46.46s", online[currentuser].tagline);
-    mvwprintw(infowin, 3, 3, "PiD: %ld", online[currentuser].procid);
+    mvwprintw(infowin, 3, 3, "PiD: %"PRId32, online[currentuser].procid);
     mvwprintw(infowin, 4, 3, "CWD: %-51.51s", online[currentuser].currentdir);
     mvwprintw(infowin, 5, 3, "RHost: %-49.49s", online[currentuser].host);
     time_t tm = (time_t) online[currentuser].login_time;
@@ -488,7 +488,7 @@ void display_time(void)
     strftime(currtime, 10, "%H:%M:%S", ptr);
 
     wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
-    mvwprintw(mainmenu, 1, max_x - 10, currtime);
+    mvwprintw(mainmenu, 1, max_x - 10, "%s", currtime);
     wattroff(mainmenu, COLOR_PAIR(STYLE_NORMAL));
 }
 

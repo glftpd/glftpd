@@ -2,7 +2,7 @@
 
 
 #define MAXARGS         50
-#define MAXKWLEN        20
+#define MAXKWLEN        30
 
 struct aclmember {
     struct aclmember *next;
