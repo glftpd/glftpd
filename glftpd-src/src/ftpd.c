@@ -193,6 +193,7 @@ gid_t hide_group = GID_T_UNKNOWN_C;
 long dlbytes_this_call = 0L, ulbytes_this_call = 0L;
 uint32_t filecrc = 0l;          /* for on-the-fly-sfv stuff */
 
+int botscript_allow_all_characters = 0;
 int zonecorr = 0, max_users = 1, mmap_amount = 100, ul_buffered_write_size = 0, sendfile_size = 512;
 int dolreplies = 1, resolve_dns = 1;
 int seen_welcome = 0, numchk = 0, euro = 0;
@@ -5749,6 +5750,15 @@ int main(int argc, char **argv, char **envp)
     entry = NULL;
     if (getaclentry("botscript_path", &entry) && ARG0)
         gl_auto_check_strcpy(botscript_path, ARG0, sizeof(botscript_path));
+
+    entry = NULL;
+    if (getaclentry("botscript_allow_all_characters", &entry) && ARG0) {
+        botscript_allow_all_characters = atoi(ARG0);
+    }
+    if (botscript_allow_all_characters != 0 || botscript_allow_all_characters != 1) {
+        errorlog("botscript_allow_all_characters must be 0 or 1");
+        dologout(0);
+    }
 
     entry = NULL;
     if (getaclentry("mmap_amount", &entry) && ARG0) {

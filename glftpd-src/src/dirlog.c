@@ -19,15 +19,17 @@ void botscript_exec(const char *type, const char *arg)
     if (stat(botscript_path, &st) == 0) {
         char buf[128];
         FILE *fp;
-        const char *p;
-
-        // Checked to avoid unwanted execution in badly written shellscripts.
-        // It's not necessary for execve().
-        for (p = arg; *p; p++)
-            if (strchr("&;|`", *p) != NULL) {
-                errorlog("bad chars in path, not executing botscript. (path=%s)", arg);
-                return;
+        
+        if (!botscript_allow_all_characters) {
+            // Checked to avoid unwanted execution in badly written shellscripts.
+            // It's not necessary for execve().
+            for (const char *p = arg; *p; p++) {
+                if (strchr("&;|`", *p) != NULL) {
+                    errorlog("bad chars in path, not executing botscript. (path=%s)", arg);
+                    return;
+                }
             }
+        }
         fp = glftpd_popen(botscript_path, 2, (char *) type, (char *) arg);
         if (fp != NULL) {
             while (fgets(buf, sizeof(buf), fp) != NULL);
