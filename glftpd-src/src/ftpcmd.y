@@ -3412,7 +3412,7 @@ int yylex()
             check_sigalrm();
 
             /* this changes tstart, so gl_spy, site who show current command */
-            {
+            if (transflag == TRANSFLAG_EMPTY) {
                 struct timeval tmp;
                 gettimeofday(&tmp, (struct timezone *)0 );
                 tmTO32(&online[PID].tstart,&tmp);

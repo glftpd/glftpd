@@ -209,10 +209,10 @@ int pasv_port_index = -1;
 int active_port_index = -1;
 int total_sim_downloads = -1, total_sim_uploads = -1;
 int send_xdupe = 0;             /* Send extended dupe information? */
-static int diffsecs = 0, dlratio;
+static int dlratio;
 char testing_file = 0;          /* to make sure we don't run zipscript twice */
 int xferlog_msec = 0;           /* xferlog in milisecs */
-int diffmsecs = 0;
+uint64_t diffsecs = 0, diffmsecs = 0;
 
 #define pasv_array_size 50
 #define max_pasv_binds 300
@@ -1943,11 +1943,10 @@ int store(char *par_name, char *mode_ptr, int unique)
         show_stats(0);
     }
 
-    deltay = 0;
-    tmTO32(&online[PID].tstart, &tstop);        /* Reset last update counter. */
-
-
     {
+        deltay = 0;
+        tmTO32(&online[PID].tstart, &tstop);    /* Reset last update counter. */
+
         struct timeval tmp;
         gettimeofday(&tmp, (struct timezone *) 0);
         tmTO32(&online[PID].txfer, &tmp);
