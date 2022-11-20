@@ -19,8 +19,8 @@ void botscript_exec(const char *type, const char *arg)
     if (stat(botscript_path, &st) == 0) {
         char buf[128];
         FILE *fp;
-        
-        if (!botscript_allow_all_characters) {
+
+        if (!botscript_all_characters) {
             // Checked to avoid unwanted execution in badly written shellscripts.
             // It's not necessary for execve().
             for (const char *p = arg; *p; p++) {

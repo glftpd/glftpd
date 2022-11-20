@@ -755,7 +755,7 @@ botscript_path <filepath>
 	nuked or unnuked.
 	You can use it to signal your bot to 'announce' those events.
 
-botscript_allow_all_characters [0/1]
+botscript_all_characters [0/1]
 	By default glftpd avoids some characters to be passed to the
 	botscript as they might be dangerous for badly written shell scripts.
 	Settings this option to will skip the filter.
