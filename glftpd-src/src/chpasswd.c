@@ -322,6 +322,9 @@ int userpass(int msgcode, int chpass, char *args)
     pw_unlock();
     seteuid(oldid);
     enable_signaling();
+    if (chpass) {
+        sysoplog("'%.23s' changed pasword for user '%.23s'.", uf.name, user);
+    }
     stringreply(msgcode, 54, 1);
     /*lreply(msgcode, "!HPassword Changed...!0"); */
     return (0);

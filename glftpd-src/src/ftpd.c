@@ -286,7 +286,7 @@ void user(char *name);
 void get_free_space(char *dirname);
 void pass(char *passwd);
 int retrieve(char *name);
-int store(char *name, char *mode, int unique);
+int store(char *par_name, char *mode_ptr, int unique);
 int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, enum DATA_CONN_DIRECTION direction);
 int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg);
 int receive_data(FILE * outstr, int buffered);
@@ -1587,7 +1587,6 @@ int store(char *par_name, char *mode_ptr, int unique)
     /* reset xfer status to 0 */
     online[PID].bytes_xfer = (unsigned long long) 0;
     online[PID].bytes_txfer = (unsigned long long) 0;
-
 
     /* wu_real_path(name, storepath); */
     gl_real_path(par_name, storepath, 1);
@@ -3842,24 +3841,63 @@ void change_file_name(char *filetype, char *name)
     struct aclmember *entry = NULL;
     int cnt, pos = 0;
     char *ptr, *ptr2, work[MAXPATHLEN];
-    if (!getaclentry(filetype, &entry) || ARG0 == NULL)
+    int found = 0;
+
+    while (getaclentry(filetype, &entry) && ARG0 && ARG1) {
+        int dashidx = 0;
+        for (cnt = 2; cnt < MAXARGS && entry->arg[cnt]; cnt++) {
+            if (strcmp(entry->arg[cnt], "-") == 0) {
+                dashidx = cnt;
+                break;
+            }
+        }
+
+        if (dashidx == 0) {
+            // no matching
+            found = 1;
+            break;
+        } else {
+            // must contain at least dir and one right
+            if (entry->arg[dashidx + 1] && entry->arg[dashidx + 2]) {
+                // directory
+                if (compare(entry->arg[dashidx + 1], name, 0)) {
+                    // permissions
+                    if (has_access(filetype, 1, dashidx + 2, entry)) {
+                        found = 1;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    if (found == 0) {
         return;
+    }
+
     if ((ptr = strrchr(name, '/')) == NULL)
         ptr = name;
     else
         ptr++;
     ptr2 = ptr;
+
     for (ptr = ptr2; *ptr != '\0'; ptr++) {     /* char conversions */
         char chng = 0;
-        for (cnt = 2; !chng && entry->arg[cnt]; cnt++)
+        for (cnt = 2; cnt < MAXARGS && !chng && entry->arg[cnt]; cnt++) {
+            if (strcmp(entry->arg[cnt], "-") == 0) {
+                break;
+            }
             if (*ptr == entry->arg[cnt][0]) {
-                if (strcasecmp((entry->arg[cnt]) + 1, "NULL") != 0)
+                if (strcasecmp((entry->arg[cnt]) + 1, "NULL") != 0) {
                     work[pos++] = entry->arg[cnt][1];
+                }
                 chng++;
             }
+        }
         if (!chng)              /* nothing was converted */
             work[pos++] = *ptr;
     }
+
     //makes no sense to enlage the buffer, noone expects this and causes crash
     //plus it should be handled other ways
     //if (pos == 0)

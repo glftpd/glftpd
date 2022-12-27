@@ -175,6 +175,8 @@ int tls_set_config(void)
         tls_cert_file = strdup(DEFCERTFILE);
     }
 
+    tls_key_file = gl_strdup(get_from_acl("KEY_FILE", NULL));
+
     tls_cipher_dir_list = gl_strdup(get_from_acl("CIPHERS_FOR_DIR", DEFAULTCIPHERDIRLIST));
     tls_cipher_data_list = gl_strdup(get_from_acl("CIPHERS_FOR_DATA", DEFAULTCIPHERDATALIST));
     tls_cipher_ctrl_list = gl_strdup(get_from_acl("CIPHERS_FOR_CTRL", DEFAULTCIPHERLIST));
@@ -475,7 +477,7 @@ int tls_init_ctx(const char *id, SSL_CTX ** ssl_ctx_res, char *tls_cipher_list, 
     SSL_CTX_set_session_cache_mode(ssl_ctx, SSL_SESS_CACHE_BOTH);
     SSL_CTX_set_session_id_context(ssl_ctx, (unsigned char *) id, strlen(id));
     if (tls_cert_file) {
-        err = SSL_CTX_use_certificate_file(ssl_ctx, tls_cert_file, X509_FILETYPE_PEM);
+        err = SSL_CTX_use_certificate_chain_file(ssl_ctx, tls_cert_file);
         if (err <= 0) {
             errorlog("SSL_CTX_use_certificate_file(%s) %s", tls_cert_file, (char *) ERR_error_string(ERR_get_error(), NULL));
             return 3;

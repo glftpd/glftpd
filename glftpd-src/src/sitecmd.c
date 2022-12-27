@@ -761,7 +761,7 @@ void give_credits(int msgcode, char *args)
 {
     char *tokptr;
     long long givecreds, tmp;
-    char numcredits[15];
+    char numcredits[20];
     char touser[24];
     char message[BUFSIZ];
     char message2[BUFSIZ];
@@ -789,6 +789,10 @@ void give_credits(int msgcode, char *args)
     if (!tokptr) {
         stringreply(msgcode, 442, 0);
         /*reply( 200, "!BYou must specify the amount of credits to give!!!0"); */
+        return;
+    }
+    if (strlen(tokptr) >= sizeof(numcredits)) {
+        reply(msgcode, "Credits too long! Must be <= 19 chars.");
         return;
     }
     gl_auto_check_strcpy(numcredits, tokptr, sizeof(numcredits));
@@ -891,7 +895,7 @@ void take_credits(int msgcode, char *args)
 {
     char *tokptr;
     long long takecreds, tmp;
-    char numcredits[10];
+    char numcredits[20];
     char touser[24];
     char message[BUFSIZ];
     char message2[BUFSIZ];
@@ -911,6 +915,10 @@ void take_credits(int msgcode, char *args)
     if (invaliduser(tokptr, 0)) {
         stringreply(msgcode, 311, 0, tokptr);
         /*reply(200, "!GUser '%s' does not exist.!0", tokptr); */
+        return;
+    }
+    if (strlen(tokptr) >= sizeof(numcredits)) {
+        reply(msgcode, "Credits too long! Must be <= 19 chars.");
         return;
     }
     gl_auto_check_strcpy(touser, tokptr, sizeof(touser));

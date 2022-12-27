@@ -1194,7 +1194,7 @@ color_mode <0|1>
 	Use "color_mode 1" to make glftpd act like before, using colors both in
 	the control connection and directory listing. This is the default.
 
-dir_names <0|1> ["lower"|"upper"|string] [XY ...]
+dir_names <0|1> ["lower"|"upper"|string] [XY ...] - [directory] [[!]permission ...]
 	Which conversions to do on new and renamed directory names.
 
 	The first argument makes the first symbol capitalized when enabled.
@@ -1205,6 +1205,10 @@ dir_names <0|1> ["lower"|"upper"|string] [XY ...]
 	The third and following arguments convert specified symbols X to the
 	specified symbols Y. If the symbol Y is the word "NULL", the symbol X
 	of that pair will simply be deleted.
+
+	If "-" is used in the arguments it means that it will be followed by
+	a directory wildcard to which the conversion applies and permissions of
+	check to see if the conversion should be applied.
 
 	Example: dir_names 1 lower [:space:]_ ,. [( ])
 	This will change the case of every character in new directories to lower
@@ -1237,7 +1241,7 @@ file_dl_count <0|1>
 	long listing (list -l) and your color is on (so it's safe to assume
 	you're in UNIX; Windows clients choke on listings like that).
 
-file_names <0|1> ["lower"|"upper"|string] [XY ...]
+file_names <0|1> ["lower"|"upper"|string] [XY ...] - [directory] [[!]permission ...]
 	Which conversions to do on new and renamed file names.
 
 	See "dir_names" for an explanation of the arguments.
