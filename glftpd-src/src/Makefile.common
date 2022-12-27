@@ -1,3 +1,4 @@
+MAKEFLAGS += -j
 LIBS   = ${SSLLIBES} -lcrypto ${LZLIBS} ${LINKFLAGS}
 IFLAGS  = -I../include ${SSLINCLUDE}
 LFLAGS  = ${SSLLIBS}
