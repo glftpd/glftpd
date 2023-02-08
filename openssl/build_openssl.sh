@@ -1,6 +1,6 @@
 #!/bin/sh
 
-OPENSSL_DIR=openssl-3.0.7
+OPENSSL_DIR=openssl-3.0.8
 OPENSSL_BINS=`pwd`/openssl_bins
 OPENSSL_BINS_STATIC="$OPENSSL_BINS"-static
 OPENSSL_PKG=$OPENSSL_DIR.tar.gz
@@ -29,11 +29,11 @@ rm -rf "$OPENSSL_BINS" "$OPENSSL_BINS_STATIC"
 cd "$OPENSSL_DIR"
 ./config --prefix="$OPENSSL_BINS" no-threads no-tests enable-ktls
 make clean
-make
+make -j
 make install_sw
 ./config --prefix="$OPENSSL_BINS_STATIC" no-shared no-threads no-tests enable-ktls
 make clean
-make
+make -j
 make install_sw
 
 cp "$OPENSSL_BINS_STATIC"/bin/openssl "$OPENSSL_BINS"/bin
