@@ -692,8 +692,9 @@ int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int ch
 
 void groupinfo(int msgcode, char *args)
 {
-    DIR *dirf;
+    struct dirent **dn_list;
     struct dirent *dn;
+    int userfile_count;
     char temppath[MAXPATHLEN], whichgrp[BUFSIZ];
     unsigned long total_bytes_dn = 0UL, total_bytes_up = 0UL;
     char tempbuf[BUFSIZ], username[24];
@@ -715,17 +716,15 @@ void groupinfo(int msgcode, char *args)
 
 
     gl_auto_check_sprintf(temppath, MAXPATHLEN, "%s/users", datapath);
-    dirf = opendir(temppath);
-    if (!dirf) {
+    userfile_count = scandir(temppath, &dn_list, NULL, alphasort);
+    if ( userfile_count < 0) {
         stringreply(msgcode, 299, 0, temppath);
         /*reply(msgcode, "!HCan't read user directory %s.!0", temppath); */
         return;
     }
 
-    while (1) {
-        dn = readdir(dirf);
-        if (!dn)
-            break;
+    for (int current_user = 0; current_user < userfile_count; current_user++){ 
+        dn = dn_list[current_user]
 
         gl_auto_check_sprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
         gl_auto_check_strcpy(username, dn->d_name, sizeof(username));
@@ -781,6 +780,7 @@ void groupinfo(int msgcode, char *args)
             total_files_dn += ug.statsection[SECTION].files_down;
             total_files_up += ug.statsection[SECTION].files_up;
         }
+        free(dn);
     }
 
     sprintf(cc.cookie_temp1, "%f", calc_display_val(total_bytes_up, sizeindex));
@@ -797,7 +797,7 @@ void groupinfo(int msgcode, char *args)
         stringreply(msgcode, 358, 1, "ginfo.foot");
     /*lreply(msgcode, "Couldn't find file %s.", "ginfo.foot"); */
 
-    (void) closedir(dirf);
+    free(dn_list);
 
     stringreply(msgcode, 7, 0);
     /*reply(msgcode, "!HCommand Successful.!0"); */
