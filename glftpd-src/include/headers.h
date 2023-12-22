@@ -1,6 +1,8 @@
 #ifndef HEADERS_H
 #define HEADERS_H
 
+#include <dirent.h>
+
 #include "extensions.h"
 
 #include "gl_globals.h"
@@ -385,5 +387,6 @@ void list_detail(int msgcode, char *args);
 void get_xdupemode(void);
 void set_xdupemode(char *mode);
 char *GetGlVersion(void);
+void free_dnlist(struct dirent **dn_list, int count);
 
 #endif
