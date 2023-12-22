@@ -5831,9 +5831,6 @@ int main(int argc, char **argv, char **envp)
     }
 
     entry = NULL;
-    if (getaclentry("banner", &entry) && ARG0 && *ARG0)
-        show_message(220, ARG0);
-    entry = NULL;
     if (getaclentry("free_space", &entry) && ARG0 != NULL)
         min_freespace = atoi(ARG0);
     entry = NULL;
@@ -6040,6 +6037,10 @@ int main(int argc, char **argv, char **envp)
         tls_on_data = 1;
         online[PID].ssl_flag = 2;
     }
+
+    entry = NULL;
+    if (getaclentry("banner", &entry) && ARG0 && *ARG0)
+        show_message(220, ARG0);
 
     entry = NULL;
     if (getaclentry("login_prompt", &entry) && ARG0 != NULL)
