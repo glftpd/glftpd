@@ -204,15 +204,11 @@ void cleanup_acl(void)
 int check_noretrieve(char *name)
 {
     struct aclmember *entry = NULL;
-/*        char namebuf[MAXPATHLEN]; */
     int i;
 
-/*        real_path(name, namebuf); */
     while (getaclentry("noretrieve", &entry) && ARG0) {
         for (i = 0; i < MAXARGS && (entry->arg[i] != (char *) NULL) && (*(entry->arg[i]) != '\0'); i++)
-/*                if (strcmp (((*(entry->arg[i]) == '/') ? namebuf :
-                        lbasename (namebuf)), entry->arg[i]) == 0) */
-            if (strcmp(name, entry->arg[i]) == 0)
+            if (match(name, entry->arg[i]))
                 return 0;
     }
     return 1;

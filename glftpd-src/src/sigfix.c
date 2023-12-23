@@ -45,7 +45,6 @@ int enable_signaling()
             errorlog("enable_signaling was called with euid=0, but delaying wasnt turned on !!!");
             assert(0);
         }
-
         //can happen if we get a signal while being seuid delaying, in that case we ignore
         //errorlog("enable_signaling was called while we are still with euid=0, we will ignore the enable...");
         return 0;
