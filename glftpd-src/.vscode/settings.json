@@ -13,4 +13,5 @@
         "limits": "c",
         "type_traits": "c"
     },
+    "cmake.configureOnOpen": false,
 }
