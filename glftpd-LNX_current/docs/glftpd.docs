@@ -494,8 +494,9 @@ denydiruncrypted  [!]<permission> [[!]permission ...]
 	Same as denydatauncrypted but for dirlistings over the data channel.
 
 noretrieve <filename> [filename ...]
-	Specifies files that cannot be downloaded.
-	Password files and other sensitive files should be listed here.
+	Specifies file masks that cannot be downloaded.
+	Password files and other sensitive files should be listed here just
+	in case. Wildcards are allowed.
 
 	Multiple lines allowed, each max 50 filenames.
 
