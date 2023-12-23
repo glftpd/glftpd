@@ -32,13 +32,12 @@ int delaying = 0;
 int enable_signaling()
 {
 #ifdef NEED_SIGFIX
-    uid_t oldid = geteuid();
-
-    //if we are still root it means this was nested call
+    // if our user has uid 0 in gl passwd anyway, we dont bother
     if (userid == 0) {
         return 0;
     }
 
+    uid_t oldid = geteuid();
     if (oldid == 0) {
         if (!delaying) {
             //avoid endless loop
@@ -46,14 +45,18 @@ int enable_signaling()
             errorlog("enable_signaling was called with euid=0, but delaying wasnt turned on !!!");
             assert(0);
         }
+
+        //can happen if we get a signal while being seuid delaying, in that case we ignore
+        //errorlog("enable_signaling was called while we are still with euid=0, we will ignore the enable...");
         return 0;
     }
 
     if (delaying != 0) {
         delaying = 0;
         if (sigprocmask(SIG_SETMASK, &saved_sigmask, (sigset_t *) 0) < 0) {
-            syslog(LOG_ERR, "sigprocmask: %m");
-            return (-1);
+            errorlog("sigprocmask: %m");
+            // return (-1);
+            assert(0);          // failed to enable delaying
         }
     } else {
         errorlog("called enable_signaling again without calling delay_signaling");
@@ -67,27 +70,31 @@ int enable_signaling()
 int delay_signaling()
 {
 #ifdef NEED_SIGFIX
-    uid_t oldid = geteuid();
 
-    //if we are already root its a nested call
+    // if our user has uid 0 in gl passwd anyway, we dont bother
     if (userid == 0) {
         return 0;
     }
 
+    uid_t oldid = geteuid();
     if (oldid == 0) {
         if (!delaying) {
+            //avoid endless loop
             delaying = 1;
             errorlog("delay_signaling was called with euid=0, but delaying wasnt turned on !!!");
             assert(0);
         }
+        //can happen if we get a signal while being seuid delaying, in that case we ignore
+        //errorlog("delay_signaling was called while we are still with euid=0 (we are already delaying so ignoring)...");
         return 0;
     }
 
     if (delaying == 0) {
         delaying = 1;
         if (sigprocmask(SIG_BLOCK, &block_sigmask, &saved_sigmask) < 0) {
-            syslog(LOG_ERR, "sigprocmask: %m");
-            return (-1);
+            errorlog("sigprocmask: %m");
+            //return (-1);
+            assert(0);          // failed to enable delaying
         }
     } else {
         errorlog("called delay_signaling again without calling enable_signaling");

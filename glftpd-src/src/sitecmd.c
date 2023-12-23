@@ -26,8 +26,6 @@ struct Symbol {
     int files;
 };
 
-
-
 int send_msg(int msgcode, char *msgstr, int send_reply);
 int wipedir(int recurse, char *dirname);
 
