@@ -1,6 +1,9 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+glFTPd v2.14a (2023-12-28):
+Fix:	reverted to older openssl due to issues with kTLS RX support
+
 glFTPd v2.14 (2023-12-25):
 Fix:	"banner" configuration setting now works properly with "TLS_FTPS 1" mode (implicit ssl)
 Change: "site ginfo" now shows the users in alphabetical order
