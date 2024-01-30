@@ -1,6 +1,6 @@
 #!/bin/sh
 
-OPENSSL_DIR=openssl-3.0.12
+OPENSSL_DIR=openssl-3.2.1
 OPENSSL_BINS=`pwd`/openssl_bins
 OPENSSL_BINS_STATIC="$OPENSSL_BINS"-static
 OPENSSL_PKG=$OPENSSL_DIR.tar.gz
@@ -31,6 +31,7 @@ cd "$OPENSSL_DIR"
 make clean
 make -j
 make install_sw
+
 ./config --prefix="$OPENSSL_BINS_STATIC" no-shared no-threads no-tests enable-ktls
 make clean
 make -j
