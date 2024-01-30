@@ -44,7 +44,7 @@ void strcatesc(char *dest, const char *scr)
     }
 }
 
-void colorformat(CONN * conn, const char *outbuf)
+void colorformat(CONN *conn, const char *outbuf)
 {
     char buf[BUFSIZ], *pos;
     int ct = 0;

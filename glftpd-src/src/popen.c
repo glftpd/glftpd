@@ -184,7 +184,7 @@ FILE *glftpd_tokenize_popen(char *command, int count, ...)
     return ret;
 }
 
-int ftpd_pclose(FILE * iop)
+int ftpd_pclose(FILE *iop)
 {
     register int fdes;
     int pid;

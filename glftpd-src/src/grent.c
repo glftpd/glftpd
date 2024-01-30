@@ -19,7 +19,7 @@ struct gl_group *getgroupid(int gid);
 struct gl_group *fgetgrent(FILE * fp);
 static struct gl_group *getgrent(void);
 
-char *fgetsx(char *buf, int cnt, FILE * f)
+char *fgetsx(char *buf, int cnt, FILE *f)
 {
     char *cp = buf;
     char *ep;
@@ -41,7 +41,7 @@ char *fgetsx(char *buf, int cnt, FILE * f)
     return buf;
 }
 
-int fputsx(char *s, FILE * stream)
+int fputsx(char *s, FILE *stream)
 {
     int i;
 
@@ -85,7 +85,7 @@ struct gl_group *sgetgrent(char *buf)
     return (&grent);
 }
 
-int putgrent(struct gl_group *g, FILE * f)
+int putgrent(struct gl_group *g, FILE *f)
 {
     char buf[BUFSIZ * 4];
 
@@ -141,7 +141,7 @@ struct gl_group *getgrent()
     return fgetgrent(grpfp);
 }
 
-struct gl_group *fgetgrent(FILE * fp)
+struct gl_group *fgetgrent(FILE *fp)
 {
     char buf[BUFSIZ * 4];
     char *cp;

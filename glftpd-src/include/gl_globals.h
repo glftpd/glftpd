@@ -123,13 +123,13 @@ struct dirlog_cache_entry {
 /* Restore default structure alignment for non-critical structures. */
 #pragma pack(pop)
 
-static inline void tmFROM32(struct timeval *to, timeval32_t * from)
+static inline void tmFROM32(struct timeval *to, timeval32_t *from)
 {
     to->tv_sec = from->tv_sec;
     to->tv_usec = from->tv_usec;
 }
 
-static inline void tmTO32(timeval32_t * to, struct timeval *from)
+static inline void tmTO32(timeval32_t *to, struct timeval *from)
 {
     to->tv_sec = from->tv_sec;
     to->tv_usec = from->tv_usec;

@@ -255,7 +255,7 @@ int glrename(char *source, char *dest)
 }
 
 #ifdef HAVE_SENDFILE
-ssize_t glsendfile(int out_fd, int in_fd, off_t * offset, size_t count)
+ssize_t glsendfile(int out_fd, int in_fd, off_t *offset, size_t count)
 {
     ssize_t retval;
 

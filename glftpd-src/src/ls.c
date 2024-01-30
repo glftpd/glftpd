@@ -361,7 +361,7 @@ static int format_needs_stat;
 static int exit_status;
 
 
-int ls(CONN * ls_conn, char *cmd, int nls)
+int ls(CONN *ls_conn, char *cmd, int nls)
 {
     register struct pending *thispend;
     char full_path[MAXPATHLEN];
@@ -605,7 +605,7 @@ static void queue_directory(const char *name, const char *realname)
    If `realname' is nonzero, print its name instead of `name';
    this is used for symbolic links to directories. */
 
-static void print_dir(CONN * ls_conn, const char *name, const char *realname)
+static void print_dir(CONN *ls_conn, const char *name, const char *realname)
 {
     register DIR *reading;
     register struct dirent *next;
@@ -1056,7 +1056,7 @@ static int rev_cmp_extension(const struct fileinfo *file2, const struct fileinfo
 
 /* List all the files now in the table.  */
 
-static void print_current_files(CONN * ls_conn, const char *where)
+static void print_current_files(CONN *ls_conn, const char *where)
 {
     register int i;
 
@@ -1114,7 +1114,8 @@ unsigned long long count_dir_size(char *dirname, const char *where)
         bytes += st.st_size/1024;
       else // if (use_dir_size == 3)     // add megs
         bytes += st.st_size/1048576;
-*/ }
+*/
+        }
     }
     closedir(dirg);
 
@@ -1166,7 +1167,7 @@ static int is_hidden_user_or_group(const char *currentdir)
     return 0;
 }
 
-static void print_long_format(CONN * ls_conn, const struct fileinfo *f, const char *where)
+static void print_long_format(CONN *ls_conn, const struct fileinfo *f, const char *where)
 {
     char modebuf[11];
 
@@ -1303,7 +1304,7 @@ static void print_long_format(CONN * ls_conn, const struct fileinfo *f, const ch
         print_type_indicator(ls_conn, f->stat.st_mode);
 }
 
-static void print_name_with_quoting(CONN * ls_conn, const char *p, unsigned int mode, int linkok)
+static void print_name_with_quoting(CONN *ls_conn, const char *p, unsigned int mode, int linkok)
 {
     char *str;
 
@@ -1318,7 +1319,7 @@ static void print_name_with_quoting(CONN * ls_conn, const char *p, unsigned int 
         prep_non_filename_text(ls_conn);
 }
 
-static void prep_non_filename_text(CONN * ls_conn)
+static void prep_non_filename_text(CONN *ls_conn)
 {
     if (color_indicator[C_END].string != NULL)
         put_indicator(ls_conn, &color_indicator[C_END]);
@@ -1333,7 +1334,7 @@ static void prep_non_filename_text(CONN * ls_conn)
    Also print file size, and filetype indicator character,
    as requested by switches.  */
 
-static void print_file_name_and_frills(CONN * ls_conn, const struct fileinfo *f)
+static void print_file_name_and_frills(CONN *ls_conn, const struct fileinfo *f)
 {
     if (print_block_size)
         gl_printf(ls_conn, "%*u ", block_size_size, (unsigned) convert_blocks(ST_NBLOCKS(f->stat), kilobyte_blocks));
@@ -1343,7 +1344,7 @@ static void print_file_name_and_frills(CONN * ls_conn, const struct fileinfo *f)
         print_type_indicator(ls_conn, f->stat.st_mode);
 }
 
-static void print_color_indicator(CONN * ls_conn, const char *name, unsigned int mode, int linkok)
+static void print_color_indicator(CONN *ls_conn, const char *name, unsigned int mode, int linkok)
 {
     int type = C_FILE;
     struct col_ext_type *ext;   /* Color extension */
@@ -1407,7 +1408,7 @@ static void print_color_indicator(CONN * ls_conn, const char *name, unsigned int
 }
 
 /* Output a color indicator (which may contain nulls).  */
-static void put_indicator(CONN * ls_conn, const struct bin_str *ind)
+static void put_indicator(CONN *ls_conn, const struct bin_str *ind)
 {
     register int i;
     register char *p;
@@ -1418,7 +1419,7 @@ static void put_indicator(CONN * ls_conn, const struct bin_str *ind)
         gl_putc(ls_conn, *(p++));
 }
 
-static void print_type_indicator(CONN * ls_conn, unsigned int mode)
+static void print_type_indicator(CONN *ls_conn, unsigned int mode)
 {
     if (S_ISDIR(mode))
         gl_putc(ls_conn, '/');
@@ -1478,7 +1479,7 @@ static int length_of_file_name_and_frills(const struct fileinfo *f)
     return len;
 }
 
-static void print_many_per_line(CONN * ls_conn)
+static void print_many_per_line(CONN *ls_conn)
 {
     int filesno;                /* Index into files. */
     int row;                    /* Current row. */
@@ -1531,7 +1532,7 @@ static void print_many_per_line(CONN * ls_conn)
 /* Assuming cursor is at position FROM, indent up to position TO.
    Use a TAB character instead of two or more spaces whenever possible.  */
 
-static void indent(CONN * ls_conn, int from, int to)
+static void indent(CONN *ls_conn, int from, int to)
 {
     while (from < to) {
         if (tabsize > 0 && to / tabsize > (from + 1) / tabsize) {

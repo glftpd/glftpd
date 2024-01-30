@@ -92,7 +92,7 @@ void update_dirlog_filesize(void)
 
 
 //smart function :P
-void return_dirlog_cache(dirlog_cache * cache)
+void return_dirlog_cache(dirlog_cache *cache)
 {
     assert(cache);
     assert(is_glftpd_locked());
@@ -145,7 +145,7 @@ static int check_dirlog_struct(struct dirlog *dlog)
 //this function always moves found entry to the from of the cache
 //makes searching faster and makes sure stuff isnt removed unless
 //its not used
-static long search_cache_for_dir(dirlog_cache * cache, char *dirpath, int *cache_index)
+static long search_cache_for_dir(dirlog_cache *cache, char *dirpath, int *cache_index)
 {
     int i, a;
     dirlog_cache tmp_entry;
@@ -189,7 +189,7 @@ static long search_cache_for_dir(dirlog_cache * cache, char *dirpath, int *cache
 //update cache
 //the dir must not exist in cache
 //if filepos is -1 we will know the dir is not present in dirlog file
-static void add_dir_to_cache(dirlog_cache * cache, char *dirpath, long filepos)
+static void add_dir_to_cache(dirlog_cache *cache, char *dirpath, long filepos)
 {
     int i, a;
     assert(dirpath);
@@ -241,7 +241,7 @@ static void add_dir_to_cache(dirlog_cache * cache, char *dirpath, long filepos)
 
 
 //remove dir from cache
-static void remove_dir_from_cache(dirlog_cache * cache, char *dirpath)
+static void remove_dir_from_cache(dirlog_cache *cache, char *dirpath)
 {
     int i, a;
     assert(dirpath);

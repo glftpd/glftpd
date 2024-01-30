@@ -32,7 +32,7 @@
 #include <openssl/ssl.h>
 
 /* x509_to_user() returns 0 if valid userid in 'userid', else 1 */
-int x509_to_user(X509 * peer_cert, char *userid, int UNUSED(len))
+int x509_to_user(X509 *peer_cert, char *userid, int UNUSED(len))
 {
 
     if (!(peer_cert && userid))

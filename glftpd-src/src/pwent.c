@@ -64,7 +64,7 @@ struct passwd *sgetpwent(char *buf)
 }
 
 
-struct passwd *fgetpwent(FILE * fp)
+struct passwd *fgetpwent(FILE *fp)
 {
     char buf[BUFSIZ];
 
@@ -140,7 +140,7 @@ int setpwent()
 }
 
 
-int putpwent(struct passwd *p, FILE * f)
+int putpwent(struct passwd *p, FILE *f)
 {
     int status;
 

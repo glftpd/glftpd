@@ -73,7 +73,7 @@ time_t cache_time;
  */
 struct flock fl;
 
-void lock_dupefile(FILE * fd)
+void lock_dupefile(FILE *fd)
 {
     fl.l_type = F_WRLCK;        /* F_RDLCK, F_WRLCK, F_UNLCK    */
     fl.l_whence = SEEK_SET;     /* SEEK_SET, SEEK_CUR, SEEK_END */
@@ -84,7 +84,7 @@ void lock_dupefile(FILE * fd)
     fcntl(fileno(fd), F_SETLKW, &fl);   /* set the lock, waiting if necessary */
 }
 
-void unlock_dupefile(FILE * fd)
+void unlock_dupefile(FILE *fd)
 {
     fl.l_type = F_UNLCK;        /* tell it to unlock the region */
     fcntl(fileno(fd), F_SETLK, &fl);    /* set the region to unlocked */
@@ -266,7 +266,7 @@ int add_dupe(char *filename_to_add)
 }
 
 /* set up the dupefile cache */
-void dupechk_create_cache(FILE * dupefile, char *dupefilename)
+void dupechk_create_cache(FILE *dupefile, char *dupefilename)
 {
     struct stat stats;
 
