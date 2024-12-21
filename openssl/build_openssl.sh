@@ -1,6 +1,6 @@
 #!/bin/sh
 
-OPENSSL_DIR=openssl-3.2.1
+OPENSSL_DIR=openssl-3.4.0
 OPENSSL_BINS=`pwd`/openssl_bins
 OPENSSL_BINS_STATIC="$OPENSSL_BINS"-static
 OPENSSL_PKG=$OPENSSL_DIR.tar.gz
@@ -18,7 +18,7 @@ rm -f .openssl-* 2>/dev/null
 echo building $OPENSSL_DIR
 
 if [ ! -f $OPENSSL_PKG ]; then
- curl -O $OPENSSL_URL
+ curl -L -O $OPENSSL_URL
 fi
 
 if [ ! -d $OPENSSL_DIR ]; then
