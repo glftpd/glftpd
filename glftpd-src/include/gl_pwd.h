@@ -11,15 +11,9 @@
 //so we dont have to include evp.h  
 //int PKCS5_PBKDF2_HMAC_SHA1(const char *pass, int passlen, unsigned char *salt, int saltlen, int iter, int keylen, unsigned char *out);
 
-#ifndef BSD                     /* bsd apparently doesn't need it */
-#ifndef OSX                     /* neither does osx */
-#include <crypt.h>
-#endif
-#endif
-
 #define SHA_HEX_DIGEST SHA_DIGEST_LENGTH*2+SHA_SALT_LEN*2+2+1
 #define SHA_SALT_LEN 4
-#define MAX_PASS_SIZ 20
+#define MAX_PASS_SIZ 200
 
 /* The passwd structure.  */
 struct passwd {

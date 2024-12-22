@@ -8,12 +8,6 @@
 
 #include <openssl/ssl.h>
 
-#ifndef BSD                     /* bsd apparently doesn't need it */
-#ifndef OSX                     /* neither does osx */
-#include <crypt.h>
-#endif
-#endif
-
 void pw_autoconvert(char *uname, char *sha_digest);
 
 /* Return 0 on OK, 1 on BAD */
@@ -41,15 +35,8 @@ int pw_check(char *uname, char *clear, char *encryp)
         if (strcmp(encryp, sha_digest) != 0)
             return 1;
     } else {                    /* CRYPT */
-        char *digest;
-        digest = crypt(clear, encryp);
-        if (strcmp(encryp, digest) != 0)
-            return 1;
-
-        pw_encrypt(clear, sha_digest, NULL);    //generate
-        /* We can remove this after some time */
-        pw_autoconvert(uname, sha_digest);
-
+        errorlog("Not supported password hash size for use %s!", uname);
+        return 1;
     }
     return 0;
 }
