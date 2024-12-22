@@ -1,4 +1,6 @@
 /* hacked out of ftpd-tls, you can find it on ftp.runestig.com */
+//#define SSLTRACE
+
 
 #define _GNU_SOURCE             /*vasprintf */
 
@@ -21,6 +23,10 @@
 #include <openssl/err.h>
 #include <openssl/rand.h>
 #include <openssl/engine.h>
+
+#ifdef SSLTRACE
+#include <openssl/trace.h>
+#endif
 
 #ifdef __STDC__
 #include <stdarg.h>
@@ -47,7 +53,7 @@
 #define DEFAULTCIPHERDIRLIST13    DEFAULTCIPHERLIST13
 
 // disable all compression due to CRIME attack
-#define DEFAULTOPS SSL_OP_NO_COMPRESSION | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_PRIORITIZE_CHACHA  | SSL_OP_SINGLE_ECDH_USE | SSL_OP_ENABLE_KTLS
+#define DEFAULTOPS SSL_OP_NO_COMPRESSION | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_PRIORITIZE_CHACHA  | SSL_OP_SINGLE_ECDH_USE
 
 /* define if you want to check for OpenSSL-related memory leaks */
 /*#define DEBUG_OPENSSL_MEM*/
@@ -153,7 +159,7 @@ int read_tls_protocol(int *protocol_var, const char *protocol_acl_name)
     return 1;
 }
 
-void apply_tls_protocol(SSL_CTX * ctx)
+void apply_tls_protocol(SSL_CTX *ctx)
 {
     if (tls_min_protocol != 0) {
         ASSERT(SSL_CTX_set_min_proto_version(ctx, tls_min_protocol));
@@ -189,6 +195,11 @@ int tls_set_config(void)
 
     ftps = get_from_acl_numeric("TLS_FTPS", 0);
     sslops = get_from_acl_numeric("TLS_OPS", DEFAULTOPS);
+    int ktls = get_from_acl_numeric("TLS_KTLS", 1);
+    if (ktls) {
+        sslops = sslops | SSL_OP_ENABLE_KTLS;
+    }
+
     if (!read_tls_protocol(&tls_min_protocol, "TLS_MIN_PROTOCOL")) {
         return 1;
     }
@@ -209,7 +220,7 @@ int tls_set_config(void)
 /* if we are using OpenSSL 0.9.6 or newer, we want to use X509_NAME_print_ex()
  * instead of X509_NAME_oneline().
  */
-static char *x509_name_oneline(X509_NAME * n, char *buf, int len)
+static char *x509_name_oneline(X509_NAME *n, char *buf, int len)
 {
 #if OPENSSL_VERSION_NUMBER < 0x000906000
     return X509_NAME_oneline(n, buf, len);
@@ -243,7 +254,7 @@ static char *x509_name_oneline(X509_NAME * n, char *buf, int len)
 #endif                          /* OPENSSL_VERSION_NUMBER >= 0x000906000 */
 }
 
-char *tls_get_subject_name(SSL * ssl)
+char *tls_get_subject_name(SSL *ssl)
 {
     static char name[256];
     X509 *cert;
@@ -276,7 +287,7 @@ static void check_file_tls(char **file)
 /* this one is (very much!) based on work by Ralf S. Engelschall <rse@engelschall.com>.
  * comments by Ralf.
  */
-static int verify_crl(int ok, X509_STORE_CTX * ctx)
+static int verify_crl(int ok, X509_STORE_CTX *ctx)
 {
     X509_OBJECT obj;
     X509_NAME *subject;
@@ -403,7 +414,7 @@ static int verify_crl(int ok, X509_STORE_CTX * ctx)
 }
 #endif
 #ifdef VERIFY_CRAP
-static int verify_callback(int ok, X509_STORE_CTX * ctx)
+static int verify_callback(int ok, X509_STORE_CTX *ctx)
 {
 /* TODO: Make up my mind on what to accept or not.*/
     /* we can configure the server to skip the peer's cert verification */
@@ -451,7 +462,29 @@ static int verify_callback(int ok, X509_STORE_CTX * ctx)
 }
 #endif
 
-int tls_init_ctx(const char *id, SSL_CTX ** ssl_ctx_res, char *tls_cipher_list, char *tls13_cipher_suites)
+#ifdef SSLTRACE
+static size_t ssl_trace_cb(const char *buf, size_t cnt, int category, int cmd, void *)
+{
+    const char *label = NULL;
+
+    switch (cmd) {
+    case OSSL_TRACE_CTRL_BEGIN:
+        label = "BEGIN";
+        break;
+    case OSSL_TRACE_CTRL_END:
+        label = "END";
+        break;
+    }
+
+    if (label != NULL) {
+        log_debug("%s TRACE[%s]", label, OSSL_trace_get_category_name(category));
+    }
+    log_debug("%s", buf);
+    return cnt;
+}
+#endif
+
+int tls_init_ctx(const char *id, SSL_CTX **ssl_ctx_res, char *tls_cipher_list, char *tls13_cipher_suites)
 {
     int err;
     SSL_CTX *ssl_ctx = NULL;
@@ -509,10 +542,13 @@ int tls_init_ctx(const char *id, SSL_CTX ** ssl_ctx_res, char *tls_cipher_list, 
 
 void tls_preinit(void)
 {
+#ifdef SSLTRACE
+    OSSL_trace_set_callback(OSSL_TRACE_CATEGORY_DECODER, ssl_trace_cb, NULL);
+#endif
     ASSERT(OPENSSL_init_ssl(OPENSSL_INIT_ENGINE_ALL_BUILTIN, NULL));
 }
 
-int tls_session_fetcher_data_cb(SSL * ssl, SSL_SESSION * sess)
+int tls_session_fetcher_data_cb(SSL *ssl, SSL_SESSION *sess)
 {
     // we only care about sessions reuse when we are client
     if (SSL_is_server(ssl)) {
@@ -600,7 +636,7 @@ int tls_init(void)
 }
 
 
-void clean_ssl_shutdown(SSL * ssl)
+void clean_ssl_shutdown(SSL *ssl)
 {
     int ret;
     while (1) {                 // We only do unidirectional shutdown
@@ -625,7 +661,7 @@ void clean_ssl_shutdown(SSL * ssl)
     }
 }
 
-void tls_close_session(CONN * conn)
+void tls_close_session(CONN *conn)
 {
     ASSERT(conn);
     ASSERT(!conn->buffering);
@@ -643,7 +679,7 @@ void tls_close_session(CONN * conn)
     conn->ssl = NULL;
 }
 
-void tls_dump_info(SSL * DEBUGONLY(ssl), char *DEBUGONLY(type))
+void tls_dump_info(SSL *DEBUGONLY(ssl), char *DEBUGONLY(type))
 {
 #ifdef DEBUG
     char *subject = NULL;
@@ -982,12 +1018,19 @@ static void errorlog_ssl_error(int error, const char *where, int logAsError)
         mylog("Panic: SSL_ERROR %d in %s!", error, where);
         break;
     }
-    while ((error = ERR_get_error())) {
-        mylog("       More info: %s", ERR_error_string(error, NULL));
+
+    const char *file;
+    int line;
+    const char *func;
+    const char *data;
+    int flags;
+
+    while ((error = ERR_get_error_all(&file, &line, &func, &data, &flags))) {
+        mylog("       More info: %s (%s:%d %s %s %d)", ERR_error_string(error, NULL), file, line, func, data, flags);
     }
 }
 
-ssize_t gl_read(CONN * conn, void *buf, size_t count)
+ssize_t gl_read(CONN *conn, void *buf, size_t count)
 {
     ASSERT(!conn->buffering);
     if (conn && conn->ssl) {
@@ -1019,8 +1062,6 @@ ssize_t gl_read(CONN * conn, void *buf, size_t count)
                 conn->skip_shutdown = 1;
                 c = -1;
                 break;
-                /* falls through with new errorcode */
-                /* FALLTHRU */
             default:
                 errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_read(ctrl)" : "gl_read(data)", 1);
                 c = -1;
@@ -1031,7 +1072,7 @@ ssize_t gl_read(CONN * conn, void *buf, size_t count)
         return read(conn->rsock, buf, count);
 }
 
-ssize_t gl_write(CONN * conn, const void *buf, size_t count)
+ssize_t gl_write(CONN *conn, const void *buf, size_t count)
 {
     //nothing to write
     if (count == 0)
@@ -1067,8 +1108,6 @@ ssize_t gl_write(CONN * conn, const void *buf, size_t count)
                 conn->skip_shutdown = 1;
                 c = -1;
                 break;
-                /* falls through with new errorcode */
-                /* FALLTHRU */
             default:
                 errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_write(ctrl)" : "gl_write(data)", 1);
                 c = -1;
@@ -1082,7 +1121,7 @@ ssize_t gl_write(CONN * conn, const void *buf, size_t count)
 
 //#define DEBUG_OUTPUT
 
-void tls_assure_buffering(CONN * conn)
+void tls_assure_buffering(CONN *conn)
 {
     ASSERT(conn);
     if (!conn->buffering) {
@@ -1101,7 +1140,7 @@ void tls_assure_buffering(CONN * conn)
 }
 
 
-int gl_printf(CONN * conn, const char *fmt, ...)
+int gl_printf(CONN *conn, const char *fmt, ...)
 {
     ASSERT(conn);
     tls_assure_buffering(conn);
@@ -1129,7 +1168,7 @@ int gl_printf(CONN * conn, const char *fmt, ...)
     return EOF;
 }
 
-int gl_flush(CONN * conn)
+int gl_flush(CONN *conn)
 {
     ASSERT(conn);
     tls_assure_buffering(conn);
@@ -1143,7 +1182,7 @@ int gl_flush(CONN * conn)
     return EOF;
 }
 
-int gl_putc(CONN * conn, const int c)
+int gl_putc(CONN *conn, const int c)
 {
     ASSERT(conn);
     tls_assure_buffering(conn);
@@ -1163,7 +1202,7 @@ int gl_putc(CONN * conn, const int c)
     return EOF;
 }
 
-int gl_puts(CONN * conn, const char *s)
+int gl_puts(CONN *conn, const char *s)
 {
     ASSERT(conn);
     tls_assure_buffering(conn);
@@ -1183,7 +1222,7 @@ int gl_puts(CONN * conn, const char *s)
     return EOF;
 }
 
-int gl_getc(CONN * conn)
+int gl_getc(CONN *conn)
 {
     ASSERT(conn);
     tls_assure_buffering(conn);
@@ -1197,7 +1236,7 @@ int gl_getc(CONN * conn)
     return EOF;
 }
 
-BIO *create_conn_io_bio(CONN * conn, int read)
+BIO *create_conn_io_bio(CONN *conn, int read)
 {
     ASSERT(conn);
     BIO *bio;
@@ -1220,7 +1259,7 @@ BIO *create_conn_io_bio(CONN * conn, int read)
     return bio;
 }
 
-void gl_activate_buffer(CONN * conn, int buffer_activate)
+void gl_activate_buffer(CONN *conn, int buffer_activate)
 {
     ASSERT(conn);
     if (buffer_activate) {
@@ -1243,7 +1282,7 @@ void gl_activate_buffer(CONN * conn, int buffer_activate)
     }
 }
 
-void gl_assert_conn_empty(CONN * conn)
+void gl_assert_conn_empty(CONN *conn)
 {
     ASSERT(conn);
     ASSERT(conn->buffering == 0);
@@ -1306,7 +1345,7 @@ void gl_attach_data_conn(int fd, enum DATA_CONN_DIRECTION direction)
     data_conn_status = DATA_CONN_STATUS_CONNECTED;
 }
 
-static void gl_close(CONN * conn, int close_socket)
+static void gl_close(CONN *conn, int close_socket)
 {
     ASSERT(conn);
     if (conn->buffering) {

@@ -95,6 +95,8 @@ int gl_puts(CONN * conn, const char *s);
 int gl_putc(CONN * conn, const int c);
 int gl_getc(CONN * conn);
 
+void ssl_get_errorstring(const char *where, int ssl_err, char *errorBuffer, size_t bufferSize, int errno_copy);
+
 void gl_activate_buffer(CONN * conn, int buffer_activate);
 
 ssize_t gl_read(CONN * conn, void *buf, size_t count);

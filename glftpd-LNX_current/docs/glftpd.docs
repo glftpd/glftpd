@@ -414,7 +414,6 @@ ciphers13_for_dir <string>
 ciphers13_for_data <string>
 	Like ciphers_for_data but for TLSv1.3 cipher suites.
 
-
 dhparam_file <filepath>
 	If you want to use your own DH parameters, you can provide these here.
 
@@ -438,6 +437,9 @@ tls_ftps <0|1>
 	connection, except for connections coming from a bouncer which must run
 	the IDNT command first. This should not be used for a regular ftp server.
 	Default 0.
+
+tls_ktls <0|1>
+	Setting this to 0 disables kTLS support in OpenSSL.
 
 tls_ops <stringlist>
 	The options that you set here are used to change the protocol behaviour
