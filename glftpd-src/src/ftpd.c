@@ -2703,7 +2703,7 @@ int dataconn(char *name, off_t size, enum DATA_CONN_DIRECTION direction, int *xf
     return res;
 }
 
-int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg)
+int send_data(FILE *instr, off_t blksize, off_t filesize, int isreg)
 {
     char *volatile dlbuf = NULL;
     char tempbuf[256];
@@ -2967,11 +2967,18 @@ int dl_sendfile(char *oldcurdir, int infd)
         do {
             if (data_conn.ssl != NULL) {
                 cnt = SSL_sendfile(data_conn.ssl, infd, offset, real_size, 0);
+                log_debug("SSL_sendfile got last_try=%d cnt=%d offset=%d real_size=%d", last_try, cnt, offset, real_size);
+                if (cnt < 0) {
+                    char errorBuffer[MAXPATHLEN] = "";
+                    ssl_get_errorstring("SSL_sendfile()", SSL_get_error(data_conn.ssl, cnt), errorBuffer, sizeof(errorBuffer), errno);
+                    log_debug("%s", errorBuffer);
+                    break;
+                }
                 offset += cnt;
             } else {
                 cnt = glsendfile(data_conn.wsock, infd, &offset, real_size);
+                log_debug("SSL_sendfile got last_try=%d cnt=%d offset=%d real_size=%d", last_try, cnt, offset, real_size);
             }
-            log_debug("sendfile got cnt=%d real_size=%d", cnt, real_size);
             if (cnt <= 0) {
                 //dont update anything in this case
                 break;
@@ -3027,7 +3034,7 @@ int dl_sendfile(char *oldcurdir, int infd)
 }
 #endif
 
-int receive_data(FILE * outstr, int ul_buffered_write_size)
+int receive_data(FILE *outstr, int ul_buffered_write_size)
 {
     register int c;
     int volatile bare_lfs = 0;
@@ -3141,7 +3148,7 @@ int receive_data(FILE * outstr, int ul_buffered_write_size)
     return (-1);
 }
 
-int ul_unified(FILE * f, size_t bufsize)
+int ul_unified(FILE *f, size_t bufsize)
 {
     size_t cnt;
     char *volatile buffer = NULL;
@@ -3172,7 +3179,9 @@ int ul_unified(FILE * f, size_t bufsize)
 
     init_toolong(data_timeout);
 
+    log_debug("gl read size=%d byte_count=%d", ul_buffer_size, byte_count);
     while ((cnt = gl_read(&data_conn, ul_buffer, ul_buffer_size)) > 0 && fwrite(ul_buffer, 1, cnt, f) == cnt) {
+        log_debug("gl read cnt=%d size=%d byte_count=%d", cnt, ul_buffer_size, byte_count);
         if (bufsize > 0) {
             //because we dont write to file that much we need to update its mtime for reader which checks it
             //so it doesnt think the file is timeouted
@@ -3198,6 +3207,7 @@ int ul_unified(FILE * f, size_t bufsize)
         check_rate(storepath, uf.traffic_up, 0);
         reset_toolong_timer();
     }
+    log_debug("gl read cnt=%d byte_count=%d", cnt, byte_count);
     if (cnt > 0) {
         fflush(f);
     }
