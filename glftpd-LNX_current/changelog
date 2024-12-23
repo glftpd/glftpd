@@ -7,6 +7,7 @@ Change:	Dropped support of old DES passwd hashes (pre version 2.0) that used the
 Change:	Increased password max size to 200.
 New:	Added "add_feat_capability" config option to customize the FEAT response.
 Change: Updated dupelist.c sample source code (by Termin8or666)
+New:	gl_spy now allows changing refresh rate using command line -t <1-32> parameter.
 
 glFTPd v2.14a (2023-12-28):
 Fix:	reverted to older openssl due to issues with kTLS RX support

@@ -15,7 +15,7 @@
 #include <util.h>
 #include <acl.h>
 
-char *version = "v2.01";
+char *version = "v2.15";
 
 int max_users = 10;
 char dhmbuf[20];
@@ -25,6 +25,7 @@ void init_shmem();
 double calc_time(int pid);
 char *get_grpid();
 struct ONLINE *online;
+extern int delay;
  
 extern void init_scr(void);
 extern void mainMenu(void);
@@ -32,29 +33,45 @@ struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 
 static int shmid;
 /**************************************************************************
-	MAIN()   USEREDIT FUNCTION
+	MAIN() FUNCTION
 ***************************************************************************/
 int main(int argc, char **argv)
 {
-    if (argc > 1) {
-	if (strncmp("-r", argv[1], 2)) {
-	    printf("glFtpd Spy Utility %s\n\n", version);
-	    printf("Command line options:\n");
-	    printf("        -r /etc/glftpd2.conf {use alternate config file}\n\n");
-	    printf("Help:   ESC or 'Q' to quit.\n");
-	    printf("        ENTER to display detailed information on user.\n");
-	    printf("        'k' to Kick User.  For ROOT only.\n");
-	    printf("	'r' to Refresh Display.\n");
-	    printf("        '+' & '-' to Alter Refresh Rate.\n");
-	    printf("        'h' or '?' for a help screen.\n");
-	    exit(0);
-	} else {
-	    if (argv[1][2])
-		config_file = strdup(argv[1] + 2);
-	    else
-		config_file = strdup(argv[2]);
-	}
+    extern char *optarg;
+    int c;
+    while ((c = getopt(argc, argv, ":r:t:hH?")) != -1) {
+        switch (c) {
+        case 'r':
+            config_file = strdup(optarg);
+            break;
+        case 't':
+            int del = atoi(optarg);
+            if ((del < 1) || (del > 32)) {
+                puts("Incorrect refresh rate!");
+                exit(1);
+            }
+            delay = (33 - del)*100000;
+            printf("%d\n", delay);
+            break;
+        case 'h':
+        case 'H':
+        case '?':
+        default:
+            printf("glFtpd Spy Utility %s\n\n", version);
+            printf("Command line options:\n");
+            printf("        -r /etc/glftpd2.conf {use alternate config file}\n");
+            printf("        -t refresh rate 1-32\n\n");
+            printf("Help:   ESC or 'Q' to quit.\n");
+            printf("        ENTER to display detailed information on user.\n");
+            printf("        'k' to Kick User.  For ROOT only.\n");
+            printf("	'r' to Refresh Display.\n");
+            printf("        '+' & '-' to Alter Refresh Rate.\n");
+            printf("        'h' or '?' for a help screen.\n");
+            exit(0);
+            break;
+        }
     }
+
     sysconfig();
     init_shmem();
     tzset();

@@ -41,7 +41,7 @@ unsigned int upload_num, download_num, total_num;
 
 static WINDOW *infowin = NULL;
 static WINDOW *mainmenu = NULL;
-static int delay = 900000;
+int delay = 900000;
 static int display_uinfo = 0;	/* Display user info box. */
 static int display_help = 0;
 
