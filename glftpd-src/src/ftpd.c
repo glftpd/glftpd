@@ -599,7 +599,7 @@ int match_dir(char *path, int sres)
         if (len > strlen(dir->d_name))
             continue;
         if (strncasecmp(dir->d_name, matchstr, len) == 0) {
-            snprintf(matchstr, sizeof(matchstr), "%s/%s", dirptr, dir->d_name);
+            gl_auto_check_sprintf(matchstr, sizeof(matchstr), "%s/%s", dirptr, dir->d_name);
             /*wu_real_path(dir->d_name, matchdir); */
             gl_real_path(matchstr, matchdir, 0);
             closedir(dp);

@@ -542,7 +542,7 @@ void pid_hms_format(time_t testtime)
         minutes++;
     }
     if (hours != 0)
-        sprintf(hmsbuf, "%02d:%02d:%02d", hours, minutes, (int) difftime);
+        sprintf(hmsbuf, "%02d:%02d:%02d", hours, minutes % 60, (int) difftime);
     else
         sprintf(hmsbuf, "   %02d:%02d", minutes, (int) difftime);
 }

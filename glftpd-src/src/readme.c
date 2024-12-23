@@ -54,7 +54,8 @@ void ll_hms_format(time_t dirtime)
     }
 
     if (days != 0)
-        sprintf(lldhmbuf, "%d day%s, %d hour%s, %d minute%s", days, (days == 1) ? "" : "s", hours, (hours == 1) ? "" : "s", minutes, (minutes == 1) ? "" : "s");
+        sprintf(lldhmbuf, "%d day%s, %d hour%s, %d minute%s", days, (days == 1) ? "" : "s", hours % 24, (hours == 1) ? "" : "s", minutes % 60,
+                (minutes == 1) ? "" : "s");
     else if (hours != 0)
         sprintf(lldhmbuf, "%d hour%s, %d minute%s", hours, (hours == 1) ? "" : "s", minutes, (minutes == 1) ? "" : "s");
     else
