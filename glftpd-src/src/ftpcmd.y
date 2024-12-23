@@ -581,18 +581,35 @@ USER SP username CRLF
 }
 |  FEAT CRLF
 {
-    char *feats = " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST\r\n EPRT\r\n EPSV\r\n CEPR";
+    char *feats[] = {"AUTH TLS", "AUTH SSL", "PBSZ", "PROT", "CPSV", "SSCN", "MDTM", "SIZE", "REST STREAM", "SYST", "EPRT", "EPSV", "CEPR"};
 
+    stringreply(211, 629, 1, "");
+    /*lreply(211, "Extensions supported:\r\n%s", feats); */
+
+    gl_puts(&ctrl_conn, " ");
+    for (size_t i=0; i < sizeof(feats)/sizeof(char*); i++) {
+            gl_puts(&ctrl_conn, feats[i]);
+            gl_puts(&ctrl_conn, "\r\n");
+    }
+    
     struct aclmember* entry = NULL;
     if (getaclentry("show_extension_utf8", &entry) && ARG0) {
         if (strcasecmp("yes", ARG0) == 0) {
-            feats = " AUTH TLS\r\n AUTH SSL\r\n PBSZ\r\n PROT\r\n CPSV\r\n SSCN\r\n MDTM\r\n SIZE\r\n REST STREAM\r\n SYST\r\n UTF8\r\n EPRT\r\n EPSV\r\n CEPR";
+            gl_puts(&ctrl_conn, "UTF8");
+            gl_puts(&ctrl_conn, "\r\n");
         }
     }
 
-    stringreply(211, 629, 1, feats);
-    /*lreply(211, "Extensions supported:\r\n%s", feats); */
-    
+    entry = NULL;
+    if (getaclentry("add_feat_capability", &entry) && ARG0) {
+        for (size_t i = 0; i < MAXARGS && (entry->arg[i] != (char *) NULL) && (*(entry->arg[i]) != '\0'); i++) {
+            gl_puts(&ctrl_conn, entry->arg[i]);
+            gl_puts(&ctrl_conn, "\r\n");
+        }
+    }
+
+    gl_flush(&ctrl_conn);
+
     stringreply(211, 630, 0);
     /*reply(211, "End"); */
 }

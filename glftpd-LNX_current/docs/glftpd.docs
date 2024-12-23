@@ -1824,6 +1824,8 @@ xdupe <filemask> [filemask ...]
 	Example: xdupe *.zip *.r?? *.gz *.tgz
 	This will report zips, rars, gzips and gzipped tars on the x-dupe line.
 
+add_feat_capability [feat ...]
+	Adds a list of "feat" responsibilities to the FEAT command reposnse.
 
 ,-----------------------------.
 | B. Site command permissions |
