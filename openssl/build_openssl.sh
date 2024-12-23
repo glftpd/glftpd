@@ -12,6 +12,15 @@ if [ -f .$OPENSSL_DIR ]; then
  exit 0
 fi
 
+if [ -z "$MAKE" ]; then
+ if [ ! -z `which gmake` ]; then
+  MAKE=gmake
+ else
+  MAKE=make
+ fi
+ export MAKE=$MAKE
+fi
+echo MAKE=$MAKE
 
 rm -f .openssl-* 2>/dev/null
 
@@ -28,14 +37,14 @@ fi
 rm -rf "$OPENSSL_BINS" "$OPENSSL_BINS_STATIC"
 cd "$OPENSSL_DIR"
 ./config --prefix="$OPENSSL_BINS" no-threads no-tests enable-ktls
-make clean
-make -j
-make install_sw
+$MAKE clean
+$MAKE -j
+$MAKE install_sw
 
 ./config --prefix="$OPENSSL_BINS_STATIC" no-shared no-threads no-tests enable-ktls
-make clean
-make -j
-make install_sw
+$MAKE clean
+$MAKE -j
+$MAKE install_sw
 
 cp "$OPENSSL_BINS_STATIC"/bin/openssl "$OPENSSL_BINS"/bin
 cd ..
