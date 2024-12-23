@@ -11,17 +11,26 @@
 */
 
 #include <sys/param.h>
-#include <ctype.h>
-#include <string.h>
-#include <strings.h>
-#include <stdio.h>
-#include <sys/time.h>
-#include <errno.h>
 #include <sys/file.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/time.h>
+
+#include <ctype.h>
 #include <dirent.h>
+#include <string.h>
+#include <strings.h>
+#include <stdio.h>
+#include <errno.h>
+#include <stdlib.h>
+#include <unistd.h>
+
 #include "glconf.h"
+
+static char rootpath[MAXPATHLEN+1];
+static char datapath[MAXPATHLEN+1];
+
+void load_sysconfig (char *);
 
 char *
 trim (char *str)
@@ -45,32 +54,32 @@ trim (char *str)
 	return (str);
 }
 
-/*
+
+/* load_sysconfig
    Loads data from system configuration file.
 */
-char * read_conf_datapath ( char *fullpath, char *config_file ) {
+void
+load_sysconfig (char *config_file)
+{
 	FILE *configfile;
 	char lvalue[64];
 	char rvalue[MAXPATHLEN];
-	char rootpath[MAXPATHLEN];
-	char datapath[MAXPATHLEN];
 	int x, y;
 	char work_buff[MAXPATHLEN];
 
 	strncpy (work_buff, config_file, MAXPATHLEN);
 
 	if ((configfile = fopen (work_buff, "r")) == NULL) {
-		fprintf(stderr, "Bad or missing config file (%s), using defaults\n", config_file);
-		strcpy(fullpath, "/glftpd/ftp-data");
-		return fullpath;
+//		fprintf(stderr, "Bad or missing config file (%s), using defaults\n", config_file);
+		strcpy(rootpath, "/glftpd/");
+		strcpy(datapath, "ftp-data");
+		return;
 	}
 
 	for (;;) {
 		if (fgets(work_buff, sizeof(work_buff), configfile) == NULL) {
 			fclose(configfile);
-			strcat(fullpath, rootpath);
-			strcat(fullpath, datapath);
-			return fullpath;
+			return;
 		}
 
 		/* Clip out comments */
@@ -103,20 +112,30 @@ char * read_conf_datapath ( char *fullpath, char *config_file ) {
 		if (strcasecmp (lvalue, "rootpath") == 0)
 			strncpy (rootpath, rvalue, sizeof (rootpath));
 	}
-	strcat(fullpath, rootpath);
-	strcat(fullpath, datapath);
-	return fullpath;
+	return;
 }
 
 
-int main (void) {
+int main (int argc, char **argv) {
   FILE *fp;
-  char dupefile[MAXPATHLEN], Temp[MAXPATHLEN];
+  char dupefile[MAXPATHLEN];
+  char *config_file = GLCONF;
+  int c;
+
   struct dupefile buffer;
-    
-  read_conf_datapath(Temp, GLCONF);
-  sprintf(dupefile, "%s/logs/dupefile", Temp);
-  
+
+	/* Parse command line options */
+  while((c = getopt(argc, argv, "r:")) != EOF) {
+    switch(c) {
+      case 'r':
+        config_file = strdup(optarg);
+      break;
+    }
+  }
+
+  load_sysconfig(config_file);
+  snprintf (dupefile, MAXPATHLEN, "%s%s/logs/dupefile", rootpath, datapath);
+
   if((fp = fopen(dupefile, "r")) == NULL) {
     printf("Failed to open dupefile (%s)\n", dupefile);
     return 0;
