@@ -38,6 +38,7 @@ if [ -z "$MAKE" ]; then
  else
   MAKE=make
  fi
+ export MAKE=$MAKE
 fi
 echo MAKE=$MAKE
 
