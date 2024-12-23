@@ -32,6 +32,15 @@ cd openssl
 cd ..
 fi
 
+if [ -z "$MAKE" ]; then
+ if [ ! -z `which gmake` ]; then
+  MAKE=gmake
+ else
+  MAKE=make
+ fi
+fi
+echo MAKE=$MAKE
+
 cd glftpd-src
 
 echo deleting tls_dh.h to generate new dhparam for each release
@@ -45,8 +54,9 @@ if [ $? != 0 ]; then
  exit 1
 fi
 
-make clean
-make
+$MAKE clean
+$MAKE
+
 if [ $? != 0 ]; then
  echo error
  exit
@@ -54,8 +64,8 @@ fi
 cd ..
 
 cd glexternal-v1.0
-make clean 2>/dev/null
-make
+$MAKE clean 2>/dev/null
+$MAKE
 buildres=$?
 
 #normally this would fail too but if crosscomp we accept it
