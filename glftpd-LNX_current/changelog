@@ -2,12 +2,14 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.15 (2024-xx-xx):
-New:	Added "TLS_KTLS 0/1" config option to allow disabling kTLS support which is now enabled by default.
-Change:	Dropped support of old DES passwd hashes (pre version 2.0) that used the old libcrypt library.
-Change:	Increased password max size to 200.
-New:	Added "add_feat_capability" config option to customize the FEAT response.
+New:	Added "TLS_KTLS 0/1" config option to allow disabling kTLS support which is now enabled by default
+Change:	Dropped support of old DES passwd hashes (pre version 2.0) that used the old libcrypt library
+Change:	Increased password max size to 200
+New:	Added "add_feat_capability" config option to customize the FEAT response
 Change: Updated dupelist.c sample source code (by Termin8or666)
-New:	gl_spy now allows changing refresh rate using command line -t <1-32> parameter.
+New:	gl_spy now allows changing refresh rate using command line -t <1-32> parameter
+Change:	"site search" now skips deleted dirlog items
+Fix:	"site update" is now much faster with bigger dirlog databases
 
 glFTPd v2.14a (2023-12-28):
 Fix:	reverted to older openssl due to issues with kTLS RX support

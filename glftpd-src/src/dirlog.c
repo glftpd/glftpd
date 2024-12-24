@@ -117,7 +117,7 @@ void init_dirlog_cache(void)
     update_dirlog_filesize();
 }
 
-void destroy_dirlog_cache(void)
+void clean_dirlog_cache(void)
 {
     init_dirlog_cache();
 }
@@ -501,7 +501,6 @@ void dirlog_update(char *dirpath, unsigned long long bytes, int mode)
 
 #ifdef DEBUG_DIRLOG_CACHE
         log_debug("updating %s", tmp_path);
-
 #endif                          /*  */
         //is the path dirlogged ?
         if (rights_check("dirlog", tmp_path, 2)) {

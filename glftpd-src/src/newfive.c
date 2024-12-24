@@ -123,6 +123,8 @@ void slocate(int msgcode, char *string)
             break;
         if (!check_gpath(npath.dirname) || !check_home(npath.dirname))
             continue;
+        if (npath.status == 3)
+            continue;
 
         gl_auto_check_strcpy(strname, string, sizeof(strname));
         for (ct = 0; strname[ct]; ++ct)

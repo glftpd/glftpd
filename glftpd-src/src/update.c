@@ -196,6 +196,10 @@ int read_dirlog(void)
     return (error);
 }
 
+static int dirlog_comparer(const void *a, const void *b)
+{
+    return ((*(struct dirlog **) a)->uptime - (*(struct dirlog **) b)->uptime);
+}
 
 int write_dirlog(void)
 {
@@ -206,6 +210,11 @@ int write_dirlog(void)
     struct dirlog_list *log;
     int error = 0;
 
+    int count = 0;
+    for (log = start; log != NULL; log = log->nxt) {
+        count++;
+    }
+
     gl_auto_check_sprintf(work_buf, sizeof(work_buf), "%s/logs/dirlog", datapath);
     gl_auto_check_sprintf(lock_buf, sizeof(lock_buf), "%s.lock", work_buf);
     if (stat(work_buf, &st) < 0)
@@ -213,26 +222,41 @@ int write_dirlog(void)
     if ((file = fopen(lock_buf, "w+b")) == NULL) {
         return 1;
     }
-    for (log = start; log != NULL; log = log->nxt)
-        if (fwrite(log->data, sizeof(struct dirlog), 1, file) < 1) {
+
+    struct dirlog **dirlog_array = malloc(count * sizeof(struct dirlog *));
+
+    log = start;
+    for (int idx = 0; idx < count; idx++) {
+        dirlog_array[idx] = log->data;
+        log = log->nxt;
+    }
+
+    qsort(dirlog_array, count, sizeof(struct dirlog *), dirlog_comparer);
+
+    for (int idx = 0; idx < count; idx++) {
+        if (fwrite(dirlog_array[idx], sizeof(struct dirlog), 1, file) < 1) {
             ++error;
             break;
         }
+    }
+
+    free(dirlog_array);
+
     fflush(file);
     fclose(file);
     chmod(lock_buf, (mode_t) st.st_mode);
     if (error) {
         unlink(lock_buf);
         return 1;
-    } else
+    } else {
         rename(lock_buf, work_buf);
+        clean_dirlog_cache();
+    }
     return 0;
 }
 
 void storelog(struct dirlog *new_elem, struct dirlog_list **start, struct dirlog_list **finish)
 {
-    struct dirlog_list *old = NULL;
-    struct dirlog_list *p;
     struct dirlog_list *element = NULL;
 
     if ((element = (struct dirlog_list *) malloc(sizeof(struct dirlog_list))) == NULL) {
@@ -249,32 +273,12 @@ void storelog(struct dirlog *new_elem, struct dirlog_list **start, struct dirlog
         return;
     }
 
-    p = *start;
-    while (p) {
-        if (p->data->uptime < element->data->uptime) {
-            old = p;
-            p = p->nxt;
-        } else {
-            if (p->prv) {
-                p->prv->nxt = element;
-                element->nxt = p;
-                element->prv = p->prv;
-                p->prv = element;
-                return;
-            }
-            element->nxt = p;
-            element->prv = NULL;
-            p->prv = element;
-            *start = element;
-            return;
-        }
-    }
-    old->nxt = element;
+    element->prv = *finish;
     element->nxt = NULL;
-    element->prv = old;
+    (*finish)->nxt = element;
     *finish = element;
+    return;
 }
-
 
 void free_dirlog(void)
 {
