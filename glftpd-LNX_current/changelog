@@ -10,6 +10,8 @@ Change: Updated dupelist.c sample source code (by Termin8or666)
 New:	gl_spy now allows changing refresh rate using command line -t <1-32> parameter
 Change:	"site search" now skips deleted dirlog items
 Fix:	"site update" is now much faster with bigger dirlog databases
+New:	Added signal handler for SIGUSR1 (10) signal that aborts users transfer without disconnecting
+	the user. Can be used as an alternative signal for external programs like "slowkicker".
 
 glFTPd v2.14a (2023-12-28):
 Fix:	reverted to older openssl due to issues with kTLS RX support

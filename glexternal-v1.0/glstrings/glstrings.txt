@@ -1148,3 +1148,5 @@ Invalid site IP (valid_ip set to another interface)
 Check FXP Script could not be executed!
 %638
 Cannot use %s as username because it already exists and is not a regular file!
+%639
+Transfer terminated by external program.

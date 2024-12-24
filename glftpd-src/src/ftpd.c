@@ -661,6 +661,22 @@ void randomsig(int sig)
     sigfillset(&mask_set);
     sigprocmask(SIG_SETMASK, &mask_set, &old_set);
 
+    // custom signal to abort users transfer from outside
+    if (sig == SIGUSR1) {
+        if (transflag != TRANSFLAG_EMPTY) {
+            stringreply(452, 639, 0);
+            /*reply(452, "Transfer terminated by external program.");*/
+            errorlog("WARNING : received signal SIGUSR1. Aborting transfer for user '%s'!", (pw ? pw->pw_name : "unknown"));
+
+            if (transflag == TRANSFLAG_DIRLIST) {
+                siglongjmp(urgcatch_list, 1);
+            } else {
+                siglongjmp(urgcatch, 1);
+            }
+        }
+        return;
+    }
+
     if (sig == SIGABRT) {
         print_trace();
 
