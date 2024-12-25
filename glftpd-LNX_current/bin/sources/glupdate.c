@@ -85,6 +85,8 @@ main (int argc, char **argv)
 	char *config_file = GLCONF;
 	struct ignore *ignore = START;
 	int skip;
+	int single_only = 0;
+	char *orig_dir = NULL;
 
 
 	/* These entrys are always ingored. */
@@ -94,7 +96,7 @@ main (int argc, char **argv)
 
 
 	/* Parse command line options */
-	while((c = getopt(argc, argv, "hi:r:")) != EOF) {
+	while((c = getopt(argc, argv, "hi:r:s")) != EOF) {
 		switch(c) {
 			case 'h':
 				usage();
@@ -103,6 +105,9 @@ main (int argc, char **argv)
 				break;
 			case 'r':
 				config_file = strdup(optarg);
+				break;
+			case 's':
+				single_only = 1;
 				break;
 			default:
 				usage();
@@ -123,6 +128,17 @@ main (int argc, char **argv)
 	if (nambuf[i] == '/')
 		nambuf[i] = '\0';
 
+
+	if (single_only) {
+		orig_dir = strrchr(nambuf, '/');
+		if (!orig_dir) {
+			printf("directory not found in path\n");
+			return -1;
+		}
+		*orig_dir=0;
+		orig_dir++;
+		printf("looking to update %s in %s\n", orig_dir, nambuf);
+	}
 
 	dirf = opendir(nambuf);
 	if (dirf == NULL) {
@@ -153,6 +169,13 @@ main (int argc, char **argv)
 				ignore = ignore->next;
 		}
 		if (skip==1) continue;
+
+		if (single_only && orig_dir) {
+			if (strcmp(dn->d_name, orig_dir))
+				continue;
+			else
+				printf("looking at %s now...\n", orig_dir);
+		}
 
 		snprintf(temppath, MAXPATHLEN, "%s/%s", nambuf, dn->d_name);
 		stat(temppath, &st);
@@ -215,10 +238,11 @@ void
 usage (void)
 {
 	printf ("glftpd DIRLOG update utility v3.1\n\n");
-        printf ("glupdate [-r /pathto/glftpd.conf] [-i ...] [-h] <full directory path>\n Options:\n"
+        printf ("glupdate [-r /pathto/glftpd.conf] [-i ...] [-h] [-s] <full directory path>\n Options:\n"
                " -r /path/file : alternative path to config file\n"
                " -i ...        : unlimited number of dirs to skip\n"
                "                 \".\", \"..\" and \"groups\" are skipped by default\n"
+               " -s            : single update only, i.e. do not update the entire dirname of the dir\n"
                " -h            : this screen\n");
 	exit (0);
 }
