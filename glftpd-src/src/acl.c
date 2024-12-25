@@ -15,7 +15,7 @@ static struct aclmember *aclmembers = NULL;
 static struct aclmember *acltail = NULL;
 int readacl(char *aclpath);
 void cleanup_acl(void);
-
+int check_one_right(const char *thisargptr, int *access);
 
 
 struct aclmember *getaclentry(const char *keyword, struct aclmember **next)
@@ -123,13 +123,26 @@ static int parseacl(char *aclbuf)
                     if (normptr && free(normptr))
                         normptr = NULL;
                 }
-            } else if (strcasecmp(ptr, "elseip") == 0) {
+            } else if (strcasecmp(ptr, "if") == 0 && skiplines == 0) {  /* don't consider another if when we're skipping else */
+                skiplines = 1;
+                inifip = 1;
+                if (logged_in) {
+                    while ((ptr = strtok(NULL, " \t")) && skiplines) {
+                        int access = 1;
+                        if (check_one_right(ptr, &access)) {
+                            if (access) {
+                                skiplines = 0;
+                            }
+                        }
+                    }
+                }
+            } else if ((strcasecmp(ptr, "elseip") == 0) || (strcasecmp(ptr, "else") == 0)) {
                 if (skiplines == 0)     /* we did the if true part, so we skip else part */
                     skiplines = 1;
                 else /* skiplines is 1 */ if (inifip == 1)      /* if we aren't in another else, do this one  */
                     skiplines = 0;      /* we skipped the if true part, so we do else part */
                 inifip = 2;
-            } else if (strcasecmp(ptr, "endifip") == 0) {
+            } else if ((strcasecmp(ptr, "endifip") == 0) || (strcasecmp(ptr, "endif") == 0)) {
                 skiplines = 0;
                 inifip = 0;
             } else if (skiplines) {     /* do nothing */
@@ -494,12 +507,44 @@ int has_access_ug(char *command, int quiet, int argstart, struct aclmember *alte
     return result;
 }
 
+int check_one_right(const char *thisargptr, int *access)
+{
+    char argname[25];
+    int i;
+
+    *access = 1;
+    if (thisargptr[0] == '!') { /* negate the result */
+        *access = 0;
+        thisargptr++;           /* skip the '!' */
+    }
+
+    if (thisargptr[0] == '=') { /* if it's a group name */
+        memset(argname, '\0', sizeof(argname));
+        gl_auto_check_strcpy(argname, thisargptr + 1, sizeof(argname));
+        for (i = 0; i < 10; i++) {
+            if (!strcmp(uf.group_user[i], argname) || !strcmp(uf.group_priv[i], argname)) {
+                return 1;
+            }
+        }
+    } else if (thisargptr[0] == '-') {  /* if it's a user name */
+        memset(argname, '\0', sizeof(argname));
+        gl_auto_check_strcpy(argname, thisargptr + 1, sizeof(argname));
+        if (!strcmp(uf.name, argname)) {
+            return 1;
+        }
+    } else {
+        if (thisargptr[0] == '*' || has_type(uf.flags, flag_type(thisargptr[0]))) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 /* returns 1 if user has access, 0 if not */
 int has_access(char *command, int quiet, int argstart, struct aclmember *altentry)
 {
     struct aclmember *entry;
-    char argname[25], thisarg[30], *thisargptr;
-    int argct, i, access = 1;
+    int argct;
 
     entry = altentry;
     if (entry == NULL && (getaclentry(command, &entry) == NULL || entry->arg[argstart] == NULL)) {
@@ -508,39 +553,15 @@ int has_access(char *command, int quiet, int argstart, struct aclmember *altentr
         return 0;
     }
     for (argct = argstart; entry->arg[argct] != NULL; argct++) {
-        thisargptr = thisarg;
-        gl_auto_check_strcpy(thisarg, entry->arg[argct], sizeof(thisarg));
-        access = 1;
-        if (thisargptr[0] == '!') {     /* negate the result */
-            access = 0;
-            thisargptr++;       /* skip the '!' */
+        const char *thisarg = entry->arg[argct];
+        int access = 1;
+        int validated = check_one_right(thisarg, &access);
+        if (validated != 0) {
+            if (!access && !quiet) {
+                nareply(command);
+            }
+            return access;
         }
-
-        if (thisargptr[0] == '=') {     /* if it's a group name */
-            memset(argname, '\0', sizeof(argname));
-            gl_auto_check_strcpy(argname, thisargptr + 1, sizeof(argname));
-            for (i = 0; i < 10; i++) {
-                if (!strcmp(uf.group_user[i], argname) || !strcmp(uf.group_priv[i], argname)) {
-                    if (!access && !quiet)      /* if this arg was negated */
-                        nareply(command);       /* give the no-access message */
-                    return access;
-                }
-            }
-        } else if (thisargptr[0] == '-') {      /* if it's a user name */
-            memset(argname, '\0', sizeof(argname));
-            gl_auto_check_strcpy(argname, thisargptr + 1, sizeof(argname));
-            if (!strcmp(uf.name, argname)) {
-                if (!access && !quiet)  /* if this arg was negated */
-                    nareply(command);
-                return access;
-            }
-        } else {
-            if (thisargptr[0] == '*' || has_type(uf.flags, flag_type(thisargptr[0]))) {
-                if (!access && !quiet)
-                    nareply(command);
-                return access;
-            }
-        }                       /* else */
     }                           /* for */
     if (!quiet)
         nareply(command);

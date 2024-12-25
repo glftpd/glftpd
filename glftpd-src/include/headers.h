@@ -121,6 +121,7 @@ extern unsigned int speedindex;
 extern unsigned long long restart_point;
 extern int logging_initialized;
 extern char *globerr;
+extern struct stringnode *strings_head;
 
 int dataconn(char *name, off_t size, enum DATA_CONN_DIRECTION direction, int *xfer_type, char *xfer_addr);
 FILE *glftpd_popen(const char *command, int count, ...);

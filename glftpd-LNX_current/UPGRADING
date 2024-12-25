@@ -16,7 +16,7 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 --------------------------------------------------------------------------------
 2.14->2.15:
 REQUIRED:
-* Replace binaries
+* Replace binaries and glstrings.bin
 RECOMMENDED:
 
 2.13->2.14:

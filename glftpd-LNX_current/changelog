@@ -12,6 +12,12 @@ Change:	"site search" now skips deleted dirlog items
 Fix:	"site update" is now much faster with bigger dirlog databases
 New:	Added signal handler for SIGUSR1 (10) signal that aborts users transfer without disconnecting
 	the user. Can be used as an alternative signal for external programs like "slowkicker".
+New:	Added "reload_user_config <path>" config option to trigger config file reload after login.
+	This works together with the new "if" statement. The path must be within the "rootpath".
+New:	Config file now allows conditional sections based on user or group using "if/else/endif".
+	For example "if -user1 =group1" would apply the next section to users in group1 or to user1.
+	Please be aware that this applies also to settings useful after a user is logged in and requires
+	"reload_user_config" to be enabled.
 
 glFTPd v2.14a (2023-12-28):
 Fix:	reverted to older openssl due to issues with kTLS RX support

@@ -363,6 +363,19 @@ endifip
 	  endifip
 	endifip
 
+if <permission> [<permission> ...]
+else
+endif
+	Settings in glftpd.conf can be conditional like with ifip but
+	based on permissions. Is only applied after user is logged in and
+	if "reload_user_config" is enabled.
+
+	if -idiot
+	  pasv_addr 10.10.10.1
+	else
+	  pasv_addr 128.1.2.3 1
+        endif
+
 include	<filepath>
 	You can use "include" to split the main config file into several
 	pieces, kind of like it's done in C (but without the # in front).
@@ -728,6 +741,10 @@ reload_config <filepath>
 	Note: when a bad config path is specified and glftpd gets a SIGHUP
 	signal, all users will be logged out with an error telling it's
 	impossible to read the config file.
+
+reload_user_config <filepath>
+	Like reload_config but automatically reloads config after user is
+	logged in to allow the if conditions to be applied.
 
 rootpath <path>
 	The path where all your system directories reside. (bin, etc, lib...)

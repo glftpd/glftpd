@@ -665,7 +665,7 @@ void randomsig(int sig)
     if (sig == SIGUSR1) {
         if (transflag != TRANSFLAG_EMPTY) {
             stringreply(452, 639, 0);
-            /*reply(452, "Transfer terminated by external program.");*/
+            /*reply(452, "Transfer terminated by external program."); */
             errorlog("WARNING : received signal SIGUSR1. Aborting transfer for user '%s'!", (pw ? pw->pw_name : "unknown"));
 
             if (transflag == TRANSFLAG_DIRLIST) {
@@ -715,13 +715,28 @@ void randomsig(int sig)
     dologout(-1);
 }
 
+void loadconfig(char *config_file)
+{
+    cleanup_acl();
+
+    if (!config_file)
+        config_file = "/etc/glftpd.conf";
+    if (!readacl(config_file)) {
+        if (strings_head != NULL) {
+            stringreply(530, 612, 0, config_file);
+        } else {
+            reply(530, "Error reading config file %s", config_file);
+        }
+        errorlog("Error reading config file");
+        dologout(0);
+    }
+}
+
 void sigreloadconfig(int UNUSED(sig))
 {
     struct aclmember *entry = NULL;
     sigset_t mask_set;          /* used to set a signal masking set. */
     sigset_t old_set;           /* used to store the old mask set.   */
-
-    char *config_file = NULL;
 
     /* mask any further signals while we're inside the handler. */
     sigfillset(&mask_set);
@@ -732,17 +747,7 @@ void sigreloadconfig(int UNUSED(sig))
     if (!getaclentry("reload_config", &entry) || ARG0 == NULL)
         return;
 
-    config_file = ARG0;
-
-    cleanup_acl();
-    if (!config_file)
-        config_file = "/etc/glftpd.conf";
-    if (!readacl(config_file)) {
-        stringreply(530, 612, 0, config_file);
-        /*reply(530, "Error reading config file %s", config_file); */
-        errorlog("Error reading config file");
-        dologout(0);
-    }
+    loadconfig(ARG0);
 }
 
 /* this adds support to ABOR and STAT command during transfer
@@ -1122,6 +1127,12 @@ void pass(char *passwd)
             goto bad;
         }
     }
+
+    entry = NULL;
+    if (getaclentry("reload_user_config", &entry) && ARG0 != NULL) {
+        loadconfig(ARG0);
+    }
+
 
     color_mode = 1;
     entry = NULL;
@@ -5623,14 +5634,8 @@ int main(int argc, char **argv, char **envp)
 */
     init_user(&uf);
     init_user(&ug);
-    if (!config_file)
-        config_file = "/etc/glftpd.conf";
-    if (!readacl(config_file)) {
-        /* can't use stringreply yet as glstrings.bin isn't loaded yet */
-        reply(530, "Error reading config file %s", config_file);
-        errorlog("Error reading config file");
-        dologout(0);
-    }
+
+    loadconfig(config_file);
 
     /* Moved bouncer checking a whole lot more up, reducing usage of resources by rejected connections */
 
