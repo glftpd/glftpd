@@ -2,7 +2,7 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.15 (2024-xx-xx):
-New:	Added "TLS_KTLS 0/1" config option to allow disabling kTLS support which is now enabled by default
+New:	Added "TLS_KTLS 0/1" config option to allows enabling kTLS support which is for now disabled by default
 Change:	Dropped support of old DES passwd hashes (pre version 2.0) that used the old libcrypt library
 Change:	Increased password max size to 200
 New:	Added "add_feat_capability" config option to customize the FEAT response

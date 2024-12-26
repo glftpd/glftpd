@@ -195,7 +195,7 @@ int tls_set_config(void)
 
     ftps = get_from_acl_numeric("TLS_FTPS", 0);
     sslops = get_from_acl_numeric("TLS_OPS", DEFAULTOPS);
-    int ktls = get_from_acl_numeric("TLS_KTLS", 1);
+    int ktls = get_from_acl_numeric("TLS_KTLS", 0);
     if (ktls) {
         sslops = sslops | SSL_OP_ENABLE_KTLS;
     }
