@@ -11,7 +11,7 @@ glftpd-full-dynamic: ${OBJS}
 	${CC} ${CFLAGS} ${LFLAGS} -Wl,-pie -o $@ ${OBJS} -rdynamic ${LIBS} ${SYS_LIBS} -ldl
 	${STRIP} $@
 
-glftpd:	${OBJS} ${LIBS}
+glftpd:	${OBJS}
 	${CC} ${CFLAGS} ${LFLAGS} -o $@ $^ ${SYS_LIBS}
 	${STRIP} $@
 

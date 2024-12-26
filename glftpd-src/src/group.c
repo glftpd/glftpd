@@ -21,9 +21,7 @@
 
 #include "headers.h"
 
-void list_user_groups();
-void load_groups();
-
+void list_user_groups(int msgcode, int sysop);
 
 void load_groups(void)
 {
