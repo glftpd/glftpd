@@ -18,6 +18,8 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 REQUIRED:
 * Replace binaries and glstrings.bin
 RECOMMENDED:
+* Make sure your secure_ip line in glftpd.conf is enabled and has correct ammount parameters!
+  The default should be "secure_ip 1 8 0 1 *" with the second parameter being min CIDR bits.
 
 2.13->2.14:
 REQUIRED:

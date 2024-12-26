@@ -19,6 +19,14 @@ New:	Config file now allows conditional sections based on user or group using "i
 	For example "if -user1 =group1" would apply the next section to users in group1 or to user1
 	Please be aware that this applies also to settings useful after a user is logged in and requires
 	"reload_user_config" to be enabled
+New:	Added support for forward DNS ip validation. Currently we only support reverse DNS validation so
+	a user with '*@domain.com' would only validate if his ip resolved back to the domain.com. With forward
+	validation glftpd will resolve the domain to get list of ips and check if the connecting ip is one of them.
+	To add a forward DNS to a user please add a dash in front of the domain name like "site addip *@-domain.com".
+	To allow users to add forward DNS hostnames change the third parameter of "secure_ip". Possible values are
+	0/1/2. 0 - no DNS allowed, 1 - only reverse DNS allowed, 2 - also forward DNS allowed.
+	NOTES : As this forces glftpd to resolve all the domains in all userfiles on login make sure to use a caching
+	dns resolver.
 
 glFTPd v2.14a (2023-12-28):
 Fix:	reverted to older openssl due to issues with kTLS RX support

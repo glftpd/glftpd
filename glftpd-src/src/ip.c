@@ -188,17 +188,69 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
                 }
             }
             if (ip_ptr->is_dns) {
-                gl_auto_check_strcpy(host_name_ci, host_name, sizeof(host_name_ci));
-                for (int i = 0; host_name_ci[i]; ++i)
-                    host_name_ci[i] = tolower(host_name_ci[i]);
+                if (hostmask_ci[0] == '-') {
+                    // forward dns
+                    log_debug("forward dns found %s", hostmask_ci);
+                    if (!resolve_dns) {
+                        errorlog("forward dns '%s' found in userfile '%s' but resolving dns is disabled", hostmask_ci, ug.name);
+                        continue;
+                    }
+                    char *host = &hostmask_ci[1];
+                    struct addrinfo *result = NULL, *rp;
+                    int tries = 0, ret_ai = 0;
+                    char tempbuf[INET6_ADDRSTRLEN] = "";
 
-                if (match(host_name_ci, hostmask_ci)) {
-                    return 1;
+                    while ((ret_ai = getaddrinfo(host, NULL, &hints, &result) == EAI_AGAIN) && ++tries <= 1) {
+                        sleep(3);
+                    }
+
+                    if (ret_ai) {
+                        continue;
+                    }
+                    ASSERT(result != NULL);
+
+                    for (rp = result; rp; rp = rp->ai_next) {
+                        int ret_ni = 0;
+                        tries = 0;
+                        while ((ret_ni = getnameinfo(rp->ai_addr, rp->ai_addrlen, tempbuf, sizeof(tempbuf), NULL, 0, NI_NUMERICHOST) == EAI_AGAIN)
+                               && ++tries <= 1) {
+                            sleep(3);
+                        }
+                        if (ret_ni) {
+                            continue;
+                        }
+
+                        long maxcidrbits = 32L;
+                        char hostmask_ci[168];
+                        normalize_addr(tempbuf, hostmask_ci, sizeof(hostmask_ci));
+                        log_debug("hostip %s - resolved ip for dns %s - resolved ip %s - normalized %s", host_ip, host, tempbuf, hostmask_ci);
+
+                        if (strchr(hostmask_ci, ':')) {
+                            maxcidrbits = 128L;
+                        } else {
+                            for (int i = 0; hostmask_ci[i]; ++i) {
+                                hostmask_ci[i] = tolower(hostmask_ci[i]);
+                            }
+                        }
+                        if (matchcidr(host_ip, hostmask_ci, maxcidrbits) || match(host_ip, hostmask_ci)) {
+                            freeaddrinfo(result);
+                            return 1;
+                        }
+                    }
+                    freeaddrinfo(result);
+                } else {
+                    // reverse dns
+                    gl_auto_check_strcpy(host_name_ci, host_name, sizeof(host_name_ci));
+                    for (int i = 0; host_name_ci[i]; ++i)
+                        host_name_ci[i] = tolower(host_name_ci[i]);
+
+                    if (match(host_name_ci, hostmask_ci)) {
+                        return 1;
+                    }
                 }
             } else if (matchcidr(host_ip, hostmask_ci, maxcidrbits) || match(host_ip, hostmask_ci)) {
                 return 1;
             }
-
         }
     }
     return 0;                   /* No matches */
@@ -283,6 +335,26 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
                     rcode = 5;  /* not allowed non-numeric hostmasks */
                     continue;
                 }
+                int valid = 1;
+                size_t hostlen = strlen(hostmask);
+                for (size_t a = 0; a < hostlen; a++) {
+                    int c = hostmask[a];
+                    if (!isalnum(c) && c != '-' && c != '.') {
+                        valid = 0;
+                        break;
+                    }
+                }
+                if (valid == 0) {
+                    rcode = 5;  // should probably introduce a new code
+                    continue;
+                }
+                if (hostmask[0] == '-') {
+                    // forward dns requires 2
+                    if (nnhostmask < 2) {
+                        rcode = 5;      /* not allowed non-numeric hostmasks */
+                        continue;
+                    }
+                }
             } else if (i < 100 && (i % 10) - (i / 10) < numfields) {
                 /* only matches if no slashes */
                 rcode = 6;      /* too vague */
@@ -300,7 +372,7 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
 
             /* hoping no one uses this usermask */
             if (needident && match("AbCdEfGhIHgFeDcBa", usermask)) {    //wtf is this ?
-                rcode = 4;      /* Risky usermask */
+                rcode = 4;      // Risky usermask
                 continue;
             }
 

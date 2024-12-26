@@ -545,7 +545,7 @@ path-filter <group> [filepath string [string ...]]
 	This will allow the MUSiC group to only create and rename to files and
 	directories ending in ".MP3", ".Mp3" or ".mp3".
 
-secure_ip <0-4[:0-8]> <#[:#]> <0|1> <0|1> [!]<permission> [[!]permission ...]
+secure_ip <0-4[:0-8]> <#[:#]> <0|1|2> <0|1> [!]<permission> [[!]permission ...]
 	Glftpd will not allow an IP, IPmask or hostname to be added that doesn't
 	pass these rules. By default no rules are applied.
 
@@ -563,7 +563,8 @@ secure_ip <0-4[:0-8]> <#[:#]> <0|1> <0|1> [!]<permission> [[!]permission ...]
 	amount for IPv6 used will be the amount for IPv4 times 4 (as there are
 	4 times the amount of bits).
 
-	The third argument, if set to 1, allows hostnames.
+	The third argument, if set to 1, allows reverse DNS hostnames. If set to 2
+	allows also forward DNS hostnames.
 
 	The fourth argument, if set to 1, will require a valid ident for the IP.
 
@@ -1981,8 +1982,16 @@ site adduser <string> <string> [string@<IPmask|hostmask> ...]
 	This would do the same as above and add the ip '*@127.0.0.1' at the
 	same time.
 
-site addip <user> <string@<IPmask|hostmask|IP/#>> [string@<IPmask|hostmask|IP/#> ...]
+site addip <user> <string@<IPmask|hostmask|IP/#>> [string@<IPmask|hostmask|-hostmask|IP/#> ...]
 	Add an ident@IP to the user. Max 10 at a time.
+
+	Using hostmask allows reverse DNS lookup (ip of user resolved to a
+	domain and wildcard matched with hostmask.
+
+	Using -hostmask allows forward DNS lookup (hostname from userfile is
+	resolved to an IP and matched against users IP). Please only use this with
+	caching DNS resolver as it resolves DNS names from all userfiles on
+	login.
 
 	Example: site addip Archimede Archimede@127.0.0.1 *@10.10. no@*.isp.net
 	This would add the ident@IP "Archimede@127.0.0.1", ipmask "*@10.10.*"

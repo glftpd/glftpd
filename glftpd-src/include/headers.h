@@ -82,6 +82,9 @@ extern int timeout;
 extern int total_sim_downloads;
 extern int total_sim_uploads;
 
+extern const struct addrinfo hints;
+extern int resolve_dns;
+
 enum {
     TRANSFLAG_EMPTY = 0,
     TRANSFLAG_DOWNLOAD = 1,
