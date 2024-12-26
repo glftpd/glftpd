@@ -44,7 +44,7 @@ int main(int argc, char **argv)
         case 'r':
             config_file = strdup(optarg);
             break;
-        case 't':
+        case 't': ; // workaround for old C quirk
             int del = atoi(optarg);
             if ((del < 1) || (del > 32)) {
                 puts("Incorrect refresh rate!");
