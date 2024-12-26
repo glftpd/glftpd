@@ -335,10 +335,18 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
                     rcode = 5;  /* not allowed non-numeric hostmasks */
                     continue;
                 }
+                int isforward = (hostmask[0] == '-') ? 1 : 0;
                 int valid = 1;
                 size_t hostlen = strlen(hostmask);
                 for (size_t a = 0; a < hostlen; a++) {
                     int c = hostmask[a];
+
+                    if (!isforward) {
+                        // support wildcard for reverse hostnames
+                        if ((c == '*') || (c == '?') || (c == '[') || (c == ']')) {
+                            continue;
+                        }
+                    }
                     if (!isalnum(c) && c != '-' && c != '.') {
                         valid = 0;
                         break;
@@ -348,7 +356,7 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
                     rcode = 5;  // should probably introduce a new code
                     continue;
                 }
-                if (hostmask[0] == '-') {
+                if (isforward) {
                     // forward dns requires 2
                     if (nnhostmask < 2) {
                         rcode = 5;      /* not allowed non-numeric hostmasks */
