@@ -4577,6 +4577,7 @@ void add_pasv_to_active_addr(char *pasv, struct data_addr_actv *active_addr, str
                     ++active_addr->passive_name_cnt;
                 }
             }
+            freeaddrinfo(result);
         } else {
             size_t arglen = strlen(pasv) + 1;
             log_debug("adding pasv_name for active_addr without match as ip '%s' to create %d ips", pasv, active_addr->passive_name_cnt + 1);
