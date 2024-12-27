@@ -9,7 +9,7 @@
 #include <string.h>
 
 int pw_open(int mode);
-int pw_close();
+int pw_close(void);
 
 
 static int islocked;

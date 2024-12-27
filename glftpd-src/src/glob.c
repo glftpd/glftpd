@@ -24,20 +24,23 @@ static int gargc;               /* Number args in gargv */
 static int gnleft;
 static short gflag;
 static int tglob(register char c);
-char **ftpglob();
 char *globerr = NULL;
 char *home = NULL;
-char *strspl();
 
-/*static	char *strend();
-*/
-char **copyblk();
-static void acollect(), addpath(char), collect(), expand(), Gcat();
-static void ginit(), rscan(), sort();
-static int amatch(), execbrc();
+static char *strspl(register char *cp, register char *dp);
+static char **copyblk(register char **v);
+static void acollect(register char *as);
+static void collect(register char *as);
+static int amatch(register char *s, register char *p);
+static void Gcat(register char *s1, register char *s2);
+static int execbrc(char *p, char *s);
+static void addpath(char c);
+static void expand(char *as);
 static void matchdir(char *pattern);
+static void sort(void);
+static void rscan(register char **t, int (*f)(char));
+static void ginit(char **agargv);
 
-//static int Gmatch(register char *s, register char *p);
 int any(register int c, register char *s);
 int letter(register char);
 int digit(register char);
@@ -48,6 +51,7 @@ static char *gpath, *gpathp, *lastgpathp;
 static int globbed;
 static char *entp;
 static char **sortbas;
+
 char **ftpglob(register char *v)
 {
     char agpath[BUFSIZ], *agargv[GAVSIZ];
@@ -82,7 +86,9 @@ static void ginit(char **agargv)
     sortbas = agargv;
     gargc = 0;
     gnleft = OUR_ARG_MAX - 4;
-} static void collect(register char *as)
+} 
+
+static void collect(register char *as)
 {
     if (eq(as, "{") || eq(as, "{}")) {
         Gcat(as, "");
@@ -456,7 +462,7 @@ static void addpath(char c)
     }
 }
 
-static void rscan(register char **t, int (*f)())
+static void rscan(register char **t, int (*f)(char))
 {
     register char *p, c;
     while ((p = *t++)) {

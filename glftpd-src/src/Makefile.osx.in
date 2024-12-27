@@ -12,7 +12,7 @@ glftpd-full-dynamic: ${OBJS}
 	${STRIP} $@
 
 glftpd:	${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -o $@ $^ ${SYS_LIBS}
+	${CC} ${CFLAGS} ${LFLAGS} -o $@ $^ ${LIBS} ${SYS_LIBS}
 	${STRIP} $@
 
 #doesnt work on osx
