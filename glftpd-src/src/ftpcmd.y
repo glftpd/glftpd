@@ -32,7 +32,7 @@
 
 #include "tlsutil.h"
 
-    char **ftpglob();
+static char * copy(char *s);
 
     struct tab
     {
@@ -2690,7 +2690,6 @@ USER SP username CRLF
         else
         {
             register struct tm *t;
-            struct tm *gmtime();
             int century=20;
             t = gmtime(&stbuf.st_mtime);
             if (t->tm_year > 99)
@@ -3373,7 +3372,7 @@ int yylex()
     char cbuf2[sizeof(cbuf)];
     time_t now;
     char volatile c = '\0';
-    char *copy(), idlecommand = 0;
+    char idlecommand = 0;
 
     oldalarm=0;
 
