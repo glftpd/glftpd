@@ -15,12 +15,12 @@
 static struct dirlog_list *start = NULL;
 static struct dirlog_list *finish = NULL;
 
-void dup_log();
+void dup_log(struct dirlog *to, struct dirlog *from);
 void update(char *dir, char silent);
-int write_dirlog();
-int read_dirlog();
-void storelog();
-void free_dirlog();
+int write_dirlog(void);
+int read_dirlog(void);
+void storelog(struct dirlog *new_elem, struct dirlog_list **start, struct dirlog_list **finish);
+void free_dirlog(void);
 int update_log(struct dirlog *log);
 void get_dir_size(char *dirname, int *files, long *bytes);
 
