@@ -27,6 +27,7 @@ New:	Added support for forward DNS ip validation. Currently we only support reve
 	0/1/2. 0 - no DNS allowed, 1 - only reverse DNS allowed, 2 - also forward DNS allowed.
 	NOTES : As this forces glftpd to resolve all the domains in all userfiles on login make sure to use a caching
 	dns resolver.
+Change: hide_user_or_group config option can now be on multiple lines and first path match will apply
 
 glFTPd v2.14a (2023-12-28):
 Fix:	reverted to older openssl due to issues with kTLS RX support

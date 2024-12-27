@@ -48,8 +48,6 @@ extern char switches[30];
 extern int ignore_recursive_dirlist;
 extern char use_dir_size;
 extern int botscript_all_characters;
-extern uid_t hide_user;
-extern gid_t hide_group;
 extern float free_space;
 extern float free_space_gib;
 extern gid_t groupid;

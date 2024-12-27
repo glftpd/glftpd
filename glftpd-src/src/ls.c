@@ -177,7 +177,7 @@ static void print_type_indicator(CONN * ls_conn, unsigned int mode);
 static void queue_directory(const char *name, const char *realname);
 static void sort_files(void);
 static int use_dir_size_here(const char *currentdir);
-static int is_hidden_user_or_group(const char *currentdir);
+static int is_hidden_user_or_group(const char *currentdir, uid_t * hide_user, gid_t * hide_group);
 
 
 /*
@@ -200,6 +200,8 @@ static struct fileinfo *files;
 static char use_dir_size2 = 0;
 
 static char hidden_user_or_group = 0;
+static uid_t hide_user = UID_T_UNKNOWN_C;
+static gid_t hide_group = GID_T_UNKNOWN_C;
 
 /* Length of block that `files' points to, measured in files.  */
 static int nfiles;
@@ -655,16 +657,12 @@ static void print_dir(CONN *ls_conn, const char *name, const char *realname)
 
     if (files_index) {
         if (realname) {
-            if (hide_user != UID_T_UNKNOWN_C || hide_group != GID_T_UNKNOWN_C) {
-                hidden_user_or_group = is_hidden_user_or_group(realname);
-            }
+            hidden_user_or_group = is_hidden_user_or_group(realname, &hide_user, &hide_group);
             if (use_dir_size)
                 use_dir_size2 = use_dir_size_here(realname);
             print_current_files(ls_conn, realname);
         } else {
-            if (hide_user != UID_T_UNKNOWN_C || hide_group != GID_T_UNKNOWN_C) {
-                hidden_user_or_group = is_hidden_user_or_group(name);
-            }
+            hidden_user_or_group = is_hidden_user_or_group(name, &hide_user, &hide_group);
             if (use_dir_size)
                 use_dir_size2 = use_dir_size_here(name);
             print_current_files(ls_conn, name);
@@ -1154,15 +1152,41 @@ static int use_dir_size_here(const char *currentdir)
     return 0;
 }
 
-static int is_hidden_user_or_group(const char *currentdir)
+static int is_hidden_user_or_group(const char *currentdir, uid_t *hide_user, gid_t *hide_group)
 {
     struct aclmember *entry = NULL;
 
-    if (getaclentry("hide_user_or_group", &entry) && entry->arg[2] != NULL) {
-        int i;
-        for (i = 2; entry->arg[i]; i++)
-            if (strncmp(currentdir, entry->arg[i], strlen(entry->arg[i])) == 0)
-                return 1;
+    *hide_user = UID_T_UNKNOWN_C;
+    *hide_group = GID_T_UNKNOWN_C;
+
+    while (getaclentry("hide_user_or_group", &entry)) {
+        if (ARG0 != NULL && ARG1 != NULL && ARG2 != NULL) {
+            for (int i = 2; entry->arg[i]; i++) {
+                if (strncmp(currentdir, entry->arg[i], strlen(entry->arg[i])) == 0) {
+
+                    unsigned long l_id;
+                    char *l_endptr = NULL;
+                    errno = EOK;
+                    l_id = strtoul(ARG0, &l_endptr, 0);
+                    if (errno == EOK && *l_endptr == '\0' && l_id < UID_T_UNKNOWN_C) {
+                        *hide_user = (uid_t) l_id;
+                    } else {
+                        *hide_user = UID_T_UNKNOWN_C;
+                    }
+
+                    l_endptr = NULL;
+                    errno = EOK;
+                    l_id = strtoul(ARG1, &l_endptr, 0);
+                    if (errno == EOK && *l_endptr == '\0' && l_id < GID_T_UNKNOWN_C) {
+                        *hide_group = (gid_t) l_id;
+                    } else {
+                        *hide_group = GID_T_UNKNOWN_C;
+                    }
+
+                    return 1;
+                }
+            }
+        }
     }
     return 0;
 }
@@ -1242,18 +1266,19 @@ static void print_long_format(CONN *ls_conn, const struct fileinfo *f, const cha
         sprintf(p, "%s %3u ", modebuf, (unsigned int) f->stat.st_nlink);
     p += strlen(p);
 
-    if (hide_user != UID_T_UNKNOWN_C && hidden_user_or_group) {
+    if (hidden_user_or_group && hide_user != UID_T_UNKNOWN_C) {
         userid = hide_user;
     }
 
-    if (numeric_users)
+    if (numeric_users) {
         sprintf(p, "%-8u ", (unsigned int) userid);
-    else
+    } else {
         sprintf(p, "%-8.8s ", getuser((uid_t) userid));
+    }
     p += strlen(p);
 
     if (!inhibit_group) {
-        if (hide_group != GID_T_UNKNOWN_C && hidden_user_or_group) {
+        if (hidden_user_or_group && hide_group != GID_T_UNKNOWN_C) {
             groupid = hide_group;
         }
         if (numeric_users)

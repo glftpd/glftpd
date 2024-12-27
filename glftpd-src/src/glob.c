@@ -86,7 +86,7 @@ static void ginit(char **agargv)
     sortbas = agargv;
     gargc = 0;
     gnleft = OUR_ARG_MAX - 4;
-} 
+}
 
 static void collect(register char *as)
 {
