@@ -451,8 +451,10 @@ tls_ftps <0|1>
 	the IDNT command first. This should not be used for a regular ftp server.
 	Default 0.
 
-tls_ktls <0|1>
-	Setting this to 0 disables kTLS support in OpenSSL.
+tls_ktls <0|1|2>
+	Setting this to 0 disables kTLS support in OpenSSL. Value 1
+	enables SSL_OP_ENABLE_KTLS. Value 2 also enables
+	SSL_OP_ENABLE_KTLS_TX_ZEROCOPY_SENDFILE.
 
 tls_ops <stringlist>
 	The options that you set here are used to change the protocol behaviour
@@ -464,8 +466,8 @@ tls_ops <stringlist>
 	header file, OR'd together. See the default as example.
 
 	Default used is SSL_OP_NO_COMPRESSION | SSL_OP_SINGLE_DH_USE |
-	SSL_OP_SINGLE_ECDH_USE | SSL_OP_CIPHER_SERVER_PREFERENCE, which is
-	0x00020000L | 0x00100000L | 0x00080000L | 0x00400000L which can be used
+	SSL_OP_SINGLE_ECDH_USE | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_PRIORITIZE_CHACHA,
+	which is 0x00020000L | 0x00100000L | 0x00080000L | 0x00400000L which can be used
 	as argument, and which is 0x005A0000L and can be used as argument too.
 
 	The SSL_OP_NO_SSL* options are always added to this variable so don't

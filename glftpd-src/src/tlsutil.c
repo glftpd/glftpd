@@ -196,8 +196,11 @@ int tls_set_config(void)
     ftps = get_from_acl_numeric("TLS_FTPS", 0);
     sslops = get_from_acl_numeric("TLS_OPS", DEFAULTOPS);
     int ktls = get_from_acl_numeric("TLS_KTLS", 0);
-    if (ktls) {
+    if (ktls >= 1) {
         sslops = sslops | SSL_OP_ENABLE_KTLS;
+    }
+    if (ktls >= 2) {
+        sslops = sslops | SSL_OP_ENABLE_KTLS_TX_ZEROCOPY_SENDFILE;
     }
 
     if (!read_tls_protocol(&tls_min_protocol, "TLS_MIN_PROTOCOL")) {
@@ -983,13 +986,20 @@ void tls_cleanup(void)
 }
 
 typedef void (*mylogfunc)(char *fmt, ...);
-static void errorlog_ssl_error(int error, const char *where, int logAsError)
+static void errorlog_ssl_error(int error, const char *where, int logAsError, int outer_errno, char *errorBuffer, size_t errorBufferSize)
 {
     mylogfunc mylog;
     if (logAsError) {
         mylog = errorlog;
     } else {
         mylog = log_debug;
+    }
+
+    int err = ERR_peek_error();
+    if (err != 0) {
+        gl_strcpy(errorBuffer, ERR_error_string(err, NULL), errorBufferSize);
+    } else {
+        gl_strcpy(errorBuffer, "Undefined SSL error.", errorBufferSize);
     }
 
     switch (error) {
@@ -1009,7 +1019,7 @@ static void errorlog_ssl_error(int error, const char *where, int logAsError)
         mylog("Panic: SSL_ERROR_WANT_X509_LOOKUP in %s!", where);
         break;
     case SSL_ERROR_SYSCALL:
-        mylog("Panic: SSL_ERROR_SYSCALL in %s!", where);
+        mylog("Panic: SSL_ERROR_SYSCALL in %s - %s!", where, strerror(outer_errno));
         break;
     case SSL_ERROR_WANT_CONNECT:
         mylog("Panic: SSL_ERROR_WANT_CONNECT in %s!", where);
@@ -1025,16 +1035,19 @@ static void errorlog_ssl_error(int error, const char *where, int logAsError)
     const char *data;
     int flags;
 
-    while ((error = ERR_get_error_all(&file, &line, &func, &data, &flags))) {
-        mylog("       More info: %s (%s:%d %s %s %d)", ERR_error_string(error, NULL), file, line, func, data, flags);
+    while ((err = ERR_get_error_all(&file, &line, &func, &data, &flags))) {
+        mylog("       More info: %s (%s:%d %s %s %d)", ERR_error_string(err, NULL), file, line, func, data, flags);
     }
 }
 
-ssize_t gl_read(CONN *conn, void *buf, size_t count)
+ssize_t gl_read(CONN *conn, void *buf, size_t count, char *errorBuffer, size_t errorBufferSize)
 {
     ASSERT(!conn->buffering);
+
     if (conn && conn->ssl) {
         ERR_clear_error();
+        const char *conn_desc = conn == &ctrl_conn ? "gl_read(ctrl)" : "gl_read(data)";
+
         ssize_t c = SSL_read(conn->ssl, buf, count);
         int read_errno = errno;
         if (c <= 0) {
@@ -1052,27 +1065,41 @@ ssize_t gl_read(CONN *conn, void *buf, size_t count)
             case SSL_ERROR_WANT_READ:
                 ASSERT(0);
                 break;
-            case SSL_ERROR_SSL:
-                errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_read(ctrl)" : "gl_read(data)", 0);
+            case SSL_ERROR_SYSCALL:
+                if ((!ERR_peek_error()) && (read_errno == 0)) {
+                    if (BIO_eof(SSL_get_rbio(conn->ssl))) {
+                        /* 99.9% of cases this will mean the peer having closed the connection
+                         * without following the standard of sending a close-notify */
+                        conn->skip_shutdown = 1;
+                        c = 0;
+                        break;
+                    }
+                }
+                errorlog_ssl_error(err, conn_desc, 0, read_errno, errorBuffer, errorBufferSize);
                 conn->skip_shutdown = 1;
                 c = -1;
                 break;
-            case SSL_ERROR_SYSCALL:
-                log_debug("SSL_read(%s) error SSL_ERROR_SYSCALL with errno %s", conn == &ctrl_conn ? "ctrl" : "data", strerror(read_errno));
+            case SSL_ERROR_SSL:
+                errorlog_ssl_error(err, conn_desc, 0, read_errno, errorBuffer, errorBufferSize);
                 conn->skip_shutdown = 1;
                 c = -1;
                 break;
             default:
-                errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_read(ctrl)" : "gl_read(data)", 1);
+                errorlog_ssl_error(err, conn_desc, 1, read_errno, errorBuffer, errorBufferSize);
                 c = -1;
             }
         }
         return c;
-    } else
-        return read(conn->rsock, buf, count);
+    } else {
+        ssize_t res = read(conn->rsock, buf, count);
+        if (res < 0) {
+            gl_strcpy(errorBuffer, strerror(errno), errorBufferSize);
+        }
+        return res;
+    }
 }
 
-ssize_t gl_write(CONN *conn, const void *buf, size_t count)
+ssize_t gl_write(CONN *conn, const void *buf, size_t count, char *errorBuffer, size_t errorBufferSize)
 {
     //nothing to write
     if (count == 0)
@@ -1081,6 +1108,7 @@ ssize_t gl_write(CONN *conn, const void *buf, size_t count)
     ASSERT(!conn->buffering);
     if (conn && conn->ssl) {
         ERR_clear_error();
+        const char *conn_desc = conn == &ctrl_conn ? "gl_write(ctrl)" : "gl_write(data)";
         ssize_t c = SSL_write(conn->ssl, buf, count);
         int write_errno = errno;
         if (c <= 0) {
@@ -1098,25 +1126,26 @@ ssize_t gl_write(CONN *conn, const void *buf, size_t count)
             case SSL_ERROR_WANT_WRITE:
                 ASSERT(0);
                 break;
-            case SSL_ERROR_SSL:
-                errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_write(ctrl)" : "gl_write(data)", 0);
-                conn->skip_shutdown = 1;
-                c = -1;
-                break;
             case SSL_ERROR_SYSCALL:
-                log_debug("SSL_write(%s) error SSL_ERROR_SYSCALL with errno %s", conn == &ctrl_conn ? "ctrl" : "data", strerror(write_errno));
+            case SSL_ERROR_SSL:
+                errorlog_ssl_error(err, conn_desc, 0, write_errno, errorBuffer, errorBufferSize);
                 conn->skip_shutdown = 1;
                 c = -1;
                 break;
             default:
-                errorlog_ssl_error(err, conn == &ctrl_conn ? "gl_write(ctrl)" : "gl_write(data)", 1);
+                errorlog_ssl_error(err, conn_desc, 1, write_errno, errorBuffer, errorBufferSize);
                 c = -1;
                 break;
             }
         }
         return c;
-    } else
-        return write(conn->wsock, buf, count);
+    } else {
+        ssize_t res = write(conn->wsock, buf, count);
+        if (res < 0) {
+            gl_strcpy(errorBuffer, strerror(errno), errorBufferSize);
+        }
+        return res;
+    }
 }
 
 //#define DEBUG_OUTPUT

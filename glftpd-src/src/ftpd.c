@@ -310,7 +310,7 @@ void testfile(int interactive);
 void substract_creds(void);
 int dl_mmap(char *oldcurdir, char *mmap_buf, off_t blksize, off_t filesize);
 int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize);
-int ul_unified(FILE * f, size_t bufsize);
+int ul_unified(FILE * f, size_t bufsize, char *errorBufer, size_t errorBufferSize);
 #ifdef HAVE_SENDFILE
 int dl_sendfile(char *oldcurdir, int infd);
 #endif
@@ -2865,13 +2865,14 @@ int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize)
     struct stat st;
     off_t old_filesize = -1;
     int last_try = 0;
+    char errorBuffer[MAXPATHLEN] = "";
 
     log_debug("dl_oldway %s %d", online[PID].status, blksize);
 
     alarm(data_timeout);
     while (1) {
         write_cnt = 0;
-        while ((cnt = read(filefd, buf, blksize)) > 0 && (write_cnt = gl_write(&data_conn, buf, cnt)) == cnt) {
+        while ((cnt = read(filefd, buf, blksize)) > 0 && (write_cnt = gl_write(&data_conn, buf, cnt, errorBuffer, sizeof(errorBuffer))) == cnt) {
             alarm(data_timeout);
             byte_count += cnt;
             check_for_cmd();
@@ -2908,7 +2909,7 @@ int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize)
 
     if (write_cnt < 0) {
         alarm(timeout);
-        perror_reply(426, "Data connection");
+        reply(426, "Data Connection: %s.", errorBuffer);
         return -1;
     }
 
@@ -2930,10 +2931,12 @@ int dl_mmap(char *oldcurdir, char *mmap_buf, off_t blksize, off_t filesize)
     ssize_t cnt;
 /*	struct stat st; */
     off_t len;
+    char errorBuffer[MAXPATHLEN] = "";
+
     log_debug("dl_mmap %s %d %d", online[PID].status, blksize, filesize);
     len = (filesize < blksize) ? filesize : blksize;
     do {
-        cnt = gl_write(&data_conn, mmap_buf, len);
+        cnt = gl_write(&data_conn, mmap_buf, len, errorBuffer, sizeof(errorBuffer));
         if (cnt > 0) {
             mmap_buf += cnt;
             alarm(data_timeout);
@@ -2950,7 +2953,7 @@ int dl_mmap(char *oldcurdir, char *mmap_buf, off_t blksize, off_t filesize)
     gl_auto_check_strcpy(online[PID].currentdir, oldcurdir, sizeof(online[PID].currentdir));
     alarm(timeout);
     if (cnt < 0) {
-        perror_reply(426, "Data connection");
+        reply(426, "Data Connection: %s.", errorBuffer);
         return -1;
     }
     return 0;                   /* Transfer Completed */
@@ -3083,13 +3086,14 @@ int receive_data(FILE *outstr, int ul_buffered_write_size)
         gl_trunc_strcpy(online[PID].currentdir, storepath, sizeof(online[PID].currentdir));
         alarm(data_timeout);
 
-        int cnt = ul_unified(outstr, ul_buffered_write_size * 1024 * 1024);
+        char errorBuffer[MAXPATHLEN] = "";
+        int cnt = ul_unified(outstr, ul_buffered_write_size * 1024 * 1024, errorBuffer, sizeof(errorBuffer));
 
         alarm(timeout);
         gl_auto_check_strcpy(online[PID].currentdir, temppath, sizeof(online[PID].currentdir));
         if (cnt != 0) {
             if (cnt < 0) {
-                perror_reply(426, "Data Connection");
+                reply(426, "Data Connection: %s.", errorBuffer);
                 return (-1);
             }
             alarm(timeout);
@@ -3172,7 +3176,7 @@ int receive_data(FILE *outstr, int ul_buffered_write_size)
     return (-1);
 }
 
-int ul_unified(FILE *f, size_t bufsize)
+int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSize)
 {
     size_t cnt;
     char *volatile buffer = NULL;
@@ -3204,7 +3208,7 @@ int ul_unified(FILE *f, size_t bufsize)
     init_toolong(data_timeout);
 
     log_debug("gl read size=%d byte_count=%d", ul_buffer_size, byte_count);
-    while ((cnt = gl_read(&data_conn, ul_buffer, ul_buffer_size)) > 0 && fwrite(ul_buffer, 1, cnt, f) == cnt) {
+    while ((cnt = gl_read(&data_conn, ul_buffer, ul_buffer_size, errorBuffer, errorBufferSize)) > 0 && fwrite(ul_buffer, 1, cnt, f) == cnt) {
         log_debug("gl read cnt=%d size=%d byte_count=%d", cnt, ul_buffer_size, byte_count);
         if (bufsize > 0) {
             //because we dont write to file that much we need to update its mtime for reader which checks it
@@ -6030,7 +6034,7 @@ int main(int argc, char **argv, char **envp)
     }
 
     if (ftps) {
-        char errorBuffer[MAXPATHLEN];
+        char errorBuffer[MAXPATHLEN] = "";
         if (tls_accept_ctrl(errorBuffer, sizeof(errorBuffer))) {
             /* exit if we fail */
             errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);

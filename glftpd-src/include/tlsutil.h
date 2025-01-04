@@ -99,8 +99,8 @@ void ssl_get_errorstring(const char *where, int ssl_err, char *errorBuffer, size
 
 void gl_activate_buffer(CONN * conn, int buffer_activate);
 
-ssize_t gl_read(CONN * conn, void *buf, size_t count);
-ssize_t gl_write(CONN * conn, const void *buf, size_t count);
+ssize_t gl_read(CONN * conn, void *buf, size_t count, char *errorBuffer, size_t errorBufferSize);
+ssize_t gl_write(CONN * conn, const void *buf, size_t count, char *errorBuffer, size_t errorBufferSize);
 char *tls_userid_from_client_cert(void);
 int tls_is_user_valid(char *user);
 void tls_set_defaults(void);

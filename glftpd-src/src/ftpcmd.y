@@ -2553,7 +2553,7 @@ USER SP username CRLF
         {
             stringreply(234, 215, 0);
             /*reply(234, "AUTH TLS successful"); */
-            char errorBuffer[MAXPATHLEN];
+            char errorBuffer[MAXPATHLEN] = "";
             if (tls_accept_ctrl(errorBuffer, sizeof(errorBuffer)))
             {
                 errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);
@@ -2579,7 +2579,7 @@ USER SP username CRLF
         {
             stringreply(234, 217, 0);
             /*reply(234, "AUTH SSL successful"); */
-            char errorBuffer[MAXPATHLEN];
+            char errorBuffer[MAXPATHLEN] = "";
             if (tls_accept_ctrl(errorBuffer, sizeof(errorBuffer)))
             {
                 errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);

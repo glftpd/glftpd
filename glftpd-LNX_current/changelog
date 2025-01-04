@@ -1,7 +1,14 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-glFTPd v2.15 (2024-xx-xx):
+glFTPd v2.16 (2025-xx-xx):
+Change:	Its now possible to set TLS_KTLS config option to 2 which enables kTLS sendfile support in openssl.
+	(See SSL_OP_ENABLE_KTLS and SSL_OP_ENABLE_KTLS_TX_ZEROCOPY_SENDFILE)
+Fix:	Added a workaround for an openssl bug that causes upload errors from drftpd 4.
+	(https://github.com/openssl/openssl/issues/25254)
+Change:	Improved error responses to the client when some SSL error happens during upload/download.
+
+glFTPd v2.15 (2024-12-27):
 New:	Added "TLS_KTLS 0/1" config option to allows enabling kTLS support which is for now disabled by default
 Change:	Dropped support of old DES passwd hashes (pre version 2.0) that used the old libcrypt library
 Change:	Increased password max size to 200
@@ -17,7 +24,7 @@ New:	Added "reload_user_config <path>" config option to trigger config file relo
 	This works together with the new "if" statement. The path must be within the "rootpath"
 New:	Config file now allows conditional sections based on user or group using "if/else/endif"
 	For example "if -user1 =group1" would apply the next section to users in group1 or to user1
-	Please be aware that this applies also to settings useful after a user is logged in and requires
+	Please be aware that this applies only to settings useful after a user is logged in and requires
 	"reload_user_config" to be enabled
 New:	Added support for forward DNS ip validation. Currently we only support reverse DNS validation so
 	a user with '*@domain.com' would only validate if his ip resolved back to the domain.com. With forward
