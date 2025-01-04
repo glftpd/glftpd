@@ -116,6 +116,7 @@ void init_user(struct UF *user);
 #define ENVIRONMENT_T_HOME_LEN_C 60
 #define ENVIRONMENT_T_SECTION_LEN_C 60
 #define ENVIRONMENT_T_SPEED_LEN_C 20
+#define ENVIRONMENT_T_PID_LEN_C 20
 
 typedef struct {
     char user[ENVIRONMENT_T_USER_LEN_C];
@@ -128,6 +129,7 @@ typedef struct {
     char home[ENVIRONMENT_T_HOME_LEN_C];
     char section[ENVIRONMENT_T_SECTION_LEN_C];
     char speed[ENVIRONMENT_T_SPEED_LEN_C];
+    char glpid[ENVIRONMENT_T_PID_LEN_C];
 } environment_t;
 
 extern environment_t g_environment;

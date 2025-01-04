@@ -1951,6 +1951,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     ASSERT((receiveres == 0) || (receiveres == -1));
 
     log_debug("store() done will testfile() : %s, receiveres %d, filecrc %x ", storepath, receiveres, filecrc);
+    errorlog("DEVDEBUG store() done will testfile() : %s, receiveres %d, filecrc %x ", storepath, receiveres, filecrc);
     /* Do file check */
     if (receiveres == 0) {
         testfile(1);            /* All was oke, do a normal zipscript run */
@@ -1999,6 +2000,7 @@ void testfile(int interactive)
     signal(SIGPIPE, SIG_IGN);   /* we don't want sigpipe (generated when connection is lost)
                                    to take us to dologout() until all this is done. */
     succ = check_file(storepath, filecrc, interactive);
+    errorlog("DEVDEBUG check_file %d", succ);
     if (succ) {                 /* error from zipscript */
         if (succ == 127)
             succ = 1;           /* 127 = can't execute? */
@@ -2008,6 +2010,7 @@ void testfile(int interactive)
             errorlog("Error: zipscript could not be executed, file %s not tested. Return value %d", storepath, succ);
             chmod(storepath, 0644);
         } else {
+            errorlog("DEVDEBUG deleting %s", storepath);
             unlink(storepath);
             if (added_dupe)
                 delete_dupe(storepath, 0);
@@ -2388,6 +2391,7 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
     if (sigsetjmp(urgcatch, 1)) {
         try_clean_toolong();
 
+        errorlog("DEVDEBUG urgcatch in dataconn_passive()");
         // i guess ABOR already sent a reply
         log_debug("urgcatch in dataconn_passive()");
         alarm(timeout);
@@ -2576,6 +2580,7 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
     if (sigsetjmp(urgcatch, 1)) {
         try_clean_toolong();
 
+        errorlog("DEVDEBUG urgcatch in dataconn_active()");
         log_debug("urgcatch in dataconn_active()");
         //catch for port mode
         alarm(timeout);
@@ -2738,6 +2743,9 @@ int send_data(FILE *instr, off_t blksize, off_t filesize, int isreg)
 
     if (sigsetjmp(urgcatch, 1)) {
         try_clean_toolong();
+
+        errorlog("DEVDEBUG urgcatch in send_data()");
+        log_debug("urgcatch in send_data()");
 
         alarm(timeout);
         if (dlbuf)
@@ -3071,6 +3079,9 @@ int receive_data(FILE *outstr, int ul_buffered_write_size)
 
     if (sigsetjmp(urgcatch, 1)) {
         try_clean_toolong();
+
+        errorlog("DEVDEBUG urgcatch in receive_data()");
+        log_debug("urgcatch in receive_data()");
 
         // jump here from ABOR catcher
         alarm(timeout);

@@ -166,6 +166,7 @@ void load_environ(int p_complete)
         gl_auto_check_sprintf(g_environment.ratio, sizeof(g_environment.ratio), "RATIO=%d", uf.statsection[0].ratio);
         gl_trunc_sprintf(g_environment.host, sizeof(g_environment.host), "HOST=%s@%s", authuser, remoteip);
         gl_trunc_sprintf(g_environment.home, sizeof(g_environment.home), "HOME=%s", home);
+        gl_trunc_sprintf(g_environment.glpid, sizeof(g_environment.glpid), "GLPID=%d", getpid());
 
         putenv(g_environment.user);
         putenv(g_environment.flags);
@@ -175,6 +176,7 @@ void load_environ(int p_complete)
         putenv(g_environment.ratio);
         putenv(g_environment.host);
         putenv(g_environment.home);
+        putenv(g_environment.glpid);
 
     }
     putenv(g_environment.section);
