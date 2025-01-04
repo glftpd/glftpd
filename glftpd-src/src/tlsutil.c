@@ -707,14 +707,13 @@ void tls_dump_info(SSL *DEBUGONLY(ssl), char *DEBUGONLY(type))
 #endif
 }
 
-void ssl_get_errorstring(const char *where, int ssl_err, char *errorBuffer, size_t bufferSize, int errno_copy)
+static void ssl_get_errorstring(const char *where, int ssl_err, char *errorBuffer, size_t bufferSize, int errno_copy)
 {
 
-    if (ssl_err == SSL_ERROR_SYSCALL) {
+    if (ssl_err == SSL_ERROR_SYSCALL && errno_copy != 0) {
         gl_sprintf(errorBuffer, bufferSize, "%s: (SSL_ERROR_SYSCALL) with errno %s", where, strerror(errno_copy));
     } else if (ssl_err == SSL_ERROR_SSL) {
-        gl_sprintf(errorBuffer, bufferSize, "%s: (SSL_ERROR_SSL) %s", where, (char *) ERR_error_string(ERR_get_error(), NULL));
-        ERR_clear_error();
+        gl_sprintf(errorBuffer, bufferSize, "%s: (SSL_ERROR_SSL) %s", where, (char *) ERR_error_string(ERR_peek_error(), NULL));
     } else {
         gl_sprintf(errorBuffer, bufferSize, "%s: SSL error %d", where, ssl_err);
     }
@@ -761,8 +760,7 @@ int tls_accept_ctrl(char *errorBuffer, size_t bufferSize)
         if (ssl_err == SSL_ERROR_SSL || ssl_err == SSL_ERROR_SYSCALL) {
             ctrl_conn.skip_shutdown = 1;
         }
-        ssl_get_errorstring("SSL_accept(ctrl)", ssl_err, errorBuffer, bufferSize, errno_copy);
-        log_debug("%s", errorBuffer);
+        handle_ssl_error(ssl_err, "SSL_accept(ctrl)", 0, errno_copy, errorBuffer, bufferSize);
 
         tls_close_session(&ctrl_conn);
 
@@ -835,8 +833,8 @@ int tls_accept_data(char *errorBuffer, size_t bufferSize)
         if (ssl_err == SSL_ERROR_SSL || ssl_err == SSL_ERROR_SYSCALL) {
             data_conn.skip_shutdown = 1;
         }
-        ssl_get_errorstring("SSL_accept(data)", ssl_err, errorBuffer, bufferSize, errno_copy);
-        log_debug("%s", errorBuffer);
+
+        handle_ssl_error(ssl_err, "SSL_accept(data)", 0, errno_copy, errorBuffer, bufferSize);
 
         tls_close_session(&data_conn);
         return 3;
@@ -902,8 +900,7 @@ int tls_connect_data(char *errorBuffer, size_t bufferSize)
             data_conn.skip_shutdown = 1;
         }
 
-        ssl_get_errorstring("SSL_connect(data)", ssl_err, errorBuffer, bufferSize, errno_copy);
-        log_debug("%s", errorBuffer);
+        handle_ssl_error(ssl_err, "SSL_connect(data)", 0, errno_copy, errorBuffer, bufferSize);
 
         tls_close_session(&data_conn);
         return 3;
@@ -986,7 +983,7 @@ void tls_cleanup(void)
 }
 
 typedef void (*mylogfunc)(char *fmt, ...);
-static void errorlog_ssl_error(int error, const char *where, int logAsError, int outer_errno, char *errorBuffer, size_t errorBufferSize)
+void handle_ssl_error(int error, const char *where, int logAsError, int outer_errno, char *errorBuffer, size_t errorBufferSize)
 {
     mylogfunc mylog;
     if (logAsError) {
@@ -995,12 +992,7 @@ static void errorlog_ssl_error(int error, const char *where, int logAsError, int
         mylog = log_debug;
     }
 
-    int err = ERR_peek_error();
-    if (err != 0) {
-        gl_strcpy(errorBuffer, ERR_error_string(err, NULL), errorBufferSize);
-    } else {
-        gl_strcpy(errorBuffer, "Undefined SSL error.", errorBufferSize);
-    }
+    ssl_get_errorstring(where, error, errorBuffer, errorBufferSize, outer_errno);
 
     switch (error) {
     case SSL_ERROR_NONE:
@@ -1035,6 +1027,7 @@ static void errorlog_ssl_error(int error, const char *where, int logAsError, int
     const char *data;
     int flags;
 
+    int err;
     while ((err = ERR_get_error_all(&file, &line, &func, &data, &flags))) {
         mylog("       More info: %s (%s:%d %s %s %d)", ERR_error_string(err, NULL), file, line, func, data, flags);
     }
@@ -1066,26 +1059,27 @@ ssize_t gl_read(CONN *conn, void *buf, size_t count, char *errorBuffer, size_t e
                 ASSERT(0);
                 break;
             case SSL_ERROR_SYSCALL:
+                // workaround for https://github.com/openssl/openssl/issues/25254
                 if ((!ERR_peek_error()) && (read_errno == 0)) {
-                    if (BIO_eof(SSL_get_rbio(conn->ssl))) {
+                    // if (BIO_eof(SSL_get_rbio(conn->ssl))) {
                         /* 99.9% of cases this will mean the peer having closed the connection
                          * without following the standard of sending a close-notify */
                         conn->skip_shutdown = 1;
                         c = 0;
                         break;
-                    }
+                    //}
                 }
-                errorlog_ssl_error(err, conn_desc, 0, read_errno, errorBuffer, errorBufferSize);
+                handle_ssl_error(err, conn_desc, 0, read_errno, errorBuffer, errorBufferSize);
                 conn->skip_shutdown = 1;
                 c = -1;
                 break;
             case SSL_ERROR_SSL:
-                errorlog_ssl_error(err, conn_desc, 0, read_errno, errorBuffer, errorBufferSize);
+                handle_ssl_error(err, conn_desc, 0, read_errno, errorBuffer, errorBufferSize);
                 conn->skip_shutdown = 1;
                 c = -1;
                 break;
             default:
-                errorlog_ssl_error(err, conn_desc, 1, read_errno, errorBuffer, errorBufferSize);
+                handle_ssl_error(err, conn_desc, 1, read_errno, errorBuffer, errorBufferSize);
                 c = -1;
             }
         }
@@ -1128,12 +1122,12 @@ ssize_t gl_write(CONN *conn, const void *buf, size_t count, char *errorBuffer, s
                 break;
             case SSL_ERROR_SYSCALL:
             case SSL_ERROR_SSL:
-                errorlog_ssl_error(err, conn_desc, 0, write_errno, errorBuffer, errorBufferSize);
+                handle_ssl_error(err, conn_desc, 0, write_errno, errorBuffer, errorBufferSize);
                 conn->skip_shutdown = 1;
                 c = -1;
                 break;
             default:
-                errorlog_ssl_error(err, conn_desc, 1, write_errno, errorBuffer, errorBufferSize);
+                handle_ssl_error(err, conn_desc, 1, write_errno, errorBuffer, errorBufferSize);
                 c = -1;
                 break;
             }

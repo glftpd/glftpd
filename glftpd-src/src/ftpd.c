@@ -2909,7 +2909,7 @@ int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize)
 
     if (write_cnt < 0) {
         alarm(timeout);
-        reply(426, "Data Connection: %s.", errorBuffer);
+        reply(426, "Data Connection: %s", errorBuffer);
         return -1;
     }
 
@@ -2953,7 +2953,7 @@ int dl_mmap(char *oldcurdir, char *mmap_buf, off_t blksize, off_t filesize)
     gl_auto_check_strcpy(online[PID].currentdir, oldcurdir, sizeof(online[PID].currentdir));
     alarm(timeout);
     if (cnt < 0) {
-        reply(426, "Data Connection: %s.", errorBuffer);
+        reply(426, "Data Connection: %s", errorBuffer);
         return -1;
     }
     return 0;                   /* Transfer Completed */
@@ -2997,8 +2997,7 @@ int dl_sendfile(char *oldcurdir, int infd)
                 log_debug("SSL_sendfile got last_try=%d cnt=%d offset=%d real_size=%d", last_try, cnt, offset, real_size);
                 if (cnt < 0) {
                     char errorBuffer[MAXPATHLEN] = "";
-                    ssl_get_errorstring("SSL_sendfile()", SSL_get_error(data_conn.ssl, cnt), errorBuffer, sizeof(errorBuffer), errno);
-                    log_debug("%s", errorBuffer);
+                    handle_ssl_error(SSL_get_error(data_conn.ssl, cnt), "SSL_sendfile()", 0 ,errno, errorBuffer, sizeof(errorBuffer));
                     break;
                 }
                 offset += cnt;
@@ -3093,7 +3092,7 @@ int receive_data(FILE *outstr, int ul_buffered_write_size)
         gl_auto_check_strcpy(online[PID].currentdir, temppath, sizeof(online[PID].currentdir));
         if (cnt != 0) {
             if (cnt < 0) {
-                reply(426, "Data Connection: %s.", errorBuffer);
+                reply(426, "Data Connection: %s", errorBuffer);
                 return (-1);
             }
             alarm(timeout);
