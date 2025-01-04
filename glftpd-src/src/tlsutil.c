@@ -1062,11 +1062,11 @@ ssize_t gl_read(CONN *conn, void *buf, size_t count, char *errorBuffer, size_t e
                 // workaround for https://github.com/openssl/openssl/issues/25254
                 if ((!ERR_peek_error()) && (read_errno == 0)) {
                     // if (BIO_eof(SSL_get_rbio(conn->ssl))) {
-                        /* 99.9% of cases this will mean the peer having closed the connection
-                         * without following the standard of sending a close-notify */
-                        conn->skip_shutdown = 1;
-                        c = 0;
-                        break;
+                    /* 99.9% of cases this will mean the peer having closed the connection
+                     * without following the standard of sending a close-notify */
+                    conn->skip_shutdown = 1;
+                    c = 0;
+                    break;
                     //}
                 }
                 handle_ssl_error(err, conn_desc, 0, read_errno, errorBuffer, errorBufferSize);

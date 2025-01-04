@@ -2997,7 +2997,7 @@ int dl_sendfile(char *oldcurdir, int infd)
                 log_debug("SSL_sendfile got last_try=%d cnt=%d offset=%d real_size=%d", last_try, cnt, offset, real_size);
                 if (cnt < 0) {
                     char errorBuffer[MAXPATHLEN] = "";
-                    handle_ssl_error(SSL_get_error(data_conn.ssl, cnt), "SSL_sendfile()", 0 ,errno, errorBuffer, sizeof(errorBuffer));
+                    handle_ssl_error(SSL_get_error(data_conn.ssl, cnt), "SSL_sendfile()", 0, errno, errorBuffer, sizeof(errorBuffer));
                     break;
                 }
                 offset += cnt;
