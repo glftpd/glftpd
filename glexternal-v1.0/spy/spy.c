@@ -51,7 +51,6 @@ int main(int argc, char **argv)
                 exit(1);
             }
             delay = (33 - del)*100000;
-            printf("%d\n", delay);
             break;
         case 'h':
         case 'H':
