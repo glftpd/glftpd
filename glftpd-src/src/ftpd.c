@@ -248,6 +248,7 @@ int PID = -1;                   /* Unique process id */
 time_t logintime;
 jmp_buf errcatch;
 sigjmp_buf urgcatch, urgcatch_list;
+int urgcatch_active = 0;
 struct passwd *pw;
 off_t file_size, byte_count;
 float free_space, free_space_gib;
@@ -660,7 +661,8 @@ void randomsig(int sig)
 
     // custom signal to abort users transfer from outside
     if (sig == SIGUSR1) {
-        if (transflag != TRANSFLAG_EMPTY) {
+        if (urgcatch_active) {
+            ASSERT(transflag != TRANSFLAG_EMPTY);
             stringreply(452, 639, 0);
             /*reply(452, "Transfer terminated by external program."); */
             errorlog("WARNING : received signal SIGUSR1. Aborting transfer for user '%s'!", (pw ? pw->pw_name : "unknown"));
@@ -1287,7 +1289,6 @@ int retrieve(char *name)
 {
     FILE *fin;
     int csection = 0, exitcode = 0;
-    int send_status = -1;
     struct stat st;
     struct timeval tstop;
     char xferbuf[MAXPATHLEN], *fname;
@@ -1439,7 +1440,8 @@ int retrieve(char *name)
     }
     log_debug("using blksize %d", blksize);
 
-    send_status = send_data(fin, blksize, st.st_size, (!restart_point && S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0644));
+    int send_status = send_data(fin, blksize, st.st_size, (!restart_point && S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0644));
+
     if (res != -1) {
         gl_close_data();
         res = -1;
@@ -1885,9 +1887,11 @@ int store(char *par_name, char *mode_ptr, int unique)
         tmTO32(&online[PID].txfer, &tmp);
     }
 
-
+    log_debug("store() before receive_data %s", storepath);
+    errorlog("DEVDEBUG store() before receive_data %s", storepath);
     receiveres = receive_data(fout, ul_buffered_write_size);
     log_debug("store() after receive_data %s and %d", storepath, receiveres);
+    errorlog("DEVDEBUG store() after receive_data %s and %d", storepath, receiveres);
 
     gettimeofday(&tstop, (struct timezone *) 0);
 
@@ -1983,6 +1987,7 @@ void testfile(int interactive)
     int succ, cnt = 0, ratio;
 
     log_debug("testfile %d", interactive);
+    errorlog("DEVDEBUG testfile %d", interactive);
 
     if (transflag != TRANSFLAG_UPLOAD) {
         errorlog("testfile() was called but transflag wasnt set to TRANSFLAG_UPLOAD, transflag was %d", transflag);
@@ -2389,6 +2394,7 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
 
     debug_alarm("dataconn_passive()");
     if (sigsetjmp(urgcatch, 1)) {
+        urgcatch_active = 0;
         try_clean_toolong();
 
         errorlog("DEVDEBUG urgcatch in dataconn_passive()");
@@ -2400,6 +2406,7 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
     }
 
     if (sigsetjmp(toolong_jmp, 1)) {
+        urgcatch_active = 0;
         clean_toolong();
         log_debug("toolong_jmp in dataconn_passive()");
         alarm(timeout);
@@ -2412,8 +2419,10 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
     ASSERT(data_conn_status == DATA_CONN_STATUS_PASV_LISTENING);
     ASSERT(data_pasv_fd != -1);
 
+    urgcatch_active = 1;
     init_toolong(data_conn_timeout);
     int s = accept(data_pasv_fd, (struct sockaddr *) &from, &fromlen);
+    urgcatch_active = 0;
     clean_toolong();
 
     // close pasv listening
@@ -2578,6 +2587,7 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
 
     debug_alarm("dataconn_active()");
     if (sigsetjmp(urgcatch, 1)) {
+        urgcatch_active = 0;
         try_clean_toolong();
 
         errorlog("DEVDEBUG urgcatch in dataconn_active()");
@@ -2594,6 +2604,7 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
 
 
     if (sigsetjmp(toolong_jmp, 1)) {
+        urgcatch_active = 0;
         clean_toolong();
         log_debug("toolong_jmp in dataconn_active()");
         alarm(timeout);
@@ -2606,6 +2617,7 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
         return -1;
     }
 
+    urgcatch_active = 1;
     init_toolong(data_conn_timeout);
     while (connect(data_sock, (struct sockaddr *) &data_dest, dd_addrlen) < 0) {
         if (errno == EADDRINUSE || (errno == EINTR && retry < SWAITMAX)) {
@@ -2617,9 +2629,11 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
         perror_reply(425, "Can't build data connection");
         close(data_sock);
         data_sock = -1;
+        urgcatch_active = 0;
         clean_toolong();
         return -1;
     }
+    urgcatch_active = 0;
     clean_toolong();
 
     gl_attach_data_conn(data_sock, data_direction);
@@ -2646,7 +2660,6 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
             gl_close_data();
             return -1;
         }
-
 
         if ((sscn_on) && (data_direction != DATA_CONN_DIRECTION_DIRLIST)) {
             char errorBuffer[MAXPATHLEN] = "";
@@ -2732,7 +2745,7 @@ int dataconn(char *name, off_t size, enum DATA_CONN_DIRECTION direction, int *xf
     return res;
 }
 
-int send_data(FILE *instr, off_t blksize, off_t filesize, int isreg)
+static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int isreg)
 {
     char *volatile dlbuf = NULL;
     char tempbuf[256];
@@ -2742,6 +2755,7 @@ int send_data(FILE *instr, off_t blksize, off_t filesize, int isreg)
     ASSERT(transflag == TRANSFLAG_DOWNLOAD);
 
     if (sigsetjmp(urgcatch, 1)) {
+        urgcatch_active = 0;
         try_clean_toolong();
 
         errorlog("DEVDEBUG urgcatch in send_data()");
@@ -2759,6 +2773,9 @@ int send_data(FILE *instr, off_t blksize, off_t filesize, int isreg)
         }
         return (-1);
     }
+
+    // is reset to 0 by the caller
+    urgcatch_active = 1;
 
     /*     gettimeofday(&online[PID].tstart, (struct timezone *)0); */
     switch (type) {
@@ -2863,7 +2880,13 @@ int send_data(FILE *instr, off_t blksize, off_t filesize, int isreg)
         /*reply(550, "Unimplemented TYPE %d in %s", type, "send_data"); */
         return (-1);
     }
+}
 
+int send_data(FILE *instr, off_t blksize, off_t filesize, int isreg)
+{
+    int res = send_data_internal(instr, blksize, filesize, isreg);
+    urgcatch_active = 0;
+    return res;
 }
 
 int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize)
@@ -3068,7 +3091,7 @@ int dl_sendfile(char *oldcurdir, int infd)
 }
 #endif
 
-int receive_data(FILE *outstr, int ul_buffered_write_size)
+static int receive_data_internal(FILE *outstr, int ul_buffered_write_size)
 {
     register int c;
     int volatile bare_lfs = 0;
@@ -3078,6 +3101,7 @@ int receive_data(FILE *outstr, int ul_buffered_write_size)
     ASSERT(transflag == TRANSFLAG_UPLOAD);
 
     if (sigsetjmp(urgcatch, 1)) {
+        urgcatch_active = 0;
         try_clean_toolong();
 
         errorlog("DEVDEBUG urgcatch in receive_data()");
@@ -3087,6 +3111,9 @@ int receive_data(FILE *outstr, int ul_buffered_write_size)
         alarm(timeout);
         return -1;
     }
+
+    // reset back to 0 by the caller
+    urgcatch_active = 1;
 
     switch (type) {
     case TYPE_I:
@@ -3184,6 +3211,13 @@ int receive_data(FILE *outstr, int ul_buffered_write_size)
     alarm(timeout);
     perror_reply(452, "Error writing file");
     return (-1);
+}
+
+int receive_data(FILE *outstr, int ul_buffered_write_size)
+{
+    int res = receive_data_internal(outstr, ul_buffered_write_size);
+    urgcatch_active = 0;
+    return res;
 }
 
 int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSize)
@@ -4480,7 +4514,12 @@ void myoob(int sig)
 
     upper(tmpline);
     if (strcmp(tmpline, "ABOR\r\n") == 0) {
-        ASSERT(transflag != TRANSFLAG_EMPTY);
+        if (transflag == TRANSFLAG_EMPTY || !urgcatch_active) {
+            stringreply(225, 9, 0, "ABOR");
+            /*reply(225, "%s command successful.", "ABOR"); */
+            errno = old_errno;
+            return;
+        }
 
         stringreply(426, 565, 0);
         /*reply(426, "Transfer aborted. Data connection closed."); */

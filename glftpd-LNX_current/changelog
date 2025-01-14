@@ -7,6 +7,7 @@ Change:	Its now possible to set TLS_KTLS config option to 2 which enables kTLS s
 Fix:	Added a workaround for an openssl bug that causes upload errors from drftpd 4.
 	(https://github.com/openssl/openssl/issues/25254)
 Change:	Improved error responses to the client when some SSL error happens during upload/download.
+New:	Added a new env variable GLPID so all scripts running from glftpd know their parent glftpd PID.
 
 glFTPd v2.15 (2024-12-27):
 New:	Added "TLS_KTLS 0/1" config option to allows enabling kTLS support which is for now disabled by default

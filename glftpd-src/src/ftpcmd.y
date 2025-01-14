@@ -3096,8 +3096,6 @@ NUMBER
 %%
 
 extern jmp_buf errcatch;
-extern sigjmp_buf urgcatch;
-
 
 #define	CMD	0	/* beginning of command */
 #define	ARGS	1	/* expect miscellaneous arguments */
@@ -3380,6 +3378,9 @@ int yylex()
     {
         /* Return point for ABOR on connection open */
         if (sigsetjmp(urgcatch, 1)) {
+            ASSERT(0); //when can this happen ?
+        }
+        if (sigsetjmp(urgcatch_list, 1)) {
             ASSERT(0); //when can this happen ?
         }
         

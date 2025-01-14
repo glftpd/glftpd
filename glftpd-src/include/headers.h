@@ -101,7 +101,9 @@ extern int zonecorr;
 extern long dlbytes_this_call;
 extern long ulbytes_this_call;
 extern off_t byte_count;
+extern int urgcatch_active;
 extern sigjmp_buf urgcatch_list;
+extern sigjmp_buf urgcatch;
 extern sigset_t block_sigmask;  /* defined in sigfix.c */
 extern struct GF gf;
 extern struct ONLINE *online;
