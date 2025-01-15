@@ -14,17 +14,14 @@
 #include <dirent.h>
 #include <ctype.h>
 
-
-
-
-int check_file(char *name, uint32_t lcrc, int interactive)
+int check_file(char *name, uint32_t lcrc, int interactive, enum ZIPCHECK_STATUS status)
 {
     struct aclmember *entry = NULL;
     struct stat st;
     char *actfilename, *actscript = NULL;
     char buf[BUFSIZ];
     char pathname[MAXPATHLEN];
-    char *strptr, scrc[10];
+    char *strptr, scrc[10], sstatus[10];
     int sys_retval = 0;
     FILE *cmdf;
 
@@ -46,8 +43,9 @@ int check_file(char *name, uint32_t lcrc, int interactive)
     if (strptr)
         strptr[0] = '\0';
 
-    sprintf(scrc, "%08" PRIX32, lcrc);
-    cmdf = glftpd_popen(ARG0, 3, actfilename, pathname, scrc);
+    gl_auto_check_sprintf(scrc, 10, "%08" PRIX32, lcrc);
+    gl_auto_check_sprintf(sstatus, 10, "%d", (int) status);
+    cmdf = glftpd_popen(ARG0, 4, actfilename, pathname, scrc, sstatus);
     if (!cmdf) {
         errorlog("Unable to execute post_check script '%s'", ARG0);
         return 0;

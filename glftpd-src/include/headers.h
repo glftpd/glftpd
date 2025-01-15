@@ -83,11 +83,18 @@ extern int total_sim_uploads;
 extern const struct addrinfo hints;
 extern int resolve_dns;
 
-enum {
+enum TRANSFLAG {
     TRANSFLAG_EMPTY = 0,
     TRANSFLAG_DOWNLOAD = 1,
     TRANSFLAG_UPLOAD = 2,
-    TRANSFLAG_DIRLIST = 3,
+    TRANSFLAG_DIRLIST = 3
+};
+
+enum ZIPCHECK_STATUS {
+    ZIPCHECK_STATUS_OK = 0,
+    ZIPCHECK_STATUS_ABORT = 1,
+    ZIPCHECK_STATUS_ERROR = 2,
+    ZIPCHECK_STATUS_KILLED = 3
 };
 
 extern int transflag;
@@ -153,7 +160,7 @@ int adduser(int msgcode, char *groupname, char *args);
 int blkfree(char **av0);
 int change_flags(char *flags, char *new_flags);
 int check_dupe(char *file_to_check);
-int check_file(char *name, uint32_t filecrc, int interactive);
+int check_file(char *name, uint32_t filecrc, int interactive, enum ZIPCHECK_STATUS status);
 int check_gpath(const char *checkpath);
 int check_home(const char *dirpath);
 int check_ip(char *testip, int *dns_ip, long *maxcidrbits);

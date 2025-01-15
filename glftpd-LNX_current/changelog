@@ -8,6 +8,8 @@ Fix:	Added a workaround for an openssl bug that causes upload errors from drftpd
 	(https://github.com/openssl/openssl/issues/25254)
 Change:	Improved error responses to the client when some SSL error happens during upload/download.
 New:	Added a new env variable GLPID so all scripts running from glftpd know their parent glftpd PID.
+New:	Added a new parameter for zipscript to pass the condition under which the zipscript was executed
+	(0 = no issues, 1 = transfer aborted, 2 = error occured, 3 = disconnect/process was terminated)
 
 glFTPd v2.15 (2024-12-27):
 New:	Added "TLS_KTLS 0/1" config option to allows enabling kTLS support which is for now disabled by default

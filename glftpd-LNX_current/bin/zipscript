@@ -2,6 +2,7 @@
 # $1 = Name of zipfile (i.e. file.zip).
 # $2 = Actual path to file (i.e. /glftpd/site/incoming)
 # $3 = CRC code of the file (you need calc_crc enabled in config file)
+# $4 = condition under which the zipscript was executed (0 = no issues, 1 = transfer aborted, 2 = error occured, 3 = disconnect/process was terminated)
 # $PWD = Current Path.
 
 # EXIT codes..

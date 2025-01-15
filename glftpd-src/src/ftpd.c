@@ -307,7 +307,7 @@ void perror_reply(int code, char *string);
 void glsetproctitle(char *fmt, ...);
 void show_stats(int use_lreply);
 void xferlog_write(uint64_t xfertime, unsigned long long byte_count, char namebuf[], char direction);
-void testfile(int interactive);
+void testfile(int interactive, enum ZIPCHECK_STATUS status);
 void substract_creds(void);
 int dl_mmap(char *oldcurdir, char *mmap_buf, off_t blksize, off_t filesize);
 int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize);
@@ -1890,6 +1890,12 @@ int store(char *par_name, char *mode_ptr, int unique)
     log_debug("store() before receive_data %s", storepath);
     errorlog("DEVDEBUG store() before receive_data %s", storepath);
     receiveres = receive_data(fout, ul_buffered_write_size);
+    enum ZIPCHECK_STATUS zipstatus = ZIPCHECK_STATUS_OK;
+    if (receiveres == -2) {
+        zipstatus = ZIPCHECK_STATUS_ABORT;
+        receiveres = -1;
+    }
+
     log_debug("store() after receive_data %s and %d", storepath, receiveres);
     errorlog("DEVDEBUG store() after receive_data %s and %d", storepath, receiveres);
 
@@ -1956,12 +1962,18 @@ int store(char *par_name, char *mode_ptr, int unique)
 
     log_debug("store() done will testfile() : %s, receiveres %d, filecrc %x ", storepath, receiveres, filecrc);
     errorlog("DEVDEBUG store() done will testfile() : %s, receiveres %d, filecrc %x ", storepath, receiveres, filecrc);
+
+    if (receiveres == -1 && zipstatus == ZIPCHECK_STATUS_OK) {
+        zipstatus = ZIPCHECK_STATUS_ERROR;
+    }
+
     /* Do file check */
     if (receiveres == 0) {
-        testfile(1);            /* All was oke, do a normal zipscript run */
+        ASSERT(zipstatus == ZIPCHECK_STATUS_OK);
+        testfile(1, zipstatus); /* All was oke, do a normal zipscript run */
     } else {
         filecrc = 0;            /* Some error was found, reset the crc value and run the zipscript silent */
-        testfile(0);
+        testfile(0, zipstatus);
     }
 
     added_dupe = 0;
@@ -1982,12 +1994,12 @@ int store(char *par_name, char *mode_ptr, int unique)
     return 0;
 }
 
-void testfile(int interactive)
+void testfile(int interactive, enum ZIPCHECK_STATUS status)
 {
     int succ, cnt = 0, ratio;
 
-    log_debug("testfile %d", interactive);
-    errorlog("DEVDEBUG testfile %d", interactive);
+    log_debug("testfile %d %d", interactive, (int) status);
+    errorlog("DEVDEBUG testfile %d %d", interactive, (int) status);
 
     if (transflag != TRANSFLAG_UPLOAD) {
         errorlog("testfile() was called but transflag wasnt set to TRANSFLAG_UPLOAD, transflag was %d", transflag);
@@ -1999,12 +2011,15 @@ void testfile(int interactive)
         errorlog("it seems that testfile() was called while we were testing file");
         transflag = TRANSFLAG_EMPTY;
         unlink(storepath);
+        if (added_dupe)
+            delete_dupe(storepath, 0);
+        added_dupe = 0;
         return;                 /* is this the best solution? */
     }
     testing_file = 1;
     signal(SIGPIPE, SIG_IGN);   /* we don't want sigpipe (generated when connection is lost)
                                    to take us to dologout() until all this is done. */
-    succ = check_file(storepath, filecrc, interactive);
+    succ = check_file(storepath, filecrc, interactive, status);
     errorlog("DEVDEBUG check_file %d", succ);
     if (succ) {                 /* error from zipscript */
         if (succ == 127)
@@ -3109,7 +3124,7 @@ static int receive_data_internal(FILE *outstr, int ul_buffered_write_size)
 
         // jump here from ABOR catcher
         alarm(timeout);
-        return -1;
+        return -2;
     }
 
     // reset back to 0 by the caller
@@ -4406,7 +4421,7 @@ void dologout(int status)
     timenow += zonecorr;
     if (transflag == TRANSFLAG_UPLOAD) {        /* was uploading when some signal brought us here */
         filecrc = 0l;
-        testfile(0);
+        testfile(0, ZIPCHECK_STATUS_KILLED);
     } else if (transflag == TRANSFLAG_DOWNLOAD) /* user was downloading */
         substract_creds();
     transflag = TRANSFLAG_EMPTY;

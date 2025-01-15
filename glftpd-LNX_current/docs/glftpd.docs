@@ -867,6 +867,9 @@ post_check <filepath> [pathmask]
 	     this to prevent that if one reconnected and started uploading the
 	     same file again but left a stalled upload session alive, a bad crc
 	     would be passed and the file would be deleted.
+	$4 - condition under which the zipscript was executed
+	     (0 = no issues, 1 = transfer aborted, 2 = error occured, 3 = disconnect/process was terminated)
+
 
 	Exit with 1 or 127 to indicate a problem with the execution of the
 	script, exit with anything else besides 0 to have the file deleted.
