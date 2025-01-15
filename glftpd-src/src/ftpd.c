@@ -1605,6 +1605,7 @@ int store(char *par_name, char *mode_ptr, int unique)
 #endif
     time_t now, dupetime;       /* for fast dupe-info on file overwrite attempt */
     struct stat dupestats;
+    enum ZIPCHECK_STATUS zipstatus = ZIPCHECK_STATUS_OK;
 
     if (mode_ptr != NULL) {
         mode = mode_ptr;
@@ -1890,7 +1891,6 @@ int store(char *par_name, char *mode_ptr, int unique)
     log_debug("store() before receive_data %s", storepath);
     errorlog("DEVDEBUG store() before receive_data %s", storepath);
     receiveres = receive_data(fout, ul_buffered_write_size);
-    enum ZIPCHECK_STATUS zipstatus = ZIPCHECK_STATUS_OK;
     if (receiveres == -2) {
         zipstatus = ZIPCHECK_STATUS_ABORT;
         receiveres = -1;
