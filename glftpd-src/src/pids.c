@@ -322,17 +322,17 @@ int init_shm(void)
         last_dirlog_filesize = (int32_t *) ((void *) (shm_dirlog_cache) + sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE);
     }
 
-
-    glftpd_unlock();
-
     for (i = 0; i < max_users; i++) {
         if (online[i].procid != 0 && kill(online[i].procid, 0) == 0)
             continue;
         memcpy(&online[i], &ptr, sizeof(struct ONLINE));
         memcpy(&online_ext[i], &ptr_ext, sizeof(struct ONLINE_EXT));
         PID = i;                /* Unique Process ID */
+        glftpd_unlock();
         return 0;               /* Success! */
     }
+
+    glftpd_unlock();
     show_text(550, "sitefull");
     reply(550, "");
     dologout(0);
