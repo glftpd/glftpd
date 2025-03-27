@@ -1889,6 +1889,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     }
 
     log_debug("store() before receive_data %s", storepath);
+    errorlog("DEVDEBUG store() before receive_data %s", storepath);
     receiveres = receive_data(fout, ul_buffered_write_size);
     if (receiveres == -2) {
         zipstatus = ZIPCHECK_STATUS_ABORT;
@@ -1896,6 +1897,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     }
 
     log_debug("store() after receive_data %s and %d", storepath, receiveres);
+    errorlog("DEVDEBUG store() after receive_data %s and %d", storepath, receiveres);
 
     gettimeofday(&tstop, (struct timezone *) 0);
 
@@ -1959,6 +1961,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     ASSERT((receiveres == 0) || (receiveres == -1));
 
     log_debug("store() done will testfile() : %s, receiveres %d, filecrc %x ", storepath, receiveres, filecrc);
+    errorlog("DEVDEBUG store() done will testfile() : %s, receiveres %d, filecrc %x ", storepath, receiveres, filecrc);
 
     if (receiveres == -1 && zipstatus == ZIPCHECK_STATUS_OK) {
         zipstatus = ZIPCHECK_STATUS_ERROR;
@@ -1996,6 +1999,7 @@ void testfile(int interactive, enum ZIPCHECK_STATUS status)
     int succ, cnt = 0, ratio;
 
     log_debug("testfile %d %d", interactive, (int) status);
+    errorlog("DEVDEBUG testfile %d %d", interactive, (int) status);
 
     if (transflag != TRANSFLAG_UPLOAD) {
         errorlog("testfile() was called but transflag wasnt set to TRANSFLAG_UPLOAD, transflag was %d", transflag);
@@ -2016,6 +2020,7 @@ void testfile(int interactive, enum ZIPCHECK_STATUS status)
     signal(SIGPIPE, SIG_IGN);   /* we don't want sigpipe (generated when connection is lost)
                                    to take us to dologout() until all this is done. */
     succ = check_file(storepath, filecrc, interactive, status);
+    errorlog("DEVDEBUG check_file %d", succ);
     if (succ) {                 /* error from zipscript */
         if (succ == 127)
             succ = 1;           /* 127 = can't execute? */
@@ -2025,6 +2030,7 @@ void testfile(int interactive, enum ZIPCHECK_STATUS status)
             errorlog("Error: zipscript could not be executed, file %s not tested. Return value %d", storepath, succ);
             chmod(storepath, 0644);
         } else {
+            errorlog("DEVDEBUG deleting %s", storepath);
             unlink(storepath);
             if (added_dupe)
                 delete_dupe(storepath, 0);
@@ -2406,6 +2412,7 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
         urgcatch_active = 0;
         try_clean_toolong();
 
+        errorlog("DEVDEBUG urgcatch in dataconn_passive()");
         // i guess ABOR already sent a reply
         log_debug("urgcatch in dataconn_passive()");
         alarm(timeout);
@@ -2598,6 +2605,7 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
         urgcatch_active = 0;
         try_clean_toolong();
 
+        errorlog("DEVDEBUG urgcatch in dataconn_active()");
         log_debug("urgcatch in dataconn_active()");
         //catch for port mode
         alarm(timeout);
@@ -2765,6 +2773,7 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
         urgcatch_active = 0;
         try_clean_toolong();
 
+        errorlog("DEVDEBUG urgcatch in send_data()");
         log_debug("urgcatch in send_data()");
 
         alarm(timeout);
@@ -3110,6 +3119,7 @@ static int receive_data_internal(FILE *outstr, int ul_buffered_write_size)
         urgcatch_active = 0;
         try_clean_toolong();
 
+        errorlog("DEVDEBUG urgcatch in receive_data()");
         log_debug("urgcatch in receive_data()");
 
         // jump here from ABOR catcher
