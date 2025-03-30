@@ -103,6 +103,7 @@ void list(char *path, int nls)
                     gl_flush(&data_conn);
                     online[PID].bytes_xfer = byte_count;
                     show_stats(0);
+                    online[PID].bytes_txfer = online[PID].bytes_xfer = byte_count = 0;
                     goto done;
                 }
                 perror_reply(550, file);
@@ -177,6 +178,7 @@ void list(char *path, int nls)
     gl_flush(&data_conn);
     online[PID].bytes_xfer = byte_count;
     show_stats(0);
+    online[PID].bytes_txfer = online[PID].bytes_xfer = byte_count = 0;
   done:
     if (ls_connected) {
         gl_activate_buffer(&data_conn, 0);

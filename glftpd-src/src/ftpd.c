@@ -659,6 +659,8 @@ void randomsig(int sig)
     sigfillset(&mask_set);
     sigprocmask(SIG_SETMASK, &mask_set, &old_set);
 
+    errorlog("DEVDEBUG randomsig(%d)", sig);
+
     // custom signal to abort users transfer from outside
     if (sig == SIGUSR1) {
         if (urgcatch_active) {
@@ -1481,8 +1483,11 @@ int retrieve(char *name)
             substract_creds();
     }
 
-    if (send_status != -1)      /* no stat_line if the transfer failed */
+    if (send_status != -1) {    /* no stat_line if the transfer failed */
         show_stats(0);
+    }
+
+    online[PID].bytes_txfer = online[PID].bytes_xfer = byte_count = 0;
 
     {
         deltay = 0;
@@ -1863,11 +1868,13 @@ int store(char *par_name, char *mode_ptr, int unique)
     //connect to the uploader
     int res = dataconn(filename, (off_t) - 1, DATA_CONN_DIRECTION_UPLOAD, &online_ext[PID].xfer_type, online_ext[PID].xfer_addr);
     if (res == -1) {            /* data connection wasn't established... */
+        errorlog("DEVDEBUG store() on connect failed %s", storepath);
         fclose(fout);
         if (added_dupe)
             delete_dupe(storepath, 0);
         added_dupe = 0;
         if (!resume) {          /* if we're not resuming/appending */
+            errorlog("DEVDEBUG store() deleting %s", storepath);
             unlink(storepath);
         }
         transflag = TRANSFLAG_EMPTY;
@@ -1875,6 +1882,7 @@ int store(char *par_name, char *mode_ptr, int unique)
            reply(550, "Connection not established - deleting empty file..."); */
         return 1;
     }
+
     calc_crc = 0;
     filecrc = 0l;
     calc_crc = check_crc(storepath);
@@ -1982,6 +1990,8 @@ int store(char *par_name, char *mode_ptr, int unique)
     if (receiveres == 0) {
         show_stats(0);
     }
+
+    online[PID].bytes_txfer = online[PID].bytes_xfer = byte_count = 0;
 
     {
         deltay = 0;
@@ -4391,6 +4401,7 @@ void dologout(int status)
     time_t midnight, timenow = time(NULL);
 
     log_debug("dologout status %d logging_out %d transflag %d", status, logging_out, transflag);
+    errorlog("DEVDEBUG dologout status %d logging_out %d transflag %d", status, logging_out, transflag);
 
     //unlock if needed
     if (is_glftpd_locked()) {
@@ -4492,6 +4503,7 @@ void myoob(int sig)
     unsigned int oldalarm;
 
     log_debug("myoob %d", sig);
+    errorlog("DEVDEBUG myoob %d", sig);
 
     /* was this real signal ? */
     if (sig > 0) {
@@ -4505,6 +4517,7 @@ void myoob(int sig)
         // if we are not actually transfering we ignore it, when normal abor check will come we get here with sig == 0
         if (transflag == TRANSFLAG_EMPTY) {
             log_debug("myoob with signal but no transflag");
+            errorlog("DEVDEBUG myoob with signal but no transflag");
             errno = old_errno;
             return;
         }
@@ -4519,10 +4532,12 @@ void myoob(int sig)
     int getline_res = gl_getline(tmpline, sizeof(tmpline) - 1);
     if (getline_res == -1) {
         log_debug("something triggered myoob ABOR check but nothing was found in control conn (or control conn was closed)");
+        errorlog("DEVDEBUG something triggered myoob ABOR check but nothing was found in control conn (or control conn was closed)");
         dologout(0);
     }
     if (getline_res == 0) {
         log_debug("too long line in control conn while handling myoob");
+        errorlog("DEVDEBUG too long line in control conn while handling myoob");
         dologout(0);
     }
     //log_debug("myoob %d %s", sig, tmpline);
@@ -5185,8 +5200,6 @@ void show_stats(int use_lreply)
         lreply(226, "%s!0", work_buff);
     else
         reply(226, "%s!0", work_buff);
-    online[PID].bytes_txfer = 0;
-    online[PID].bytes_xfer = byte_count = 0;
 /*  	gettimeofday(&online[PID].tstart, (struct timezone *)0);  */
     /* Turned off to signify transfer is complete. */
 }
