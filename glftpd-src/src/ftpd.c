@@ -664,6 +664,7 @@ void randomsig(int sig)
     // custom signal to abort users transfer from outside
     if (sig == SIGUSR1) {
         if (urgcatch_active) {
+            urgcatch_active = 0;
             ASSERT(transflag != TRANSFLAG_EMPTY);
             stringreply(452, 639, 0);
             /*reply(452, "Transfer terminated by external program."); */
@@ -2419,7 +2420,6 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
 
     debug_alarm("dataconn_passive()");
     if (sigsetjmp(urgcatch, 1)) {
-        urgcatch_active = 0;
         try_clean_toolong();
 
         errorlog("DEVDEBUG urgcatch in dataconn_passive()");
@@ -2431,7 +2431,6 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
     }
 
     if (sigsetjmp(toolong_jmp, 1)) {
-        urgcatch_active = 0;
         clean_toolong();
         log_debug("toolong_jmp in dataconn_passive()");
         alarm(timeout);
@@ -2612,7 +2611,6 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
 
     debug_alarm("dataconn_active()");
     if (sigsetjmp(urgcatch, 1)) {
-        urgcatch_active = 0;
         try_clean_toolong();
 
         errorlog("DEVDEBUG urgcatch in dataconn_active()");
@@ -2629,7 +2627,6 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
 
 
     if (sigsetjmp(toolong_jmp, 1)) {
-        urgcatch_active = 0;
         clean_toolong();
         log_debug("toolong_jmp in dataconn_active()");
         alarm(timeout);
@@ -2780,7 +2777,6 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
     ASSERT(transflag == TRANSFLAG_DOWNLOAD);
 
     if (sigsetjmp(urgcatch, 1)) {
-        urgcatch_active = 0;
         try_clean_toolong();
 
         errorlog("DEVDEBUG urgcatch in send_data()");
@@ -3126,7 +3122,6 @@ static int receive_data_internal(FILE *outstr, int ul_buffered_write_size)
     ASSERT(transflag == TRANSFLAG_UPLOAD);
 
     if (sigsetjmp(urgcatch, 1)) {
-        urgcatch_active = 0;
         try_clean_toolong();
 
         errorlog("DEVDEBUG urgcatch in receive_data()");
@@ -4550,6 +4545,7 @@ void myoob(int sig)
             errno = old_errno;
             return;
         }
+        urgcatch_active = 0;
 
         stringreply(426, 565, 0);
         /*reply(426, "Transfer aborted. Data connection closed."); */

@@ -75,6 +75,8 @@ void list(char *path, int nls)
         goto done;
     }
 
+    urgcatch_active = 1;
+
     if (!nls) {
         transflag = TRANSFLAG_DIRLIST;
         int res = dataconn("directory listing", (off_t) - 1, DATA_CONN_DIRECTION_DIRLIST, NULL, NULL);
@@ -180,6 +182,8 @@ void list(char *path, int nls)
     show_stats(0);
     online[PID].bytes_txfer = online[PID].bytes_xfer = byte_count = 0;
   done:
+    urgcatch_active = 0;
+
     if (ls_connected) {
         gl_activate_buffer(&data_conn, 0);
     }
