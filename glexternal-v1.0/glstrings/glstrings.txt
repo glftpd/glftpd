@@ -1127,7 +1127,7 @@ SSCN:CLIENT METHOD
 Wrong SSCN command. Only supported are SSCN ON and SSCN OFF
 #FEAT
 %629
-Extensions supported:
+Extensions supported:\r\n%s
 #FEAT End
 %630
 End

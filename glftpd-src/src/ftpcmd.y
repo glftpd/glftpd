@@ -584,7 +584,7 @@ USER SP username CRLF
     char *feats[] = {"AUTH TLS", "AUTH SSL", "PBSZ", "PROT", "CPSV", "SSCN", "MDTM", "SIZE", "REST STREAM", "SYST", "EPRT", "EPSV", "CEPR"};
 
     stringreply(211, 629, 1, "");
-    /*lreply(211, "Extensions supported:\r\n%s", feats); */
+    /*lreply(211, "Extensions supported:\r\n%s", ""); */
 
     for (size_t i=0; i < sizeof(feats)/sizeof(char*); i++) {
             gl_puts(&ctrl_conn, " ");
