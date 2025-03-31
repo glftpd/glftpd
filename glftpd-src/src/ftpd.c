@@ -248,7 +248,7 @@ int PID = -1;                   /* Unique process id */
 time_t logintime;
 jmp_buf errcatch;
 sigjmp_buf urgcatch, urgcatch_list;
-int urgcatch_active = 0;
+volatile sig_atomic_t urgcatch_active = 0;
 struct passwd *pw;
 off_t file_size, byte_count;
 float free_space, free_space_gib;
@@ -664,6 +664,7 @@ void randomsig(int sig)
     // custom signal to abort users transfer from outside
     if (sig == SIGUSR1) {
         if (urgcatch_active) {
+            errorlog("DEVDEBUG sigusr1 handler with urgcatch active");
             urgcatch_active = 0;
             ASSERT(transflag != TRANSFLAG_EMPTY);
             stringreply(452, 639, 0);
@@ -676,6 +677,7 @@ void randomsig(int sig)
                 siglongjmp(urgcatch, 1);
             }
         }
+        errorlog("DEVDEBUG peacefully returning from randomsig(%d)", sig);
         return;
     }
 
@@ -739,6 +741,9 @@ void sigreloadconfig(int UNUSED(sig))
     struct aclmember *entry = NULL;
     sigset_t mask_set;          /* used to set a signal masking set. */
     sigset_t old_set;           /* used to store the old mask set.   */
+
+    log_debug("sigreloadconfig handler");
+    errorlog("DEVDEBUG sigreloadconfig handler");
 
     /* mask any further signals while we're inside the handler. */
     sigfillset(&mask_set);
