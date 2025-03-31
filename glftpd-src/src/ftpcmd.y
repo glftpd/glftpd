@@ -586,8 +586,8 @@ USER SP username CRLF
     stringreply(211, 629, 1, "");
     /*lreply(211, "Extensions supported:\r\n%s", feats); */
 
-    gl_puts(&ctrl_conn, " ");
     for (size_t i=0; i < sizeof(feats)/sizeof(char*); i++) {
+            gl_puts(&ctrl_conn, " ");
             gl_puts(&ctrl_conn, feats[i]);
             gl_puts(&ctrl_conn, "\r\n");
     }
@@ -595,6 +595,7 @@ USER SP username CRLF
     struct aclmember* entry = NULL;
     if (getaclentry("show_extension_utf8", &entry) && ARG0) {
         if (strcasecmp("yes", ARG0) == 0) {
+            gl_puts(&ctrl_conn, " ");
             gl_puts(&ctrl_conn, "UTF8");
             gl_puts(&ctrl_conn, "\r\n");
         }
@@ -603,6 +604,7 @@ USER SP username CRLF
     entry = NULL;
     if (getaclentry("add_feat_capability", &entry) && ARG0) {
         for (size_t i = 0; i < MAXARGS && (entry->arg[i] != (char *) NULL) && (*(entry->arg[i]) != '\0'); i++) {
+            gl_puts(&ctrl_conn, " ");
             gl_puts(&ctrl_conn, entry->arg[i]);
             gl_puts(&ctrl_conn, "\r\n");
         }
