@@ -309,11 +309,11 @@ void show_stats(int use_lreply);
 void xferlog_write(uint64_t xfertime, unsigned long long byte_count, char namebuf[], char direction);
 void testfile(int interactive, enum ZIPCHECK_STATUS status);
 void substract_creds(void);
-int dl_mmap(char *oldcurdir, char *mmap_buf, off_t blksize, off_t filesize);
-int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize);
+int dl_mmap(char *mmap_buf, off_t blksize, off_t filesize);
+int dl_oldway(int filefd, char *buf, off_t blksize);
 int ul_unified(FILE * f, size_t bufsize, char *errorBufer, size_t errorBufferSize);
 #ifdef HAVE_SENDFILE
-int dl_sendfile(char *oldcurdir, int infd);
+int dl_sendfile(int infd);
 #endif
 
 /* end of declarations */
@@ -1433,15 +1433,6 @@ int retrieve(char *name)
         goto done;
     }
 
-    {
-        deltay = 0;
-        struct timeval tmp;
-        gettimeofday(&tmp, (struct timezone *) 0);
-        tmTO32(&online[PID].tstart, &tmp);
-        gettimeofday(&tmp, (struct timezone *) 0);
-        tmTO32(&online[PID].txfer, &tmp);
-    }
-
     size_t blksize = st.st_blksize * 2;
     if (dl_buffer_size != 0) {
         blksize = dl_buffer_size;
@@ -1892,15 +1883,6 @@ int store(char *par_name, char *mode_ptr, int unique)
     calc_crc = 0;
     filecrc = 0l;
     calc_crc = check_crc(storepath);
-
-    {
-        deltay = 0;
-        struct timeval tmp;
-        gettimeofday(&tmp, (struct timezone *) 0);
-        tmTO32(&online[PID].tstart, &tmp);
-        gettimeofday(&tmp, (struct timezone *) 0);
-        tmTO32(&online[PID].txfer, &tmp);
-    }
 
     log_debug("store() before receive_data %s", storepath);
     errorlog("DEVDEBUG store() before receive_data %s", storepath);
@@ -2775,7 +2757,6 @@ int dataconn(char *name, off_t size, enum DATA_CONN_DIRECTION direction, int *xf
 static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int isreg)
 {
     char *volatile dlbuf = NULL;
-    char tempbuf[256];
     char *volatile mmapbuf = NULL;
 
     ASSERT(data_conn_status == DATA_CONN_STATUS_CONNECTED);
@@ -2790,8 +2771,6 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
         alarm(timeout);
         if (dlbuf)
             free(dlbuf);
-        online[PID].bytes_xfer = (unsigned long long) 0;
-        online[PID].bytes_txfer = (unsigned long long) 0;
 
         if (mmapbuf != NULL) {
             munmap(mmapbuf, (size_t) filesize);
@@ -2802,6 +2781,7 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
 
     // is reset to 0 by the caller
     urgcatch_active = 1;
+    gl_trunc_strcpy(online[PID].currentdir, receivepath, sizeof(online[PID].currentdir));
 
     /*     gettimeofday(&online[PID].tstart, (struct timezone *)0); */
     switch (type) {
@@ -2853,9 +2833,6 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
         return 0;
     case TYPE_I:
     case TYPE_L:
-        memset(tempbuf, '\0', sizeof(tempbuf));
-        gl_auto_check_strcpy(tempbuf, online[PID].currentdir, sizeof(tempbuf));
-        gl_trunc_strcpy(online[PID].currentdir, receivepath, sizeof(online[PID].currentdir));
         int filefd = fileno(instr);
         alarm(data_timeout);
 #ifdef HAVE_SENDFILE
@@ -2866,7 +2843,7 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
                 cansendfile = BIO_get_ktls_send(SSL_get_wbio(data_conn.ssl));
             }
             if (sendfile_size > 0 && cansendfile != 0) {
-                return dl_sendfile(tempbuf, filefd);
+                return dl_sendfile(filefd);
             }
         }
 #endif
@@ -2876,7 +2853,7 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
             mmapbuf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t) 0);
             // use mmap if it went ok, else go to old ways
             if (mmapbuf != MAP_FAILED) {
-                int res = dl_mmap(tempbuf, mmapbuf, blksize, filesize);
+                int res = dl_mmap(mmapbuf, blksize, filesize);
                 munmap(mmapbuf, (size_t) filesize);
                 mmapbuf = NULL;
                 return res;
@@ -2889,14 +2866,14 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
         if (dl_buffer_size >= blksize) {
             log_debug("using preallocated buffer");
             ASSERT(dl_buffer != NULL);
-            return dl_oldway(tempbuf, filefd, dl_buffer, blksize);
+            return dl_oldway(filefd, dl_buffer, blksize);
         } else {
             log_debug("allocating buffer");
             if ((dlbuf = (char *) malloc((size_t) blksize)) == NULL) {
                 perror_reply(451, "Local resource failure: malloc");
                 return (-1);
             }
-            int res = dl_oldway(tempbuf, filefd, dlbuf, blksize);
+            int res = dl_oldway(filefd, dlbuf, blksize);
             free(dlbuf);
             return res;
         }
@@ -2910,12 +2887,29 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
 
 int send_data(FILE *instr, off_t blksize, off_t filesize, int isreg)
 {
+    {
+        deltay = 0;
+        struct timeval tmp;
+        gettimeofday(&tmp, (struct timezone *) 0);
+        tmTO32(&online[PID].tstart, &tmp);
+        gettimeofday(&tmp, (struct timezone *) 0);
+        tmTO32(&online[PID].txfer, &tmp);
+    }
+
+    char oldSHMcurrentdir[256];
+    memset(oldSHMcurrentdir, '\0', sizeof(oldSHMcurrentdir));
+    gl_auto_check_strcpy(oldSHMcurrentdir, online[PID].currentdir, sizeof(oldSHMcurrentdir));
+
+    //make it look like user is doing something during the first chunk
+    online[PID].bytes_xfer = (unsigned long long) 1;
+
     int res = send_data_internal(instr, blksize, filesize, isreg);
     urgcatch_active = 0;
+    gl_auto_check_strcpy(online[PID].currentdir, oldSHMcurrentdir, sizeof(online[PID].currentdir));
     return res;
 }
 
-int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize)
+int dl_oldway(int filefd, char *buf, off_t blksize)
 {
     int cnt;
     ssize_t write_cnt;
@@ -2962,7 +2956,6 @@ int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize)
             }
         }
     }
-    gl_auto_check_strcpy(online[PID].currentdir, oldcurdir, sizeof(online[PID].currentdir));
 
     if (write_cnt < 0) {
         alarm(timeout);
@@ -2983,7 +2976,7 @@ int dl_oldway(char *oldcurdir, int filefd, char *buf, off_t blksize)
     return 0;                   /* Transfer Completed Successfully */
 }
 
-int dl_mmap(char *oldcurdir, char *mmap_buf, off_t blksize, off_t filesize)
+int dl_mmap(char *mmap_buf, off_t blksize, off_t filesize)
 {
     ssize_t cnt;
 /*	struct stat st; */
@@ -3007,7 +3000,6 @@ int dl_mmap(char *oldcurdir, char *mmap_buf, off_t blksize, off_t filesize)
             }
         }
     } while (cnt > 0 && len > 0);
-    gl_auto_check_strcpy(online[PID].currentdir, oldcurdir, sizeof(online[PID].currentdir));
     alarm(timeout);
     if (cnt < 0) {
         reply(426, "Data Connection: %s", errorBuffer);
@@ -3017,7 +3009,7 @@ int dl_mmap(char *oldcurdir, char *mmap_buf, off_t blksize, off_t filesize)
 }
 
 #ifdef HAVE_SENDFILE
-int dl_sendfile(char *oldcurdir, int infd)
+int dl_sendfile(int infd)
 {
     register ssize_t cnt = 0;
     off_t offset = lseek(infd, 0, SEEK_CUR);
@@ -3045,8 +3037,6 @@ int dl_sendfile(char *oldcurdir, int infd)
     }
 
     alarm(0);
-    //make it look like user is doing something during the first chunk
-    online[PID].bytes_xfer = (unsigned long long) 1;
     while (1) {
         do {
             if (data_conn.ssl != NULL) {
@@ -3099,7 +3089,6 @@ int dl_sendfile(char *oldcurdir, int infd)
             break;
     }
     alarm(timeout);
-    gl_auto_check_strcpy(online[PID].currentdir, oldcurdir, sizeof(online[PID].currentdir));
     if (cnt < 0) {              /* An error occured */
         perror_reply(426, "Sendfile error");
         return (-1);
@@ -3121,7 +3110,6 @@ static int receive_data_internal(FILE *outstr, int ul_buffered_write_size)
 {
     register int c;
     int volatile bare_lfs = 0;
-    char temppath[256];         /* Temp buf to store CWD */
 
     ASSERT(data_conn_status == DATA_CONN_STATUS_CONNECTED);
     ASSERT(transflag == TRANSFLAG_UPLOAD);
@@ -3139,20 +3127,17 @@ static int receive_data_internal(FILE *outstr, int ul_buffered_write_size)
 
     // reset back to 0 by the caller
     urgcatch_active = 1;
+    gl_trunc_strcpy(online[PID].currentdir, storepath, sizeof(online[PID].currentdir));
 
     switch (type) {
     case TYPE_I:
     case TYPE_L:
-        memset(temppath, '\0', sizeof(temppath));
-        gl_auto_check_strcpy(temppath, online[PID].currentdir, sizeof(temppath));
-        gl_trunc_strcpy(online[PID].currentdir, storepath, sizeof(online[PID].currentdir));
         alarm(data_timeout);
 
         char errorBuffer[MAXPATHLEN] = "";
         int cnt = ul_unified(outstr, ul_buffered_write_size * 1024 * 1024, errorBuffer, sizeof(errorBuffer));
 
         alarm(timeout);
-        gl_auto_check_strcpy(online[PID].currentdir, temppath, sizeof(online[PID].currentdir));
         if (cnt != 0) {
             if (cnt < 0) {
                 reply(426, "Data Connection: %s", errorBuffer);
@@ -3240,8 +3225,26 @@ static int receive_data_internal(FILE *outstr, int ul_buffered_write_size)
 
 int receive_data(FILE *outstr, int ul_buffered_write_size)
 {
+    {
+        deltay = 0;
+        struct timeval tmp;
+        gettimeofday(&tmp, (struct timezone *) 0);
+        tmTO32(&online[PID].tstart, &tmp);
+        gettimeofday(&tmp, (struct timezone *) 0);
+        tmTO32(&online[PID].txfer, &tmp);
+    }
+
+    char oldSHMcurrentdir[256]; /* Temp buf to store CWD */
+    memset(oldSHMcurrentdir, '\0', sizeof(oldSHMcurrentdir));
+    gl_auto_check_strcpy(oldSHMcurrentdir, online[PID].currentdir, sizeof(oldSHMcurrentdir));
+
+    //make it look like user is doing something during the first chunk
+    online[PID].bytes_xfer = (unsigned long long) 1;
+
     int res = receive_data_internal(outstr, ul_buffered_write_size);
     urgcatch_active = 0;
+    gl_auto_check_strcpy(online[PID].currentdir, oldSHMcurrentdir, sizeof(online[PID].currentdir));
+
     return res;
 }
 
