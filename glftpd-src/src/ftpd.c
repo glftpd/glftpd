@@ -285,7 +285,7 @@ void get_free_space(char *dirname);
 void pass(char *passwd);
 int retrieve(char *name);
 int store(char *par_name, char *mode_ptr, int unique);
-int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, enum DATA_CONN_DIRECTION direction);
+int check_fxp(const char *name, int msgcode, struct sockaddr *remote, socklen_t remlen, enum DATA_CONN_DIRECTION direction);
 int send_data(FILE * instr, off_t blksize, off_t filesize, int isreg);
 int receive_data(FILE * outstr, int buffered);
 void statcmd(void);
@@ -2305,7 +2305,7 @@ int getdatasock(enum DATA_CONN_DIRECTION data_direction, char *name, char *xfer_
     return -1;
 }
 
-int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, enum DATA_CONN_DIRECTION data_direction)
+int check_fxp(const char *name, int msgcode, struct sockaddr *remote, socklen_t remlen, enum DATA_CONN_DIRECTION data_direction)
 {
     int found = 0;
     struct aclmember *entry = NULL;
@@ -2388,7 +2388,8 @@ int check_fxp(int msgcode, struct sockaddr *remote, socklen_t remlen, enum DATA_
         return 0;               /* if no suitable rule was found, allow all */
 
     if (strcasecmp(ARG2, "yes") == 0)   /* if logging is turned on */
-        transferlog("'%s' attempting %s a foreign address %s", uf.name, (data_direction == DATA_CONN_DIRECTION_DOWNLOAD) ? "download to" : "upload from", rip);
+        transferlog("'%s' - '%s' attempting %s a foreign address %s", uf.name, name,
+                    (data_direction == DATA_CONN_DIRECTION_DOWNLOAD) ? "download to" : "upload from", rip);
 
     if ((data_direction == DATA_CONN_DIRECTION_DOWNLOAD && strcasecmp(ARG0, "no") != 0)
         || (data_direction == DATA_CONN_DIRECTION_UPLOAD && strcasecmp(ARG1, "no") != 0))
@@ -2447,7 +2448,7 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
 
     gl_attach_data_conn(s, data_direction);
 
-    if (check_fxp(425, (struct sockaddr *) &from, fromlen, data_direction)) {
+    if (check_fxp(name, 425, (struct sockaddr *) &from, fromlen, data_direction)) {
         gl_close_data();
         return -1;
     }
@@ -2569,7 +2570,7 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
         data_dest = his_addr;
         dd_addrlen = his_addrlen;
     }
-    if (check_fxp(500, (struct sockaddr *) &data_dest, dd_addrlen, data_direction))
+    if (check_fxp(name, 500, (struct sockaddr *) &data_dest, dd_addrlen, data_direction))
         return -1;
     if (!(getnameinfo((struct sockaddr *) &data_dest, dd_addrlen, NULL, 0, portn, sizeof(portn), NI_NUMERICSERV)) && portn[0] == '0' && !portn[1]) {
         stringreply(500, 521, 0);
@@ -5395,7 +5396,7 @@ int main(int argc, char **argv, char **envp)
     }
 #endif    
 */
-    while ((c = getopt(argc, argv, ":vdebBxXlLmioI:n:t:T:q:u:r:s:")) != -1) {
+    while ((c = getopt(argc, argv, ":vdebBxXlLmioI:n:t:T:q:Q:u:r:s:")) != -1) {
         switch (c) {
         case 'v':
         case 'd':
@@ -5448,6 +5449,9 @@ int main(int argc, char **argv, char **envp)
             break;
         case 'q':
             data_timeout = atoi(optarg);
+            break;
+        case 'Q':
+            data_conn_timeout = atoi(optarg);
             break;
         case 't':
             defaulttimeout = atoi(optarg);
