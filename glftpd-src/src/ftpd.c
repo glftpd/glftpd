@@ -5395,7 +5395,7 @@ int main(int argc, char **argv, char **envp)
     }
 #endif    
 */
-    while ((c = getopt(argc, argv, ":vdebBxXlLmioI:n:t:T:u:r:s:")) != -1) {
+    while ((c = getopt(argc, argv, ":vdebBxXlLmioI:n:t:T:q:u:r:s:")) != -1) {
         switch (c) {
         case 'v':
         case 'd':
@@ -5445,6 +5445,9 @@ int main(int argc, char **argv, char **envp)
             break;
         case 's':
             strings_file = strdup(optarg);
+            break;
+        case 'q':
+            data_timeout = atoi(optarg);
             break;
         case 't':
             defaulttimeout = atoi(optarg);
