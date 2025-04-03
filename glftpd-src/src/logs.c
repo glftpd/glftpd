@@ -16,7 +16,8 @@
 
 void genlog(const char *logname, short withpid, int priority, char *fmt, va_list argp)
 {
-    time_t timenow = time(NULL) + zonecorr;
+    struct timespec timenow;
+    clock_gettime(CLOCK_REALTIME, &timenow);
     uid_t oldid = geteuid();
     char logpath[MAXPATHLEN];
     char linebuf[BUFSIZ];
@@ -24,6 +25,12 @@ void genlog(const char *logname, short withpid, int priority, char *fmt, va_list
     int fdes = -1;
     int len = 0;
     int llen = sizeof(logbuf);
+    
+    struct tm tmtime;
+    localtime_r(&timenow.tv_sec + zonecorr, &tmtime);
+
+    char timestr[64];
+    strftime(timestr, sizeof(timestr), "%Y-%m-%d %H:%M:%S", &tmtime);
 
     vsnprintf(linebuf, sizeof(linebuf), fmt, argp);
 
@@ -36,9 +43,9 @@ void genlog(const char *logname, short withpid, int priority, char *fmt, va_list
 
     /* use %.24s to cutoff the \n that ctime() returns */
     if (withpid) {
-        len = snprintf(logbuf, llen, "%.24s [%-8u] %s\n", ctime(&timenow), getpid(), linebuf);
+        len = snprintf(logbuf, llen, "[%s.%03ld] [%-8u] %s\n", timestr, timenow.tv_nsec / 1000000, getpid(), linebuf);
     } else {
-        len = snprintf(logbuf, llen, "%.24s %s\n", ctime(&timenow), linebuf);
+        len = snprintf(logbuf, llen, "[%s.%03ld] %s\n", timestr, timenow.tv_nsec / 1000000, linebuf);
     }
 
     /* check if snprintf truncated or gave error */
