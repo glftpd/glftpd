@@ -2937,7 +2937,7 @@ int dl_oldway(int filefd, char *buf, off_t blksize)
             break;
         }
 
-        if (fstat(filefd, &st) >= 0) {
+        if (fstat(filefd, &st) >= 0 && st.st_nlink > 0) {
             //file still exists
 
             //see if it is still being uploaded
@@ -3069,7 +3069,7 @@ int dl_sendfile(int infd)
         if (cnt < 0) {
             break;
         }
-        if (fstat(infd, &st) >= 0) {
+        if (fstat(infd, &st) >= 0 && st.st_nlink > 0) {
             //file still exists
             //see if it is still being uploaded
             if ((st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30))) {
@@ -4545,16 +4545,20 @@ void myoob(int sig)
         dologout(0);
     }
     //log_debug("myoob %d %s", sig, tmpline);
+    errorlog("DEVDEBUG myoob '%s'", tmpline);
 
     upper(tmpline);
     if (strcmp(tmpline, "ABOR\r\n") == 0) {
+        errorlog("DEVDEBUG myoob ABOR");
         if (transflag == TRANSFLAG_EMPTY || !urgcatch_active) {
             stringreply(225, 9, 0, "ABOR");
             /*reply(225, "%s command successful.", "ABOR"); */
             errno = old_errno;
+            errorlog("DEVDEBUG myoob peacefully returning");
             return;
         }
         urgcatch_active = 0;
+        errorlog("DEVDEBUG myoob processing ABOR");
 
         stringreply(426, 565, 0);
         /*reply(426, "Transfer aborted. Data connection closed."); */
