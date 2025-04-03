@@ -25,12 +25,12 @@ void genlog(const char *logname, short withpid, int priority, char *fmt, va_list
     int fdes = -1;
     int len = 0;
     int llen = sizeof(logbuf);
-    
+
     struct tm tmtime;
     localtime_r(&timenow.tv_sec + zonecorr, &tmtime);
 
     char timestr[64];
-    strftime(timestr, sizeof(timestr), "%Y-%m-%d %H:%M:%S", &tmtime);
+    strftime(timestr, sizeof(timestr), "%a %b%_3d %H:%M:%S", &tmtime);
 
     vsnprintf(linebuf, sizeof(linebuf), fmt, argp);
 
@@ -43,9 +43,9 @@ void genlog(const char *logname, short withpid, int priority, char *fmt, va_list
 
     /* use %.24s to cutoff the \n that ctime() returns */
     if (withpid) {
-        len = snprintf(logbuf, llen, "[%s.%03ld] [%-8u] %s\n", timestr, timenow.tv_nsec / 1000000, getpid(), linebuf);
+        len = snprintf(logbuf, llen, "%s.%03ld %d [%-8u] %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, getpid(), linebuf);
     } else {
-        len = snprintf(logbuf, llen, "[%s.%03ld] %s\n", timestr, timenow.tv_nsec / 1000000, linebuf);
+        len = snprintf(logbuf, llen, "%s.%03ld %d %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, linebuf);
     }
 
     /* check if snprintf truncated or gave error */
