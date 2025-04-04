@@ -1,6 +1,5 @@
-#include "headers.h"
-
 #include <config.h>
+#include "headers.h"
 #include <userfile.h>
 #include <extensions.h>
 #include <flagdefs.h>
