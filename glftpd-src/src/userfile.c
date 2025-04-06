@@ -1267,7 +1267,7 @@ int lock_userfile(char *username)
         lockfile = fopen(lockfilename, "wt");
         if (lockfile != NULL)
             break;
-        sleep(1);
+        usleep(100);
     }
     if (lockfile == NULL) {
         seteuid(oldid);

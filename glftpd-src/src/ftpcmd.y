@@ -3277,8 +3277,6 @@ struct tab *lookup(register struct tab *p, char *cmd)
 
 #include <arpa/telnet.h>
 
-//#define DEBUG_INPUT
-
 /*
 * gl_getline - a hacked up version of fgets to ignore TELNET escape codes.
 */
@@ -3352,12 +3350,7 @@ int gl_getline(char *s, int n)
         else
             errorlog("command: %s", s);
     }
-#ifdef DEBUG_INPUT
-    else
-    {
-        log_debug("read line %s", s);
-    }
-#endif
+    log_debug(DEBUGLEVEL_ALLINPUT, "read line %s", s);
     return 1;
 }
 

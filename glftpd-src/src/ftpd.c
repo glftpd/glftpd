@@ -1,3 +1,4 @@
+#define DEFINE_GLOBAL_OBJECTS
 #define _GNU_SOURCE             /*vasprintf */
 #include "config.h"
 #include "userfile.h"
@@ -338,8 +339,6 @@ double calc_time(int pid)
     return (double) (rate);
 }
 
-//#define DEBUG_CALC_SPEED
-
 static void calc_speed_kbs(unsigned int *upload, unsigned int *download, struct data_addr_actv *active_addr)
 {
     int i;
@@ -347,9 +346,7 @@ static void calc_speed_kbs(unsigned int *upload, unsigned int *download, struct 
 
     *upload = *download = 0;
 
-#ifdef DEBUG_CALC_SPEED
-    log_debug("LB: #### calc_speed_kbs asking for %s speed", active_addr ? active_addr->name : "total");
-#endif
+    log_debug(DEBUGLEVEL_SPEED, "LB: #### calc_speed_kbs asking for %s speed", active_addr ? active_addr->name : "total");
 
     for (i = 0; i < max_users; i++) {
 
@@ -357,26 +354,20 @@ static void calc_speed_kbs(unsigned int *upload, unsigned int *download, struct 
         if (!online_ext[i].xfer_type)
             continue;
 
-#ifdef DEBUG_CALC_SPEED
-        log_debug("LB:  pid #%d (xfer_type=%d, xfer_addr=%s)", i, online_ext[i].xfer_type, online_ext[i].xfer_addr);
-#endif
+        log_debug(DEBUGLEVEL_SPEED, "LB:  pid #%d (xfer_type=%d, xfer_addr=%s)", i, online_ext[i].xfer_type, online_ext[i].xfer_addr);
 
         /* Specific active address ? */
         if (active_addr && online_ext[i].xfer_addr[0]) {
             /* Active transfer */
             if ((online_ext[i].xfer_type == 2) && strcmp(active_addr->name, online_ext[i].xfer_addr)) {
-#ifdef DEBUG_CALC_SPEED
-                log_debug("LB:    skipped active address %s (we want %s)", online_ext[i].xfer_addr, active_addr->name);
-#endif
+                log_debug(DEBUGLEVEL_SPEED, "LB:    skipped active address %s (we want %s)", online_ext[i].xfer_addr, active_addr->name);
                 continue;
             }
             /* Passive transfer */
             if (online_ext[i].xfer_type == 1) {
                 /* Active addr is not related to any passive -> don't count it */
                 if (!active_addr->passive_name_cnt) {
-#ifdef DEBUG_CALC_SPEED
-                    log_debug("LB:    skipped passive address %s (not linked with any pasv addr)", online_ext[i].xfer_addr);
-#endif
+                    log_debug(DEBUGLEVEL_SPEED, "LB:    skipped passive address %s (not linked with any pasv addr)", online_ext[i].xfer_addr);
                     continue;
                 }
 
@@ -386,17 +377,13 @@ static void calc_speed_kbs(unsigned int *upload, unsigned int *download, struct 
                     if (!strcmp(active_addr->passive_name[j], online_ext[i].xfer_addr)) {
                         //found match
                         notfound = 0;
-#ifdef DEBUG_CALC_SPEED
-                        log_debug("LB:    found passive address %s (we want %s)", online_ext[i].xfer_addr, active_addr->passive_name[j]);
-#endif
+                        log_debug(DEBUGLEVEL_SPEED, "LB:    found passive address %s (we want %s)", online_ext[i].xfer_addr, active_addr->passive_name[j]);
                         break;
                     }
                 }
 
                 if (notfound) {
-#ifdef DEBUG_CALC_SPEED
-                    log_debug("LB:    no matching passive address at all");
-#endif
+                    log_debug(DEBUGLEVEL_SPEED, "LB:    no matching passive address at all");
                     continue;
                 }
             }
@@ -404,23 +391,17 @@ static void calc_speed_kbs(unsigned int *upload, unsigned int *download, struct 
 
         if ((!strncasecmp(online[i].status, "STOR", 4) || !strncasecmp(online[i].status, "APPE", 4)) && online[i].bytes_xfer != 0) {
             *upload += (speed = (unsigned int) calc_time(i));
-#ifdef DEBUG_CALC_SPEED
-            log_debug("LB:    adding UPLOADER (speed=%dkBs, xfer_type=%d, xfer_add=%s)",
+            log_debug(DEBUGLEVEL_SPEED, "LB:    adding UPLOADER (speed=%dkBs, xfer_type=%d, xfer_add=%s)",
                       speed, online_ext[i].xfer_type, (online_ext[i].xfer_type) ? online_ext[i].xfer_addr : "N/A");
-#endif
             continue;
         }
         if (!strncasecmp(online[i].status, "RETR", 4) && online[i].bytes_xfer != 0) {
             *download += (speed = (unsigned int) calc_time(i));
-#ifdef DEBUG_CALC_SPEED
-            log_debug("LB:    adding DOWNLOADER (speed=%dkBs, xfer_type=%d, xfer_add=%s)",
+            log_debug(DEBUGLEVEL_SPEED, "LB:    adding DOWNLOADER (speed=%dkBs, xfer_type=%d, xfer_add=%s)",
                       speed, online_ext[i].xfer_type, (online_ext[i].xfer_type) ? online_ext[i].xfer_addr : "N/A");
-#endif
             continue;
         }
-#ifdef DEBUG_CALC_SPEED
-        log_debug("LB:    doing nothing (status=%s, bytes_xfer=%d)", online[i].status, online[i].bytes_xfer);
-#endif
+        log_debug(DEBUGLEVEL_SPEED, "LB:    doing nothing (status=%s, bytes_xfer=%d)", online[i].status, online[i].bytes_xfer);
 
     }
 }
@@ -610,18 +591,14 @@ int match_dir(char *path, int sres)
 }
 
 #ifdef LINUX
-#ifdef DEBUG
 #include <execinfo.h>
-#endif
 #endif
 
 /* Obtain a backtrace and print it to stdout. */
 void print_trace(void)
 {
-#ifdef DEBUG
-
     if (online) {
-        log_debug("Last command was %s", online[PID].status);
+        log_debug(DEBUGLEVEL_CRASH, "Last command was %s", online[PID].status);
     }
 #ifdef LINUX
 
@@ -635,18 +612,16 @@ void print_trace(void)
     strings = backtrace_symbols(array, size);
 
 
-    log_debug("Obtained %zd stack frames.", size);
+    log_debug(DEBUGLEVEL_CRASH, "Obtained %zd stack frames.", size);
 
     for (i = 0; i < size; i++)
-        log_debug("%s", strings[i]);
+        log_debug(DEBUGLEVEL_CRASH, "%s", strings[i]);
 
     free(strings);
-    log_debug("end of trace");
+    log_debug(DEBUGLEVEL_CRASH, "end of trace");
 #else                           //LINUX
-    log_debug("stack trace not supported on this system");
+    log_debug(DEBUGLEVEL_CRASH, "stack trace not supported on this system");
 #endif                          //LINUX
-
-#endif                          //DEBUG
 }
 
 void randomsig(int sig)
@@ -659,12 +634,12 @@ void randomsig(int sig)
     sigfillset(&mask_set);
     sigprocmask(SIG_SETMASK, &mask_set, &old_set);
 
-    errorlog("DEVDEBUG randomsig(%d)", sig);
+    log_debug(DEBUGLEVEL_SIGNAL, "randomsig(%d)", sig);
 
     // custom signal to abort users transfer from outside
     if (sig == SIGUSR1) {
         if (urgcatch_active) {
-            errorlog("DEVDEBUG sigusr1 handler with urgcatch active");
+            log_debug(DEBUGLEVEL_SIGNAL, "sigusr1 handler with urgcatch active");
             urgcatch_active = 0;
             ASSERT(transflag != TRANSFLAG_EMPTY);
             stringreply(452, 639, 0);
@@ -677,7 +652,7 @@ void randomsig(int sig)
                 siglongjmp(urgcatch, 1);
             }
         }
-        errorlog("DEVDEBUG peacefully returning from randomsig(%d)", sig);
+        log_debug(DEBUGLEVEL_SIGNAL, "peacefully returning from randomsig(%d)", sig);
         return;
     }
 
@@ -742,8 +717,7 @@ void sigreloadconfig(int UNUSED(sig))
     sigset_t mask_set;          /* used to set a signal masking set. */
     sigset_t old_set;           /* used to store the old mask set.   */
 
-    log_debug("sigreloadconfig handler");
-    errorlog("DEVDEBUG sigreloadconfig handler");
+    log_debug(DEBUGLEVEL_SIGNAL, "sigreloadconfig handler");
 
     /* mask any further signals while we're inside the handler. */
     sigfillset(&mask_set);
@@ -799,12 +773,10 @@ void lostconn(int UNUSED(sig))
         errno = old_errno;
         return;
     }
-    log_debug("received SIGPIPE");
+    log_debug(DEBUGLEVEL_SIGNAL, "received SIGPIPE");
 
-#ifdef DEBUG
     //print stacktrace to errlog
     //print_trace();
-#endif
 
     /* This is not 100% safe but should do most of it
      * and what is not catched here will be catched
@@ -1437,7 +1409,7 @@ int retrieve(char *name)
     if (dl_buffer_size != 0) {
         blksize = dl_buffer_size;
     }
-    log_debug("using blksize %d", blksize);
+    log_debug(DEBUGLEVEL_TRANSFER, "using blksize %d", blksize);
 
     int send_status = send_data(fin, blksize, st.st_size, (!restart_point && S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0644));
 
@@ -1785,10 +1757,13 @@ int store(char *par_name, char *mode_ptr, int unique)
 
     //create or open the file
     entry = NULL;
-    if (getaclentry("dl_incomplete", &entry) && ARG0 && (atoi(ARG0) < 1))
+    if (getaclentry("dl_incomplete", &entry) && ARG0 && (atoi(ARG0) < 1)){
+        log_debug(DEBUGLEVEL_TRANSFER, "opening file %s with flags %d and mode %o", storepath, open_flags, 0600);
         fdout = open(storepath, open_flags, 0600);
-    else
+    } else{ 
+        log_debug(DEBUGLEVEL_TRANSFER, "opening file %s with flags %d and mode %o", storepath, open_flags, 0755);
         fdout = open(storepath, open_flags, 0755);
+    }
 
 
     if (fdout < 0) {
@@ -1861,17 +1836,17 @@ int store(char *par_name, char *mode_ptr, int unique)
     ASSERT(transflag == TRANSFLAG_EMPTY);
     transflag = TRANSFLAG_UPLOAD;
 
-    log_debug("store() before dataconn %s", storepath);
+    log_debug(DEBUGLEVEL_TRANSFER, "store() before dataconn %s", storepath);
     //connect to the uploader
     int res = dataconn(filename, (off_t) - 1, DATA_CONN_DIRECTION_UPLOAD, &online_ext[PID].xfer_type, online_ext[PID].xfer_addr);
     if (res == -1) {            /* data connection wasn't established... */
-        errorlog("DEVDEBUG store() on connect failed %s", storepath);
+        log_debug(DEBUGLEVEL_TRANSFER, "store() on connect failed %s", storepath);
         fclose(fout);
         if (added_dupe)
             delete_dupe(storepath, 0);
         added_dupe = 0;
         if (!resume) {          /* if we're not resuming/appending */
-            errorlog("DEVDEBUG store() deleting %s", storepath);
+            log_debug(DEBUGLEVEL_TRANSFER, "store() deleting %s", storepath);
             unlink(storepath);
         }
         transflag = TRANSFLAG_EMPTY;
@@ -1884,23 +1859,21 @@ int store(char *par_name, char *mode_ptr, int unique)
     filecrc = 0l;
     calc_crc = check_crc(storepath);
 
-    log_debug("store() before receive_data %s", storepath);
-    errorlog("DEVDEBUG store() before receive_data %s", storepath);
+    log_debug(DEBUGLEVEL_TRANSFER, "store() before receive_data %s", storepath);
     receiveres = receive_data(fout, ul_buffered_write_size);
     if (receiveres == -2) {
         zipstatus = ZIPCHECK_STATUS_ABORT;
         receiveres = -1;
     }
 
-    log_debug("store() after receive_data %s and %d", storepath, receiveres);
-    errorlog("DEVDEBUG store() after receive_data %s and %d", storepath, receiveres);
+    log_debug(DEBUGLEVEL_TRANSFER, "store() after receive_data %s and %d", storepath, receiveres);
 
     gettimeofday(&tstop, (struct timezone *) 0);
 
     gl_close_data();
 
   done:
-    log_debug("store() done: %s", storepath);
+    log_debug(DEBUGLEVEL_TRANSFER, "store() done: %s", storepath);
     {
         int res;
 
@@ -1919,12 +1892,12 @@ int store(char *par_name, char *mode_ptr, int unique)
             if (statres == 0) {
                 off_t expected = restart_point + byte_count;
                 if (st.st_size != expected) {
-                    log_debug("store() done: %s, filesize didnt match, expected %l, real %l", storepath, expected, st.st_size);
+                    log_debug(DEBUGLEVEL_TRANSFER, "store() done: %s, filesize didnt match, expected %l, real %l", storepath, expected, st.st_size);
                     filecrc = 0;
                 }
             } else {
                 //doesnt exist ?
-                log_debug("store() done but stat failed : %s err %d errno %d str %s", storepath, statres, errno, strerror(errno));
+                log_debug(DEBUGLEVEL_TRANSFER, "store() done but stat failed : %s err %d errno %d str %s", storepath, statres, errno, strerror(errno));
 
                 perror_reply(226, "Error stating the file after close");
                 receiveres = -1;
@@ -1956,8 +1929,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     //-1 some error
     ASSERT((receiveres == 0) || (receiveres == -1));
 
-    log_debug("store() done will testfile() : %s, receiveres %d, filecrc %x ", storepath, receiveres, filecrc);
-    errorlog("DEVDEBUG store() done will testfile() : %s, receiveres %d, filecrc %x ", storepath, receiveres, filecrc);
+    log_debug(DEBUGLEVEL_TRANSFER, "store() done will testfile() : %s, receiveres %d, filecrc %x ", storepath, receiveres, filecrc);
 
     if (receiveres == -1 && zipstatus == ZIPCHECK_STATUS_OK) {
         zipstatus = ZIPCHECK_STATUS_ERROR;
@@ -1996,11 +1968,10 @@ void testfile(int interactive, enum ZIPCHECK_STATUS status)
 {
     int succ, cnt = 0, ratio;
 
-    log_debug("testfile %d %d", interactive, (int) status);
-    errorlog("DEVDEBUG testfile %d %d", interactive, (int) status);
+    log_debug(DEBUGLEVEL_TRANSFER, "testfile %d %d", interactive, (int) status);
 
     if (transflag != TRANSFLAG_UPLOAD) {
-        errorlog("testfile() was called but transflag wasnt set to TRANSFLAG_UPLOAD, transflag was %d", transflag);
+        log_debug(DEBUGLEVEL_TRANSFER, "testfile() was called but transflag wasnt set to TRANSFLAG_UPLOAD, transflag was %d", transflag);
     }
 
     if (testing_file == 1) {
@@ -2018,7 +1989,7 @@ void testfile(int interactive, enum ZIPCHECK_STATUS status)
     signal(SIGPIPE, SIG_IGN);   /* we don't want sigpipe (generated when connection is lost)
                                    to take us to dologout() until all this is done. */
     succ = check_file(storepath, filecrc, interactive, status);
-    errorlog("DEVDEBUG check_file %d", succ);
+    log_debug(DEBUGLEVEL_TRANSFER, "check_file %d", succ);
     if (succ) {                 /* error from zipscript */
         if (succ == 127)
             succ = 1;           /* 127 = can't execute? */
@@ -2028,7 +1999,7 @@ void testfile(int interactive, enum ZIPCHECK_STATUS status)
             errorlog("Error: zipscript could not be executed, file %s not tested. Return value %d", storepath, succ);
             chmod(storepath, 0644);
         } else {
-            errorlog("DEVDEBUG deleting %s", storepath);
+            log_debug(DEBUGLEVEL_TRANSFER, "deleting %s", storepath);
             unlink(storepath);
             if (added_dupe)
                 delete_dupe(storepath, 0);
@@ -2133,7 +2104,7 @@ int getdatasock(enum DATA_CONN_DIRECTION data_direction, char *name, char *xfer_
         unsigned int selected_active_addr_current_speed_kbs = 0;
         unsigned int fallback_current_speed_kbs = 0;
 
-        log_debug("detdatasock with active_addr");
+        log_debug(DEBUGLEVEL_IP, "detdatasock with active_addr");
 
         do {
             /* check if it matches af family we want */
@@ -2181,22 +2152,22 @@ int getdatasock(enum DATA_CONN_DIRECTION data_direction, char *name, char *xfer_
 
         if (!selected_active_addr) {
             if (fallback_active_addr) {
-                log_debug("went thru all active_addr and had to use fallback !");
+                log_debug(DEBUGLEVEL_IP, "went thru all active_addr and had to use fallback !");
                 active_addr = fallback_active_addr;
             } else {
-                log_debug("went thru all active_addr and found thing to use !");
+                log_debug(DEBUGLEVEL_IP, "went thru all active_addr and found thing to use !");
                 /* no address with matching network protocol */
                 errno = 0;
                 goto bad;
             }
         } else {
-            log_debug("went thru all active_addr and selected active_addr");
+            log_debug(DEBUGLEVEL_IP, "went thru all active_addr and selected active_addr");
             active_addr = selected_active_addr;
         }
 
         calc_speed_kbs(&total_upload_speed_kbs, &total_download_speed_kbs, NULL);
 
-        log_debug("[%-8s] LB: [%s] using %s active ip %s (usage %d/%d kBs) total is %d kB/s [%s]", online[PID].username,
+        log_debug(DEBUGLEVEL_IP, "[%-8s] LB: [%s] using %s active ip %s (usage %d/%d kBs) total is %d kB/s [%s]", online[PID].username,
                   (data_direction == DATA_CONN_DIRECTION_DOWNLOAD) ? "Download" : "Upload  ", (active_addr == fallback_active_addr) ? "fallback " : "",
                   active_addr->name, (active_addr == fallback_active_addr) ? fallback_current_speed_kbs : selected_active_addr_current_speed_kbs,
                   (data_direction == DATA_CONN_DIRECTION_DOWNLOAD) ? active_addr->max_download_speed_kbs : active_addr->max_upload_speed_kbs,
@@ -2230,7 +2201,7 @@ int getdatasock(enum DATA_CONN_DIRECTION data_direction, char *name, char *xfer_
 
         snprintf(portn, sizeof(portn), "%u", portnum);
 
-        log_debug("trying to getaddrinfo");
+        log_debug(DEBUGLEVEL_IP, "trying to getaddrinfo");
         if (!(i = getaddrinfo(tobindip, portn, &hints_num, &result))) {
             for (rp = result; rp; rp = rp->ai_next) {
                 s = socket(rp->ai_family, rp->ai_socktype, rp->ai_protocol);
@@ -2238,7 +2209,7 @@ int getdatasock(enum DATA_CONN_DIRECTION data_direction, char *name, char *xfer_
                     continue;
 
                 if (setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (char *) &on, sizeof(on)) < 0) {
-                    log_debug("failed to setsockopt");
+                    log_debug(DEBUGLEVEL_IP, "failed to setsockopt");
 
                     if (result)
                         freeaddrinfo(result);
@@ -2247,7 +2218,7 @@ int getdatasock(enum DATA_CONN_DIRECTION data_direction, char *name, char *xfer_
 
                 errno = 0;
                 i = bind(s, rp->ai_addr, rp->ai_addrlen);
-                log_debug("trying to bind %d", i);
+                log_debug(DEBUGLEVEL_IP, "trying to bind %d", i);
                 if (i < 0 && errno != EADDRINUSE) {
                     close(s);
                     s = -1;
@@ -2410,9 +2381,8 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
     if (sigsetjmp(urgcatch, 1)) {
         try_clean_toolong();
 
-        errorlog("DEVDEBUG urgcatch in dataconn_passive()");
         // i guess ABOR already sent a reply
-        log_debug("urgcatch in dataconn_passive()");
+        log_debug(DEBUGLEVEL_TRANSFER, "urgcatch in dataconn_passive()");
         alarm(timeout);
         gl_close_data();
         return -1;
@@ -2420,7 +2390,7 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
 
     if (sigsetjmp(toolong_jmp, 1)) {
         clean_toolong();
-        log_debug("toolong_jmp in dataconn_passive()");
+        log_debug(DEBUGLEVEL_TRANSFER, "toolong_jmp in dataconn_passive()");
         alarm(timeout);
         //stringreply(425, 519, 0);
         reply(425, "Can't open data connection (timeout).");
@@ -2466,7 +2436,7 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
 
         if (sigsetjmp(toolong_jmp, 1)) {
             clean_toolong();
-            log_debug("toolong_jmp ssl in dataconn_passive()");
+            log_debug(DEBUGLEVEL_TRANSFER, "toolong_jmp ssl in dataconn_passive()");
             alarm(timeout);
             const char *errorBuffer = "timeout";
             stringreply(435, 616, 0, errorBuffer);
@@ -2543,7 +2513,7 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
         if (getnormalizednameinfo((struct sockaddr *) &sock_addr, sizeof(sock_addr), sip, sizeof(sip), NULL, 0, NI_NUMERICHOST)) {
             strcpy(sip, "unknown");
         }
-        log_debug("[%-8s] LB: [%s] PASV transfer, binding to %s (reporting %s) [%s]", online[PID].username,
+        log_debug(DEBUGLEVEL_TRANSFER, "[%-8s] LB: [%s] PASV transfer, binding to %s (reporting %s) [%s]", online[PID].username,
                   data_direction == DATA_CONN_DIRECTION_DOWNLOAD ? "Download" : "Upload  ", sip, pasv_addr->name[0] ? pasv_addr->name : ctrlip, name);
     }
 #endif
@@ -2601,8 +2571,7 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
     if (sigsetjmp(urgcatch, 1)) {
         try_clean_toolong();
 
-        errorlog("DEVDEBUG urgcatch in dataconn_active()");
-        log_debug("urgcatch in dataconn_active()");
+        log_debug(DEBUGLEVEL_TRANSFER, "urgcatch in dataconn_active()");
         //catch for port mode
         alarm(timeout);
         if (data_sock != -1) {
@@ -2616,7 +2585,7 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
 
     if (sigsetjmp(toolong_jmp, 1)) {
         clean_toolong();
-        log_debug("toolong_jmp in dataconn_active()");
+        log_debug(DEBUGLEVEL_TRANSFER, "toolong_jmp in dataconn_active()");
         alarm(timeout);
         reply(425, "Can't build data connection (timeout).");
         if (data_sock != -1) {
@@ -2631,7 +2600,7 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
     init_toolong(data_conn_timeout);
     while (connect(data_sock, (struct sockaddr *) &data_dest, dd_addrlen) < 0) {
         if (errno == EADDRINUSE || (errno == EINTR && retry < SWAITMAX)) {
-            log_debug("dataconn_active connect sleeping");
+            log_debug(DEBUGLEVEL_TRANSFER, "dataconn_active connect sleeping %d", swaitint);
             sleep((unsigned) swaitint);
             retry += 1;
             continue;
@@ -2661,7 +2630,7 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
     if (tls_on_data) {
         if (sigsetjmp(toolong_jmp, 1)) {
             clean_toolong();
-            log_debug("toolong_jmp ssl in dataconn_active()");
+            log_debug(DEBUGLEVEL_TRANSFER, "toolong_jmp ssl in dataconn_active()");
             alarm(timeout);
             const char *errorBuffer = "timeout";
             stringreply(435, 616, 0, errorBuffer);
@@ -2766,8 +2735,7 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
     if (sigsetjmp(urgcatch, 1)) {
         try_clean_toolong();
 
-        errorlog("DEVDEBUG urgcatch in send_data()");
-        log_debug("urgcatch in send_data()");
+        log_debug(DEBUGLEVEL_TRANSFER, "urgcatch in send_data()");
 
         alarm(timeout);
         if (dlbuf)
@@ -2789,7 +2757,7 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
     case TYPE_A:
         alarm(data_timeout);
         gl_activate_buffer(&data_conn, 1);
-        log_debug("ascii download");
+        log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "ascii download");
         int out_ok = 1;
         int tchar, pchar = 0;
         while (out_ok && (tchar = getc(instr)) != EOF) {
@@ -2806,7 +2774,7 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
                 int written = gl_putc(&data_conn, '\r');
                 if (written == EOF) {
                     out_ok = 0;
-                    log_debug("ascii download EOF during rchar write");
+                    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "ascii download EOF during rchar write");
                     break;
                 }
             }
@@ -2814,12 +2782,12 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
 
             int written = gl_putc(&data_conn, tchar);
             if (written == EOF) {
-                log_debug("ascii download EOF during %u write", (unsigned char) tchar);
+                log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "ascii download EOF during %u write", (unsigned char) tchar);
                 out_ok = 0;
                 break;
             }
         }
-        log_debug("ascii download finished, byte_count %d", byte_count);
+        log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "ascii download finished, byte_count %d", byte_count);
         alarm(timeout);
         gl_flush(&data_conn);
         gl_activate_buffer(&data_conn, 0);
@@ -2859,17 +2827,17 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
                 mmapbuf = NULL;
                 return res;
             } else {
-                log_debug("mmap(%lu): %m", (unsigned long) filesize);
+                log_debug(DEBUGLEVEL_TRANSFER, "mmap(%lu): %m", (unsigned long) filesize);
             }
         }
 
         // check if we have a buffer large enough preallocated
         if (dl_buffer_size >= blksize) {
-            log_debug("using preallocated buffer");
+            log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "using preallocated buffer");
             ASSERT(dl_buffer != NULL);
             return dl_oldway(filefd, dl_buffer, blksize);
         } else {
-            log_debug("allocating buffer");
+            log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "allocating buffer");
             if ((dlbuf = (char *) malloc((size_t) blksize)) == NULL) {
                 perror_reply(451, "Local resource failure: malloc");
                 return (-1);
@@ -2919,7 +2887,7 @@ int dl_oldway(int filefd, char *buf, off_t blksize)
     int last_try = 0;
     char errorBuffer[MAXPATHLEN] = "";
 
-    log_debug("dl_oldway %s %d", online[PID].status, blksize);
+    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "dl_oldway %s %d", online[PID].status, blksize);
 
     alarm(data_timeout);
     while (1) {
@@ -2984,7 +2952,7 @@ int dl_mmap(char *mmap_buf, off_t blksize, off_t filesize)
     off_t len;
     char errorBuffer[MAXPATHLEN] = "";
 
-    log_debug("dl_mmap %s %d %d", online[PID].status, blksize, filesize);
+    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "dl_mmap %s %d %d", online[PID].status, blksize, filesize);
     len = (filesize < blksize) ? filesize : blksize;
     do {
         cnt = gl_write(&data_conn, mmap_buf, len, errorBuffer, sizeof(errorBuffer));
@@ -3021,7 +2989,7 @@ int dl_sendfile(int infd)
     int last_try = 0;
     off_t old_filesize = -1;
 
-    log_debug("dl_sendfile %s %d", online[PID].status, sendfile_size);
+    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "dl_sendfile %s %d", online[PID].status, sendfile_size);
 
     /* in kbbytes -> bytes */
     real_size = sendfile_size * 1024;
@@ -3042,7 +3010,7 @@ int dl_sendfile(int infd)
         do {
             if (data_conn.ssl != NULL) {
                 cnt = SSL_sendfile(data_conn.ssl, infd, offset, real_size, 0);
-                log_debug("SSL_sendfile got last_try=%d cnt=%d offset=%d real_size=%d", last_try, cnt, offset, real_size);
+                log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "SSL_sendfile got last_try=%d cnt=%d offset=%d real_size=%d", last_try, cnt, offset, real_size);
                 if (cnt < 0) {
                     char errorBuffer[MAXPATHLEN] = "";
                     handle_ssl_error(SSL_get_error(data_conn.ssl, cnt), "SSL_sendfile()", 0, errno, errorBuffer, sizeof(errorBuffer));
@@ -3051,7 +3019,7 @@ int dl_sendfile(int infd)
                 offset += cnt;
             } else {
                 cnt = glsendfile(data_conn.wsock, infd, &offset, real_size);
-                log_debug("SSL_sendfile got last_try=%d cnt=%d offset=%d real_size=%d", last_try, cnt, offset, real_size);
+                log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "SSL_sendfile got last_try=%d cnt=%d offset=%d real_size=%d", last_try, cnt, offset, real_size);
             }
             if (cnt <= 0) {
                 //dont update anything in this case
@@ -3118,8 +3086,7 @@ static int receive_data_internal(FILE *outstr, int ul_buffered_write_size)
     if (sigsetjmp(urgcatch, 1)) {
         try_clean_toolong();
 
-        errorlog("DEVDEBUG urgcatch in receive_data()");
-        log_debug("urgcatch in receive_data()");
+        log_debug(DEBUGLEVEL_TRANSFER, "urgcatch in receive_data()");
 
         // jump here from ABOR catcher
         alarm(timeout);
@@ -3254,7 +3221,7 @@ int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSiz
     size_t cnt;
     char *volatile buffer = NULL;
 
-    log_debug("ul buffered with %d", bufsize);
+    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "ul buffered with %d", bufsize);
 
     if (bufsize > 0) {
         if ((buffer = (char *) malloc(bufsize)) == NULL) {
@@ -3271,6 +3238,7 @@ int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSiz
 
 
     if (sigsetjmp(toolong_jmp, 1)) {
+        log_debug(DEBUGLEVEL_TRANSFER, "toolong_jmp in ul_unified()");
         clean_toolong();
         toolong(0);
         //wont get here
@@ -3280,9 +3248,9 @@ int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSiz
 
     init_toolong(data_timeout);
 
-    log_debug("gl read size=%d byte_count=%d", ul_buffer_size, byte_count);
+    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read size=%d byte_count=%d", ul_buffer_size, byte_count);
     while ((cnt = gl_read(&data_conn, ul_buffer, ul_buffer_size, errorBuffer, errorBufferSize)) > 0 && fwrite(ul_buffer, 1, cnt, f) == cnt) {
-        log_debug("gl read cnt=%d size=%d byte_count=%d", cnt, ul_buffer_size, byte_count);
+        log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read cnt=%d size=%d byte_count=%d", cnt, ul_buffer_size, byte_count);
         if (bufsize > 0) {
             //because we dont write to file that much we need to update its mtime for reader which checks it
             //so it doesnt think the file is timeouted
@@ -3308,7 +3276,7 @@ int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSiz
         check_rate(storepath, uf.traffic_up, 0);
         reset_toolong_timer();
     }
-    log_debug("gl read cnt=%d byte_count=%d", cnt, byte_count);
+    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read cnt=%d byte_count=%d", cnt, byte_count);
     if (cnt > 0) {
         fflush(f);
     }
@@ -4404,28 +4372,26 @@ void dologout(int status)
     struct tm *timebuf;         /* "struct tm" time buffer */
     time_t midnight, timenow = time(NULL);
 
-    log_debug("dologout status %d logging_out %d transflag %d", status, logging_out, transflag);
-    errorlog("DEVDEBUG dologout status %d logging_out %d transflag %d", status, logging_out, transflag);
+    log_debug(DEBUGLEVEL_BASIC, "dologout status %d logging_out %d transflag %d", status, logging_out, transflag);
 
     //unlock if needed
     if (is_glftpd_locked()) {
         glftpd_unlock();
         //and report the problem
         //we should never logout when we are locked
-#ifdef DEBUG
+
         //print stacktrace to errlog
-        log_debug("got dologout(%d) logged_in %d logging_out %d", status, logged_in, logging_out);
+        log_debug(DEBUGLEVEL_BASIC, "got dologout(%d) logged_in %d logging_out %d", status, logged_in, logging_out);
         print_trace();
-#endif
+
         errorlog("we were locked in logout... please report this if you can replicate");
     }
 
     if (logging_out) {
-#ifdef DEBUG
         //print stacktrace to errlog
-        log_debug("got dologout(%d) logged_in %d logging_out %d", status, logged_in, logging_out);
+        log_debug(DEBUGLEVEL_BASIC, "got dologout(%d) logged_in %d logging_out %d", status, logged_in, logging_out);
         print_trace();
-#endif
+
         errorlog("we crashed during logout, avoiding loop... please report this if you can replicate");
         _exit(status);
     }
@@ -4506,8 +4472,7 @@ void myoob(int sig)
     sigset_t old_set;           /* used to store the old mask set.   */
     unsigned int oldalarm;
 
-    log_debug("myoob %d", sig);
-    errorlog("DEVDEBUG myoob %d", sig);
+    log_debug(DEBUGLEVEL_SIGNAL, "myoob %d", sig);
 
     /* was this real signal ? */
     if (sig > 0) {
@@ -4520,8 +4485,7 @@ void myoob(int sig)
         // real signal! lets verify we have some urg catcher set
         // if we are not actually transfering we ignore it, when normal abor check will come we get here with sig == 0
         if (transflag == TRANSFLAG_EMPTY) {
-            log_debug("myoob with signal but no transflag");
-            errorlog("DEVDEBUG myoob with signal but no transflag");
+            log_debug(DEBUGLEVEL_SIGNAL, "myoob with signal but no transflag");
             errno = old_errno;
             return;
         }
@@ -4535,30 +4499,27 @@ void myoob(int sig)
     oldalarm = alarm(timeout);
     int getline_res = gl_getline(tmpline, sizeof(tmpline) - 1);
     if (getline_res == -1) {
-        log_debug("something triggered myoob ABOR check but nothing was found in control conn (or control conn was closed)");
-        errorlog("DEVDEBUG something triggered myoob ABOR check but nothing was found in control conn (or control conn was closed)");
+        log_debug(DEBUGLEVEL_SIGNAL, "something triggered myoob ABOR check but nothing was found in control conn (or control conn was closed)");
         dologout(0);
     }
     if (getline_res == 0) {
-        log_debug("too long line in control conn while handling myoob");
-        errorlog("DEVDEBUG too long line in control conn while handling myoob");
+        log_debug(DEBUGLEVEL_SIGNAL, "too long line in control conn while handling myoob");
         dologout(0);
     }
-    //log_debug("myoob %d %s", sig, tmpline);
-    errorlog("DEVDEBUG myoob '%s'", tmpline);
+    log_debug(DEBUGLEVEL_SIGNAL, "myoob %d %s", sig, tmpline);
 
     upper(tmpline);
     if (strcmp(tmpline, "ABOR\r\n") == 0) {
-        errorlog("DEVDEBUG myoob ABOR");
+        log_debug(DEBUGLEVEL_SIGNAL, "myoob ABOR");
         if (transflag == TRANSFLAG_EMPTY || !urgcatch_active) {
             stringreply(225, 9, 0, "ABOR");
             /*reply(225, "%s command successful.", "ABOR"); */
             errno = old_errno;
-            errorlog("DEVDEBUG myoob peacefully returning");
+            log_debug(DEBUGLEVEL_SIGNAL, "myoob peacefully returning");
             return;
         }
         urgcatch_active = 0;
-        errorlog("DEVDEBUG myoob processing ABOR");
+        log_debug(DEBUGLEVEL_SIGNAL, "myoob processing ABOR");
 
         stringreply(426, 565, 0);
         /*reply(426, "Transfer aborted. Data connection closed."); */
@@ -4621,7 +4582,7 @@ void add_pasv_to_active_addr(char *pasv, struct data_addr_actv *active_addr, str
     int cnt = 0, notfound = 1;
     while (notfound && cnt < pasv_hostname_cnt) {
         if (!strcasecmp(pasv, pasv_names[cnt]->name)) {
-            log_debug("adding pasv to active_addr and found match for '%s' so adding %d ips", pasv, pasv_names[cnt]->ipcount);
+            log_debug(DEBUGLEVEL_IP, "adding pasv to active_addr and found match for '%s' so adding %d ips", pasv, pasv_names[cnt]->ipcount);
             notfound = 0;
             active_addr->passive_name = pasv_names[cnt]->ips;
             active_addr->passive_name_cnt = pasv_names[cnt]->ipcount;
@@ -4655,7 +4616,7 @@ void add_pasv_to_active_addr(char *pasv, struct data_addr_actv *active_addr, str
                     sleep(3);
                 }
                 if (!ret_ni) {
-                    log_debug("adding pasv_name for active_addr without match as host '%s' with ip '%s' to create %d ips", pasv, tempbuf,
+                    log_debug(DEBUGLEVEL_IP, "adding pasv_name for active_addr without match as host '%s' with ip '%s' to create %d ips", pasv, tempbuf,
                               active_addr->passive_name_cnt + 1);
                     active_addr->passive_name = realloc(active_addr->passive_name, (active_addr->passive_name_cnt + 1) * sizeof(active_addr->passive_name));
                     active_addr->passive_name[active_addr->passive_name_cnt] = malloc(sizeof(tempbuf));
@@ -4669,7 +4630,7 @@ void add_pasv_to_active_addr(char *pasv, struct data_addr_actv *active_addr, str
             freeaddrinfo(result);
         } else {
             size_t arglen = strlen(pasv) + 1;
-            log_debug("adding pasv_name for active_addr without match as ip '%s' to create %d ips", pasv, active_addr->passive_name_cnt + 1);
+            log_debug(DEBUGLEVEL_IP, "adding pasv_name for active_addr without match as ip '%s' to create %d ips", pasv, active_addr->passive_name_cnt + 1);
             active_addr->passive_name = realloc(active_addr->passive_name, (active_addr->passive_name_cnt + 1) * sizeof(active_addr->passive_name));
             active_addr->passive_name[active_addr->passive_name_cnt] = malloc(arglen);
             normalize_addr(pasv, active_addr->passive_name[active_addr->passive_name_cnt], arglen);
@@ -4747,7 +4708,7 @@ void getpasvname(void)
                 }
                 if (!ret_ni) {
                     if (fresh) {
-                        log_debug("adding pasv_addr %s to pasv_names", ARG0);
+                        log_debug(DEBUGLEVEL_IP, "adding pasv_addr %s to pasv_names", ARG0);
                         pasv_names = realloc(pasv_names, (pasv_hostname_cnt + 1) * sizeof(*pasv_names));
                         gl_auto_check_strcpy(pasv_names[pasv_hostname_cnt].name, ARG0, sizeof(pasv_names[pasv_hostname_cnt].name));
                         pasv_names[pasv_hostname_cnt].ipcount = 0;
@@ -5222,11 +5183,11 @@ int get_idnt_from_bnc()
     //get one line
     int getline_res = gl_getline(cbuf, sizeof(cbuf) - 1);
     if (getline_res == -1) {
-        log_debug("no line could be read while reading IDNT");
+        log_debug(DEBUGLEVEL_BASIC, "no line could be read while reading IDNT");
         return 0;
     }
     if (getline_res == 0) {
-        log_debug("too long line detected while reading IDNT");
+        log_debug(DEBUGLEVEL_BASIC, "too long line detected while reading IDNT");
         return 0;
     }
 
@@ -5380,23 +5341,23 @@ int main(int argc, char **argv, char **envp)
  *  Use all contiguous argv and envp pointers starting at argv[0]
  */
     for (i = 0; i < argc; i++) {
-        log_debug("Argv %i of %i: %s\n", i, argc, argv[i]);
+        log_debug(DEBUGLEVEL_BASIC, "Argv %i of %i: %s\n", i, argc, argv[i]);
         if (i == 0 || LastArgv + 1 == argv[i])
             LastArgv = argv[i] + strlen(argv[i]);
         else
             continue;
     }
     for (i = 0; envp[i] != NULL; i++) {
-        log_debug("envp %i: %s\n", i, envp[i]);
+        log_debug(DEBUGLEVEL_BASIC, "envp %i: %s\n", i, envp[i]);
         if (LastArgv + 1 == envp[i])
             LastArgv = envp[i] + strlen(envp[i]);
         else
             continue;
     }
-    log_debug("total size now: %i\n", LastArgv - *Argv);
+    log_debug(DEBUGLEVEL_BASIC, "total size now: %i\n", LastArgv - *Argv);
 /*#ifdef DEBUG
     for(int i=0; i < argc;i++){
-     log_debug("%s",argv[i]);
+     log_debug(DEBUGLEVEL_BASIC, "%s",argv[i]);
     }
 #endif    
 */
@@ -5838,7 +5799,6 @@ int main(int argc, char **argv, char **envp)
         dologout(0);
     }
 
-
     /* Verify IP */
     entry = NULL;
     if (getaclentry("valid_ip", &entry) && ARG0) {
@@ -5872,6 +5832,26 @@ int main(int argc, char **argv, char **envp)
         /*reply(530, "Chroot failed. Bad rootpath in glftpd.conf?"); */
         errorlog("Chroot failed. Bad rootpath in glftpd.conf?");
         dologout(-1);
+    }
+
+    entry = NULL;
+    while (getaclentry("debuglog_enabled", &entry)) {
+        int cnt;
+        for (cnt = 0; cnt < MAXARGS && entry->arg[cnt]; ++cnt) {
+            int found = 0;
+            for (int level = 0; level < DEBUGLEVEL_MAX; ++level) {
+                if (strcasecmp(debug_level_names[level], entry->arg[cnt]) == 0) {
+                    found = 1;
+                    debug_levels[level] = 1;
+                    break;
+                }
+            }
+            if (found == 0) {
+                reply(530, "debuglog_enabled type %s is unknown!", entry->arg[cnt]);
+                errorlog("debuglog_enabled type %s is unknown!", entry->arg[cnt]);
+                dologout(-1);
+            }
+        }
     }
 
     entry = NULL;
@@ -6003,7 +5983,7 @@ int main(int argc, char **argv, char **envp)
         errorlog("Failed to allocate upload buffer.");
         dologout(-1);
     }
-    log_debug("using ul_buffer with size %d", ul_buffer_size);
+    log_debug(DEBUGLEVEL_BASIC, "using ul_buffer with size %d", ul_buffer_size);
 
     entry = NULL;
     if (getaclentry("download_buffer", &entry) && ARG0) {
@@ -6013,7 +5993,7 @@ int main(int argc, char **argv, char **envp)
             errorlog("Failed to allocate download buffer.");
             dologout(-1);
         }
-        log_debug("using dl_buffer with size %d", dl_buffer_size);
+        log_debug(DEBUGLEVEL_BASIC, "using dl_buffer with size %d", dl_buffer_size);
     } else {
         ASSERT(dl_buffer_size == 0);
         ASSERT(dl_buffer == NULL);

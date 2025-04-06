@@ -338,7 +338,7 @@ int lock_groupfile(char *groupname)
         lockfile = fopen(lockfilename, "wt");
         if (lockfile != NULL)
             break;
-        sleep(1);
+        usleep(100);
     }
     if (lockfile == NULL) {
         seteuid(oldid);

@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include "gl_file.h"
 
-void genlog(const char *logname, short withpid, int priority, char *fmt, va_list argp)
+void genlog(const char *logname, const char *logtype, short withpid, int priority, const char *fmt, va_list argp)
 {
     struct timespec timenow;
     clock_gettime(CLOCK_REALTIME, &timenow);
@@ -41,11 +41,19 @@ void genlog(const char *logname, short withpid, int priority, char *fmt, va_list
 
     gl_auto_check_sprintf(logpath, sizeof(logpath), "%s/logs/%s", datapath, logname);
 
-    /* use %.24s to cutoff the \n that ctime() returns */
-    if (withpid) {
-        len = snprintf(logbuf, llen, "%s.%03ld %d [%-8u] %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, getpid(), linebuf);
+    if (logtype) {
+        /* use %.24s to cutoff the \n that ctime() returns */
+        if (withpid) {
+            len = snprintf(logbuf, llen, "%s.%03ld %d [%-8u] [%s] %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, getpid(), logtype, linebuf);
+        } else {
+            len = snprintf(logbuf, llen, "%s.%03ld %d [%s] %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, logtype, linebuf);
+        }
     } else {
-        len = snprintf(logbuf, llen, "%s.%03ld %d %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, linebuf);
+        if (withpid) {
+            len = snprintf(logbuf, llen, "%s.%03ld %d [%-8u] %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, getpid(), linebuf);
+        } else {
+            len = snprintf(logbuf, llen, "%s.%03ld %d %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, linebuf);
+        }
     }
 
     /* check if snprintf truncated or gave error */
@@ -67,20 +75,37 @@ void log_wtmp(char *fmt, ...)
 {
     va_list argp;
     va_start(argp, fmt);
-    genlog("glftpd.log", 0, LOG_NOTICE, fmt, argp);
+    genlog("glftpd.log", 0, 0, LOG_NOTICE, fmt, argp);
     va_end(argp);
 }
 
-#ifdef DEBUG
-void log_debug(char *fmt, ...)
+#define SUPPORTDEBUGLOG
+#ifdef SUPPORTDEBUGLOG
+void log_debug_va(enum DEBUGLEVEL debuglevel, const char *fmt, va_list argp)
+{
+    if (!logging_initialized) {
+        return;
+    }
+
+    if (debug_levels[debuglevel] > 0) {
+        genlog("debug.log", debug_level_names[debuglevel], 1, LOG_NOTICE, fmt, argp);
+    }
+}
+
+void log_debug(enum DEBUGLEVEL debuglevel, const char *fmt, ...)
 {
     va_list argp;
     va_start(argp, fmt);
-    genlog("debug.log", 1, LOG_NOTICE, fmt, argp);
+    log_debug_va(debuglevel, fmt, argp);
     va_end(argp);
 }
 #else
-void log_debug(char *UNUSED(line), ...)
+void log_debug_va(enum DEBUGLEVEL UNUSED(debuglevel), char *UNUSED(fmt), va_list UNUSED(argp))
+{
+
+}
+
+void log_debug(enum DEBUGLEVEL UNUSED(debuglevel), char *UNUSED(line), ...)
 {
 }
 #endif
@@ -89,7 +114,7 @@ void loginlog(char *fmt, ...)
 {
     va_list argp;
     va_start(argp, fmt);
-    genlog("login.log", 1, LOG_NOTICE, fmt, argp);
+    genlog("login.log", 0, 1, LOG_NOTICE, fmt, argp);
     va_end(argp);
 }
 
@@ -97,7 +122,7 @@ void sysoplog(char *fmt, ...)
 {
     va_list argp;
     va_start(argp, fmt);
-    genlog("sysop.log", 1, LOG_NOTICE, fmt, argp);
+    genlog("sysop.log", 0, 1, LOG_NOTICE, fmt, argp);
     va_end(argp);
 }
 
@@ -105,20 +130,16 @@ void transferlog(char *fmt, ...)
 {
     va_list argp;
     va_start(argp, fmt);
-    genlog("transfer.log", 1, LOG_NOTICE, fmt, argp);
+    genlog("transfer.log", 0, 1, LOG_NOTICE, fmt, argp);
     va_end(argp);
 }
 
-void errorlog(char *fmt, ...)
+void errorlog(const char *fmt, ...)
 {
     va_list argp;
-#ifdef DEBUG
     va_start(argp, fmt);
-    genlog("debug.log", 1, LOG_NOTICE, fmt, argp);
-    va_end(argp);
-#endif
-    va_start(argp, fmt);
-    genlog("error.log", 1, LOG_ERR, fmt, argp);
+    genlog("error.log", 0, 1, LOG_ERR, fmt, argp);
+    log_debug_va(DEBUGLEVEL_ERROR, fmt, argp);
     va_end(argp);
 }
 
@@ -126,7 +147,7 @@ void xferlog(char *fmt, ...)
 {
     va_list argp;
     va_start(argp, fmt);
-    genlog("xferlog", 0, LOG_NOTICE, fmt, argp);
+    genlog("xferlog", 0, 0, LOG_NOTICE, fmt, argp);
     va_end(argp);
 }
 
@@ -134,6 +155,6 @@ void requestlog(char *fmt, ...)
 {
     va_list argp;
     va_start(argp, fmt);
-    genlog("request.log", 1, LOG_NOTICE, fmt, argp);
+    genlog("request.log", 0, 1, LOG_NOTICE, fmt, argp);
     va_end(argp);
 }

@@ -80,7 +80,7 @@ static void init_semlock(key_t key)
     //log_debug("semid %d", semid);
     if (semid == -1) {
         //create it 
-        log_debug("creating semid");
+        log_debug(DEBUGLEVEL_BASIC, "creating semid");
         semid = semget(key, 1, IPC_CREAT | IPC_EXCL | 0644);
         if (semid == -1) {
             errorlog("semget() failed");
@@ -90,7 +90,7 @@ static void init_semlock(key_t key)
         }
         //and initialize it
         arg.val = 1;
-        log_debug("initializing semid");
+        log_debug(DEBUGLEVEL_BASIC, "initializing semid");
         if (semctl(semid, 0, SETVAL, arg) == -1) {
             errorlog("semctl() failed");
             stringreply(550, 603, 0);
@@ -148,7 +148,7 @@ void glftpd_lock()
 
     assert(!is_glftpd_locked());
 
-    log_debug("locking glftpd");
+    log_debug(DEBUGLEVEL_BASIC, "locking glftpd");
     print_val_sem();
 
     while (1) {
@@ -174,7 +174,7 @@ void glftpd_unlock()
     struct sembuf sb = { 0, 1, SEM_UNDO };
     assert(is_glftpd_locked());
 
-    log_debug("unlocking glftpd");
+    log_debug(DEBUGLEVEL_BASIC, "unlocking glftpd");
     print_val_sem();
 
     while (1) {

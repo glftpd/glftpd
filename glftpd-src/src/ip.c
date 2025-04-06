@@ -190,7 +190,7 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
             if (ip_ptr->is_dns) {
                 if (hostmask_ci[0] == '-') {
                     // forward dns
-                    log_debug("forward dns found %s", hostmask_ci);
+                    log_debug(DEBUGLEVEL_IP, "forward dns found %s", hostmask_ci);
                     if (!resolve_dns) {
                         errorlog("forward dns '%s' found in userfile '%s' but resolving dns is disabled", hostmask_ci, ug.name);
                         continue;
@@ -223,7 +223,7 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
                         long maxcidrbits = 32L;
                         char hostmask_ci[168];
                         normalize_addr(tempbuf, hostmask_ci, sizeof(hostmask_ci));
-                        log_debug("hostip %s - resolved ip for dns %s - resolved ip %s - normalized %s", host_ip, host, tempbuf, hostmask_ci);
+                        log_debug(DEBUGLEVEL_IP, "hostip %s - resolved ip for dns %s - resolved ip %s - normalized %s", host_ip, host, tempbuf, hostmask_ci);
 
                         if (strchr(hostmask_ci, ':')) {
                             maxcidrbits = 128L;

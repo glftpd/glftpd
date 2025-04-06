@@ -314,7 +314,7 @@ void delip(int msgcode, char *args);
 void display_flags(char *username);
 void dologout(int status);
 void dupelog(char *name);
-void errorlog(char *fmt, ...);
+void errorlog(const char *fmt, ...);
 void fatal(char *s);
 void fill_data_dest(char *host, char *port);
 void get_sect_name_from_num(int section, char *name);
@@ -333,7 +333,49 @@ void load_groups(void);
 void load_sysconfig(void);
 void load_users(void);
 void log_wtmp(char *fmt, ...);
-void log_debug(char *fmt, ...);
+
+enum DEBUGLEVEL {
+    DEBUGLEVEL_BASIC,           // 0
+    DEBUGLEVEL_DIRLOG,
+    DEBUGLEVEL_ALARM,
+    DEBUGLEVEL_ALLINPUT,
+    DEBUGLEVEL_SSL,
+    DEBUGLEVEL_IP,
+    DEBUGLEVEL_USERFILE,
+    DEBUGLEVEL_TRANSFER,
+    DEBUGLEVEL_CRASH,
+    DEBUGLEVEL_TRANSFER_DETAILS,
+    DEBUGLEVEL_SPEED,
+    DEBUGLEVEL_SIGNAL,
+    DEBUGLEVEL_ERROR,           // 12
+    DEBUGLEVEL_MAX              // must be last
+};
+
+#ifdef DEFINE_GLOBAL_OBJECTS
+int debug_levels[DEBUGLEVEL_MAX] = { };
+
+const char *debug_level_names[DEBUGLEVEL_MAX] = {
+    "basic",
+    "dirlog",
+    "alarm",
+    "allinput",
+    "ssl",
+    "ip",
+    "userfile",
+    "transfer",
+    "crash",
+    "transfer_details",
+    "speed",
+    "signal",
+    "error",
+};
+#else
+extern const char *debug_level_names[DEBUGLEVEL_MAX];
+extern int debug_levels[DEBUGLEVEL_MAX];
+#endif
+
+void log_debug(enum DEBUGLEVEL debuglevel, const char *fmt, ...);
+void log_debug_va(enum DEBUGLEVEL debuglevel, const char *fmt, va_list argp);
 void loginlog(char *fmt, ...);
 void lreply(int n, char *fmt, ...);
 void lreply_always(int n, char *fmt, ...);

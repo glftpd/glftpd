@@ -1094,7 +1094,7 @@ int parse_size(const char *value, unsigned long *output)
 
     *output = 0;
 
-    log_debug("parse_size %s", value);
+    log_debug(DEBUGLEVEL_USERFILE, "parse_size %s", value);
 
     int multiplier = 1;
 
@@ -1127,7 +1127,7 @@ int parse_size(const char *value, unsigned long *output)
     }
 
     *output = res;
-    log_debug("parse_size parsed %lu", res);
+    log_debug(DEBUGLEVEL_USERFILE, "parse_size parsed %lu", res);
     return 1;
 }
 

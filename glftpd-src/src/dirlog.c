@@ -162,10 +162,8 @@ static long search_cache_for_dir(dirlog_cache *cache, char *dirpath, int *cache_
         if (strcmp(dirpath, cache[i].name) == 0) {
 
             //found it in cache
+            log_debug(DEBUGLEVEL_DIRLOG, "found dir in cache %s with index %d should be pos %ld status %d", dirpath, i, cache[i].fpos, cache[i].status);
 
-#ifdef DEBUG_DIRLOG_CACHE
-            log_debug("found dir in cache %s with index %d should be pos %ld status %d", dirpath, i, cache[i].fpos, cache[i].status);
-#endif
             //we found it in cache, move it to the start
             //so frequently used dirs are not removed from cache
             if (i != 0) {
@@ -196,16 +194,14 @@ static void add_dir_to_cache(dirlog_cache *cache, char *dirpath, long filepos)
     assert(cache);
     assert(filepos >= -1);
 
-#ifdef DEBUG_DIRLOG_CACHE
     {
         int index;
-        log_debug("adding dir to cache %s %ld", dirpath, filepos);
+        log_debug(DEBUGLEVEL_DIRLOG, "adding dir to cache %s %ld", dirpath, filepos);
         if (search_cache_for_dir(cache, dirpath, &index) != -1) {
-            log_debug("adding already existing dir!!!");
+            log_debug(DEBUGLEVEL_DIRLOG, "adding already existing dir!!!");
             assert(0);
         }
     }
-#endif
 
     //find empty place
     for (i = 0; i < DIRLOG_CACHE_SIZE; i++) {
@@ -214,9 +210,7 @@ static void add_dir_to_cache(dirlog_cache *cache, char *dirpath, long filepos)
         }
     }
 
-#ifdef DEBUG_DIRLOG_CACHE
-    log_debug("adding dir to caches start and deleting oldest %s", dirpath);
-#endif
+    log_debug(DEBUGLEVEL_DIRLOG, "adding dir to caches start and deleting oldest %s", dirpath);
 
     //no free space,delete oldest and add to the start
     for (a = DIRLOG_CACHE_SIZE - 1; a > 0; a--) {
@@ -225,9 +219,7 @@ static void add_dir_to_cache(dirlog_cache *cache, char *dirpath, long filepos)
     i = 0;
   add:
 
-#ifdef DEBUG_DIRLOG_CACHE
-    log_debug("adding dir to caches %s position %d", dirpath, i);
-#endif
+    log_debug(DEBUGLEVEL_DIRLOG, "adding dir to caches %s position %d", dirpath, i);
 
     gl_auto_check_strcpy(cache[i].name, dirpath, sizeof(cache[i].name));
     cache[i].fpos = filepos;
@@ -247,9 +239,8 @@ static void remove_dir_from_cache(dirlog_cache *cache, char *dirpath)
     assert(dirpath);
     assert(cache);
 
-#ifdef DEBUG_DIRLOG_CACHE
-    log_debug("removing dir from cache %s", dirpath);
-#endif                          /*  */
+    log_debug(DEBUGLEVEL_DIRLOG, "removing dir from cache %s", dirpath);
+
     search_cache_for_dir(cache, dirpath, &i);
 
     //nothing to remove
@@ -257,12 +248,10 @@ static void remove_dir_from_cache(dirlog_cache *cache, char *dirpath)
         errorlog("nothing to remove");
         return;
     }
-#ifdef DEBUG_DIRLOG_CACHE
-    if (strcmp(dirpath, cache[i].name) != 0) {
-        log_debug("remove_dir_from_cache %s i %d,but in cache was %s", dirpath, i, cache[i].name);
-    }
-#endif                          /*  */
 
+    if (strcmp(dirpath, cache[i].name) != 0) {
+        log_debug(DEBUGLEVEL_DIRLOG, "remove_dir_from_cache %s i %d,but in cache was %s", dirpath, i, cache[i].name);
+    }
     //found it
     //remove it
     for (a = i + 1; a < DIRLOG_CACHE_SIZE; a++) {
@@ -318,16 +307,11 @@ FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath_full)
             //wow our cache actually found the dir
             //so all the work wasnt for nothing :)
 
-#ifdef DEBUG_DIRLOG_CACHE
-            log_debug("cache helped us finding %s", dirpath);
-
-#endif                          /*  */
+            log_debug(DEBUGLEVEL_DIRLOG, "cache helped us finding %s", dirpath);
             goto good_end;
         }
-#ifdef DEBUG_DIRLOG_CACHE
-        log_debug("cache suggested %s but found %s", dirpath, dlog->dirname);
+        log_debug(DEBUGLEVEL_DIRLOG, "cache suggested %s but found %s", dirpath, dlog->dirname);
 
-#endif                          /*  */
       badcache:
         remove_dir_from_cache(cache, dirpath);
         cache_index = -1;
@@ -342,9 +326,7 @@ FILE *find_in_dirlog(struct dirlog *dlog, char *dirpath_full)
             goto end;
         }
         //we know the file isnt in dirlog at all
-#ifdef DEBUG_DIRLOG_CACHE
-        log_debug("cache suggested that %s isnt in dirlog, we agree :)", dirpath);
-#endif                          /*  */
+        log_debug(DEBUGLEVEL_DIRLOG, "cache suggested that %s isnt in dirlog, we agree :)", dirpath);
         goto end;
     }
     //2. not in cache, lets search the whole file from the end
@@ -412,9 +394,7 @@ void logdir(char *logdir)
     dirlog_cache *cache;
     assert(logdir);
 
-#ifdef DEBUG_DIRLOG_CACHE
-    log_debug("logdir() %s", logdir);
-#endif
+    log_debug(DEBUGLEVEL_DIRLOG, "logdir() %s", logdir);
 
     delay_signaling();
     seteuid(0);
@@ -483,9 +463,7 @@ void dirlog_update(char *dirpath, unsigned long long bytes, int mode)
     // trunc the full name
     gl_trunc_strcpy(tmp_path, dirpath, sizeof(tmp_path));
 
-#ifdef DEBUG_DIRLOG_CACHE
-    log_debug("dirlog_update() %s %s", dirpath, tmp_path);
-#endif
+    log_debug(DEBUGLEVEL_DIRLOG, "dirlog_update() %s %s", dirpath, tmp_path);
 
     //strip ending /
     {
@@ -499,9 +477,8 @@ void dirlog_update(char *dirpath, unsigned long long bytes, int mode)
     //so /a/b/c -> /a/b ...
     while (strcmp(tmp_path, "") != 0) {
 
-#ifdef DEBUG_DIRLOG_CACHE
-        log_debug("updating %s", tmp_path);
-#endif                          /*  */
+        log_debug(DEBUGLEVEL_DIRLOG, "updating %s", tmp_path);
+
         //is the path dirlogged ?
         if (rights_check("dirlog", tmp_path, 2)) {
             file = find_in_dirlog(&log, tmp_path);
@@ -554,9 +531,8 @@ void dirlog_edit(char *dirpath_full, char *newpath, int update)
     char dirpath[255];
     gl_trunc_strcpy(dirpath, dirpath_full, sizeof(dirpath));
 
-#ifdef DEBUG_DIRLOG_CACHE
-    log_debug("dirlog_edit() %s something %d", dirpath, update);
-#endif
+    log_debug(DEBUGLEVEL_DIRLOG, "dirlog_edit() %s something %d", dirpath, update);
+
     delay_signaling();
     seteuid(0);
     glftpd_lock();

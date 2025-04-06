@@ -15,7 +15,4 @@ void logdir(char *logdir);
 void dirlog_update(char *dirpath, unsigned long long bytes, int mode);
 void dirlog_edit(char *dirpath, char *newpath, int update);
 
-
-//#define DEBUG_DIRLOG_CACHE
-
 #endif

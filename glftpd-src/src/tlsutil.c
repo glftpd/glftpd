@@ -480,9 +480,9 @@ static size_t ssl_trace_cb(const char *buf, size_t cnt, int category, int cmd, v
     }
 
     if (label != NULL) {
-        log_debug("%s TRACE[%s]", label, OSSL_trace_get_category_name(category));
+        log_debug(DEBUGLEVEL_SSL, "%s TRACE[%s]", label, OSSL_trace_get_category_name(category));
     }
-    log_debug("%s", buf);
+    log_debug(DEBUGLEVEL_SSL, "%s", buf);
     return cnt;
 }
 #endif
@@ -559,21 +559,21 @@ int tls_session_fetcher_data_cb(SSL *ssl, SSL_SESSION *sess)
     }
 
     if (ssl_session_data) {
-        log_debug("got new session but already remembering one");
+        log_debug(DEBUGLEVEL_SSL, "got new session but already remembering one");
         return 0;
     }
 
     if (!sess) {
-        log_debug("no session?");
+        log_debug(DEBUGLEVEL_SSL, "no session?");
         return 0;
     }
 
     if (SSL_SESSION_is_resumable(sess)) {
         ssl_session_data = sess;
-        log_debug("got resumable session");
+        log_debug(DEBUGLEVEL_SSL, "got resumable session");
         return 1;
     } else {
-        log_debug("got non-resumable session");
+        log_debug(DEBUGLEVEL_SSL, "got non-resumable session");
         return 0;
     }
 }
@@ -601,9 +601,10 @@ int tls_init(void)
 
     if (!tls_key_file)
         tls_key_file = strdup(tls_cert_file);
-    log_debug("TLS using cert file %s and key file %s", tls_cert_file, tls_key_file);
-    log_debug("TLS1.0-1.2 ciphers %s dirlist ciphers %s data ciphers %s", tls_cipher_ctrl_list, tls_cipher_dir_list, tls_cipher_data_list);
-    log_debug("TLS1.3 ciphers %s dirlist ciphers %s data ciphers %s", tls13_cipher_ctrl_suites, tls13_cipher_dir_suites, tls13_cipher_data_suites);
+    log_debug(DEBUGLEVEL_SSL, "TLS using cert file %s and key file %s", tls_cert_file, tls_key_file);
+    log_debug(DEBUGLEVEL_SSL, "TLS1.0-1.2 ciphers %s dirlist ciphers %s data ciphers %s", tls_cipher_ctrl_list, tls_cipher_dir_list, tls_cipher_data_list);
+    log_debug(DEBUGLEVEL_SSL, "TLS1.3 ciphers %s dirlist ciphers %s data ciphers %s", tls13_cipher_ctrl_suites, tls13_cipher_dir_suites,
+              tls13_cipher_data_suites);
     err = tls_init_ctx(id, &ssl_ctx, tls_cipher_ctrl_list, tls13_cipher_ctrl_suites);
     if (err != 0) {
         errorlog("error creating main ssl ctx %d", err);
@@ -684,16 +685,15 @@ void tls_close_session(CONN *conn)
 
 void tls_dump_info(SSL *DEBUGONLY(ssl), char *DEBUGONLY(type))
 {
-#ifdef DEBUG
     char *subject = NULL;
-    log_debug("%s TLS connection using cipher %s (version %s) (%d bits)", type, SSL_get_cipher(ssl),
+    log_debug(DEBUGLEVEL_SSL, "%s TLS connection using cipher %s (version %s) (%d bits)", type, SSL_get_cipher(ssl),
               SSL_get_cipher_version(ssl), SSL_get_cipher_bits(ssl, NULL));
     /* this is nice to know, reused means lots cpu usage saved */
-    log_debug("%s TLS data connection reused status : %s", type, SSL_session_reused(ssl) ? "yes" : "no");
+    log_debug(DEBUGLEVEL_SSL, "%s TLS data connection reused status : %s", type, SSL_session_reused(ssl) ? "yes" : "no");
 
     subject = tls_get_subject_name(ssl);
     if (subject) {
-        log_debug("Client: %s", subject);
+        log_debug(DEBUGLEVEL_SSL, "Client: %s", subject);
     }
 
     const COMP_METHOD *comp, *expansion;
@@ -701,10 +701,9 @@ void tls_dump_info(SSL *DEBUGONLY(ssl), char *DEBUGONLY(type))
     expansion = SSL_get_current_expansion(ssl);
     const char *comp_text = comp ? SSL_COMP_get_name(comp) : "NONE";
     const char *exp_text = expansion ? SSL_COMP_get_name(expansion) : "NONE";
-    log_debug("%s TLS compression status %s, Expansion %s", type, comp_text, exp_text);
+    log_debug(DEBUGLEVEL_SSL, "%s TLS compression status %s, Expansion %s", type, comp_text, exp_text);
 
-    log_debug("KTLS enabled ? read %d write %d", BIO_get_ktls_recv(SSL_get_rbio(ssl)), BIO_get_ktls_send(SSL_get_wbio(ssl)));
-#endif
+    log_debug(DEBUGLEVEL_SSL, "KTLS enabled ? read %d write %d", BIO_get_ktls_recv(SSL_get_rbio(ssl)), BIO_get_ktls_send(SSL_get_wbio(ssl)));
 }
 
 static void ssl_get_errorstring(const char *where, int ssl_err, char *errorBuffer, size_t bufferSize, int errno_copy)
@@ -726,7 +725,7 @@ int tls_accept_ctrl(char *errorBuffer, size_t bufferSize)
 
     if (ctrl_conn.ssl) {
         gl_strcpy(errorBuffer, "Already TLS connected!", bufferSize);
-        log_debug("%s", errorBuffer);
+        log_debug(DEBUGLEVEL_SSL, "%s", errorBuffer);
         return 1;
     }
 
@@ -734,7 +733,7 @@ int tls_accept_ctrl(char *errorBuffer, size_t bufferSize)
     ctrl_conn.ssl = SSL_new(ssl_ctx);
     if (!ctrl_conn.ssl) {
         gl_sprintf(errorBuffer, bufferSize, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
-        log_debug("%s", errorBuffer);
+        log_debug(DEBUGLEVEL_SSL, "%s", errorBuffer);
         return 2;
     }
 
@@ -790,7 +789,7 @@ int tls_accept_data(char *errorBuffer, size_t bufferSize)
 
     if (data_conn.ssl) {
         gl_strcpy(errorBuffer, "Already TLS connected!", bufferSize);
-        log_debug("%s", errorBuffer);
+        log_debug(DEBUGLEVEL_SSL, "%s", errorBuffer);
         return 1;
     }
 
@@ -806,7 +805,7 @@ int tls_accept_data(char *errorBuffer, size_t bufferSize)
 
     if (!data_conn.ssl) {
         gl_sprintf(errorBuffer, bufferSize, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
-        log_debug("%s", errorBuffer);
+        log_debug(DEBUGLEVEL_SSL, "%s", errorBuffer);
         return 2;
     }
 
@@ -816,7 +815,7 @@ int tls_accept_data(char *errorBuffer, size_t bufferSize)
     //workaround for TLS1.3 issue with one way upload transfers being cut if client never reads anything coming from server
     //https://github.com/openssl/openssl/issues/7948
     if (data_conn_direction == DATA_CONN_DIRECTION_UPLOAD) {
-        log_debug("upload detected, disabling ssl tickets on data conn");
+        log_debug(DEBUGLEVEL_SSL, "upload detected, disabling ssl tickets on data conn");
         SSL_set_num_tickets(data_conn.ssl, 0);
     }
 
@@ -859,7 +858,7 @@ int tls_connect_data(char *errorBuffer, size_t bufferSize)
 
     if (data_conn.ssl) {
         gl_strcpy(errorBuffer, "Already TLS connected!", bufferSize);
-        log_debug("%s", errorBuffer);
+        log_debug(DEBUGLEVEL_SSL, "%s", errorBuffer);
         return 1;
     }
 
@@ -870,7 +869,7 @@ int tls_connect_data(char *errorBuffer, size_t bufferSize)
     data_conn.ssl = SSL_new(ssl_data_ctx);
     if (!data_conn.ssl) {
         gl_sprintf(errorBuffer, bufferSize, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
-        log_debug("%s", errorBuffer);
+        log_debug(DEBUGLEVEL_SSL, "%s", errorBuffer);
         return 2;
     }
     //try to reuse last session
@@ -879,9 +878,9 @@ int tls_connect_data(char *errorBuffer, size_t bufferSize)
         //throw away the session, we will get a new soon and we cant use it twice
         SSL_SESSION_free(ssl_session_data);
         ssl_session_data = NULL;
-        log_debug("trying to reuse session");
+        log_debug(DEBUGLEVEL_SSL, "trying to reuse session");
     } else {
-        log_debug("nothing to reuse");
+        log_debug(DEBUGLEVEL_SSL, "nothing to reuse");
     }
     // no compression for data files
     SSL_set_options(data_conn.ssl, SSL_OP_NO_COMPRESSION);
@@ -982,14 +981,23 @@ void tls_cleanup(void)
 #endif                          /* DEBUG_OPENSSL_MEM */
 }
 
-typedef void (*mylogfunc)(char *fmt, ...);
+typedef void (*mylogfunc)(const char *fmt, ...);
+
+void log_debug_ssl(const char *fmt, ...)
+{
+    va_list argp;
+    va_start(argp, fmt);
+    log_debug_va(DEBUGLEVEL_SSL, fmt, argp);
+    va_end(argp);
+}
+
 void handle_ssl_error(int error, const char *where, int logAsError, int outer_errno, char *errorBuffer, size_t errorBufferSize)
 {
     mylogfunc mylog;
     if (logAsError) {
         mylog = errorlog;
     } else {
-        mylog = log_debug;
+        mylog = log_debug_ssl;
     }
 
     ssl_get_errorstring(where, error, errorBuffer, errorBufferSize, outer_errno);
@@ -1177,7 +1185,7 @@ int gl_printf(CONN *conn, const char *fmt, ...)
         char *buf;
         int res = vasprintf(&buf, fmt, list);
         ASSERT(res != -1);
-        log_debug("written printf (%s)", buf);
+        log_debug(DEBUGLEVEL_SSL, "written printf (%s)", buf);
         free(buf);
         va_end(list);
     }
@@ -1215,7 +1223,7 @@ int gl_putc(CONN *conn, const int c)
 
 #ifdef DEBUG_OUTPUT
     if (conn == &ctrl_conn) {
-        log_debug("written putc (%d)", c);
+        log_debug(DEBUGLEVEL_SSL, "written putc (%d)", c);
     }
 #endif
     unsigned char uc = (unsigned char) c;
@@ -1235,7 +1243,7 @@ int gl_puts(CONN *conn, const char *s)
 
 #ifdef DEBUG_OUTPUT
     if (conn == &ctrl_conn) {
-        log_debug("written puts (%s)", s);
+        log_debug(DEBUGLEVEL_SSL, "written puts (%s)", s);
     }
 #endif
 

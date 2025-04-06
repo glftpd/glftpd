@@ -11,7 +11,8 @@
         "*.h": "c",
         "*.y": "yacc",
         "limits": "c",
-        "type_traits": "c"
+        "type_traits": "c",
+        "cstdarg": "c"
     },
     "cmake.configureOnOpen": false,
 }

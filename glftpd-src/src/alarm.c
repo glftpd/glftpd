@@ -10,7 +10,7 @@ void toolong(int sig)
 
     if (sig > 0) {
         ASSERT(sig == SIGALRM);
-        log_debug("toolong() with timeout of %d", timeout);
+        log_debug(DEBUGLEVEL_ALARM, "toolong() with timeout of %d", timeout);
         sigset_t mask_set;      /* used to set a signal masking set. */
         sigset_t old_set;       /* used to store the old mask set.   */
 
@@ -18,7 +18,7 @@ void toolong(int sig)
         sigfillset(&mask_set);
         sigprocmask(SIG_SETMASK, &mask_set, &old_set);
     } else {
-        log_debug("toolong() with custom call");
+        log_debug(DEBUGLEVEL_ALARM, "toolong() with custom call");
     }
 
     if (sig > 0) {
@@ -42,19 +42,13 @@ void toolong(int sig)
     dologout(10);
 }
 
-#ifdef DEBUG_ALARM
 void debug_alarm(const char *function)
 {
     //check_sigalrm();
     int oldalarm = alarm(timeout);
-    log_debug("%s, oldlarm is %d", function, oldalarm, timeout);
+    log_debug(DEBUGLEVEL_ALARM, "%s, oldlarm is %d", function, oldalarm, timeout);
     alarm(oldalarm);
 }
-#else
-void debug_alarm(const char *UNUSED(function))
-{
-}
-#endif
 
 
 sigjmp_buf toolong_jmp;
@@ -74,10 +68,10 @@ void toolong_handler(int sig)
         sigprocmask(SIG_SETMASK, &mask_set, &old_set);
     }
 
-    log_debug("toolong_handler %d with max %d", toolong_timeout_count, toolong_timeout_max);
+    log_debug(DEBUGLEVEL_ALARM, "toolong_handler %d with max %d", toolong_timeout_count, toolong_timeout_max);
     toolong_timeout_count++;
     if (toolong_timeout_count >= toolong_timeout_max) {
-        log_debug("toolong_handler timeout... jumping");
+        log_debug(DEBUGLEVEL_ALARM, "toolong_handler timeout... jumping");
         siglongjmp(toolong_jmp, 1);
     }
 
@@ -87,7 +81,7 @@ void toolong_handler(int sig)
 
 void init_toolong(int timeout_max)
 {
-    log_debug("init_toolong %d", timeout_max);
+    log_debug(DEBUGLEVEL_ALARM, "init_toolong %d", timeout_max);
     toolong_timeout_max = timeout_max;
     toolong_timeout_count = 0;
     toolong_oldsig = signal(SIGALRM, toolong_handler);
@@ -98,7 +92,7 @@ void init_toolong(int timeout_max)
 
 void clean_toolong(void)
 {
-    log_debug("clean_toolong");
+    log_debug(DEBUGLEVEL_ALARM, "clean_toolong");
     alarm(toolong_old_alarm);
     toolong_old_alarm = -1;
     ASSERT(toolong_oldsig == toolong);
@@ -110,7 +104,7 @@ void clean_toolong(void)
 
 void try_clean_toolong(void)
 {
-    log_debug("try_clean_toolong");
+    log_debug(DEBUGLEVEL_ALARM, "try_clean_toolong");
     if (toolong_oldsig != NULL) {
         clean_toolong();
     }
@@ -121,8 +115,6 @@ void reset_toolong_timer(void)
     toolong_timeout_count = 0;
     alarm(1);
 }
-
-//#define DEBUG_ALARM
 
 void check_sigalrm(void)
 {

@@ -1215,10 +1215,9 @@ int send_msg(int msgcode, char *msgstr, int send_reply)
 #else
     arg.l_type = F_WRLCK;
     arg.l_whence = arg.l_start = arg.l_len = 0;
-    while (-1 == fcntl(fdes, F_SETLK, &arg))
+    while (-1 == fcntl(fdes, F_SETLKW, &arg))
 #endif
     {
-        sleep(1);
     }
 
     /*
