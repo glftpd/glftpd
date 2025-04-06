@@ -683,7 +683,7 @@ void tls_close_session(CONN *conn)
     conn->ssl = NULL;
 }
 
-void tls_dump_info(SSL *DEBUGONLY(ssl), char *DEBUGONLY(type))
+void tls_dump_info(SSL *ssl, char *type)
 {
     char *subject = NULL;
     log_debug(DEBUGLEVEL_SSL, "%s TLS connection using cipher %s (version %s) (%d bits)", type, SSL_get_cipher(ssl),
