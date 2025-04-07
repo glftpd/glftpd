@@ -136,11 +136,13 @@ void transferlog(char *fmt, ...)
 
 void errorlog(const char *fmt, ...)
 {
-    va_list argp;
+    va_list argp, argp2;
     va_start(argp, fmt);
+    va_copy(argp2, argp);
     genlog("error.log", 0, 1, LOG_ERR, fmt, argp);
-    log_debug_va(DEBUGLEVEL_ERROR, fmt, argp);
     va_end(argp);
+    log_debug_va(DEBUGLEVEL_ERROR, fmt, argp2);
+    va_end(argp2);
 }
 
 void xferlog(char *fmt, ...)
