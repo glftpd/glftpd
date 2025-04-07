@@ -42,17 +42,16 @@ void genlog(const char *logname, const char *logtype, short withpid, int priorit
     gl_auto_check_sprintf(logpath, sizeof(logpath), "%s/logs/%s", datapath, logname);
 
     if (logtype) {
-        /* use %.24s to cutoff the \n that ctime() returns */
         if (withpid) {
-            len = snprintf(logbuf, llen, "%s.%03ld %d [%-8u] [%s] %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, getpid(), logtype, linebuf);
+            len = snprintf(logbuf, llen, "%s.%03ld %d [%-8u] [%-20s] %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, getpid(), logtype, linebuf);
         } else {
-            len = snprintf(logbuf, llen, "%s.%03ld %d [%s] %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, logtype, linebuf);
+            len = snprintf(logbuf, llen, "%s.%03ld %d [%-20s] %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, logtype, linebuf);
         }
     } else {
         if (withpid) {
-            len = snprintf(logbuf, llen, "%s.%03ld %d [%-8u] %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, getpid(), linebuf);
+            len = snprintf(logbuf, llen, "%s %d [%-8u] %s\n", timestr, tmtime.tm_year + 1900, getpid(), linebuf);
         } else {
-            len = snprintf(logbuf, llen, "%s.%03ld %d %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, linebuf);
+            len = snprintf(logbuf, llen, "%s %d %s\n", timestr, tmtime.tm_year + 1900, linebuf);
         }
     }
 

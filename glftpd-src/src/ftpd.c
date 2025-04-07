@@ -227,7 +227,7 @@ int SECTION, CSECTION;
 
 int logintimeout = 60;          //timeout before user logs in
 int data_conn_timeout = 15;     //timeout for connect/accept and ssl_connect/ssl_accept
-int data_timeout = 120;
+int data_timeout = 60;
 int timeout = 900;              /* timeout after 15 minutes of inactivity */
 int defaulttimeout = 900;
 int maxtimeout = 7200;          /* 2 hours max */

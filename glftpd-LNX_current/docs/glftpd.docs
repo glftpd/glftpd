@@ -210,6 +210,8 @@ glFTPD Docs
    -m		xferlog will do transfer time logging in miliseconds.
    -n <#>	Number of DNS retries, 0 disables DNS resolving.
    -o		Logs downloads to "rootpath/datapath/logs/xferlog".
+   -q <#>	Number of seconds glftpd waits for new data during a transfer.
+   -Q <#>	Number of seconds glftpd waits to create a data connection.
    -r<filepath>	Full path to "glftpd.conf" if not using the default in "/etc/".
 		Example: -r/home/glftpd/etc/glftpd.conf
    -s<filepath>	Full path to glstrings.bin if not using the default in

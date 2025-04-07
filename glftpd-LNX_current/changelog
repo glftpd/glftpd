@@ -10,8 +10,23 @@ Change:	Improved error responses to the client when some SSL error happens durin
 New:	Added a new env variable GLPID so all scripts running from glftpd know their parent glftpd PID.
 New:	Added a new parameter for zipscript to pass the condition under which the zipscript was executed
 	(0 = no issues, 1 = transfer aborted, 2 = error occured, 3 = disconnect/process was terminated)
-New:	Added a new config option hide_incomplete_file_size. If set to 1 it will report file size of 0 bytes
+New:	Added a new config option "hide_incomplete_file_size". If set to 1 it will report file size of 0 bytes
 	for files still being uploaded to make it easier to detect incomplete files by the clients.
+New:	It is now possible to enable internal developer debug logs using "debuglog_enabled" config option. It
+	might be helpful for you to diagnose some issue. Possible options (without any further explanation) are
+	"basic", "dirlog", "alarm", "allinput", "ssl", "ip", "userfile", "transfer", "crash", "transfer_details",
+	"speed", "signal", "error".
+Change:	Improved handling of signals during transfers.
+Change:	If a file that is being downloaded while still being uploaded is deleted, the transfer will now detect
+	it and abort without having to wait for a timeout.
+Change:	Improved locking of log files to avoid unnecessary waiting.
+New:	Added a new startup option '-q <number>' to control the ammount of seconds glftpd is waiting for new data
+	during file transfer. The default used to be 120 but was changed now to 60.
+New:	Added a new startup option '-Q <number>' to control the ammount of seconds glftpd is waiting for data connection
+	to be created. The default is 15.
+Fix:	Fixed a race condition during login where multiple glftpd instances could think they use the same SHM slot. 
+Fix:	FEAT command now returns properly formatted response again.
+Fix:	Fixed some cases where SHM wasnt updated at the right time before/after a transfer. (currentdir and bytes)
 
 glFTPd v2.15 (2024-12-27):
 New:	Added "TLS_KTLS 0/1" config option to allows enabling kTLS support which is for now disabled by default
