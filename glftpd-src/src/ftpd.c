@@ -1757,14 +1757,17 @@ int store(char *par_name, char *mode_ptr, int unique)
 
     //create or open the file
     entry = NULL;
-    if (getaclentry("dl_incomplete", &entry) && ARG0 && (atoi(ARG0) < 1)){
-        log_debug(DEBUGLEVEL_TRANSFER, "opening file %s with flags %d and mode %o", storepath, open_flags, 0600);
-        fdout = open(storepath, open_flags, 0600);
-    } else{ 
-        log_debug(DEBUGLEVEL_TRANSFER, "opening file %s with flags %d and mode %o", storepath, open_flags, 0755);
-        fdout = open(storepath, open_flags, 0755);
-    }
+    {
+        mode_t fdchmod;
+        if (getaclentry("dl_incomplete", &entry) && ARG0 && (atoi(ARG0) < 1)) {
+            fdchmod = 0600;
+        } else {
+            fdchmod = 0755;
+        }
 
+        log_debug(DEBUGLEVEL_TRANSFER, "opening file %s with flags %d and mode %o", storepath, open_flags, (int)fdchmod);
+        fdout = open(storepath, open_flags, fdchmod);
+    }
 
     if (fdout < 0) {
         char errr[80] = "System Error- ";
