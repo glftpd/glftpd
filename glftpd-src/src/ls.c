@@ -1550,7 +1550,6 @@ static void print_many_per_line(CONN *ls_conn)
         }
         gl_puts(ls_conn, "\r\n");
     }
-    gl_flush(ls_conn);
 }
 
 
