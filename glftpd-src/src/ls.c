@@ -362,7 +362,6 @@ static int format_needs_stat;
 /* The exit status to use if we don't get any fatal errors. */
 static int exit_status;
 
-
 int ls(CONN *ls_conn, char *cmd, int nls)
 {
     register struct pending *thispend;
@@ -1249,7 +1248,7 @@ static void print_long_format(CONN *ls_conn, const struct fileinfo *f, const cha
     p = buf;
 
     if (print_block_size) {
-        sprintf(p, "%*u ", block_size_size, (unsigned) convert_blocks(ST_NBLOCKS(f->stat), kilobyte_blocks));
+        sprintf(p, "%*u ", block_size_size, (unsigned int) convert_blocks(ST_NBLOCKS(f->stat), kilobyte_blocks));
         p += strlen(p);
     }
 
@@ -1291,10 +1290,15 @@ static void print_long_format(CONN *ls_conn, const struct fileinfo *f, const cha
     if (S_ISCHR(f->stat.st_mode) || S_ISBLK(f->stat.st_mode))
         sprintf(p, "%3u, %3u ", (unsigned) major(f->stat.st_rdev), (unsigned) minor(f->stat.st_rdev));
     else {
-        if (S_ISDIR(f->stat.st_mode) && use_dir_size && use_dir_size2)
+        if (S_ISDIR(f->stat.st_mode) && use_dir_size && use_dir_size2) {
             sprintf(p, "%8llu ", count_dir_size(f->name, where));
-        else
-            sprintf(p, "%8llu ", (unsigned long long) f->stat.st_size);
+        } else {
+            if (hide_incomplete_file_size && (f->stat.st_mode & 0777) == 0755 && (f->stat.st_mtime > (time(NULL) - 30))) {
+                sprintf(p, "%8llu ", (unsigned long long) 0);
+            } else {
+                sprintf(p, "%8llu ", (unsigned long long) f->stat.st_size);
+            }
+        }
     }
     p += strlen(p);
 

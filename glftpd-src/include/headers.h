@@ -61,6 +61,8 @@ extern int connection_lost;     /* Lastonline identifier */
 extern int connection_nuked;
 extern int connection_timeout;  /* Lastonline identifier */
 extern int datacmdmode;
+extern int hide_incomplete_file_size;
+extern int dl_incomplete;
 extern int debug;
 extern int delaying;
 extern int dl_this_call;

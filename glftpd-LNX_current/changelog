@@ -10,6 +10,8 @@ Change:	Improved error responses to the client when some SSL error happens durin
 New:	Added a new env variable GLPID so all scripts running from glftpd know their parent glftpd PID.
 New:	Added a new parameter for zipscript to pass the condition under which the zipscript was executed
 	(0 = no issues, 1 = transfer aborted, 2 = error occured, 3 = disconnect/process was terminated)
+New:	Added a new config option hide_incomplete_file_size. If set to 1 it will report file size of 0 bytes
+	for files still being uploaded to make it easier to detect incomplete files by the clients.
 
 glFTPd v2.15 (2024-12-27):
 New:	Added "TLS_KTLS 0/1" config option to allows enabling kTLS support which is for now disabled by default

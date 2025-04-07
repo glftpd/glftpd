@@ -246,6 +246,9 @@ int datacmdmode = CMD_MODE_PASV;        /* for statcmd, which cmd issued passive
 int pdata_tls = 0;
 int PID = -1;                   /* Unique process id */
 
+int hide_incomplete_file_size = 0;
+int dl_incomplete = 1;
+
 time_t logintime;
 jmp_buf errcatch;
 sigjmp_buf urgcatch, urgcatch_list;
@@ -316,6 +319,7 @@ int ul_unified(FILE * f, size_t bufsize, char *errorBufer, size_t errorBufferSiz
 #ifdef HAVE_SENDFILE
 int dl_sendfile(int infd);
 #endif
+void read_config_cache(void);
 
 /* end of declarations */
 
@@ -729,6 +733,7 @@ void sigreloadconfig(int UNUSED(sig))
         return;
 
     loadconfig(ARG0);
+    read_config_cache();
 }
 
 /* this adds support to ABOR and STAT command during transfer
@@ -1110,6 +1115,7 @@ void pass(char *passwd)
     entry = NULL;
     if (getaclentry("reload_user_config", &entry) && ARG0 != NULL) {
         loadconfig(ARG0);
+        read_config_cache();
     }
 
 
@@ -1759,13 +1765,13 @@ int store(char *par_name, char *mode_ptr, int unique)
     entry = NULL;
     {
         mode_t fdchmod;
-        if (getaclentry("dl_incomplete", &entry) && ARG0 && (atoi(ARG0) < 1)) {
+        if (dl_incomplete < 1) {
             fdchmod = 0600;
         } else {
             fdchmod = 0755;
         }
 
-        log_debug(DEBUGLEVEL_TRANSFER, "opening file %s with flags %d and mode %o", storepath, open_flags, (int)fdchmod);
+        log_debug(DEBUGLEVEL_TRANSFER, "opening file %s with flags %d and mode %o", storepath, open_flags, (int) fdchmod);
         fdout = open(storepath, open_flags, fdchmod);
     }
 
@@ -5254,10 +5260,244 @@ void test_crc32(void)
 }
 #endif
 
+void read_config_cache(void)
+{
+    struct aclmember *entry = NULL;
+    int ct;
+    char *ptr;
+
+    entry = NULL;
+    if (getaclentry("botscript_path", &entry) && ARG0)
+        gl_auto_check_strcpy(botscript_path, ARG0, sizeof(botscript_path));
+
+    entry = NULL;
+    if (getaclentry("botscript_all_characters", &entry) && ARG0) {
+        botscript_all_characters = atoi(ARG0);
+    }
+    if (botscript_all_characters != 0 && botscript_all_characters != 1) {
+        errorlog("botscript_all_characters must be 0 or 1");
+        dologout(0);
+    }
+
+    entry = NULL;
+    if (getaclentry("mmap_amount", &entry) && ARG0) {
+        mmap_amount = atoi(ARG0);
+        if (mmap_amount < 0) {
+            errorlog("mmap_amount lower then 0");
+            dologout(0);
+        } else if (mmap_amount > MAX_MMAP_AMOUNT) {
+            errorlog("mmap_amount higher then %d", MAX_MMAP_AMOUNT);
+            dologout(0);
+        }
+    }
+
+    entry = NULL;
+    if (getaclentry("dl_sendfile", &entry) && ARG0) {
+        sendfile_size = atoi(ARG0);
+        if (sendfile_size == 1) {
+            // old config compatibility
+            sendfile_size = 512;
+        }
+    }
+
+    entry = NULL;
+    if (getaclentry("ul_buffered_force", &entry) && ARG0 != NULL) {
+        ul_buffered_write_size = atoi(ARG0);
+        if (ul_buffered_write_size < 0) {
+            errorlog("ul_buffered_force lower then 0");
+            dologout(0);
+        } else if (ul_buffered_write_size > MAX_UL_BUFFERED_SIZE) {
+            errorlog("ul_buffered_force higher then %d", MAX_UL_BUFFERED_SIZE);
+            dologout(0);
+        }
+    }
+
+    entry = NULL;
+    if (getaclentry("dl_incomplete", &entry) && ARG0) {
+        dl_incomplete = atoi(ARG0);
+    }
+
+    entry = NULL;
+    if (getaclentry("hide_incomplete_file_size", &entry) && ARG0) {
+        hide_incomplete_file_size = atoi(ARG0);
+    }
+
+    entry = NULL;
+    if (getaclentry("free_space", &entry) && ARG0 != NULL)
+        min_freespace = atoi(ARG0);
+
+    entry = NULL;
+    if (getaclentry("use_dir_size", &entry) && ARG0 != NULL) {
+        if (toupper(ARG0[0]) == 'K')
+            use_dir_size = 2;
+        else if (toupper(ARG0[0]) == 'B')
+            use_dir_size = 1;
+        else if (toupper(ARG0[0]) == 'M')
+            use_dir_size = 3;
+        else if (toupper(ARG0[0]) == 'G')
+            use_dir_size = 4;
+        else
+            use_dir_size = 0;
+    }
+
+    entry = NULL;
+    if (getaclentry("display_speed_unit", &entry) && ARG0) {
+        int i = 0;
+        while (speedunits[i] && toupper(ARG0[0]) != speedunits[i][0])
+            ++i;
+        /* No hit, use default K */
+        if (!speedunits[i])
+            i = 0;
+        speedindex = i;
+    }
+    entry = NULL;
+    if (getaclentry("display_size_unit", &entry) && ARG0) {
+        int i = 0;
+        while (sizeunits[i] && toupper(ARG0[0]) != sizeunits[i][0])
+            ++i;
+        /* No hit, use default M */
+        if (!sizeunits[i])
+            i = 1;
+        sizeindex = i;
+    }
+
+    entry = NULL;
+    if (getaclentry("upload_buffer", &entry) && ARG0) {
+        ul_buffer_size = atoi(ARG0) * 1024;
+    }
+    ASSERT(ul_buffer_size > 0);
+    ul_buffer = (char *) malloc(ul_buffer_size);
+    if (ul_buffer == NULL) {
+        errorlog("Failed to allocate upload buffer.");
+        dologout(-1);
+    }
+    log_debug(DEBUGLEVEL_BASIC, "using ul_buffer with size %d", ul_buffer_size);
+
+    entry = NULL;
+    if (getaclentry("download_buffer", &entry) && ARG0) {
+        dl_buffer_size = atoi(ARG0) * 1024;
+        dl_buffer = (char *) malloc(dl_buffer_size);
+        if (dl_buffer == NULL) {
+            errorlog("Failed to allocate download buffer.");
+            dologout(-1);
+        }
+        log_debug(DEBUGLEVEL_BASIC, "using dl_buffer with size %d", dl_buffer_size);
+    } else {
+        ASSERT(dl_buffer_size == 0);
+        ASSERT(dl_buffer == NULL);
+    }
+
+    entry = NULL;
+    if (getaclentry("ignore_recursive_dirlist", &entry) && ARG0) {
+        ignore_recursive_dirlist = atoi(ARG0);
+    }
+
+    entry = NULL;
+    if (getaclentry("lslong", &entry) && ARG0) {
+        gl_auto_check_strcpy(switches, ARG0, sizeof(switches));
+        if (ARG1)
+            maxstars = atoi(ARG1);
+    }
+
+    entry = NULL;
+    if (getaclentry("file_dl_count", &entry) && ARG0) {
+        file_dl_count = atoi(ARG0);
+    }
+
+    entry = NULL;
+    cscript_head = NULL;
+    if (getaclentry("cscript", &entry) && ARG2) {
+        struct custscript *cscript = NULL;
+        do {
+            if (cscript_head == NULL) { /* first element */
+                cscript_head = (struct custscript *) malloc(sizeof(struct custscript));
+                cscript = cscript_head;
+            } else {
+                cscript->next = (struct custscript *) malloc(sizeof(struct custscript));
+                cscript = cscript->next;
+            }
+            cscript->next = NULL;
+            memset(cscript->name, '\0', sizeof(cscript->name));
+            memset(cscript->path, '\0', sizeof(cscript->path));
+            gl_auto_check_strcpy(cscript->name, ARG0, sizeof(cscript->name));
+            if (strcasecmp(ARG1, "pre") == 0)
+                cscript->when = 1;
+            else if (strcasecmp(ARG1, "post") == 0)
+                cscript->when = 2;
+            else
+                cscript->when = 0;
+            gl_auto_check_strcpy(cscript->path, ARG2, sizeof(cscript->path));
+        } while (getaclentry("cscript", &entry)
+                 && ARG2);
+    }
+
+    entry = NULL;
+    if (getaclentry("pasv_ports", &entry) && ARG0 != NULL) {
+        for (ct = 0; ct < pasv_array_size; ct++) {
+            if (!(entry->arg[ct])) {
+                pasv_ports[ct][0] = pasv_ports[ct][1] = 0;
+                continue;
+            }
+            ptr = strchr(entry->arg[ct], '-');
+            if (!ptr) {         /* not a range */
+                pasv_ports[ct][0] = atol(entry->arg[ct]);
+                pasv_ports[ct][1] = 0;
+                continue;
+            }
+            *ptr++ = '\0';
+            pasv_ports[ct][0] = atol(entry->arg[ct]);
+            if ((unsigned int) atol(ptr) < pasv_ports[ct][0]) {
+                errorlog("Incorrect pasv_ports range %s-%s: reversing", entry->arg[ct], ptr);
+                pasv_ports[ct][1] = pasv_ports[ct][0];
+                pasv_ports[ct][0] = atol(ptr);
+            } else if ((unsigned int) atol(ptr) == pasv_ports[ct][0])
+                pasv_ports[ct][1] = 0;  /* not a range */
+            else
+                pasv_ports[ct][1] = atol(ptr);
+        }
+        pasv_port_index = 0;
+    }
+
+    entry = NULL;
+    if (getaclentry("active_ports", &entry) && ARG0 != NULL) {
+        for (ct = 0; ct < pasv_array_size; ct++) {
+            if (!(entry->arg[ct])) {
+                active_ports[ct][0] = active_ports[ct][1] = 0;
+                continue;
+            }
+            ptr = strchr(entry->arg[ct], '-');
+            if (!ptr) {         /* not a range */
+                active_ports[ct][0] = atol(entry->arg[ct]);
+                active_ports[ct][1] = 0;
+                continue;
+            }
+            *ptr++ = '\0';
+            active_ports[ct][0] = atol(entry->arg[ct]);
+            if ((unsigned int) atol(ptr) < active_ports[ct][0]) {
+                errorlog("Incorrect active_ports range %s-%s: reversing", entry->arg[ct], ptr);
+                active_ports[ct][1] = active_ports[ct][0];
+                active_ports[ct][0] = atol(ptr);
+            } else if ((unsigned int) atol(ptr) == active_ports[ct][0])
+                active_ports[ct][1] = 0;        /* not a range */
+            else
+                active_ports[ct][1] = atol(ptr);
+        }
+        active_port_index = 0;
+    }
+
+
+    entry = NULL;
+    if (getaclentry("sim_xfers", &entry) && ARG0 != NULL) {
+        total_sim_downloads = atoi(ARG0);
+        if (ARG1)
+            total_sim_uploads = atoi(ARG1);
+    }
+}
+
 int main(int argc, char **argv, char **envp)
 {
     int on = 1;                 /* Only used for SO_OOBINLINE */
-    int ct, c, argct, bfound;
+    int c, argct, bfound;
     int cnt = 0;
     int i;
     int get_ident = 5;          /* Timeout in secs. to wait for response from server */
@@ -5265,7 +5505,6 @@ int main(int argc, char **argv, char **envp)
     char *config_file = NULL;
     char *strings_file = NULL;
     char *rootpath = NULL;
-    char *ptr;
     char numport[6];
     struct aclmember *entry = NULL;
     sigset_t sigset_get;
@@ -5892,221 +6131,8 @@ int main(int argc, char **argv, char **envp)
     }
 
     init_shm();                 /* Initialize shared memory area */
-    entry = NULL;
-    if (getaclentry("botscript_path", &entry) && ARG0)
-        gl_auto_check_strcpy(botscript_path, ARG0, sizeof(botscript_path));
 
-    entry = NULL;
-    if (getaclentry("botscript_all_characters", &entry) && ARG0) {
-        botscript_all_characters = atoi(ARG0);
-    }
-    if (botscript_all_characters != 0 && botscript_all_characters != 1) {
-        errorlog("botscript_all_characters must be 0 or 1");
-        dologout(0);
-    }
-
-    entry = NULL;
-    if (getaclentry("mmap_amount", &entry) && ARG0) {
-        mmap_amount = atoi(ARG0);
-        if (mmap_amount < 0) {
-            errorlog("mmap_amount lower then 0");
-            dologout(0);
-        } else if (mmap_amount > MAX_MMAP_AMOUNT) {
-            errorlog("mmap_amount higher then %d", MAX_MMAP_AMOUNT);
-            dologout(0);
-        }
-    }
-
-    entry = NULL;
-    if (getaclentry("dl_sendfile", &entry) && ARG0) {
-        sendfile_size = atoi(ARG0);
-        if (sendfile_size == 1) {
-            // old config compatibility
-            sendfile_size = 512;
-        }
-    }
-
-    entry = NULL;
-    if (getaclentry("ul_buffered_force", &entry) && ARG0 != NULL) {
-        ul_buffered_write_size = atoi(ARG0);
-        if (ul_buffered_write_size < 0) {
-            errorlog("ul_buffered_force lower then 0");
-            dologout(0);
-        } else if (ul_buffered_write_size > MAX_UL_BUFFERED_SIZE) {
-            errorlog("ul_buffered_force higher then %d", MAX_UL_BUFFERED_SIZE);
-            dologout(0);
-        }
-    }
-
-    entry = NULL;
-    if (getaclentry("free_space", &entry) && ARG0 != NULL)
-        min_freespace = atoi(ARG0);
-    entry = NULL;
-    if (getaclentry("use_dir_size", &entry) && ARG0 != NULL) {
-        if (toupper(ARG0[0]) == 'K')
-            use_dir_size = 2;
-        else if (toupper(ARG0[0]) == 'B')
-            use_dir_size = 1;
-        else if (toupper(ARG0[0]) == 'M')
-            use_dir_size = 3;
-        else if (toupper(ARG0[0]) == 'G')
-            use_dir_size = 4;
-        else
-            use_dir_size = 0;
-    }
-
-    entry = NULL;
-    if (getaclentry("display_speed_unit", &entry) && ARG0) {
-        int i = 0;
-        while (speedunits[i] && toupper(ARG0[0]) != speedunits[i][0])
-            ++i;
-        /* No hit, use default K */
-        if (!speedunits[i])
-            i = 0;
-        speedindex = i;
-    }
-    entry = NULL;
-    if (getaclentry("display_size_unit", &entry) && ARG0) {
-        int i = 0;
-        while (sizeunits[i] && toupper(ARG0[0]) != sizeunits[i][0])
-            ++i;
-        /* No hit, use default M */
-        if (!sizeunits[i])
-            i = 1;
-        sizeindex = i;
-    }
-
-    entry = NULL;
-    if (getaclentry("upload_buffer", &entry) && ARG0) {
-        ul_buffer_size = atoi(ARG0) * 1024;
-    }
-    ASSERT(ul_buffer_size > 0);
-    ul_buffer = (char *) malloc(ul_buffer_size);
-    if (ul_buffer == NULL) {
-        errorlog("Failed to allocate upload buffer.");
-        dologout(-1);
-    }
-    log_debug(DEBUGLEVEL_BASIC, "using ul_buffer with size %d", ul_buffer_size);
-
-    entry = NULL;
-    if (getaclentry("download_buffer", &entry) && ARG0) {
-        dl_buffer_size = atoi(ARG0) * 1024;
-        dl_buffer = (char *) malloc(dl_buffer_size);
-        if (dl_buffer == NULL) {
-            errorlog("Failed to allocate download buffer.");
-            dologout(-1);
-        }
-        log_debug(DEBUGLEVEL_BASIC, "using dl_buffer with size %d", dl_buffer_size);
-    } else {
-        ASSERT(dl_buffer_size == 0);
-        ASSERT(dl_buffer == NULL);
-    }
-
-    entry = NULL;
-    if (getaclentry("ignore_recursive_dirlist", &entry) && ARG0) {
-        ignore_recursive_dirlist = atoi(ARG0);
-    }
-
-    entry = NULL;
-    if (getaclentry("lslong", &entry) && ARG0) {
-        gl_auto_check_strcpy(switches, ARG0, sizeof(switches));
-        if (ARG1)
-            maxstars = atoi(ARG1);
-    }
-
-    entry = NULL;
-    if (getaclentry("file_dl_count", &entry) && ARG0) {
-        file_dl_count = atoi(ARG0);
-    }
-
-    entry = NULL;
-    cscript_head = NULL;
-    if (getaclentry("cscript", &entry) && ARG2) {
-        struct custscript *cscript = NULL;
-        do {
-            if (cscript_head == NULL) { /* first element */
-                cscript_head = (struct custscript *) malloc(sizeof(struct custscript));
-                cscript = cscript_head;
-            } else {
-                cscript->next = (struct custscript *) malloc(sizeof(struct custscript));
-                cscript = cscript->next;
-            }
-            cscript->next = NULL;
-            memset(cscript->name, '\0', sizeof(cscript->name));
-            memset(cscript->path, '\0', sizeof(cscript->path));
-            gl_auto_check_strcpy(cscript->name, ARG0, sizeof(cscript->name));
-            if (strcasecmp(ARG1, "pre") == 0)
-                cscript->when = 1;
-            else if (strcasecmp(ARG1, "post") == 0)
-                cscript->when = 2;
-            else
-                cscript->when = 0;
-            gl_auto_check_strcpy(cscript->path, ARG2, sizeof(cscript->path));
-        } while (getaclentry("cscript", &entry)
-                 && ARG2);
-    }
-
-    entry = NULL;
-    if (getaclentry("pasv_ports", &entry) && ARG0 != NULL) {
-        for (ct = 0; ct < pasv_array_size; ct++) {
-            if (!(entry->arg[ct])) {
-                pasv_ports[ct][0] = pasv_ports[ct][1] = 0;
-                continue;
-            }
-            ptr = strchr(entry->arg[ct], '-');
-            if (!ptr) {         /* not a range */
-                pasv_ports[ct][0] = atol(entry->arg[ct]);
-                pasv_ports[ct][1] = 0;
-                continue;
-            }
-            *ptr++ = '\0';
-            pasv_ports[ct][0] = atol(entry->arg[ct]);
-            if ((unsigned int) atol(ptr) < pasv_ports[ct][0]) {
-                errorlog("Incorrect pasv_ports range %s-%s: reversing", entry->arg[ct], ptr);
-                pasv_ports[ct][1] = pasv_ports[ct][0];
-                pasv_ports[ct][0] = atol(ptr);
-            } else if ((unsigned int) atol(ptr) == pasv_ports[ct][0])
-                pasv_ports[ct][1] = 0;  /* not a range */
-            else
-                pasv_ports[ct][1] = atol(ptr);
-        }
-        pasv_port_index = 0;
-    }
-
-    entry = NULL;
-    if (getaclentry("active_ports", &entry) && ARG0 != NULL) {
-        for (ct = 0; ct < pasv_array_size; ct++) {
-            if (!(entry->arg[ct])) {
-                active_ports[ct][0] = active_ports[ct][1] = 0;
-                continue;
-            }
-            ptr = strchr(entry->arg[ct], '-');
-            if (!ptr) {         /* not a range */
-                active_ports[ct][0] = atol(entry->arg[ct]);
-                active_ports[ct][1] = 0;
-                continue;
-            }
-            *ptr++ = '\0';
-            active_ports[ct][0] = atol(entry->arg[ct]);
-            if ((unsigned int) atol(ptr) < active_ports[ct][0]) {
-                errorlog("Incorrect active_ports range %s-%s: reversing", entry->arg[ct], ptr);
-                active_ports[ct][1] = active_ports[ct][0];
-                active_ports[ct][0] = atol(ptr);
-            } else if ((unsigned int) atol(ptr) == active_ports[ct][0])
-                active_ports[ct][1] = 0;        /* not a range */
-            else
-                active_ports[ct][1] = atol(ptr);
-        }
-        active_port_index = 0;
-    }
-
-
-    entry = NULL;
-    if (getaclentry("sim_xfers", &entry) && ARG0 != NULL) {
-        total_sim_downloads = atoi(ARG0);
-        if (ARG1)
-            total_sim_uploads = atoi(ARG1);
-    }
+    read_config_cache();
 
     if (ftps) {
         char errorBuffer[MAXPATHLEN] = "";
