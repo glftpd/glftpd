@@ -1293,7 +1293,7 @@ static void print_long_format(CONN *ls_conn, const struct fileinfo *f, const cha
         if (S_ISDIR(f->stat.st_mode) && use_dir_size && use_dir_size2) {
             sprintf(p, "%8llu ", count_dir_size(f->name, where));
         } else {
-            if (hide_incomplete_file_size && (f->stat.st_mode & 0777) == 0755 && (f->stat.st_mtime > (time(NULL) - 30))) {
+            if (hide_incomplete_file_size && ((f->stat.st_mode & 0777) == 0755 || (f->stat.st_mode & 0777) == 0600) && (f->stat.st_mtime > (time(NULL) - 30))) {
                 sprintf(p, "%8llu ", (unsigned long long) 0);
             } else {
                 sprintf(p, "%8llu ", (unsigned long long) f->stat.st_size);

@@ -43,7 +43,9 @@ void genlog(const char *logname, const char *logtype, short withpid, int priorit
 
     if (logtype) {
         if (withpid) {
-            len = snprintf(logbuf, llen, "%s.%03ld %d [%-8u] [%-20s] %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, getpid(), logtype, linebuf);
+            len =
+                snprintf(logbuf, llen, "%s.%03ld %d [%-8u] [%-20s] %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, getpid(), logtype,
+                         linebuf);
         } else {
             len = snprintf(logbuf, llen, "%s.%03ld %d [%-20s] %s\n", timestr, timenow.tv_nsec / 1000000, tmtime.tm_year + 1900, logtype, linebuf);
         }
