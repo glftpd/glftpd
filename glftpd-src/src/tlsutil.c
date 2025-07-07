@@ -629,7 +629,8 @@ int tls_init(void)
     SSL_CTX_set_num_tickets(ssl_dirlist_ctx, 1);
 
     //we should be able to use readahead just fine for data conn
-    SSL_CTX_set_read_ahead(ssl_data_ctx, 1);
+    //since we now use SSL_pending for SSL_read looping we cant read ahead
+    //SSL_CTX_set_read_ahead(ssl_data_ctx, 1);
 
     // listen to resumption tickets from server if it sends one and we are fxp client (wont happen from other glftpd as we disable them...)
     // this is NOT going to work currently as gl only acts as client during fxp (cpsv), usually fxp does upload from the client side and because of tls1.3
@@ -1048,50 +1049,60 @@ ssize_t gl_read(CONN *conn, void *buf, size_t count, char *errorBuffer, size_t e
     if (conn && conn->ssl) {
         ERR_clear_error();
         const char *conn_desc = conn == &ctrl_conn ? "gl_read(ctrl)" : "gl_read(data)";
+        size_t total_read = 0;
 
-        ssize_t c = SSL_read(conn->ssl, buf, count);
-        int read_errno = errno;
-        if (c <= 0) {
-            int err = SSL_get_error(conn->ssl, c);
-            switch (err) {
-            case SSL_ERROR_ZERO_RETURN:
-                /* Clean shutdown did happen, shutdown our side too */
-                SSL_shutdown(conn->ssl);
-                conn->skip_shutdown = 1;
-                c = 0;
-                break;
-            case SSL_ERROR_WANT_WRITE:
-                ASSERT(0);
-                break;
-            case SSL_ERROR_WANT_READ:
-                ASSERT(0);
-                break;
-            case SSL_ERROR_SYSCALL:
-                // workaround for https://github.com/openssl/openssl/issues/25254
-                if ((!ERR_peek_error()) && (read_errno == 0)) {
-                    // if (BIO_eof(SSL_get_rbio(conn->ssl))) {
-                    /* 99.9% of cases this will mean the peer having closed the connection
-                     * without following the standard of sending a close-notify */
+        // SSL_read will return max one SSL record (16kb) so we can loop until we fill our buffer or run out of data
+        while (total_read < count) {
+            ssize_t c = SSL_read(conn->ssl, buf + total_read, count - total_read);
+            int read_errno = errno;
+
+            if (c <= 0) {
+                int err = SSL_get_error(conn->ssl, c);
+                switch (err) {
+                case SSL_ERROR_ZERO_RETURN:
+                    /* Clean shutdown did happen, shutdown our side too */
+                    SSL_shutdown(conn->ssl);
                     conn->skip_shutdown = 1;
-                    c = 0;
-                    break;
-                    //}
+                    return total_read;
+
+                case SSL_ERROR_WANT_WRITE:
+                case SSL_ERROR_WANT_READ:
+                    ASSERT(0);
+                    return -1;
+
+                case SSL_ERROR_SYSCALL:
+                    // workaround for https://github.com/openssl/openssl/issues/25254
+                    if ((!ERR_peek_error()) && (read_errno == 0)) {
+                        // if (BIO_eof(SSL_get_rbio(conn->ssl))) {
+                        /* 99.9% of cases this will mean the peer having closed the connection
+                         * without following the standard of sending a close-notify */
+                        conn->skip_shutdown = 1;
+                        return total_read;
+                        //}
+                    }
+                    handle_ssl_error(err, conn_desc, 0, read_errno, errorBuffer, errorBufferSize);
+                    conn->skip_shutdown = 1;
+                    return -1;
+
+                case SSL_ERROR_SSL:
+                    handle_ssl_error(err, conn_desc, 0, read_errno, errorBuffer, errorBufferSize);
+                    conn->skip_shutdown = 1;
+                    return -1;
+
+                default:
+                    handle_ssl_error(err, conn_desc, 1, read_errno, errorBuffer, errorBufferSize);
+                    return -1;
                 }
-                handle_ssl_error(err, conn_desc, 0, read_errno, errorBuffer, errorBufferSize);
-                conn->skip_shutdown = 1;
-                c = -1;
-                break;
-            case SSL_ERROR_SSL:
-                handle_ssl_error(err, conn_desc, 0, read_errno, errorBuffer, errorBufferSize);
-                conn->skip_shutdown = 1;
-                c = -1;
-                break;
-            default:
-                handle_ssl_error(err, conn_desc, 1, read_errno, errorBuffer, errorBufferSize);
-                c = -1;
             }
+
+            total_read += c;
+
+            // Break early if SSL_pending says there's no more data
+            if (SSL_pending(conn->ssl) == 0)
+                break;
         }
-        return c;
+
+        return total_read;
     } else {
         ssize_t res = read(conn->rsock, buf, count);
         if (res < 0) {
