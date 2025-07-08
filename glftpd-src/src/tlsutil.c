@@ -1097,9 +1097,11 @@ ssize_t gl_read(CONN *conn, void *buf, size_t count, char *errorBuffer, size_t e
 
             total_read += c;
 
-            // Break early if SSL_pending says there's no more data
-            if (SSL_pending(conn->ssl) == 0)
-                break;
+            /* removed as also with normal read we dont really do this
+               // Break early if SSL_pending says there's no more data
+               if (SSL_has_pending(conn->ssl) == 0)
+               break;
+             */
         }
 
         return total_read;
