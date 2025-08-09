@@ -2916,14 +2916,14 @@ int dl_oldway(int filefd, char *buf, off_t blksize)
 
         if (fstat(filefd, &st) >= 0 && st.st_nlink > 0) {
             //file still exists
-
             //see if it is still being uploaded
             if ((st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30))) {
                 //only sleep if file size didnt change
                 if (old_filesize == st.st_size) {
-                    sleep(1);   /* if file is still being uploaded, keep downloading */
+                    usleep(50); /* if file is still being uploaded, keep downloading */
+                } else {
+                    old_filesize = st.st_size;
                 }
-                old_filesize = st.st_size;
             } else {
                 //or it was finished in the meantime, give it one last go
                 if (last_try == 0) {
@@ -2932,6 +2932,8 @@ int dl_oldway(int filefd, char *buf, off_t blksize)
                     break;
                 }
             }
+        } else {
+            break;
         }
     }
 
@@ -3052,9 +3054,10 @@ int dl_sendfile(int infd)
             if ((st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30))) {
                 //only sleep if file size didnt change
                 if (old_filesize == st.st_size) {
-                    sleep(1);   /* if file is still being uploaded, keep downloading */
+                    usleep(50); /* if file is still being uploaded, keep downloading */
+                } else {
+                    old_filesize = st.st_size;
                 }
-                old_filesize = st.st_size;
             } else {
                 //or it was finished in the meantime, give it one last go
                 if (last_try == 0) {
