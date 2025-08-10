@@ -30,6 +30,9 @@ if [ $CROSSCOMP = 0 ]; then
 cd openssl
 ./build_openssl.sh
 cd ..
+cd zlib-ng
+./build_zlib-ng.sh
+cd ..
 fi
 
 if [ -z "$MAKE" ]; then

@@ -4,13 +4,13 @@ SYS_LIBS = -ldl
 include Makefile.common
 
 glftpd-full-dynamic: ${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ $^ -rdynamic ${LIBS} ${SYS_LIBS}
+	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ $^ -rdynamic ${LIBS} ${STATIC_LIBS} ${SYS_LIBS}
 	${STRIP} $@
 
 glftpd:	${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ $^ ${LSTARTFLAGS} ${LIBS} ${LENDFLAGS} ${SYS_LIBS}
+	${CC} ${CFLAGS} ${LFLAGS} -pie -o $@ $^ ${LSTARTFLAGS} ${LIBS} ${LENDFLAGS} ${STATIC_LIBS} ${SYS_LIBS}
 	${STRIP} $@
 
 glftpd-full-static: ${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} ${STATICFLAG} -o $@ $^ ${LIBS} ${SYS_LIBS}
+	${CC} ${CFLAGS} ${LFLAGS} ${STATICFLAG} -o $@ $^ ${LIBS} ${STATIC_LIBS} ${SYS_LIBS}
 	${STRIP} $@

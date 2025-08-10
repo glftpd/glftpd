@@ -26,6 +26,8 @@
 #include <utime.h>
 #include <extensions.h>
 
+
+#include "zlib-ng.h"
 #ifndef AIX
 #include <sys/mount.h>
 #endif
@@ -264,7 +266,7 @@ gid_t groupid = 0;
 
 static off_t dl_buffer_size = 0;
 static char *dl_buffer = NULL;
-static char *ul_buffer = NULL;
+static uint8_t *ul_buffer = NULL;
 static off_t ul_buffer_size = 256 * 1024;
 
 /*
@@ -281,7 +283,6 @@ int swaitint = SWAITINT;
 int is_ip(const char *text);
 void myoob(int sig);
 void randomsig(int sig);
-uint32_t crc32_16bytes_prefetch(const void *data, size_t length, uint32_t previousCrc32, size_t prefetchAhead);
 char *sgetsave(char *s);
 struct passwd *sgetpwnam(char *name);
 void user(char *name);
@@ -3282,7 +3283,7 @@ int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSiz
         byte_count += cnt;
         check_for_cmd();
         if (calc_crc)
-            filecrc = crc32_16bytes_prefetch(ul_buffer, cnt, filecrc, 256);
+            filecrc = zng_crc32(filecrc, ul_buffer, cnt);
         online[PID].bytes_txfer += cnt;
         online[PID].bytes_xfer = (unsigned long long) byte_count;
         check_rate(storepath, uf.traffic_up, 0);
@@ -5256,7 +5257,8 @@ void test_crc32(void)
         buff[i] = (uint8_t) i;
     }
     for (i = 0; i < 10; i++) {
-        crc = crc32_16bytes_prefetch(buff, 2560000, crc, 256);
+        //crc = crc32_16bytes_prefetch(buff, 2560000, crc, 256);
+        crc = zng_crc32(crc, buff, 2560000);
     }
     //printf("%0x\n", crc);
     ASSERT(crc == 0xf80f060d);
@@ -5369,7 +5371,7 @@ void read_config_cache(void)
         ul_buffer_size = atoi(ARG0) * 1024;
     }
     ASSERT(ul_buffer_size > 0);
-    ul_buffer = (char *) malloc(ul_buffer_size);
+    ul_buffer = (uint8_t *) malloc(ul_buffer_size);
     if (ul_buffer == NULL) {
         errorlog("Failed to allocate upload buffer.");
         dologout(-1);

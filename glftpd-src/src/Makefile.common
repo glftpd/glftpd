@@ -1,7 +1,12 @@
 MAKEFLAGS += -j
+ZLIBNGPATH=../../zlib-ng/zlib-ng-bins-static
+ZLIBNGINCLUDE = -I${ZLIBNGPATH}/include
+ZLIBNGLIBS = -L${ZLIBNGPATH}/lib
+
 LIBS   = ${SSLLIBES} -lcrypto ${LZLIBS} ${LINKFLAGS}
-IFLAGS  = -I../include ${SSLINCLUDE}
-LFLAGS  = ${SSLLIBS}
+STATIC_LIBS = -lz-ng
+IFLAGS  = -I../include ${SSLINCLUDE} ${ZLIBNGINCLUDE}
+LFLAGS  = ${SSLLIBS} ${ZLIBNGLIBS}
 CFLAGS  = ${CCFLAGS_ADD} ${LFSFLAGS} -fPIE -W -Wno-format-y2k -fno-omit-frame-pointer ${SSLCFLAG} ${IFLAGS}
 
 
@@ -12,7 +17,7 @@ SRCS = 	  ftpd.c realpath.c dirlog.c nukelog.c strings.c dupelog.c \
 	  userfile.c logs.c zipcheck.c stats.c update.c vers.c\
 	  chpasswd.c pwio.c pwent.c encrypt.c grent.c \
 	  groupio.c groupadd.c purge.c request.c lastonline.c flags.c \
-	  filemode.c groupfile.c copy.c crc32.c gl_file.c alarm.c ${SSLOBJS}
+	  filemode.c groupfile.c copy.c gl_file.c alarm.c ${SSLOBJS}
 
 OBJS = $(SRCS:.c=.o)
 

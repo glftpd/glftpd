@@ -8,14 +8,14 @@ vpath %.a ../../openssl/openssl_bins/lib /usr/local/lib /opt/local/lib
 include Makefile.common
 
 glftpd-full-dynamic: ${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -Wl,-pie -o $@ ${OBJS} -rdynamic ${LIBS} ${SYS_LIBS} -ldl
+	${CC} ${CFLAGS} ${LFLAGS} -Wl,-pie -o $@ ${OBJS} -rdynamic ${LIBS} ${STATIC_LIBS} ${SYS_LIBS} -ldl
 	${STRIP} $@
 
 glftpd:	${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -o $@ $^ ${LIBS} ${SYS_LIBS}
+	${CC} ${CFLAGS} ${LFLAGS} -o $@ $^ ${LIBS} ${STATIC_LIBS} ${SYS_LIBS}
 	${STRIP} $@
 
 #doesnt work on osx
 glftpd-full-static: ${OBJS}
-	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBS} ${SYS_LIBS} -ldl
+	${CC} ${CFLAGS} ${LFLAGS} -static -o $@ ${OBJS} ${LIBS} ${STATIC_LIBS} ${SYS_LIBS} -ldl
 	${STRIP} $@

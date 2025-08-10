@@ -5,6 +5,7 @@
             "includePath": [
                 "${workspaceFolder}/include",
                 "${workspaceFolder}/../openssl/openssl_bins/include"
+                "${workspaceFolder}/../zlib-ng/zlib-ng-static-bins/include"
             ],
             "defines": [
                 "TLS",
