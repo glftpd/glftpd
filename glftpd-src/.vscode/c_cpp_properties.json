@@ -4,8 +4,8 @@
             "name": "Linux",
             "includePath": [
                 "${workspaceFolder}/include",
-                "${workspaceFolder}/../openssl/openssl_bins/include"
-                "${workspaceFolder}/../zlib-ng/zlib-ng-static-bins/include"
+                "${workspaceFolder}/../openssl/openssl_bins/include",
+                "${workspaceFolder}/../zlib-ng/zlib-ng-bins-static/include"
             ],
             "defines": [
                 "TLS",

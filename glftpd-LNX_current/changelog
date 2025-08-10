@@ -27,6 +27,8 @@ New:	Added a new startup option '-Q <number>' to control the ammount of seconds 
 Fix:	Fixed a race condition during login where multiple glftpd instances could think they use the same SHM slot. 
 Fix:	FEAT command now returns properly formatted response again.
 Fix:	Fixed some cases where SHM wasnt updated at the right time before/after a transfer. (currentdir and bytes)
+Change: Optimized the way SSL data were read during upload.
+Change:	Replaced our CRC32 implementation with zlib-ng for even faster calculation if you cpu supports PCLMULQDQ.
 
 glFTPd v2.15 (2024-12-27):
 New:	Added "TLS_KTLS 0/1" config option to allows enabling kTLS support which is for now disabled by default

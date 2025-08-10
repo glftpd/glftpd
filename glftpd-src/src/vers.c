@@ -1,5 +1,6 @@
 #include <config.h>
 #include "headers.h"
+#include "zlib-ng.h"
 
 #ifdef TLS
 #include <openssl/crypto.h>
@@ -42,13 +43,13 @@
 #endif
 
 #ifdef SSP
-#define SSP_VER "+SSP"
+#define SSP_VER " +SSP"
 #else
 #define SSP_VER
 #endif
 
 // hide it from outside use
-#define VERSION_FORMAT GLVER IS_DEBUG " ("__DATE__") " IS_64BIT " " OS "+TLS(%s)" SSP_VER
+#define VERSION_FORMAT GLVER IS_DEBUG " ("__DATE__") " IS_64BIT " " OS " +TLS(%s)" SSP_VER " +zlib-ng(" ZLIBNG_VERSION ")"
 char *GetGlVersion(void)
 {
     static char builtVersion[MAXPATHLEN];
