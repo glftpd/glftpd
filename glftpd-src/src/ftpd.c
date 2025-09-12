@@ -1902,7 +1902,7 @@ int store(char *par_name, char *mode_ptr, int unique)
             if (statres == 0) {
                 off_t expected = restart_point + byte_count;
                 if (st.st_size != expected) {
-                    log_debug(DEBUGLEVEL_TRANSFER, "store() done: %s, filesize didnt match, expected %l, real %l", storepath, expected, st.st_size);
+                    log_debug(DEBUGLEVEL_TRANSFER, "store() done: %s, filesize didnt match, expected %ld (restart_point %ld, byte_count %ld), real %ld", storepath, expected, restart_point, byte_count, st.st_size);
                     filecrc = 0;
                 }
             } else {
