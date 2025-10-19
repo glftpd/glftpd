@@ -14,6 +14,12 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
         use: cp -f glftpd /glftpd/bin
 
 --------------------------------------------------------------------------------
+2.15->2.16:
+REQUIRED:
+* Replace binaries and glstrings.bin
+* Rename ECDHE_CURVES to CURVES_LIST in your glftpd.conf if you for some reason use it.
+RECOMMENDED:
+
 2.14->2.15:
 REQUIRED:
 * Replace binaries and glstrings.bin

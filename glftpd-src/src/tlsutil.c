@@ -63,8 +63,8 @@ int x509_to_user(X509 * peer_cert, char *userid, int len);
 static void gl_close(CONN * conn, int close_sock);
 
 int sslops = DEFAULTOPS;
-char *ecdhe_curves = NULL;
-int ecdhe_manual = 0;
+char *curves_list = NULL;
+int curves_manual = 0;
 
 int force_clean_shutdown = 0;
 int ftps = 0;
@@ -211,10 +211,10 @@ int tls_set_config(void)
         return 1;
     }
 
-    char *curves = gl_strdup(get_from_acl("ECDHE_CURVES", NULL));
+    char *curves = gl_strdup(get_from_acl("CURVES_LIST", NULL));
     if (curves != NULL) {
-        ecdhe_curves = curves;
-        ecdhe_manual = 1;
+        curves_list = curves;
+        curves_manual = 1;
     }
     return 0;
 }
@@ -529,8 +529,8 @@ int tls_init_ctx(const char *id, SSL_CTX **ssl_ctx_res, char *tls_cipher_list, c
     }
 
     SSL_CTX_set_dh_auto(ssl_ctx, 1);
-    if (ecdhe_manual != 0) {
-        ASSERT(SSL_CTX_set1_curves_list(ssl_ctx, ecdhe_curves));
+    if (curves_manual != 0) {
+        ASSERT(SSL_CTX_set1_curves_list(ssl_ctx, curves_list));
     }
 
     ASSERT(tls_cipher_list);
@@ -687,9 +687,32 @@ void tls_close_session(CONN *conn)
 void tls_dump_info(SSL *ssl, char *type)
 {
     char *subject = NULL;
-    log_debug(DEBUGLEVEL_SSL, "%s TLS connection using cipher %s (version %s) (%d bits)", type, SSL_get_cipher(ssl),
-              SSL_get_cipher_version(ssl), SSL_get_cipher_bits(ssl, NULL));
-    /* this is nice to know, reused means lots cpu usage saved */
+    const SSL_CIPHER *cipher = SSL_get_current_cipher(ssl);
+    char *desc = SSL_CIPHER_description(cipher, NULL, 0);
+    if (desc != NULL) {
+        log_debug(DEBUGLEVEL_SSL, "%s TLS connection using cipher %s", type, desc);
+        OPENSSL_free(desc);
+    }
+    const char *group_name = SSL_get0_group_name(ssl);
+    log_debug(DEBUGLEVEL_SSL, "%s TLS connection using Key Exchange group %s", type, group_name ? group_name : "(unknown)");
+
+    {
+        const char *sig_name;
+        int signature_res = SSL_get0_signature_name(ssl, &sig_name);
+        if (signature_res) {
+            log_debug(DEBUGLEVEL_SSL, "%s TLS connection using signature scheme %s", type, sig_name ? sig_name : "(unknown)");
+        }
+    }
+
+    {
+        const char *sig_name;
+        int signature_res = SSL_get0_peer_signature_name(ssl, &sig_name);
+        if (signature_res) {
+            log_debug(DEBUGLEVEL_SSL, "%s TLS connection using peer signature scheme %s", type, sig_name ? sig_name : "(unknown)");
+        }
+    }
+
+/* this is nice to know, reused means lots cpu usage saved */
     log_debug(DEBUGLEVEL_SSL, "%s TLS data connection reused status : %s", type, SSL_session_reused(ssl) ? "yes" : "no");
 
     subject = tls_get_subject_name(ssl);

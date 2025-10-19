@@ -436,7 +436,7 @@ dsa_cert_file <filepath>
 	Same as "cert_file" but kept for backwards compatibility.
 	Used if no "rsa_cert_file" and "cert_file" settings exist.
 
-ecdhe_curves <string>
+curves_list <string>
 	You can specify other ECDHE curves in order of fallback than the default
 	used "P-521:P-384:P-256" or equivalent "secp521r1:secp384r1:secp256k1",
 	in case your openssl lib does not provide it or you want to use a faster

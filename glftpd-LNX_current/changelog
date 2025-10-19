@@ -29,6 +29,13 @@ Fix:	FEAT command now returns properly formatted response again.
 Fix:	Fixed some cases where SHM wasnt updated at the right time before/after a transfer. (currentdir and bytes)
 Change: Optimized the way SSL data were read during upload.
 Change:	Replaced our CRC32 implementation with zlib-ng for even faster calculation if you cpu supports PCLMULQDQ.
+New:	Added debug logging for SSL that shows not only SSL Cipher was used but also what TLS1.3 signature scheme
+	and key exchange was used in case of AEAD cipher. With openssl 3.5+ you can see and verify Quantum Safe
+	algoritms being used if also the client uses openssl 3.5+.
+New:	As we now use openssl 3.5+ you are also able to generate new Quantum Safe certificates, however this is not
+	really necessary since openssl is able to use Quantum Safe key exchange even with RSA certificate underneath.
+Change: Renamed ECDHE_CURVES to CURVES_LIST in glftpd.conf to make it less confusing. I still recommend not changing the
+	openssl default that now automatically prefer QS over the old curves.
 
 glFTPd v2.15 (2024-12-27):
 New:	Added "TLS_KTLS 0/1" config option to allows enabling kTLS support which is for now disabled by default
