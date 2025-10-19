@@ -2002,20 +2002,22 @@ void testfile(int interactive, enum ZIPCHECK_STATUS status)
     succ = check_file(storepath, filecrc, interactive, status);
     log_debug(DEBUGLEVEL_TRANSFER, "check_file %d", succ);
     if (succ) {                 /* error from zipscript */
-        if (succ == 127)
-            succ = 1;           /* 127 = can't execute? */
-        if (interactive && succ == 1) {
+        if (interactive && (succ == 1 || succ == 127)) {
             stringreply(226, 517, 1);
-            /*lreply(226, "Error: post_check script (zipscript) could not be executed, file not tested."); */
-            errorlog("Error: zipscript could not be executed, file %s not tested. Return value %d", storepath, succ);
-            chmod(storepath, 0644);
-        } else {
-            log_debug(DEBUGLEVEL_TRANSFER, "deleting %s", storepath);
-            unlink(storepath);
-            if (added_dupe)
-                delete_dupe(storepath, 0);
-            added_dupe = 0;
+            /*lreply(226, "Error: post_check script (zipscript) failed. File not tested."); */
+            errorlog("Error: zipscript reported error executing, file %s not tested. Return value %d", storepath, succ);
+            if (succ == 127) {
+                /* 127 = can't execute? */
+                succ = 1;
+            }
         }
+
+        log_debug(DEBUGLEVEL_TRANSFER, "deleting %s", storepath);
+        unlink(storepath);
+        if (added_dupe)
+            delete_dupe(storepath, 0);
+        added_dupe = 0;
+
         if (interactive && (succ > 9) && (succ < 1011)) {
             stringreply(226, 518, 1, succ - 10);
             /*lreply(226, "Delaying for %d seconds", succ - 10); */

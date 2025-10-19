@@ -208,5 +208,13 @@ int ftpd_pclose(FILE *iop)
 //    signal(SIGCHLD, SIG_IGN);
 //#endif
     sigprocmask(SIG_SETMASK, &omask, (sigset_t *) NULL);
-    return (pid == -1 ? -1 : WEXITSTATUS(stat_loc));
+    if (pid == -1) {
+        return -1;
+    }
+
+    if (!WIFEXITED(stat_loc)) {
+        return -1;
+    }
+
+    return WEXITSTATUS(stat_loc);
 }
