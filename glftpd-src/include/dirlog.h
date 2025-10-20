@@ -10,7 +10,6 @@ extern int32_t *last_dirlog_filesize;
 
 void init_dirlog_cache(void);
 void clean_dirlog_cache(void);
-void botscript_exec(const char *type, const char *arg);
 void logdir(char *logdir);
 void dirlog_update(char *dirpath, unsigned long long bytes, int mode);
 void dirlog_edit(char *dirpath, char *newpath, int update);

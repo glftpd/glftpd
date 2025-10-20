@@ -12,8 +12,13 @@
 #include <sys/stat.h>
 #include "headers.h"
 
-//static struct dirlog log;
 void botscript_exec(const char *type, const char *arg)
+{
+    botscript_exec2(type, arg, NULL);
+}
+
+//static struct dirlog log;
+void botscript_exec2(const char *type, const char *arg, const char *arg2)
 {
     struct stat st;
     if (stat(botscript_path, &st) == 0) {
@@ -29,8 +34,22 @@ void botscript_exec(const char *type, const char *arg)
                     return;
                 }
             }
+            if (arg2 != NULL) {
+                // Checked to avoid unwanted execution in badly written shellscripts.
+                // It's not necessary for execve().
+                for (const char *p = arg2; *p; p++) {
+                    if (strchr("&;|`", *p) != NULL) {
+                        errorlog("bad chars in path, not executing botscript. (path=%s)", arg);
+                        return;
+                    }
+                }
+            }
         }
-        fp = glftpd_popen(botscript_path, 2, (char *) type, (char *) arg);
+        if (arg2 == NULL) {
+            fp = glftpd_popen(botscript_path, 2, (char *) type, (char *) arg);
+        } else {
+            fp = glftpd_popen(botscript_path, 3, (char *) type, (char *) arg, (char *) arg2);
+        }
         if (fp != NULL) {
             while (fgets(buf, sizeof(buf), fp) != NULL);
             ftpd_pclose(fp);
@@ -430,7 +449,6 @@ void logdir(char *logdir)
     }
     //update filesize
     return_dirlog_cache(cache);
-    botscript_exec("NEWDIR", log.dirname);
     glftpd_unlock();
     seteuid(oldid);
     enable_signaling();
@@ -551,9 +569,6 @@ void dirlog_edit(char *dirpath_full, char *newpath, int update)
         log.status = update;
         log.uptime = time(NULL);
         log.uptime += zonecorr;
-        if (update == 3) {
-            botscript_exec("DELDIR", log.dirname);
-        }
     }
     fwrite(&log, sizeof(struct dirlog), 1, file);
     fflush(file);

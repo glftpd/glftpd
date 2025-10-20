@@ -38,6 +38,8 @@ Change: Renamed ECDHE_CURVES to CURVES_LIST in glftpd.conf to make it less confu
 	openssl default that now automatically prefer QS over the old curves.
 Change: If zipscript returns 1 or 127 we now assume the same as if zipscript failed the test and delete the file. Until
 	now glftpd just left the file untouched.
+Change: botscript is now executed for all NEWDIR/DELDIR events even outside of dirlog configuration paths.
+New:	botscript will now get executed on rename with RENAME parameter and a from and to path.
 
 glFTPd v2.15 (2024-12-27):
 New:	Added "TLS_KTLS 0/1" config option to allows enabling kTLS support which is for now disabled by default

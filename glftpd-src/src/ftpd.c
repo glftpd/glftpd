@@ -3672,8 +3672,12 @@ int delcmd(char *name)
             perror_reply(550, name);
             return 1;
         }
-        if ((dirright = rights_check("dirlog", namebuff, 2)))
+        if ((dirright = rights_check("dirlog", namebuff, 2))) {
             dirlog_edit(namebuff, NULL, 3);
+        }
+
+        botscript_exec("DELDIR", namebuff);
+
         if ((logging == 2) || (logging && dirright))
             log_wtmp("DELDIR: \"%s\" \"%.23s\" \"%s\" \"%s\"", namebuff, uf.name, uf.group_user[0], uf.tagline);
         stringreply(250, 9, 0, "DELE");
@@ -4125,6 +4129,9 @@ int makedir(char *name)
         logdir(tempbuf);
         dupelog(tempbuf);
     }
+
+    botscript_exec("NEWDIR", tempbuf);
+
     if ((logging == 2) || (logging && dirright))
         log_wtmp("NEWDIR: \"%s\" \"%.23s\" \"%.15s\" \"%.64s\"", tempbuf, uf.name, uf.group_user[0], uf.tagline);
     stringreply(257, 13, 0, strip_homedir(tempbuf));
@@ -4233,8 +4240,12 @@ int removedir(char *name)
             perror_reply(550, name);
         return 1;
     }
-    if ((dirright = rights_check("dirlog", namebuff, 2)))
+    if ((dirright = rights_check("dirlog", namebuff, 2))) {
         dirlog_edit(namebuff, NULL, 3);
+    }
+
+    botscript_exec("DELDIR", namebuff);
+
     if ((logging == 2) || (logging && dirright))
         log_wtmp("DELDIR: \"%s\" \"%.23s\" \"%s\" \"%s\"", namebuff, uf.name, uf.group_user[0], uf.tagline);
     ack("RMD");
@@ -4354,6 +4365,7 @@ int renamecmd(char *from, char *to)
     }
 
     dirlog_edit(file1, file2, 0);
+    botscript_exec2("RENAME", file1, file2);
     ack("RNTO");
     return 0;
 }

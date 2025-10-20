@@ -303,6 +303,7 @@ void add_lastonline(void);
 void addip(int msgcode, char *args);
 void attach(char *dest, const char *dirname, const char *name);
 void botscript_exec(const char *type, const char *arg);
+void botscript_exec2(const char *type, const char *arg, const char *arg2);
 void changegroupadmin(int msgcode, char *argus);
 void check_rate(char *path, unsigned long user_rate, int direction);
 void chpgroup(int msgcode, char *argus);
