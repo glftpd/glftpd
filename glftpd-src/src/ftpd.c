@@ -82,6 +82,7 @@ socklen_t ctrl_addrlen, his_addrlen, dd_addrlen;
 struct data_addr_pasv {
     char name[INET6_ADDRSTRLEN];
     unsigned int allow_non_local;
+    unsigned int requires_non_local;
     unsigned int af;            /* address family, AF_INET or AF_INET6 */
     struct data_addr_pasv *next;
 };
@@ -4707,6 +4708,7 @@ void getpasvname(void)
     pasv_addr = addr_head_p;
     memset(pasv_addr->name, '\0', sizeof(pasv_addr->name));
     pasv_addr->allow_non_local = 0;
+    pasv_addr->requires_non_local = 0;
     pasv_addr->af = AF_UNSPEC;
     pasv_names = NULL;
 
@@ -4752,6 +4754,7 @@ void getpasvname(void)
 
                     memset(pasv_addr->name, '\0', sizeof(pasv_addr->name));
                     pasv_addr->allow_non_local = 0;
+                    pasv_addr->requires_non_local = 0;
                     pasv_addr->af = AF_INET;
 
                     if (tempbuf[0])
@@ -4770,6 +4773,8 @@ void getpasvname(void)
                         pasv_addr->af = AF_INET6;
                     if (ARG1 && atoi(ARG1) == 1)
                         pasv_addr->allow_non_local = 1;
+                    if (ARG1 && atoi(ARG1) == 2)
+                        pasv_addr->requires_non_local = 1;
 
                     ++pasv_count;
                 }
@@ -4788,12 +4793,15 @@ void getpasvname(void)
             }
             memset(pasv_addr->name, '\0', sizeof(pasv_addr->name));
             pasv_addr->allow_non_local = 0;
+            pasv_addr->requires_non_local = 0;
             pasv_addr->af = AF_INET;
             normalize_addr(ARG0, pasv_addr->name, sizeof(pasv_addr->name));
             if (strchr(pasv_addr->name, ':'))
                 pasv_addr->af = AF_INET6;
             if (ARG1 && atoi(ARG1) == 1)
                 pasv_addr->allow_non_local = 1;
+            if (ARG1 && atoi(ARG1) == 2)
+                pasv_addr->requires_non_local = 1;
             pasv_count++;
         }
     }
@@ -4902,6 +4910,12 @@ int passive(int pasv_mode, unsigned int af)
     start = pasv_addr;
     do {
         pasv_addr = pasv_addr->next;
+
+        // if line is marked with 2 and we didnt read local yet, skip
+        if (j != 0 && pasv_addr->requires_non_local) {
+            continue;
+        }
+
         if (!pasv_addr->allow_non_local && pasv_addr->name[0]) {
             /* if using pasv_addr, use that ip */
             /* for round-robin, take first hit */
@@ -4924,6 +4938,7 @@ int passive(int pasv_mode, unsigned int af)
             report = pasv_addr;
             j = 0;
         }
+        log_debug(DEBUGLEVEL_IP, "%s %s %d %d", toreportip, tobindip, i, j);
     } while (start != pasv_addr && (i || j == 1));
 
     if (i) {
