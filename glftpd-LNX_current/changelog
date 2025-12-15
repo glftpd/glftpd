@@ -40,6 +40,9 @@ Change: If zipscript returns 1 or 127 we now assume the same as if zipscript fai
 	now glftpd just left the file untouched.
 Change: botscript is now executed for all NEWDIR/DELDIR events even outside of dirlog configuration paths.
 New:	botscript will now get executed on rename with RENAME parameter and a from and to path.
+Change: pasv_addr now allows configuring ip to bind and ip to report to ftp client at the same time by setting the
+	"pasv_addr reportip 1" in one line and "pasv_addr bind_ip 2" in the next line. You can have multiple pairs
+	like this for round-robin rotation.
 
 glFTPd v2.15 (2024-12-27):
 New:	Added "TLS_KTLS 0/1" config option to allows enabling kTLS support which is for now disabled by default

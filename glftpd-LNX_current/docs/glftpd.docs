@@ -1007,7 +1007,7 @@ bouncer_ip <IP|hostname> [IP|hostname ...]
 
 	Example: bouncer_ip 1.2.3.4 bnc.dynamicip.net static.bouncer.com
 
-pasv_addr <IP|hostname> [1]
+pasv_addr <IP|hostname> [1/2]
 	Determines which IP or hostname is used for passive mode.
 
 	If you want glftpd to bind to this interface (for example, if you use
@@ -1015,7 +1015,10 @@ pasv_addr <IP|hostname> [1]
 	not use the default one), just do "pasv_addr x.x.x.x". If you want
 	glftpd to only report this IP to the client but to bind to the default
 	interface (as in when your box only has an internal IP and you're using
-	NAT), do "pasv_addr x.x.x.x 1".
+	NAT), do "pasv_addr x.x.x.x 1". To configure both bind ip address
+	and report ip address at the same time, configure first the report
+	ip adress with "pasv_addr x.x.x.x 1" and bind ip adress in the next
+	line with "pasv_addr y.y.y.y 2". This will make them work as a pair.
 
 	If you have multiple pasv_addr lines, glftpd will cycle through them in
 	a round-robin style each time a file is transferred using passive mode.
