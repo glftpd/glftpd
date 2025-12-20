@@ -596,7 +596,7 @@ int match_dir(char *path, int sres)
     return 0;
 }
 
-#ifdef LINUX
+#ifdef __GLIBC__
 #include <execinfo.h>
 #endif
 
@@ -606,7 +606,7 @@ void print_trace(void)
     if (online) {
         log_debug(DEBUGLEVEL_CRASH, "Last command was %s", online[PID].status);
     }
-#ifdef LINUX
+#ifdef __GLIBC__
 
 #define STACK_SIZE 64
     void *array[STACK_SIZE];
