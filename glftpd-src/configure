@@ -54,6 +54,8 @@ for opt in $@; do
       LFS=0
    elif [ "$opt" = "--with-tls-path" ]; then
       TLS_PATH=1
+   elif [ "$opt" = "--with-zlibng-path" ]; then
+      ZLIBNG_PATH=1
    elif [ "$opt" = "--with-crosscomp" ]; then
       CROSSCOMP=1
    else
@@ -61,12 +63,16 @@ for opt in $@; do
 	TLS_PATH="$opt"
 	continue
       fi
+      if [ $ZLIBNG_PATH -eq 1 ]; then
+	ZLIBNG_PATH="$opt"
+	continue
+      fi
 
       if [ -z "$os" ]; then
        os=$opt
       else
        echo "Error : unknown param"
-       echo "Usage : $0 [--with-tls-path <path>] [--with-debug] [--with-stack-prot] [--without-tls] [--without-lfs] [--with-march686] lnx/fbsd/etc"
+       echo "Usage : $0 [--with-tls-path <path>] [--with-zlibng-path <path>] [--with-debug] [--with-stack-prot] [--without-tls] [--without-lfs] [--with-march686] lnx/fbsd/etc"
        exit 1
       fi
    fi
@@ -319,10 +325,16 @@ ln -s config.h.$os include/config.h
 echo Creating Makefile.include...
 rm -f Makefile.include
 
+if [ ! -z $ZLIBNG_PATH ]; then
+  echo "ZLIBNGPATH=$ZLIBNG_PATH" >>Makefile.include
+else
+  echo "ZLIBNGPATH=../../zlib-ng/zlib-ng-bins-static" >>Makefile.include
+fi
+
 # Set the TLS options in the Makefile
 if [ $TLS -eq 1 ]; then
  if [ $SSLDIR != "/usr" ]; then
-  echo "SSLINCLUDE = -I$SSLDIR/include" >Makefile.include
+  echo "SSLINCLUDE = -I$SSLDIR/include" >>Makefile.include
   echo "SSLLIBS    = -L$SSLDIR/lib -L$SSLDIR/lib64" >>Makefile.include
  else
   echo "SSLINCLUDE =" >>Makefile.include

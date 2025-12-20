@@ -1,5 +1,4 @@
 MAKEFLAGS += -j
-ZLIBNGPATH=../../zlib-ng/zlib-ng-bins-static
 ZLIBNGINCLUDE = -I${ZLIBNGPATH}/include
 ZLIBNGLIBS = -L${ZLIBNGPATH}/lib
 
