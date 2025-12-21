@@ -73,10 +73,17 @@ int main(int argc, char **argv, char **envp)
     }
     sysconfig();
 
-    if (a_reset || d_reset || w_reset || m_reset)
-	switches++;
+    if (a_reset || d_reset || w_reset || m_reset) {
+		switches++;
+	}
+
     snprintf(userpath, MAXPATHLEN, "%s%s/users", rootpath, datapath);
     dirf = opendir(userpath);
+	if(dirf == NULL) {
+   		printf("Failed to open directory for (%s)\n", userpath);
+	    exit(1);
+	}
+	
     while ((dn = readdir(dirf)) != NULL) {
 	snprintf(userfile, MAXPATHLEN, "%s/%s", userpath, dn->d_name);
 	if (invaliduser(dn->d_name, 0))

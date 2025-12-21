@@ -38,15 +38,15 @@ fi
 rm -rf "$ZLIB_BINS" "$ZLIB_BINS_STATIC"
 cd "$ZLIB_DIR"
 
-#./configure
-#$MAKE clean
-#$MAKE -j
-#$MAKE install prefix="$ZLIB_BINS"
-
-./configure --static
+./configure
 $MAKE clean
 $MAKE -j
-$MAKE install prefix="$ZLIB_BINS_STATIC"
+$MAKE install prefix="$ZLIB_BINS"
+
+#./configure --static
+#$MAKE clean
+#$MAKE -j
+#$MAKE install prefix="$ZLIB_BINS_STATIC"
 
 cd ..
 

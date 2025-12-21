@@ -6,7 +6,7 @@ LIBS   = ${SSLLIBES} -lcrypto ${LZLIBS} ${LINKFLAGS}
 STATIC_LIBS = -lz-ng
 IFLAGS  = -I../include ${SSLINCLUDE} ${ZLIBNGINCLUDE}
 LFLAGS  = ${SSLLIBS} ${ZLIBNGLIBS}
-CFLAGS  = ${CCFLAGS_ADD} ${LFSFLAGS} -fPIE -W -Wno-format-y2k -fno-omit-frame-pointer ${SSLCFLAG} ${IFLAGS}
+CFLAGS  = ${CCFLAGS_ADD} ${CCFLAGS_ADD_ASAN} ${LFSFLAGS} -fPIE -W -Wno-format-y2k -fno-omit-frame-pointer ${SSLCFLAG} ${IFLAGS}
 
 
 SRCS = 	  ftpd.c realpath.c dirlog.c nukelog.c strings.c dupelog.c \

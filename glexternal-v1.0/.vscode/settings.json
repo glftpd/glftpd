@@ -1,0 +1,18 @@
+{
+    "files.exclude": {
+        "**/*.o": true,
+        "**/*.P": true,
+        "**/*.d": true,
+        "src/glftpd": true,
+        "src/glftpd-*": true
+    },
+    "files.associations": {
+        "*.c": "c",
+        "*.h": "c",
+        "*.y": "yacc",
+        "limits": "c",
+        "type_traits": "c",
+        "cstdarg": "c"
+    },
+    "cmake.configureOnOpen": false,
+}
