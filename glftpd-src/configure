@@ -39,6 +39,7 @@ fi
 echo MAKE=$MAKE
 
 TLS_PATH=0
+ZLIBNG_PATH=0
 
 # Check the arguments
 for opt in $@; do
@@ -325,10 +326,10 @@ ln -s config.h.$os include/config.h
 echo Creating Makefile.include...
 rm -f Makefile.include
 
-if [ ! -z $ZLIBNG_PATH ]; then
-  echo "ZLIBNGPATH=$ZLIBNG_PATH" >>Makefile.include
-else
+if [ $ZLIBNG_PATH -eq 0 ]; then
   echo "ZLIBNGPATH=../../zlib-ng/zlib-ng-bins" >>Makefile.include
+else
+  echo "ZLIBNGPATH=$ZLIBNG_PATH" >>Makefile.include
 fi
 
 # Set the TLS options in the Makefile
