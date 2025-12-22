@@ -176,7 +176,7 @@ double calc_time(int pid)
     gettimeofday(&tstop, (struct timezone *) 0);
     delta = ((tstop.tv_sec * 10.) + (tstop.tv_usec / 100000.)) - ((online[pid].tstart.tv_sec * 10.) + (online[pid].tstart.tv_usec / 100000.));
     delta = delta / 10.;
-    rate = ((online[pid].bytes_xfer / 1024.0) / (delta));
+    rate = ((online[pid].bytes_xfer / (1024.0 * 1024.0)) / (delta));
     if (!rate)
 	rate++;
     return (double) (rate);

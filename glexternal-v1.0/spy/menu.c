@@ -302,13 +302,13 @@ void mvparse(int pos)
     wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
     mvwprintw(mainmenu, 1, ((3 * max_x / 4) - (length / 2) - 5), "%s", str_online);
 
-    sprintf(str_totalspeed, "Total Up: %7.1f K/s", upload_speed);
+    sprintf(str_totalspeed, "Total Up: %7.1f M/s", upload_speed);
     mvwprintw(mainmenu, max_y - YLINES + 4, 2, "%s", str_totalspeed);
 
-    length = sprintf(str_totalspeed, "Total Down: %7.1f K/s", download_speed);
+    length = sprintf(str_totalspeed, "Total Down: %7.1f M/s", download_speed);
     mvwprintw(mainmenu, max_y - YLINES + 4, ((max_x / 2) - (length / 2) - 3), "%s", str_totalspeed);
 
-    length = sprintf(str_totalspeed, "Total Bandwidth: %7.1f K/s", total_speed);
+    length = sprintf(str_totalspeed, "Total Bandwidth: %7.1f M/s", total_speed);
     mvwprintw(mainmenu, max_y - YLINES + 4, (max_x - length - 2), "%s", str_totalspeed);
 
     wattroff(mainmenu, COLOR_PAIR(STYLE_NORMAL));
@@ -338,8 +338,7 @@ void display_userdata(int row, int user)
 	    strncpy(filename, strrchr(action + 5, '/') + 1, sizeof(filename));
 	else
 	    strncpy(filename, action + 5, sizeof(filename));
-	snprintf(action, max_x - 15, "UL: %" PRIu64 "KB @ %.1fK/s, %-s", (online[user].bytes_xfer / 1024L), (double) calc_time(user), filename);
-	//snprintf(action,max_x - 15, "UL: %lluKB @ x %s",(online[user].bytes_xfer / 1024L), filename);
+	snprintf(action, max_x - 15, "UL: %" PRIu64 "MB @ %.1fM/s, %-s", (online[user].bytes_xfer / (1024L*1024L)), (double) calc_time(user), filename);
 
 	trim(action);
 
@@ -365,7 +364,7 @@ void display_userdata(int row, int user)
 	    strncpy(filename, action + 5, sizeof(filename));
 	filename[sizeof(filename) - 1] = '\0';
 	bzero(action, sizeof(action));
-	snprintf(action, max_x - 15, "DL: %" PRIu64 "KB @ %.1fK/s, %s", (online[user].bytes_xfer / 1024L), (double) calc_time(user), filename);
+	snprintf(action, max_x - 15, "DL: %" PRIu64 "MB @ %.1fM/s, %s", (online[user].bytes_xfer / (1024L*1024L)), (double) calc_time(user), filename);
 	trim(action);
 
 	download_speed += (double) calc_time(user);
