@@ -2816,49 +2816,51 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
         return 0;
     case TYPE_I:
     case TYPE_L:
-        int filefd = fileno(instr);
-        alarm(data_timeout);
+        {
+            int filefd = fileno(instr);
+            alarm(data_timeout);
 #ifdef HAVE_SENDFILE
-        if ((get_global_rate(receivepath, 1) == 0) && (uf.traffic_down == 0)) {
-            int cansendfile = 1;
-            if (tls_on_data != 0) {
-                ASSERT(data_conn.ssl != NULL);
-                cansendfile = BIO_get_ktls_send(SSL_get_wbio(data_conn.ssl));
+            if ((get_global_rate(receivepath, 1) == 0) && (uf.traffic_down == 0)) {
+                int cansendfile = 1;
+                if (tls_on_data != 0) {
+                    ASSERT(data_conn.ssl != NULL);
+                    cansendfile = BIO_get_ktls_send(SSL_get_wbio(data_conn.ssl));
+                }
+                if (sendfile_size > 0 && cansendfile != 0) {
+                    return dl_sendfile(filefd);
+                }
             }
-            if (sendfile_size > 0 && cansendfile != 0) {
-                return dl_sendfile(filefd);
-            }
-        }
 #endif
-        // use mmap if the file fits into the mmap limit and is a fully finished file
-        if (usemmap && isreg && filesize < (off_t) mmap_amount * 1024 * 1024) {
-            assert(mmapbuf == NULL);
-            mmapbuf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t) 0);
-            // use mmap if it went ok, else go to old ways
-            if (mmapbuf != MAP_FAILED) {
-                int res = dl_mmap(mmapbuf, blksize, filesize);
-                munmap(mmapbuf, (size_t) filesize);
-                mmapbuf = NULL;
-                return res;
-            } else {
-                log_debug(DEBUGLEVEL_TRANSFER, "mmap(%lu): %m", (unsigned long) filesize);
+            // use mmap if the file fits into the mmap limit and is a fully finished file
+            if (usemmap && isreg && filesize < (off_t) mmap_amount * 1024 * 1024) {
+                assert(mmapbuf == NULL);
+                mmapbuf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t) 0);
+                // use mmap if it went ok, else go to old ways
+                if (mmapbuf != MAP_FAILED) {
+                    int res = dl_mmap(mmapbuf, blksize, filesize);
+                    munmap(mmapbuf, (size_t) filesize);
+                    mmapbuf = NULL;
+                    return res;
+                } else {
+                    log_debug(DEBUGLEVEL_TRANSFER, "mmap(%lu): %m", (unsigned long) filesize);
+                }
             }
-        }
 
-        // check if we have a buffer large enough preallocated
-        if (dl_buffer_size >= blksize) {
-            log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "using preallocated buffer");
-            ASSERT(dl_buffer != NULL);
-            return dl_oldway(filefd, dl_buffer, blksize);
-        } else {
-            log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "allocating buffer");
-            if ((dlbuf = (char *) malloc((size_t) blksize)) == NULL) {
-                perror_reply(451, "Local resource failure: malloc");
-                return (-1);
+            // check if we have a buffer large enough preallocated
+            if (dl_buffer_size >= blksize) {
+                log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "using preallocated buffer");
+                ASSERT(dl_buffer != NULL);
+                return dl_oldway(filefd, dl_buffer, blksize);
+            } else {
+                log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "allocating buffer");
+                if ((dlbuf = (char *) malloc((size_t) blksize)) == NULL) {
+                    perror_reply(451, "Local resource failure: malloc");
+                    return (-1);
+                }
+                int res = dl_oldway(filefd, dlbuf, blksize);
+                free(dlbuf);
+                return res;
             }
-            int res = dl_oldway(filefd, dlbuf, blksize);
-            free(dlbuf);
-            return res;
         }
 
     default:
