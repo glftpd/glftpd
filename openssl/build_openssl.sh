@@ -1,10 +1,10 @@
 #!/bin/sh
 
-OPENSSL_DIR=openssl-3.6.0
+OPENSSL_DIR=openssl-4.0.0
 OPENSSL_BINS=`pwd`/openssl_bins
 OPENSSL_BINS_STATIC="$OPENSSL_BINS"-static
 OPENSSL_PKG=$OPENSSL_DIR.tar.gz
-OPENSSL_URL=https://www.openssl.org/source/$OPENSSL_PKG
+OPENSSL_URL=https://github.com/openssl/openssl/releases/download/$OPENSSL_DIR/$OPENSSL_PKG
 
 
 if [ -f .$OPENSSL_DIR ]; then

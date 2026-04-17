@@ -223,7 +223,7 @@ int tls_set_config(void)
 /* if we are using OpenSSL 0.9.6 or newer, we want to use X509_NAME_print_ex()
  * instead of X509_NAME_oneline().
  */
-static char *x509_name_oneline(X509_NAME *n, char *buf, int len)
+static char *x509_name_oneline(const X509_NAME *n, char *buf, int len)
 {
 #if OPENSSL_VERSION_NUMBER < 0x000906000
     return X509_NAME_oneline(n, buf, len);
