@@ -1,6 +1,6 @@
 #!/bin/sh
 
-ZLIB_VER=2.3.2
+ZLIB_VER=2.3.3
 ZLIB_DIR=zlib-ng-"$ZLIB_VER"
 ZLIB_BINS=`pwd`/zlib-ng-bins
 ZLIB_BINS_STATIC="$ZLIB_BINS"-static
