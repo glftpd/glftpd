@@ -199,6 +199,12 @@ int invaliduser(char *checkname, int hideuser)
     char len;
 
     len = strlen(checkname);
+
+    /* Reject dot-prefixed names to prevent hidden users, DoS via '.' or '..',
+     * and corrupted userfile/deluser handling. */
+    if (checkname[0] == '.')
+        return 1;
+
     if (len > 4 && strncasecmp(".lock", checkname + len - 5, 5) == 0)
         return 2;
     if (strncasecmp("default.", checkname, 8) == 0)
