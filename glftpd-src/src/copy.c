@@ -40,7 +40,7 @@ int filecopy(char *source, char *dest, struct stat *st)
         return 0;
     }
 
-    out_fd = open(dest, O_CREAT | O_WRONLY | O_APPEND, st->st_mode);
+    out_fd = open(dest, O_CREAT | O_WRONLY | O_APPEND | O_NOFOLLOW, st->st_mode);
     if (out_fd < 0) {
         perror_reply(550, "filecopy, write failed");
         close(in_fd);
@@ -76,11 +76,11 @@ int filecopy(char *source, char *dest, struct stat *st)
             }
         }
     }
-    if (chmod(dest, st->st_mode) != 0)
+    if (fchmod(out_fd, st->st_mode) != 0)
         perror_reply(550, "CHMOD failed!!");
     delay_signaling();
     seteuid(0);
-    if (chown(dest, st->st_uid, st->st_gid) != 0)
+    if (fchown(out_fd, st->st_uid, st->st_gid) != 0)
         perror_reply(550, "CHOWN failed!!");
     seteuid(oldid);
     enable_signaling();
