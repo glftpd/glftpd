@@ -1793,7 +1793,7 @@ int store(char *par_name, char *mode_ptr, int unique)
         enable_signaling();
         close(fdout);
         if (!resume)
-            unlinkat(fdout, "", AT_EMPTY_PATH);
+            gl_safe_unlink(storepath, fdout);
 
         perror_reply(550, "fchown");
         return 1;
@@ -1810,7 +1810,7 @@ int store(char *par_name, char *mode_ptr, int unique)
         char errr[50] = "System Error- ";
         gl_trunc_strcat(errr, filename, sizeof(errr));
         if (!resume)
-            unlinkat(fdout, "", AT_EMPTY_PATH);
+            gl_safe_unlink(storepath, fdout);
 
         perror_reply(550, errr);
         return 1;
@@ -1862,7 +1862,7 @@ int store(char *par_name, char *mode_ptr, int unique)
         added_dupe = 0;
         if (!resume) {          /* if we're not resuming/appending */
             log_debug(DEBUGLEVEL_TRANSFER, "store() deleting %s", storepath);
-            unlinkat(fileno(fout), "", AT_EMPTY_PATH);
+            gl_safe_unlink(storepath, fileno(fout));
         }
         g_uploaded_file = NULL;
         transflag = TRANSFLAG_EMPTY;
@@ -2008,7 +2008,7 @@ void testfile(FILE *uploadedFile, int interactive, enum ZIPCHECK_STATUS status)
         transflag = TRANSFLAG_EMPTY;
         g_uploaded_file = NULL;
 
-        unlinkat(fileno(uploadedFile), "", AT_EMPTY_PATH);
+        gl_safe_unlink(storepath, fileno(uploadedFile));
 
         if (added_dupe)
             delete_dupe(storepath, 0);
@@ -2034,7 +2034,7 @@ void testfile(FILE *uploadedFile, int interactive, enum ZIPCHECK_STATUS status)
         }
 
         log_debug(DEBUGLEVEL_TRANSFER, "deleting %s", storepath);
-        unlinkat(fileno(uploadedFile), "", AT_EMPTY_PATH);
+        gl_safe_unlink(storepath, fileno(uploadedFile));
 
         if (added_dupe)
             delete_dupe(storepath, 0);

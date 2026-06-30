@@ -5,6 +5,9 @@
 #include <string.h>
 #include <stdarg.h>
 #include <stdio.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
 
 //_auto_ functions will use sizeof() to guess buffer size
 //_auto_check_ functions will compare the auto guessed buffer size with passed size and wont compile if not correct
@@ -125,6 +128,26 @@ static inline void gl_trunc_strcat(char *dest, const char *src, size_t dest_size
         dest[dest_size - 1] = '\0';
     } else {
         memcpy(dest + destlen, src, srclen + 1);
+    }
+}
+
+// delete dest if its the same one held by holder
+static inline void gl_safe_unlink(char *dest, int holder_fd)
+{
+    struct stat fd_stat;
+    if (fstat(holder_fd, &fd_stat) == -1) {
+        return;
+    }
+
+    // 3. Get the metadata of the current filename on disk
+    struct stat path_stat;
+    if (stat(dest, &path_stat) == -1) {
+        return;
+    }
+
+    // 4. Compare their Inode numbers and Device IDs
+    if (fd_stat.st_ino == path_stat.st_ino && fd_stat.st_dev == path_stat.st_dev) {
+        unlink(dest);
     }
 }
 
