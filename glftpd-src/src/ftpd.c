@@ -193,6 +193,7 @@ int cepr_on = 0;
 
 long dlbytes_this_call = 0L, ulbytes_this_call = 0L;
 uint32_t filecrc = 0l;          /* for on-the-fly-sfv stuff */
+FILE *g_uploaded_file = NULL;
 
 int botscript_all_characters = 0;
 int zonecorr = 0, max_users = 1, mmap_amount = 100, ul_buffered_write_size = 0, sendfile_size = 512;
@@ -313,7 +314,7 @@ void perror_reply(int code, char *string);
 void glsetproctitle(char *fmt, ...);
 void show_stats(int use_lreply);
 void xferlog_write(uint64_t xfertime, unsigned long long byte_count, char namebuf[], char direction);
-void testfile(int interactive, enum ZIPCHECK_STATUS status);
+void testfile(FILE * uploadedFile, int interactive, enum ZIPCHECK_STATUS status);
 void substract_creds(void);
 int dl_mmap(char *mmap_buf, off_t blksize, off_t filesize);
 int dl_oldway(int filefd, char *buf, off_t blksize);
@@ -1792,7 +1793,8 @@ int store(char *par_name, char *mode_ptr, int unique)
         enable_signaling();
         close(fdout);
         if (!resume)
-            unlink(storepath);
+            unlinkat(fdout, "", AT_EMPTY_PATH);
+
         perror_reply(550, "fchown");
         return 1;
     }
@@ -1808,7 +1810,8 @@ int store(char *par_name, char *mode_ptr, int unique)
         char errr[50] = "System Error- ";
         gl_trunc_strcat(errr, filename, sizeof(errr));
         if (!resume)
-            unlink(storepath);
+            unlinkat(fdout, "", AT_EMPTY_PATH);
+
         perror_reply(550, errr);
         return 1;
     }
@@ -1844,6 +1847,8 @@ int store(char *par_name, char *mode_ptr, int unique)
         }
     }
 
+    ASSERT(g_uploaded_file == NULL);
+    g_uploaded_file = fout;
     ASSERT(transflag == TRANSFLAG_EMPTY);
     transflag = TRANSFLAG_UPLOAD;
 
@@ -1852,14 +1857,14 @@ int store(char *par_name, char *mode_ptr, int unique)
     int res = dataconn(filename, (off_t) - 1, DATA_CONN_DIRECTION_UPLOAD, &online_ext[PID].xfer_type, online_ext[PID].xfer_addr);
     if (res == -1) {            /* data connection wasn't established... */
         log_debug(DEBUGLEVEL_TRANSFER, "store() on connect failed %s", storepath);
-        fclose(fout);
         if (added_dupe)
             delete_dupe(storepath, 0);
         added_dupe = 0;
         if (!resume) {          /* if we're not resuming/appending */
             log_debug(DEBUGLEVEL_TRANSFER, "store() deleting %s", storepath);
-            unlink(storepath);
+            unlinkat(fileno(fout), "", AT_EMPTY_PATH);
         }
+        fclose(fout);
         transflag = TRANSFLAG_EMPTY;
         /* reply is already issued by dataconn()...
            reply(550, "Connection not established - deleting empty file..."); */
@@ -1888,12 +1893,12 @@ int store(char *par_name, char *mode_ptr, int unique)
     {
         int res;
 
-        //make sure we closed the file, if not act as error
+        //make sure we flush the file, if not act as error
         //happens with NFS, returns stale handle error
-        res = fclose(fout);
+        res = fflush(fout);
         if (receiveres == 0 && res != 0) {
             receiveres = -1;
-            perror_reply(226, "Error closing the file");
+            perror_reply(226, "Error flushing the file");
         }
 
         if (receiveres == 0) {
@@ -1915,8 +1920,6 @@ int store(char *par_name, char *mode_ptr, int unique)
                 receiveres = -1;
             }
         }
-        //TODO maybe also check inode and if it differs dont delete the file
-        //it may be other uploader who deleted our file
     }
 
     diffmsecs =
@@ -1950,10 +1953,16 @@ int store(char *par_name, char *mode_ptr, int unique)
     /* Do file check */
     if (receiveres == 0) {
         ASSERT(zipstatus == ZIPCHECK_STATUS_OK);
-        testfile(1, zipstatus); /* All was oke, do a normal zipscript run */
+        testfile(fout, 1, zipstatus);   /* All was oke, do a normal zipscript run */
     } else {
         filecrc = 0;            /* Some error was found, reset the crc value and run the zipscript silent */
-        testfile(0, zipstatus);
+        testfile(fout, 0, zipstatus);
+    }
+
+    int closeres = fclose(fout);
+    if (closeres != 0) {
+        // just log
+        errorlog("Error closing file '%s' - %s", storepath, strerror(errno));
     }
 
     added_dupe = 0;
@@ -1976,7 +1985,7 @@ int store(char *par_name, char *mode_ptr, int unique)
     return 0;
 }
 
-void testfile(int interactive, enum ZIPCHECK_STATUS status)
+void testfile(FILE *uploadedFile, int interactive, enum ZIPCHECK_STATUS status)
 {
     int succ, cnt = 0, ratio;
 
@@ -1986,12 +1995,19 @@ void testfile(int interactive, enum ZIPCHECK_STATUS status)
         log_debug(DEBUGLEVEL_TRANSFER, "testfile() was called but transflag wasnt set to TRANSFLAG_UPLOAD, transflag was %d", transflag);
     }
 
+    ASSERT(transflag == TRANSFLAG_UPLOAD);
+    ASSERT(g_uploaded_file == uploadedFile);
+
     if (testing_file == 1) {
         /* probably got a signal while zipscript was running, so we're here
            again by way of dologout() */
         errorlog("it seems that testfile() was called while we were testing file");
+
         transflag = TRANSFLAG_EMPTY;
-        unlink(storepath);
+        g_uploaded_file = NULL;
+
+        unlinkat(fileno(uploadedFile), "", AT_EMPTY_PATH);
+
         if (added_dupe)
             delete_dupe(storepath, 0);
         added_dupe = 0;
@@ -2003,9 +2019,11 @@ void testfile(int interactive, enum ZIPCHECK_STATUS status)
     succ = check_file(storepath, filecrc, interactive, status);
     log_debug(DEBUGLEVEL_TRANSFER, "check_file %d", succ);
     if (succ) {                 /* error from zipscript */
-        if (interactive && (succ == 1 || succ == 127)) {
-            stringreply(226, 517, 1);
-            /*lreply(226, "Error: post_check script (zipscript) failed. File not tested."); */
+        if (succ == 1 || succ == 127) {
+            if (interactive) {
+                stringreply(226, 517, 1);
+                /*lreply(226, "Error: post_check script (zipscript) failed. File not tested."); */
+            }
             errorlog("Error: zipscript reported error executing, file %s not tested. Return value %d", storepath, succ);
             if (succ == 127) {
                 /* 127 = can't execute? */
@@ -2014,7 +2032,8 @@ void testfile(int interactive, enum ZIPCHECK_STATUS status)
         }
 
         log_debug(DEBUGLEVEL_TRANSFER, "deleting %s", storepath);
-        unlink(storepath);
+        unlinkat(fileno(uploadedFile), "", AT_EMPTY_PATH);
+
         if (added_dupe)
             delete_dupe(storepath, 0);
         added_dupe = 0;
@@ -2090,6 +2109,7 @@ void testfile(int interactive, enum ZIPCHECK_STATUS status)
   bad:
     unlock_userfile(uf.name);
     transflag = TRANSFLAG_EMPTY;
+    g_uploaded_file = NULL;
     signal(SIGPIPE, lostconn);
     testing_file = 0;
 }
@@ -4433,7 +4453,7 @@ void dologout(int status)
     timenow += zonecorr;
     if (transflag == TRANSFLAG_UPLOAD) {        /* was uploading when some signal brought us here */
         filecrc = 0l;
-        testfile(0, ZIPCHECK_STATUS_KILLED);
+        testfile(g_uploaded_file, 0, ZIPCHECK_STATUS_KILLED);
     } else if (transflag == TRANSFLAG_DOWNLOAD) /* user was downloading */
         substract_creds();
     transflag = TRANSFLAG_EMPTY;
