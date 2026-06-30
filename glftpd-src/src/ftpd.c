@@ -1864,8 +1864,9 @@ int store(char *par_name, char *mode_ptr, int unique)
             log_debug(DEBUGLEVEL_TRANSFER, "store() deleting %s", storepath);
             unlinkat(fileno(fout), "", AT_EMPTY_PATH);
         }
-        fclose(fout);
+        g_uploaded_file = NULL;
         transflag = TRANSFLAG_EMPTY;
+        fclose(fout);
         /* reply is already issued by dataconn()...
            reply(550, "Connection not established - deleting empty file..."); */
         return 1;
@@ -1958,7 +1959,8 @@ int store(char *par_name, char *mode_ptr, int unique)
         filecrc = 0;            /* Some error was found, reset the crc value and run the zipscript silent */
         testfile(fout, 0, zipstatus);
     }
-
+    
+    ASSERT(g_uploaded_file == NULL);
     int closeres = fclose(fout);
     if (closeres != 0) {
         // just log
