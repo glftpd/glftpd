@@ -408,7 +408,7 @@ static void calc_speed_kbs(unsigned int *upload, unsigned int *download, struct 
                       speed, online_ext[i].xfer_type, (online_ext[i].xfer_type) ? online_ext[i].xfer_addr : "N/A");
             continue;
         }
-        log_debug(DEBUGLEVEL_SPEED, "LB:    doing nothing (status=%s, bytes_xfer=%d)", online[i].status, online[i].bytes_xfer);
+        log_debug(DEBUGLEVEL_SPEED, "LB:    doing nothing (status=%s, bytes_xfer=%ld)", online[i].status, online[i].bytes_xfer);
 
     }
 }
@@ -1110,7 +1110,7 @@ void pass(char *passwd)
     if (!has_type(uf.flags, _EXEMPT_)) {
         if (users_online(0) > non_exempt) {
             show_text(nu, "sitefull");
-            reply(nu, "");
+            reply(nu, "%s", "");
             goto bad;
         }
     }
@@ -1156,7 +1156,7 @@ void pass(char *passwd)
     if (getaclentry("shutdown", &entry) && ARG0 && *ARG0 != '0') {
         if (!has_access("shutdown", 1, 0, entry)) {
             show_text(530, "shutdown");
-            reply(530, "");
+            reply(530, "%s", "");
             goto bad;
         }
     }
@@ -1418,7 +1418,7 @@ int retrieve(char *name)
     if (dl_buffer_size != 0) {
         blksize = dl_buffer_size;
     }
-    log_debug(DEBUGLEVEL_TRANSFER, "using blksize %d", blksize);
+    log_debug(DEBUGLEVEL_TRANSFER, "using blksize %ld", blksize);
 
     int send_status = send_data(fin, blksize, st.st_size, (!restart_point && S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0644));
 
@@ -1909,7 +1909,7 @@ int store(char *par_name, char *mode_ptr, int unique)
             if (statres == 0) {
                 off_t expected = restart_point + byte_count;
                 if (st.st_size != expected) {
-                    log_debug(DEBUGLEVEL_TRANSFER, "store() done: %s, filesize didnt match, expected %ld (restart_point %ld, byte_count %ld), real %ld",
+                    log_debug(DEBUGLEVEL_TRANSFER, "store() done: %s, filesize didnt match, expected %ld (restart_point %lld, byte_count %ld), real %ld",
                               storepath, expected, restart_point, byte_count, st.st_size);
                     filecrc = 0;
                 }
@@ -1959,7 +1959,7 @@ int store(char *par_name, char *mode_ptr, int unique)
         filecrc = 0;            /* Some error was found, reset the crc value and run the zipscript silent */
         testfile(fout, 0, zipstatus);
     }
-    
+
     ASSERT(g_uploaded_file == NULL);
     int closeres = fclose(fout);
     if (closeres != 0) {
@@ -2823,7 +2823,7 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
                 break;
             }
         }
-        log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "ascii download finished, byte_count %d", byte_count);
+        log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "ascii download finished, byte_count %ld", byte_count);
         alarm(timeout);
         gl_flush(&data_conn);
         gl_activate_buffer(&data_conn, 0);
@@ -2925,7 +2925,7 @@ int dl_oldway(int filefd, char *buf, off_t blksize)
     int last_try = 0;
     char errorBuffer[MAXPATHLEN] = "";
 
-    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "dl_oldway %s %d", online[PID].status, blksize);
+    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "dl_oldway %s %ld", online[PID].status, blksize);
 
     alarm(data_timeout);
     while (1) {
@@ -2992,7 +2992,7 @@ int dl_mmap(char *mmap_buf, off_t blksize, off_t filesize)
     off_t len;
     char errorBuffer[MAXPATHLEN] = "";
 
-    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "dl_mmap %s %d %d", online[PID].status, blksize, filesize);
+    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "dl_mmap %s %ld %ld", online[PID].status, blksize, filesize);
     len = (filesize < blksize) ? filesize : blksize;
     do {
         cnt = gl_write(&data_conn, mmap_buf, len, errorBuffer, sizeof(errorBuffer));
@@ -3050,7 +3050,7 @@ int dl_sendfile(int infd)
         do {
             if (data_conn.ssl != NULL) {
                 cnt = SSL_sendfile(data_conn.ssl, infd, offset, real_size, 0);
-                log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "SSL_sendfile got last_try=%d cnt=%d offset=%d real_size=%d", last_try, cnt, offset, real_size);
+                log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "SSL_sendfile got last_try=%d cnt=%ld offset=%ld real_size=%ld", last_try, cnt, offset, real_size);
                 if (cnt < 0) {
                     char errorBuffer[MAXPATHLEN] = "";
                     handle_ssl_error(SSL_get_error(data_conn.ssl, cnt), "SSL_sendfile()", 0, errno, errorBuffer, sizeof(errorBuffer));
@@ -3059,7 +3059,7 @@ int dl_sendfile(int infd)
                 offset += cnt;
             } else {
                 cnt = glsendfile(data_conn.wsock, infd, &offset, real_size);
-                log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "SSL_sendfile got last_try=%d cnt=%d offset=%d real_size=%d", last_try, cnt, offset, real_size);
+                log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "SSL_sendfile got last_try=%d cnt=l%ld offset=%ld real_size=%ld", last_try, cnt, offset, real_size);
             }
             if (cnt <= 0) {
                 //dont update anything in this case
@@ -3262,7 +3262,7 @@ int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSiz
     size_t cnt;
     char *volatile buffer = NULL;
 
-    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "ul buffered with %d", bufsize);
+    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "ul buffered with %ld", bufsize);
 
     if (bufsize > 0) {
         if ((buffer = (char *) malloc(bufsize)) == NULL) {
@@ -3289,9 +3289,9 @@ int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSiz
 
     init_toolong(data_timeout);
 
-    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read size=%d byte_count=%d", ul_buffer_size, byte_count);
+    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read size=%ld byte_count=%ld", ul_buffer_size, byte_count);
     while ((cnt = gl_read(&data_conn, ul_buffer, ul_buffer_size, errorBuffer, errorBufferSize)) > 0 && fwrite(ul_buffer, 1, cnt, f) == cnt) {
-        log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read cnt=%d size=%d byte_count=%d", cnt, ul_buffer_size, byte_count);
+        log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read cnt=%ld size=%ld byte_count=%ld", cnt, ul_buffer_size, byte_count);
         if (bufsize > 0) {
             //because we dont write to file that much we need to update its mtime for reader which checks it
             //so it doesnt think the file is timeouted
@@ -3317,7 +3317,7 @@ int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSiz
         check_rate(storepath, uf.traffic_up, 0);
         reset_toolong_timer();
     }
-    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read cnt=%d byte_count=%d", cnt, byte_count);
+    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read cnt=%ld byte_count=%ld", cnt, byte_count);
     if (cnt > 0) {
         fflush(f);
     }
@@ -5430,7 +5430,7 @@ void read_config_cache(void)
         errorlog("Failed to allocate upload buffer.");
         dologout(-1);
     }
-    log_debug(DEBUGLEVEL_BASIC, "using ul_buffer with size %d", ul_buffer_size);
+    log_debug(DEBUGLEVEL_BASIC, "using ul_buffer with size %ld", ul_buffer_size);
 
     entry = NULL;
     if (getaclentry("download_buffer", &entry) && ARG0) {
@@ -5440,7 +5440,7 @@ void read_config_cache(void)
             errorlog("Failed to allocate download buffer.");
             dologout(-1);
         }
-        log_debug(DEBUGLEVEL_BASIC, "using dl_buffer with size %d", dl_buffer_size);
+        log_debug(DEBUGLEVEL_BASIC, "using dl_buffer with size %ld", dl_buffer_size);
     } else {
         ASSERT(dl_buffer_size == 0);
         ASSERT(dl_buffer == NULL);
@@ -5655,7 +5655,7 @@ int main(int argc, char **argv, char **envp)
         else
             continue;
     }
-    log_debug(DEBUGLEVEL_BASIC, "total size now: %i\n", LastArgv - *Argv);
+    log_debug(DEBUGLEVEL_BASIC, "total size now: %li\n", LastArgv - *Argv);
 /*#ifdef DEBUG
     for(int i=0; i < argc;i++){
      log_debug(DEBUGLEVEL_BASIC, "%s",argv[i]);

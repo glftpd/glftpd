@@ -183,7 +183,7 @@ int readacl(char *aclpath)
         aclbuf = (char *) calloc(1, 1);
     } else {
         if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
-            errorlog("could not malloc aclbuf (%llu bytes)", finfo.st_size + 1);
+            errorlog("could not malloc aclbuf (%lu bytes)", finfo.st_size + 1);
             (void) fclose(aclfile);
             return (0);
         }
@@ -279,7 +279,7 @@ int fn_check(char *name)
 #else
             if ((sp = regcomp(&reg, ARG2, REG_NOSUB | REG_EXTENDED)) != 0) {
                 regerror(sp, &reg, errbuf, ERRBUFSIZE);
-                reply(553, errbuf);
+                reply(553, "%s", errbuf);
                 return 0;
             }
             if ((regexec(&reg, path, 0, NULL, 0)) != 0) {
@@ -294,7 +294,7 @@ int fn_check(char *name)
             for (j = 3; j < MAXARGS && entry->arg[j]; ++j) {
                 if ((sp = regcomp(&reg, entry->arg[j], REG_NOSUB | REG_EXTENDED)) != 0) {
                     regerror(sp, &reg, errbuf, ERRBUFSIZE);
-                    reply(553, errbuf);
+                    reply(553, "%s", errbuf);
                     return 0;
                 }
                 if ((regexec(&reg, path, 0, NULL, 0)) == 0) {

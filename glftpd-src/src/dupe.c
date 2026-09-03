@@ -878,14 +878,14 @@ void show_xdupe(char *fullname, int replymode)
         case 2:                /* mode 2 = 1 file per line, line 80 chars max */
             /* With "553- " as prefix we can use 75 chars max */
             gl_trunc_sprintf(myreply, 75, "X-DUPE: %s", entry->d_name);
-            lreply_always(replymode, myreply);
+            lreply_always(replymode, "%s", myreply);
             break;
         case 1:                /* mode 1 = several filenames per line, 80 chars max */
             if ((1 + strlen(myreply) + strlen(entry->d_name)) <= 75) {  /* filename is short enough to fit into current line */
                 strcat(myreply, " ");   /* separate filenames with a blank */
                 strcat(myreply, entry->d_name);
             } else {            /* line would be too long, so print it and start next */
-                lreply_always(replymode, myreply);
+                lreply_always(replymode, "%s", myreply);
                 gl_trunc_sprintf(myreply, 75, "X-DUPE: %s", entry->d_name);
                 /* ^^^ automatically truncates it if too long */
             }
@@ -908,7 +908,7 @@ void show_xdupe(char *fullname, int replymode)
 
     /* Might be necessary to flush our reply buffer */
     if ((send_xdupe == 1 || send_xdupe == 4) && (strlen(myreply) > 7))
-        lreply_always(replymode, myreply);
+        lreply_always(replymode, "%s", myreply);
 
     /* We're done */
     return;

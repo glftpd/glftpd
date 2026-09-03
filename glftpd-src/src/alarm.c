@@ -46,7 +46,7 @@ void debug_alarm(const char *function)
 {
     //check_sigalrm();
     int oldalarm = alarm(timeout);
-    log_debug(DEBUGLEVEL_ALARM, "%s, oldlarm is %d", function, oldalarm, timeout);
+    log_debug(DEBUGLEVEL_ALARM, "%s, oldlarm is %d, timeout is %d", function, oldalarm, timeout);
     alarm(oldalarm);
 }
 

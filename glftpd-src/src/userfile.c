@@ -487,7 +487,7 @@ int update_user(struct UF *user)
     file_buff = (char *) alloca(fsize);
     if (file_buff == NULL) {
         unlock_userfile(user->name);
-        errorlog("Couldn't allocate %d bytes while updating userfile %s", fsize, user->name);
+        errorlog("Couldn't allocate %ld bytes while updating userfile %s", fsize, user->name);
         return 1;
     }
     memset(file_buff, '\0', fsize);

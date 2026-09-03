@@ -334,7 +334,7 @@ int init_shm(void)
 
     glftpd_unlock();
     show_text(550, "sitefull");
-    reply(550, "");
+    reply(550, "%s", "");
     dologout(0);
     return 1;
 }
@@ -407,7 +407,7 @@ int dokill(int msgcode, char *args)
             seteuid(0);
             stringreply(msgcode, 287, 0, online[i].procid, online[i].username);
             /*reply(msgcode, "!HPID !C%ld !H(!C%.23s!H) killed.!0", online[i].procid, online[i].username); */
-            sysoplog("'%.23s' killed PID %ld (%.23s).", uf.name, online[i].procid, online[i].username);
+            sysoplog("'%.23s' killed PID %d (%.23s).", uf.name, online[i].procid, online[i].username);
             kill(online[i].procid, SIGTERM);
             memset(&online[i], 0, sizeof(struct ONLINE));
             memset(&online_ext[i], 0, sizeof(struct ONLINE_EXT));
@@ -416,7 +416,7 @@ int dokill(int msgcode, char *args)
             break;
         }
     }
-    lreply(msgcode, "");
+    lreply(msgcode, "%s", "");
     if (i == max_users) {
         stringreply(msgcode, 288, 0, pidtokill);
         /*reply(msgcode, "!C%ld!h: !BInvalid PiD.!0", pidtokill); */
@@ -859,7 +859,7 @@ int killuser(int msgcode, char *args)
             found++;
             delay_signaling();
             seteuid(0);
-            sysoplog("'%.23s' killed PID %ld (%.23s).", uf.name, online[i].procid, online[i].username);
+            sysoplog("'%.23s' killed PID %d (%.23s).", uf.name, online[i].procid, online[i].username);
             kill(online[i].procid, SIGTERM);
             memset(&online[i], 0, sizeof(struct ONLINE));
             memset(&online_ext[i], 0, sizeof(struct ONLINE_EXT));
@@ -901,7 +901,7 @@ void killghost(int msgcode, char *usertokill)
         delay_signaling();
         seteuid(0);
         kill(online[ghost].procid, SIGTERM);
-        loginlog("'%.23s' killed a ghost with PID %ld.", uf.name, online[ghost].procid);
+        loginlog("'%.23s' killed a ghost with PID %d.", uf.name, online[ghost].procid);
         memset(&online[ghost], 0, sizeof(struct ONLINE));
         memset(&online_ext[ghost], 0, sizeof(struct ONLINE_EXT));
         seteuid(oldid);

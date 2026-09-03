@@ -629,7 +629,7 @@ int add_nukelog(char *message)
     }
 
     if (logging)
-        log_wtmp(msglog);
+        log_wtmp("%s", msglog);
     return 0;
 }
 

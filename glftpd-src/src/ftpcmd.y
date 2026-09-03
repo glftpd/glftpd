@@ -2714,7 +2714,7 @@ USER SP username CRLF
             if (has_access("goodbye_msg", 1, 1, entry))
             {
                 show_message(221, ARG0);
-                reply(221, "");
+                reply(221, "%s", "");
                 break;
             }
         }
@@ -4021,12 +4021,13 @@ int help(struct tab *ctab, char *s)
         /*reply(502, "Unknown command %s.", s); */
         return 0;
     }
-    if (c->implemented)
+    if (c->implemented) {
         stringreply(214, 232, 0, type, c->name, c->help);
     /*reply(214, "Syntax: %s%s %s", type, c->name, c->help); */
-    else
+    } else {
         stringreply(214, 233, 0, type, width, c->name, c->help);
     /*reply(214, "%s%-*s	%s; unimplemented.", type, width, c->name, c->help); */
+    }
     return 0;
 }
 
@@ -4109,7 +4110,7 @@ int cdpath()
     /*lreply(214, "The cdpath is:"); */
     while (getaclentry("cdpath", &entry) && ARG0 != NULL)
         gl_printf(&ctrl_conn, "  %s\r\n", ARG0);
-    reply(214, "");
+    reply(214, "%s", "");
     return 0;
 }
 
@@ -4134,7 +4135,7 @@ void alias (char *s)
     /*lreply(214, "The following aliases are available:"); */
     while (getaclentry("alias", &entry) && ARG0 && ARG1 != NULL)
         gl_printf(&ctrl_conn, "   %-8s %s\r\n", ARG0, ARG1);
-    reply(214, "");
+    reply(214, "%s", "");
     return;
 }
 

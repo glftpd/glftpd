@@ -90,7 +90,7 @@ int update_groupfile(struct GF group)
 
     file_buff = (char *) alloca(fsize);
     if (file_buff == NULL) {
-        errorlog("Couldn't allocate %d bytes while updating groupfile %s", fsize, group.name);
+        errorlog("Couldn't allocate %ld bytes while updating groupfile %s", fsize, group.name);
         unlock_groupfile(group.name);
         return 1;
     }

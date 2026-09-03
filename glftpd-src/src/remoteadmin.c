@@ -383,7 +383,7 @@ int adduser(int msgcode, char *grpname, char *args)
                 addip(msgcode, tempbuf);
             }
         }
-        lreply(msgcode, "");
+        lreply(msgcode, "%s", "");
     }
     if (groupadd) {
         stringreply(msgcode, 383, 0, newusername, groupname);
@@ -1528,16 +1528,16 @@ int ufchange(int msgcode, char *args, int quiet)
             return 1;
         }
     } else if (strcmp(field, "startup_dir") == 0) {
-        sysoplog("'%s' changed startup_dir for '%s' from '%.*s' to '%.*s'", uf.name, user_name, sizeof(ug.startup_dir) - 1, ug.startup_dir,
-                 sizeof(ug.startup_dir) - 1, value);
+        sysoplog("'%s' changed startup_dir for '%s' from '%.*s' to '%.*s'", uf.name, user_name, (int) (sizeof(ug.startup_dir) - 1), ug.startup_dir,
+                 (int) (sizeof(ug.startup_dir) - 1), value);
         gl_auto_check_strcpy(ug.startup_dir, value, sizeof(ug.startup_dir));
     } else if (strcmp(field, "tagline") == 0) {
-        sysoplog("'%.23s' changed tagline for '%.23s' from '%.*s' to '%.*s'", uf.name, user_name, sizeof(ug.tagline) - 1, ug.tagline, sizeof(ug.tagline) - 1,
-                 value);
+        sysoplog("'%.23s' changed tagline for '%.23s' from '%.*s' to '%.*s'", uf.name, user_name, (int) (sizeof(ug.tagline) - 1), ug.tagline,
+                 (int) (sizeof(ug.tagline) - 1), value);
         gl_auto_check_strcpy(ug.tagline, value, sizeof(ug.tagline));
     } else if (strcmp(field, "comment") == 0) {
-        sysoplog("'%.23s' changed comment for '%.23s' from '%.*s' to '%.*s'", uf.name, user_name, sizeof(ug.custom) - 1, ug.custom, sizeof(ug.custom) - 1,
-                 value);
+        sysoplog("'%.23s' changed comment for '%.23s' from '%.*s' to '%.*s'", uf.name, user_name, (int) (sizeof(ug.custom) - 1), ug.custom,
+                 (int) (sizeof(ug.custom) - 1), value);
         gl_auto_check_strcpy(ug.custom, value, sizeof(ug.custom));
     } else if (strcmp(field, "timeframe") == 0) {
         char *val;
@@ -1730,7 +1730,7 @@ int ufchange(int msgcode, char *args, int quiet)
             }
             ug.expires_on = mktime(&tm);
         }
-        sysoplog("'%.23s' changed expiry date for '%.23s' from '%d' to '%d'", uf.name, user_name, old, ug.expires_on);
+        sysoplog("'%.23s' changed expiry date for '%.23s' from '%ld' to '%ld'", uf.name, user_name, old, ug.expires_on);
 
     }
     /* save the updates */
@@ -1937,8 +1937,8 @@ int gfchange(int msgcode, char *args, int quiet)
     /* now we will match the field we are changing and then update the group file */
     if (strcmp(field, "comment") == 0) {
         gl_trunc_strcpy(gf.custom, value, sizeof(gf.custom));
-        sysoplog("'%.23s' changed comment for '%.23s' from '%.*s' to '%.*s'", uf.name, group_name, sizeof(gf.custom) - 1, gf.custom, sizeof(gf.custom) - 1,
-                 gf.custom);
+        sysoplog("'%.23s' changed comment for '%.23s' from '%.*s' to '%.*s'", uf.name, group_name, (int) (sizeof(gf.custom) - 1), gf.custom,
+                 (int) (sizeof(gf.custom) - 1), gf.custom);
     } else if (strcmp(field, "slots") == 0) {
         char *e;
         errno = 0;

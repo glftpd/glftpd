@@ -181,7 +181,7 @@ static long search_cache_for_dir(dirlog_cache *cache, char *dirpath, int *cache_
         if (strcmp(dirpath, cache[i].name) == 0) {
 
             //found it in cache
-            log_debug(DEBUGLEVEL_DIRLOG, "found dir in cache %s with index %d should be pos %ld status %d", dirpath, i, cache[i].fpos, cache[i].status);
+            log_debug(DEBUGLEVEL_DIRLOG, "found dir in cache %s with index %d should be pos %d status %d", dirpath, i, cache[i].fpos, cache[i].status);
 
             //we found it in cache, move it to the start
             //so frequently used dirs are not removed from cache

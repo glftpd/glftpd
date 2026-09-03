@@ -518,7 +518,7 @@ void list_available_groups(int msgcode)
     }
     (void) closedir(dirf);
 
-    lreply(msgcode, "");
+    lreply(msgcode, "%s", "");
 
     if (has_access("-chgrp-priv", 1, 0, NULL)) {
         entry = NULL;
@@ -596,7 +596,7 @@ void list_user_groups(int msgcode, int sysop)
     if (outbuf[0] != '\0')
         lreply(msgcode, "%s", outbuf);
 
-    lreply(msgcode, "");
+    lreply(msgcode, "%s", "");
 }
 
 void list_groups(int msgcode)

@@ -546,7 +546,7 @@ int userlist(int msgcode)
     /*lreply(msgcode, "!5!H                                                                         !0"); */
     stringreply(msgcode, 439, 1);
     /*lreply(msgcode, "!5!H      - Use SITE USER <username> for a more informative listing. -       !0"); */
-    lreply(msgcode, "");
+    lreply(msgcode, "%s", "");
     (void) closedir(dirf);
     return (numusers);
 }
@@ -1294,7 +1294,7 @@ void read_msgs(int msgcode, int inbox)
         /*reply(msgcode, "!HYou do not have any messages waiting to be read.!0"); */
         return;
     }
-    lreply(msgcode, "");
+    lreply(msgcode, "%s", "");
 
     if (inbox)
         gl_auto_check_sprintf(showname, sizeof(showname), "%s/msgs/%s", datapath, uf.name);

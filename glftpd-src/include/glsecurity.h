@@ -138,13 +138,11 @@ static inline void gl_safe_unlink(char *dest, int holder_fd)
     if (fstat(holder_fd, &fd_stat) == -1) {
         return;
     }
-
     // 3. Get the metadata of the current filename on disk
     struct stat path_stat;
     if (stat(dest, &path_stat) == -1) {
         return;
     }
-
     // 4. Compare their Inode numbers and Device IDs
     if (fd_stat.st_ino == path_stat.st_ino && fd_stat.st_dev == path_stat.st_dev) {
         unlink(dest);
