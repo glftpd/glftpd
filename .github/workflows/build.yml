@@ -176,9 +176,9 @@ jobs:
           # Give server a moment to bind
           sleep 1
 
-          # Run the security test suite
+          # Run the comprehensive security and functionality test suites
           TEST_RESULT=0
-          python3 tests/test_security.py 127.0.0.1 2121 || TEST_RESULT=$?
+          python3 tests/run_all_tests.py 127.0.0.1 2121 || TEST_RESULT=$?
 
           # If tests failed, dump server log and error log for debugging
           if [ $TEST_RESULT -ne 0 ]; then
