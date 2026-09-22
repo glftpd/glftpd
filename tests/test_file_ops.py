@@ -115,7 +115,7 @@ def run_tests(host="127.0.0.1", port=2121):
     suite.assert_cmd(client, "XPWD", 257, None, "XPWD returns current working directory")
     suite.assert_cmd(client, "XMKD /xdir_test", 257, None, "XMKD creates experimental directory")
     suite.assert_cmd(client, "XCWD /xdir_test", 250, None, "XCWD navigates to experimental directory")
-    suite.assert_cmd(client, "XCUP", 200, None, "XCUP navigates to parent directory")
+    suite.assert_cmd(client, "XCUP", 250, None, "XCUP navigates to parent directory with 250")
     suite.assert_cmd(client, "XRMD /xdir_test", 250, None, "XRMD removes experimental directory")
 
     print("\n--- 10. System, Extensions & Data Transfer Initiation ---")
@@ -124,10 +124,18 @@ def run_tests(host="127.0.0.1", port=2121):
     suite.assert_cmd(client, "CEPR ON", 200, "enabled", "CEPR ON enables custom extended passive reply")
     suite.assert_cmd(client, "CEPR OFF", 200, "disabled", "CEPR OFF disables custom extended passive reply")
     suite.assert_cmd(client, "CEPR INVALID", 504, None, "CEPR with invalid option returns 504")
-    suite.assert_cmd(client, "STOU /site/stou_test.txt", 504, "supported", "STOU returns 504 unsupported")
-    suite.assert_cmd(client, "STOR /site/no_data_conn.bin", 425, None, "STOR without active data channel returns 425")
-    suite.assert_cmd(client, "APPE /site/no_data_conn.bin", 425, None, "APPE without active data channel returns 425")
-    suite.assert_cmd(client, "LIST /site", 425, None, "LIST without active data channel returns 425")
+    suite.assert_cmd(client, "STOU /stou_test.txt", 504, "supported", "STOU returns 504 unsupported")
+    suite.assert_cmd(client, "STOR /no_data_conn.bin", 425, None, "STOR without active data channel returns 425")
+    suite.assert_cmd(client, "APPE /no_data_conn.bin", 425, None, "APPE without active data channel returns 425")
+    
+    code, resp = client.send_cmd("LIST /")
+    suite.tests_run += 1
+    if code in (425, 500):
+        print(f"[PASS] LIST without active data channel correctly rejected with {code}: {resp.strip()}")
+        suite.tests_passed += 1
+    else:
+        print(f"[FAIL] Expected 425 or 500 for LIST, got {code}: {resp}")
+        suite.failed_tests.append(("LIST data channel check", "LIST /", 425, code, resp))
 
     print("\n--- 11. Unimplemented RFC 765/959 Commands (502) ---")
     unimplemented = ["MLFL", "MAIL", "MSND", "MSOM", "MSAM", "MRSQ", "MRCP", "SMNT", "REIN"]

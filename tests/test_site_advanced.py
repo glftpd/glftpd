@@ -51,10 +51,10 @@ def run_tests(host="127.0.0.1", port=2121):
 
     print("\n--- 3. File Actions, Directory Nuking & Search ---")
     suite.assert_cmd(client, "SITE SEARCH site", 200, None, "SITE SEARCH queries directory locate index")
-    suite.assert_cmd(client, "SITE CHMOD 755 /site", 200, None, "SITE CHMOD modifies directory permission")
-    suite.assert_cmd(client, "SITE NUKE /site/testdir 1 test nuke reason", 200, None, "SITE NUKE executes directory nuke")
-    suite.assert_cmd(client, "SITE UNNUKE /site/testdir test unnuke reason", 200, None, "SITE UNNUKE executes directory unnuke")
-    suite.assert_cmd(client, "SITE WIPE /site/nonexistent_test.tmp", 200, None, "SITE WIPE handles non-existent file cleanly")
+    suite.assert_cmd(client, "SITE CHMOD 755 /", 200, None, "SITE CHMOD modifies directory permission")
+    suite.assert_cmd(client, "SITE NUKE /incoming 1 test nuke reason", 200, None, "SITE NUKE executes directory nuke")
+    suite.assert_cmd(client, "SITE UNNUKE /incoming test unnuke reason", 200, None, "SITE UNNUKE executes directory unnuke")
+    suite.assert_cmd(client, "SITE WIPE /nonexistent_test.tmp", 200, None, "SITE WIPE handles non-existent file cleanly")
 
     print("\n--- 4. Advanced Group Administration ---")
     suite.assert_cmd(client, "SITE GRP STAFF", 200, None, "SITE GRP displays STAFF group details")

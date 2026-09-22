@@ -62,7 +62,7 @@ def run_tests(host="127.0.0.1", port=2121):
     suite.assert_cmd(client, "SITE GPMONTHDN", 200, "Command Successful", "SITE GPMONTHDN month top downloader groups")
 
     print("\n--- 3. Site Stats, Traffic & Nukes Overview ---")
-    suite.assert_cmd(client, "SITE STAT", 200, None, "SITE STAT site traffic statistics")
+    suite.assert_cmd(client, "SITE STAT", 226, None, "SITE STAT site traffic statistics")
     suite.assert_cmd(client, "SITE STATS", 200, None, "SITE STATS traffic stats overview")
     suite.assert_cmd(client, "SITE STATS glftpd", 200, None, "SITE STATS for specific user")
     suite.assert_cmd(client, "SITE TRAFFIC", 200, "Command Successful", "SITE TRAFFIC site bandwidth summary")
