@@ -22,7 +22,7 @@ int show_oneliners(int msgcode)
 
     /* No oneliners entry in the conf */
     if (!getaclentry("oneliners", &entry) || !ARG0 || !atoi(ARG0)) {
-        stringreply(200, 573, 0);
+        stringreply(msgcode, 573, 1);
         /*reply(200, "Oneliners are turned off, sorry."); */
         return 0;
     }

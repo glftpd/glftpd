@@ -13,6 +13,8 @@ New:	Added "fxp_min_port <port> [permissions]" config option (default: 1024). Re
 	targeting ports below this threshold.
 Fix:	Fixed check_fxp bypass when executing directory listings (LIST/NLST).
 Fix:	When we delete uploaded file in case of an error. We delete it only if its really the same file we opened.
+Fix:	Fixed incorrect FTP reply code (200 instead of 230 continuation) when oneliners are disabled,
+	which caused FTP clients to desync or disconnect during login banner display.
 
 glFTPd v2.16 (2025-12-24):
 Change:	Its now possible to set TLS_KTLS config option to 2 which enables kTLS sendfile support in openssl.
