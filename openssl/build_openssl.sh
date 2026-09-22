@@ -1,4 +1,5 @@
 #!/bin/sh
+set -e
 
 OPENSSL_DIR=openssl-4.0.2
 OPENSSL_BINS=`pwd`/openssl_bins
@@ -32,6 +33,15 @@ fi
 
 if [ ! -d $OPENSSL_DIR ]; then
  tar -xzf $OPENSSL_PKG
+fi
+
+# Fix OpenSSL 4.0.2 kTLS parameter naming mismatch on FreeBSD (length vs lengthi)
+if [ -f "$OPENSSL_DIR/include/internal/ktls.h" ]; then
+ if command -v perl >/dev/null 2>&1; then
+  perl -pi -e 's/\blengthi\b/length/g' "$OPENSSL_DIR/include/internal/ktls.h"
+ else
+  sed -i.bak 's/lengthi/length/g' "$OPENSSL_DIR/include/internal/ktls.h" 2>/dev/null && rm -f "$OPENSSL_DIR/include/internal/ktls.h.bak"
+ fi
 fi
 
 rm -rf "$OPENSSL_BINS" "$OPENSSL_BINS_STATIC"

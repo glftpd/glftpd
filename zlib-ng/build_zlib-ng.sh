@@ -1,4 +1,5 @@
 #!/bin/sh
+set -e
 
 ZLIB_VER=2.3.3
 ZLIB_DIR=zlib-ng-"$ZLIB_VER"
@@ -38,7 +39,7 @@ fi
 rm -rf "$ZLIB_BINS" "$ZLIB_BINS_STATIC"
 cd "$ZLIB_DIR"
 
-./configure
+CFLAGS="-fPIC $CFLAGS" ./configure
 $MAKE clean
 $MAKE -j
 $MAKE install prefix="$ZLIB_BINS"

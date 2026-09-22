@@ -13,26 +13,26 @@ os="$1"
 
 if [ -z "$os" ]; then
  echo missing OS parameter
- exit
+ exit 1
 fi
 
 if [ -z "$2" ]; then
  echo missing output dir
- exit
+ exit 1
 fi
 
 if [ -d "$2" ]; then
  echo output dir already exists
- exit
+ exit 1
 fi
 
 if [ $CROSSCOMP = 0 ]; then
-cd openssl
-./build_openssl.sh
-cd ..
-cd zlib-ng
-./build_zlib-ng.sh
-cd ..
+ cd openssl
+ ./build_openssl.sh || { echo "Error building openssl"; exit 1; }
+ cd ..
+ cd zlib-ng
+ ./build_zlib-ng.sh || { echo "Error building zlib-ng"; exit 1; }
+ cd ..
 fi
 
 if [ -z "$MAKE" ]; then
@@ -58,13 +58,9 @@ if [ $? != 0 ]; then
  exit 1
 fi
 
-$MAKE clean
-$MAKE
+$MAKE clean || { echo "make clean failed"; exit 1; }
+$MAKE || { echo "glftpd build failed"; exit 1; }
 
-if [ $? != 0 ]; then
- echo error
- exit
-fi
 cd ..
 
 cd glexternal-v1.0
@@ -78,17 +74,30 @@ if [ $CROSSCOMP = 1 ]; then
  if [ ! -f ../glstrings.bin ]; then
   echo missing glstrings.bin
   cp ../glstrings.bin bin
-  exit
+  exit 1
  fi
  cp ../glstrings.bin bin
 else
  if [ $buildres != 0 ]; then
-  exit
+  echo "glexternal build failed"
+  exit 1
  fi
 fi
 
 cd ..
 
+# Verify critical binaries were created before packaging
+if [ ! -f glftpd-src/src/glftpd ]; then
+ echo "Error: glftpd-src/src/glftpd binary was not built!"
+ exit 1
+fi
+
+if [ $CROSSCOMP = 0 ]; then
+ if [ ! -f openssl/openssl_bins/bin/openssl ]; then
+  echo "Error: openssl/openssl_bins/bin/openssl binary was not built!"
+  exit 1
+ fi
+fi
 
 echo compiled ok, packing...
 cp -R -p glftpd-LNX_current $2
@@ -108,6 +117,12 @@ fi
 
 
 cp -p glftpd-src/src/glftpd $2/bin
+
+if [ ! -f "$2/bin/glftpd" ]; then
+ echo "Error: $2/bin/glftpd was not copied!"
+ exit 1
+fi
+
 cd $2
 echo cleaning svn tags
 find . -name '.git*' | xargs rm -rf 2>/dev/null
@@ -115,5 +130,6 @@ echo "cleaning *~ files"
 find . -name '*~'  | xargs rm 2>/dev/null
 cd ..
 echo targz
-tar -czf $2.tgz $2
+tar -czf $2.tgz $2 || { echo "tar failed"; exit 1; }
 echo $2.tgz is done
+

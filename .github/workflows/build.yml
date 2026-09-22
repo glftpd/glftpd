@@ -53,12 +53,13 @@ jobs:
       - name: Build glFTPd Linux release
         id: build-step
         run: |
-          # If binaries were restored from cache, ensure marker files exist so build scripts skip rebuilding
-          if [ -d openssl/openssl_bins ] && [ ! -f openssl/.openssl-* ]; then
+          set -e
+          # If binaries were restored from cache, ensure marker files exist only if actual binaries exist
+          if [ -f openssl/openssl_bins/bin/openssl ] && [ ! -f openssl/.openssl-* ]; then
             OPENSSL_VER=$(grep -oE 'OPENSSL_DIR=[^[:space:]]+' openssl/build_openssl.sh | cut -d= -f2)
             touch "openssl/.${OPENSSL_VER}"
           fi
-          if [ -d zlib-ng/zlib-ng-bins ] && [ ! -f zlib-ng/.zlib-ng-* ]; then
+          if [ -f zlib-ng/zlib-ng-bins/include/zlib-ng.h ] && [ ! -f zlib-ng/.zlib-ng-* ]; then
             ZLIB_VER=$(grep -oE 'ZLIB_VER=[^[:space:]]+' zlib-ng/build_zlib-ng.sh | cut -d= -f2 | tr -d '"')
             touch "zlib-ng/.${ZLIB_VER}"
           fi
@@ -89,16 +90,38 @@ jobs:
           # Run Linux release build
           ./rls.sh lnx "${OUTPUT_NAME}"
 
-          # Verify output archive was created
+          # Verify output directory and essential binaries exist
+          if [ ! -d "${OUTPUT_NAME}" ]; then
+            echo "Error: Output directory ${OUTPUT_NAME} not found."
+            exit 1
+          fi
+          if [ ! -f "${OUTPUT_NAME}/bin/glftpd" ]; then
+            echo "Error: glftpd binary not found in ${OUTPUT_NAME}/bin!"
+            exit 1
+          fi
+          if [ ! -f "${OUTPUT_NAME}/bin/glftpd-full-dynamic" ]; then
+            echo "Error: glftpd-full-dynamic binary not found in ${OUTPUT_NAME}/bin!"
+            exit 1
+          fi
+          if [ ! -f "${OUTPUT_NAME}/bin/openssl" ]; then
+            echo "Error: openssl binary not found in ${OUTPUT_NAME}/bin!"
+            exit 1
+          fi
           if [ ! -f "${OUTPUT_NAME}.tgz" ]; then
             echo "Error: Output archive ${OUTPUT_NAME}.tgz was not created."
+            exit 1
+          fi
+
+          ARCHIVE_SIZE=$(wc -c < "${OUTPUT_NAME}.tgz" | tr -d ' ')
+          if [ "$ARCHIVE_SIZE" -lt 5000000 ]; then
+            echo "Error: Output archive ${OUTPUT_NAME}.tgz is suspiciously small (${ARCHIVE_SIZE} bytes)."
             exit 1
           fi
 
           # Copy to release asset name clearly indicating linux-x64-binaries
           cp "${OUTPUT_NAME}.tgz" "${RELEASE_NAME}.tgz"
 
-          echo "Linux release archive created successfully: ${RELEASE_NAME}.tgz"
+          echo "Linux release archive validated and created successfully: ${RELEASE_NAME}.tgz (${ARCHIVE_SIZE} bytes)"
 
       - name: Upload Linux release artifact
         uses: actions/upload-artifact@v7
@@ -152,7 +175,7 @@ jobs:
             openssl/openssl_bins
             openssl/openssl_bins-static
             openssl/.openssl-*
-          key: freebsd-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
+          key: freebsd-14-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
 
       - name: Cache FreeBSD zlib-ng
         uses: actions/cache@v6
@@ -162,7 +185,7 @@ jobs:
             zlib-ng/zlib-ng-bins
             zlib-ng/zlib-ng-bins-static
             zlib-ng/.zlib-ng-*
-          key: freebsd-zlib-ng-${{ hashFiles('zlib-ng/build_zlib-ng.sh') }}
+          key: freebsd-14-zlib-ng-${{ hashFiles('zlib-ng/build_zlib-ng.sh') }}
 
       - name: Build in FreeBSD VM
         uses: vmactions/freebsd-vm@v1
@@ -176,6 +199,7 @@ jobs:
             pkg update -f
             pkg install -y gmake bison ncurses curl perl5 git
           run: |
+            set -e
             export IGNORE_OSVERSION=yes
             export CPATH="/usr/local/include"
             export LIBRARY_PATH="/usr/local/lib"
@@ -188,12 +212,12 @@ jobs:
               RELEASE_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}-fbsd-x64-binaries"
             fi
 
-            # If binaries were restored from cache, ensure marker files exist so build scripts skip rebuilding
-            if [ -d openssl/openssl_bins ] && [ ! -f openssl/.openssl-* ]; then
+            # If binaries were restored from cache, ensure marker files exist only if actual binaries exist
+            if [ -f openssl/openssl_bins/bin/openssl ] && [ ! -f openssl/.openssl-* ]; then
               OPENSSL_VER=$(grep -oE 'OPENSSL_DIR=[^[:space:]]+' openssl/build_openssl.sh | cut -d= -f2)
               touch "openssl/.${OPENSSL_VER}"
             fi
-            if [ -d zlib-ng/zlib-ng-bins ] && [ ! -f zlib-ng/.zlib-ng-* ]; then
+            if [ -f zlib-ng/zlib-ng-bins/include/zlib-ng.h ] && [ ! -f zlib-ng/.zlib-ng-* ]; then
               ZLIB_VER=$(grep -oE 'ZLIB_VER=[^[:space:]]+' zlib-ng/build_zlib-ng.sh | cut -d= -f2 | tr -d '"')
               touch "zlib-ng/.${ZLIB_VER}"
             fi
@@ -203,13 +227,49 @@ jobs:
             # Run FreeBSD release build
             ./rls.sh fbsd "${OUTPUT_NAME}"
 
+            # Verify output directory and essential binaries exist
+            if [ ! -d "${OUTPUT_NAME}" ]; then
+              echo "Error: Output directory ${OUTPUT_NAME} not found."
+              exit 1
+            fi
+            if [ ! -f "${OUTPUT_NAME}/bin/glftpd" ]; then
+              echo "Error: glftpd binary not found in ${OUTPUT_NAME}/bin!"
+              exit 1
+            fi
+            if [ ! -f "${OUTPUT_NAME}/bin/glftpd-full-dynamic" ]; then
+              echo "Error: glftpd-full-dynamic binary not found in ${OUTPUT_NAME}/bin!"
+              exit 1
+            fi
+            if [ ! -f "${OUTPUT_NAME}/bin/openssl" ]; then
+              echo "Error: openssl binary not found in ${OUTPUT_NAME}/bin!"
+              exit 1
+            fi
             if [ ! -f "${OUTPUT_NAME}.tgz" ]; then
               echo "Error: Output archive ${OUTPUT_NAME}.tgz was not created."
               exit 1
             fi
 
+            ARCHIVE_SIZE=$(wc -c < "${OUTPUT_NAME}.tgz" | tr -d ' ')
+            if [ "$ARCHIVE_SIZE" -lt 5000000 ]; then
+              echo "Error: Output archive ${OUTPUT_NAME}.tgz is suspiciously small (${ARCHIVE_SIZE} bytes)."
+              exit 1
+            fi
+
             cp "${OUTPUT_NAME}.tgz" "${RELEASE_NAME}.tgz"
-            echo "FreeBSD release package created: ${RELEASE_NAME}.tgz"
+            echo "FreeBSD release package validated and created successfully: ${RELEASE_NAME}.tgz (${ARCHIVE_SIZE} bytes)"
+
+      - name: Validate FreeBSD package on runner host
+        run: |
+          if [ ! -f "${{ steps.meta.outputs.release_name }}.tgz" ]; then
+            echo "Error: ${{ steps.meta.outputs.release_name }}.tgz was not copied back from VM!"
+            exit 1
+          fi
+          SIZE=$(wc -c < "${{ steps.meta.outputs.release_name }}.tgz" | tr -d ' ')
+          echo "Validated FreeBSD archive size: $SIZE bytes"
+          if [ "$SIZE" -lt 5000000 ]; then
+            echo "Error: FreeBSD archive is suspiciously small ($SIZE bytes)."
+            exit 1
+          fi
 
       - name: Upload FreeBSD release artifact
         uses: actions/upload-artifact@v7
