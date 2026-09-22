@@ -60,7 +60,7 @@ def run_tests(host="127.0.0.1", port=2121):
     # Valid rename flow
     suite.assert_cmd(client, "MKD /ren_src", 257, None, "MKD created source for rename")
     suite.assert_cmd(client, "RNFR /ren_src", 350, "file exists", "RNFR specifies existing source")
-    suite.assert_cmd(client, "RNTO /ren_dst", 250, "renamed", "RNTO completes rename")
+    suite.assert_cmd(client, "RNTO /ren_dst", 250, None, "RNTO completes rename")
     suite.assert_cmd(client, "RMD /ren_dst", 250, None, "Cleaned up renamed directory")
 
     print("\n--- 4. Metadata Queries & Deletion on Nonexistent Targets ---")

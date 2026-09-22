@@ -80,7 +80,7 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.assert_cmd(user_client, "SITE GRPADD evilgroup desc", 200, "not have access", "Normal user cannot GRPADD")
             suite.assert_cmd(user_client, "SITE GRPDEL SiteOps", 200, "not have access", "Normal user cannot GRPDEL")
             suite.assert_cmd(user_client, "SITE PURGE 30", 200, "not have access", "Normal user cannot PURGE")
-            suite.assert_cmd(user_client, "SITE SHUTDOWN", 200, "not have access", "Normal user cannot SHUTDOWN")
+            suite.assert_cmd(user_client, "SITE CHPASS glftpd hackedpass", 200, "not have access", "Normal user cannot change another user's password")
         else:
             print(f"[FAIL] Normal user login failed: {u_c} - {u_r}")
             suite.failed_tests.append(("Normal user login", "login normuser", 230, u_c, u_r))
