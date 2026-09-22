@@ -122,13 +122,14 @@ def run_tests(host="127.0.0.1", port=2121):
             c2.close()
 
         cfg.reset_to_original()
+        cfg.set_directive("-users", "-users *")
         cfg.set_directive("sitename_short", "sitename_short ShortTestSite")
         time.sleep(0.2)
         c_sn = GLClient(host, port)
         if c_sn.connect():
             c_sn.read_reply()
             c_sn.login("glftpd", "any")
-            suite.assert_cmd(c_sn, "SITE USERS", 200, "ShortTestSite", "sitename_short displayed in SITE USERS header")
+            suite.assert_cmd(c_sn, "SITE USER", 200, "ShortTestSite", "sitename_short displayed in SITE USER header")
             c_sn.close()
 
         print("\n--- 2. Protocol Extensions Flag (show_extension_utf8) ---")
@@ -328,12 +329,13 @@ def run_tests(host="127.0.0.1", port=2121):
 
         print("\n--- 10. Insecure Access Restriction (userrejectinsecure) ---")
         cfg.reset_to_original()
-        cfg.set_directive("userrejectinsecure", "userrejectinsecure testinsec")
+        # In glftpd rights syntax, usernames are specified with a leading dash (-)
+        cfg.set_directive("userrejectinsecure", "userrejectinsecure -testinsec")
         time.sleep(0.2)
         c11 = GLClient(host, port)
         if c11.connect():
             c11.read_reply()
-            suite.assert_cmd(c11, "USER testinsec", 530, "secure access", "userrejectinsecure blocks plaintext login")
+            suite.assert_cmd(c11, "USER testinsec", 530, "secure access", "userrejectinsecure -testinsec blocks plaintext login")
             c11.close()
 
         print("\n--- 11. Parser Stability & Formatting Resilience ---")
