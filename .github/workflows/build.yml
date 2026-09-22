@@ -13,6 +13,7 @@ jobs:
     outputs:
       release_name: ${{ steps.build-step.outputs.release_name }}
       ver: ${{ steps.build-step.outputs.ver }}
+      branch: ${{ steps.build-step.outputs.branch }}
       commit_id: ${{ steps.build-step.outputs.commit_id }}
       tag_name: ${{ steps.build-step.outputs.tag_name }}
       release_title: ${{ steps.build-step.outputs.release_title }}
@@ -62,22 +63,25 @@ jobs:
             touch "zlib-ng/.${ZLIB_VER}"
           fi
 
-          # Extract version from glftpd-src/src/vers.c
+          # Extract version, branch, and commit ID
           VER=$(grep -E '#define[[:space:]]+GLVER' glftpd-src/src/vers.c | sed -E 's/.*#define[[:space:]]+GLVER[[:space:]]+"([^"]+)".*/\1/' | sed -E 's/^[gG][lL][fF][tT][pP][dD][[:space:]]*//' | tr ' ' '_')
+          BRANCH_NAME=$(echo "${GITHUB_REF_NAME:-$(git rev-parse --abbrev-ref HEAD)}" | tr '/' '-' | tr ' ' '_')
           COMMIT_ID=$(git rev-parse --short HEAD)
-          OUTPUT_NAME="glftpd-${VER}-${COMMIT_ID}"
-          RELEASE_NAME="glftpd-${VER}-${COMMIT_ID}-linux-x64-binaries"
+          OUTPUT_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
+          RELEASE_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}-linux-x64-binaries"
 
           echo "Extracted Version: ${VER}"
+          echo "Branch: ${BRANCH_NAME}"
           echo "Commit ID: ${COMMIT_ID}"
           echo "Output Archive Name: ${OUTPUT_NAME}.tgz"
           echo "Release Archive Name: ${RELEASE_NAME}.tgz"
 
           echo "release_name=${RELEASE_NAME}" >> "$GITHUB_OUTPUT"
           echo "ver=${VER}" >> "$GITHUB_OUTPUT"
+          echo "branch=${BRANCH_NAME}" >> "$GITHUB_OUTPUT"
           echo "commit_id=${COMMIT_ID}" >> "$GITHUB_OUTPUT"
-          echo "tag_name=glftpd-${VER}-${COMMIT_ID}" >> "$GITHUB_OUTPUT"
-          echo "release_title=glFTPd ${VER} (${COMMIT_ID}) Preview" >> "$GITHUB_OUTPUT"
+          echo "tag_name=glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}" >> "$GITHUB_OUTPUT"
+          echo "release_title=glFTPd ${VER} [${BRANCH_NAME}] (${COMMIT_ID}) Preview" >> "$GITHUB_OUTPUT"
 
           # Ensure shell scripts are executable
           chmod +x rls.sh openssl/build_openssl.sh zlib-ng/build_zlib-ng.sh glftpd-src/configure
@@ -109,6 +113,7 @@ jobs:
     outputs:
       release_name: ${{ steps.meta.outputs.release_name }}
       ver: ${{ steps.meta.outputs.ver }}
+      branch: ${{ steps.meta.outputs.branch }}
       commit_id: ${{ steps.meta.outputs.commit_id }}
 
     steps:
@@ -119,11 +124,13 @@ jobs:
         id: meta
         run: |
           VER=$(grep -E '#define[[:space:]]+GLVER' glftpd-src/src/vers.c | sed -E 's/.*#define[[:space:]]+GLVER[[:space:]]+"([^"]+)".*/\1/' | sed -E 's/^[gG][lL][fF][tT][pP][dD][[:space:]]*//' | tr ' ' '_')
+          BRANCH_NAME=$(echo "${GITHUB_REF_NAME:-$(git rev-parse --abbrev-ref HEAD)}" | tr '/' '-' | tr ' ' '_')
           COMMIT_ID=$(git rev-parse --short HEAD)
-          OUTPUT_NAME="glftpd-${VER}-${COMMIT_ID}"
-          RELEASE_NAME="glftpd-${VER}-${COMMIT_ID}-fbsd-x64-binaries"
+          OUTPUT_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
+          RELEASE_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}-fbsd-x64-binaries"
 
           echo "Extracted Version: ${VER}"
+          echo "Branch: ${BRANCH_NAME}"
           echo "Commit ID: ${COMMIT_ID}"
           echo "Output Archive Name: ${OUTPUT_NAME}.tgz"
           echo "Release Archive Name: ${RELEASE_NAME}.tgz"
@@ -132,6 +139,7 @@ jobs:
           echo "RELEASE_NAME=${RELEASE_NAME}" >> "$GITHUB_ENV"
 
           echo "ver=${VER}" >> "$GITHUB_OUTPUT"
+          echo "branch=${BRANCH_NAME}" >> "$GITHUB_OUTPUT"
           echo "commit_id=${COMMIT_ID}" >> "$GITHUB_OUTPUT"
           echo "output_name=${OUTPUT_NAME}" >> "$GITHUB_OUTPUT"
           echo "release_name=${RELEASE_NAME}" >> "$GITHUB_OUTPUT"
@@ -174,9 +182,10 @@ jobs:
 
             if [ -z "$OUTPUT_NAME" ]; then
               VER=$(grep -E '#define[[:space:]]+GLVER' glftpd-src/src/vers.c | sed -E 's/.*#define[[:space:]]+GLVER[[:space:]]+"([^"]+)".*/\1/' | sed -E 's/^[gG][lL][fF][tT][pP][dD][[:space:]]*//' | tr ' ' '_')
+              BRANCH_NAME=$(echo "${GITHUB_REF_NAME:-$(git rev-parse --abbrev-ref HEAD)}" | tr '/' '-' | tr ' ' '_')
               COMMIT_ID=$(git rev-parse --short HEAD)
-              OUTPUT_NAME="glftpd-${VER}-${COMMIT_ID}"
-              RELEASE_NAME="glftpd-${VER}-${COMMIT_ID}-fbsd-x64-binaries"
+              OUTPUT_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
+              RELEASE_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}-fbsd-x64-binaries"
             fi
 
             # If binaries were restored from cache, ensure marker files exist so build scripts skip rebuilding
