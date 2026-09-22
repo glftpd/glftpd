@@ -1,0 +1,151 @@
+name: Build Linux x64
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Debian Stable x64 Build
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:stable
+    outputs:
+      release_name: ${{ steps.build-step.outputs.release_name }}
+      ver: ${{ steps.build-step.outputs.ver }}
+      commit_id: ${{ steps.build-step.outputs.commit_id }}
+      tag_name: ${{ steps.build-step.outputs.tag_name }}
+      release_title: ${{ steps.build-step.outputs.release_title }}
+
+    steps:
+      - name: Install system build dependencies
+        run: |
+          apt-get update
+          apt-get install -y git build-essential libncurses-dev bison flex curl tar gzip ca-certificates zstd
+
+      - name: Configure safe directory for git
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Cache OpenSSL
+        uses: actions/cache@v6
+        id: cache-openssl
+        with:
+          path: |
+            openssl/openssl_bins
+            openssl/openssl_bins-static
+            openssl/.openssl-*
+          key: debian-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
+
+      - name: Cache zlib-ng
+        uses: actions/cache@v6
+        id: cache-zlib-ng
+        with:
+          path: |
+            zlib-ng/zlib-ng-bins
+            zlib-ng/zlib-ng-bins-static
+            zlib-ng/.zlib-ng-*
+          key: debian-zlib-ng-${{ hashFiles('zlib-ng/build_zlib-ng.sh') }}
+
+      - name: Build glFTPd release
+        id: build-step
+        run: |
+          # If binaries were restored from cache, ensure marker files exist so build scripts skip rebuilding
+          if [ -d openssl/openssl_bins ] && [ ! -f openssl/.openssl-* ]; then
+            OPENSSL_VER=$(grep -oE 'OPENSSL_DIR=[^[:space:]]+' openssl/build_openssl.sh | cut -d= -f2)
+            touch "openssl/.${OPENSSL_VER}"
+          fi
+          if [ -d zlib-ng/zlib-ng-bins ] && [ ! -f zlib-ng/.zlib-ng-* ]; then
+            ZLIB_VER=$(grep -oE 'ZLIB_VER=[^[:space:]]+' zlib-ng/build_zlib-ng.sh | cut -d= -f2 | tr -d '"')
+            touch "zlib-ng/.${ZLIB_VER}"
+          fi
+
+          # Extract version from glftpd-src/src/vers.c
+          VER=$(grep -E '#define[[:space:]]+GLVER' glftpd-src/src/vers.c | sed -E 's/.*#define[[:space:]]+GLVER[[:space:]]+"([^"]+)".*/\1/' | sed -E 's/^[gG][lL][fF][tT][pP][dD][[:space:]]*//' | tr ' ' '_')
+          COMMIT_ID=$(git rev-parse --short HEAD)
+          OUTPUT_NAME="glftpd-${VER}-${COMMIT_ID}"
+          RELEASE_NAME="glftpd-${VER}-${COMMIT_ID}-linux-x64-binaries"
+
+          echo "Extracted Version: ${VER}"
+          echo "Commit ID: ${COMMIT_ID}"
+          echo "Output Archive Name: ${OUTPUT_NAME}.tgz"
+          echo "Release Archive Name: ${RELEASE_NAME}.tgz"
+
+          echo "release_name=${RELEASE_NAME}" >> "$GITHUB_OUTPUT"
+          echo "ver=${VER}" >> "$GITHUB_OUTPUT"
+          echo "commit_id=${COMMIT_ID}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=glftpd-${VER}-${COMMIT_ID}" >> "$GITHUB_OUTPUT"
+          echo "release_title=glFTPd ${VER} (${COMMIT_ID}) Linux x64 Preview" >> "$GITHUB_OUTPUT"
+
+          # Ensure shell scripts are executable
+          chmod +x rls.sh openssl/build_openssl.sh zlib-ng/build_zlib-ng.sh glftpd-src/configure
+
+          # Run release build
+          ./rls.sh lnx "${OUTPUT_NAME}"
+
+          # Verify output archive was created
+          if [ ! -f "${OUTPUT_NAME}.tgz" ]; then
+            echo "Error: Output archive ${OUTPUT_NAME}.tgz was not created."
+            exit 1
+          fi
+
+          # Copy to release asset name clearly indicating linux-x64-binaries
+          cp "${OUTPUT_NAME}.tgz" "${RELEASE_NAME}.tgz"
+
+          echo "Release archive created successfully: ${RELEASE_NAME}.tgz"
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.build-step.outputs.release_name }}
+          path: ${{ steps.build-step.outputs.release_name }}.tgz
+          if-no-files-found: error
+
+  release:
+    name: Publish Preview Release
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download release artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.build.outputs.release_name }}
+          path: release-asset
+
+      - name: Publish Preview Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ needs.build.outputs.tag_name }}
+          RELEASE_TITLE: ${{ needs.build.outputs.release_title }}
+        run: |
+          ARCHIVE_PATH=$(find release-asset -name "*.tgz" | head -n 1)
+          if [ -z "$ARCHIVE_PATH" ] || [ ! -f "$ARCHIVE_PATH" ]; then
+            echo "Error: No .tgz release asset found in release-asset!"
+            exit 1
+          fi
+
+          echo "Found archive: $ARCHIVE_PATH"
+          echo "Publishing preview release for $TAG_NAME..."
+
+          if gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG_NAME already exists, uploading asset..."
+            gh release upload "$TAG_NAME" "$ARCHIVE_PATH" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            echo "Creating new preview release $TAG_NAME..."
+            gh release create "$TAG_NAME" "$ARCHIVE_PATH" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --title "$RELEASE_TITLE" \
+              --prerelease \
+              --generate-notes
+          fi
+
+          echo "Preview release published successfully!"
