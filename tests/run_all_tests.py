@@ -21,6 +21,7 @@ import test_user_mgmt
 import test_buffer_overflows
 import test_file_ops
 import test_site_cmds
+import test_config_opts
 
 def main():
     host = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1"
@@ -38,6 +39,7 @@ def main():
         ("Buffer Limits, Format Strings & Fuzzing", test_buffer_overflows.run_tests),
         ("File Operations & Data Channel", test_file_ops.run_tests),
         ("SITE Commands & RBAC Privilege Security", test_site_cmds.run_tests),
+        ("Configuration Options & Policies", test_config_opts.run_tests),
     ]
 
     results = []
