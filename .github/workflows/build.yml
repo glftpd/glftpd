@@ -22,7 +22,7 @@ jobs:
       - name: Install system build dependencies
         run: |
           apt-get update
-          apt-get install -y git build-essential libncurses-dev bison flex curl tar gzip ca-certificates zstd
+          apt-get install -y git build-essential libncurses-dev bison flex curl tar gzip ca-certificates zstd python3 socat procps
 
       - name: Configure safe directory for git
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -122,6 +122,79 @@ jobs:
           cp "${OUTPUT_NAME}.tgz" "${RELEASE_NAME}.tgz"
 
           echo "Linux release archive validated and created successfully: ${RELEASE_NAME}.tgz (${ARCHIVE_SIZE} bytes)"
+
+      - name: Setup & Run glFTPd Security Test Suite
+        run: |
+          set -e
+
+          VER="${{ steps.build-step.outputs.ver }}"
+          BRANCH_NAME="${{ steps.build-step.outputs.branch }}"
+          COMMIT_ID="${{ steps.build-step.outputs.commit_id }}"
+          OUTPUT_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
+
+          echo "Setting up glFTPd test environment from ${OUTPUT_NAME}..."
+
+          # Setup /glftpd root directory
+          rm -rf /glftpd
+          cp -r "${OUTPUT_NAME}" /glftpd
+
+          # Ensure required directories exist
+          mkdir -p /glftpd/site /glftpd/dev /glftpd/etc /glftpd/ftp-data/users /glftpd/ftp-data/logs
+          chmod 777 /glftpd/site
+          chmod 777 /glftpd/ftp-data/logs
+
+          # Copy devices into chroot /dev
+          cp -a /dev/null /dev/zero /dev/urandom /glftpd/dev/ 2>/dev/null || true
+          chmod 666 /glftpd/dev/* 2>/dev/null || true
+
+          # Copy glftpd.conf to both /glftpd/glftpd.conf and /glftpd/etc/glftpd.conf
+          cp /glftpd/glftpd.conf /glftpd/etc/glftpd.conf 2>/dev/null || true
+
+          # Configure default user 'glftpd' with password '*' (accept any password for test)
+          echo 'glftpd:*:0:0:0:/site:/bin/false' > /glftpd/etc/passwd
+
+          # Generate test SSL/TLS ECDSA certificate
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -days 365 -nodes \
+            -keyout /tmp/cert.key -out /tmp/cert.crt -subj "/CN=glftpd-test"
+          cat /tmp/cert.key /tmp/cert.crt > /glftpd/ftpd-ecdsa.pem
+          chmod 600 /glftpd/ftpd-ecdsa.pem
+          rm -f /tmp/cert.key /tmp/cert.crt
+
+          # Verify binaries and configs
+          ls -la /glftpd/bin/glftpd
+          ls -la /glftpd/bin/glstrings.bin
+          ls -la /glftpd/etc/glftpd.conf
+          ls -la /glftpd/etc/passwd
+          ls -la /glftpd/ftpd-ecdsa.pem
+
+          # Start glftpd via socat on 127.0.0.1:2121
+          echo "Starting glFTPd via socat listener on port 2121..."
+          socat -v TCP-LISTEN:2121,bind=127.0.0.1,reuseaddr,fork EXEC:"/glftpd/bin/glftpd -r /glftpd/etc/glftpd.conf -s /glftpd/bin/glstrings.bin -l -o -i -n0 -I0",stderr > /tmp/socat.log 2>&1 &
+          SOCAT_PID=$!
+          echo "Socat PID: ${SOCAT_PID}"
+
+          # Give socat a moment to bind
+          sleep 1
+
+          # Run the security test suite
+          TEST_RESULT=0
+          python3 tests/test_security.py 127.0.0.1 2121 || TEST_RESULT=$?
+
+          # If tests failed, dump socat log and error log for debugging
+          if [ $TEST_RESULT -ne 0 ]; then
+            echo "--- SOCAT LOG ---"
+            cat /tmp/socat.log || true
+            if [ -f /glftpd/ftp-data/logs/error.log ]; then
+              echo "--- GLFTPD ERROR LOG ---"
+              cat /glftpd/ftp-data/logs/error.log || true
+            fi
+          fi
+
+          # Clean up socat and background processes
+          kill ${SOCAT_PID} 2>/dev/null || true
+          pkill -f glftpd 2>/dev/null || true
+
+          exit $TEST_RESULT
 
       - name: Upload Linux release artifact
         uses: actions/upload-artifact@v7
