@@ -2131,7 +2131,7 @@ USER SP username CRLF
 
 |  SITE SP GROUP check_login SP STRING CRLF
 {
-    if (has_access("-group", 0, 0, NULL))
+    if ($4 && has_access("-group", 0, 0, NULL))
         setgroup( 200, $6 );
     free( $6 );
 }
@@ -2387,7 +2387,7 @@ USER SP username CRLF
 
 |  SITE SP STATS check_login SP STRING CRLF
 {
-    if (has_access("-stats", 0, 0, NULL))
+    if ($4 && has_access("-stats", 0, 0, NULL))
         (void)show_xferstats(200, $6);
     free($6);
 }

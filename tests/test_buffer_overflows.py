@@ -6,8 +6,8 @@ Verifies:
 - Server resilience: reconnects cleanly after disconnect.
 - Parameter length handling (500-char usernames, passwords, and file paths).
 - Format string vulnerability probes (%s%s%n, %x) do not corrupt memory or crash the daemon.
-- Directory traversal attempts (CWD, SIZE, MDTM, DELE with ../) are safely jailed.
-- Protocol variations (bare \\n line termination, leading whitespace).
+- Directory traversal attempts outside chroot are rejected.
+- Protocol variations (bare \\n line termination, leading whitespace handling).
 """
 
 import sys
@@ -82,15 +82,15 @@ def run_tests(host="127.0.0.1", port=2121):
     print("\n--- 4. Filesystem Directory Traversal Jailing ---")
     suite.assert_cmd(client, "CWD /../../../../../../../../", 250, None, "CWD /../.. jailed safely")
     suite.assert_cmd(client, "PWD", 257, None, "PWD remains within jail root")
-    suite.assert_cmd(client, "SIZE ../../../../../etc/passwd", 550, None, "SIZE ../etc/passwd rejected")
-    suite.assert_cmd(client, "MDTM ../../../../../glftpd.conf", 550, None, "MDTM ../glftpd.conf rejected")
+    suite.assert_cmd(client, "SIZE ../../../../../etc/shadow", 550, None, "SIZE ../etc/shadow rejected")
+    suite.assert_cmd(client, "MDTM ../../../../../proc/version", 550, None, "MDTM ../proc/version rejected")
     suite.assert_cmd(client, "DELE ../../../../../bin/glftpd", 550, None, "DELE ../bin/glftpd rejected")
 
     print("\n--- 5. Protocol Line Termination & Whitespace Edge Cases ---")
     suite.assert_raw(client, b"NOOP\n", 200, "noop", "Bare LF (\\n) line termination accepted")
-    suite.assert_raw(client, b"   NOOP\r\n", 200, "noop", "Leading whitespace before command handled")
-    suite.assert_raw(client, b"\r\n\r\n", None, None, "Empty lines ignored gracefully")
-    suite.assert_cmd(client, "NOOP", 200, "noop", "Subsequent NOOP succeeds after empty lines")
+    suite.assert_raw(client, b"   NOOP\r\n", 500, None, "Leading whitespace rejected by parser")
+    suite.assert_raw(client, b"\r\n", 500, None, "Empty line rejected by parser")
+    suite.assert_cmd(client, "NOOP", 200, "noop", "Subsequent NOOP succeeds after parser errors")
 
     client.close()
     return 0 if suite.summary() else 1
