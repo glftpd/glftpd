@@ -1478,6 +1478,49 @@ pre_fxp_check <filepath> [pathmask]
  
         See "pre_check" for pathmask info, echoing and exitcodes.
 
+deny_fxp_loopback <"yes"|"no"> [[!]permission ...]
+	Disallow data connection targets to loopback addresses (127.0.0.0/8, ::1)
+	or local host interface addresses. This prevents FTP bounce and SSRF
+	attacks against local services on the server (like SSH, SMTP, Redis, etc.).
+	Even if allow_fxp is enabled, loopback targets are denied unless
+	explicitly overridden with "no".
+
+	Default is: deny_fxp_loopback yes *
+
+	Example: deny_fxp_loopback yes *
+	This blocks all data connections to localhost/loopback for all users.
+
+deny_fxp_private <"yes"|"no"> [[!]permission ...]
+	Disallow FXP data connection targets to private network subnets (RFC 1918
+	10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16), Link-Local / Cloud Metadata
+	(169.254.0.0/16, fe80::/10), CGNAT (100.64.0.0/10), and IPv6 ULA
+	(fc00::/7). This prevents attacks against internal LAN services and cloud
+	instance metadata APIs (169.254.169.254).
+	Note that clients connecting directly from a private LAN address to their
+	own address are not affected; this only restricts foreign site-to-site
+	transfers to private network targets.
+
+	Default is: deny_fxp_private yes *
+
+	Example: deny_fxp_private yes *
+	This blocks third-party transfers to internal private subnets.
+
+	Example: deny_fxp_private no =STAFF
+	         deny_fxp_private yes *
+	This allows users in group STAFF to FXP to private LAN IPs (e.g. in a
+	home lab or testing environment), while blocking everyone else.
+
+fxp_min_port <port_number> [[!]permission ...]
+	Sets the minimum allowed destination port number for active PORT and
+	EPRT data connections. Connections targeting ports below this number
+	(e.g., system ports 1-1023 such as SSH 22, SMTP 25, DNS 53, HTTP 80)
+	will be rejected immediately.
+
+	Default is: fxp_min_port 1024 *
+
+	Example: fxp_min_port 1024 *
+	This rejects all active PORT/EPRT attempts targeting ports 1-1023.
+
 allow_ascii_uploads [filemask ...]
 	In case you want to allow ASCII mode upload for certain file types.
 	The file name will be matched against the filemasks and if it

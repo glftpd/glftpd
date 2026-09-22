@@ -897,3 +897,142 @@ char *normalize_addr(char *addr, char *result, unsigned int ressize)
 
     return result;
 }
+
+static int is_ipv4_loopback(uint32_t ip)
+{
+    /* 127.0.0.0/8 (Loopback, RFC 1122) */
+    if ((ip >> 24) == 127)
+        return 1;
+    /* 0.0.0.0/8 ("This host on this network", RFC 1122) */
+    if ((ip >> 24) == 0)
+        return 1;
+    return 0;
+}
+
+static int is_ipv4_private(uint32_t ip)
+{
+    /* 10.0.0.0/8 (RFC 1918) */
+    if ((ip >> 24) == 10)
+        return 1;
+    /* 172.16.0.0/12 (RFC 1918: 172.16.0.0 - 172.31.255.255) */
+    if ((ip >> 20) == 0xAC1)
+        return 1;
+    /* 192.168.0.0/16 (RFC 1918) */
+    if ((ip >> 16) == 0xC0A8)
+        return 1;
+    /* 169.254.0.0/16 (RFC 3927 Link-Local / Cloud Metadata) */
+    if ((ip >> 16) == 0xA9FE)
+        return 1;
+    /* 100.64.0.0/10 (RFC 6598 Carrier-Grade NAT / Shared Address Space) */
+    if ((ip & 0xFFC00000u) == 0x64400000u)
+        return 1;
+    /* 192.0.2.0/24 (RFC 5737 TEST-NET-1) */
+    if ((ip >> 8) == 0xC00002)
+        return 1;
+    /* 198.51.100.0/24 (RFC 5737 TEST-NET-2) */
+    if ((ip >> 8) == 0xC63364)
+        return 1;
+    /* 203.0.113.0/24 (RFC 5737 TEST-NET-3) */
+    if ((ip >> 8) == 0xCB0071)
+        return 1;
+    /* 224.0.0.0/4 (RFC 5771 Multicast: 224.0.0.0 - 239.255.255.255) */
+    if ((ip >> 28) == 14)
+        return 1;
+    /* 240.0.0.0/4 (RFC 1112 Reserved / Broadcast) */
+    if ((ip >> 28) == 15)
+        return 1;
+    return 0;
+}
+
+int is_loopback_sockaddr(const struct sockaddr *sa)
+{
+    if (!sa)
+        return 0;
+
+    if (sa->sa_family == AF_INET) {
+        const struct sockaddr_in *sin = (const struct sockaddr_in *) sa;
+        uint32_t ip = ntohl(sin->sin_addr.s_addr);
+        return is_ipv4_loopback(ip);
+    } else if (sa->sa_family == AF_INET6) {
+        const struct sockaddr_in6 *sin6 = (const struct sockaddr_in6 *) sa;
+        static const unsigned char loopback_bytes[16] = {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1};
+        static const unsigned char zero_bytes[16] = {0};
+
+        /* ::1 */
+        if (!memcmp(sin6->sin6_addr.s6_addr, loopback_bytes, 16))
+            return 1;
+        /* :: (unspecified) */
+        if (!memcmp(sin6->sin6_addr.s6_addr, zero_bytes, 16))
+            return 1;
+        /* IPv4-mapped IPv6 (::ffff:0:0/96) */
+        if (sin6->sin6_addr.s6_addr[0] == 0 && sin6->sin6_addr.s6_addr[1] == 0 &&
+            sin6->sin6_addr.s6_addr[2] == 0 && sin6->sin6_addr.s6_addr[3] == 0 &&
+            sin6->sin6_addr.s6_addr[4] == 0 && sin6->sin6_addr.s6_addr[5] == 0 &&
+            sin6->sin6_addr.s6_addr[6] == 0 && sin6->sin6_addr.s6_addr[7] == 0 &&
+            sin6->sin6_addr.s6_addr[8] == 0 && sin6->sin6_addr.s6_addr[9] == 0 &&
+            sin6->sin6_addr.s6_addr[10] == 0xff && sin6->sin6_addr.s6_addr[11] == 0xff) {
+            uint32_t ip4;
+            memcpy(&ip4, &sin6->sin6_addr.s6_addr[12], sizeof(ip4));
+            return is_ipv4_loopback(ntohl(ip4));
+        }
+    }
+    return 0;
+}
+
+int is_private_sockaddr(const struct sockaddr *sa)
+{
+    if (!sa)
+        return 0;
+
+    if (sa->sa_family == AF_INET) {
+        const struct sockaddr_in *sin = (const struct sockaddr_in *) sa;
+        uint32_t ip = ntohl(sin->sin_addr.s_addr);
+        return is_ipv4_private(ip);
+    } else if (sa->sa_family == AF_INET6) {
+        const struct sockaddr_in6 *sin6 = (const struct sockaddr_in6 *) sa;
+
+        /* IPv4-mapped IPv6 (::ffff:0:0/96) */
+        if (sin6->sin6_addr.s6_addr[0] == 0 && sin6->sin6_addr.s6_addr[1] == 0 &&
+            sin6->sin6_addr.s6_addr[2] == 0 && sin6->sin6_addr.s6_addr[3] == 0 &&
+            sin6->sin6_addr.s6_addr[4] == 0 && sin6->sin6_addr.s6_addr[5] == 0 &&
+            sin6->sin6_addr.s6_addr[6] == 0 && sin6->sin6_addr.s6_addr[7] == 0 &&
+            sin6->sin6_addr.s6_addr[8] == 0 && sin6->sin6_addr.s6_addr[9] == 0 &&
+            sin6->sin6_addr.s6_addr[10] == 0xff && sin6->sin6_addr.s6_addr[11] == 0xff) {
+            uint32_t ip4;
+            memcpy(&ip4, &sin6->sin6_addr.s6_addr[12], sizeof(ip4));
+            return is_ipv4_private(ntohl(ip4));
+        }
+
+        /* Link-Local: fe80::/10 */
+        if (sin6->sin6_addr.s6_addr[0] == 0xfe && (sin6->sin6_addr.s6_addr[1] & 0xc0) == 0x80)
+            return 1;
+
+        /* Unique Local (ULA): fc00::/7 (fc00::/8 and fd00::/8) */
+        if ((sin6->sin6_addr.s6_addr[0] & 0xfe) == 0xfc)
+            return 1;
+
+        /* Multicast: ff00::/8 */
+        if (sin6->sin6_addr.s6_addr[0] == 0xff)
+            return 1;
+
+        /* Deprecated Site-Local: fec0::/10 */
+        if (sin6->sin6_addr.s6_addr[0] == 0xfe && (sin6->sin6_addr.s6_addr[1] & 0xc0) == 0xc0)
+            return 1;
+    }
+    return 0;
+}
+
+int get_sockaddr_port(const struct sockaddr *sa)
+{
+    if (!sa)
+        return 0;
+
+    if (sa->sa_family == AF_INET) {
+        const struct sockaddr_in *sin = (const struct sockaddr_in *) sa;
+        return ntohs(sin->sin_port);
+    } else if (sa->sa_family == AF_INET6) {
+        const struct sockaddr_in6 *sin6 = (const struct sockaddr_in6 *) sa;
+        return ntohs(sin6->sin6_port);
+    }
+    return 0;
+}

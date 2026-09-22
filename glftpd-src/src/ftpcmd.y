@@ -113,7 +113,7 @@ LEXERR
 %token <Number> NUMBER
 
 %type <String> password pathname pathstring username
-%type <Number>  byte_size check_login form_code mode_code octal_number
+%type <Number>  byte_size check_login form_code host_port mode_code octal_number
 %type <Number> struct_code
 %type <String> auth_type prot_level af_host_port
 %type <Number> pbsz_size
@@ -152,7 +152,7 @@ USER SP username CRLF
 }
 |	PORT check_login SP host_port CRLF
 {
-    if ($2)
+    if ($2 && $4)
     {
         if (epsvall)
         {
@@ -2784,7 +2784,12 @@ NUMBER COMMA NUMBER
     char hostip[16], hostport[6];
     snprintf(hostip, sizeof(hostip), "%u.%u.%u.%u", $1, $3, $5, $7);
     snprintf(hostport, sizeof(hostport), "%u", $9 * 256 + $11);
-    fill_data_dest(hostip, hostport);
+    if (validate_and_fill_data_dest("PORT", hostip, hostport)) {
+        $$ = 1;
+    } else {
+        $$ = 0;
+        yyerrorcalled = 1;
+    }
 }
 ;
 
@@ -2893,12 +2898,15 @@ STRING
                             gl_trunc_strcpy(hostip, pp, hlen);
                             gl_auto_sprintf(hostport, "%d", af);
 
-                            fill_data_dest(hostip, hostport);
+                            if (validate_and_fill_data_dest("EPRT", hostip, hostport)) {
+                                $$ = $1;
+                            } else {
+                                $$ = 0;
+                                yyerrorcalled = 1;
+                            }
 
                             if (free(hostip))
                                 hostip = NULL;
-
-                            $$ = $1;
                         }
                     }
                 }

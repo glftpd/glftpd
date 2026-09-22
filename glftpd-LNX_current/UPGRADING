@@ -18,6 +18,12 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 REQUIRED:
 * Replace binaries and glstrings.bin
 RECOMMENDED:
+* Check your glftpd.conf regarding the new anti-bounce / SSRF protection settings:
+  deny_fxp_loopback (default: yes)
+  deny_fxp_private (default: yes)
+  fxp_min_port (default: 1024)
+  By default, data connections to loopback (127.0.0.1, ::1), private networks (RFC 1918,
+  link-local), and reserved ports (< 1024) are now blocked to prevent FTP bounce / SSRF attacks.
 
 2.15->2.16:
 REQUIRED:

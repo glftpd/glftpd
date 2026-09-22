@@ -2312,6 +2312,125 @@ int getdatasock(enum DATA_CONN_DIRECTION data_direction, char *name, char *xfer_
     return -1;
 }
 
+int is_local_server_sockaddr(const struct sockaddr *sa)
+{
+    if (!sa)
+        return 0;
+
+    if (ctrl_addr.ss_family == sa->sa_family) {
+        if (sa->sa_family == AF_INET) {
+            const struct sockaddr_in *sin1 = (const struct sockaddr_in *) sa;
+            const struct sockaddr_in *sin2 = (const struct sockaddr_in *) &ctrl_addr;
+            if (sin1->sin_addr.s_addr == sin2->sin_addr.s_addr)
+                return 1;
+        } else if (sa->sa_family == AF_INET6) {
+            const struct sockaddr_in6 *sin6_1 = (const struct sockaddr_in6 *) sa;
+            const struct sockaddr_in6 *sin6_2 = (const struct sockaddr_in6 *) &ctrl_addr;
+            if (!memcmp(&sin6_1->sin6_addr, &sin6_2->sin6_addr, sizeof(struct in6_addr)))
+                return 1;
+        }
+    }
+    return 0;
+}
+
+int get_deny_fxp_loopback(void)
+{
+    struct aclmember *entry = NULL;
+    while (getaclentry("deny_fxp_loopback", &entry) && ARG0) {
+        if (!ARG1 || has_access("deny_fxp_loopback", 1, 1, entry)) {
+            if (strcasecmp(ARG0, "no") == 0)
+                return 0;
+            return 1;
+        }
+    }
+    return 1;   /* default: deny loopback */
+}
+
+int get_deny_fxp_private(void)
+{
+    struct aclmember *entry = NULL;
+    while (getaclentry("deny_fxp_private", &entry) && ARG0) {
+        if (!ARG1 || has_access("deny_fxp_private", 1, 1, entry)) {
+            if (strcasecmp(ARG0, "no") == 0)
+                return 0;
+            return 1;
+        }
+    }
+    return 1;   /* default: deny private networks */
+}
+
+int get_fxp_min_port(void)
+{
+    struct aclmember *entry = NULL;
+    while (getaclentry("fxp_min_port", &entry) && ARG0) {
+        if (!ARG1 || has_access("fxp_min_port", 1, 1, entry)) {
+            int port = atoi(ARG0);
+            if (port < 0)
+                port = 0;
+            if (port > 65535)
+                port = 65535;
+            return port;
+        }
+    }
+    return 1024;   /* default: ports < 1024 disallowed */
+}
+
+int validate_and_fill_data_dest(const char *cmd_name, char *host, char *port)
+{
+    if (!logged_in)
+        return 0;
+
+    struct addrinfo *result = NULL;
+    if (getaddrinfo(host, port, &hints_num, &result) != 0 || !result) {
+        reply(501, "The provided network address or port is not valid.");
+        if (result)
+            freeaddrinfo(result);
+        return 0;
+    }
+
+    int port_num = get_sockaddr_port(result->ai_addr);
+    int min_port = get_fxp_min_port();
+    if (port_num < min_port) {
+        errorlog("SECURITY : User '%s' attempted %s to low port %s:%d (< %d disallowed)",
+                 uf.name, cmd_name, host, port_num, min_port);
+        reply(500, "Illegal %s command: port number < %d disallowed.", cmd_name, min_port);
+        freeaddrinfo(result);
+        return 0;
+    }
+
+    if (is_loopback_sockaddr(result->ai_addr) || is_local_server_sockaddr(result->ai_addr)) {
+        if (get_deny_fxp_loopback()) {
+            errorlog("SECURITY : User '%s' attempted %s to loopback address %s:%d (disallowed)",
+                     uf.name, cmd_name, host, port_num);
+            reply(500, "Illegal %s command: loopback address disallowed.", cmd_name);
+            freeaddrinfo(result);
+            return 0;
+        }
+    }
+
+    if (is_private_sockaddr(result->ai_addr)) {
+        char hip[INET6_ADDRSTRLEN] = "", rip[INET6_ADDRSTRLEN] = "";
+        getnormalizednameinfo((struct sockaddr *) &his_addr, his_addrlen, hip, sizeof(hip), NULL, 0, NI_NUMERICHOST);
+        getnormalizednameinfo(result->ai_addr, result->ai_addrlen, rip, sizeof(rip), NULL, 0, NI_NUMERICHOST);
+
+        if (strcmp(hip, rip) != 0) {
+            if (get_deny_fxp_private()) {
+                errorlog("SECURITY : User '%s' attempted %s to private network address %s:%d (disallowed)",
+                         uf.name, cmd_name, host, port_num);
+                reply(500, "Illegal %s command: private network address disallowed.", cmd_name);
+                freeaddrinfo(result);
+                return 0;
+            }
+        }
+    }
+
+    ASSERT(sizeof(data_dest) >= result->ai_addrlen);
+    memcpy(&data_dest, result->ai_addr, result->ai_addrlen);
+    dd_addrlen = result->ai_addrlen;
+    freeaddrinfo(result);
+    return 1;
+}
+
 int check_fxp(const char *name, int msgcode, struct sockaddr *remote, socklen_t remlen, enum DATA_CONN_DIRECTION data_direction)
 {
     int found = 0;
@@ -2319,20 +2438,57 @@ int check_fxp(const char *name, int msgcode, struct sockaddr *remote, socklen_t 
     char rip[INET6_ADDRSTRLEN] = "", hip[INET6_ADDRSTRLEN] = "";
 
     ASSERT(data_direction != DATA_CONN_DIRECTION_EMPTY);
-    if (data_direction == DATA_CONN_DIRECTION_DIRLIST)  /* bypassing the check, like for dir listing */
-        return 0;
 
     if (getnormalizednameinfo(remote, remlen, rip, sizeof(rip), NULL, 0, NI_NUMERICHOST)) {
         /* something failed getting ip in string format, fail silently */
         return 0;
     }
 
-    /* nonbnc or databnc case */
-    if (!(getnormalizednameinfo((struct sockaddr *) &his_addr, his_addrlen, hip, sizeof(hip), NULL, 0, NI_NUMERICHOST)) && !strcmp(hip, rip))
-        return 0;               /* if addresses are the same, don't bother checking */
+    if (getnormalizednameinfo((struct sockaddr *) &his_addr, his_addrlen, hip, sizeof(hip), NULL, 0, NI_NUMERICHOST)) {
+        hip[0] = '\0';
+    }
 
-    /* port bnc case */
+    int port_num = get_sockaddr_port(remote);
+    int min_port = get_fxp_min_port();
+    const char *direction_text = (data_direction == DATA_CONN_DIRECTION_DOWNLOAD || data_direction == DATA_CONN_DIRECTION_DIRLIST) ? "to" : "from";
+
+    /* Active connection port check (msgcode 500 = active PORT/EPRT data connection) */
+    if (msgcode == 500 && port_num > 0 && port_num < min_port) {
+        errorlog("SECURITY : User '%s' attempted transfer %s reserved port %s:%d (< %d disallowed)",
+                 uf.name, direction_text, rip, port_num, min_port);
+        reply(msgcode, "Transfers to reserved ports (< %d) are disallowed.", min_port);
+        return 1;
+    }
+
+    /* Loopback check */
+    if (is_loopback_sockaddr(remote) || is_local_server_sockaddr(remote)) {
+        if (get_deny_fxp_loopback()) {
+            errorlog("SECURITY : User '%s' attempted transfer %s loopback address %s:%d (disallowed)",
+                     uf.name, direction_text, rip, port_num);
+            reply(msgcode, "Transfers %s loopback addresses are disallowed.", direction_text);
+            return 1;
+        }
+    }
+
+    /* Check if target matches client's control connection */
+    int is_same_addr = 0;
+    if (hip[0] && !strcmp(hip, rip))
+        is_same_addr = 1;
     if (bncused && !strcmp(remoteip, rip))
+        is_same_addr = 1;
+
+    /* Private network check: disallowed if target is foreign private network */
+    if (is_private_sockaddr(remote) && !is_same_addr) {
+        if (get_deny_fxp_private()) {
+            errorlog("SECURITY : User '%s' attempted transfer %s private network address %s:%d (disallowed)",
+                     uf.name, direction_text, rip, port_num);
+            reply(msgcode, "Transfers %s private network addresses are disallowed.", direction_text);
+            return 1;
+        }
+    }
+
+    /* If address matches client control connection, allow */
+    if (is_same_addr)
         return 0;
 
     struct stat st;
@@ -2341,8 +2497,7 @@ int check_fxp(const char *name, int msgcode, struct sockaddr *remote, socklen_t 
     char pathname[MAXPATHLEN];
     char responseline[BUFSIZ];
 
-    char *direction_path = (data_direction == DATA_CONN_DIRECTION_DOWNLOAD) ? receivepath : storepath;
-    const char *direction_text = (data_direction == DATA_CONN_DIRECTION_DOWNLOAD) ? "to" : "from";
+    char *direction_path = (data_direction == DATA_CONN_DIRECTION_DOWNLOAD || data_direction == DATA_CONN_DIRECTION_DIRLIST) ? receivepath : storepath;
     while (getaclentry("pre_fxp_check", &entry) && ARG0) {
         if (ARG1 != NULL && !compare(ARG1, direction_path, 1))
             continue;
@@ -2379,7 +2534,7 @@ int check_fxp(const char *name, int msgcode, struct sockaddr *remote, socklen_t 
             /*reply(550, "Check FXP Script could not be executed!"); */
             else
                 stringreply(msgcode, 150, 0, direction_text);
-            /*reply(msgcode, "Transfers %s 3rd party addresses are not supported.", direction_text"); */
+            /*reply(msgcode, "Transfers %s 3rd party addresses are not supported.", direction_text); */
             return 1;
         }
         break;
@@ -2396,9 +2551,9 @@ int check_fxp(const char *name, int msgcode, struct sockaddr *remote, socklen_t 
 
     if (strcasecmp(ARG2, "yes") == 0)   /* if logging is turned on */
         transferlog("'%s' - '%s' attempting %s a foreign address %s", uf.name, name,
-                    (data_direction == DATA_CONN_DIRECTION_DOWNLOAD) ? "download to" : "upload from", rip);
+                    (data_direction == DATA_CONN_DIRECTION_DOWNLOAD || data_direction == DATA_CONN_DIRECTION_DIRLIST) ? "download to" : "upload from", rip);
 
-    if ((data_direction == DATA_CONN_DIRECTION_DOWNLOAD && strcasecmp(ARG0, "no") != 0)
+    if (((data_direction == DATA_CONN_DIRECTION_DOWNLOAD || data_direction == DATA_CONN_DIRECTION_DIRLIST) && strcasecmp(ARG0, "no") != 0)
         || (data_direction == DATA_CONN_DIRECTION_UPLOAD && strcasecmp(ARG1, "no") != 0))
         return 0;               /* if setting isn't no (so it's yes), allow */
 

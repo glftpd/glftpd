@@ -2,6 +2,16 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.17 (2026-xx-xx):
+Fix:	Fixed FTP Bounce / SSRF security vulnerability during PORT/EPRT and FXP transfers. Destination
+	addresses to localhost/loopback (127.0.0.0/8, ::1), private subnets (RFC 1918, link-local, cloud metadata),
+	and reserved ports (< 1024) are now blocked by default for active data transfers.
+New:	Added "deny_fxp_loopback yes/no [permissions]" config option (default: yes). Prevents data connection
+	targets to loopback addresses or local server interfaces.
+New:	Added "deny_fxp_private yes/no [permissions]" config option (default: yes). Prevents FXP data connection
+	targets to RFC 1918 private subnets, link-local, and cloud metadata addresses.
+New:	Added "fxp_min_port <port> [permissions]" config option (default: 1024). Rejects active data connections
+	targeting ports below this threshold.
+Fix:	Fixed check_fxp bypass when executing directory listings (LIST/NLST).
 Fix:	When we delete uploaded file in case of an error. We delete it only if its really the same file we opened.
 
 glFTPd v2.16 (2025-12-24):

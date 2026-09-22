@@ -159,6 +159,14 @@ allow_fxp	yes	 yes	no	1 =STAFF =trusted
 allow_fxp	no	 no	no	8	#don't allow anonymous users
 allow_fxp	no	 yes	yes	*	#allow upload but not download for everyone else
 
+# Anti-bounce / SSRF protections:
+# By default, glFTPd blocks data connections to loopback (127.0.0.1, ::1),
+# private subnets (RFC 1918, link-local, cloud metadata), and ports < 1024.
+# These directives can override or fine-tune this behavior:
+#deny_fxp_loopback	yes	*	#deny bounce to localhost/loopback (default: yes)
+#deny_fxp_private	yes	*	#deny FXP to private subnets / LAN (default: yes)
+#fxp_min_port		1024	*	#reject active connections to ports < 1024 (default: 1024)
+
 
 ##############################################################################
 #path-filter    group	path/msgfile			filters
