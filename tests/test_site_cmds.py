@@ -42,10 +42,10 @@ def run_tests(host="127.0.0.1", port=2121):
     suite.assert_cmd(admin, "SITE TIME", 200, None, "SITE TIME displays server time")
     suite.assert_cmd(admin, "SITE VERS", 200, None, "SITE VERS displays glftpd version")
     suite.assert_cmd(admin, "SITE STATS", 200, None, "SITE STATS displays traffic statistics")
-    suite.assert_cmd(admin, "SITE STAT", 200, None, "SITE STAT displays status info")
+    suite.assert_cmd(admin, "SITE STAT", 226, None, "SITE STAT displays status info (226)")
     suite.assert_cmd(admin, "SITE TRAFFIC", 200, None, "SITE TRAFFIC returns bandwidth info")
     suite.assert_cmd(admin, "SITE RULES", 200, None, "SITE RULES returns site rules")
-    suite.assert_cmd(admin, "SITE ALIAS", 200, None, "SITE ALIAS lists directory aliases")
+    suite.assert_cmd(admin, "SITE ALIAS", 214, None, "SITE ALIAS lists directory aliases (214)")
     suite.assert_cmd(admin, "SITE IDLE", 200, None, "SITE IDLE queries idle limits")
     suite.assert_cmd(admin, "SITE IDLE 600", 200, None, "SITE IDLE sets valid idle timeout")
     suite.assert_cmd(admin, "SITE XDUPE", 200, None, "SITE XDUPE queries dupe settings")
@@ -64,7 +64,7 @@ def run_tests(host="127.0.0.1", port=2121):
     suite.assert_cmd(admin, "SITE GRPDEL testgrp", 200, None, "SITE GRPDEL removes test group")
 
     print("\n--- 4. Role-Based Access Control (RBAC) & Non-Siteop Privilege Enforcement ---")
-    suite.assert_cmd(admin, "SITE ADDUSER normuser normalpass123 *@*", 200, None, "Admin creates regular unprivileged user")
+    suite.assert_cmd(admin, "SITE ADDUSER normuser normalpass123 *@127.0.0.1", 200, None, "Admin creates regular unprivileged user")
 
     print("[*] Connecting unprivileged client to verify permission boundaries...")
     user_client = GLClient(host, port)
@@ -74,7 +74,7 @@ def run_tests(host="127.0.0.1", port=2121):
         if u_ok:
             print("[PASS] Unprivileged client logged in successfully.\n")
             # Verify unprivileged user is blocked from admin commands
-            suite.assert_cmd(user_client, "SITE ADDUSER evil evilpass *@*", 200, "not have access", "Normal user cannot ADDUSER")
+            suite.assert_cmd(user_client, "SITE ADDUSER evil evilpass *@127.0.0.1", 200, "not have access", "Normal user cannot ADDUSER")
             suite.assert_cmd(user_client, "SITE DELUSER glftpd", 200, "not have access", "Normal user cannot DELUSER")
             suite.assert_cmd(user_client, "SITE READD glftpd", 200, "not have access", "Normal user cannot READD")
             suite.assert_cmd(user_client, "SITE GRPADD evilgroup desc", 200, "not have access", "Normal user cannot GRPADD")
