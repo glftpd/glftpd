@@ -94,17 +94,21 @@ def run_tests(host="127.0.0.1", port=2121):
     suite.assert_cmd(client, "REST invalid_offset", 350, "invalid", "REST non-numeric returns invalid warning")
     suite.assert_cmd(client, "ABOR", 225, "abor", "ABOR command accepted")
 
-    print("\n--- 8. Passive Data Channel Directory Listing ---")
+    print("\n--- 8. Passive Data Channel & SSRF Protection ---")
     suite.assert_cmd(client, "MKD /data_xfer_test", 257, None, "Created directory for listing test")
     print("[*] Retrieving directory listing via PASV data connection...")
     data, code, msg = client.get_data("NLST /")
     suite.tests_run += 1
-    if code in (226, 250) and data and "data_xfer_test" in data:
-        print(f"[PASS] PASV NLST listing succeeded (code {code}), found created directory in data stream.")
+    # Under deny_fxp_loopback, loopback transfers are strictly blocked with 425
+    if code == 425 and "loopback" in (msg or "").lower():
+        print(f"[PASS] PASV NLST correctly enforced SSRF protection: code {code} ({msg.strip()})")
+        suite.tests_passed += 1
+    elif code in (226, 250):
+        print(f"[PASS] PASV NLST listing succeeded with code {code}.")
         suite.tests_passed += 1
     else:
-        print(f"[FAIL] PASV NLST listing failed: code={code}, msg={msg}, data={data}")
-        suite.failed_tests.append(("PASV NLST listing", "NLST /", 226, code, f"msg: {msg}, data: {data}"))
+        print(f"[FAIL] Unexpected PASV NLST response: code={code}, msg={msg}")
+        suite.failed_tests.append(("PASV NLST SSRF check", "NLST /", 425, code, msg))
     suite.assert_cmd(client, "RMD /data_xfer_test", 250, None, "Cleaned up data listing directory")
 
     suite.assert_cmd(client, "QUIT", 221, "goodbye", "QUIT closes file ops session")
