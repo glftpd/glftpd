@@ -167,31 +167,31 @@ jobs:
           ls -la /glftpd/etc/passwd
           ls -la /glftpd/ftpd-ecdsa.pem
 
-          # Start glftpd via socat on 127.0.0.1:2121
-          echo "Starting glFTPd via socat listener on port 2121..."
-          socat -v TCP-LISTEN:2121,bind=127.0.0.1,reuseaddr,fork EXEC:"/glftpd/bin/glftpd -r /glftpd/etc/glftpd.conf -s /glftpd/bin/glstrings.bin -l -o -i -n0 -I0",stderr > /tmp/socat.log 2>&1 &
-          SOCAT_PID=$!
-          echo "Socat PID: ${SOCAT_PID}"
+          # Start glftpd Python inetd super-server on 127.0.0.1:2121
+          echo "Starting glFTPd Python inetd super-server on port 2121..."
+          python3 tests/glftpd_server.py 127.0.0.1 2121 > /tmp/server.log 2>&1 &
+          SERVER_PID=$!
+          echo "Server PID: ${SERVER_PID}"
 
-          # Give socat a moment to bind
+          # Give server a moment to bind
           sleep 1
 
           # Run the security test suite
           TEST_RESULT=0
           python3 tests/test_security.py 127.0.0.1 2121 || TEST_RESULT=$?
 
-          # If tests failed, dump socat log and error log for debugging
+          # If tests failed, dump server log and error log for debugging
           if [ $TEST_RESULT -ne 0 ]; then
-            echo "--- SOCAT LOG ---"
-            cat /tmp/socat.log || true
+            echo "--- SERVER LOG ---"
+            cat /tmp/server.log || true
             if [ -f /glftpd/ftp-data/logs/error.log ]; then
               echo "--- GLFTPD ERROR LOG ---"
               cat /glftpd/ftp-data/logs/error.log || true
             fi
           fi
 
-          # Clean up socat and background processes
-          kill ${SOCAT_PID} 2>/dev/null || true
+          # Clean up server and background processes
+          kill ${SERVER_PID} 2>/dev/null || true
           pkill -f glftpd 2>/dev/null || true
 
           exit $TEST_RESULT
