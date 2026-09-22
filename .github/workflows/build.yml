@@ -284,6 +284,8 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    outputs:
+      release_url: ${{ steps.publish.outputs.release_url }}
 
     steps:
       - name: Checkout repository
@@ -302,6 +304,7 @@ jobs:
           path: release-assets
 
       - name: Publish Preview Release
+        id: publish
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ needs.build-linux.outputs.tag_name }}
@@ -323,4 +326,36 @@ jobs:
               --generate-notes
           fi
 
-          echo "Preview release published successfully!"
+          RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG_NAME}"
+          echo "release_url=${RELEASE_URL}" >> "$GITHUB_OUTPUT"
+          echo "Preview release published successfully: ${RELEASE_URL}"
+
+  notify-irc:
+    name: Notify IRC (#gldev on EFnet)
+    needs: [build-linux, build-freebsd, release]
+    if: always()
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Send IRC notification
+        env:
+          IRC_CHANNEL: "#gldev"
+          IRC_CHANNEL_KEY: ${{ secrets.IRC_CHANNEL_KEY }}
+          COMMIT_AUTHOR: ${{ github.actor }}
+          COMMIT_BRANCH: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+          COMMIT_URL: ${{ github.event.head_commit.url }}
+          LINUX_STATUS: ${{ needs.build-linux.result }}
+          FREEBSD_STATUS: ${{ needs.build-freebsd.result }}
+          RELEASE_STATUS: ${{ needs.release.result }}
+          RELEASE_URL: ${{ needs.release.outputs.release_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          chmod +x .github/scripts/notify_irc.py
+          python3 .github/scripts/notify_irc.py
+
