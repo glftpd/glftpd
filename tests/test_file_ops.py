@@ -111,6 +111,29 @@ def run_tests(host="127.0.0.1", port=2121):
         suite.failed_tests.append(("PASV NLST SSRF check", "NLST /", 425, code, msg))
     suite.assert_cmd(client, "RMD /data_xfer_test", 250, None, "Cleaned up data listing directory")
 
+    print("\n--- 9. Legacy Experimental Aliases (RFC 775: XPWD, XMKD, XCWD, XCUP, XRMD) ---")
+    suite.assert_cmd(client, "XPWD", 257, None, "XPWD returns current working directory")
+    suite.assert_cmd(client, "XMKD /xdir_test", 257, None, "XMKD creates experimental directory")
+    suite.assert_cmd(client, "XCWD /xdir_test", 250, None, "XCWD navigates to experimental directory")
+    suite.assert_cmd(client, "XCUP", 200, None, "XCUP navigates to parent directory")
+    suite.assert_cmd(client, "XRMD /xdir_test", 250, None, "XRMD removes experimental directory")
+
+    print("\n--- 10. System, Extensions & Data Transfer Initiation ---")
+    suite.assert_cmd(client, "SYST", 215, "UNIX", "SYST returns UNIX Type: L8")
+    suite.assert_cmd(client, "CEPR", 200, "disabled", "CEPR queries status (disabled)")
+    suite.assert_cmd(client, "CEPR ON", 200, "enabled", "CEPR ON enables custom extended passive reply")
+    suite.assert_cmd(client, "CEPR OFF", 200, "disabled", "CEPR OFF disables custom extended passive reply")
+    suite.assert_cmd(client, "CEPR INVALID", 504, None, "CEPR with invalid option returns 504")
+    suite.assert_cmd(client, "STOU /site/stou_test.txt", 504, "supported", "STOU returns 504 unsupported")
+    suite.assert_cmd(client, "STOR /site/no_data_conn.bin", 425, None, "STOR without active data channel returns 425")
+    suite.assert_cmd(client, "APPE /site/no_data_conn.bin", 425, None, "APPE without active data channel returns 425")
+    suite.assert_cmd(client, "LIST /site", 425, None, "LIST without active data channel returns 425")
+
+    print("\n--- 11. Unimplemented RFC 765/959 Commands (502) ---")
+    unimplemented = ["MLFL", "MAIL", "MSND", "MSOM", "MSAM", "MRSQ", "MRCP", "SMNT", "REIN"]
+    for ucmd in unimplemented:
+        suite.assert_cmd(client, ucmd, 502, "not implemented", f"{ucmd} correctly returns 502 unimplemented")
+
     suite.assert_cmd(client, "QUIT", 221, "goodbye", "QUIT closes file ops session")
     client.close()
 

@@ -21,6 +21,8 @@ import test_user_mgmt
 import test_buffer_overflows
 import test_file_ops
 import test_site_cmds
+import test_site_stats_logs
+import test_site_advanced
 import test_config_opts
 
 def main():
@@ -39,6 +41,8 @@ def main():
         ("Buffer Limits, Format Strings & Fuzzing", test_buffer_overflows.run_tests),
         ("File Operations & Data Channel", test_file_ops.run_tests),
         ("SITE Commands & RBAC Privilege Security", test_site_cmds.run_tests),
+        ("SITE Statistics, Rankings & Audit Logs", test_site_stats_logs.run_tests),
+        ("SITE Advanced Admin, Dupe & File Operations", test_site_advanced.run_tests),
         ("Configuration Options & Policies", test_config_opts.run_tests),
     ]
 
