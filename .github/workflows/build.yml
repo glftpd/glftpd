@@ -270,7 +270,7 @@ jobs:
             mkdir -p /usr/local/etc
             echo "IGNORE_OSVERSION = yes;" >> /usr/local/etc/pkg.conf
             pkg update -f
-            pkg install -y gmake bison ncurses curl perl5 git
+            pkg install -y gmake bison ncurses curl perl5 git python3
           run: |
             set -e
             export IGNORE_OSVERSION=yes
@@ -330,6 +330,77 @@ jobs:
 
             cp "${OUTPUT_NAME}.tgz" "${RELEASE_NAME}.tgz"
             echo "FreeBSD release package validated and created successfully: ${RELEASE_NAME}.tgz (${ARCHIVE_SIZE} bytes)"
+
+            # Setup & Run glFTPd Security Test Suite on FreeBSD
+            echo "Setting up glFTPd test environment from ${OUTPUT_NAME}..."
+
+            # Clean up any previous /glftpd root directory
+            umount -f /glftpd/dev 2>/dev/null || true
+            rm -rf /glftpd
+            cp -r "${OUTPUT_NAME}" /glftpd
+
+            # Ensure required directories exist
+            mkdir -p /glftpd/site /glftpd/dev /glftpd/etc /glftpd/ftp-data/users /glftpd/ftp-data/logs
+            chmod 777 /glftpd/site
+            chmod 777 /glftpd/ftp-data/logs
+
+            # Mount devfs in chroot /dev (FreeBSD requirement)
+            mount -t devfs devfs /glftpd/dev
+
+            # Copy glftpd.conf to both /glftpd/glftpd.conf and /glftpd/etc/glftpd.conf
+            cp /glftpd/glftpd.conf /glftpd/etc/glftpd.conf 2>/dev/null || true
+
+            # Configure default user 'glftpd' with password '*' (accept any password for test)
+            echo 'glftpd:*:0:0:0:/site:/bin/false' > /glftpd/etc/passwd
+
+            # Generate test SSL/TLS ECDSA certificate
+            openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -days 365 -nodes \
+              -keyout /tmp/cert.key -out /tmp/cert.crt -subj "/CN=glftpd-test"
+            cat /tmp/cert.key /tmp/cert.crt > /glftpd/ftpd-ecdsa.pem
+            chmod 600 /glftpd/ftpd-ecdsa.pem
+            rm -f /tmp/cert.key /tmp/cert.crt
+
+            # Verify binaries and configs
+            ls -la /glftpd/bin/glftpd
+            ls -la /glftpd/bin/glstrings.bin
+            ls -la /glftpd/etc/glftpd.conf
+            ls -la /glftpd/etc/passwd
+            ls -la /glftpd/ftpd-ecdsa.pem
+
+            # Start glftpd Python inetd super-server on 127.0.0.1:2121
+            echo "Starting glFTPd Python inetd super-server on port 2121..."
+            python3 tests/glftpd_server.py 127.0.0.1 2121 > /tmp/server.log 2>&1 &
+            SERVER_PID=$!
+            echo "Server PID: ${SERVER_PID}"
+
+            # Give server a moment to bind
+            sleep 1
+
+            # Run the comprehensive security and functionality test suites
+            TEST_RESULT=0
+            python3 tests/run_all_tests.py 127.0.0.1 2121 || TEST_RESULT=$?
+
+            # If tests failed, dump server log and error log for debugging
+            if [ $TEST_RESULT -ne 0 ]; then
+              echo "--- SERVER LOG ---"
+              cat /tmp/server.log || true
+              if [ -f /glftpd/ftp-data/logs/error.log ]; then
+                echo "--- GLFTPD ERROR LOG ---"
+                cat /glftpd/ftp-data/logs/error.log || true
+              fi
+            fi
+
+            # Clean up server, background processes, and unmount devfs
+            kill ${SERVER_PID} 2>/dev/null || true
+            pkill -f glftpd 2>/dev/null || true
+            umount -f /glftpd/dev 2>/dev/null || true
+
+            if [ $TEST_RESULT -ne 0 ]; then
+              echo "FreeBSD glFTPd test suite failed with exit code ${TEST_RESULT}!"
+              exit $TEST_RESULT
+            fi
+
+            echo "FreeBSD glFTPd test suite passed successfully!"
 
       - name: Validate FreeBSD package on runner host
         run: |
