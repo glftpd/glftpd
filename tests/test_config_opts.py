@@ -2,15 +2,16 @@
 """
 Test Suite: Configuration Directives & Dynamic Policy Enforcement Suite
 Verifies:
-- Custom login banner & prompt options (login_prompt, sitename_long).
+- Custom login banner & prompt options (login_prompt, sitename_long, sitename_short).
 - Protocol extension flags (show_extension_utf8).
 - File download restriction rules (noretrieve).
 - User registration policies (banned_users).
 - Password complexity requirements (secure_pass).
 - Server maintenance and shutdown mode (shutdown 1 / 0).
 - Directory name normalization rules (dir_names).
-- Default user tagline (tagline).
+- User limit enforcement (total_users).
 - Request system toggle (requests).
+- Insecure plaintext access restriction (userrejectinsecure).
 - Configuration parser resilience (comments, tabs, whitespace).
 """
 
@@ -38,14 +39,26 @@ class ConfigManager:
         return len(self.paths) > 0
 
     def set_directive(self, keyword, full_line):
+        """Update or add a directive in the configuration files."""
         for p in self.paths:
-            orig = self.originals[p]
-            lines = orig.splitlines()
+            try:
+                with open(p, "r", encoding="utf-8", errors="replace") as f:
+                    current = f.read()
+            except Exception:
+                current = self.originals[p]
+
+            lines = current.splitlines()
             new_lines = []
             found = False
             for line in lines:
                 s = line.strip()
+                # Match active directive
                 if s.startswith(keyword + " ") or s.startswith(keyword + "\t") or s == keyword:
+                    new_lines.append(full_line)
+                    found = True
+                # Match commented-out directive
+                elif s.startswith("#" + keyword + " ") or s.startswith("#" + keyword + "\t") or \
+                     s.startswith("# " + keyword + " ") or s.startswith("# " + keyword + "\t"):
                     new_lines.append(full_line)
                     found = True
                 else:
@@ -55,13 +68,17 @@ class ConfigManager:
             with open(p, "w", encoding="utf-8") as f:
                 f.write("\n".join(new_lines) + "\n")
 
-    def restore_all(self):
+    def reset_to_original(self):
+        """Reset all configuration files to their original pristine state."""
         for p, content in self.originals.items():
             try:
                 with open(p, "w", encoding="utf-8") as f:
                     f.write(content)
             except Exception as e:
-                print(f"[WARN] Could not restore {p}: {e}")
+                print(f"[WARN] Could not reset {p}: {e}")
+
+    def restore_all(self):
+        self.reset_to_original()
 
 def run_tests(host="127.0.0.1", port=2121):
     suite = TestSuite("Configuration Directives & Policy Enforcement Suite")
@@ -73,7 +90,8 @@ def run_tests(host="127.0.0.1", port=2121):
         return 0
 
     try:
-        print("--- 1. Banner & Prompt Configuration ---")
+        print("--- 1. Banner & Site Names Configuration ---")
+        cfg.reset_to_original()
         cfg.set_directive("login_prompt", "login_prompt Custom-Test-Prompt-Ready")
         time.sleep(0.2)
         c1 = GLClient(host, port)
@@ -88,7 +106,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 suite.failed_tests.append(("login_prompt", "connect", 220, code, resp))
             c1.close()
 
-        cfg.set_directive("login_prompt", "#login_prompt disabled")
+        cfg.reset_to_original()
         cfg.set_directive("sitename_long", "sitename_long SuperSecureFTP")
         time.sleep(0.2)
         c2 = GLClient(host, port)
@@ -103,7 +121,18 @@ def run_tests(host="127.0.0.1", port=2121):
                 suite.failed_tests.append(("sitename_long", "connect", 220, code, resp))
             c2.close()
 
+        cfg.reset_to_original()
+        cfg.set_directive("sitename_short", "sitename_short ShortTestSite")
+        time.sleep(0.2)
+        c_sn = GLClient(host, port)
+        if c_sn.connect():
+            c_sn.read_reply()
+            c_sn.login("glftpd", "any")
+            suite.assert_cmd(c_sn, "SITE USERS", 200, "ShortTestSite", "sitename_short displayed in SITE USERS header")
+            c_sn.close()
+
         print("\n--- 2. Protocol Extensions Flag (show_extension_utf8) ---")
+        cfg.reset_to_original()
         cfg.set_directive("show_extension_utf8", "show_extension_utf8 yes")
         time.sleep(0.2)
         c3 = GLClient(host, port)
@@ -128,6 +157,7 @@ def run_tests(host="127.0.0.1", port=2121):
             c4.close()
 
         print("\n--- 3. File Download Protection (noretrieve) ---")
+        cfg.reset_to_original()
         secret_file = "/glftpd/site/restricted_data.txt"
         has_chroot = os.path.exists("/glftpd/site")
         if has_chroot:
@@ -151,18 +181,20 @@ def run_tests(host="127.0.0.1", port=2121):
                 pass
 
         print("\n--- 4. Banned Users Policy (banned_users) ---")
+        cfg.reset_to_original()
         cfg.set_directive("banned_users", "banned_users blockedguy lamer evilactor")
         time.sleep(0.2)
         c6 = GLClient(host, port)
         if c6.connect():
             c6.read_reply()
             c6.login("glftpd", "any")
-            suite.assert_cmd(c6, "SITE ADDUSER blockedguy testpass *@127.0.0.1", 200, "denied", "banned_users rejects creation of blacklisted user")
-            suite.assert_cmd(c6, "SITE ADDUSER goodguy123 testpass *@127.0.0.1", 200, None, "Non-banned user created successfully")
+            suite.assert_cmd(c6, "SITE ADDUSER blockedguy testpass123 *@127.0.0.1", 200, "denied", "banned_users rejects creation of blacklisted user")
+            suite.assert_cmd(c6, "SITE ADDUSER goodguy123 testpass123 *@127.0.0.1", 200, None, "Non-banned user created successfully")
             suite.assert_cmd(c6, "SITE DELUSER goodguy123", 200, None, "Cleaned up valid user")
             c6.close()
 
         print("\n--- 5. Password Complexity Policy (secure_pass) ---")
+        cfg.reset_to_original()
         # Rule: a2.... = at least 1 lowercase letter, 2 digits, min 4 chars
         cfg.set_directive("secure_pass", "secure_pass a2.... *")
         time.sleep(0.2)
@@ -176,15 +208,17 @@ def run_tests(host="127.0.0.1", port=2121):
             c7.close()
 
         print("\n--- 6. Server Maintenance & Access Restrictions (shutdown) ---")
+        cfg.reset_to_original()
+        time.sleep(0.2)
         # Create normal user first
         c_setup = GLClient(host, port)
         if c_setup.connect():
             c_setup.read_reply()
             c_setup.login("glftpd", "any")
-            c_setup.send_cmd("SITE ADDUSER normie normpass *@127.0.0.1")
+            suite.assert_cmd(c_setup, "SITE ADDUSER normie normpass123 *@127.0.0.1", 200, None, "Created normal user for shutdown test")
             c_setup.close()
 
-        cfg.set_directive("shutdown", "shutdown 1 !*")
+        cfg.set_directive("shutdown", "shutdown 1")
         time.sleep(0.2)
 
         # Unprivileged user should be denied login during shutdown
@@ -192,14 +226,14 @@ def run_tests(host="127.0.0.1", port=2121):
         if c_norm.connect():
             c_norm.read_reply()
             c_norm.send_cmd("USER normie")
-            code, resp = c_norm.send_cmd("PASS normpass")
+            code, resp = c_norm.send_cmd("PASS normpass123")
             suite.tests_run += 1
             if code == 530:
                 print(f"[PASS] Normal user rejected during shutdown: {code} - {resp.strip()}")
                 suite.tests_passed += 1
             else:
                 print(f"[FAIL] Normal user not rejected during shutdown: {code} - {resp}")
-                suite.failed_tests.append(("shutdown reject normal", "PASS normpass", 530, code, resp))
+                suite.failed_tests.append(("shutdown reject normal", "PASS normpass123", 530, code, resp))
             c_norm.close()
 
         # Siteop (glftpd) remains allowed to log in
@@ -223,7 +257,7 @@ def run_tests(host="127.0.0.1", port=2121):
         c_norm2 = GLClient(host, port)
         if c_norm2.connect():
             c_norm2.read_reply()
-            ok, code, resp = c_norm2.login("normie", "normpass")
+            ok, code, resp = c_norm2.login("normie", "normpass123")
             suite.tests_run += 1
             if ok and code == 230:
                 print("[PASS] Normal user allowed after reopening server (shutdown 0).")
@@ -238,10 +272,11 @@ def run_tests(host="127.0.0.1", port=2121):
         if c_clean.connect():
             c_clean.read_reply()
             c_clean.login("glftpd", "any")
-            c_clean.send_cmd("SITE DELUSER normie")
+            suite.assert_cmd(c_clean, "SITE DELUSER normie", 200, None, "Cleaned up normal user")
             c_clean.close()
 
         print("\n--- 7. Directory Name Normalization (dir_names) ---")
+        cfg.reset_to_original()
         cfg.set_directive("dir_names", "dir_names 0 lower [:space:]_")
         time.sleep(0.2)
         c8 = GLClient(host, port)
@@ -259,19 +294,29 @@ def run_tests(host="127.0.0.1", port=2121):
             c8.send_cmd("RMD /test_folder_normal")
             c8.close()
 
-        print("\n--- 8. Default Tagline Policy (tagline) ---")
-        cfg.set_directive("tagline", "tagline Config[:space:]Default[:space:]Tagline")
+        print("\n--- 8. Total Users Account Limit (total_users) ---")
+        cfg.reset_to_original()
+        cfg.set_directive("total_users", "total_users 1")
         time.sleep(0.2)
         c9 = GLClient(host, port)
         if c9.connect():
             c9.read_reply()
             c9.login("glftpd", "any")
-            c9.send_cmd("SITE ADDUSER tagtestuser pass123 *@127.0.0.1")
-            suite.assert_cmd(c9, "SITE USER tagtestuser", 200, "Config Default Tagline", "Default tagline loaded from config")
-            c9.send_cmd("SITE DELUSER tagtestuser")
+            suite.assert_cmd(c9, "SITE ADDUSER overlimit pass123 *@127.0.0.1", 200, "no more users", "total_users limit prevents adding accounts")
             c9.close()
 
+        cfg.set_directive("total_users", "total_users 300")
+        time.sleep(0.2)
+        c9_ok = GLClient(host, port)
+        if c9_ok.connect():
+            c9_ok.read_reply()
+            c9_ok.login("glftpd", "any")
+            suite.assert_cmd(c9_ok, "SITE ADDUSER underlimit pass123 *@127.0.0.1", 200, None, "Restored total_users allows account creation")
+            suite.assert_cmd(c9_ok, "SITE DELUSER underlimit", 200, None, "Cleaned up underlimit user")
+            c9_ok.close()
+
         print("\n--- 9. Feature Toggle: Request System (requests) ---")
+        cfg.reset_to_original()
         cfg.set_directive("requests", "#requests disabled")
         time.sleep(0.2)
         c10 = GLClient(host, port)
@@ -281,12 +326,23 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.assert_cmd(c10, "SITE REQUEST", 200, "disabled", "Disabling requests directive turns off SITE REQUEST")
             c10.close()
 
-        print("\n--- 10. Parser Stability & Formatting Resilience ---")
-        cfg.set_directive("banner", "# Test comment\n\t# Indented comment\n\n\n")
+        print("\n--- 10. Insecure Access Restriction (userrejectinsecure) ---")
+        cfg.reset_to_original()
+        cfg.set_directive("userrejectinsecure", "userrejectinsecure testinsec")
         time.sleep(0.2)
         c11 = GLClient(host, port)
         if c11.connect():
-            code, resp = c11.read_reply()
+            c11.read_reply()
+            suite.assert_cmd(c11, "USER testinsec", 530, "secure access", "userrejectinsecure blocks plaintext login")
+            c11.close()
+
+        print("\n--- 11. Parser Stability & Formatting Resilience ---")
+        cfg.reset_to_original()
+        cfg.set_directive("banner", "# Test comment\n\t# Indented comment\n\n\n")
+        time.sleep(0.2)
+        c12 = GLClient(host, port)
+        if c12.connect():
+            code, resp = c12.read_reply()
             suite.tests_run += 1
             if code == 220:
                 print("[PASS] Daemon initialized stably with comments and blank lines in config.")
@@ -294,9 +350,9 @@ def run_tests(host="127.0.0.1", port=2121):
             else:
                 print(f"[FAIL] Daemon banner error after config formatting changes: {code}")
                 suite.failed_tests.append(("config formatting", "connect", 220, code, resp))
-            c11.login("glftpd", "any")
-            suite.assert_cmd(c11, "SITE TIME", 200, None, "SITE TIME executes cleanly after config edits")
-            c11.close()
+            c12.login("glftpd", "any")
+            suite.assert_cmd(c12, "SITE TIME", 200, None, "SITE TIME executes cleanly after config edits")
+            c12.close()
 
     finally:
         print("\n[*] Restoring original glftpd configuration files...")
