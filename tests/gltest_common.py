@@ -77,6 +77,57 @@ class GLClient:
             return False, c, r
         return True, c, r
 
+    def open_pasv_data(self):
+        c, r = self.send_cmd("PASV")
+        if c != 227:
+            return None, c, r
+        import re
+        m = re.search(r"\((\d+),(\d+),(\d+),(\d+),(\d+),(\d+)\)", r)
+        if not m:
+            return None, c, f"Could not parse PASV response: {r}"
+        p = int(m.group(5)) * 256 + int(m.group(6))
+        try:
+            data_sock = socket.create_connection((self.host, p), timeout=self.timeout)
+            return data_sock, c, r
+        except Exception as e:
+            return None, c, f"Connect error: {e}"
+
+    def open_epsv_data(self):
+        c, r = self.send_cmd("EPSV")
+        if c != 229:
+            return None, c, r
+        import re
+        m = re.search(r"\(\|\|\|(\d+)\|\)", r)
+        if not m:
+            return None, c, f"Could not parse EPSV response: {r}"
+        p = int(m.group(1))
+        try:
+            data_sock = socket.create_connection((self.host, p), timeout=self.timeout)
+            return data_sock, c, r
+        except Exception as e:
+            return None, c, f"Connect error: {e}"
+
+    def get_data(self, cmd, use_epsv=False):
+        data_sock, c, r = self.open_epsv_data() if use_epsv else self.open_pasv_data()
+        if not data_sock:
+            return None, c, r
+        c1, r1 = self.send_cmd(cmd)
+        if c1 not in (125, 150):
+            data_sock.close()
+            return None, c1, r1
+        chunks = []
+        try:
+            while True:
+                buf = data_sock.recv(4096)
+                if not buf:
+                    break
+                chunks.append(buf)
+        finally:
+            data_sock.close()
+        c2, r2 = self.read_reply()
+        data_str = b"".join(chunks).decode("utf-8", errors="replace")
+        return data_str, c2, r2
+
     def close(self):
         if self.sock:
             try:

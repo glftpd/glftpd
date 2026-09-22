@@ -19,6 +19,8 @@ import test_bounce
 import test_unauth_cmds
 import test_user_mgmt
 import test_buffer_overflows
+import test_file_ops
+import test_site_cmds
 
 def main():
     host = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1"
@@ -34,6 +36,8 @@ def main():
         ("Unauthenticated Commands & Sequences", test_unauth_cmds.run_tests),
         ("User & Group Management", test_user_mgmt.run_tests),
         ("Buffer Limits, Format Strings & Fuzzing", test_buffer_overflows.run_tests),
+        ("File Operations & Data Channel", test_file_ops.run_tests),
+        ("SITE Commands & RBAC Privilege Security", test_site_cmds.run_tests),
     ]
 
     results = []
