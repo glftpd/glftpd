@@ -80,7 +80,7 @@ class GLClient:
     def close(self):
         if self.sock:
             try:
-                self.send_cmd("QUIT")
+                self.sock.shutdown(socket.SHUT_RDWR)
             except Exception:
                 pass
             try:

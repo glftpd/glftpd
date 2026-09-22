@@ -82,24 +82,38 @@ def run_tests(host="127.0.0.1", port=2121):
     suite.assert_cmd(client, "SITE TRAFFIC", 530, "log in", "SITE TRAFFIC unauthenticated returns 530")
     suite.assert_cmd(client, "SITE ONEL", 530, "log in", "SITE ONEL unauthenticated returns 530")
 
+    client.close()
+
     print("\n--- 6. Authentication Protocol State Violations ---")
-    suite.assert_cmd(client, "PASS password", 503, "user first", "PASS without USER returns 503")
+    import time
+    time.sleep(0.3)
+    auth_client = GLClient(host, port)
+    if not auth_client.connect():
+        print(f"[FAIL] Could not reconnect for auth sequence tests at {host}:{port}")
+        return 1
+    code, resp = auth_client.read_reply()
+    if code != 220:
+        print(f"[FAIL] Expected 220 banner on reconnect, got {code}")
+        auth_client.close()
+        return 1
+
+    suite.assert_cmd(auth_client, "PASS password", 503, "user first", "PASS without USER returns 503")
 
     # Non-existent user login
-    suite.assert_cmd(client, "USER nonexistent_user_xyz", 331, "password", "USER nonexistent accepted for pass check")
-    suite.assert_cmd(client, "PASS wrong_password", 530, None, "PASS nonexistent rejected with 530")
+    suite.assert_cmd(auth_client, "USER nonexistent_user_xyz", 331, "password", "USER nonexistent accepted for pass check")
+    suite.assert_cmd(auth_client, "PASS wrong_password", 530, None, "PASS nonexistent rejected with 530")
 
     # Proper login
-    suite.assert_cmd(client, "USER glftpd", 331, "password", "USER glftpd accepted")
-    suite.assert_cmd(client, "PASS glftpd", 230, "logged in", "PASS glftpd completes login")
+    suite.assert_cmd(auth_client, "USER glftpd", 331, "password", "USER glftpd accepted")
+    suite.assert_cmd(auth_client, "PASS glftpd", 230, "logged in", "PASS glftpd completes login")
 
     # Re-login sequence violations while authenticated
-    suite.assert_cmd(client, "USER glftpd", 530, "already logged in", "USER while already logged in rejected")
-    suite.assert_cmd(client, "PASS glftpd", 503, "user first", "PASS while already logged in rejected")
+    suite.assert_cmd(auth_client, "USER glftpd", 530, "already logged in", "USER while already logged in rejected")
+    suite.assert_cmd(auth_client, "PASS glftpd", 503, "user first", "PASS while already logged in rejected")
 
     # Clean QUIT
-    suite.assert_cmd(client, "QUIT", 221, "goodbye", "QUIT command cleanly closes session")
-    client.close()
+    suite.assert_cmd(auth_client, "QUIT", 221, "goodbye", "QUIT command cleanly closes session")
+    auth_client.close()
 
     return 0 if suite.summary() else 1
 

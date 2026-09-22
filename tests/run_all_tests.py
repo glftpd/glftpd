@@ -41,6 +41,7 @@ def main():
 
     for name, run_fn in suites:
         try:
+            time.sleep(0.5)
             ret = run_fn(host, port)
             results.append((name, ret == 0))
         except Exception as e:

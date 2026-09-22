@@ -2504,11 +2504,12 @@ USER SP username CRLF
 |  STOU check_login SP pathname CRLF
 {
     commandret = 1;
-    //unique doesnt work properly anyway
-    stringreply(504, 219, 0, "STOU");
-    /*reply(504,"%s is not a supported command", "STOU"); */
-    /*if ($2 && $4 != NULL)
-        commandret = store((char *) $4, "w", 1); */
+    if ($2)
+    {
+        //unique doesnt work properly anyway
+        stringreply(504, 219, 0, "STOU");
+        /*reply(504,"%s is not a supported command", "STOU"); */
+    }
     if ($4 != NULL)
         free( $4);
 }
