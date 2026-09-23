@@ -86,7 +86,7 @@ def run_tests(host="127.0.0.1", port=2121):
 
     # Verify standard announced extensions
     r_lower = (r_feat or "").lower()
-    for feat_name in ["rest stream", "pasv", "epsv", "eprt", "size", "mdtm"]:
+    for feat_name in ["rest stream", "epsv", "eprt", "size", "mdtm", "syst"]:
         suite.tests_run += 1
         if feat_name in r_lower:
             print(f"[PASS] FEAT advertises required capability: '{feat_name.upper()}'")

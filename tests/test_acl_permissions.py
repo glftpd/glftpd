@@ -78,9 +78,7 @@ def run_tests(host="127.0.0.1", port=2121):
         u_client = GLClient(host, port)
         if u_client.connect():
             u_client.read_reply()
-            u_ok, _, _ = u_client.login("acluser test", "aclpass123")
-            if not u_ok:
-                u_client.login("aclusertest", "aclpass123")
+            u_ok, _, _ = u_client.login("aclusertest", "aclpass123")
 
             # Creating directory in restricted area must be rejected with 550
             suite.assert_cmd(u_client, "MKD /site/restricted_area/unauthorized_dir", 550, None, "Unprivileged user denied MKD in restricted area (550)")

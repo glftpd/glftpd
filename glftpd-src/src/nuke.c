@@ -668,6 +668,11 @@ int nuke(int msgc, char *args)
         }
         nukedir[ct] = '\0';    /* GL-57: terminate at ct (was ct+1: off-by-one / OOB) */
         tokptr = strtok(args, " ");
+        if (nukedir[0] == '\0') {
+            stringreply(msgcode, 271, 0);
+            /*reply(msgcode, "!GDirectory not specified!0"); */
+            return 1;
+        }
     } else {
         tokptr = strtok(args, " ");
         if (!tokptr) {
@@ -735,6 +740,12 @@ int nuke(int msgc, char *args)
     /* Traverse directory, nuking files and other directories and accumulating
      * number of credits to remove from user... */
     gl_real_path(nukedir, namebuf, 1);
+
+    if (!strcmp(namebuf, "/") || !strcmp(namebuf, "/site")) {
+        stringreply(msgcode, 276, 0, nukedir);
+        /*reply(msgcode, "%s: You are not allowed to nuke in this path.", nukedir); */
+        return 1;
+    }
 
     if (!rights_check("nuke", namebuf, 2)) {
         stringreply(msgcode, 276, 0, nukedir);
@@ -834,6 +845,11 @@ int unnuke(int msgc, char *args)
         }
         nukedir[ct] = '\0';    /* GL-57: terminate at ct (was ct+1: off-by-one / OOB) */
         tokptr = strtok(args, " ");
+        if (nukedir[0] == '\0') {
+            stringreply(msgcode, 271, 0);
+            /*reply(msgcode, "!GDirectory not specified!0"); */
+            return 1;
+        }
     } else {
         tokptr = strtok(args, " ");
         if (!tokptr) {
@@ -878,6 +894,12 @@ int unnuke(int msgc, char *args)
      * number of credits to add back to user...
      */
     gl_real_path(nukedir, namebuf, 1);
+
+    if (!strcmp(namebuf, "/") || !strcmp(namebuf, "/site")) {
+        stringreply(msgcode, 226, 0, nukedir);
+        /*reply(msgcode, "%s: You are not allowed to unnuke in this path.", nukedir); */
+        return 1;
+    }
 
     if (!rights_check("unnuke", namebuf, 2)) {
         stringreply(msgcode, 226, 0, nukedir);
