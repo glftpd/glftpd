@@ -660,13 +660,13 @@ int nuke(int msgc, char *args)
     /* Get dir to nuke & count bytes */
     if ((tokptr = strchr(args, '{')) != NULL) { /* get dir out of {} */
         tokptr++;
-        for (ct = 0; ct < MAXPATHLEN; ct++) {
-            if (tokptr[ct] == '}')
+        for (ct = 0; ct < MAXPATHLEN - 1; ct++) {
+            if (tokptr[ct] == '}' || tokptr[ct] == '\0')    /* GL-57: stop at end-of-string, not only '}' */
                 break;
             args++;
             nukedir[ct] = tokptr[ct];
         }
-        nukedir[ct + 1] = '\0';
+        nukedir[ct] = '\0';    /* GL-57: terminate at ct (was ct+1: off-by-one / OOB) */
         tokptr = strtok(args, " ");
     } else {
         tokptr = strtok(args, " ");
@@ -826,13 +826,13 @@ int unnuke(int msgc, char *args)
     /* Get dir to unnuke */
     if ((tokptr = strchr(args, '{')) != NULL) { /* get dir out of {} */
         tokptr++;
-        for (ct = 0; ct < MAXPATHLEN; ct++) {
-            if (tokptr[ct] == '}')
+        for (ct = 0; ct < MAXPATHLEN - 1; ct++) {
+            if (tokptr[ct] == '}' || tokptr[ct] == '\0')    /* GL-57: stop at end-of-string, not only '}' */
                 break;
             args++;
             nukedir[ct] = tokptr[ct];
         }
-        nukedir[ct + 1] = '\0';
+        nukedir[ct] = '\0';    /* GL-57: terminate at ct (was ct+1: off-by-one / OOB) */
         tokptr = strtok(args, " ");
     } else {
         tokptr = strtok(args, " ");
