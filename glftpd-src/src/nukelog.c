@@ -15,6 +15,18 @@
 
 #include "headers.h"
 
+/* GL-55: nukelog records are used as C strings; a corrupt or truncated log can
+ * hold non-NUL-terminated fields that over-read when copied/compared. Force-
+ * terminate each string field after every read (well-formed records already are). */
+static void nukelog_sanitize(struct nukelog *n)
+{
+    n->nuker[sizeof(n->nuker) - 1] = '\0';
+    n->unnuker[sizeof(n->unnuker) - 1] = '\0';
+    n->nukee[sizeof(n->nukee) - 1] = '\0';
+    n->reason[sizeof(n->reason) - 1] = '\0';
+    n->dirname[sizeof(n->dirname) - 1] = '\0';
+}
+
 
 void nukelog_update(char *nuker, char *nukee, int mult, float bytes, char *nukedir, char *reason)
 {
@@ -78,6 +90,7 @@ void nukelog_edit(char *dirpath_full, char *unnuker, char *reason)
         fseek(file, -(sizeof(struct nukelog)), SEEK_CUR);
         if (fread(&nukelog, sizeof(struct nukelog), 1, file) < 1)
             break;
+        nukelog_sanitize(&nukelog);      /* GL-55 */
         fseek(file, -(sizeof(struct nukelog)), SEEK_CUR);
         if (strcmp(nukelog.dirname, dirpath) != 0)
             continue;
@@ -120,8 +133,10 @@ void list_nukes(int msgcode, char *numtimes)
             break;
         if (fread(&npath, sizeof(struct nukelog), 1, file) < 1)
             break;
-        else
+        else {
+            nukelog_sanitize(&npath);    /* GL-55 */
             fseek(file, -(sizeof(struct nukelog)), SEEK_CUR);
+        }
         if (npath.status != 0)
             continue;
 
@@ -170,8 +185,10 @@ void list_unnukes(int msgcode, char *numtimes)
             break;
         if (fread(&npath, sizeof(struct nukelog), 1, file) < 1)
             break;
-        else
+        else {
+            nukelog_sanitize(&npath);    /* GL-55 */
             fseek(file, -(sizeof(struct nukelog)), SEEK_CUR);
+        }
         if (npath.status != 1)
             continue;
         hms_format(npath.nuketime);
