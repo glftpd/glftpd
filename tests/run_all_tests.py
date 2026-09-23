@@ -46,6 +46,9 @@ import test_tls_ssl
 import test_security_defenses
 import test_rfc_compliance
 import test_acl_permissions
+import test_ip_security
+import test_remote_admin
+import test_directory_listings
 
 CATEGORIES = [
     {
@@ -60,6 +63,7 @@ CATEGORIES = [
             ("Protocol Security, Telnet Negotiation & Parameter Boundaries", test_protocol_security.run_tests),
             ("TLS / SSL Encryption & RFC 4217 Security Negotiation", test_tls_ssl.run_tests),
             ("Advanced Security Defenses & CVE Hardening", test_security_defenses.run_tests),
+            ("IP Masking, CIDR & Secure IP Enforcement", test_ip_security.run_tests),
         ]
     },
     {
@@ -82,6 +86,8 @@ CATEGORIES = [
             ("Dupe Engine, Directory Catalog & File Management", test_dupe_search_engine.run_tests),
             ("RFC Protocol Standards Compliance", test_rfc_compliance.run_tests),
             ("Access Control Lists & Rights Policy", test_acl_permissions.run_tests),
+            ("Remote Admin Field Boundaries & SiteOp Protection", test_remote_admin.run_tests),
+            ("Directory Listings, Filters & Sorting", test_directory_listings.run_tests),
         ]
     },
     {
