@@ -24,6 +24,8 @@ import test_site_cmds
 import test_site_stats_logs
 import test_site_advanced
 import test_config_opts
+import test_fuzzing
+import test_injection_defense
 
 def main():
     host = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1"
@@ -44,6 +46,8 @@ def main():
         ("SITE Statistics, Rankings & Audit Logs", test_site_stats_logs.run_tests),
         ("SITE Advanced Admin, Dupe & File Operations", test_site_advanced.run_tests),
         ("Configuration Options & Policies", test_config_opts.run_tests),
+        ("Fuzzing, Boundary Conditions & Integer Overflows", test_fuzzing.run_tests),
+        ("Command Injection & File Protection Defense", test_injection_defense.run_tests),
     ]
 
     results = []
