@@ -498,6 +498,7 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
           COMMIT_MSG: ${{ github.event.head_commit.message }}
           COMMIT_URL: ${{ github.event.head_commit.url }}
+          COMPARE_URL: ${{ github.event.compare }}
           LINUX_STATUS: ${{ needs.build-linux.result }}
           FREEBSD_STATUS: ${{ needs.build-freebsd.result }}
           RELEASE_STATUS: ${{ needs.release.result }}

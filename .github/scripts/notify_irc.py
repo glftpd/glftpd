@@ -4,6 +4,7 @@ IRC Notification Script for glFTPd CI/CD on EFnet (#gldev).
 Connects to an EFnet server, joins the channel, posts commit and build status messages, and cleanly disconnects.
 """
 
+import json
 import os
 import random
 import socket
@@ -38,6 +39,16 @@ def format_status(status: str) -> str:
     elif status_lower == "skipped":
         return "\x0307SKIPPED\x03"       # Orange
     return f"\x0314{status.upper()}\x03" # Grey
+
+def load_event_payload() -> dict:
+    event_path = os.environ.get("GITHUB_EVENT_PATH")
+    if event_path and os.path.isfile(event_path):
+        try:
+            with open(event_path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception as e:
+            print(f"Warning: Failed to read GITHUB_EVENT_PATH ({event_path}): {e}")
+    return {}
 
 def build_messages() -> list:
     channel = os.environ.get("IRC_CHANNEL", "#gldev")
@@ -77,6 +88,62 @@ def build_messages() -> list:
         repo = os.environ.get("GITHUB_REPOSITORY", "glftpd/sam-x")
         commit_url = f"https://github.com/{repo}/commit/{sha}"
 
+    # Load GitHub webhook event payload to detect all commits in push
+    event_data = load_event_payload()
+    raw_commits = event_data.get("commits", [])
+    compare_url = os.environ.get("COMPARE_URL") or event_data.get("compare", "")
+    pusher = (
+        event_data.get("pusher", {}).get("name")
+        or event_data.get("sender", {}).get("login")
+        or author
+    )
+
+    commits = []
+    for c in raw_commits:
+        c_sha = (c.get("id") or "")[:7]
+        c_msg = (c.get("message") or "").strip().split("\n")[0]
+        c_auth = (
+            c.get("author", {}).get("username")
+            or c.get("author", {}).get("name")
+            or pusher
+            or author
+        )
+        c_url = c.get("url") or ""
+        if c_sha:
+            commits.append({
+                "sha": c_sha,
+                "author": c_auth,
+                "message": c_msg,
+                "url": c_url,
+            })
+
+    messages = []
+    if len(commits) > 1:
+        head_line = f"\x02[glFTPd]\x0f \x02{pusher}\x0f pushed \x02{len(commits)}\x0f commits to \x02{branch}\x0f"
+        if compare_url:
+            head_line += f": {compare_url}"
+        messages.append(head_line)
+
+        max_show = 5
+        for c in commits[:max_show]:
+            line = f"\x02[glFTPd]\x0f \x0312{c['sha']}\x03 \x02{c['author']}\x0f: {c['message']}"
+            if not compare_url and c["url"]:
+                line += f" - {c['url']}"
+            messages.append(line)
+
+        if len(commits) > max_show:
+            messages.append(f"\x02[glFTPd]\x0f ... and {len(commits) - max_show} more commits")
+    else:
+        # Single commit (or fallback)
+        c_author = commits[0]["author"] if commits else author
+        c_sha = commits[0]["sha"] if commits else sha
+        c_msg = commits[0]["message"] if commits else commit_msg
+        c_url = commits[0]["url"] if commits else commit_url
+        messages.append(
+            f"\x02[glFTPd]\x0f Commit by \x02{c_author}\x0f on \x02{branch}\x0f: "
+            f"{c_msg} (\x0312{c_sha}\x03) - {c_url}"
+        )
+
     linux_status = os.environ.get("LINUX_STATUS", "unknown")
     fbsd_status = os.environ.get("FREEBSD_STATUS", "unknown")
     release_status = os.environ.get("RELEASE_STATUS", "unknown")
@@ -86,23 +153,18 @@ def build_messages() -> list:
     # Target URL: Release link if published, otherwise Actions run log link
     target_url = release_url if (release_status.lower() == "success" and release_url) else run_url
 
-    # Message 1: Commit info
-    msg1 = (
-        f"\x02[glFTPd]\x0f Commit by \x02{author}\x0f on \x02{branch}\x0f: "
-        f"{commit_msg} (\x0312{sha}\x03) - {commit_url}"
-    )
-
-    # Message 2: Build results
-    msg2 = (
+    # Build results message
+    msg_build = (
         f"\x02[glFTPd]\x0f Build: "
         f"Linux: {format_status(linux_status)} | "
         f"FreeBSD: {format_status(fbsd_status)} | "
         f"Release: {format_status(release_status)}"
     )
     if target_url:
-        msg2 += f" - {target_url}"
+        msg_build += f" - {target_url}"
+    messages.append(msg_build)
 
-    return [msg1, msg2]
+    return messages
 
 def send_irc_notification(host: str, port: int, use_ssl: bool, channel: str, key: str, messages: list) -> bool:
     print(f"Connecting to {host}:{port} (SSL={use_ssl})...")
@@ -138,7 +200,7 @@ def send_irc_notification(host: str, port: int, use_ssl: bool, channel: str, key
         buffer = ""
         start_time = time.time()
 
-        while time.time() - start_time < 20.0:
+        while time.time() - start_time < 30.0:
             try:
                 data = sock.recv(4096)
                 if not data:
