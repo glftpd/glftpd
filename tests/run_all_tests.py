@@ -22,6 +22,11 @@ import platform
 # Ensure tests/ directory is in sys.path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 from gltest_common import TestSuite
 import test_bounce
 import test_unauth_cmds
@@ -50,6 +55,7 @@ import test_ip_security
 import test_remote_admin
 import test_directory_listings
 import test_custom_commands_privpath
+import test_symlink_traversal_glob
 
 CATEGORIES = [
     {
@@ -65,6 +71,7 @@ CATEGORIES = [
             ("TLS / SSL Encryption & RFC 4217 Security Negotiation", test_tls_ssl.run_tests),
             ("Advanced Security Defenses & CVE Hardening", test_security_defenses.run_tests),
             ("IP Masking, CIDR & Secure IP Enforcement", test_ip_security.run_tests),
+            ("Symlink Containment, Path Traversal Escapes & Globbing Defenses", test_symlink_traversal_glob.run_tests),
         ]
     },
     {
@@ -186,11 +193,26 @@ def main():
     parser.add_argument("--category", "-c", default="all", choices=["all", "curl", "fuzzing", "security", "core"],
                         help="Filter execution to a specific test category (default: all)")
     parser.add_argument("--output-summary", "-o", default="test_summary.md", help="Markdown summary file path")
+    parser.add_argument("--list", "-l", action="store_true", help="List all registered test suites and exit")
 
     args, unknown = parser.parse_known_args()
     host = args.host
     port = args.port
     filter_category = args.category
+
+    if args.list:
+        print("=" * 80)
+        print("        glFTPd Automated Security & Functionality Test Framework        ")
+        print(f"Total Registered Categories: {len(CATEGORIES)}")
+        total_suites = sum(len(c['suites']) for c in CATEGORIES)
+        print(f"Total Registered Suites: {total_suites}")
+        print("=" * 80)
+        for cat in CATEGORIES:
+            print(f"\n{cat['icon']} {cat['title']} ({len(cat['suites'])} suites):")
+            for name, _ in cat["suites"]:
+                print(f"  - {name}")
+        print("\n" + "=" * 80)
+        return 0
 
     print("=" * 80)
     print("        glFTPd Automated Security & Functionality Test Framework        ")
