@@ -699,9 +699,10 @@ int matchidentcidr(char *check, char *base, long maxcidrbits)
     /* find ident and place pointer past it */
     if ((atc = strrchr(check, '@'))) {
         unsigned int len = 0;
-        if ((len = atc - check + 1) > sizeof(umaskc))
-            len = sizeof(umaskc);
+        if ((len = atc - check + 1) > sizeof(umaskc) - 1)
+            len = sizeof(umaskc) - 1;
         strncpy(umaskc, check, len);
+        umaskc[len] = '\0';      /* GL-53: strncpy leaves no terminator -> OOB read */
         ++atc;
     } else {
         strcpy(umaskc, "*\0");
@@ -711,9 +712,10 @@ int matchidentcidr(char *check, char *base, long maxcidrbits)
     /* find ident and place pointer past it */
     if ((atb = strrchr(base, '@'))) {
         unsigned int len = 0;
-        if ((len = atb - base + 1) > sizeof(umaskb))
-            len = sizeof(umaskb);
+        if ((len = atb - base + 1) > sizeof(umaskb) - 1)
+            len = sizeof(umaskb) - 1;
         strncpy(umaskb, base, len);
+        umaskb[len] = '\0';      /* GL-53 */
         ++atb;
     } else {
         strcpy(umaskb, "*\0");
