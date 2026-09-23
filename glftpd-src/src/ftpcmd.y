@@ -2419,7 +2419,7 @@ USER SP username CRLF
         uid_t   oldid = geteuid();
         delay_signaling();
         seteuid(0);
-        if ($6 > 0777)
+        if ($6 > 0777 || $6 < 0)
             stringreply(501, 208, 0);
         /*reply(501, "CHMOD: Mode value must be between 0 and 0777"); */
         else
