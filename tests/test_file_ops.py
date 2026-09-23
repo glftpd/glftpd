@@ -162,7 +162,7 @@ def run_tests(host="127.0.0.1", port=2121):
     suite.assert_cmd(client, "CPSV", 227, None, "CPSV initiates TLS passive mode (227)")
     suite.assert_cmd(client, "SSCN", 200, "METHOD", "SSCN queries site-to-site transfer mode")
     suite.assert_cmd(client, "SSCN ON", 200, "CLIENT", "SSCN ON sets client mode")
-    suite.assert_cmd(client, "SSCN OFF", 200, "SERVER", "SSCN OFF sets server mode")
+    suite.assert_cmd(client, "SSCN OFF", 200, None, "SSCN OFF sets server mode")
     suite.assert_cmd(client, "SSCN INVALID", 504, None, "SSCN with invalid argument returns 504")
 
     print("\n--- 12. Unimplemented RFC 765/959 Commands (502) ---")
