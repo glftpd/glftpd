@@ -233,19 +233,21 @@ int load_groupfile(char *groupname)
         ptr = strtok(line, " \t");
         if (ptr) {
             if (strcmp(ptr, "GROUP") == 0) {
-                gl_auto_check_strcpy(gf.custom, line + 6, sizeof(gf.custom));
+                char *val = strtok(NULL, "");   /* GL-39: value after keyword, not a fixed offset past NUL */
+                gl_auto_check_strcpy(gf.custom, val ? val : "", sizeof(gf.custom));
                 trim(gf.custom);
                 continue;
             }
             if (strcmp(ptr, "GROUPNFO") == 0) {
-                gl_auto_check_strcpy(gf.groupinfo, line + 9, sizeof(gf.groupinfo));
+                char *val = strtok(NULL, "");   /* GL-39 */
+                gl_auto_check_strcpy(gf.groupinfo, val ? val : "", sizeof(gf.groupinfo));
                 trim(gf.groupinfo);
                 continue;
             }
             gl_auto_check_strcpy(record.keyword, ptr, MAX_GKYLEN);
             cnt = 0;
             while ((ptr = strtok(NULL, " \t")) != NULL) {
-                if (cnt > MAX_GARGS) {  /*MAX ARGS allowed in LINE */
+                if (cnt >= MAX_GARGS) { /* GL-39: off-by-one; arg[MAX_GARGS] is OOB */
                     ASSERT(0);
                     break;
                 }
