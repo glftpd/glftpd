@@ -162,6 +162,7 @@ def run_tests(host="127.0.0.1", port=2121):
     # Re-authentication attempt while logged in: glftpd rejects with 530 Already logged in
     suite.assert_cmd(client, "USER root", 530, "Already", "Re-authentication while logged in rejected with 530")
     client.close()
+    time.sleep(0.2)
 
     # Command pipelining across login boundary: USER + PASS + PWD sent in one burst
     client2 = GLClient(host, port)
@@ -183,6 +184,7 @@ def run_tests(host="127.0.0.1", port=2121):
             print(f"[FAIL] Pipelined auth error: {e}")
             suite.failed_tests.append(("Pipelined auth", "sendall", 200, None, str(e)))
         client2.close()
+        time.sleep(0.2)
 
     # Commands sent after QUIT: connection should terminate
     client3 = GLClient(host, port)
@@ -204,6 +206,7 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.tests_run += 1
             suite.tests_passed += 1
         client3.close()
+        time.sleep(0.2)
 
     # -------------------------------------------------------------------------
     print("\n--- 3. Command Line Delimiter & Whitespace Tokenization Fuzzing ---")
@@ -263,6 +266,7 @@ def run_tests(host="127.0.0.1", port=2121):
         print(f"[FAIL] Mixed-case sItE hElP failed: {code} - {resp}")
         suite.failed_tests.append(("Mixed-case sItE", "sItE hElP", 200, code, resp))
     client.close()
+    time.sleep(0.2)
 
     # -------------------------------------------------------------------------
     print("\n--- 4. Line Endings & Empty Command Fuzzing (Stack Index Fix Verification) ---")
