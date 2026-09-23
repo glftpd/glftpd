@@ -222,13 +222,13 @@ int userpass(int msgcode, int chpass, char *args)
         /*lreply(msgcode, "!HMissing username.!0"); */
         return 1;
     }
-    gl_auto_check_strcpy(user, ptr, sizeof(user));
+    gl_trunc_strcpy(user, ptr, sizeof(user));
     if ((ptr = strtok(NULL, " ")) == NULL) {
         stringreply(msgcode, 241, 1);
         /*lreply(msgcode, "!HMissing password entry.!0"); */
         return 1;
     }
-    gl_auto_check_strcpy(pass, ptr, sizeof(pass));
+    gl_trunc_strcpy(pass, ptr, sizeof(pass));
     if (strlen(pass) > MAX_PASS_SIZ) {
         stringreply(msgcode, 100, 1, MAX_PASS_SIZ);
         /*lreply(msgcode, "Be advised only the first %d characters of that password matter", MAX_PASS_SIZ); */

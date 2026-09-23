@@ -40,25 +40,6 @@ import test_mutational_fuzzer
 
 CATEGORIES = [
     {
-        "id": "curl",
-        "title": "Client Interoperability & Integration",
-        "icon": "🌐",
-        "description": "Real-world client interoperability, authentication, quote pipelines, and SSRF enforcement via system 'curl' CLI.",
-        "suites": [
-            ("Open-Source curl Client Compatibility", test_curl_compat.run_tests),
-        ]
-    },
-    {
-        "id": "fuzzing",
-        "title": "Protocol Fuzzing & Stress Testing",
-        "icon": "⚡",
-        "description": "Deterministic mutational fuzzing (1,000 iterations), format strings, integer boundaries, and buffer limits.",
-        "suites": [
-            ("In-Memory Mutational Protocol Fuzzer", test_mutational_fuzzer.run_tests),
-            ("Fuzzing, Boundary Conditions & Integer Overflows", test_fuzzing.run_tests),
-        ]
-    },
-    {
         "id": "security",
         "title": "Security, SSRF & Vulnerability Defenses",
         "icon": "🛡️",
@@ -83,6 +64,25 @@ CATEGORIES = [
             ("SITE Statistics, Rankings & Audit Logs", test_site_stats_logs.run_tests),
             ("SITE Advanced Admin, Dupe & File Operations", test_site_advanced.run_tests),
             ("Configuration Options & Policies", test_config_opts.run_tests),
+        ]
+    },
+    {
+        "id": "curl",
+        "title": "Client Interoperability & Integration",
+        "icon": "🌐",
+        "description": "Real-world client interoperability, authentication, quote pipelines, and SSRF enforcement via system 'curl' CLI.",
+        "suites": [
+            ("Open-Source curl Client Compatibility", test_curl_compat.run_tests),
+        ]
+    },
+    {
+        "id": "fuzzing",
+        "title": "Protocol Fuzzing & Stress Testing",
+        "icon": "⚡",
+        "description": "Deterministic mutational fuzzing (1,000 iterations), format strings, integer boundaries, and buffer limits.",
+        "suites": [
+            ("Fuzzing, Boundary Conditions & Integer Overflows", test_fuzzing.run_tests),
+            ("In-Memory Mutational Protocol Fuzzer", test_mutational_fuzzer.run_tests),
         ]
     }
 ]
