@@ -120,8 +120,8 @@ int request_filled(char *arg)
         if (feof(fpin))
             break;
 
-        gl_auto_check_strcpy(requests[found].line1, line1, sizeof(requests[found].line1));
-        gl_auto_check_strcpy(requests[found].line2, line2, sizeof(requests[found].line2));
+        gl_trunc_strcpy(requests[found].line1, line1, sizeof(requests[found].line1));   /* GL-56: truncate, do not assert on an oversized request line */
+        gl_trunc_strcpy(requests[found].line2, line2, sizeof(requests[found].line2));   /* GL-56 */
 
         found++;
     }
@@ -246,8 +246,8 @@ int add_request(char *requestmade)
         fgets(line2, BUFSIZ, fpin);
         if (feof(fpin))
             break;
-        gl_auto_check_strcpy(requests[found].line1, line1, sizeof(requests[found].line1));
-        gl_auto_check_strcpy(requests[found].line2, line2, sizeof(requests[found].line2));
+        gl_trunc_strcpy(requests[found].line1, line1, sizeof(requests[found].line1));   /* GL-56: truncate, do not assert on an oversized request line */
+        gl_trunc_strcpy(requests[found].line2, line2, sizeof(requests[found].line2));   /* GL-56 */
 
         found++;
     }
