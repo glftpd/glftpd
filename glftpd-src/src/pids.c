@@ -739,8 +739,8 @@ void who(int msgcode, int mode)
                 sprintf(cc.cookie_temp7, "%d", online[i].groupid);
 
             gl_auto_check_strcpy(cc.cookie_temp5, online[i].username, sizeof(cc.cookie_temp5));
-            gl_auto_check_strcpy(cc.cookie_temp3, online[i].host, sizeof(cc.cookie_temp3));
-            gl_auto_check_strcpy(cc.cookie_temp1, online[i].currentdir, sizeof(cc.cookie_temp1));
+            gl_trunc_strcpy(cc.cookie_temp3, online[i].host, sizeof(cc.cookie_temp3));
+            gl_trunc_strcpy(cc.cookie_temp1, online[i].currentdir, sizeof(cc.cookie_temp1));
             gl_auto_check_strcpy(cc.cookie_temp4, online[i].tagline, sizeof(cc.cookie_temp4));
             sprintf(cc.cookie_temp6, "%d", online[i].procid);
 
