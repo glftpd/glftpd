@@ -236,6 +236,8 @@ static int execbrc(char *p, char *s)
         case '[':
             for (pe++; *pe && *pe != ']'; pe++)
                 continue;
+            if (!*pe)           /* GL-32: unterminated '[' inside '{...}'; don't run pe past NUL */
+                pe--;
             continue;
         }
   pend:brclev = 0;
@@ -257,7 +259,7 @@ static int execbrc(char *p, char *s)
           doit:savec = *pm;
             *pm = 0;
             (void) strcpy(lm, pl);
-            (void) strcat(restbuf, pe + 1);
+            (void) strcat(restbuf, *pe ? pe + 1 : pe);   /* GL-32: don't read past NUL */
             *pm = savec;
             if (s == 0) {
                 sgpathp = gpathp;
@@ -278,8 +280,11 @@ static int execbrc(char *p, char *s)
                 pm--;
             continue;
         }
-    if (brclev)
+    if (brclev) {
+        if (pm > pe)        /* GL-32: unterminated '{' left pm past the buffer */
+            pm = pe;
         goto doit;
+    }
     return (0);
 }
 
