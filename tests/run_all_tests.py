@@ -26,6 +26,7 @@ import test_site_advanced
 import test_config_opts
 import test_fuzzing
 import test_injection_defense
+import test_protocol_security
 
 def main():
     host = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1"
@@ -48,6 +49,7 @@ def main():
         ("Configuration Options & Policies", test_config_opts.run_tests),
         ("Fuzzing, Boundary Conditions & Integer Overflows", test_fuzzing.run_tests),
         ("Command Injection & File Protection Defense", test_injection_defense.run_tests),
+        ("Protocol Security, Telnet Negotiation & Parameter Boundaries", test_protocol_security.run_tests),
     ]
 
     results = []

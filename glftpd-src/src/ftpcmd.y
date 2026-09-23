@@ -3516,9 +3516,9 @@ int yylex()
                     { /* cbuf2 holds command minus CR/LF */
                         int i = strlen(cbuf);
                         gl_auto_check_strcpy(cbuf2, cbuf, sizeof(cbuf2));
-                        if (cbuf2[i-2] == '\r')
+                        if (i >= 2 && cbuf2[i-2] == '\r')
                             cbuf2[i-2] = '\0';
-                        else if (cbuf2[i-1] == '\n')
+                        else if (i >= 1 && cbuf2[i-1] == '\n')
                             cbuf2[i-1] = '\0';
                     }
                     for(n=0; entry->arg[n] && (idlecommand == 0); n++)
