@@ -59,15 +59,18 @@ def run_tests(host="127.0.0.1", port=2121):
             if p.returncode in expected_codes:
                 print(f"  Result  : PASS")
                 suite.tests_passed += 1
+                suite.test_cases.append((desc, True, f"curl exit {p.returncode}"))
                 return True, p.stdout, p.stderr
             else:
                 err_snippet = p.stderr.strip()[:120] if p.stderr else ""
                 print(f"  Result  : FAIL (Stderr: {err_snippet})")
                 suite.failed_tests.append((desc, " ".join(cmd), expected_codes, p.returncode, err_snippet))
+                suite.test_cases.append((desc, False, f"curl exit {p.returncode} (expected {expected_codes})"))
                 return False, p.stdout, p.stderr
         except Exception as e:
             print(f"  Result  : FAIL (Exception: {e})")
             suite.failed_tests.append((desc, " ".join(cmd), expected_codes, None, str(e)))
+            suite.test_cases.append((desc, False, f"Exception: {e}"))
             return False, "", str(e)
 
     # -------------------------------------------------------------------------

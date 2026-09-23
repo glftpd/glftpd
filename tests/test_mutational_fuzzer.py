@@ -170,8 +170,10 @@ def run_tests(host="127.0.0.1", port=2121):
     if phase1_passed == pre_login_count:
         print(f"[PASS] Completed {phase1_passed}/{pre_login_count} pre-login mutations. Daemon remained stable.")
         suite.tests_passed += 1
+        suite.test_cases.append(("Phase 1: Unauthenticated Pre-Login Fuzzing", True, f"{phase1_passed}/{pre_login_count} mutations survived"))
     else:
         print(f"[FAIL] Pre-login fuzzing failed: {phase1_passed}/{pre_login_count} completed.")
+        suite.test_cases.append(("Phase 1: Unauthenticated Pre-Login Fuzzing", False, f"{phase1_passed}/{pre_login_count} survived"))
 
     # -------------------------------------------------------------------------
     print(f"\n--- Phase 2: Authenticated Administrative Fuzzing ({post_login_count} iterations) ---")
@@ -222,8 +224,10 @@ def run_tests(host="127.0.0.1", port=2121):
     if phase2_passed == post_login_count:
         print(f"[PASS] Completed {phase2_passed}/{post_login_count} authenticated mutations. Daemon remained stable.")
         suite.tests_passed += 1
+        suite.test_cases.append(("Phase 2: Authenticated Administrative Fuzzing", True, f"{phase2_passed}/{post_login_count} mutations survived"))
     else:
         print(f"[FAIL] Authenticated fuzzing failed: {phase2_passed}/{post_login_count} completed.")
+        suite.test_cases.append(("Phase 2: Authenticated Administrative Fuzzing", False, f"{phase2_passed}/{post_login_count} survived"))
 
     # -------------------------------------------------------------------------
     print("\n--- Phase 3: Final Daemon Liveness Verification ---")
@@ -232,9 +236,11 @@ def run_tests(host="127.0.0.1", port=2121):
     if verify_daemon_alive("Post-fuzzing health probe"):
         print("[PASS] Final liveness probe verified daemon is healthy and accepting fresh connections.")
         suite.tests_passed += 1
+        suite.test_cases.append(("Phase 3: Final Daemon Liveness Verification", True, "220 banner responsive"))
     else:
         print("[FAIL] Daemon uncontactable after fuzzing phases!")
         suite.failed_tests.append(("Final liveness probe", "connect", 220, None, "Daemon died"))
+        suite.test_cases.append(("Phase 3: Final Daemon Liveness Verification", False, "Daemon unresponsive"))
 
     # -------------------------------------------------------------------------
     # Summary

@@ -415,6 +415,10 @@ jobs:
             exit 1
           fi
 
+          if [ -f test_summary.md ]; then
+            cat test_summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Upload FreeBSD release artifact
         uses: actions/upload-artifact@v7
         with:

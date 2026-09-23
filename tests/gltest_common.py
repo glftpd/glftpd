@@ -141,11 +141,17 @@ class GLClient:
             self.sock = None
 
 class TestSuite:
+    all_suites = []
+
     def __init__(self, name):
         self.name = name
         self.tests_run = 0
         self.tests_passed = 0
         self.failed_tests = []
+        self.test_cases = []
+        self.start_time = time.time()
+        self.elapsed = 0.0
+        TestSuite.all_suites.append(self)
 
     def log_header(self):
         print("\n" + "=" * 75)
@@ -164,6 +170,9 @@ class TestSuite:
         match = (c == expected_code)
         if expected_substr:
             match = match and (expected_substr.lower() in (r or "").lower())
+
+        detail_str = f"{cmd[:50]} -> {c}" if c is not None else f"{cmd[:50]} -> No response"
+        self.test_cases.append((d, match, detail_str))
 
         if match:
             print(f"  Result  : PASS")
@@ -187,6 +196,9 @@ class TestSuite:
         if expected_substr:
             match = match and (expected_substr.lower() in (r or "").lower())
 
+        detail_str = f"Raw: {str(raw_bytes[:30])} -> {c}"
+        self.test_cases.append((d, match, detail_str))
+
         if match:
             print(f"  Result  : PASS")
             self.tests_passed += 1
@@ -198,8 +210,9 @@ class TestSuite:
             return False
 
     def summary(self):
+        self.elapsed = time.time() - self.start_time
         print("\n" + "-" * 75)
-        print(f"Suite Summary: {self.name} -> {self.tests_passed}/{self.tests_run} tests passed.")
+        print(f"Suite Summary: {self.name} -> {self.tests_passed}/{self.tests_run} tests passed ({self.elapsed:.2f}s).")
         if self.failed_tests:
             print(f"[FAIL] {len(self.failed_tests)} test(s) failed:")
             for d, cmd, exp, got, r in self.failed_tests:
