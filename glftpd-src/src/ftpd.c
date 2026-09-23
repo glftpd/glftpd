@@ -5371,22 +5371,22 @@ void show_stats(int use_lreply)
 
     get_free_space(NULL);
     if (getacookie("statline.txt", &cookie) && COOKIE[0])
-        cookiefmt(226, COOKIE, work_buff, NULL);
+        cookiefmt(226, COOKIE, work_buff, sizeof(work_buff), NULL);
     else {
         cnt = get_section(online[PID].currentdir);
         if (uf.statsection[cnt].ratio == -1)
             cnt = 0;
         ratio = uf.statsection[cnt].ratio;
         if (ratio == 0)
-            cookiefmt(226, "!e[!G>>!g%[%.1f]IGMB!e][!G<<!g%[%.1f]IJMB!e][!GU!gnlimited!e][!GSpeed:!g%[%.2f]AK/s!e][!GFree:!g%[%.0f]FMB!e]!0", work_buff, NULL);
+            cookiefmt(226, "!e[!G>>!g%[%.1f]IGMB!e][!G<<!g%[%.1f]IJMB!e][!GU!gnlimited!e][!GSpeed:!g%[%.2f]AK/s!e][!GFree:!g%[%.0f]FMB!e]!0", work_buff, sizeof(work_buff), NULL);
         else
             cookiefmt(226, "!e[!G>>!g%[%.1f]IGMB!e][!G<<!g%[%.1f]IJMB!e][!GCredits:!g%[%.1f]IcMB!e][!GSpeed:!g%[%.2f]AK/s!e][!GFree:!g%[%.0f]FMB!e]!0",
-                      work_buff, NULL);
+                      work_buff, sizeof(work_buff), NULL);
     }
 
     while (getacookie("statline.txt", &cookie) && COOKIE[0]) {
         lreply(226, "%s!0", work_buff);
-        cookiefmt(226, COOKIE, work_buff, NULL);
+        cookiefmt(226, COOKIE, work_buff, sizeof(work_buff), NULL);
     }
     if (use_lreply)
         lreply(226, "%s!0", work_buff);

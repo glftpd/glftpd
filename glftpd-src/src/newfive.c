@@ -246,7 +246,7 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
         else
             gl_auto_check_strcpy(cc.cookie_temp2, strrchr(npath.dirname, '/') + sizeof(char), sizeof(cc.cookie_temp2));
         while (getacookie("new.body", &cookie) && COOKIE[0]) {
-            cookiefmt(msgcode, COOKIE, tempbuf2, NULL);
+            cookiefmt(msgcode, COOKIE, tempbuf2, sizeof(tempbuf2), NULL);
             lreply(msgcode, "%s", tempbuf2);
         }
         cc.cookie_count++;

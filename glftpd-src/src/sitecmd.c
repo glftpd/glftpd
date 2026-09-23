@@ -198,7 +198,7 @@ void show_bytes(int msgcode, int maxlines)
             strcpy(cc.cookie_temp8, uploader[ct].group);
             strcpy(cc.cookie_temp6, numbuf);
             sprintf(cc.cookie_temp7, "%d", uploader[ct].files);
-            cookiefmt(msgcode, COOKIE, line, NULL);
+            cookiefmt(msgcode, COOKIE, line, sizeof(line), NULL);
             lreply(msgcode, "%s", line);
         }
     }

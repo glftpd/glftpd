@@ -792,12 +792,12 @@ void who(int msgcode, int mode)
             }
             if (mode) {         /* who display */
                 while (getacookie("who.body", &cookie) && COOKIE[0]) {
-                    cookiefmt(msgcode, COOKIE, work_buff, NULL);
+                    cookiefmt(msgcode, COOKIE, work_buff, sizeof(work_buff), NULL);
                     lreply(msgcode, "%s", work_buff);
                 }
             } else {            /* swho display */
                 while (getacookie("swho.body", &cookie) && COOKIE[0]) {
-                    cookiefmt(msgcode, COOKIE, work_buff, NULL);
+                    cookiefmt(msgcode, COOKIE, work_buff, sizeof(work_buff), NULL);
                     lreply(msgcode, "%s", work_buff);
                 }
             }                   /* else */

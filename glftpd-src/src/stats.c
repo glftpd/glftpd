@@ -137,7 +137,7 @@ int print_nuke(void)
         /* bytes_nuked is in MiB, so multiply with 1024 first */
         commafmt(numbuf, BUFSIZ, calc_display_val(uptr->user.bytes_nuked << 10, sizeindex));
         strcpy(cc.cookie_temp7, numbuf);
-        cookiefmt(msgcode, COOKIE, message, NULL);
+        cookiefmt(msgcode, COOKIE, message, sizeof(message), NULL);
         lreply(msgcode, "%s", message);
         uptr = uptr->next;
         x++;
@@ -177,7 +177,7 @@ int print_up(void)
         strcpy(cc.cookie_temp6, numbuf);
         sprintf(cc.cookie_temp7, "%.0f", calc_display_val((unsigned long long) uptr->user.upspeed, speedindex));
         sprintf(cc.cookie_temp8, "%2.1f%%", ((uptr->user.bytes_up / total_bytes_up) * 100));
-        cookiefmt(msgcode, statsline, message, NULL);
+        cookiefmt(msgcode, statsline, message, sizeof(message), NULL);
         lreply(msgcode, "%s", message);
         x++;
         uptr = uptr->next;
@@ -217,7 +217,7 @@ int print_down(void)
         strcpy(cc.cookie_temp6, numbuf);
         sprintf(cc.cookie_temp7, "%.0f", calc_display_val((unsigned long long) uptr->user.downspeed, speedindex));
         sprintf(cc.cookie_temp8, "%2.1f%%", ((uptr->user.bytes_down / total_bytes_down) * 100));
-        cookiefmt(msgcode, statsline, message, NULL);
+        cookiefmt(msgcode, statsline, message, sizeof(message), NULL);
         lreply(msgcode, "%s", message);
         x++;
         uptr = uptr->next;
@@ -533,7 +533,7 @@ void output_groupdown(void)
         commafmt(numbuff, BUFSIZ, (gptr->group.bytes_down / 1024));
         strcpy(cc.cookie_temp6, numbuff);
         sprintf(cc.cookie_temp4, "%d", gptr->group.members);
-        cookiefmt(msgcode, statsline, fp, NULL);
+        cookiefmt(msgcode, statsline, fp, sizeof(fp), NULL);
         lreply(msgcode, "%s", fp);
         ct++;
         gptr = gptr->next;
@@ -571,7 +571,7 @@ void output_grouptops(void)
         commafmt(numbuff, BUFSIZ, (gptr->group.bytes_up / 1024));
         strcpy(cc.cookie_temp6, numbuff);
         sprintf(cc.cookie_temp4, "%d", gptr->group.members);
-        cookiefmt(msgcode, statsline, fp, NULL);
+        cookiefmt(msgcode, statsline, fp, sizeof(fp), NULL);
         lreply(msgcode, "%s", fp);
         ct++;
         gptr = gptr->next;

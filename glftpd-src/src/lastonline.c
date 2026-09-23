@@ -184,7 +184,7 @@ int show_lastonline(int msgcode, char *args)
         gl_auto_sprintf(cc.cookie_temp7, "%u", log.download);
         gl_auto_strcpy(cc.cookie_temp8, log.stats);
 
-        cookiefmt(msgcode, COOKIE, message, NULL);
+        cookiefmt(msgcode, COOKIE, message, sizeof(message), NULL);
         lreply(msgcode, "%s", message);
         shown++;
     }

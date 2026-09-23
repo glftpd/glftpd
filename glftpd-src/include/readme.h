@@ -7,7 +7,7 @@
 #include <sys/stat.h>
 
 void ll_hms_format(time_t dirtime);
-void cookiefmt(int msgcode, char *inbuf, char *outbuf, struct stat *st);
+void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct stat *st);
 int show_flag_equal(int msgcode, char *fname);
 int show_group_equal(int msgcode, char *fname);
 int show_file(int msgcode, char *showname);

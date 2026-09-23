@@ -69,7 +69,7 @@ int show_oneliners(int msgcode)
         gl_auto_check_strcpy(cc.cookie_temp7, onel.message, sizeof(cc.cookie_temp7));
 
         /* Read/parse the cookie and output it */
-        cookiefmt(msgcode, COOKIE, tempbuf, NULL);
+        cookiefmt(msgcode, COOKIE, tempbuf, sizeof(tempbuf), NULL);
         lreply(msgcode, "%s", tempbuf);
     }
     fclose(file);
