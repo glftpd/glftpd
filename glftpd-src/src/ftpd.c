@@ -1445,7 +1445,10 @@ int retrieve(char *name)
         if (((grpowner + 1) % 100) != 0) {
             grpowner++;
             seteuid(0);
-            chown(receivepath, st.st_uid, grpowner);
+            fchown(fileno(fin), st.st_uid, grpowner);   /* GL-35: chown the open fd,
+                                                           not the path, so a symlink at
+                                                           receivepath cannot redirect the
+                                                           root chown. */
             seteuid(oldid);
         }
     }
