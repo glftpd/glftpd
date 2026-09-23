@@ -12,26 +12,29 @@ Focuses on:
    - PASS without USER rejection.
    - Socket behavior after QUIT (connection termination, rejection of trailing commands).
    - Command pipelining across the login boundary.
-3. Internal Jail & Database Directory Protection:
+3. Command Line Delimiter & Whitespace Tokenization:
+   - Strict command delimiter verification: tabs and leading whitespace handled safely.
+   - Mixed casing and parameter spacing.
+4. Line Endings & Empty Command Fuzzing (Stack Index Fix Verification):
+   - Single bare newline (\n) and CRLF (\r\n) triggering clean 500 without stack corruption.
+   - Multiple newlines (\n\n\n\n) properly handling each command line without daemon crash.
+   - Malformed line endings (\r\r\n) and embedded null bytes.
+5. Internal Jail & Database Directory Protection:
    - Path containment preventing CWD or RETR access to /ftp-data, /ftp-data/users,
      /ftp-data/groups, /ftp-data/logs, /ftp-data/misc, /etc, /dev, /bin.
    - Administrative file commands (DELE, SITE WIPE) blocked against internal databases.
-4. Privileged Process Protection & PID Boundaries:
+6. Privileged Process Protection & PID Boundaries:
    - SITE KILL boundary tests: PID 1 (init/systemd protection), PID 0, PID -1,
      non-existent PIDs, and non-numeric PIDs returning "Invalid PiD".
    - SITE KICK non-existent user handling.
-5. Whitespace, Delimiter & Line Ending Fuzzing:
-   - Strict command delimiter verification: tabs and leading whitespace handled safely.
-   - Multiple consecutive bare newlines (\n\n\n\n) verifying stack index fix.
-   - Multiple CRLFs and interspersed null bytes.
-6. SITE CHANGE Parameter Overflows, Underflows & Type Boundaries:
+7. SITE CHANGE Parameter Overflows, Underflows & Type Boundaries:
    - Ratio bounds (< 0, > 9).
    - Max simultaneous connections bounds (< -1, > 30000).
    - Num logins bounds (< 0, > 30000).
    - Credits 64-bit integer overflow and invalid character rejection.
    - Expiry date format validation (YYYY-MM-DD, "never", "0", invalid dates).
    - Flags prefix requirement (+ or -).
-7. SITE USERS Filter Options & Boundary Resilience:
+8. SITE USERS Filter Options & Boundary Resilience:
    - All standard filter options (leech, siteop, gadmin, deleted, anonymous, glock,
      exempt, useredit, nuke, unnuke, undupe, kick, kill, take, give, users, idler).
    - Non-existent filter keywords handled safely without crash.
@@ -58,80 +61,89 @@ def run_tests(host="127.0.0.1", port=2121):
     # -------------------------------------------------------------------------
     print("\n--- 1. Telnet Protocol Negotiation & IAC Escape Sequences ---")
     # -------------------------------------------------------------------------
-    client = GLClient(host, port)
-    if not client.connect():
-        print(f"[FAIL] Could not connect to glFTPd at {host}:{port}")
-        return 1
-
-    code, resp = client.read_reply()
-    print(f"[BANNER] {code}: {resp.strip()}")
-
     # Test IAC WILL 1 (Echo): server should reply IAC DONT 1 (b"\xff\xfe\x01")
-    # followed by processing the attached NOOP command
-    try:
-        raw_cmd = bytes([IAC, WILL, 1]) + b"NOOP\r\n"
-        client.sock.sendall(raw_cmd)
-        raw_resp = client.sock.recv(1024)
-        suite.tests_run += 1
-        if len(raw_resp) >= 3 and raw_resp[0] == IAC and raw_resp[1] == DONT and raw_resp[2] == 1:
-            print(f"[PASS] IAC WILL 1 triggered expected IAC DONT 1 reply: {raw_resp[:3]}")
-            suite.tests_passed += 1
-        else:
-            print(f"[FAIL] Expected IAC DONT 1, got raw: {raw_resp[:10]}")
-            suite.failed_tests.append(("Telnet IAC WILL negotiation", "IAC WILL 1", "IAC DONT 1", raw_resp[:10], ""))
-    except Exception as e:
-        print(f"[FAIL] Telnet IAC WILL negotiation error: {e}")
-        suite.failed_tests.append(("Telnet IAC WILL negotiation", "IAC WILL 1", "IAC DONT 1", None, str(e)))
+    c = GLClient(host, port)
+    if c.connect():
+        c.read_reply()
+        try:
+            c.sock.sendall(bytes([IAC, WILL, 1]) + b"NOOP\r\n")
+            raw_resp = c.sock.recv(1024)
+            suite.tests_run += 1
+            if len(raw_resp) >= 3 and raw_resp[0] == IAC and raw_resp[1] == DONT and raw_resp[2] == 1:
+                print(f"[PASS] IAC WILL 1 triggered expected IAC DONT 1 reply: {raw_resp[:3]}")
+                suite.tests_passed += 1
+            else:
+                print(f"[FAIL] Expected IAC DONT 1, got raw: {raw_resp[:10]}")
+                suite.failed_tests.append(("Telnet IAC WILL negotiation", "IAC WILL 1", "IAC DONT 1", raw_resp[:10], ""))
+        except Exception as e:
+            print(f"[FAIL] Telnet IAC WILL negotiation error: {e}")
+            suite.failed_tests.append(("Telnet IAC WILL negotiation", "IAC WILL 1", "IAC DONT 1", None, str(e)))
+        c.close()
+    else:
+        print("[FAIL] Failed to connect for IAC WILL test")
+        suite.failed_tests.append(("Telnet IAC WILL connect", "connect", 220, None, "Connect failed"))
 
     # Test IAC DO 3 (Suppress Go Ahead): server should reply IAC WONT 3 (b"\xff\xfc\x03")
-    try:
-        raw_cmd = bytes([IAC, DO, 3]) + b"NOOP\r\n"
-        client.sock.sendall(raw_cmd)
-        raw_resp = client.sock.recv(1024)
-        suite.tests_run += 1
-        if len(raw_resp) >= 3 and raw_resp[0] == IAC and raw_resp[1] == WONT and raw_resp[2] == 3:
-            print(f"[PASS] IAC DO 3 triggered expected IAC WONT 3 reply: {raw_resp[:3]}")
-            suite.tests_passed += 1
-        else:
-            print(f"[FAIL] Expected IAC WONT 3, got raw: {raw_resp[:10]}")
-            suite.failed_tests.append(("Telnet IAC DO negotiation", "IAC DO 3", "IAC WONT 3", raw_resp[:10], ""))
-    except Exception as e:
-        print(f"[FAIL] Telnet IAC DO negotiation error: {e}")
-        suite.failed_tests.append(("Telnet IAC DO negotiation", "IAC DO 3", "IAC WONT 3", None, str(e)))
+    c = GLClient(host, port)
+    if c.connect():
+        c.read_reply()
+        try:
+            c.sock.sendall(bytes([IAC, DO, 3]) + b"NOOP\r\n")
+            raw_resp = c.sock.recv(1024)
+            suite.tests_run += 1
+            if len(raw_resp) >= 3 and raw_resp[0] == IAC and raw_resp[1] == WONT and raw_resp[2] == 3:
+                print(f"[PASS] IAC DO 3 triggered expected IAC WONT 3 reply: {raw_resp[:3]}")
+                suite.tests_passed += 1
+            else:
+                print(f"[FAIL] Expected IAC WONT 3, got raw: {raw_resp[:10]}")
+                suite.failed_tests.append(("Telnet IAC DO negotiation", "IAC DO 3", "IAC WONT 3", raw_resp[:10], ""))
+        except Exception as e:
+            print(f"[FAIL] Telnet IAC DO negotiation error: {e}")
+            suite.failed_tests.append(("Telnet IAC DO negotiation", "IAC DO 3", "IAC WONT 3", None, str(e)))
+        c.close()
+    else:
+        print("[FAIL] Failed to connect for IAC DO test")
+        suite.failed_tests.append(("Telnet IAC DO connect", "connect", 220, None, "Connect failed"))
 
     # Test escaped IAC IAC (literal 255 byte in command): should not enter negotiation loop
-    try:
-        raw_cmd = b"USER " + bytes([IAC, IAC]) + b"testuser\r\n"
-        client.sock.sendall(raw_cmd)
-        code, resp = client.read_reply()
-        suite.tests_run += 1
-        if code in (331, 530, 501):
-            print(f"[PASS] Escaped IAC IAC literal byte handled safely: {code} - {resp.strip()[:60]}")
-            suite.tests_passed += 1
-        else:
-            print(f"[FAIL] Escaped IAC IAC unexpected code {code}: {resp}")
-            suite.failed_tests.append(("Escaped IAC IAC", "USER <IAC><IAC>", 331, code, resp))
-    except Exception as e:
-        print(f"[FAIL] Escaped IAC IAC error: {e}")
-        suite.failed_tests.append(("Escaped IAC IAC", "USER <IAC><IAC>", 331, None, str(e)))
+    c = GLClient(host, port)
+    if c.connect():
+        c.read_reply()
+        try:
+            raw_cmd = b"USER " + bytes([IAC, IAC]) + b"testuser\r\n"
+            c.sock.sendall(raw_cmd)
+            code, resp = c.read_reply()
+            suite.tests_run += 1
+            if code in (331, 530, 501):
+                print(f"[PASS] Escaped IAC IAC literal byte handled safely: {code} - {resp.strip()[:60]}")
+                suite.tests_passed += 1
+            else:
+                print(f"[FAIL] Escaped IAC IAC unexpected code {code}: {resp}")
+                suite.failed_tests.append(("Escaped IAC IAC", "USER <IAC><IAC>", 331, code, resp))
+        except Exception as e:
+            print(f"[FAIL] Escaped IAC IAC error: {e}")
+            suite.failed_tests.append(("Escaped IAC IAC", "USER <IAC><IAC>", 331, None, str(e)))
+        c.close()
 
     # Test unhandled IAC commands (NOP \xf1, GA \xf9, AYT \xf6): server safely ignores them
     for iac_cmd, name in [(NOP, "IAC NOP"), (GA, "IAC GA"), (AYT, "IAC AYT")]:
-        try:
-            client.sock.sendall(bytes([IAC, iac_cmd]) + b"NOOP\r\n")
-            code, resp = client.read_reply()
-            suite.tests_run += 1
-            if code == 200:
-                print(f"[PASS] Unhandled {name} safely ignored, NOOP succeeded: {code}")
-                suite.tests_passed += 1
-            else:
-                print(f"[FAIL] Unhandled {name} unexpected reply: {code} - {resp}")
-                suite.failed_tests.append((name, name, 200, code, resp))
-        except Exception as e:
-            print(f"[FAIL] {name} error: {e}")
-            suite.failed_tests.append((name, name, 200, None, str(e)))
-
-    client.close()
+        c = GLClient(host, port)
+        if c.connect():
+            c.read_reply()
+            try:
+                c.sock.sendall(bytes([IAC, iac_cmd]) + b"NOOP\r\n")
+                code, resp = c.read_reply()
+                suite.tests_run += 1
+                if code == 200:
+                    print(f"[PASS] Unhandled {name} safely ignored, NOOP succeeded: {code}")
+                    suite.tests_passed += 1
+                else:
+                    print(f"[FAIL] Unhandled {name} unexpected reply: {code} - {resp}")
+                    suite.failed_tests.append((name, name, 200, code, resp))
+            except Exception as e:
+                print(f"[FAIL] {name} error: {e}")
+                suite.failed_tests.append((name, name, 200, None, str(e)))
+            c.close()
 
     # -------------------------------------------------------------------------
     print("\n--- 2. Protocol State Machine & Sequence Security ---")
@@ -149,6 +161,7 @@ def run_tests(host="127.0.0.1", port=2121):
 
     # Re-authentication attempt while logged in: glftpd rejects with 503 Already logged in
     suite.assert_cmd(client, "USER root", 503, "Already", "Re-authentication while logged in rejected with 503")
+    client.close()
 
     # Command pipelining across login boundary: USER + PASS + PWD sent in one burst
     client2 = GLClient(host, port)
@@ -195,7 +208,6 @@ def run_tests(host="127.0.0.1", port=2121):
     # -------------------------------------------------------------------------
     print("\n--- 3. Command Line Delimiter & Whitespace Tokenization Fuzzing ---")
     # -------------------------------------------------------------------------
-    # Reconnect for authenticated whitespace fuzzing
     client = GLClient(host, port)
     if not client.connect():
         print(f"[FAIL] Could not connect to glFTPd at {host}:{port}")
@@ -243,94 +255,132 @@ def run_tests(host="127.0.0.1", port=2121):
     else:
         print(f"[FAIL] Mixed-case sItE hElP failed: {code} - {resp}")
         suite.failed_tests.append(("Mixed-case sItE", "sItE hElP", 200, code, resp))
+    client.close()
 
     # -------------------------------------------------------------------------
     print("\n--- 4. Line Endings & Empty Command Fuzzing (Stack Index Fix Verification) ---")
     # -------------------------------------------------------------------------
+    # Each empty line test uses its own connection, reads the expected 500 syntax
+    # reply, and verifies the server remains healthy by running a subsequent NOOP.
+
     # Bare newline (\n): tests the fix for cbuf2[i-2] out-of-bounds stack index
-    try:
-        client.sock.sendall(b"\n")
-        time.sleep(0.05)
-        # Follow immediately with a valid command to verify daemon is healthy
-        code, resp = client.send_cmd("NOOP")
-        suite.tests_run += 1
-        if code == 200:
-            print("[PASS] Single bare newline (\\n) handled safely without stack corruption.")
-            suite.tests_passed += 1
-        else:
-            print(f"[FAIL] Daemon state degraded after bare newline: {code} - {resp}")
-            suite.failed_tests.append(("Bare newline fuzzing", "\\n", 200, code, resp))
-    except Exception as e:
-        print(f"[FAIL] Bare newline caused socket error: {e}")
-        suite.failed_tests.append(("Bare newline fuzzing", "\\n", 200, None, str(e)))
+    c = GLClient(host, port)
+    if c.connect():
+        c.read_reply()
+        try:
+            c.sock.sendall(b"\n")
+            code, resp = c.read_reply()
+            code2, resp2 = c.send_cmd("NOOP")
+            suite.tests_run += 1
+            if code == 500 and code2 == 200:
+                print(f"[PASS] Single bare newline (\\n) handled safely: {code} followed by NOOP {code2}")
+                suite.tests_passed += 1
+            else:
+                print(f"[FAIL] Bare newline response unexpected: {code}, NOOP {code2}")
+                suite.failed_tests.append(("Bare newline fuzzing", "\\n", (500, 200), (code, code2), resp))
+        except Exception as e:
+            print(f"[FAIL] Bare newline caused socket error: {e}")
+            suite.failed_tests.append(("Bare newline fuzzing", "\\n", 500, None, str(e)))
+        c.close()
 
-    # Multiple consecutive bare newlines (\n\n\n\n)
-    try:
-        client.sock.sendall(b"\n\n\n\n")
-        time.sleep(0.05)
-        code, resp = client.send_cmd("NOOP")
-        suite.tests_run += 1
-        if code == 200:
-            print("[PASS] Multiple bare newlines (\\n\\n\\n\\n) handled safely.")
-            suite.tests_passed += 1
-        else:
-            print(f"[FAIL] Daemon state degraded after multiple newlines: {code} - {resp}")
-            suite.failed_tests.append(("Multiple newlines", "\\n\\n\\n\\n", 200, code, resp))
-    except Exception as e:
-        print(f"[FAIL] Multiple newlines caused socket error: {e}")
-        suite.failed_tests.append(("Multiple newlines", "\\n\\n\\n\\n", 200, None, str(e)))
+    # Standard empty CRLF (\r\n)
+    c = GLClient(host, port)
+    if c.connect():
+        c.read_reply()
+        try:
+            c.sock.sendall(b"\r\n")
+            code, resp = c.read_reply()
+            code2, resp2 = c.send_cmd("NOOP")
+            suite.tests_run += 1
+            if code == 500 and code2 == 200:
+                print(f"[PASS] Empty CRLF handled safely: {code} followed by NOOP {code2}")
+                suite.tests_passed += 1
+            else:
+                print(f"[FAIL] Empty CRLF response unexpected: {code}, NOOP {code2}")
+                suite.failed_tests.append(("Empty CRLF", "\\r\\n", (500, 200), (code, code2), resp))
+        except Exception as e:
+            print(f"[FAIL] Empty CRLF error: {e}")
+            suite.failed_tests.append(("Empty CRLF", "\\r\\n", 500, None, str(e)))
+        c.close()
 
-    # Multiple CRLFs without commands (\r\n\r\n\r\n)
-    try:
-        client.sock.sendall(b"\r\n\r\n\r\n")
-        time.sleep(0.05)
-        code, resp = client.send_cmd("NOOP")
-        suite.tests_run += 1
-        if code == 200:
-            print("[PASS] Multiple CRLFs handled safely.")
-            suite.tests_passed += 1
-        else:
-            print(f"[FAIL] Daemon state degraded after multiple CRLFs: {code} - {resp}")
-            suite.failed_tests.append(("Multiple CRLFs", "\\r\\n*3", 200, code, resp))
-    except Exception as e:
-        print(f"[FAIL] Multiple CRLFs caused error: {e}")
-        suite.failed_tests.append(("Multiple CRLFs", "\\r\\n*3", 200, None, str(e)))
-
-    # Mixed CR and LF (\r\r\n)
-    try:
-        client.sock.sendall(b"\r\r\n")
-        time.sleep(0.05)
-        code, resp = client.send_cmd("NOOP")
-        suite.tests_run += 1
-        if code == 200:
-            print("[PASS] Malformed line ending (\\r\\r\\n) handled safely.")
-            suite.tests_passed += 1
-        else:
-            print(f"[FAIL] Daemon state degraded after \\r\\r\\n: {code} - {resp}")
-            suite.failed_tests.append(("Malformed line ending", "\\r\\r\\n", 200, code, resp))
-    except Exception as e:
-        print(f"[FAIL] Malformed line ending error: {e}")
-        suite.failed_tests.append(("Malformed line ending", "\\r\\r\\n", 200, None, str(e)))
+    # Malformed line ending (\r\r\n)
+    c = GLClient(host, port)
+    if c.connect():
+        c.read_reply()
+        try:
+            c.sock.sendall(b"\r\r\n")
+            code, resp = c.read_reply()
+            code2, resp2 = c.send_cmd("NOOP")
+            suite.tests_run += 1
+            if code == 500 and code2 == 200:
+                print(f"[PASS] Malformed \\r\\r\\n handled safely: {code} followed by NOOP {code2}")
+                suite.tests_passed += 1
+            else:
+                print(f"[FAIL] Malformed \\r\\r\\n unexpected: {code}, NOOP {code2}")
+                suite.failed_tests.append(("Malformed line ending", "\\r\\r\\n", (500, 200), (code, code2), resp))
+        except Exception as e:
+            print(f"[FAIL] Malformed line ending error: {e}")
+            suite.failed_tests.append(("Malformed line ending", "\\r\\r\\n", 500, None, str(e)))
+        c.close()
 
     # Trailing null byte inside command line (b"NOOP\x00\r\n")
-    try:
-        client.sock.sendall(b"NOOP\x00\r\n")
-        time.sleep(0.05)
-        code, resp = client.read_reply()
-        suite.tests_run += 1
-        if code in (200, 500):
-            print(f"[PASS] Embedded null byte in command line handled safely: {code}")
-            suite.tests_passed += 1
-        else:
-            print(f"[FAIL] Embedded null byte unexpected reply: {code} - {resp}")
-            suite.failed_tests.append(("Null byte in cmd", "NOOP\\x00", 200, code, resp))
-    except Exception as e:
-        print(f"[FAIL] Embedded null byte error: {e}")
-        suite.failed_tests.append(("Null byte in cmd", "NOOP\\x00", 200, None, str(e)))
+    c = GLClient(host, port)
+    if c.connect():
+        c.read_reply()
+        try:
+            c.sock.sendall(b"NOOP\x00\r\n")
+            code, resp = c.read_reply()
+            suite.tests_run += 1
+            if code in (200, 500):
+                print(f"[PASS] Embedded null byte in command line handled safely: {code}")
+                suite.tests_passed += 1
+            else:
+                print(f"[FAIL] Embedded null byte unexpected reply: {code} - {resp}")
+                suite.failed_tests.append(("Null byte in cmd", "NOOP\\x00", 200, code, resp))
+        except Exception as e:
+            print(f"[FAIL] Embedded null byte error: {e}")
+            suite.failed_tests.append(("Null byte in cmd", "NOOP\\x00", 200, None, str(e)))
+        c.close()
+
+    # Multiple consecutive bare newlines (\n\n\n\n) - reading each 500 reply to avoid buffer desync
+    c = GLClient(host, port)
+    if c.connect():
+        c.read_reply()
+        try:
+            c.sock.sendall(b"\n\n\n\n")
+            all_500 = True
+            for _ in range(4):
+                code, resp = c.read_reply()
+                if code != 500:
+                    all_500 = False
+            code2, resp2 = c.send_cmd("NOOP")
+            suite.tests_run += 1
+            if all_500 and code2 == 200:
+                print(f"[PASS] 4 consecutive bare newlines yielded 4x 500 replies, NOOP succeeded: {code2}")
+                suite.tests_passed += 1
+            else:
+                print(f"[FAIL] Multiple newlines unexpected: all_500={all_500}, NOOP {code2}")
+                suite.failed_tests.append(("Multiple newlines", "\\n*4", (500, 200), (all_500, code2), ""))
+        except Exception as e:
+            print(f"[FAIL] Multiple newlines error: {e}")
+            suite.failed_tests.append(("Multiple newlines", "\\n*4", 500, None, str(e)))
+        c.close()
 
     # -------------------------------------------------------------------------
     print("\n--- 5. Internal Jail & Database Directory Protection ---")
     # -------------------------------------------------------------------------
+    client = GLClient(host, port)
+    if not client.connect():
+        print(f"[FAIL] Could not connect to glFTPd at {host}:{port}")
+        return 1
+    client.read_reply()
+    ok, code, resp = client.login("glftpd", "any")
+    if not ok:
+        print(f"[FAIL] Login failed: {code} - {resp}")
+        client.close()
+        return 1
+    suite.assert_cmd(client, "SITE CHANGE glftpd flags +ABCDEFGH", 200, None, "Equipped siteop with administrative capability flags")
+
     # Direct access to internal glftpd database directories must be blocked
     jail_paths = [
         "/ftp-data",
@@ -364,10 +414,19 @@ def run_tests(host="127.0.0.1", port=2121):
     else:
         print(f"[FAIL] SITE WIPE /ftp-data unexpected response: {code} - {resp}")
         suite.failed_tests.append(("SITE WIPE ftp-data", "SITE WIPE /ftp-data", 501, code, resp))
+    client.close()
 
     # -------------------------------------------------------------------------
     print("\n--- 6. Privileged Process Protection & PID Boundaries ---")
     # -------------------------------------------------------------------------
+    client = GLClient(host, port)
+    if not client.connect():
+        print(f"[FAIL] Could not connect to glFTPd at {host}:{port}")
+        return 1
+    client.read_reply()
+    client.login("glftpd", "any")
+    client.send_cmd("SITE CHANGE glftpd flags +ABCDEFGH")
+
     # SITE KILL checks online[] procids; PID 1 (init), 0, negative, and extreme PIDs must return Invalid PiD
     pid_tests = [
         ("PID 1 (init/systemd protection)", "1"),
@@ -395,10 +454,19 @@ def run_tests(host="127.0.0.1", port=2121):
     else:
         print(f"[FAIL] SITE KICK unexpected code {code}: {resp}")
         suite.failed_tests.append(("SITE KICK non-existent", "SITE KICK xyz", 200, code, resp))
+    client.close()
 
     # -------------------------------------------------------------------------
     print("\n--- 7. SITE CHANGE Parameter Overflows, Underflows & Type Boundaries ---")
     # -------------------------------------------------------------------------
+    client = GLClient(host, port)
+    if not client.connect():
+        print(f"[FAIL] Could not connect to glFTPd at {host}:{port}")
+        return 1
+    client.read_reply()
+    client.login("glftpd", "any")
+    client.send_cmd("SITE CHANGE glftpd flags +ABCDEFGH")
+
     # ratio bounds: valid is 0..9; out-of-range returns 200 with error 426
     ratio_overflows = [
         ("Negative ratio", "-1"),
@@ -493,10 +561,19 @@ def run_tests(host="127.0.0.1", port=2121):
             else:
                 print(f"[FAIL] SITE CHANGE expires {label} unexpected: {code} - {resp}")
                 suite.failed_tests.append(("SITE CHANGE expires", val, 200, code, resp))
+    client.close()
 
     # -------------------------------------------------------------------------
     print("\n--- 8. SITE USERS Filter Options & Boundary Resilience ---")
     # -------------------------------------------------------------------------
+    client = GLClient(host, port)
+    if not client.connect():
+        print(f"[FAIL] Could not connect to glFTPd at {host}:{port}")
+        return 1
+    client.read_reply()
+    client.login("glftpd", "any")
+    client.send_cmd("SITE CHANGE glftpd flags +ABCDEFGH")
+
     user_filters = [
         "leech", "siteop", "gadmin", "deleted", "anonymous", "glock",
         "exempt", "useredit", "nuke", "unnuke", "undupe", "kick",
