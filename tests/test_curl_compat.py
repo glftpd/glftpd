@@ -86,7 +86,7 @@ def run_tests(host="127.0.0.1", port=2121):
         setup_client.read_reply()
         setup_client.login("glftpd", "any")
         setup_client.send_cmd("SITE DELUSER curluser")
-        setup_client.send_cmd("SITE ADDUSER curluser curlpass123 *@*")
+        setup_client.send_cmd(f"SITE ADDUSER curluser curlpass123 *@{host}")
         setup_client.close()
 
     # Wrong password for curluser should fail with exit code 67
