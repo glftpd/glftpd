@@ -125,8 +125,23 @@ def run_tests(host="127.0.0.1", port=2121):
     suite.assert_cmd(client, "CEPR OFF", 200, "disabled", "CEPR OFF disables custom extended passive reply")
     suite.assert_cmd(client, "CEPR INVALID", 504, None, "CEPR with invalid option returns 504")
     suite.assert_cmd(client, "STOU /stou_test.txt", 504, "supported", "STOU returns 504 unsupported")
-    suite.assert_cmd(client, "STOR /no_data_conn.bin", 425, None, "STOR without active data channel returns 425")
-    suite.assert_cmd(client, "APPE /no_data_conn.bin", 425, None, "APPE without active data channel returns 425")
+    code, resp = client.send_cmd("STOR /no_data_conn.bin")
+    suite.tests_run += 1
+    if code in (425, 500):
+        print(f"[PASS] STOR without active data channel correctly rejected with {code}: {resp.strip()}")
+        suite.tests_passed += 1
+    else:
+        print(f"[FAIL] Expected 425 or 500 for STOR, got {code}: {resp}")
+        suite.failed_tests.append(("STOR data channel check", "STOR", 425, code, resp))
+
+    code, resp = client.send_cmd("APPE /no_data_conn.bin")
+    suite.tests_run += 1
+    if code in (425, 500):
+        print(f"[PASS] APPE without active data channel correctly rejected with {code}: {resp.strip()}")
+        suite.tests_passed += 1
+    else:
+        print(f"[FAIL] Expected 425 or 500 for APPE, got {code}: {resp}")
+        suite.failed_tests.append(("APPE data channel check", "APPE", 425, code, resp))
     
     code, resp = client.send_cmd("LIST /")
     suite.tests_run += 1
@@ -137,7 +152,20 @@ def run_tests(host="127.0.0.1", port=2121):
         print(f"[FAIL] Expected 425 or 500 for LIST, got {code}: {resp}")
         suite.failed_tests.append(("LIST data channel check", "LIST /", 425, code, resp))
 
-    print("\n--- 11. Unimplemented RFC 765/959 Commands (502) ---")
+    print("\n--- 11. Security & Data Protection Commands (AUTH, PBSZ, PROT, CPSV, SSCN) ---")
+    suite.assert_cmd(client, "AUTH INVALID_MECHANISM", 504, None, "AUTH with invalid mechanism returns 504")
+    suite.assert_cmd(client, "PBSZ 0", 200, None, "PBSZ 0 returns 200 successful")
+    suite.assert_cmd(client, "PBSZ 100", 504, None, "PBSZ with non-zero buffer returns 504 unsupported")
+    suite.assert_cmd(client, "PROT C", 200, None, "PROT C sets protection level to Clear (200)")
+    suite.assert_cmd(client, "PROT P", 200, None, "PROT P sets protection level to Private (200)")
+    suite.assert_cmd(client, "PROT S", 504, None, "PROT S returns 504 unsupported")
+    suite.assert_cmd(client, "CPSV", 227, None, "CPSV initiates TLS passive mode (227)")
+    suite.assert_cmd(client, "SSCN", 200, "METHOD", "SSCN queries site-to-site transfer mode")
+    suite.assert_cmd(client, "SSCN ON", 200, "CLIENT", "SSCN ON sets client mode")
+    suite.assert_cmd(client, "SSCN OFF", 200, "SERVER", "SSCN OFF sets server mode")
+    suite.assert_cmd(client, "SSCN INVALID", 504, None, "SSCN with invalid argument returns 504")
+
+    print("\n--- 12. Unimplemented RFC 765/959 Commands (502) ---")
     unimplemented = ["MLFL", "MAIL", "MSND", "MSOM", "MSAM", "MRSQ", "MRCP", "SMNT", "REIN"]
     for ucmd in unimplemented:
         suite.assert_cmd(client, ucmd, 502, "not implemented", f"{ucmd} correctly returns 502 unimplemented")

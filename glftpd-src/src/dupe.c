@@ -543,6 +543,7 @@ void sitefdupe(int msgcode, char *args)
                 list->next = (struct searches *) malloc(sizeof(struct searches));
                 list = list->next;
             }
+            list->next = NULL;
             {
                 time_t tmp = log.timeup;
                 tmptr = localtime(&tmp);
@@ -557,12 +558,11 @@ void sitefdupe(int msgcode, char *args)
     fclose(fp);
     if (found) {
         list = list_head;
-        while (list_head != NULL) {
-            list_head = list->next;
+        while (list != NULL) {
+            struct searches *next = list->next;
             lreply(msgcode, "%s", list->word);
-/*	    free(list->word);
-	    free(list); */
-            list = list_head;
+            free(list);
+            list = next;
         }
         stringreply(msgcode, 365, 1, listed, found, total);
         /*lreply(msgcode, " \n!C%d !cof !C%d !cdupes listed. (!D%ld !ctotal)!0", listed, found, total) */
