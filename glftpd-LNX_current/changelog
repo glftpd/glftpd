@@ -15,38 +15,24 @@ Fix:	Fixed check_fxp bypass when executing directory listings (LIST/NLST).
 Fix:	When we delete uploaded file in case of an error. We delete it only if its really the same file we opened.
 Fix:	Fixed incorrect FTP reply code (200 instead of 230 continuation) when oneliners are disabled,
 	which caused FTP clients to desync or disconnect during login banner display.
-Fix:	Secured the EXDEV fallback path used during RNTO cross-device renames to prevent race conditions.
-Fix:	Fixed symlink TOCTOU in RETR post-download owner update using fstat() and fchown() directly on the open file descriptor.
-Fix:	Fixed cookiefmt format-string vulnerabilities and potential buffer overflows in readme.c.
-Fix:	Fixed unauthenticated command bypass in SITE GROUP and SITE STATS grammar rules in ftpcmd.y.
-Fix:	Fixed STOU (store unique) command returning duplicate unauthenticated FTP error replies.
+Fix:	Secured the EXDEV fallback path used during RNTO cross-device renames.
+Fix:	Fixed symlink race condition (TOCTOU) in RETR post-download owner update.
+Fix:	Fixed potential format-string vulnerabilities and buffer overflows in cookie formatting (readme.c).
+Fix:	Fixed unauthenticated command bypass in SITE GROUP and SITE STATS.
+Fix:	Fixed STOU (store unique) command returning duplicate error replies when called unauthenticated.
 Fix:	Reject usernames that begin with a dot ('.') during user creation and rename.
-Fix:	Replaced asserting strcpy with gl_trunc_strcpy in chpasswd.c (userpass) to eliminate daemon crash on oversized username or password input.
-Fix:	Hardened userfile and groupfile memory allocation with 8KB and 4KB allocation floors, and fixed buffer size check in grouplock.
-Fix:	Fixed userfile parser over-reads on TAGLINE and USER entries, and fixed off-by-one boundary check (cnt >= MAX_ARGS) in userfile.c.
-Fix:	Fixed groupfile parser over-reads on GROUP and GROUPNFO entries, and fixed off-by-one boundary check (cnt >= MAX_GARGS) in groupfile.c.
-Fix:	Fixed out-of-bounds scan when a trailing '-' is used in a glob character class.
-Fix:	Fixed brace-expansion over-reads on unterminated globs in execbrc().
-Fix:	Fixed NULL path-buffer crash in standalone match() glob checks.
-Fix:	Fixed potential out-of-bounds read in matchidentcidr by ensuring ident masks are properly NUL-terminated.
-Fix:	Fixed out-of-bounds stack array indexing in idle_commands parsing.
-Fix:	Hardened gl_auto_check_strcpy and gl_auto_check_strcat against NULL source pointers, and restored free(NULL) safety.
-Fix:	Added NULL pointer checks on malloc() and opendir() return values in nuke, userlist, and copy_user.
+Fix:	Fixed daemon crash on oversized username or password input during password changes.
+Fix:	Fixed glob pattern matching when a trailing '-' is used in a character class.
 Fix:	Fixed SITE CHMOD octal validation bug that incorrectly accepted non-octal permissions.
 Fix:	Fixed SITE UNDUPE reply termination to avoid multi-reply desynchronization with FTP clients.
 Fix:	Fixed crash in sitefdupe on malformed or irregular dupefile lines.
-Fix:	Fixed assertion failure in SITECMD lexer when a command has no trailing whitespace.
-Fix:	Truncate instead of aborting via assert() on oversized WHO currentdir and host strings.
-Fix:	Fixed over-read and out-of-bounds write in SITE NUKE and UNNUKE brace parser ({...}).
+Fix:	Fixed assertion failure on SITE commands executed without trailing whitespace.
+Fix:	Truncate oversized WHO currentdir and host strings instead of aborting the connection.
+Fix:	Fixed crash and buffer over-read in SITE NUKE and UNNUKE brace parser ({...}).
 Fix:	Force-terminate nukelog string fields after reading to prevent over-reads on corrupt log entries.
-Fix:	Truncate oversized request-file lines with gl_trunc_strcpy instead of asserting in request_filled() and add_request().
+Fix:	Truncate oversized request-file lines instead of aborting the connection in SITE REQUEST display.
 Change:	Upgraded OpenSSL to 4.0.x with Quantum-Safe cryptography support.
-Change:	Upgraded zlib-ng with PIC and modern hardware acceleration.
-Fix:	Fixed FreeBSD build failure detection, OpenSSL kTLS bug, and zlib-ng PIC compilation.
-New:	Added comprehensive automated testing framework consisting of 20 test suites (794 assertions + 1,000 mutational fuzzing iterations) integrated into GitHub Actions CI for Debian Linux and FreeBSD 14.
-New:	Added GitHub Actions CI workflow for Linux and FreeBSD x64 automated builds and testing.
-New:	Added IRC build and commit notification bot integration for #gldev on EFnet with multi-commit push support.
-Change:	Include git branch name in binary build output and release archive naming.
+Change:	Upgraded zlib-ng with modern hardware acceleration.
 
 glFTPd v2.16 (2025-12-24):
 Change:	Its now possible to set TLS_KTLS config option to 2 which enables kTLS sendfile support in openssl.
