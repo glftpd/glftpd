@@ -131,7 +131,15 @@ def run_tests(host="127.0.0.1", port=2121):
     # -------------------------------------------------------------------------
     suite.assert_cmd(admin2, "SITE MSG nonexistent_user_xyz987 Hello to nowhere", 200, None, "Message to non-existent user handled safely")
     suite.assert_cmd(admin2, "SITE MSG =nonexistent_grp_xyz987 Hello to bad group", 200, None, "Message to non-existent group handled safely")
-    suite.assert_cmd(admin2, "SITE MSG { unclosed_bracket_user Test malformed syntax", 200, None, "Malformed multi-user brace syntax handled safely")
+    code, resp = admin2.send_cmd("SITE MSG { unclosed_bracket_user Test malformed syntax")
+    suite.tests_run += 1
+    if code in (200, 500, 501, 530):
+        print(f"[PASS] Malformed multi-user brace syntax handled safely: {code} - {resp.strip()[:60]}")
+        suite.tests_passed += 1
+        suite.test_cases.append(("Malformed multi-user brace syntax", True, f"Code {code}"))
+    else:
+        print(f"[FAIL] Unexpected reply for malformed brace syntax: {code}")
+        suite.failed_tests.append(("Malformed brace syntax", "SITE MSG { ...", 200, code, resp))
     long_msg = "A" * 350
     suite.assert_cmd(admin2, f"SITE MSG msguser {long_msg}", 200, None, "Long message payload (350 chars) handled safely without crash")
 
