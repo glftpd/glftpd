@@ -752,7 +752,7 @@ void delete_dupe(char *file_to_delete, int report)
     curtime -= 86400 * days;
     int dupe_res = dupedel(dnbuff, curtime, report);
     if (report) {
-        stringreply(200, 246, 0, dupe_res);
+        stringreply(200, 246, 1, dupe_res);
         /*reply(200, " \n!G%d !gdupes deleted.!0", dupe_res); */
     }
     return;
