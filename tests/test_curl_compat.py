@@ -25,6 +25,7 @@ Verifies:
 
 import sys
 import os
+import time
 import subprocess
 import tempfile
 from gltest_common import TestSuite
