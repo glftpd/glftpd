@@ -79,8 +79,29 @@ def run_tests(host="127.0.0.1", port=2121):
     # Bad user should fail (67)
     run_curl(["-u", "nonexistent_user_xyz:badpass", f"{base_url}/"], 67, "Non-existent user login rejected (exit 67)")
 
-    # Bad password should fail (67)
-    run_curl(["-u", "glftpd:definitely_wrong_password_12345", f"{base_url}/"], 67, "Bad password rejected (exit 67)")
+    # Create temporary user with specific password to test exact credential rejection and acceptance
+    from gltest_common import GLClient
+    setup_client = GLClient(host, port)
+    if setup_client.connect():
+        setup_client.read_reply()
+        setup_client.login("glftpd", "any")
+        setup_client.send_cmd("SITE DELUSER curluser")
+        setup_client.send_cmd("SITE ADDUSER curluser curlpass123 *@*")
+        setup_client.close()
+
+    # Wrong password for curluser should fail with exit code 67
+    run_curl(["-u", "curluser:wrong_password_xyz", f"{base_url}/"], 67, "Bad password rejected for curluser (exit 67)")
+
+    # Correct password for curluser with --head should succeed with exit code 0
+    run_curl(["-u", "curluser:curlpass123", "--head", f"{base_url}/"], 0, "Valid credentials for curluser succeeds (--head)")
+
+    # Cleanup curluser
+    setup_client = GLClient(host, port)
+    if setup_client.connect():
+        setup_client.read_reply()
+        setup_client.login("glftpd", "any")
+        setup_client.send_cmd("SITE DELUSER curluser")
+        setup_client.close()
 
     # Valid siteop credentials with metadata check (--head)
     run_curl(["-u", "glftpd:any", "--head", f"{base_url}/"], 0, "Siteop authentication succeeds (--head)")
