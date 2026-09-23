@@ -320,7 +320,7 @@ static int amatch(register char *s, register char *p)
                         break;
                     return (0);
                 }
-                if (cc == '-') {
+                if (cc == '-' && *p && *p != ']') {    /* GL-13: '-' at class end is literal; don't read past NUL */
                     if (lc <= scc && scc <= *p++)
                         ok++;
                 } else if (scc == (lc = cc))
