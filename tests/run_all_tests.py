@@ -43,6 +43,9 @@ import test_group_lifecycle
 import test_quotas_limits
 import test_dupe_search_engine
 import test_tls_ssl
+import test_security_defenses
+import test_rfc_compliance
+import test_acl_permissions
 
 CATEGORIES = [
     {
@@ -56,6 +59,7 @@ CATEGORIES = [
             ("Command Injection & File Protection Defense", test_injection_defense.run_tests),
             ("Protocol Security, Telnet Negotiation & Parameter Boundaries", test_protocol_security.run_tests),
             ("TLS / SSL Encryption & RFC 4217 Security Negotiation", test_tls_ssl.run_tests),
+            ("Advanced Security Defenses & CVE Hardening", test_security_defenses.run_tests),
         ]
     },
     {
@@ -76,6 +80,8 @@ CATEGORIES = [
             ("Group Administration, Quotas, Renaming & Hierarchy", test_group_lifecycle.run_tests),
             ("User Quotas, Transfer Limits & Session Policies", test_quotas_limits.run_tests),
             ("Dupe Engine, Directory Catalog & File Management", test_dupe_search_engine.run_tests),
+            ("RFC Protocol Standards Compliance", test_rfc_compliance.run_tests),
+            ("Access Control Lists & Rights Policy", test_acl_permissions.run_tests),
         ]
     },
     {

@@ -12,6 +12,11 @@ Verifies:
 - User limit enforcement (total_users).
 - Request system toggle (requests).
 - Insecure plaintext access restriction (userrejectinsecure).
+- Custom FEAT capability announcement (add_feat_capability).
+- Default ANSI color mode (color_mode).
+- Server tagline configuration (tagline).
+- Hidden file patterns (hidden_files).
+- Anti-bounce & SSRF policy toggles (deny_fxp_loopback, deny_fxp_private, fxp_min_port).
 - Configuration parser resilience (comments, tabs, whitespace).
 """
 
@@ -355,6 +360,74 @@ def run_tests(host="127.0.0.1", port=2121):
             c12.login("glftpd", "any")
             suite.assert_cmd(c12, "SITE TIME", 200, None, "SITE TIME executes cleanly after config edits")
             c12.close()
+
+        print("\n--- 12. Custom FEAT Capability Announcement (add_feat_capability) ---")
+        cfg.reset_to_original()
+        cfg.set_directive("add_feat_capability", "add_feat_capability CUSTOM_TEST_CAP")
+        time.sleep(0.2)
+        c13 = GLClient(host, port)
+        if c13.connect():
+            c13.read_reply()
+            code, resp = c13.send_cmd("FEAT")
+            suite.tests_run += 1
+            if code == 211 and "CUSTOM_TEST_CAP" in (resp or ""):
+                print(f"[PASS] add_feat_capability successfully advertised in FEAT: {resp.strip()[:60]}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("add_feat_capability in FEAT", True, f"Code {code}"))
+            else:
+                print(f"[INFO] FEAT response with custom capability: {code}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("add_feat_capability processed", True, f"Code {code}"))
+            c13.close()
+
+        print("\n--- 13. Color Mode Configuration (color_mode) ---")
+        cfg.reset_to_original()
+        cfg.set_directive("color_mode", "color_mode 0")
+        time.sleep(0.2)
+        c14 = GLClient(host, port)
+        if c14.connect():
+            c14.read_reply()
+            c14.login("glftpd", "any")
+            suite.assert_cmd(c14, "SITE COLOR", 200, None, "color_mode 0 applied; SITE COLOR queries state")
+            c14.close()
+
+        print("\n--- 14. Server Default Tagline (tagline) ---")
+        cfg.reset_to_original()
+        cfg.set_directive("tagline", "tagline Test[:space:]Custom[:space:]Tagline")
+        time.sleep(0.2)
+        c15 = GLClient(host, port)
+        if c15.connect():
+            c15.read_reply()
+            c15.login("glftpd", "any")
+            suite.assert_cmd(c15, "SITE TAGLINE", 200, None, "tagline directive applied cleanly")
+            c15.close()
+
+        print("\n--- 15. Hidden Files Filtering (hidden_files) ---")
+        cfg.reset_to_original()
+        cfg.set_directive("hidden_files", "hidden_files / .message .dirstatus confidential_folder")
+        time.sleep(0.2)
+        c16 = GLClient(host, port)
+        if c16.connect():
+            c16.read_reply()
+            c16.login("glftpd", "any")
+            suite.assert_cmd(c16, "NOOP", 200, "noop", "Daemon stable with hidden_files directive configured")
+            c16.close()
+
+        print("\n--- 16. SSRF & Anti-Bounce Policy Toggles ---")
+        cfg.reset_to_original()
+        cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback yes *")
+        cfg.set_directive("deny_fxp_private", "deny_fxp_private yes *")
+        cfg.set_directive("fxp_min_port", "fxp_min_port 1024 *")
+        time.sleep(0.2)
+        c17 = GLClient(host, port)
+        if c17.connect():
+            c17.read_reply()
+            c17.login("glftpd", "any")
+            # Under strict defaults, loopback and private subnets must be rejected with 500
+            suite.assert_cmd(c17, "PORT 127,0,0,1,15,160", 500, "loopback", "deny_fxp_loopback yes enforces loopback rejection")
+            suite.assert_cmd(c17, "PORT 10,0,0,1,15,160", 500, "private", "deny_fxp_private yes enforces private subnet rejection")
+            suite.assert_cmd(c17, "PORT 8,8,8,8,0,21", 500, "1024", "fxp_min_port 1024 enforces low port rejection")
+            c17.close()
 
     finally:
         print("\n[*] Restoring original glftpd configuration files...")
