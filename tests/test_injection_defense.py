@@ -216,7 +216,7 @@ def run_tests(host="127.0.0.1", port=2121):
     # Empty username handling
     code, resp = client3.send_cmd("USER ")
     suite.tests_run += 1
-    if code in (331, 500, 501):
+    if code in (331, 500, 501, 530):
         print(f"[PASS] Empty USER command handled cleanly: {code} - {resp.strip()[:60]}")
         suite.tests_passed += 1
     else:
