@@ -475,6 +475,8 @@ int update_user(struct UF *user)
             return 1;
         }
         fsize = st.st_size * 4;
+        if (fsize < 8192)
+            fsize = 8192;
         owner = st.st_uid;
         group = st.st_gid;
         fmode = st.st_mode;

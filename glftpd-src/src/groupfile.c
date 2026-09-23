@@ -69,7 +69,7 @@ int update_groupfile(struct GF group)
     mode_t fmode;
 
     gl_auto_check_sprintf(groupfile, sizeof(groupfile), "%s/groups/%s", datapath, group.name);
-    gl_auto_check_sprintf(grouplock, sizeof(groupfile), "%s.%u", groupfile, getpid());
+    gl_auto_check_sprintf(grouplock, sizeof(grouplock), "%s.%u", groupfile, getpid());
     if (stat(groupfile, &st) < 0) {
         fmode = (S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
     } else {
@@ -79,6 +79,8 @@ int update_groupfile(struct GF group)
             return 1;
         }
         fsize = st.st_size * 2;
+        if (fsize < 4096)
+            fsize = 4096;
         owner = st.st_uid;
         groupid = st.st_gid;
         fmode = st.st_mode;

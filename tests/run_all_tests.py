@@ -27,6 +27,8 @@ import test_config_opts
 import test_fuzzing
 import test_injection_defense
 import test_protocol_security
+import test_curl_compat
+import test_mutational_fuzzer
 
 def main():
     host = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1"
@@ -50,6 +52,8 @@ def main():
         ("Fuzzing, Boundary Conditions & Integer Overflows", test_fuzzing.run_tests),
         ("Command Injection & File Protection Defense", test_injection_defense.run_tests),
         ("Protocol Security, Telnet Negotiation & Parameter Boundaries", test_protocol_security.run_tests),
+        ("Open-Source curl Client Compatibility", test_curl_compat.run_tests),
+        ("In-Memory Mutational Protocol Fuzzer", test_mutational_fuzzer.run_tests),
     ]
 
     results = []

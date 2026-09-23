@@ -2906,8 +2906,8 @@ STRING
                                 yyerrorcalled = 1;
                             }
 
-                            if (free(hostip))
-                                hostip = NULL;
+                            free(hostip);
+                            hostip = NULL;
                         }
                     }
                 }
