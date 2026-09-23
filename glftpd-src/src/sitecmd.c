@@ -513,6 +513,8 @@ int userlist(int msgcode)
     memset(sendstr, '\0', sizeof(sendstr));
     gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users", datapath);
     dirf = opendir(userpath);
+    if (dirf == NULL)           /* GL-52: opendir NULL-check */
+        return (numusers);
     while ((dn = readdir(dirf))) {
         gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
         if (invaliduser(dn->d_name, 1))

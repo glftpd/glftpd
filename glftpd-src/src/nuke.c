@@ -418,6 +418,8 @@ unsigned long long get_total_dir_size(char *dirname)
     unsigned long long total = 0;
 
     st = (struct stat *) malloc(sizeof(struct stat));
+    if (st == NULL)             /* GL-52: malloc NULL-check */
+        return 0;
     dirp = opendir(dirname);
     if (dirp == NULL)
         return 0;
@@ -498,6 +500,8 @@ void add_file_info(struct stat *st)
         nuke_queue->next = (struct nuke_queue *) malloc(sizeof(struct nuke_queue));
         nuke_queue = nuke_queue->next;
     }
+    if (nuke_queue == NULL)     /* GL-52: malloc NULL-check (both branches above) */
+        return;
     nuke_queue->next = NULL;
     strcpy(nuke_queue->nukee, temp_name);
     nuke_queue->bytes = (unsigned long long) st->st_size;
@@ -944,7 +948,7 @@ int unnuke(int msgc, char *args)
     dirlog_edit(namebuf, NULL, 2);
 
     dirf = opendir(namebuf);
-    while ((dn = readdir(dirf))) {      /* Get multiplier from nukedir */
+    while (dirf && (dn = readdir(dirf))) {      /* GL-52: guard NULL dirf; get multiplier from nukedir */
         gl_auto_check_sprintf(filebuf, sizeof(filebuf), "%s/%s", namebuf, dn->d_name);
         stat(filebuf, &st);
 
@@ -960,7 +964,8 @@ int unnuke(int msgc, char *args)
             break;
         }
     }
-    closedir(dirf);
+    if (dirf)                   /* GL-52: opendir may have failed */
+        closedir(dirf);
 
     if (get_total_dir_size(namebuf) <= size_limit) {
         unsigned long long amnt = 0, nuke_credits = 0;

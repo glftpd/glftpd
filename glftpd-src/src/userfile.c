@@ -1183,6 +1183,8 @@ int copy_user(struct UF *dst, struct UF *src)
                     ip_ptr2->next = (struct IPS *) malloc(sizeof(struct IPS));
                     ip_ptr2 = ip_ptr2->next;
                 }
+                if (ip_ptr2 == NULL)    /* GL-52: malloc NULL-check (both branches) */
+                    break;
                 ip_ptr2->is_dns = ip_ptr->is_dns;
                 gl_auto_check_strcpy(ip_ptr2->host, ip_ptr->host, sizeof(ip_ptr2->host));
                 ip_ptr2->next = NULL;
