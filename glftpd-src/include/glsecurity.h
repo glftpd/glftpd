@@ -62,6 +62,10 @@ static inline void gl_trunc_strcpy(char *dest, const char *src, size_t dest_size
     if (dest_size == 0) {
         return;
     }
+    if (src == NULL) {          /* GL-33 / sec-4.2: NULL source must not crash strlen() */
+        dest[0] = '\0';
+        return;
+    }
 
     size_t srclen = strlen(src);
     if (srclen + 1 > dest_size) {
@@ -77,6 +81,10 @@ static inline void gl_trunc_strcpy(char *dest, const char *src, size_t dest_size
 static inline void gl_custom_trunc_strcpy(char *dest, const char *src, size_t dest_size, size_t max_copy_size)
 {
     if (dest_size == 0) {
+        return;
+    }
+    if (src == NULL) {          /* GL-33 / sec-4.2 */
+        dest[0] = '\0';
         return;
     }
 
@@ -96,6 +104,7 @@ static inline void gl_custom_trunc_strcpy(char *dest, const char *src, size_t de
 
 static inline void gl_strcpy_internal(const char *file, unsigned int line, char *dest, const char *src, size_t dest_size)
 {
+    ASSERT_LINE(file, line, src != NULL);   /* GL-33 / sec-4.2: clean assert, not SIGSEGV */
     size_t srclen = strlen(src);
     ASSERT_LINE(file, line, srclen + 1 <= dest_size);   // can we fit into dest ?
     memcpy(dest, src, srclen + 1);
@@ -107,6 +116,9 @@ static inline void gl_strcpy_internal(const char *file, unsigned int line, char 
 
 static inline void gl_strcat_internal(const char *file, unsigned int line, char *dest, const char *src, size_t dest_size)
 {
+    if (src == NULL) {          /* GL-33 / sec-4.2 */
+        return;
+    }
     size_t srclen = strlen(src);
     if (srclen == 0) {
         return;
@@ -118,6 +130,9 @@ static inline void gl_strcat_internal(const char *file, unsigned int line, char 
 
 static inline void gl_trunc_strcat(char *dest, const char *src, size_t dest_size)
 {
+    if (src == NULL) {          /* GL-33 / sec-4.2 */
+        return;
+    }
     size_t srclen = strlen(src);
     if (srclen == 0) {
         return;
@@ -152,6 +167,7 @@ static inline void gl_safe_unlink(char *dest, int holder_fd)
 // It breaks popen.c for sure, external scripts wont work normally anymore
 #include <stdlib.h>
 #undef free
-#define free(x) ({assert(x);free(x);x=NULL;})
+/* sec-4.3: free(NULL) is a valid no-op in C; asserting on it disconnects the client */
+#define free(x) ({ if (x) { free(x); (x) = NULL; } (x); })
 
 #endif
