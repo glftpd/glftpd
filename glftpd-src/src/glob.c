@@ -54,7 +54,8 @@ static char **sortbas;
 
 char **ftpglob(register char *v)
 {
-    char agpath[BUFSIZ], *agargv[GAVSIZ];
+    static char agpath[BUFSIZ];    /* GL-31: static so gpath does not dangle after ftpglob() returns */
+    char *agargv[GAVSIZ];
     char *vv[2];
     vv[0] = v;
     vv[1] = 0;
@@ -360,7 +361,12 @@ static int amatch(register char *s, register char *p)
         case '/':
             if (scc)
                 return (0);
-          slash:s = entp;
+          slash:
+            if (gpath == 0)     /* GL-31: standalone match() (ip/acl/dupe) has no glob
+                                   path buffer; the filesystem walk below would deref
+                                   NULL. Treat as no-match instead of crashing. */
+                return (0);
+            s = entp;
             sgpathp = gpathp;
             while (*s)
                 addpath(*s++);
