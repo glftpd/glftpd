@@ -37,6 +37,12 @@ import test_injection_defense
 import test_protocol_security
 import test_curl_compat
 import test_mutational_fuzzer
+import test_messaging_system
+import test_requests_system
+import test_group_lifecycle
+import test_quotas_limits
+import test_dupe_search_engine
+import test_tls_ssl
 
 CATEGORIES = [
     {
@@ -49,6 +55,7 @@ CATEGORIES = [
             ("Buffer Limits, Format Strings & Fuzzing", test_buffer_overflows.run_tests),
             ("Command Injection & File Protection Defense", test_injection_defense.run_tests),
             ("Protocol Security, Telnet Negotiation & Parameter Boundaries", test_protocol_security.run_tests),
+            ("TLS / SSL Encryption & RFC 4217 Security Negotiation", test_tls_ssl.run_tests),
         ]
     },
     {
@@ -64,6 +71,11 @@ CATEGORIES = [
             ("SITE Statistics, Rankings & Audit Logs", test_site_stats_logs.run_tests),
             ("SITE Advanced Admin, Dupe & File Operations", test_site_advanced.run_tests),
             ("Configuration Options & Policies", test_config_opts.run_tests),
+            ("User Mailbox, Oneliner & Broadcast Messaging", test_messaging_system.run_tests),
+            ("Requests & Fulfilled Tracking System", test_requests_system.run_tests),
+            ("Group Administration, Quotas, Renaming & Hierarchy", test_group_lifecycle.run_tests),
+            ("User Quotas, Transfer Limits & Session Policies", test_quotas_limits.run_tests),
+            ("Dupe Engine, Directory Catalog & File Management", test_dupe_search_engine.run_tests),
         ]
     },
     {

@@ -128,6 +128,17 @@ class GLClient:
         data_str = b"".join(chunks).decode("utf-8", errors="replace")
         return data_str, c2, r2
 
+    def start_tls(self):
+        import ssl
+        try:
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+            self.sock = ctx.wrap_socket(self.sock)
+            return True
+        except Exception as e:
+            return False
+
     def close(self):
         if self.sock:
             try:

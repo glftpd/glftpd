@@ -12,3 +12,8 @@
 *.la
 *.a
 .openssl-*
+
+# Python cache
+__pycache__/
+*.py[cod]
+
