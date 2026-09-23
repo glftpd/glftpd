@@ -147,10 +147,10 @@ def run_tests(host="127.0.0.1", port=2121):
         print("\n--- 3. Directory Privacy (privpath) ---")
         # -------------------------------------------------------------------------
         # Create private directory
-        admin.send_cmd("MKD /site/privtest_locked")
+        admin.send_cmd("MKD /privtest_locked")
 
         cfg.reset_to_original()
-        cfg.set_directive("privpath", "privpath /site/privtest_locked 1")
+        cfg.set_directive("privpath", "privpath /site/privtest_locked 1\nprivpath /privtest_locked 1")
         time.sleep(0.2)
 
         # Unprivileged user attempting CWD into privpath directory
@@ -158,7 +158,7 @@ def run_tests(host="127.0.0.1", port=2121):
         if c_priv.connect():
             c_priv.read_reply()
             c_priv.login("privtestuser", "privpass123")
-            code_cp, resp_cp = c_priv.send_cmd("CWD /site/privtest_locked")
+            code_cp, resp_cp = c_priv.send_cmd("CWD /privtest_locked")
             suite.tests_run += 1
             if code_cp == 550:
                 print(f"[PASS] Unprivileged user denied CWD into privpath directory: {code_cp}")
@@ -175,12 +175,12 @@ def run_tests(host="127.0.0.1", port=2121):
         if c_priv_op.connect():
             c_priv_op.read_reply()
             c_priv_op.login("glftpd", "any")
-            suite.assert_cmd(c_priv_op, "CWD /site/privtest_locked", 250, None, "Siteop permitted CWD into privpath directory")
+            suite.assert_cmd(c_priv_op, "CWD /privtest_locked", 250, None, "Siteop permitted CWD into privpath directory")
             c_priv_op.send_cmd("CDUP")
             c_priv_op.close()
 
         # Clean up directory
-        admin.send_cmd("RMD /site/privtest_locked")
+        admin.send_cmd("RMD /privtest_locked")
 
         # -------------------------------------------------------------------------
         print("\n--- 4. Welcome Messages & Banners ---")

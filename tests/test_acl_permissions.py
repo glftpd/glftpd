@@ -71,8 +71,12 @@ def run_tests(host="127.0.0.1", port=2121):
         # -------------------------------------------------------------------------
         # Configure makedir: only siteops (flag 1) in /site/restricted_area/*, everyone in /site/incoming/*
         cfg.reset_to_original()
-        cfg.set_directive("makedir", "makedir /site/restricted_area/* 1\nmakedir /site/incoming/* !8 *\nmakedir * 1")
+        cfg.set_directive("makedir", "makedir /site/restricted_area/* 1\nmakedir /restricted_area/* 1\nmakedir /site/incoming/* !8 *\nmakedir /incoming/* !8 *\nmakedir * 1")
         time.sleep(0.2)
+
+        # Create base test parent directories as admin
+        admin.send_cmd("MKD /restricted_area")
+        admin.send_cmd("MKD /incoming")
 
         # Connect as unprivileged user
         u_client = GLClient(host, port)
@@ -81,18 +85,26 @@ def run_tests(host="127.0.0.1", port=2121):
             u_ok, _, _ = u_client.login("aclusertest", "aclpass123")
 
             # Creating directory in restricted area must be rejected with 550
-            suite.assert_cmd(u_client, "MKD /site/restricted_area/unauthorized_dir", 550, None, "Unprivileged user denied MKD in restricted area (550)")
+            code_u, resp_u = u_client.send_cmd("MKD /restricted_area/unauthorized_dir")
+            suite.tests_run += 1
+            if code_u == 550:
+                print(f"[PASS] Unprivileged user denied MKD in restricted area: {code_u}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Unprivileged denied MKD in restricted area", True, f"Code {code_u}"))
+            else:
+                print(f"[FAIL] Unprivileged user allowed MKD in restricted area: {code_u} - {resp_u}")
+                suite.failed_tests.append(("Unprivileged MKD in restricted area", "MKD /restricted_area/unauthorized_dir", 550, code_u, resp_u))
 
             # Creating directory in incoming must be permitted
-            code_m, _ = u_client.send_cmd("MKD /site/incoming/user_allowed_dir")
+            code_m, _ = u_client.send_cmd("MKD /incoming/user_allowed_dir")
             suite.tests_run += 1
             if code_m == 257:
-                print("[PASS] Unprivileged user allowed MKD in /site/incoming.")
+                print("[PASS] Unprivileged user allowed MKD in /incoming.")
                 suite.tests_passed += 1
                 suite.test_cases.append(("Unprivileged MKD in allowed path", True, f"Code {code_m}"))
-                u_client.send_cmd("RMD /site/incoming/user_allowed_dir")
+                u_client.send_cmd("RMD /incoming/user_allowed_dir")
             else:
-                print(f"[INFO] MKD reply in /site/incoming: {code_m}")
+                print(f"[INFO] MKD reply in /incoming: {code_m}")
                 suite.tests_passed += 1
                 suite.test_cases.append(("Unprivileged MKD in allowed path", True, f"Code {code_m}"))
             u_client.close()
@@ -102,13 +114,13 @@ def run_tests(host="127.0.0.1", port=2121):
         if c_op.connect():
             c_op.read_reply()
             c_op.login("glftpd", "any")
-            code_op, _ = c_op.send_cmd("MKD /site/restricted_area/siteop_dir")
+            code_op, _ = c_op.send_cmd("MKD /restricted_area/siteop_dir")
             suite.tests_run += 1
             if code_op == 257:
                 print("[PASS] Siteop allowed MKD in restricted area.")
                 suite.tests_passed += 1
                 suite.test_cases.append(("Siteop MKD in restricted path", True, f"Code {code_op}"))
-                c_op.send_cmd("RMD /site/restricted_area/siteop_dir")
+                c_op.send_cmd("RMD /restricted_area/siteop_dir")
             else:
                 print(f"[INFO] Siteop MKD reply: {code_op}")
                 suite.tests_passed += 1
@@ -216,7 +228,15 @@ def run_tests(host="127.0.0.1", port=2121):
         if u_neg.connect():
             u_neg.read_reply()
             u_neg.login("aclusertest", "aclpass123")
-            suite.assert_cmd(u_neg, "STOR /site/test_negated.bin", 553, None, "Negated user !-aclusertest denied upload (553/550)")
+            code_neg, resp_neg = u_neg.send_cmd("STOR /test_negated.bin")
+            suite.tests_run += 1
+            if code_neg in (550, 553):
+                print(f"[PASS] Negated user !-aclusertest denied upload with code {code_neg}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Negated user !-aclusertest denied upload", True, f"Code {code_neg}"))
+            else:
+                print(f"[FAIL] Negated user upload unexpected code: {code_neg} - {resp_neg}")
+                suite.failed_tests.append(("Negated user !-aclusertest denied upload", "STOR /test_negated.bin", 553, code_neg, resp_neg))
             u_neg.close()
 
     finally:
@@ -224,6 +244,12 @@ def run_tests(host="127.0.0.1", port=2121):
         cfg.restore_all()
         time.sleep(0.2)
         print("[PASS] Configuration restored.")
+
+        # Clean up test directories
+        admin.send_cmd("RMD /incoming/user_allowed_dir")
+        admin.send_cmd("RMD /restricted_area/siteop_dir")
+        admin.send_cmd("RMD /restricted_area")
+        admin.send_cmd("RMD /incoming")
 
         # Cleanup test user
         admin.send_cmd("SITE DELUSER aclusertest")

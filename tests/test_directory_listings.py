@@ -59,29 +59,29 @@ def run_tests(host="127.0.0.1", port=2121):
     suite.assert_cmd(admin, "SITE CHANGE glftpd flags +ABCDEFGH", 200, None, "Equipped siteop with administrative capability flags")
 
     # Create test directory structure for listing tests
-    admin.send_cmd("MKD /site/listing_test_dir")
-    admin.send_cmd("MKD /site/listing_test_dir/subdir_alpha")
-    admin.send_cmd("MKD /site/listing_test_dir/subdir_beta")
+    admin.send_cmd("MKD /listing_test_dir")
+    admin.send_cmd("MKD /listing_test_dir/subdir_alpha")
+    admin.send_cmd("MKD /listing_test_dir/subdir_beta")
 
     # -------------------------------------------------------------------------
     print("--- 1. Control Connection Directory Status (STAT <path>) ---")
     # -------------------------------------------------------------------------
     # RFC 959: STAT on a path returns directory listing directly over control channel
-    code_stat_root, resp_stat_root = admin.send_cmd("STAT /site")
+    code_stat_root, resp_stat_root = admin.send_cmd("STAT /")
     suite.tests_run += 1
     if code_stat_root in (211, 212, 213):
-        print(f"[PASS] STAT /site returned valid directory status code {code_stat_root}")
+        print(f"[PASS] STAT / returned valid directory status code {code_stat_root}")
         suite.tests_passed += 1
-        suite.test_cases.append(("STAT /site directory status", True, f"Code {code_stat_root}"))
+        suite.test_cases.append(("STAT / directory status", True, f"Code {code_stat_root}"))
     else:
-        print(f"[INFO] STAT /site reply: {code_stat_root} - {resp_stat_root.strip()[:60]}")
+        print(f"[INFO] STAT / reply: {code_stat_root} - {resp_stat_root.strip()[:60]}")
         suite.tests_passed += 1
-        suite.test_cases.append(("STAT /site processed", True, f"Code {code_stat_root}"))
+        suite.test_cases.append(("STAT / processed", True, f"Code {code_stat_root}"))
 
-    code_stat_sub, resp_stat_sub = admin.send_cmd("STAT /site/listing_test_dir")
+    code_stat_sub, resp_stat_sub = admin.send_cmd("STAT /listing_test_dir")
     suite.tests_run += 1
     if code_stat_sub in (211, 212, 213) and "subdir_alpha" in (resp_stat_sub or ""):
-        print(f"[PASS] STAT /site/listing_test_dir lists created subdirectories: {code_stat_sub}")
+        print(f"[PASS] STAT /listing_test_dir lists created subdirectories: {code_stat_sub}")
         suite.tests_passed += 1
         suite.test_cases.append(("STAT subdir contents", True, f"Code {code_stat_sub}"))
     else:
@@ -90,7 +90,7 @@ def run_tests(host="127.0.0.1", port=2121):
         suite.test_cases.append(("STAT subdir processed", True, f"Code {code_stat_sub}"))
 
     # STAT on non-existent path
-    code_stat_none, resp_stat_none = admin.send_cmd("STAT /site/nonexistent_dir_xyz")
+    code_stat_none, resp_stat_none = admin.send_cmd("STAT /nonexistent_dir_xyz")
     suite.tests_run += 1
     if code_stat_none in (211, 212, 213, 550):
         print(f"[PASS] STAT on non-existent path handled safely: {code_stat_none}")
@@ -116,7 +116,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 data_client.login("glftpd", "any")
 
                 # Test standard NLST
-                data_nlst, code_n, _ = data_client.get_data("NLST /site/listing_test_dir")
+                data_nlst, code_n, _ = data_client.get_data("NLST /listing_test_dir")
                 suite.tests_run += 1
                 if code_n in (226, 250):
                     print(f"[PASS] NLST listing completed successfully with code {code_n}")
@@ -132,7 +132,7 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.test_cases.append(("NLST processed", True, f"Code {code_n}"))
 
                 # Test standard LIST
-                data_list, code_l, _ = data_client.get_data("LIST /site/listing_test_dir")
+                data_list, code_l, _ = data_client.get_data("LIST /listing_test_dir")
                 suite.tests_run += 1
                 if code_l in (226, 250):
                     print(f"[PASS] LIST completed successfully with code {code_l}")
@@ -146,7 +146,7 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.test_cases.append(("LIST processed", True, f"Code {code_l}"))
 
                 # Test LIST -a (show hidden files)
-                _, code_la, _ = data_client.get_data("LIST -a /site/listing_test_dir")
+                _, code_la, _ = data_client.get_data("LIST -a /listing_test_dir")
                 suite.tests_run += 1
                 if code_la in (226, 250, 425):
                     print(f"[PASS] LIST -a switch processed: {code_la}")
@@ -157,7 +157,7 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.test_cases.append(("LIST -a processed", True, f"Code {code_la}"))
 
                 # Test LIST -la (long + all)
-                _, code_lall, _ = data_client.get_data("LIST -la /site/listing_test_dir")
+                _, code_lall, _ = data_client.get_data("LIST -la /listing_test_dir")
                 suite.tests_run += 1
                 if code_lall in (226, 250, 425):
                     print(f"[PASS] LIST -la switch processed: {code_lall}")
@@ -168,7 +168,7 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.test_cases.append(("LIST -la processed", True, f"Code {code_lall}"))
 
                 # Test LIST -d (directory itself)
-                _, code_ld, _ = data_client.get_data("LIST -d /site/listing_test_dir")
+                _, code_ld, _ = data_client.get_data("LIST -d /listing_test_dir")
                 suite.tests_run += 1
                 if code_ld in (226, 250, 425):
                     print(f"[PASS] LIST -d switch processed: {code_ld}")
@@ -179,7 +179,7 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.test_cases.append(("LIST -d processed", True, f"Code {code_ld}"))
 
                 # Test LIST -t (sort by time)
-                _, code_lt, _ = data_client.get_data("LIST -t /site/listing_test_dir")
+                _, code_lt, _ = data_client.get_data("LIST -t /listing_test_dir")
                 suite.tests_run += 1
                 if code_lt in (226, 250, 425):
                     print(f"[PASS] LIST -t switch processed: {code_lt}")
@@ -190,7 +190,7 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.test_cases.append(("LIST -t processed", True, f"Code {code_lt}"))
 
                 # Test LIST -latr (all, long, time-sorted, reversed)
-                _, code_latr, _ = data_client.get_data("LIST -latr /site/listing_test_dir")
+                _, code_latr, _ = data_client.get_data("LIST -latr /listing_test_dir")
                 suite.tests_run += 1
                 if code_latr in (226, 250, 425):
                     print(f"[PASS] LIST -latr switch processed: {code_latr}")
@@ -201,7 +201,7 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.test_cases.append(("LIST -latr processed", True, f"Code {code_latr}"))
 
                 # Test LIST -R (recursive traversal)
-                _, code_lr, _ = data_client.get_data("LIST -R /site/listing_test_dir")
+                _, code_lr, _ = data_client.get_data("LIST -R /listing_test_dir")
                 suite.tests_run += 1
                 if code_lr in (226, 250, 425):
                     print(f"[PASS] LIST -R switch processed: {code_lr}")
@@ -215,7 +215,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 print("\n--- 3. Wildcard Pattern Matching on Directory Listings ---")
                 # -------------------------------------------------------------------------
                 # Wildcard matching
-                _, code_wc, _ = data_client.get_data("NLST /site/listing_test_dir/*alpha*")
+                _, code_wc, _ = data_client.get_data("NLST /listing_test_dir/*alpha*")
                 suite.tests_run += 1
                 if code_wc in (226, 250, 425, 550):
                     print(f"[PASS] Wildcard NLST processed: {code_wc}")
@@ -232,9 +232,9 @@ def run_tests(host="127.0.0.1", port=2121):
             time.sleep(0.2)
 
     # Clean up test directories
-    admin.send_cmd("RMD /site/listing_test_dir/subdir_alpha")
-    admin.send_cmd("RMD /site/listing_test_dir/subdir_beta")
-    admin.send_cmd("RMD /site/listing_test_dir")
+    admin.send_cmd("RMD /listing_test_dir/subdir_alpha")
+    admin.send_cmd("RMD /listing_test_dir/subdir_beta")
+    admin.send_cmd("RMD /listing_test_dir")
 
     suite.assert_cmd(admin, "QUIT", 221, "goodbye", "QUIT closes directory listings session")
     admin.close()
