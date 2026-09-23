@@ -1111,19 +1111,21 @@ int load_userfile(char *username)
         ptr = strtok(line, " \t");
         if (ptr) {
             if (strcmp(ptr, "TAGLINE") == 0) {
-                gl_auto_check_strcpy(ug.tagline, line + 8, sizeof(ug.tagline));
+                char *val = strtok(NULL, "");   /* GL-38: value after keyword, not a fixed offset past NUL */
+                gl_auto_check_strcpy(ug.tagline, val ? val : "", sizeof(ug.tagline));
                 trim(ug.tagline);
                 continue;
             }
             if (strcmp(ptr, "USER") == 0) {
-                gl_auto_check_strcpy(ug.custom, line + 5, sizeof(ug.custom));
+                char *val = strtok(NULL, "");   /* GL-38 */
+                gl_auto_check_strcpy(ug.custom, val ? val : "", sizeof(ug.custom));
                 trim(ug.custom);
                 continue;
             }
             gl_auto_check_strcpy(record.keyword, ptr, sizeof(record.keyword));
             cnt = 0;
             while ((ptr = strtok(NULL, " \t")) != NULL) {
-                if (cnt > MAX_ARGS) {   /*MAX ARGS allowed in LINE */
+                if (cnt >= MAX_ARGS) {  /* GL-38: off-by-one; arg[MAX_ARGS] is OOB */
                     ASSERT(0);
                     break;
                 }
