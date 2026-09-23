@@ -3683,9 +3683,10 @@ int yylex()
             }
             cp = &cbuf[ cpos ];
             cp2 = strpbrk( cp, " \n" );
-            assert(cp2);
             if (cp2) {
                 cpos = cp2 - cbuf;
+            } else {
+                cpos = cpos + strlen(cp);
             }
             c = cbuf[ cpos ];
             cbuf[ cpos ] = '\0';
