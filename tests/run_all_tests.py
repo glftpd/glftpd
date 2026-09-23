@@ -49,6 +49,7 @@ import test_acl_permissions
 import test_ip_security
 import test_remote_admin
 import test_directory_listings
+import test_custom_commands_privpath
 
 CATEGORIES = [
     {
@@ -88,6 +89,7 @@ CATEGORIES = [
             ("Access Control Lists & Rights Policy", test_acl_permissions.run_tests),
             ("Remote Admin Field Boundaries & SiteOp Protection", test_remote_admin.run_tests),
             ("Directory Listings, Filters & Sorting", test_directory_listings.run_tests),
+            ("Custom Commands, PrivPath & Banner Policies", test_custom_commands_privpath.run_tests),
         ]
     },
     {
