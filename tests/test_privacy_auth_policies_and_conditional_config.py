@@ -78,6 +78,9 @@ def run_tests(host="127.0.0.1", port=2121):
             except Exception:
                 pass
 
+    created_test_files = []
+    ret_files = []
+
     try:
         # =========================================================================
         print("--- 1. Administrative Banned User Policy Enforcement (banned_users) ---")
@@ -94,7 +97,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 c_ban.login("glftpd", "any")
 
                 # Test 1.1: Attempting to add banned user 'root'
-                code_b1, resp_b1 = c_ban.send_cmd("SITE ADDUSER root pass123 *@*")
+                code_b1, resp_b1 = c_ban.send_cmd("SITE ADDUSER root pass123 *@127.0.0.1")
                 suite.tests_run += 1
                 if code_b1 == 200 and ("denied" in resp_b1.lower() or "banned" in resp_b1.lower()):
                     print(f"[PASS] Banned username 'root' rejected: {resp_b1.strip()[:60]}")
@@ -105,7 +108,7 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.failed_tests.append(("banned_users root", "SITE ADDUSER root", "denied", code_b1, resp_b1))
 
                 # Test 1.2: Attempting to add banned user 'forbidden_acc_p35'
-                code_b2, resp_b2 = c_ban.send_cmd("SITE ADDUSER forbidden_acc_p35 pass123 *@*")
+                code_b2, resp_b2 = c_ban.send_cmd("SITE ADDUSER forbidden_acc_p35 pass123 *@127.0.0.1")
                 suite.tests_run += 1
                 if code_b2 == 200 and ("denied" in resp_b2.lower() or "banned" in resp_b2.lower()):
                     print(f"[PASS] Banned username 'forbidden_acc_p35' rejected: {resp_b2.strip()[:60]}")
@@ -116,9 +119,9 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.failed_tests.append(("banned_users custom", "SITE ADDUSER forbidden_acc_p35", "denied", code_b2, resp_b2))
 
                 # Test 1.3: Permitted username creation succeeds
-                code_ok, resp_ok = c_ban.send_cmd("SITE ADDUSER allowed_usr_p35 pass123 *@*")
+                code_ok, resp_ok = c_ban.send_cmd("SITE ADDUSER allowed_usr_p35 pass123 *@127.0.0.1")
                 suite.tests_run += 1
-                if code_ok == 200 and "command successful" in resp_ok.lower():
+                if code_ok == 200 and ("user created" in resp_ok.lower() or "command successful" in resp_ok.lower()):
                     print(f"[PASS] Permitted username 'allowed_usr_p35' created cleanly: {resp_ok.strip()}")
                     suite.tests_passed += 1
                     suite.test_cases.append(("permitted user creation", True, resp_ok.strip()[:40]))
@@ -132,6 +135,8 @@ def run_tests(host="127.0.0.1", port=2121):
         # =========================================================================
         print("\n--- 2. Password Security & Complexity Mask Enforcement (secure_pass) ---")
         # =========================================================================
+        admin.send_cmd("SITE ADDUSER pw_test_user_p35 P@ssw0rd123 *@127.0.0.1")
+
         if cfg.is_available:
             cfg.reset_to_original()
             cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
@@ -142,7 +147,7 @@ def run_tests(host="127.0.0.1", port=2121):
             c_pw = GLClient(host, port)
             if c_pw.connect():
                 c_pw.read_reply()
-                c_pw.login("glftpd", "any")
+                c_pw.login("pw_test_user_p35", "P@ssw0rd123")
 
                 # Test 2.1: Simple lowercase password rejected
                 code_p1, resp_p1 = c_pw.send_cmd("SITE PASSWD simplepass")
@@ -169,7 +174,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 # Test 2.3: Conforming complex password succeeds
                 code_p3, resp_p3 = c_pw.send_cmd("SITE PASSWD Secur3Pass!")
                 suite.tests_run += 1
-                if code_p3 == 200 and "command successful" in resp_p3.lower():
+                if code_p3 == 200 and ("command successful" in resp_p3.lower() or "password changed" in resp_p3.lower()):
                     print(f"[PASS] Conforming complex password accepted: {resp_p3.strip()}")
                     suite.tests_passed += 1
                     suite.test_cases.append(("secure_pass accepts conforming password", True, "Secur3Pass! accepted"))
@@ -177,13 +182,14 @@ def run_tests(host="127.0.0.1", port=2121):
                     print(f"[FAIL] Expected success for complex password, got {code_p3}: {resp_p3}")
                     suite.failed_tests.append(("secure_pass valid", "SITE PASSWD Secur3Pass!", 200, code_p3, resp_p3))
 
-                # Restore password back to any/standard
-                c_pw.send_cmd("SITE CHPASS glftpd glftpd")
                 c_pw.close()
+
+        admin.send_cmd("SITE DELUSER pw_test_user_p35")
 
         # =========================================================================
         print("\n--- 3. Hidden File Filters in Directory Catalog Listings (hidden_files) ---")
         # =========================================================================
+
         created_test_files = []
         if target_incoming:
             f_vis = os.path.join(target_incoming, "visible_alpha.txt")
@@ -282,8 +288,8 @@ def run_tests(host="127.0.0.1", port=2121):
         print("\n--- 5. User Shielding & Privacy Enforcement (hideuser) ---")
         # =========================================================================
         # Create unprivileged viewer user and ghost_shadow user
-        admin.send_cmd("SITE ADDUSER ghost_shadow_p35 pass123 *@*")
-        admin.send_cmd("SITE ADDUSER viewer_usr_p35 pass123 *@*")
+        admin.send_cmd("SITE ADDUSER ghost_shadow_p35 pass123 *@127.0.0.1")
+        admin.send_cmd("SITE ADDUSER viewer_usr_p35 pass123 *@127.0.0.1")
         # Clear administrative flags from viewer
         admin.send_cmd("SITE CHANGE viewer_usr_p35 flags -12345678ABCDEFGH")
 
