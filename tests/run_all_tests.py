@@ -64,6 +64,7 @@ import test_storage_traversal_and_retrieval_policies
 import test_operational_services_and_messaging_lifecycle
 import test_privacy_auth_policies_and_conditional_config
 import test_network_interfaces_and_filesystem_rights
+import test_transfer_fxp_quotas_and_scripting
 
 CATEGORIES = [
     {
@@ -113,6 +114,7 @@ CATEGORIES = [
             ("Operational Services, System Maintenance & Messaging Lifecycle", test_operational_services_and_messaging_lifecycle.run_tests),
             ("Privacy Controls, Password Complexity, User Shielding & Conditional Configuration", test_privacy_auth_policies_and_conditional_config.run_tests),
             ("Network Interfaces, Port Allocation & Filesystem Mutation Rights", test_network_interfaces_and_filesystem_rights.run_tests),
+            ("Transfer Modes, FXP Policies, Quotas & Hook Execution Lifecycle", test_transfer_fxp_quotas_and_scripting.run_tests),
         ]
     },
     {

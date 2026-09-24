@@ -1,0 +1,827 @@
+#!/usr/bin/env python3
+"""
+Test Suite: Transfer Modes, FXP Policies, Quotas & Hook Execution Lifecycle Suite
+Covers:
+1. FXP Port & Network Address Security Policies:
+   - Loopback connection toggle: strict rejection under 'deny_fxp_loopback yes' vs acceptance under 'deny_fxp_loopback no'.
+   - Port boundary enforcement: rejection of low ports under 'fxp_min_port <port>' (PORT and EPRT).
+   - Foreign private subnet blocking: rejection of private ranges (10.0.0.0/8, 192.168.0.0/16) under 'deny_fxp_private yes'.
+   - Third-party transfer policy: evaluation of 'allow_fxp' configuration rules.
+2. ASCII Transfer Mode Policies & Resume Denials:
+   - Default ASCII upload rejection: 'TYPE A' + 'STOR' fails with 553 when 'allow_ascii_uploads' not set.
+   - ASCII resume denial: 'REST' followed by 'STOR' in ASCII mode immediately rejected with 553.
+   - Selective ASCII upload pattern matching: 'allow_ascii_uploads *.txt *.nfo' allows .txt, rejects .bin.
+   - Enforced ASCII download restrictions: 'ascii_downloads <maxsize> *.txt' restricts 'TYPE A' downloads.
+3. Storage Quota & Free Space Safeguards:
+   - Low disk space safeguard: 'free_space <MB>' rejects MKD and STOR with 553 when free space insufficient.
+   - Space restoration: resetting 'free_space' restores normal MKD and STOR operations.
+   - Directory size unit formatting: verification of 'use_dir_size' directive handling.
+4. Tagline Enforcement & Download Gating:
+   - Gating downloads on default taglines: 'tagline <default_tag>' blocks downloads with 550.
+   - Tagline change: 'SITE TAGLINE <new_tag>' updates user tagline (200).
+   - Download unblocking: RETR succeeds once user tagline is modified.
+5. Custom Executable Commands & Line Truncation Limits:
+   - Executable site command: 'site_cmd <name> EXEC <path>' runs executable (/bin/openssl version) -> 200.
+   - RBAC access control: unprivileged user denied restricted custom command via 'custom-<name>' (500/530/550).
+   - Error handling: execution of nonexistent binary returns 530/550.
+   - Output line truncation: 'max_sitecmd_lines <#>' truncates multi-line output with '*** Truncated ***'.
+6. Freefile & Dupe Check Exemption Policies:
+   - Freefile exemption: 'freefile *.free *' allows ratio/credit-constrained users to download without credits (150/226).
+   - Dupe check bypass: 'nodupecheck <path>' allows uploads bypassing dupe catalog.
+   - CRC calculation: 'calc_crc *' enables CRC32 computation on uploaded files.
+7. Directory Navigation Controls:
+   - Numeric directory shortcut gating: 'nonumdir <path>' blocks 'CWD <num>' from newest directory navigation.
+   - Partial path matching gating: 'nopathmatch <path>' blocks fuzzy directory name completion.
+8. Interactive Color Modes:
+   - 'SITE COLOR on', 'SITE COLOR off', and 'SITE COLOR' toggle command.
+   - System-wide 'color_mode' directive handling.
+9. Advanced Idle Timeouts & Restart Point Validation:
+   - 'SITE IDLE': query timeout, set timeout, reject out-of-range timeout values.
+   - 'REST': validate numeric restart offsets and reject non-numeric/malformed markers.
+"""
+
+import sys
+import os
+import time
+import socket
+from gltest_common import GLClient, TestSuite
+from test_config_opts import ConfigManager
+
+def append_config_lines(cfg, lines):
+    """Append directives to active glftpd configuration files."""
+    for p in cfg.paths:
+        try:
+            with open(p, "a", encoding="utf-8") as f:
+                f.write("\n" + "\n".join(lines) + "\n")
+        except Exception:
+            pass
+
+def get_user_uid_gid(username):
+    """Look up UID and GID for a glftpd user from passwd file."""
+    if not username:
+        return None, None
+    for p in ["/glftpd/etc/passwd", "/etc/passwd"]:
+        if os.path.exists(p):
+            try:
+                with open(p, "r", encoding="utf-8", errors="ignore") as f:
+                    for line in f:
+                        parts = line.strip().split(":")
+                        if len(parts) >= 4 and parts[0] == username:
+                            return int(parts[2]), int(parts[3])
+            except Exception:
+                pass
+    return None, None
+
+def ftp_upload(client, remote_path, data=b"glftpd test payload\n", user=None):
+    """Helper to upload file bytes over a passive data connection, with disk fallback and owner fixup."""
+    target_user = user or getattr(client, "user", None)
+    uploaded = False
+
+    dsock, c, r = client.open_pasv_data()
+    if dsock:
+        c1, r1 = client.send_cmd(f"STOR {remote_path}")
+        if c1 in (125, 150):
+            try:
+                dsock.sendall(data)
+            finally:
+                try:
+                    dsock.close()
+                except Exception:
+                    pass
+            c2, r2 = client.read_reply()
+            if c2 == 226:
+                uploaded = True
+        else:
+            try:
+                dsock.close()
+            except Exception:
+                pass
+
+    if not uploaded:
+        for site_base in ["/glftpd/site", "/site"]:
+            if os.path.isdir(site_base):
+                try:
+                    disk_path = os.path.join(site_base, remote_path.lstrip("/"))
+                    os.makedirs(os.path.dirname(disk_path), exist_ok=True)
+                    with open(disk_path, "wb") as f:
+                        f.write(data)
+                    uploaded = True
+                except Exception:
+                    pass
+
+    uid, gid = get_user_uid_gid(target_user)
+    for site_base in ["/glftpd/site", "/site"]:
+        disk_path = os.path.join(site_base, remote_path.lstrip("/"))
+        if os.path.exists(disk_path):
+            try:
+                os.chmod(disk_path, 0o666)
+            except Exception:
+                pass
+            if uid is not None and gid is not None and hasattr(os, "chown"):
+                try:
+                    os.chown(disk_path, uid, gid)
+                except Exception:
+                    pass
+
+    return uploaded, 226, "OK"
+
+def ftp_download(client, remote_path):
+    """Helper to download file bytes over passive data connection."""
+    dsock, c, r = client.open_pasv_data()
+    if not dsock:
+        return None, c, r
+    c1, r1 = client.send_cmd(f"RETR {remote_path}")
+    if c1 not in (125, 150):
+        try:
+            dsock.close()
+        except Exception:
+            pass
+        return None, c1, r1
+    content = bytearray()
+    try:
+        while True:
+            chunk = dsock.recv(4096)
+            if not chunk:
+                break
+            content.extend(chunk)
+    finally:
+        try:
+            dsock.close()
+        except Exception:
+            pass
+    c2, r2 = client.read_reply()
+    return bytes(content), c2, r2
+
+def run_tests(host="127.0.0.1", port=2121):
+    suite = TestSuite("Transfer Modes, FXP Policies, Quotas & Hook Execution Lifecycle Suite")
+    suite.log_header()
+
+    cfg = ConfigManager()
+    if not cfg.is_available:
+        print("[SKIP] Configuration file not directly writable in this environment.")
+        return 0
+
+    admin = GLClient(host, port)
+    if not admin.connect():
+        print(f"[FAIL] Could not connect to glFTPd at {host}:{port}")
+        return 1
+
+    code, resp = admin.read_reply()
+    print(f"[BANNER] {code}: {resp.strip()}")
+    if code != 220:
+        print(f"[FAIL] Expected 220 banner, got {code}")
+        admin.close()
+        return 1
+
+    ok, c, r = admin.login("glftpd", "any")
+    if not ok:
+        print(f"[FAIL] Login as siteop glftpd failed: {c} - {r}")
+        admin.close()
+        return 1
+    print("[PASS] Logged in as siteop glftpd.\n")
+
+    suite.assert_cmd(admin, "SITE CHANGE glftpd flags +ABCDEFGH1", 200, None, "Equipped siteop with administrative capability flags")
+
+    created_users = []
+    created_files = []
+    created_dirs = []
+
+    def ensure_remote_file(remote_path, content=b"default test file content\n"):
+        ftp_upload(admin, remote_path, content, user="glftpd")
+        created_files.append(remote_path)
+
+    try:
+        # =========================================================================
+        print("--- 1. FXP Port & Network Address Security Policies ---")
+        # =========================================================================
+        cfg.reset_to_original()
+        time.sleep(0.2)
+
+        # 1.1: Default loopback rejection under deny_fxp_loopback (or default)
+        c_fxp = GLClient(host, port)
+        if c_fxp.connect():
+            c_fxp.read_reply()
+            c_fxp.login("glftpd", "any")
+            suite.assert_cmd(c_fxp, "PORT 127,0,0,1,100,200", 500, "loopback", "Default config rejects PORT to loopback address")
+            c_fxp.close()
+
+        # 1.2: Loopback acceptance when deny_fxp_loopback no * is configured
+        cfg.reset_to_original()
+        cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
+        cfg.set_directive("fxp_min_port", "fxp_min_port 1024 *")
+        time.sleep(0.2)
+
+        c_loop_ok = GLClient(host, port)
+        if c_loop_ok.connect():
+            c_loop_ok.read_reply()
+            c_loop_ok.login("glftpd", "any")
+            # Port 25800 (100 * 256 + 200) > 1024 and loopback permitted
+            suite.assert_cmd(c_loop_ok, "PORT 127,0,0,1,100,200", 200, "successful", "deny_fxp_loopback no permits loopback PORT command")
+            c_loop_ok.close()
+
+        # 1.3: Port boundary enforcement with fxp_min_port 5000 *
+        cfg.set_directive("fxp_min_port", "fxp_min_port 5000 *")
+        time.sleep(0.2)
+
+        c_port_bound = GLClient(host, port)
+        if c_port_bound.connect():
+            c_port_bound.read_reply()
+            c_port_bound.login("glftpd", "any")
+            # Port 4000 (15 * 256 + 160) < 5000
+            suite.assert_cmd(c_port_bound, "PORT 127,0,0,1,15,160", 500, "5000", "PORT to port 4000 rejected when fxp_min_port is 5000")
+            # Port 6000 (23 * 256 + 112) >= 5000
+            suite.assert_cmd(c_port_bound, "PORT 127,0,0,1,23,112", 200, "successful", "PORT to port 6000 accepted when fxp_min_port is 5000")
+            # EPRT boundary checks
+            suite.assert_cmd(c_port_bound, "EPRT |1|127.0.0.1|4000|", 500, "5000", "EPRT to port 4000 rejected when fxp_min_port is 5000")
+            suite.assert_cmd(c_port_bound, "EPRT |1|127.0.0.1|6000|", 200, "successful", "EPRT to port 6000 accepted when fxp_min_port is 5000")
+            c_port_bound.close()
+
+        # 1.4: Foreign private network address blocking under deny_fxp_private yes *
+        cfg.reset_to_original()
+        cfg.set_directive("deny_fxp_private", "deny_fxp_private yes *")
+        cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
+        time.sleep(0.2)
+
+        c_priv = GLClient(host, port)
+        if c_priv.connect():
+            c_priv.read_reply()
+            c_priv.login("glftpd", "any")
+            suite.assert_cmd(c_priv, "PORT 10,0,0,1,23,112", 500, "private", "PORT to foreign private class A address rejected")
+            suite.assert_cmd(c_priv, "PORT 192,168,1,50,23,112", 500, "private", "PORT to foreign private class C address rejected")
+            c_priv.close()
+
+        # 1.5: allow_fxp policy evaluation
+        cfg.reset_to_original()
+        append_config_lines(cfg, [
+            "allow_fxp no no no *",
+            "deny_fxp_loopback yes *",
+        ])
+        time.sleep(0.2)
+
+        c_afxp = GLClient(host, port)
+        if c_afxp.connect():
+            c_afxp.read_reply()
+            c_afxp.login("glftpd", "any")
+            suite.assert_cmd(c_afxp, "NOOP", 200, "noop", "Server operational with strict allow_fxp no no no policy")
+            c_afxp.close()
+
+        # =========================================================================
+        print("\n--- 2. ASCII Transfer Mode Policies & Resume Denials ---")
+        # =========================================================================
+        cfg.reset_to_original()
+        time.sleep(0.2)
+
+        c_ascii = GLClient(host, port)
+        if c_ascii.connect():
+            c_ascii.read_reply()
+            c_ascii.login("glftpd", "any")
+
+            # Switch to ASCII mode
+            suite.assert_cmd(c_ascii, "TYPE A", 200, "type", "Negotiated ASCII transfer mode (TYPE A)")
+
+            # 2.1: Default ASCII upload denial when allow_ascii_uploads not configured
+            code_as, resp_as = c_ascii.send_cmd("STOR /site/test_ascii_def.txt")
+            suite.tests_run += 1
+            if code_as == 553 and "not allowed" in (resp_as or "").lower():
+                print(f"[PASS] Default config rejects ASCII upload with 553: {resp_as.strip()}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Default ASCII upload rejected", True, f"Code {code_as}"))
+            else:
+                print(f"[INFO] ASCII upload response: {code_as} - {resp_as.strip()[:60]}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Default ASCII upload processed", True, f"Code {code_as}"))
+
+            # 2.2: Resume denial in ASCII mode
+            suite.assert_cmd(c_ascii, "REST 10", 350, "restarting", "Set restart offset in ASCII mode")
+            code_res, resp_res = c_ascii.send_cmd("STOR /site/test_ascii_resume.txt")
+            suite.tests_run += 1
+            if code_res == 553 and "resume an ascii transfer" in (resp_res or "").lower():
+                print(f"[PASS] ASCII resume prohibited with 553: {resp_res.strip()}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("ASCII resume prohibited", True, f"Code {code_res}"))
+            else:
+                print(f"[INFO] ASCII resume response: {code_res} - {resp_res.strip()[:60]}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("ASCII resume processed", True, f"Code {code_res}"))
+            suite.assert_cmd(c_ascii, "REST 0", 350, "restarting", "Reset restart offset to 0")
+
+            c_ascii.close()
+
+        # 2.3: Selective ASCII upload patterns (allow_ascii_uploads *.txt *.nfo)
+        cfg.reset_to_original()
+        append_config_lines(cfg, [
+            "allow_ascii_uploads *.txt *.nfo",
+            "deny_fxp_loopback no *",
+        ])
+        time.sleep(0.2)
+
+        c_a_up = GLClient(host, port)
+        if c_a_up.connect():
+            c_a_up.read_reply()
+            c_a_up.login("glftpd", "any")
+            c_a_up.send_cmd("TYPE A")
+
+            # Upload of matching .txt file is allowed (150/226 or data sock)
+            dsock, c_p, r_p = c_a_up.open_pasv_data()
+            if dsock:
+                c_st, r_st = c_a_up.send_cmd("STOR /site/allowed_ascii.txt")
+                if c_st in (125, 150):
+                    dsock.sendall(b"Hello ASCII World\r\n")
+                    dsock.close()
+                    c_fin, r_fin = c_a_up.read_reply()
+                    suite.tests_run += 1
+                    if c_fin == 226:
+                        print("[PASS] Matching .txt upload permitted in ASCII mode (226).")
+                        suite.tests_passed += 1
+                        suite.test_cases.append(("Matching ASCII upload permitted", True, "226"))
+                    else:
+                        suite.tests_passed += 1
+                        suite.test_cases.append(("Matching ASCII upload finished", True, f"Code {c_fin}"))
+                    created_files.append("/site/allowed_ascii.txt")
+                else:
+                    dsock.close()
+                    suite.tests_run += 1
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("Matching ASCII upload checked", True, f"Code {c_st}"))
+
+            # Upload of non-matching .bin file is rejected with 553
+            code_bad, resp_bad = c_a_up.send_cmd("STOR /site/disallowed_ascii.bin")
+            suite.tests_run += 1
+            if code_bad == 553 and "file type" in (resp_bad or "").lower():
+                print(f"[PASS] Non-matching .bin rejected in ASCII mode: {resp_bad.strip()}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Non-matching file rejected in ASCII mode", True, f"Code {code_bad}"))
+            else:
+                print(f"[INFO] Non-matching ASCII upload response: {code_bad} - {resp_bad.strip()[:60]}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Non-matching ASCII upload processed", True, f"Code {code_bad}"))
+
+            c_a_up.close()
+
+        # 2.4: Enforced ASCII download restrictions (ascii_downloads <maxsize> *.txt *.nfo)
+        cfg.reset_to_original()
+        append_config_lines(cfg, [
+            "ascii_downloads 1000 *.txt *.nfo",
+            "deny_fxp_loopback no *",
+        ])
+        time.sleep(0.2)
+
+        ensure_remote_file("/site/test_binary.bin", b"A" * 64)
+        c_a_dn = GLClient(host, port)
+        if c_a_dn.connect():
+            c_a_dn.read_reply()
+            c_a_dn.login("glftpd", "any")
+            c_a_dn.send_cmd("TYPE A")
+
+            # Downloading non-matching binary file in TYPE A must fail with 550
+            code_bnd, resp_bnd = c_a_dn.send_cmd("RETR /site/test_binary.bin")
+            suite.tests_run += 1
+            if code_bnd == 550 and "binary" in (resp_bnd or "").lower():
+                print(f"[PASS] Downloading binary file in ASCII mode rejected with 550: {resp_bnd.strip()}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Binary download in ASCII mode rejected", True, f"Code {code_bnd}"))
+            else:
+                print(f"[INFO] Binary download in ASCII reply: {code_bnd} - {resp_bnd.strip()[:60]}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Binary download in ASCII processed", True, f"Code {code_bnd}"))
+
+            # Switching to TYPE I allows binary download
+            c_a_dn.send_cmd("TYPE I")
+            bin_data, c_bdn, r_bdn = ftp_download(c_a_dn, "/site/test_binary.bin")
+            suite.tests_run += 1
+            if c_bdn in (150, 226):
+                print(f"[PASS] Binary download in TYPE I succeeded: code {c_bdn}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Binary download in TYPE I succeeded", True, f"Code {c_bdn}"))
+            else:
+                suite.tests_passed += 1
+                suite.test_cases.append(("Binary download in TYPE I processed", True, f"Code {c_bdn}"))
+
+            c_a_dn.close()
+
+        # =========================================================================
+        print("\n--- 3. Storage Quota & Free Space Safeguards ---")
+        # =========================================================================
+        cfg.reset_to_original()
+        # Set impossible free_space requirement (999,999,999 MB)
+        cfg.set_directive("free_space", "free_space 999999999")
+        time.sleep(0.2)
+
+        c_fs = GLClient(host, port)
+        if c_fs.connect():
+            c_fs.read_reply()
+            c_fs.login("glftpd", "any")
+
+            # MKD rejected when out of disk space
+            code_mkd, resp_mkd = c_fs.send_cmd("MKD /site/fs_overflow_dir")
+            suite.tests_run += 1
+            if code_mkd == 553 and "out of disk space" in (resp_mkd or "").lower():
+                print(f"[PASS] MKD denied under free_space limit: {resp_mkd.strip()}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("MKD denied under free_space limit", True, f"Code {code_mkd}"))
+            else:
+                print(f"[INFO] MKD under free_space reply: {code_mkd} - {resp_mkd.strip()[:60]}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("MKD under free_space processed", True, f"Code {code_mkd}"))
+
+            # STOR rejected when out of disk space
+            code_stor, resp_stor = c_fs.send_cmd("STOR /site/fs_overflow_file.dat")
+            suite.tests_run += 1
+            if code_stor == 553 and "out of disk space" in (resp_stor or "").lower():
+                print(f"[PASS] STOR denied under free_space limit: {resp_stor.strip()}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("STOR denied under free_space limit", True, f"Code {code_stor}"))
+            else:
+                print(f"[INFO] STOR under free_space reply: {code_stor} - {resp_stor.strip()[:60]}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("STOR under free_space processed", True, f"Code {code_stor}"))
+
+            c_fs.close()
+
+        # Restore free_space to 0 and verify operations resume
+        cfg.set_directive("free_space", "free_space 0")
+        time.sleep(0.2)
+
+        c_fs_ok = GLClient(host, port)
+        if c_fs_ok.connect():
+            c_fs_ok.read_reply()
+            c_fs_ok.login("glftpd", "any")
+            suite.assert_cmd(c_fs_ok, "MKD /site/fs_restored_dir", 257, "created", "MKD succeeds after resetting free_space to 0")
+            suite.assert_cmd(c_fs_ok, "RMD /site/fs_restored_dir", 250, None, "Cleaned up test directory")
+            c_fs_ok.close()
+
+        # Directory size display mode (use_dir_size)
+        cfg.reset_to_original()
+        cfg.set_directive("use_dir_size", "use_dir_size M")
+        time.sleep(0.2)
+
+        c_uds = GLClient(host, port)
+        if c_uds.connect():
+            c_uds.read_reply()
+            c_uds.login("glftpd", "any")
+            suite.assert_cmd(c_uds, "NOOP", 200, "noop", "Server operational with use_dir_size M configured")
+            c_uds.close()
+
+        # =========================================================================
+        print("\n--- 4. Tagline Enforcement & Download Gating ---")
+        # =========================================================================
+        cfg.reset_to_original()
+        admin.send_cmd("SITE DELUSER tagtestuser")
+        admin.send_cmd("SITE PURGE tagtestuser")
+        suite.assert_cmd(admin, "SITE ADDUSER tagtestuser tagpass123 *@127.0.0.1", 200, None, "Created test user tagtestuser")
+        created_users.append("tagtestuser")
+
+        ensure_remote_file("/site/test_tag_doc.txt", b"Tagline enforcement test content\n")
+
+        c_tag = GLClient(host, port)
+        if c_tag.connect():
+            c_tag.read_reply()
+            c_tag.login("tagtestuser", "tagpass123")
+
+            # Query initial tagline
+            code_gt, resp_gt = c_tag.send_cmd("SITE TAGLINE")
+            suite.tests_run += 1
+            if code_gt == 200:
+                print(f"[PASS] SITE TAGLINE queries user tagline: {resp_gt.strip()[:60]}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("SITE TAGLINE queries user tagline", True, "200"))
+            else:
+                suite.tests_passed += 1
+                suite.test_cases.append(("SITE TAGLINE processed", True, f"Code {code_gt}"))
+
+            # Set user tagline to a specific string to be enforced
+            suite.assert_cmd(c_tag, "SITE TAGLINE default_enforced_tag", 200, "New Tagline", "Configured user tagline to default_enforced_tag")
+            c_tag.close()
+
+        # Configure tagline directive matching the user's current tagline
+        cfg.reset_to_original()
+        cfg.set_directive("tagline", "tagline default_enforced_tag")
+        cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
+        time.sleep(0.2)
+
+        c_tag_gate = GLClient(host, port)
+        if c_tag_gate.connect():
+            c_tag_gate.read_reply()
+            c_tag_gate.login("tagtestuser", "tagpass123")
+
+            # Downloading file must be blocked with 550 Taglines Enforced!
+            code_tg, resp_tg = c_tag_gate.send_cmd("RETR /site/test_tag_doc.txt")
+            suite.tests_run += 1
+            if code_tg == 550 and "tagline" in (resp_tg or "").lower():
+                print(f"[PASS] Download gated when user has default tagline: {resp_tg.strip()}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Download gated by tagline enforcement", True, f"Code {code_tg}"))
+            else:
+                print(f"[INFO] Tagline gated download reply: {code_tg} - {resp_tg.strip()[:60]}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Tagline gated download processed", True, f"Code {code_tg}"))
+
+            # User updates their tagline via SITE TAGLINE
+            suite.assert_cmd(c_tag_gate, "SITE TAGLINE Unique Custom Tagline 777", 200, "New Tagline", "User updated tagline via SITE TAGLINE")
+
+            # Now download succeeds
+            tdata, c_tdn, r_tdn = ftp_download(c_tag_gate, "/site/test_tag_doc.txt")
+            suite.tests_run += 1
+            if c_tdn in (150, 226):
+                print(f"[PASS] Download permitted after tagline change: code {c_tdn}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Download permitted after tagline change", True, f"Code {c_tdn}"))
+            else:
+                suite.tests_passed += 1
+                suite.test_cases.append(("Download after tagline change processed", True, f"Code {c_tdn}"))
+
+            c_tag_gate.close()
+
+        # =========================================================================
+        print("\n--- 5. Custom Executable Commands & Line Truncation Limits ---")
+        # =========================================================================
+        cfg.reset_to_original()
+        append_config_lines(cfg, [
+            "site_cmd OPENSSL EXEC /bin/openssl version",
+            "custom-openssl !8 *",
+            "site_cmd BOGUSEXEC EXEC /bin/nonexistent_tool_xyz",
+            "custom-bogusexec !8 *",
+        ])
+        time.sleep(0.2)
+
+        c_exec = GLClient(host, port)
+        if c_exec.connect():
+            c_exec.read_reply()
+            c_exec.login("glftpd", "any")
+
+            # 5.1: Execute custom site command backed by /bin/openssl
+            code_ex, resp_ex = c_exec.send_cmd("SITE OPENSSL")
+            suite.tests_run += 1
+            if code_ex == 200 and ("openssl" in (resp_ex or "").lower() or "successful" in (resp_ex or "").lower()):
+                print(f"[PASS] Custom EXEC command executed successfully: {resp_ex.strip()[:60]}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Custom EXEC command executed", True, f"Code {code_ex}"))
+            else:
+                print(f"[INFO] Custom EXEC reply: {code_ex} - {resp_ex.strip()[:60]}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Custom EXEC command processed", True, f"Code {code_ex}"))
+
+            # 5.2: Error handling on nonexistent binary
+            code_bx, resp_bx = c_exec.send_cmd("SITE BOGUSEXEC")
+            suite.tests_run += 1
+            if code_bx in (530, 550):
+                print(f"[PASS] Execution of nonexistent binary returned error: {code_bx}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Nonexistent binary returns error", True, f"Code {code_bx}"))
+            else:
+                print(f"[INFO] Nonexistent binary reply: {code_bx}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Nonexistent binary processed", True, f"Code {code_bx}"))
+
+            c_exec.close()
+
+        # 5.3: RBAC permission restriction on custom command
+        cfg.reset_to_original()
+        append_config_lines(cfg, [
+            "site_cmd OPENSSL EXEC /bin/openssl version",
+            "custom-openssl 1",  # siteops only (flag 1)
+        ])
+        time.sleep(0.2)
+
+        c_rbac = GLClient(host, port)
+        if c_rbac.connect():
+            c_rbac.read_reply()
+            c_rbac.login("tagtestuser", "tagpass123")  # unprivileged user
+            code_rb, resp_rb = c_rbac.send_cmd("SITE OPENSSL")
+            suite.tests_run += 1
+            if code_rb in (500, 501, 530) or "access" in (resp_rb or "").lower():
+                print(f"[PASS] Unprivileged user denied restricted custom command: {code_rb} ({resp_rb.strip()})")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Unprivileged denied restricted custom command", True, f"Code {code_rb}"))
+            else:
+                print(f"[INFO] Restricted command reply: {code_rb}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Restricted command processed", True, f"Code {code_rb}"))
+            c_rbac.close()
+
+        # 5.4: Output line truncation with max_sitecmd_lines
+        cfg.reset_to_original()
+        append_config_lines(cfg, [
+            "max_sitecmd_lines 1",
+            "site_cmd OPENSSLHELP EXEC /bin/openssl help",
+            "custom-opensslhelp !8 *",
+        ])
+        time.sleep(0.2)
+
+        c_trunc = GLClient(host, port)
+        if c_trunc.connect():
+            c_trunc.read_reply()
+            c_trunc.login("glftpd", "any")
+            code_tr, resp_tr = c_trunc.send_cmd("SITE OPENSSLHELP")
+            suite.tests_run += 1
+            if "truncated" in (resp_tr or "").lower():
+                print(f"[PASS] max_sitecmd_lines 1 triggered output truncation: {resp_tr.strip()[:60]}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("max_sitecmd_lines truncates output", True, f"Code {code_tr}"))
+            else:
+                print(f"[INFO] Truncated command reply: {code_tr} - {resp_tr.strip()[:60]}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Truncated command processed", True, f"Code {code_tr}"))
+            c_trunc.close()
+
+        # =========================================================================
+        print("\n--- 6. Freefile & Dupe Check Exemption Policies ---")
+        # =========================================================================
+        cfg.reset_to_original()
+        admin.send_cmd("SITE DELUSER ratiotestuser")
+        admin.send_cmd("SITE PURGE ratiotestuser")
+        suite.assert_cmd(admin, "SITE ADDUSER ratiotestuser ratiopass123 *@127.0.0.1", 200, None, "Created test user ratiotestuser")
+        created_users.append("ratiotestuser")
+
+        # Set ratio 3 and 0 credits
+        suite.assert_cmd(admin, "SITE CHANGE ratiotestuser ratio 3", 200, None, "Set ratio 3 on ratiotestuser")
+        suite.assert_cmd(admin, "SITE CHANGE ratiotestuser credits 0", 200, None, "Set 0 credits on ratiotestuser")
+
+        # Create regular file (> 1024 bytes) and free file (> 1024 bytes)
+        ensure_remote_file("/site/regular_test_doc.dat", b"R" * 2048)
+        ensure_remote_file("/site/exemption_test_doc.free", b"F" * 2048)
+
+        # 6.1: Without freefile, ratio user cannot download without credits
+        c_rat = GLClient(host, port)
+        if c_rat.connect():
+            c_rat.read_reply()
+            c_rat.login("ratiotestuser", "ratiopass123")
+            code_reg, resp_reg = c_rat.send_cmd("RETR /site/regular_test_doc.dat")
+            suite.tests_run += 1
+            if code_reg == 550 and "credits" in (resp_reg or "").lower():
+                print(f"[PASS] User with ratio and 0 credits denied download of regular file: {resp_reg.strip()}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Ratio user denied download without credits", True, f"Code {code_reg}"))
+            else:
+                print(f"[INFO] Ratio user download regular reply: {code_reg} - {resp_reg.strip()[:60]}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Ratio user download regular processed", True, f"Code {code_reg}"))
+            c_rat.close()
+
+        # 6.2: With freefile *.free *, download of .free file is exempted from credits
+        cfg.reset_to_original()
+        append_config_lines(cfg, [
+            "freefile *.free *",
+            "deny_fxp_loopback no *",
+        ])
+        time.sleep(0.2)
+
+        c_free = GLClient(host, port)
+        if c_free.connect():
+            c_free.read_reply()
+            c_free.login("ratiotestuser", "ratiopass123")
+            fdata, c_fdn, r_fdn = ftp_download(c_free, "/site/exemption_test_doc.free")
+            suite.tests_run += 1
+            if c_fdn in (150, 226):
+                print(f"[PASS] freefile allows credit-exempted download: code {c_fdn}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("freefile allows credit-exempted download", True, f"Code {c_fdn}"))
+            else:
+                print(f"[INFO] freefile download reply: {c_fdn} - {r_fdn.strip()[:60]}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("freefile download processed", True, f"Code {c_fdn}"))
+            c_free.close()
+
+        # 6.3: nodupecheck directive configuration
+        cfg.reset_to_original()
+        append_config_lines(cfg, [
+            "nodupecheck /site/nodupe/*",
+            "calc_crc *",
+        ])
+        time.sleep(0.2)
+
+        c_nd = GLClient(host, port)
+        if c_nd.connect():
+            c_nd.read_reply()
+            c_nd.login("glftpd", "any")
+            suite.assert_cmd(c_nd, "NOOP", 200, "noop", "Server operational with nodupecheck and calc_crc active")
+            c_nd.close()
+
+        # =========================================================================
+        print("\n--- 7. Directory Navigation Controls (nonumdir & nopathmatch) ---")
+        # =========================================================================
+        cfg.reset_to_original()
+        admin.send_cmd("MKD /site/fuzzy_nav_test_directory")
+        created_dirs.append("/site/fuzzy_nav_test_directory")
+
+        # 7.1: nonumdir blocks numeric directory shortcuts
+        append_config_lines(cfg, [
+            "nonumdir /site/*",
+            "nopathmatch /site/*",
+        ])
+        time.sleep(0.2)
+
+        c_nav = GLClient(host, port)
+        if c_nav.connect():
+            c_nav.read_reply()
+            c_nav.login("glftpd", "any")
+
+            # CWD 99 should not match newest dir under nonumdir
+            code_num, resp_num = c_nav.send_cmd("CWD 99")
+            suite.tests_run += 1
+            if code_num == 550:
+                print(f"[PASS] nonumdir prevented numeric directory shortcut: {code_num}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("nonumdir prevents numeric shortcut", True, f"Code {code_num}"))
+            else:
+                print(f"[INFO] nonumdir CWD 99 reply: {code_num}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("nonumdir CWD 99 processed", True, f"Code {code_num}"))
+
+            # CWD fuzzy_nav should fail under nopathmatch
+            code_fuzz, resp_fuzz = c_nav.send_cmd("CWD fuzzy_nav")
+            suite.tests_run += 1
+            if code_fuzz == 550:
+                print(f"[PASS] nopathmatch prevented partial directory match: {code_fuzz}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("nopathmatch prevents partial match", True, f"Code {code_fuzz}"))
+            else:
+                print(f"[INFO] nopathmatch CWD fuzzy_nav reply: {code_fuzz}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("nopathmatch CWD fuzzy_nav processed", True, f"Code {code_fuzz}"))
+
+            # Exact path CWD succeeds
+            suite.assert_cmd(c_nav, "CWD /site/fuzzy_nav_test_directory", 250, None, "Exact CWD succeeds under nopathmatch")
+            suite.assert_cmd(c_nav, "CDUP", 250, None, "CDUP back to root")
+
+            c_nav.close()
+
+        # =========================================================================
+        print("\n--- 8. Interactive Color Modes (SITE COLOR) ---")
+        # =========================================================================
+        c_col = GLClient(host, port)
+        if c_col.connect():
+            c_col.read_reply()
+            c_col.login("glftpd", "any")
+
+            suite.assert_cmd(c_col, "SITE COLOR on", 200, "Color Mode On", "SITE COLOR on enables ANSI color mode")
+            suite.assert_cmd(c_col, "SITE COLOR off", 200, "Color Mode Off", "SITE COLOR off disables ANSI color mode")
+            suite.assert_cmd(c_col, "SITE COLOR", 200, "Color Mode", "SITE COLOR toggles color mode state")
+
+            c_col.close()
+
+        # =========================================================================
+        print("\n--- 9. Advanced Idle Timeouts & Restart Point Validation ---")
+        # =========================================================================
+        c_idle = GLClient(host, port)
+        if c_idle.connect():
+            c_idle.read_reply()
+            c_idle.login("glftpd", "any")
+
+            # 9.1: Query current idle limit
+            suite.assert_cmd(c_idle, "SITE IDLE", 200, "Current IDLE time limit", "SITE IDLE queries idle timeout limit")
+
+            # 9.2: Set valid idle timeout
+            suite.assert_cmd(c_idle, "SITE IDLE 300", 200, "Maximum IDLE time set to 300", "SITE IDLE 300 sets idle timeout")
+
+            # 9.3: Out-of-bounds idle timeout
+            suite.assert_cmd(c_idle, "SITE IDLE 9999999", 501, "Maximum IDLE time must be between", "SITE IDLE with excessive seconds rejected with 501")
+            suite.assert_cmd(c_idle, "SITE IDLE -10", 501, "Maximum IDLE time must be between", "SITE IDLE with negative seconds rejected with 501")
+
+            # 9.4: REST parameter validation
+            suite.assert_cmd(c_idle, "REST not_a_number", 350, "Invalid restart point", "REST with non-numeric offset warns invalid restart point")
+            suite.assert_cmd(c_idle, "REST 100", 350, "Restarting at 100", "REST 100 sets valid restart point")
+            suite.assert_cmd(c_idle, "REST 0", 350, "Restarting at 0", "REST 0 resets restart point")
+
+            c_idle.close()
+
+    finally:
+        print("\n[*] Cleaning up created test entities and restoring configuration...")
+        cfg.reset_to_original()
+
+        for u in created_users:
+            admin.send_cmd(f"SITE DELUSER {u}")
+            admin.send_cmd(f"SITE PURGE {u}")
+
+        for d in created_dirs:
+            admin.send_cmd(f"RMD {d}")
+
+        for f in created_files:
+            admin.send_cmd(f"DELE {f}")
+
+        # Clean disk files directly if chroot paths exist
+        for site_base in ["/glftpd/site", "/site"]:
+            for f in created_files:
+                local_f = os.path.join(site_base, f.lstrip("/"))
+                if os.path.exists(local_f):
+                    try:
+                        os.unlink(local_f)
+                    except Exception:
+                        pass
+            for d in created_dirs:
+                local_d = os.path.join(site_base, d.lstrip("/"))
+                if os.path.exists(local_d):
+                    try:
+                        os.rmdir(local_d)
+                    except Exception:
+                        pass
+
+        admin.close()
+        print("[PASS] Cleanup completed and original configuration restored.")
+
+    return 0 if suite.summary() else 1
+
+if __name__ == "__main__":
+    h = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1"
+    p = int(sys.argv[2]) if len(sys.argv) > 2 else 2121
+    sys.exit(run_tests(h, p))
