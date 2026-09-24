@@ -63,6 +63,7 @@ import test_name_translation_and_system_metrics
 import test_storage_traversal_and_retrieval_policies
 import test_operational_services_and_messaging_lifecycle
 import test_privacy_auth_policies_and_conditional_config
+import test_network_interfaces_and_filesystem_rights
 
 CATEGORIES = [
     {
@@ -111,6 +112,7 @@ CATEGORIES = [
             ("Storage Policies, Path Traversal Controls & Retrieval Constraints", test_storage_traversal_and_retrieval_policies.run_tests),
             ("Operational Services, System Maintenance & Messaging Lifecycle", test_operational_services_and_messaging_lifecycle.run_tests),
             ("Privacy Controls, Password Complexity, User Shielding & Conditional Configuration", test_privacy_auth_policies_and_conditional_config.run_tests),
+            ("Network Interfaces, Port Allocation & Filesystem Mutation Rights", test_network_interfaces_and_filesystem_rights.run_tests),
         ]
     },
     {
