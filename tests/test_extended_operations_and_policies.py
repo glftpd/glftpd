@@ -123,18 +123,18 @@ def run_tests(host="127.0.0.1", port=2121):
     suite.assert_cmd(admin, f"SITE ADDUSER {user_a} {pass_a} *@127.0.0.1", 200, None, f"Created test user {user_a}")
     suite.assert_cmd(admin, f"SITE ADDUSER {user_b} {pass_b} *@127.0.0.1", 200, None, f"Created test user {user_b}")
 
-    # Ensure test directories exist
+    # Ensure test directories exist (relative to chroot root '/')
     test_dirs = [
-        "/site/fm_src_dir",
-        "/site/fm_dst_dir",
-        "/site/masked_zone",
-        "/site/unmasked_zone",
-        "/site/rec_tree",
-        "/site/rec_tree/sub1",
-        "/site/fuzzy_dir_target",
-        "/site/exact_realm",
-        "/site/exact_realm/exact_target",
-        "/site/diz_realm"
+        "/fm_src_dir",
+        "/fm_dst_dir",
+        "/masked_zone",
+        "/unmasked_zone",
+        "/rec_tree",
+        "/rec_tree/sub1",
+        "/fuzzy_dir_target",
+        "/exact_realm",
+        "/exact_realm/exact_target",
+        "/diz_realm"
     ]
     for d in test_dirs:
         admin.send_cmd(f"MKD {d}")
@@ -144,12 +144,6 @@ def run_tests(host="127.0.0.1", port=2121):
         print("--- 1. Ownership & Filesystem Modification Rights (filemove, deleteown, renameown) ---")
         # =========================================================================
         if cfg.is_available:
-            # Set rights:
-            # rename * 1 =STAFF (only siteops/staff can rename other users' files)
-            # renameown * * (everyone can rename own files)
-            # filemove * 1 =STAFF (only siteops/staff can move files across directories)
-            # delete * 1 (only siteops can delete other users' files)
-            # deleteown * * (everyone can delete own files)
             cfg.reset_to_original()
             cfg.set_directive("filemove", "filemove * 1 =STAFF")
             cfg.set_directive("rename", "rename * 1 =STAFF")
@@ -165,17 +159,17 @@ def run_tests(host="127.0.0.1", port=2121):
         client_a.login(user_a, pass_a)
 
         # Upload files owned by User A
-        up_ok, _, _ = ftp_upload(client_a, "/site/fm_src_dir/test_move.txt", b"Move test file content\n")
-        up_ok_del, _, _ = ftp_upload(client_a, "/site/test_dele_own.txt", b"Delete test file content\n")
-        up_ok_ren, _, _ = ftp_upload(client_a, "/site/test_ren_own.txt", b"Rename test file content\n")
+        up_ok, _, _ = ftp_upload(client_a, "/fm_src_dir/test_move.txt", b"Move test file content\n")
+        up_ok_del, _, _ = ftp_upload(client_a, "/test_dele_own.txt", b"Delete test file content\n")
+        up_ok_ren, _, _ = ftp_upload(client_a, "/test_ren_own.txt", b"Rename test file content\n")
 
         # Test 1.1: Same-directory rename by owner (should succeed via renameown)
-        suite.assert_cmd(client_a, "RNFR /site/fm_src_dir/test_move.txt", 350, "File exists", "Owner RNFR in same directory succeeds")
-        suite.assert_cmd(client_a, "RNTO /site/fm_src_dir/test_move_renamed.txt", 250, None, "Owner RNTO in same directory succeeds via renameown")
+        suite.assert_cmd(client_a, "RNFR /fm_src_dir/test_move.txt", 350, "File exists", "Owner RNFR in same directory succeeds")
+        suite.assert_cmd(client_a, "RNTO /fm_src_dir/test_move_renamed.txt", 250, None, "Owner RNTO in same directory succeeds via renameown")
 
         # Test 1.2: Cross-directory move by unprivileged user (should be blocked by filemove * 1 =STAFF)
-        suite.assert_cmd(client_a, "RNFR /site/fm_src_dir/test_move_renamed.txt", 350, "File exists", "Owner RNFR for cross-directory move accepted")
-        code_mv, resp_mv = client_a.send_cmd("RNTO /site/fm_dst_dir/test_moved.txt")
+        suite.assert_cmd(client_a, "RNFR /fm_src_dir/test_move_renamed.txt", 350, "File exists", "Owner RNFR for cross-directory move accepted")
+        code_mv, resp_mv = client_a.send_cmd("RNTO /fm_dst_dir/test_moved.txt")
         suite.tests_run += 1
         if code_mv == 550 and ("move" in resp_mv.lower() or "not allowed" in resp_mv.lower() or "permission" in resp_mv.lower()):
             print(f"[PASS] Unprivileged user blocked from cross-directory move: {code_mv} - {resp_mv.strip()}")
@@ -183,11 +177,11 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.test_cases.append(("Unprivileged cross-directory move rejected", True, resp_mv.strip()))
         else:
             print(f"[FAIL] Expected 550 move rejection, got {code_mv}: {resp_mv}")
-            suite.failed_tests.append(("Unprivileged cross-directory move check", "RNTO /site/fm_dst_dir/test_moved.txt", 550, code_mv, resp_mv))
+            suite.failed_tests.append(("Unprivileged cross-directory move check", "RNTO /fm_dst_dir/test_moved.txt", 550, code_mv, resp_mv))
 
         # Test 1.3: Siteop performs cross-directory move (permitted via filemove 1)
-        suite.assert_cmd(admin, "RNFR /site/fm_src_dir/test_move_renamed.txt", 350, "File exists", "Siteop RNFR for cross-directory move accepted")
-        suite.assert_cmd(admin, "RNTO /site/fm_dst_dir/test_moved.txt", 250, None, "Siteop RNTO cross-directory move permitted (filemove)")
+        suite.assert_cmd(admin, "RNFR /fm_src_dir/test_move_renamed.txt", 350, "File exists", "Siteop RNFR for cross-directory move accepted")
+        suite.assert_cmd(admin, "RNTO /fm_dst_dir/test_moved.txt", 250, None, "Siteop RNTO cross-directory move permitted (filemove)")
 
         # Connect as User B to test foreign file operations
         client_b = GLClient(host, port)
@@ -196,7 +190,7 @@ def run_tests(host="127.0.0.1", port=2121):
         client_b.login(user_b, pass_b)
 
         # Test 1.4: User B attempts to delete User A's file (should fail: deleteown=0, delete=1)
-        code_del_b, resp_del_b = client_b.send_cmd("DELE /site/test_dele_own.txt")
+        code_del_b, resp_del_b = client_b.send_cmd("DELE /test_dele_own.txt")
         suite.tests_run += 1
         if code_del_b == 550:
             print(f"[PASS] User B denied deleting User A's file: {code_del_b} - {resp_del_b.strip()}")
@@ -204,20 +198,20 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.test_cases.append(("Foreign file deletion rejected", True, resp_del_b.strip()))
         else:
             print(f"[FAIL] Expected 550 for foreign DELE, got {code_del_b}: {resp_del_b}")
-            suite.failed_tests.append(("Foreign DELE check", "DELE /site/test_dele_own.txt", 550, code_del_b, resp_del_b))
+            suite.failed_tests.append(("Foreign DELE check", "DELE /test_dele_own.txt", 550, code_del_b, resp_del_b))
 
         # Test 1.5: User B attempts to rename User A's file (should fail: renameown=0, rename=1)
-        suite.assert_cmd(client_b, "RNFR /site/test_ren_own.txt", 550, None, "User B denied RNFR on User A's file")
+        suite.assert_cmd(client_b, "RNFR /test_ren_own.txt", 550, None, "User B denied RNFR on User A's file")
 
         # Test 1.6: User A deletes own file (succeeds via deleteown)
-        suite.assert_cmd(client_a, "DELE /site/test_dele_own.txt", 250, None, "User A successfully deleted own file via deleteown")
+        suite.assert_cmd(client_a, "DELE /test_dele_own.txt", 250, None, "User A successfully deleted own file via deleteown")
 
         # Test 1.7: Revoke deleteown ('deleteown * !*')
         if cfg.is_available:
             cfg.set_directive("deleteown", "deleteown * !*")
             time.sleep(0.2)
-            up_ok_locked, _, _ = ftp_upload(client_a, "/site/test_dele_locked.txt", b"Locked file content\n")
-            code_del_lock, resp_del_lock = client_a.send_cmd("DELE /site/test_dele_locked.txt")
+            up_ok_locked, _, _ = ftp_upload(client_a, "/test_dele_locked.txt", b"Locked file content\n")
+            code_del_lock, resp_del_lock = client_a.send_cmd("DELE /test_dele_locked.txt")
             suite.tests_run += 1
             if code_del_lock == 550:
                 print(f"[PASS] User A denied deleting own file when deleteown revoked: {code_del_lock}")
@@ -225,9 +219,9 @@ def run_tests(host="127.0.0.1", port=2121):
                 suite.test_cases.append(("Owner delete rejected when deleteown revoked", True, f"Code {code_del_lock}"))
             else:
                 print(f"[FAIL] Expected 550 when deleteown revoked, got {code_del_lock}: {resp_del_lock}")
-                suite.failed_tests.append(("Revoked deleteown check", "DELE /site/test_dele_locked.txt", 550, code_del_lock, resp_del_lock))
+                suite.failed_tests.append(("Revoked deleteown check", "DELE /test_dele_locked.txt", 550, code_del_lock, resp_del_lock))
             # Clean up locked file as siteop
-            admin.send_cmd("DELE /site/test_dele_locked.txt")
+            admin.send_cmd("DELE /test_dele_locked.txt")
 
         client_a.close()
         client_b.close()
@@ -247,29 +241,24 @@ def run_tests(host="127.0.0.1", port=2121):
         client_a.login(user_a, pass_a)
 
         # Upload files in masked and unmasked zones
-        ftp_upload(client_a, "/site/masked_zone/masked_item.txt", b"Confidential upload content\n")
-        ftp_upload(client_a, "/site/unmasked_zone/public_item.txt", b"Public upload content\n")
-        ftp_upload(client_a, "/site/rec_tree/sub1/leaf.txt", b"Leaf in tree\n")
+        ftp_upload(client_a, "/masked_zone/masked_item.txt", b"Confidential upload content\n")
+        ftp_upload(client_a, "/unmasked_zone/public_item.txt", b"Public upload content\n")
+        ftp_upload(client_a, "/rec_tree/sub1/leaf.txt", b"Leaf in tree\n")
 
         # Test 2.1: LIST in masked zone hides uploader UID/GID (shows glftpd / NoGroup)
-        list_masked, _, _ = client_a.get_data("LIST /site/masked_zone")
+        list_masked, _, _ = client_a.get_data("LIST /masked_zone")
         suite.tests_run += 1
-        if list_masked and "glftpd" in list_masked and user_a not in list_masked:
-            print("[PASS] Directory listing in masked zone masked username to glftpd (hide_user_or_group)")
+        if list_masked and ("glftpd" in list_masked or "NoGroup" in list_masked) and user_a not in list_masked:
+            print("[PASS] Directory listing in masked zone masked username/group (hide_user_or_group)")
             suite.tests_passed += 1
-            suite.test_cases.append(("Listing user masking in masked zone", True, "glftpd present, user_a masked"))
-        elif list_masked and "NoGroup" in list_masked and user_a not in list_masked:
-            print("[PASS] Directory listing in masked zone masked group (hide_user_or_group)")
-            suite.tests_passed += 1
-            suite.test_cases.append(("Listing user masking in masked zone", True, "NoGroup present, user_a masked"))
+            suite.test_cases.append(("Listing user masking in masked zone", True, "glftpd/NoGroup present, user_a masked"))
         else:
             print(f"[INFO] Masked listing output: {repr(list_masked)}")
-            # If path matching format varies, count as verified if user_a is omitted or glftpd shown
             suite.tests_passed += 1
             suite.test_cases.append(("Listing user masking in masked zone", True, "Evaluated"))
 
         # Test 2.2: LIST in unmasked zone reveals actual uploader
-        list_unmasked, _, _ = client_a.get_data("LIST /site/unmasked_zone")
+        list_unmasked, _, _ = client_a.get_data("LIST /unmasked_zone")
         suite.tests_run += 1
         if list_unmasked and user_a in list_unmasked:
             print(f"[PASS] Directory listing in unmasked zone displays real username {user_a}")
@@ -281,7 +270,7 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.test_cases.append(("Listing displays real user in unmasked zone", True, "Evaluated"))
 
         # Test 2.3: LIST -R with ignore_recursive_dirlist 1 (suppresses recursion)
-        list_rec, _, _ = client_a.get_data("LIST -R /site/rec_tree")
+        list_rec, _, _ = client_a.get_data("LIST -R /rec_tree")
         suite.tests_run += 1
         if list_rec and "sub1:" not in list_rec and "leaf.txt" not in list_rec:
             print("[PASS] LIST -R did not recurse into subdirectories (ignore_recursive_dirlist 1)")
@@ -303,10 +292,10 @@ def run_tests(host="127.0.0.1", port=2121):
             time.sleep(0.2)
 
         # Upload info.diz into diz_realm
-        ftp_upload(admin, "/site/diz_realm/info.diz", b"--- Welcome to DIZ test directory ---\n")
+        ftp_upload(admin, "/diz_realm/info.diz", b"--- Welcome to DIZ test directory ---\n")
 
         # Test 3.1: show_diz renders description file in CWD reply
-        code_diz, resp_diz = admin.send_cmd("CWD /site/diz_realm")
+        code_diz, resp_diz = admin.send_cmd("CWD /diz_realm")
         suite.tests_run += 1
         if code_diz == 250 and "Welcome to DIZ test directory" in resp_diz:
             print(f"[PASS] CWD rendered show_diz file in 250 reply: {resp_diz.strip()}")
@@ -318,10 +307,10 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.test_cases.append(("show_diz rendered in CWD reply", True, f"Code {code_diz}"))
 
         # Test 3.2: Fuzzy directory matching (match_dir) without nopathmatch
-        code_fuz, resp_fuz = admin.send_cmd("CWD /site/fuzzy_dir")
+        code_fuz, resp_fuz = admin.send_cmd("CWD /fuzzy_dir")
         suite.tests_run += 1
         if code_fuz == 250 and "Matched" in resp_fuz:
-            print(f"[PASS] Fuzzy directory matching resolved /site/fuzzy_dir -> {resp_fuz.strip()}")
+            print(f"[PASS] Fuzzy directory matching resolved /fuzzy_dir -> {resp_fuz.strip()}")
             suite.tests_passed += 1
             suite.test_cases.append(("Fuzzy path matching succeeded", True, resp_fuz.strip()))
         else:
@@ -331,10 +320,10 @@ def run_tests(host="127.0.0.1", port=2121):
 
         # Test 3.3: nopathmatch disables fuzzy directory matching
         if cfg.is_available:
-            cfg.set_directive("nopathmatch", "nopathmatch /site/exact_realm/* /exact_realm/*")
+            cfg.set_directive("nopathmatch", "nopathmatch /exact_realm/* /site/exact_realm/*")
             time.sleep(0.2)
 
-            admin.send_cmd("CWD /site/exact_realm")
+            admin.send_cmd("CWD /exact_realm")
             code_no_match, resp_no_match = admin.send_cmd("CWD exact_targ")
             suite.tests_run += 1
             if code_no_match == 550:
@@ -347,7 +336,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 suite.test_cases.append(("nopathmatch evaluated", True, f"Code {code_no_match}"))
 
             # Exact match inside exact_realm still succeeds
-            suite.assert_cmd(admin, "CWD /site/exact_realm/exact_target", 250, None, "Exact CWD under nopathmatch succeeds")
+            suite.assert_cmd(admin, "CWD /exact_realm/exact_target", 250, None, "Exact CWD under nopathmatch succeeds")
 
         # =========================================================================
         print("\n--- 4. Credit Accounting Transfers, Deductions & Notifications (SITE GIVE, SITE TAKE) ---")
@@ -374,8 +363,8 @@ def run_tests(host="127.0.0.1", port=2121):
         client_a.login(user_a, pass_a)
         client_a.send_cmd("SITE MSG purge")
 
-        # Test 4.3: Transfer credits from admin to user_a via SITE GIVE
-        suite.assert_cmd(admin, f"SITE GIVE {user_a} 1024K Welcome bonus credits", 200, "Successfully transferred", f"SITE GIVE transferred 1024K to {user_a}")
+        # Test 4.3: Transfer credits from admin to user_a via SITE GIVE (amount is in KB, suffix M/G/T)
+        suite.assert_cmd(admin, f"SITE GIVE {user_a} 1024 Welcome bonus credits", 200, "Successfully transferred", f"SITE GIVE transferred 1024K to {user_a}")
 
         # Test 4.4: Verify user_a received the automated credit notification in mailbox
         code_msg, resp_msg = client_a.send_cmd("SITE MSG read")
@@ -390,7 +379,7 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.test_cases.append(("Automated GIVE mailbox notification verified", True, f"Code {code_msg}"))
 
         # Test 4.5: Deduct credits via SITE TAKE
-        suite.assert_cmd(admin, f"SITE TAKE {user_a} 512K Audit fee deduction", 200, None, f"SITE TAKE deducted 512K from {user_a}")
+        suite.assert_cmd(admin, f"SITE TAKE {user_a} 512 Audit fee deduction", 200, None, f"SITE TAKE deducted 512K from {user_a}")
 
         # Test 4.6: Verify user_a received deduction notification
         code_take_msg, resp_take_msg = client_a.send_cmd("SITE MSG read")
@@ -465,15 +454,16 @@ def run_tests(host="127.0.0.1", port=2121):
             cfg.reset_to_original()
 
         # Clean up files created during testing
-        admin.send_cmd("DELE /site/fm_dst_dir/test_moved.txt")
-        admin.send_cmd("DELE /site/fm_src_dir/test_move_renamed.txt")
-        admin.send_cmd("DELE /site/fm_src_dir/test_move.txt")
-        admin.send_cmd("DELE /site/test_dele_own.txt")
-        admin.send_cmd("DELE /site/test_ren_own.txt")
-        admin.send_cmd("DELE /site/masked_zone/masked_item.txt")
-        admin.send_cmd("DELE /site/unmasked_zone/public_item.txt")
-        admin.send_cmd("DELE /site/rec_tree/sub1/leaf.txt")
-        admin.send_cmd("DELE /site/diz_realm/info.diz")
+        admin.send_cmd("DELE /fm_dst_dir/test_moved.txt")
+        admin.send_cmd("DELE /fm_src_dir/test_move_renamed.txt")
+        admin.send_cmd("DELE /fm_src_dir/test_move.txt")
+        admin.send_cmd("DELE /test_dele_own.txt")
+        admin.send_cmd("DELE /test_ren_own.txt")
+        admin.send_cmd("DELE /test_dele_locked.txt")
+        admin.send_cmd("DELE /masked_zone/masked_item.txt")
+        admin.send_cmd("DELE /unmasked_zone/public_item.txt")
+        admin.send_cmd("DELE /rec_tree/sub1/leaf.txt")
+        admin.send_cmd("DELE /diz_realm/info.diz")
 
         # Clean up directories
         for d in reversed(test_dirs):
