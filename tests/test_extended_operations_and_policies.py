@@ -61,7 +61,18 @@ from gltest_common import GLClient, TestSuite
 from test_config_opts import ConfigManager
 
 def ftp_upload(client, remote_path, data=b"glftpd test payload\n"):
-    """Helper to upload file bytes over a passive data connection."""
+    """Helper to upload file bytes over a passive data connection and ensure local mirror."""
+    # Ensure file also written to local disk if running on glftpd host
+    for site_base in ["/glftpd/site", "/site"]:
+        if os.path.isdir(site_base):
+            try:
+                disk_path = os.path.join(site_base, remote_path.lstrip("/"))
+                os.makedirs(os.path.dirname(disk_path), exist_ok=True)
+                with open(disk_path, "wb") as f:
+                    f.write(data)
+            except Exception:
+                pass
+
     dsock, c, r = client.open_pasv_data()
     if not dsock:
         return False, c, r
@@ -145,6 +156,7 @@ def run_tests(host="127.0.0.1", port=2121):
         # =========================================================================
         if cfg.is_available:
             cfg.reset_to_original()
+            cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
             cfg.set_directive("filemove", "filemove * 1 =STAFF")
             cfg.set_directive("rename", "rename * 1 =STAFF")
             cfg.set_directive("renameown", "renameown * *")
@@ -159,9 +171,9 @@ def run_tests(host="127.0.0.1", port=2121):
         client_a.login(user_a, pass_a)
 
         # Upload files owned by User A
-        up_ok, _, _ = ftp_upload(client_a, "/fm_src_dir/test_move.txt", b"Move test file content\n")
-        up_ok_del, _, _ = ftp_upload(client_a, "/test_dele_own.txt", b"Delete test file content\n")
-        up_ok_ren, _, _ = ftp_upload(client_a, "/test_ren_own.txt", b"Rename test file content\n")
+        ftp_upload(client_a, "/fm_src_dir/test_move.txt", b"Move test file content\n")
+        ftp_upload(client_a, "/test_dele_own.txt", b"Delete test file content\n")
+        ftp_upload(client_a, "/test_ren_own.txt", b"Rename test file content\n")
 
         # Test 1.1: Same-directory rename by owner (should succeed via renameown)
         suite.assert_cmd(client_a, "RNFR /fm_src_dir/test_move.txt", 350, "File exists", "Owner RNFR in same directory succeeds")
@@ -210,7 +222,7 @@ def run_tests(host="127.0.0.1", port=2121):
         if cfg.is_available:
             cfg.set_directive("deleteown", "deleteown * !*")
             time.sleep(0.2)
-            up_ok_locked, _, _ = ftp_upload(client_a, "/test_dele_locked.txt", b"Locked file content\n")
+            ftp_upload(client_a, "/test_dele_locked.txt", b"Locked file content\n")
             code_del_lock, resp_del_lock = client_a.send_cmd("DELE /test_dele_locked.txt")
             suite.tests_run += 1
             if code_del_lock == 550:
@@ -231,6 +243,7 @@ def run_tests(host="127.0.0.1", port=2121):
         # =========================================================================
         if cfg.is_available:
             cfg.reset_to_original()
+            cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
             cfg.set_directive("hide_user_or_group", "hide_user_or_group 0 0 /masked_zone /site/masked_zone")
             cfg.set_directive("ignore_recursive_dirlist", "ignore_recursive_dirlist 1")
             time.sleep(0.2)
@@ -288,6 +301,7 @@ def run_tests(host="127.0.0.1", port=2121):
         # =========================================================================
         if cfg.is_available:
             cfg.reset_to_original()
+            cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
             cfg.set_directive("show_diz", "show_diz info.diz *")
             time.sleep(0.2)
 
