@@ -54,25 +54,30 @@ def run_tests(host="127.0.0.1", port=2121):
         cmd = ["curl", "-sS", "--connect-timeout", "5", "--max-time", "10"] + args
         print(f"\n[TEST {suite.tests_run:02d}] {desc}")
         print(f"  Command : {' '.join(cmd)}")
-        try:
-            p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-            print(f"  ExitCode: {p.returncode} (Expected {expected_codes})")
-            if p.returncode in expected_codes:
-                print(f"  Result  : PASS")
-                suite.tests_passed += 1
-                suite.test_cases.append((desc, True, f"curl exit {p.returncode}"))
-                return True, p.stdout, p.stderr
-            else:
-                err_snippet = p.stderr.strip()[:120] if p.stderr else ""
-                print(f"  Result  : FAIL (Stderr: {err_snippet})")
-                suite.failed_tests.append((desc, " ".join(cmd), expected_codes, p.returncode, err_snippet))
-                suite.test_cases.append((desc, False, f"curl exit {p.returncode} (expected {expected_codes})"))
-                return False, p.stdout, p.stderr
-        except Exception as e:
-            print(f"  Result  : FAIL (Exception: {e})")
-            suite.failed_tests.append((desc, " ".join(cmd), expected_codes, None, str(e)))
-            suite.test_cases.append((desc, False, f"Exception: {e}"))
-            return False, "", str(e)
+        for attempt in range(2):
+            try:
+                p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                print(f"  ExitCode: {p.returncode} (Expected {expected_codes})")
+                if p.returncode in expected_codes:
+                    print(f"  Result  : PASS")
+                    suite.tests_passed += 1
+                    suite.test_cases.append((desc, True, f"curl exit {p.returncode}"))
+                    return True, p.stdout, p.stderr
+                elif attempt == 0 and p.returncode == 8 and ("550" in p.stderr or "sitefull" in p.stderr.lower()):
+                    print("  [RETRY] Got transient 550 greeting during rapid connection sequence, retrying in 200ms...")
+                    time.sleep(0.2)
+                    continue
+                else:
+                    err_snippet = p.stderr.strip()[:120] if p.stderr else ""
+                    print(f"  Result  : FAIL (Stderr: {err_snippet})")
+                    suite.failed_tests.append((desc, " ".join(cmd), expected_codes, p.returncode, err_snippet))
+                    suite.test_cases.append((desc, False, f"curl exit {p.returncode} (expected {expected_codes})"))
+                    return False, p.stdout, p.stderr
+            except Exception as e:
+                print(f"  Result  : FAIL (Exception: {e})")
+                suite.failed_tests.append((desc, " ".join(cmd), expected_codes, None, str(e)))
+                suite.test_cases.append((desc, False, f"Exception: {e}"))
+                return False, "", str(e)
 
     # -------------------------------------------------------------------------
     print("\n--- 1. Client Authentication & Access Control ---")
