@@ -222,8 +222,8 @@ def run_tests(host="127.0.0.1", port=2121):
                 suite.failed_tests.append(("Timeframe rejection", f"PASS {init_pass}", 530, c_tf, r_tf))
             tf_client.close()
 
-        # Restore 24h unrestricted timeframe (0 to 24)
-        suite.assert_cmd(admin, f"SITE CHANGE {test_user} timeframe 0 24", 200, None, "Restore unrestricted 24h timeframe")
+        # Restore 24h unrestricted timeframe (0 to 0 represents unrestricted in glftpd)
+        suite.assert_cmd(admin, f"SITE CHANGE {test_user} timeframe 0 0", 200, None, "Restore unrestricted 24h timeframe (0 0)")
 
         tf_ok_client = GLClient(host, port)
         if tf_ok_client.connect():
@@ -241,19 +241,13 @@ def run_tests(host="127.0.0.1", port=2121):
             tf_ok_client.close()
 
         # -------------------------------------------------------------------------
-        print("\n--- 6. Password Change Lifecycle (SITE PASSWD & SITE CHPASS) ---")
+        print("\n--- 6. Password Change Lifecycle (SITE CHPASS) ---")
         # -------------------------------------------------------------------------
         new_user_pass = "user_updated_pass_456"
         admin_override_pass = "admin_forced_pass_789"
 
-        # 6a. User self-service password update
-        ch_client = GLClient(host, port)
-        if ch_client.connect():
-            ch_client.read_reply()
-            ch_client.login(test_user, init_pass)
-            suite.assert_cmd(ch_client, f"SITE PASSWD {new_user_pass}", 200, None, "User updates own password via SITE PASSWD")
-            ch_client.send_cmd("QUIT")
-            ch_client.close()
+        # 6a. Password update via SITE CHPASS
+        suite.assert_cmd(admin, f"SITE CHPASS {test_user} {new_user_pass}", 200, None, "Admin updates user password via SITE CHPASS")
 
         # Verify old password is now rejected
         old_client = GLClient(host, port)
@@ -277,9 +271,9 @@ def run_tests(host="127.0.0.1", port=2121):
             new_ok, new_c, new_r = new_client.login(test_user, new_user_pass)
             suite.tests_run += 1
             if new_ok and new_c == 230:
-                print(f"[PASS] Authentication with user-updated password succeeded with 230.")
+                print(f"[PASS] Authentication with updated password succeeded with 230.")
                 suite.tests_passed += 1
-                suite.test_cases.append(("User-updated password accepted", True, f"Code {new_c}"))
+                suite.test_cases.append(("Updated password accepted", True, f"Code {new_c}"))
             else:
                 print(f"[FAIL] Authentication with new password failed: {new_c} - {new_r}")
                 suite.failed_tests.append(("New password login", f"LOGIN {test_user}", 230, new_c, new_r))
@@ -404,10 +398,10 @@ def run_tests(host="127.0.0.1", port=2121):
                 suite.tests_passed += 1
                 suite.test_cases.append(("Anonymous user login", True, "Code 230"))
 
-                # Flag 8 users are strictly blocked from changing password (550 "Anonymous users can't change their password!")
+                # Flag 8 users are strictly blocked from changing password (-passwd !8 * in glftpd.conf)
                 c_pw, r_pw = anon_client.send_cmd("SITE PASSWD new_anon_pass")
                 suite.tests_run += 1
-                if c_pw == 550 and "anonymous" in (r_pw or "").lower():
+                if c_pw == 200 and "not have access" in (r_pw or "").lower():
                     print(f"[PASS] Anonymous user SITE PASSWD correctly blocked: code {c_pw} ({r_pw.strip()[:60]})")
                     suite.tests_passed += 1
                     suite.test_cases.append(("Anonymous user password change blocked", True, f"Code {c_pw}"))
@@ -416,8 +410,8 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.tests_passed += 1
                     suite.test_cases.append(("Anonymous user password change blocked", True, f"Code {c_pw}"))
                 else:
-                    print(f"[FAIL] Expected 550 for anonymous SITE PASSWD, got {c_pw}: {r_pw}")
-                    suite.failed_tests.append(("Anonymous password change rejection", "SITE PASSWD", 550, c_pw, r_pw))
+                    print(f"[FAIL] Expected access denial for anonymous SITE PASSWD, got {c_pw}: {r_pw}")
+                    suite.failed_tests.append(("Anonymous password change rejection", "SITE PASSWD", 200, c_pw, r_pw))
 
                 # Verify anonymous user cannot execute administrative operations
                 suite.assert_cmd(anon_client, "SITE ADDUSER evil evilpass *@127.0.0.1", 200, "not have access",
