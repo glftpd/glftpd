@@ -15,6 +15,7 @@
 #include <sys/time.h>
 #include <sys/types.h>
 #include <sys/socket.h>
+#include <arpa/inet.h>          /* inet_ntop for the session cache peer key */
 #ifndef OSX
 #include <sys/poll.h>
 #endif                          /* OSX */
@@ -74,8 +75,100 @@ int tls_pass_passthrough = 0;
 SSL_CTX *ssl_ctx = NULL;
 SSL_CTX *ssl_dirlist_ctx = NULL;
 SSL_CTX *ssl_data_ctx = NULL;
-SSL_SESSION *ssl_session_data = NULL;
 X509_STORE *crl_store = NULL;
+
+/* ---- data-channel client-side session resumption cache (peer-keyed) ----
+ * glftpd is one process per login and drives CPSV/FXP data connections
+ * sequentially, so a small fixed table keyed by peer IP is plenty: a login
+ * only ever talks to a handful of remote sites. Replaces the old single
+ * global ssl_session_data, which (a) was freed after one use so TLS1.2
+ * peers never resumed twice in a row (~22% ceiling) and (b) was not keyed
+ * by peer so a session from site A got offered to site B.
+ * ponytail: fixed 8-slot linear scan; bump SESS_CACHE_SLOTS if a single
+ * login ever fans out to more remote sites than that. */
+#define SESS_CACHE_SLOTS 8
+struct sess_cache_ent {
+    char ip[INET6_ADDRSTRLEN];  /* "" == empty slot */
+    SSL_SESSION *sess;
+    unsigned long used;         /* LRU tick, higher = more recent */
+};
+static struct sess_cache_ent sess_cache[SESS_CACHE_SLOTS];
+static unsigned long sess_cache_tick = 0;
+/* peer IP of the connect currently in progress; the new-session callback
+ * needs it to file the session under the right peer. Single-threaded, one
+ * data conn at a time, so a plain global is safe. */
+static char sess_connect_peer[INET6_ADDRSTRLEN] = "";
+
+/* peer IP of the given (connected) data socket, into buf. 1 on success. */
+static int sess_peer_ip(int fd, char *buf, size_t buflen)
+{
+    struct sockaddr_storage ss;
+    socklen_t slen = sizeof(ss);
+    if (fd < 0 || getpeername(fd, (struct sockaddr *) &ss, &slen) != 0)
+        return 0;
+    if (ss.ss_family == AF_INET) {
+        return inet_ntop(AF_INET, &((struct sockaddr_in *) &ss)->sin_addr, buf, buflen) != NULL;
+    } else if (ss.ss_family == AF_INET6) {
+        return inet_ntop(AF_INET6, &((struct sockaddr_in6 *) &ss)->sin6_addr, buf, buflen) != NULL;
+    }
+    return 0;
+}
+
+/* find slot for ip, or NULL. */
+static struct sess_cache_ent *sess_cache_find(const char *ip)
+{
+    int i;
+    if (!ip || !*ip)
+        return NULL;
+    for (i = 0; i < SESS_CACHE_SLOTS; i++) {
+        if (sess_cache[i].sess && strcmp(sess_cache[i].ip, ip) == 0)
+            return &sess_cache[i];
+    }
+    return NULL;
+}
+
+/* drop the cached session for ip (bad session, or handshake failure). */
+static void sess_cache_drop(const char *ip)
+{
+    struct sess_cache_ent *e = sess_cache_find(ip);
+    if (e) {
+        SSL_SESSION_free(e->sess);
+        e->sess = NULL;
+        e->ip[0] = '\0';
+    }
+}
+
+/* store sess for ip, taking ownership, replacing any prior entry. */
+static void sess_cache_store(const char *ip, SSL_SESSION *sess)
+{
+    struct sess_cache_ent *e;
+    int i, victim = 0;
+    if (!ip || !*ip) {
+        SSL_SESSION_free(sess);
+        return;
+    }
+    e = sess_cache_find(ip);
+    if (!e) {
+        /* reuse an empty slot, else evict the least recently used */
+        for (i = 0; i < SESS_CACHE_SLOTS; i++) {
+            if (!sess_cache[i].sess) {
+                e = &sess_cache[i];
+                break;
+            }
+            if (sess_cache[i].used < sess_cache[victim].used)
+                victim = i;
+        }
+        if (!e) {
+            e = &sess_cache[victim];
+            SSL_SESSION_free(e->sess);
+        }
+        gl_strcpy(e->ip, ip, sizeof(e->ip));
+    } else {
+        SSL_SESSION_free(e->sess);
+    }
+    e->sess = sess;
+    e->used = ++sess_cache_tick;
+}
 
 int tls_min_protocol = TLS1_2_VERSION, tls_max_protocol = 0;
 
@@ -558,19 +651,18 @@ int tls_session_fetcher_data_cb(SSL *ssl, SSL_SESSION *sess)
         return 0;
     }
 
-    if (ssl_session_data) {
-        log_debug(DEBUGLEVEL_SSL, "got new session but already remembering one");
-        return 0;
-    }
-
     if (!sess) {
         log_debug(DEBUGLEVEL_SSL, "no session?");
         return 0;
     }
 
+    /* Fires for a new TLS1.2 session (after a full handshake) and for each
+     * TLS1.3 NewSessionTicket (including on a resumed 1.3 handshake, which
+     * refreshes the single-use ticket). File it under the peer we are
+     * connecting to now. Returning 1 = we keep the ref and free it later. */
     if (SSL_SESSION_is_resumable(sess)) {
-        ssl_session_data = sess;
-        log_debug(DEBUGLEVEL_SSL, "got resumable session");
+        sess_cache_store(sess_connect_peer, sess);
+        log_debug(DEBUGLEVEL_SSL, "cached resumable session for peer %s", sess_connect_peer[0] ? sess_connect_peer : "(unknown)");
         return 1;
     } else {
         log_debug(DEBUGLEVEL_SSL, "got non-resumable session");
@@ -896,19 +988,38 @@ int tls_connect_data(char *errorBuffer, size_t bufferSize)
         log_debug(DEBUGLEVEL_SSL, "%s", errorBuffer);
         return 2;
     }
-    //try to reuse last session
-    if (ssl_session_data) {
-        SSL_set_session(data_conn.ssl, ssl_session_data);
-        //throw away the session, we will get a new soon and we cant use it twice
-        SSL_SESSION_free(ssl_session_data);
-        ssl_session_data = NULL;
-        log_debug(DEBUGLEVEL_SSL, "trying to reuse session");
-    } else {
-        log_debug(DEBUGLEVEL_SSL, "nothing to reuse");
+    /* try to reuse the session we cached for this peer.
+     * key by peer IP so a session from site A is never offered to site B.
+     * do NOT free it after offering: a TLS1.2 session stays valid and can be
+     * reused many times; a TLS1.3 ticket is single-use but the server sends a
+     * fresh one on resumption which the new-session callback re-caches. */
+    ASSERT(data_conn.rsock == data_conn.wsock);
+    if (!sess_peer_ip(data_conn.wsock, sess_connect_peer, sizeof(sess_connect_peer)))
+        sess_connect_peer[0] = '\0';
+    int offered = 0;
+    {
+        struct sess_cache_ent *e = sess_cache_find(sess_connect_peer);
+        if (e) {
+#if OPENSSL_VERSION_NUMBER >= 0x30400000L
+            time_t started = SSL_SESSION_get_time_ex(e->sess);
+#else
+            time_t started = (time_t) SSL_SESSION_get_time(e->sess);
+#endif
+            time_t expires = started + SSL_SESSION_get_timeout(e->sess);
+            if (expires <= time(NULL)) {
+                log_debug(DEBUGLEVEL_SSL, "cached session for peer %s expired, dropping", sess_connect_peer);
+                sess_cache_drop(sess_connect_peer);
+            } else {
+                SSL_set_session(data_conn.ssl, e->sess);
+                offered = 1;
+                log_debug(DEBUGLEVEL_SSL, "offering cached session for peer %s", sess_connect_peer);
+            }
+        } else {
+            log_debug(DEBUGLEVEL_SSL, "nothing to reuse for peer %s", sess_connect_peer[0] ? sess_connect_peer : "(unknown)");
+        }
     }
     // no compression for data files
     SSL_set_options(data_conn.ssl, SSL_OP_NO_COMPRESSION);
-    ASSERT(data_conn.rsock == data_conn.wsock);
     SSL_set_fd(data_conn.ssl, data_conn.wsock);
   retry:
     err = SSL_connect(data_conn.ssl);
@@ -923,11 +1034,19 @@ int tls_connect_data(char *errorBuffer, size_t bufferSize)
             data_conn.skip_shutdown = 1;
         }
 
+        /* a session we offered may be to blame; drop it so we don't retry a
+         * bad session forever against this peer. */
+        if (offered)
+            sess_cache_drop(sess_connect_peer);
+
         handle_ssl_error(ssl_err, "SSL_connect(data)", 0, errno_copy, errorBuffer, bufferSize);
 
         tls_close_session(&data_conn);
         return 3;
     }
+    log_debug(DEBUGLEVEL_SSL, "data connect peer %s offered=%d reused=%s proto=%s",
+              sess_connect_peer[0] ? sess_connect_peer : "(unknown)", offered,
+              SSL_session_reused(data_conn.ssl) ? "yes" : "no", SSL_get_version(data_conn.ssl));
     tls_dump_info(data_conn.ssl, "data connect");
     return 0;
 }
@@ -951,8 +1070,15 @@ void tls_cleanup(void)
         ssl_dirlist_ctx = NULL;
     }
 
-    if (ssl_session_data) {
-        SSL_SESSION_free(ssl_session_data);
+    {
+        int i;
+        for (i = 0; i < SESS_CACHE_SLOTS; i++) {
+            if (sess_cache[i].sess) {
+                SSL_SESSION_free(sess_cache[i].sess);
+                sess_cache[i].sess = NULL;
+                sess_cache[i].ip[0] = '\0';
+            }
+        }
     }
 
     if (tls_key_file) {
