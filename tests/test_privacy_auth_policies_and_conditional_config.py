@@ -356,9 +356,9 @@ def run_tests(host="127.0.0.1", port=2121):
             cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
             append_config_lines(cfg, [
                 "ifip 127.*",
-                "sitename_long IP_MATCHED_CLUSTER",
+                "login_prompt IP_MATCHED_CLUSTER",
                 "elseip",
-                "sitename_long REMOTE_CLUSTER_FALLBACK",
+                "login_prompt REMOTE_CLUSTER_FALLBACK",
                 "endifip"
             ])
             time.sleep(0.2)
@@ -381,9 +381,9 @@ def run_tests(host="127.0.0.1", port=2121):
             cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
             append_config_lines(cfg, [
                 "ifip 10.99.*",
-                "sitename_long TENTEN_CLUSTER",
+                "login_prompt TENTEN_CLUSTER",
                 "elseip",
-                "sitename_long ELSEIP_FALLBACK_CLUSTER",
+                "login_prompt ELSEIP_FALLBACK_CLUSTER",
                 "endifip"
             ])
             time.sleep(0.2)
@@ -410,7 +410,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 os.makedirs(inc_dir, exist_ok=True)
                 fp = os.path.join(inc_dir, "modular_subconfig_test.conf")
                 with open(fp, "w", encoding="utf-8") as f:
-                    f.write("sitename_long MODULAR_INCLUDE_ACTIVE_SRV\n")
+                    f.write("login_prompt MODULAR_INCLUDE_ACTIVE_SRV\n")
                 os.chmod(fp, 0o666)
                 inc_files.append(fp)
             except Exception:
@@ -434,6 +434,7 @@ def run_tests(host="127.0.0.1", port=2121):
                     print(f"[FAIL] Expected included sitename in banner, got {code_inc}: {resp_inc}")
                     suite.failed_tests.append(("include directive", "banner", "MODULAR_INCLUDE_ACTIVE_SRV", code_inc, resp_inc))
                 c_inc.close()
+
 
         # Clean up include fixtures
         for fp in inc_files:
