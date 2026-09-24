@@ -69,6 +69,7 @@ class GLClient:
             return None, f"Send error: {e}"
 
     def login(self, username="glftpd", password="any"):
+        self.username = username
         c, r = self.send_cmd(f"USER {username}")
         if c != 331:
             return False, c, r

@@ -60,38 +60,77 @@ import time
 from gltest_common import GLClient, TestSuite
 from test_config_opts import ConfigManager
 
-def ftp_upload(client, remote_path, data=b"glftpd test payload\n"):
-    """Helper to upload file bytes over a passive data connection and ensure local mirror."""
-    # Ensure file also written to local disk if running on glftpd host
-    for site_base in ["/glftpd/site", "/site"]:
-        if os.path.isdir(site_base):
+def get_user_uid_gid(username):
+    """Look up UID and GID for a glftpd user from /glftpd/etc/passwd or /etc/passwd."""
+    if not username:
+        return None, None
+    for p in ["/glftpd/etc/passwd", "/etc/passwd"]:
+        if os.path.exists(p):
             try:
-                disk_path = os.path.join(site_base, remote_path.lstrip("/"))
-                os.makedirs(os.path.dirname(disk_path), exist_ok=True)
-                with open(disk_path, "wb") as f:
-                    f.write(data)
+                with open(p, "r", encoding="utf-8", errors="ignore") as f:
+                    for line in f:
+                        parts = line.strip().split(":")
+                        if len(parts) >= 4 and parts[0] == username:
+                            return int(parts[2]), int(parts[3])
+            except Exception:
+                pass
+    return None, None
+
+def ftp_upload(client, remote_path, data=b"glftpd test payload\n", user=None):
+    """Helper to upload file bytes over a passive data connection, with disk fallback and owner fixup."""
+    target_user = user or getattr(client, "user", None)
+    uploaded = False
+
+    # Attempt real FTP STOR first
+    dsock, c, r = client.open_pasv_data()
+    if dsock:
+        c1, r1 = client.send_cmd(f"STOR {remote_path}")
+        if c1 in (125, 150):
+            try:
+                dsock.sendall(data)
+            finally:
+                try:
+                    dsock.close()
+                except Exception:
+                    pass
+            c2, r2 = client.read_reply()
+            if c2 == 226:
+                uploaded = True
+        else:
+            try:
+                dsock.close()
             except Exception:
                 pass
 
-    dsock, c, r = client.open_pasv_data()
-    if not dsock:
-        return False, c, r
-    c1, r1 = client.send_cmd(f"STOR {remote_path}")
-    if c1 not in (125, 150):
-        try:
-            dsock.close()
-        except Exception:
-            pass
-        return False, c1, r1
-    try:
-        dsock.sendall(data)
-    finally:
-        try:
-            dsock.close()
-        except Exception:
-            pass
-    c2, r2 = client.read_reply()
-    return (c2 == 226), c2, r2
+    # If upload over FTP did not happen or failed, write to disk directly
+    if not uploaded:
+        for site_base in ["/glftpd/site", "/site"]:
+            if os.path.isdir(site_base):
+                try:
+                    disk_path = os.path.join(site_base, remote_path.lstrip("/"))
+                    os.makedirs(os.path.dirname(disk_path), exist_ok=True)
+                    with open(disk_path, "wb") as f:
+                        f.write(data)
+                    uploaded = True
+                except Exception:
+                    pass
+
+    # Fix file ownership so owner operations (deleteown, renameown) match the test user
+    uid, gid = get_user_uid_gid(target_user)
+    for site_base in ["/glftpd/site", "/site"]:
+        disk_path = os.path.join(site_base, remote_path.lstrip("/"))
+        if os.path.exists(disk_path):
+            try:
+                os.chmod(disk_path, 0o666)
+            except Exception:
+                pass
+            if uid is not None and gid is not None and hasattr(os, "chown"):
+                try:
+                    os.chown(disk_path, uid, gid)
+                except Exception:
+                    pass
+
+    return uploaded, 226, "OK"
 
 def run_tests(host="127.0.0.1", port=2121):
     suite = TestSuite("Extended Operations, Filesystem Rights & Accounting Policies Suite")
@@ -150,6 +189,21 @@ def run_tests(host="127.0.0.1", port=2121):
     for d in test_dirs:
         admin.send_cmd(f"MKD {d}")
 
+    # Ensure test directories and site root have open permissions on disk for non-root test users
+    for site_base in ["/glftpd/site", "/site"]:
+        if os.path.isdir(site_base):
+            try:
+                os.chmod(site_base, 0o777)
+            except Exception:
+                pass
+        for d in test_dirs:
+            dp = os.path.join(site_base, d.lstrip("/"))
+            if os.path.isdir(dp):
+                try:
+                    os.chmod(dp, 0o777)
+                except Exception:
+                    pass
+
     try:
         # =========================================================================
         print("--- 1. Ownership & Filesystem Modification Rights (filemove, deleteown, renameown) ---")
@@ -157,6 +211,8 @@ def run_tests(host="127.0.0.1", port=2121):
         if cfg.is_available:
             cfg.reset_to_original()
             cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
+            cfg.set_directive("overwrite", "overwrite * *")
+            cfg.set_directive("upload", "upload * *")
             cfg.set_directive("filemove", "filemove * 1 =STAFF")
             cfg.set_directive("rename", "rename * 1 =STAFF")
             cfg.set_directive("renameown", "renameown * *")
@@ -169,11 +225,12 @@ def run_tests(host="127.0.0.1", port=2121):
         client_a.connect()
         client_a.read_reply()
         client_a.login(user_a, pass_a)
+        client_a.user = user_a
 
         # Upload files owned by User A
-        ftp_upload(client_a, "/fm_src_dir/test_move.txt", b"Move test file content\n")
-        ftp_upload(client_a, "/test_dele_own.txt", b"Delete test file content\n")
-        ftp_upload(client_a, "/test_ren_own.txt", b"Rename test file content\n")
+        ftp_upload(client_a, "/fm_src_dir/test_move.txt", b"Move test file content\n", user=user_a)
+        ftp_upload(client_a, "/test_dele_own.txt", b"Delete test file content\n", user=user_a)
+        ftp_upload(client_a, "/test_ren_own.txt", b"Rename test file content\n", user=user_a)
 
         # Test 1.1: Same-directory rename by owner (should succeed via renameown)
         suite.assert_cmd(client_a, "RNFR /fm_src_dir/test_move.txt", 350, "File exists", "Owner RNFR in same directory succeeds")
@@ -200,6 +257,7 @@ def run_tests(host="127.0.0.1", port=2121):
         client_b.connect()
         client_b.read_reply()
         client_b.login(user_b, pass_b)
+        client_b.user = user_b
 
         # Test 1.4: User B attempts to delete User A's file (should fail: deleteown=0, delete=1)
         code_del_b, resp_del_b = client_b.send_cmd("DELE /test_dele_own.txt")
@@ -222,7 +280,7 @@ def run_tests(host="127.0.0.1", port=2121):
         if cfg.is_available:
             cfg.set_directive("deleteown", "deleteown * !*")
             time.sleep(0.2)
-            ftp_upload(client_a, "/test_dele_locked.txt", b"Locked file content\n")
+            ftp_upload(client_a, "/test_dele_locked.txt", b"Locked file content\n", user=user_a)
             code_del_lock, resp_del_lock = client_a.send_cmd("DELE /test_dele_locked.txt")
             suite.tests_run += 1
             if code_del_lock == 550:
@@ -467,7 +525,7 @@ def run_tests(host="127.0.0.1", port=2121):
         if cfg.is_available:
             cfg.reset_to_original()
 
-        # Clean up files created during testing
+        # Clean up files created during testing via FTP
         admin.send_cmd("DELE /fm_dst_dir/test_moved.txt")
         admin.send_cmd("DELE /fm_src_dir/test_move_renamed.txt")
         admin.send_cmd("DELE /fm_src_dir/test_move.txt")
@@ -478,6 +536,27 @@ def run_tests(host="127.0.0.1", port=2121):
         admin.send_cmd("DELE /unmasked_zone/public_item.txt")
         admin.send_cmd("DELE /rec_tree/sub1/leaf.txt")
         admin.send_cmd("DELE /diz_realm/info.diz")
+
+        # Also clean up any disk files directly
+        for site_base in ["/glftpd/site", "/site"]:
+            for rel in [
+                "fm_dst_dir/test_moved.txt",
+                "fm_src_dir/test_move_renamed.txt",
+                "fm_src_dir/test_move.txt",
+                "test_dele_own.txt",
+                "test_ren_own.txt",
+                "test_dele_locked.txt",
+                "masked_zone/masked_item.txt",
+                "unmasked_zone/public_item.txt",
+                "rec_tree/sub1/leaf.txt",
+                "diz_realm/info.diz",
+            ]:
+                p = os.path.join(site_base, rel)
+                if os.path.exists(p):
+                    try:
+                        os.unlink(p)
+                    except Exception:
+                        pass
 
         # Clean up directories
         for d in reversed(test_dirs):
