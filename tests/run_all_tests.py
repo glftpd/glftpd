@@ -60,6 +60,7 @@ import test_account_security_lifecycle
 import test_virtual_paths_cookies_banners
 import test_extended_operations_and_policies
 import test_name_translation_and_system_metrics
+import test_storage_traversal_and_retrieval_policies
 
 CATEGORIES = [
     {
@@ -105,6 +106,7 @@ CATEGORIES = [
             ("Virtual Paths, Directory Aliases, Cookies & Banner Policies", test_virtual_paths_cookies_banners.run_tests),
             ("Extended Operations, Filesystem Rights & Accounting Policies", test_extended_operations_and_policies.run_tests),
             ("Name Translation Policies, Dynamic System Metrics & Time Synchronization", test_name_translation_and_system_metrics.run_tests),
+            ("Storage Policies, Path Traversal Controls & Retrieval Constraints", test_storage_traversal_and_retrieval_policies.run_tests),
         ]
     },
     {
