@@ -33,6 +33,14 @@ import time
 from gltest_common import GLClient, TestSuite
 from test_config_opts import ConfigManager
 
+def append_config_lines(cfg, lines):
+    for p in cfg.paths:
+        try:
+            with open(p, "a", encoding="utf-8") as f:
+                f.write("\n" + "\n".join(lines) + "\n")
+        except Exception:
+            pass
+
 def run_tests(host="127.0.0.1", port=2121):
     suite = TestSuite("Privacy Controls, Password Complexity, User Shielding & Conditional Configuration Suite")
     suite.log_header()
@@ -346,7 +354,7 @@ def run_tests(host="127.0.0.1", port=2121):
             # Test 6.1: Matching client IP branch (127.*)
             cfg.reset_to_original()
             cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
-            cfg.add_custom_lines([
+            append_config_lines(cfg, [
                 "ifip 127.*",
                 "sitename_long IP_MATCHED_CLUSTER",
                 "elseip",
@@ -371,7 +379,7 @@ def run_tests(host="127.0.0.1", port=2121):
             # Test 6.2: Non-matching client IP branch falls back to elseip
             cfg.reset_to_original()
             cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
-            cfg.add_custom_lines([
+            append_config_lines(cfg, [
                 "ifip 10.99.*",
                 "sitename_long TENTEN_CLUSTER",
                 "elseip",
@@ -411,7 +419,7 @@ def run_tests(host="127.0.0.1", port=2121):
         if cfg.is_available and inc_files:
             cfg.reset_to_original()
             cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
-            cfg.add_custom_lines([f"include {inc_files[0]}"])
+            append_config_lines(cfg, [f"include {inc_files[0]}"])
             time.sleep(0.2)
 
             c_inc = GLClient(host, port)
