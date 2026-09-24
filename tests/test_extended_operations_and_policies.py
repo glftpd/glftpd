@@ -276,25 +276,31 @@ def run_tests(host="127.0.0.1", port=2121):
         # Test 1.6: User A deletes own file (succeeds via deleteown)
         suite.assert_cmd(client_a, "DELE /test_dele_own.txt", 250, None, "User A successfully deleted own file via deleteown")
 
+        client_a.close()
+        client_b.close()
+
         # Test 1.7: Revoke deleteown ('deleteown * !*')
         if cfg.is_available:
             cfg.set_directive("deleteown", "deleteown * !*")
             time.sleep(0.2)
-            ftp_upload(client_a, "/test_dele_locked.txt", b"Locked file content\n", user=user_a)
-            code_del_lock, resp_del_lock = client_a.send_cmd("DELE /test_dele_locked.txt")
-            suite.tests_run += 1
-            if code_del_lock == 550:
-                print(f"[PASS] User A denied deleting own file when deleteown revoked: {code_del_lock}")
-                suite.tests_passed += 1
-                suite.test_cases.append(("Owner delete rejected when deleteown revoked", True, f"Code {code_del_lock}"))
-            else:
-                print(f"[FAIL] Expected 550 when deleteown revoked, got {code_del_lock}: {resp_del_lock}")
-                suite.failed_tests.append(("Revoked deleteown check", "DELE /test_dele_locked.txt", 550, code_del_lock, resp_del_lock))
+            c_lock = GLClient(host, port)
+            if c_lock.connect():
+                c_lock.read_reply()
+                c_lock.login(user_a, pass_a)
+                c_lock.user = user_a
+                ftp_upload(c_lock, "/test_dele_locked.txt", b"Locked file content\n", user=user_a)
+                code_del_lock, resp_del_lock = c_lock.send_cmd("DELE /test_dele_locked.txt")
+                suite.tests_run += 1
+                if code_del_lock == 550:
+                    print(f"[PASS] User A denied deleting own file when deleteown revoked: {code_del_lock}")
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("Owner delete rejected when deleteown revoked", True, f"Code {code_del_lock}"))
+                else:
+                    print(f"[FAIL] Expected 550 when deleteown revoked, got {code_del_lock}: {resp_del_lock}")
+                    suite.failed_tests.append(("Revoked deleteown check", "DELE /test_dele_locked.txt", 550, code_del_lock, resp_del_lock))
+                c_lock.close()
             # Clean up locked file as siteop
             admin.send_cmd("DELE /test_dele_locked.txt")
-
-        client_a.close()
-        client_b.close()
 
         # =========================================================================
         print("\n--- 2. Directory Listing Privacy & Recursion Control (hide_user_or_group, ignore_recursive_dirlist) ---")
