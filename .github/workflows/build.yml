@@ -434,6 +434,7 @@ jobs:
       contents: write
     outputs:
       release_url: ${{ steps.publish.outputs.release_url }}
+      public_release_url: ${{ steps.publish-public.outputs.public_release_url }}
 
     steps:
       - name: Checkout repository
@@ -478,6 +479,39 @@ jobs:
           echo "release_url=${RELEASE_URL}" >> "$GITHUB_OUTPUT"
           echo "Preview release published successfully: ${RELEASE_URL}"
 
+      - name: Publish Release Binaries to public repository (glftpd/glftpd)
+        id: publish-public
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+          TAG_NAME: ${{ needs.build-linux.outputs.tag_name }}
+          RELEASE_TITLE: ${{ needs.build-linux.outputs.release_title }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "PUBLIC_REPO_TOKEN secret not configured, skipping public release publish."
+            exit 0
+          fi
+
+          echo "Publishing release binaries to public repository glftpd/glftpd..."
+          # Do NOT push sources or commits to glftpd/glftpd.
+          # Target 'master' branch on glftpd/glftpd which contains only the empty root commit.
+          if gh release view "$TAG_NAME" --repo "glftpd/glftpd" >/dev/null 2>&1; then
+            echo "Release $TAG_NAME already exists in glftpd/glftpd, uploading assets..."
+            gh release upload "$TAG_NAME" release-assets/*.tgz --repo "glftpd/glftpd" --clobber
+          else
+            echo "Creating new release $TAG_NAME in glftpd/glftpd..."
+            gh release create "$TAG_NAME" release-assets/*.tgz \
+              --repo "glftpd/glftpd" \
+              --target "master" \
+              --title "$RELEASE_TITLE" \
+              --prerelease \
+              --notes "Automated release binaries for Linux and FreeBSD x64 built and verified by CI."
+          fi
+
+          PUBLIC_RELEASE_URL="https://github.com/glftpd/glftpd/releases/tag/${TAG_NAME}"
+          echo "public_release_url=${PUBLIC_RELEASE_URL}" >> "$GITHUB_OUTPUT"
+          echo "Public release published successfully: ${PUBLIC_RELEASE_URL}"
+
   notify-irc:
     name: Notify IRC (#gldev on EFnet)
     needs: [build-linux, build-freebsd, release]
@@ -502,7 +536,7 @@ jobs:
           LINUX_STATUS: ${{ needs.build-linux.result }}
           FREEBSD_STATUS: ${{ needs.build-freebsd.result }}
           RELEASE_STATUS: ${{ needs.release.result }}
-          RELEASE_URL: ${{ needs.release.outputs.release_url }}
+          RELEASE_URL: ${{ needs.release.outputs.public_release_url || needs.release.outputs.release_url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           chmod +x .github/scripts/notify_irc.py
