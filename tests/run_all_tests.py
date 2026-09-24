@@ -62,6 +62,7 @@ import test_extended_operations_and_policies
 import test_name_translation_and_system_metrics
 import test_storage_traversal_and_retrieval_policies
 import test_operational_services_and_messaging_lifecycle
+import test_privacy_auth_policies_and_conditional_config
 
 CATEGORIES = [
     {
@@ -109,6 +110,7 @@ CATEGORIES = [
             ("Name Translation Policies, Dynamic System Metrics & Time Synchronization", test_name_translation_and_system_metrics.run_tests),
             ("Storage Policies, Path Traversal Controls & Retrieval Constraints", test_storage_traversal_and_retrieval_policies.run_tests),
             ("Operational Services, System Maintenance & Messaging Lifecycle", test_operational_services_and_messaging_lifecycle.run_tests),
+            ("Privacy Controls, Password Complexity, User Shielding & Conditional Configuration", test_privacy_auth_policies_and_conditional_config.run_tests),
         ]
     },
     {
