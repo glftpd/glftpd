@@ -59,6 +59,7 @@ import test_symlink_traversal_glob
 import test_account_security_lifecycle
 import test_virtual_paths_cookies_banners
 import test_extended_operations_and_policies
+import test_name_translation_and_system_metrics
 
 CATEGORIES = [
     {
@@ -103,6 +104,7 @@ CATEGORIES = [
             ("Custom Commands, PrivPath & Banner Policies", test_custom_commands_privpath.run_tests),
             ("Virtual Paths, Directory Aliases, Cookies & Banner Policies", test_virtual_paths_cookies_banners.run_tests),
             ("Extended Operations, Filesystem Rights & Accounting Policies", test_extended_operations_and_policies.run_tests),
+            ("Name Translation Policies, Dynamic System Metrics & Time Synchronization", test_name_translation_and_system_metrics.run_tests),
         ]
     },
     {
