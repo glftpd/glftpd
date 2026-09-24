@@ -26,8 +26,9 @@ void genlog(const char *logname, const char *logtype, short withpid, int priorit
     int len = 0;
     int llen = sizeof(logbuf);
 
+    time_t logtime = timenow.tv_sec + zonecorr;
     struct tm tmtime;
-    localtime_r(&timenow.tv_sec + zonecorr, &tmtime);
+    localtime_r(&logtime, &tmtime);
 
     char timestr[64];
     strftime(timestr, sizeof(timestr), "%a %b%_3d %H:%M:%S", &tmtime);

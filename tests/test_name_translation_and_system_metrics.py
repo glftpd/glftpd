@@ -10,7 +10,7 @@ Verifies:
 2. File Name Translations (file_names):
    - Lowercase filename normalization ('file_names 0 lower').
    - Character translation ('file_names 0 nothing __').
-   - Character stripping ('file_names 0 nothing #NULL').
+   - Character stripping ('file_names 0 nothing @NULL').
 3. FEAT Protocol Capabilities & Extended Negotiation:
    - Default FEAT advertisement and 211 framing.
    - Dynamic UTF-8 capability advertisement ('show_extension_utf8 yes').
@@ -300,12 +300,12 @@ def run_tests(host="127.0.0.1", port=2121):
                 c_file2.send_cmd("DELE /upload-sample.txt")
                 c_file2.close()
 
-            # Test 2.3: Character deletion (file_names 0 nothing #NULL)
+            # Test 2.3: Character deletion (file_names 0 nothing @NULL)
             cfg.reset_to_original()
             cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
             cfg.set_directive("overwrite", "overwrite * *")
             cfg.set_directive("upload", "upload * *")
-            cfg.set_directive("file_names", "file_names 0 nothing #NULL - /* *")
+            cfg.set_directive("file_names", "file_names 0 nothing @NULL - /* *")
             time.sleep(0.2)
 
             c_file3 = GLClient(host, port)
@@ -314,16 +314,16 @@ def run_tests(host="127.0.0.1", port=2121):
                 c_file3.login("glftpd", "any")
                 c_file3.user = "glftpd"
 
-                ftp_upload(c_file3, "/track#01.mp3", b"Hash deletion payload\n", user="glftpd")
+                ftp_upload(c_file3, "/track@01.mp3", b"At-symbol deletion payload\n", user="glftpd")
                 code_sz3, resp_sz3 = c_file3.send_cmd("SIZE /track01.mp3")
                 suite.tests_run += 1
                 if code_sz3 == 213:
-                    print(f"[PASS] file_names stripped '#' character: SIZE -> {resp_sz3.strip()}")
+                    print(f"[PASS] file_names stripped '@' character: SIZE -> {resp_sz3.strip()}")
                     suite.tests_passed += 1
                     suite.test_cases.append(("file_names char deletion", True, f"Code {code_sz3}"))
                 else:
                     print(f"[FAIL] Expected SIZE 213 for /track01.mp3, got {code_sz3}: {resp_sz3}")
-                    suite.failed_tests.append(("file_names #NULL", "SIZE /track01.mp3", 213, code_sz3, resp_sz3))
+                    suite.failed_tests.append(("file_names @NULL", "SIZE /track01.mp3", 213, code_sz3, resp_sz3))
                 c_file3.send_cmd("DELE /track01.mp3")
                 c_file3.close()
 
