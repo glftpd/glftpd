@@ -56,6 +56,8 @@ import test_remote_admin
 import test_directory_listings
 import test_custom_commands_privpath
 import test_symlink_traversal_glob
+import test_account_security_lifecycle
+import test_virtual_paths_cookies_banners
 
 CATEGORIES = [
     {
@@ -72,6 +74,7 @@ CATEGORIES = [
             ("Advanced Security Defenses & CVE Hardening", test_security_defenses.run_tests),
             ("IP Masking, CIDR & Secure IP Enforcement", test_ip_security.run_tests),
             ("Symlink Containment, Path Traversal Escapes & Globbing Defenses", test_symlink_traversal_glob.run_tests),
+            ("Account Security Lifecycle, Lockouts & Auth Defenses", test_account_security_lifecycle.run_tests),
         ]
     },
     {
@@ -97,6 +100,7 @@ CATEGORIES = [
             ("Remote Admin Field Boundaries & SiteOp Protection", test_remote_admin.run_tests),
             ("Directory Listings, Filters & Sorting", test_directory_listings.run_tests),
             ("Custom Commands, PrivPath & Banner Policies", test_custom_commands_privpath.run_tests),
+            ("Virtual Paths, Directory Aliases, Cookies & Banner Policies", test_virtual_paths_cookies_banners.run_tests),
         ]
     },
     {
