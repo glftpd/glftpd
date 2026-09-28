@@ -180,8 +180,16 @@ int glrename(char *source, char *dest)
             }
             delay_signaling();
             seteuid(0);
-            if (chown(dest, st.st_uid, st.st_gid) != 0)
-                stringreply(550, 607, 1, strerror(errno));
+            {
+                /* chown only the object we just created: a symlink swap in
+                 * this root-euid window makes the O_NOFOLLOW open fail (ELOOP)
+                 * instead of redirecting chown() to another file. */
+                int dfd = open(dest, O_DIRECTORY | O_NOFOLLOW);
+                if (dfd < 0 || fchown(dfd, st.st_uid, st.st_gid) != 0)
+                    stringreply(550, 607, 1, strerror(errno));
+                if (dfd >= 0)
+                    close(dfd);
+            }
             /*lreply(550, "CHOWN on dest dir failed!! (%s)", strerror(errno)); */
             seteuid(oldid);
             enable_signaling();
