@@ -682,7 +682,7 @@ int matchcidr(char *ipcidrcheck, char *ipcidrbase, long maxcidrbits)
             return 0;
 
         /* then for end range of checkip */
-        if (bincidrc_inc != 32)
+        if (bincidrc != maxcidrbits && bincidrc_full < 4)
             binipc6.s6_addr32[bincidrc_full] |= htonl(0xFFFFFFFFu >> bincidrc_inc);
 
         if (bincidrb_full && memcmp(binipc6.s6_addr32, binipb6.s6_addr32, bincidrb_full << 2))
