@@ -426,7 +426,7 @@ unsigned long long get_total_dir_size(char *dirname)
     while ((dn = readdir(dirp))) {
         if (strcmp(dn->d_name, ".") != 0 && strcmp(dn->d_name, "..") != 0) {
             snprintf(filebuf, sizeof(filebuf), "%s/%s", dirname, dn->d_name);   /* we dont need \0 ? */
-            if (stat(filebuf, st) != 0) {
+            if (lstat(filebuf, st) != 0) {  /* lstat: do not follow/recurse into symlinks */
                 closedir(dirp); /* this should never happen */
                 return total;
             }
@@ -536,18 +536,25 @@ int delete_files(char *dirname)
     while ((dn = readdir(dirp))) {
         if (strcmp(dn->d_name, ".") != 0 && strcmp(dn->d_name, "..") != 0) {
             snprintf(filebuf, sizeof(filebuf), "%s/%s", dirname, dn->d_name);   /* we dont need \0 ? */
-            if (stat(filebuf, &st) != 0) {
+            if (lstat(filebuf, &st) != 0) {
                 closedir(dirp); /* this should never happen */
                 return 1;
             }
-            if (!S_ISLNK(st.st_mode)) {
-                if (S_ISDIR(st.st_mode)) {      /* recurse subdirectories */
-                    delete_files(filebuf);
-                    if (rmdir(filebuf) != 0)
-                        return 1;
-                } else {        /* files */
-                    if (unlink(filebuf) != 0)
-                        return 1;
+            if (S_ISLNK(st.st_mode)) {  /* symlink: leaf, unlink the link itself, never follow */
+                if (unlink(filebuf) != 0) {
+                    closedir(dirp);
+                    return 1;
+                }
+            } else if (S_ISDIR(st.st_mode)) {   /* recurse subdirectories */
+                delete_files(filebuf);
+                if (rmdir(filebuf) != 0) {
+                    closedir(dirp);
+                    return 1;
+                }
+            } else {            /* files */
+                if (unlink(filebuf) != 0) {
+                    closedir(dirp);
+                    return 1;
                 }
             }
         }
