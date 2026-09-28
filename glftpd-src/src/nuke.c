@@ -914,6 +914,14 @@ int unnuke(int msgc, char *args)
         return 1;
     }
 
+    /* confine to the caller's authorized tree, mirroring nuke() at nuke.c:756;
+     * without this an out-of-home symlink can steer the root-euid unnuke
+     * (rename/chmod 0777) outside the caller's home. */
+    if (!check_gpath(namebuf) || !check_home(namebuf)) {
+        stringreply(msgcode, 512, 0, nukedir);
+        return 1;
+    }
+
     delay_signaling();
     seteuid(0);
 
