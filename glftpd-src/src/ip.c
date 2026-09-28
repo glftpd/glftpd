@@ -87,14 +87,13 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
                 continue;
             }
             inputline[input_len - 1] = '\0';
-            input_len -= 1;
 
             if ((ipptr = strchr(inputline, '#')) != NULL)       /* comment */
                 *ipptr = '\0';
 
-            ipptr = inputline + input_len - 1;  /* end of line */
-            while (ipptr && (*ipptr == ' ' || *ipptr == '\t'))
-                *ipptr-- = '\0';        /* remove trailing spaces and tabs */
+            ipptr = inputline + strlen(inputline);      /* end of line, after comment strip */
+            while (ipptr > inputline && (ipptr[-1] == ' ' || ipptr[-1] == '\t'))
+                *--ipptr = '\0';        /* remove trailing spaces and tabs */
 
             if (inputline[0] == '!') {  /* banned ip */
                 exitcode = -1;  /* a match returns denial */
