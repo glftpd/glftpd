@@ -268,8 +268,14 @@ char *restrict_home(char *file, char *dest)
 
 int check_home(const char *dirpath)
 {
-    if (strncmp(dirpath, home, strlen(home)) == 0)
-        return 1;               /* comparison is a success */
-    else
+    size_t len = strlen(home);
+    if (strncmp(dirpath, home, len) != 0)
         return 0;
+    /* home ending in '/' (incl. "/") already carries the boundary */
+    if (len && home[len - 1] == '/')
+        return 1;
+    /* require a path-component boundary: accept only home itself or a true
+     * descendant (home + '/'...), so '/home/bob' does not match '/home/bob2' */
+    char c = dirpath[len];
+    return (c == '/' || c == '\0');
 }

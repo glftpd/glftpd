@@ -167,12 +167,14 @@ char *strip_homedir(char *path)
 {
     char *thedir;
     struct passwd *p;
-    int len;
+    size_t len;
 
     thedir = path;
     p = (struct passwd *) pw_locate(uf.name);
     len = strlen(p->pw_dir);
-    if ((len > 1 || *p->pw_dir != '/') && strncmp(p->pw_dir, thedir, len) == 0)
+    if ((len > 1 || *p->pw_dir != '/') &&
+        strncmp(p->pw_dir, thedir, len) == 0 &&
+        (p->pw_dir[len - 1] == '/' || thedir[len] == '/' || thedir[len] == '\0'))
         thedir += len;          /* if homedir is '/' we don't want to strip it */
     if (thedir[0] == '\0')
         return "/\0";
