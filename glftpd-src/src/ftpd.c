@@ -6352,6 +6352,13 @@ int main(int argc, char **argv, char **envp)
     read_config_cache();
 
     if (ftps) {
+        /* bound the handshake the same way the explicit AUTH TLS/AUTH SSL
+         * paths already are -- without this, a silent pre-auth peer blocks
+         * this worker (and its shared who-table slot) in SSL_accept()
+         * forever. logintimeout is the same bound armed below at the
+         * login phase; pre-auth (euid 0) a fired SIGALRM exits via
+         * randomsig(). */
+        alarm(logintimeout);
         char errorBuffer[MAXPATHLEN] = "";
         if (tls_accept_ctrl(errorBuffer, sizeof(errorBuffer))) {
             /* exit if we fail */
