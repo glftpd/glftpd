@@ -635,7 +635,7 @@ int add_nukelog(char *message)
         }
         if (logging) {
             snprintf(tmpstring, sizeof(tmpstring), " \"%s %3.1f\"", q_ptr->nukee, (float) (bytes * 1024));
-            strcat(msglog, tmpstring);
+            gl_trunc_strcat(msglog, tmpstring, sizeof(msglog));
         }
     }
 
