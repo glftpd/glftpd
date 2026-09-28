@@ -80,6 +80,12 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
         bzero(inputline, sizeof(inputline));
         while (fgets(inputline, sizeof(inputline), ipfile) != NULL) {
             unsigned int input_len = strlen(inputline);
+            if (input_len == 0) {
+                /* embedded NUL as the very first byte of this chunk: nothing to trim */
+                bzero(inputline, sizeof(inputline));
+                exitcode = 1;
+                continue;
+            }
             inputline[input_len - 1] = '\0';
             input_len -= 1;
 
