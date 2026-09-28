@@ -8,6 +8,7 @@
 #include "alarm.h"
 
 #include <sys/file.h>
+#include <fcntl.h>
 #include <sys/types.h>
 #include <sys/param.h>
 #include <sys/socket.h>
@@ -2428,10 +2429,16 @@ USER SP username CRLF
             gl_real_path($8 , fulldir, 1);
             if (check_home(fulldir))
             {
-                if (chmod(fulldir, $6) < 0)
+                /* act on a pinned fd, not the re-resolved string: a symlink
+                 * swap after check_home() makes the O_NOFOLLOW open fail
+                 * (ELOOP) instead of redirecting this root-euid chmod. */
+                int cfd = open(fulldir, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+                if (cfd < 0 || fchmod(cfd, $6) < 0)
                     perror_reply(550, (char *) $8);
                 else
                     stringreply(200, 9, 0, "CHMOD");
+                if (cfd >= 0)
+                    close(cfd);
                 /*reply(200, "%s command successful.", "CHMOD"); */
             }
             else
