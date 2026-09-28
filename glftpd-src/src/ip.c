@@ -762,8 +762,18 @@ char *normalize_ipv6_addr(char *addr, char *result, unsigned int ressize)
                     while (*addr && *addr != ']' && pos < ressize) {
                         result[pos++] = tolower(*addr++);
                     }
-                    if (*addr == ']' && pos < ressize)
+                    if (*addr == ']' && pos < ressize) {
                         result[pos++] = *addr;
+                    } else {
+                        /* unmatched '[': no closing ']' before the token's NUL
+                         * (or the buffer filled first). Do NOT fall through to
+                         * the shared ++addr below -- addr is already at or past
+                         * the terminator, and advancing it further would read
+                         * out of bounds. Force the existing safe-fallback path
+                         * instead. */
+                        pos = ressize;
+                        break;
+                    }
                     ++halfbytes;
 
                     /* copy xdigits and ? */
