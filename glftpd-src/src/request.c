@@ -7,10 +7,39 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/file.h>
-/*#include <sys/fcntl.h>*/
+#include <fcntl.h>
 #include <sys/stat.h>
 
 #include <stdarg.h>
+
+/*
+ * Serialize the whole read/open/unlink/rename cycle of the shared request
+ * queue file. The lock is taken on a stable sidecar path (<requests>.lock),
+ * NOT on ARG0 itself, because ARG0 is unlink()ed mid-cycle and a lock held on
+ * the unlinked inode would not exclude a session that opens the freshly
+ * renamed file. Caller must already hold seteuid(0). Returns fd (>=0) or -1.
+ */
+static int req_lock(const char *reqpath)
+{
+    char lockpath[MAXPATHLEN];
+    int fd;
+    snprintf(lockpath, sizeof(lockpath), "%s.lock", reqpath);
+    fd = open(lockpath, O_RDWR | O_CREAT, 0644);
+    if (fd >= 0) {
+        struct flock fl = { .l_type = F_WRLCK, .l_whence = SEEK_SET, .l_start = 0, .l_len = 0 };
+        fcntl(fd, F_SETLKW, &fl);       /* blocks until exclusive */
+    }
+    return fd;
+}
+
+static void req_unlock(int fd)
+{
+    if (fd >= 0) {
+        struct flock fu = { .l_type = F_UNLCK, .l_whence = SEEK_SET, .l_start = 0, .l_len = 0 };
+        fcntl(fd, F_SETLK, &fu);
+        close(fd);
+    }
+}
 
 
 
@@ -64,6 +93,7 @@ int request_filled(char *arg)
     char line1[BUFSIZ], line2[BUFSIZ];
     char msgbuf[1024];
     int reqfilled, found = 0, gotit = 0, x;
+    int reqlockfd = -1;
     uid_t oldid = geteuid();
     struct REQUEST {
         char line1[50];
@@ -83,10 +113,12 @@ int request_filled(char *arg)
     snprintf(tempfile, sizeof(tempfile), "%s.%u.temp", ARG0, getpid());
     delay_signaling();
     seteuid(0);
+    reqlockfd = req_lock(ARG0);         /* serialize the whole queue-file cycle */
     fpout = fopen(tempfile, "w");
     if (fpout == NULL) {
         stringreply(200, 153, 0, tempfile);
         /*reply(200, "!HSystem error - can't create %s! !0", tempfile); */
+        req_unlock(reqlockfd);
         seteuid(oldid);
         enable_signaling();
         return 1;
@@ -102,6 +134,7 @@ int request_filled(char *arg)
         unlink(tempfile);
         stringreply(200, 154, 0, ARG0);
         /*reply(200, "!HSystem error - can't open %s for reading! !0", ARG0); */
+        req_unlock(reqlockfd);
         seteuid(oldid);
         enable_signaling();
         return 1;
@@ -165,6 +198,7 @@ int request_filled(char *arg)
     fclose(fpout);
     unlink(ARG0);
     rename(tempfile, ARG0);
+    req_unlock(reqlockfd);
     seteuid(oldid);
     enable_signaling();
     return gotit;
@@ -182,6 +216,7 @@ int add_request(char *requestmade)
     char line2[BUFSIZ];
     int x;
     int startnum = 0;
+    int reqlockfd = -1;
     uid_t oldid = geteuid();
     struct aclmember *entry = NULL;
 
@@ -207,12 +242,14 @@ int add_request(char *requestmade)
     }
     delay_signaling();
     seteuid(0);
+    reqlockfd = req_lock(ARG0);         /* serialize the whole queue-file cycle */
     snprintf(tempfile, sizeof(tempfile), "%s.%u.temp", ARG0, getpid());
     fpout = fopen(tempfile, "w");
     if (fpout == NULL) {
         stringreply(200, 158, 0, tempfile);
         /*reply(200, "!RRequest not added -- can't create file %s.!0", tempfile); */
         errorlog("Can't create file %s while adding a request. Permission problem? Disk full?", tempfile);
+        req_unlock(reqlockfd);
         seteuid(oldid);
         enable_signaling();
         return 1;
@@ -229,6 +266,7 @@ int add_request(char *requestmade)
         stringreply(200, 158, 0, ARG0);
         /*reply(200, "!RRequest not added -- can't create file %s.!0", ARG0); */
         errorlog("Can't create file %s while adding a request. Permission problem? Disk full?", ARG0);
+        req_unlock(reqlockfd);
         seteuid(oldid);
         enable_signaling();
         return 1;
@@ -273,6 +311,7 @@ int add_request(char *requestmade)
     unlink(ARG0);
     if (rename(tempfile, ARG0) != 0)
         errorlog("Unable to rename %s to %s: error %d", tempfile, ARG0, errno);
+    req_unlock(reqlockfd);
     seteuid(oldid);
     enable_signaling();
     stringreply(200, 159, 0);
