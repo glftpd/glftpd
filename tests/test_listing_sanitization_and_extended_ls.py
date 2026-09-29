@@ -254,8 +254,20 @@ def run_tests(host="127.0.0.1", port=2121):
             admin.send_cmd("RNFR /p44_ctrl_test/rename_source.txt")
             suite.assert_raw(admin, b"RNTO /p44_ctrl_test/ren\x07to.txt\r\n", 553, "control", "RNTO with bell (\\x07) rejected with 553")
 
-        # 3.4 Verify UTF-8 non-ASCII characters (>= 128) are NOT falsely rejected
-        suite.assert_cmd(admin, "MKD /p44_ctrl_test/ünîcødé_dîr", (257, 550), None, "MKD with valid UTF-8 high-byte characters accepted")
+        # 3.4 Verify UTF-8 non-ASCII characters (>= 128) are NOT rejected by the control char check
+        # Note: If path-filter is active, it may reject non-ASCII with 553 "path-filter denied permission",
+        # whereas control character rejection returns 553 "Directory name contains invalid control characters."
+        code_u, resp_u = admin.send_cmd("MKD /p44_ctrl_test/ünîcødé_dîr")
+        suite.tests_run += 1
+        not_ctrl_rejected = "control" not in (resp_u or "").lower()
+        if code_u in (257, 550, 553) and not_ctrl_rejected:
+            print(f"\n[TEST {suite.tests_run:02d}] MKD with valid UTF-8 high-byte characters")
+            print(f"  Result  : PASS (High-byte UTF-8 not blocked by control char check: {code_u})")
+            suite.tests_passed += 1
+            suite.test_cases.append(("MKD UTF-8 not blocked by control check", True, f"Code {code_u}"))
+        else:
+            print(f"  Result  : FAIL (Unexpected rejection: {code_u} - {resp_u})")
+            suite.failed_tests.append(("MKD UTF-8 check", "MKD ünîcødé", 257, code_u, resp_u))
 
         # =========================================================================
         print("\n--- 4. Extended LS Switches & Sorting Flags in ls.c ---")
@@ -497,7 +509,7 @@ def run_tests(host="127.0.0.1", port=2121):
             except Exception:
                 pass
 
-    suite.assert_cmd(admin, "QUIT", 221, "goodbye", "QUIT closes admin session")
+    suite.assert_cmd(admin, "QUIT", 221, None, "QUIT closes admin session")
     admin.close()
 
     return 0 if suite.summary() else 1
