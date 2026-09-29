@@ -79,7 +79,7 @@ int check_new_name()
         return 2;
 
     if (i >= 1) {
-        for (i = 1; group_name[i] && isprint(group_name[i]); i++)
+        for (i = 0; group_name[i] && isprint(group_name[i]); i++)
             if (group_name[i] == ':' || group_name[i] == ' ' || group_name[i] == '\n')
                 return 1;
         if (group_name[i])
