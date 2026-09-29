@@ -826,11 +826,22 @@ void give_credits(int msgcode, char *args)
         strcat(message, " ");
     } while (1);
 
-    givecreds = strtoll(numcredits, NULL, 0) * multiplier;
-    if (errno == ERANGE) {
-        stringreply(msgcode, 444, 0);
-        /*reply(200, "!BNumber too big!0"); */
-        return;
+    {
+        long long parsed;
+        errno = 0;
+        parsed = strtoll(numcredits, NULL, 0);
+        if (errno == ERANGE || parsed < 0 ||
+            (multiplier > 1 && parsed > LLONG_MAX / multiplier)) {
+            stringreply(msgcode, 444, 0);
+            /*reply(200, "!BNumber too big!0"); */
+            return;
+        }
+        givecreds = parsed * multiplier;
+        if (givecreds <= 0) {
+            stringreply(msgcode, 443, 0);
+            /*reply (200, "!BCredits must be a positive number.!0"); */
+            return;
+        }
     }
     if (lockload_userfile(uf.name)) {
         unlock_userfile(uf.name);
@@ -856,15 +867,13 @@ void give_credits(int msgcode, char *args)
         return;
     }
     tmp = ug.statsection[CSECTION].credits;
-    if (tmp > 0) {
-        tmp += givecreds;
-        if (tmp < 0) {          /* overflow */
-            unlock_userfile(touser);
-            unlock_userfile(uf.name);
-            stringreply(msgcode, 446, 0, ug.name);
-            /*reply(200, "Error: giving %s this many credits results in overflow.", ug.name); */
-            return;
-        }
+    /* wrap guard runs unconditionally (givecreds is now a bounded positive) */
+    if (tmp > LLONG_MAX - givecreds) {  /* overflow */
+        unlock_userfile(touser);
+        unlock_userfile(uf.name);
+        stringreply(msgcode, 446, 0, ug.name);
+        /*reply(200, "Error: giving %s this many credits results in overflow.", ug.name); */
+        return;
     }
     ug.statsection[CSECTION].credits += givecreds;
     update_user(&ug);
@@ -953,11 +962,22 @@ void take_credits(int msgcode, char *args)
             return;
         }
     }
-    takecreds = strtoll(numcredits, NULL, 0) * multiplier;
-    if (errno == ERANGE) {
-        stringreply(msgcode, 444, 0);
-        /*reply(200, "!BNumber too big!0"); */
-        return;
+    {
+        long long parsed;
+        errno = 0;
+        parsed = strtoll(numcredits, NULL, 0);
+        if (errno == ERANGE || parsed < 0 ||
+            (multiplier > 1 && parsed > LLONG_MAX / multiplier)) {
+            stringreply(msgcode, 444, 0);
+            /*reply(200, "!BNumber too big!0"); */
+            return;
+        }
+        takecreds = parsed * multiplier;
+        if (takecreds <= 0) {
+            stringreply(msgcode, 443, 0);
+            /*reply(200, "!BCredits must be a positive number.!0"); */
+            return;
+        }
     }
 
     /* Get message */
@@ -979,14 +999,12 @@ void take_credits(int msgcode, char *args)
         return;
     }
     tmp = ug.statsection[CSECTION].credits;
-    if (tmp < 0) {
-        tmp -= takecreds;
-        if (tmp > 0) {          /* overflow */
-            unlock_userfile(touser);
-            stringreply(msgcode, 591, 0, ug.name);
-            /*reply(200, "Error: taking this many credits from %s results in overflow.", ug.name); */
-            return;
-        }
+    /* wrap guard runs unconditionally (takecreds is now a bounded positive) */
+    if (tmp < LLONG_MIN + takecreds) {  /* underflow */
+        unlock_userfile(touser);
+        stringreply(msgcode, 591, 0, ug.name);
+        /*reply(200, "Error: taking this many credits from %s results in overflow.", ug.name); */
+        return;
     }
 
     ug.statsection[CSECTION].credits -= takecreds;
