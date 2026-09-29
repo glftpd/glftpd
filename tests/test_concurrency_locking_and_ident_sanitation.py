@@ -139,7 +139,7 @@ def run_tests(host="127.0.0.1", port=2121):
         suite.assert_cmd(admin, f"SITE ADDUSER {u_sync} {p_pass} *@127.0.0.1", 200, None, f"Created test user {u_sync}")
 
         # Set user simultaneous login limit to 1
-        suite.assert_cmd(admin, f"SITE CHANGE {u_sync} logins 1", 200, None, f"Configured {u_sync} num_logins=1")
+        suite.assert_cmd(admin, f"SITE CHANGE {u_sync} num_logins 1", 200, None, f"Configured {u_sync} num_logins=1")
 
         # Session 1 connects and authenticates successfully
         c1 = make_client(host, port)
@@ -193,7 +193,7 @@ def run_tests(host="127.0.0.1", port=2121):
         time.sleep(0.3)
 
         # Test per-IP simultaneous login limit (num_logins_ip): 5 total, but max 1 per IP
-        suite.assert_cmd(admin, f"SITE CHANGE {u_sync} logins 5 1", 200, None, f"Configured {u_sync} logins=5 max_per_ip=1")
+        suite.assert_cmd(admin, f"SITE CHANGE {u_sync} num_logins 5 1", 200, None, f"Configured {u_sync} num_logins=5 max_per_ip=1")
 
         cip1 = make_client(host, port)
         if cip1:
@@ -225,13 +225,15 @@ def run_tests(host="127.0.0.1", port=2121):
         time.sleep(0.3)
 
         # Reset login limits for u_sync
-        admin.send_cmd(f"SITE CHANGE {u_sync} logins 0 0")
+        admin.send_cmd(f"SITE CHANGE {u_sync} num_logins 0 0")
 
         # Group simultaneous login testing (maxingroup, gf.max_login) & exemption flag 'x'
         suite.assert_cmd(admin, f"SITE GRPADD {g_sync}", 200, None, f"Created test group {g_sync}")
         suite.assert_cmd(admin, f"SITE GRPCHANGE {g_sync} max_logins 1", 200, None, f"Set {g_sync} max_logins=1")
+        admin.send_cmd(f"SITE DELUSER {u_sync}")
+        suite.assert_cmd(admin, f"SITE GADDUSER {g_sync} {u_sync} {p_pass} *@127.0.0.1", 200, None, f"Created {u_sync} in {g_sync}")
         suite.assert_cmd(admin, f"SITE GADDUSER {g_sync} {u_sync2} {p_pass} *@127.0.0.1", 200, None, f"Created {u_sync2} in {g_sync}")
-        admin.send_cmd(f"SITE CHANGE {u_sync} group {g_sync}")
+
 
         # Member 1 logs in
         cg1 = make_client(host, port)
@@ -390,7 +392,9 @@ def run_tests(host="127.0.0.1", port=2121):
 
         # 3.4 Privpath confinement defense (del_confine_path + check_gpath)
         if cfg.is_available:
+            admin.send_cmd(f"SITE CHANGE {u_wipe} flags +1")
             append_config_lines(cfg, [
+                "-wipe *",
                 "privpath /wipe_outside_secret =SiteOps *"
             ])
             # Unprivileged user attempts to wipe privpath-protected directory
@@ -400,7 +404,7 @@ def run_tests(host="127.0.0.1", port=2121):
 
                 code_wpriv, resp_wpriv = uclient.send_cmd("SITE WIPE /wipe_outside_secret/secret.txt")
                 suite.tests_run += 1
-                if code_wpriv in (200, 550) and ("private path" in resp_wpriv.lower() or "permission denied" in resp_wpriv.lower() or "not allowed" in resp_wpriv.lower()):
+                if code_wpriv in (200, 550) and ("private path" in resp_wpriv.lower() or "permission denied" in resp_wpriv.lower() or "not allowed" in resp_wpriv.lower() or "not have access" in resp_wpriv.lower()):
                     suite.tests_passed += 1
                     suite.test_cases.append(("SITE WIPE unprivileged user blocked from privpath", True, f"Code {code_wpriv}: {resp_wpriv.strip()[:60]}"))
                     print(f"[PASS] SITE WIPE on privpath denied to unprivileged user: {resp_wpriv.strip()[:60]}")
