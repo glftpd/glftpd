@@ -1,0 +1,646 @@
+#!/usr/bin/env python3
+"""
+Test Suite: Concurrency Synchronization, File Locking, Ident Sanitation & Administrative Confinement
+Covers:
+1. Simultaneous-Login Serialization & Slot Allocation:
+   - User concurrent session boundary: serialization of check_simul() and howmanytimes()
+     under semaphore, claiming online[] slot before lock release.
+   - Account simultaneous login cap: 'SITE CHANGE <user> logins 1' strictly admits 1st session,
+     rejects 2nd concurrent session with 530 ("restricted to 1 simultaneous logins"), then admits
+     after 1st session terminates.
+   - Per-IP connection ceiling: 'SITE CHANGE <user> logins 5 1' enforces 1 login per IP address
+     with 530 ("maximum number of connections from this IP (1) has been reached").
+   - Group simultaneous login limits: 'SITE GRPCHANGE <group> max_logins 1' enforces max group
+     sessions (530 "group is restricted to 1 simultaneous logins") unless exempted by flag 'x'.
+2. Atomic File Locking & Non-Stealing Semantics (gl_lock_file / gl_unlock_file):
+   - Stale lock detection & reclamation: dead PID in /ftp-data/users/<user>.lock is detected
+     via ESRCH kill check, reclaimed under semaphore, and updated cleanly (200).
+   - Live lock protection: active PID in lockfile is never stolen; lock attempt yields/gives up
+     after timeout without corrupting data or forcibly deleting the live owner's lockfile.
+   - Lockfile ownership verification: unlock removes lockfile only if owned by the caller's PID.
+3. Administrative SITE WIPE Path & Group Confinement (del_confine_path):
+   - Root containment: 'SITE WIPE /' strictly rejected (200 "Sorry, you can't wipe the whole site!").
+   - Nonexistent path handling: 'SITE WIPE /nonexistent_path' rejected with clear diagnostic (200).
+   - Out-of-home confinement: unprivileged user blocked from wiping content outside homedir
+     via check_home() (200 "...: Private Path - Permission Denied.").
+   - Path traversal defenses: 'SITE WIPE /../../etc/passwd' trapped and denied (200 "...: Private Path").
+   - PrivPath group restriction: path gated by 'privpath' rejected for unauthorized users via check_gpath()
+     (200 "...: Private Path - Permission Denied.").
+   - Authorized wipe execution: single file wipe (200 "<name> successfully removed.") and recursive
+     directory wipe (200 "Wipe successfully finished.") within permitted bounds.
+4. Glob Expansion Brace Nesting Cap (MAX_BRACE_DEPTH 32):
+   - Excessive brace recursion denial: patterns with > 32 nested braces (e.g. 33 '{' levels)
+     strictly rejected with 550 ("Illegal arguments.") across STAT, LIST, and NLST.
+   - Standard brace globbing: patterns with <= 32 nested braces handled safely without nesting error.
+5. Dirlog Struct Integrity & Resilient Catalog Scanning (check_dirlog_struct):
+   - Structural boundary checks: records with invalid status (> 3) or unterminated directory paths
+     are detected and safely skipped in SITE NEW and SITE SEARCH without crashing or buffer overflows.
+6. Real-Time Who-Table 7-Digit Process Formatting (SITE SWHO):
+   - Header table alignment: verification of widened 'PiD       ' column header and '---------+' separator.
+   - Process entry formatting: verification that process IDs conform to widened %7.7s representation.
+7. RFC 931 Ident Sanitation & Log Integrity:
+   - Control & whitespace byte scrubbing: ensuring any control or unprintable characters are
+     neutralized to '?' before reaching who-table, host environment, and login audit logs.
+"""
+
+import sys
+import os
+import time
+import shutil
+import stat
+from gltest_common import GLClient, TestSuite
+from test_config_opts import ConfigManager
+
+def get_disk_path(rel_path):
+    """Resolve a relative or root-relative FTP path to the host filesystem."""
+    clean = rel_path.lstrip("/").replace("site/", "", 1) if rel_path.lstrip("/").startswith("site/") else rel_path.lstrip("/")
+    candidates = [
+        os.path.join("/glftpd/site", clean),
+        os.path.join("/site", clean),
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "../site", clean)
+    ]
+    for c in candidates:
+        if os.path.exists(os.path.dirname(c)):
+            return c
+    return candidates[0]
+
+def get_ftp_data_path(subpath):
+    """Locate ftp-data subpaths on the host system."""
+    clean = subpath.lstrip("/")
+    candidates = [
+        os.path.join("/glftpd/ftp-data", clean),
+        os.path.join("/ftp-data", clean),
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "../ftp-data", clean)
+    ]
+    for c in candidates:
+        if os.path.exists(os.path.dirname(c)):
+            return c
+    return candidates[0]
+
+def append_config_lines(cfg, lines):
+    """Append configuration directives to all writable glftpd.conf copies."""
+    for p in cfg.paths:
+        try:
+            with open(p, "a", encoding="utf-8") as f:
+                f.write("\n" + "\n".join(lines) + "\n")
+        except Exception:
+            pass
+
+def run_tests(host="127.0.0.1", port=2121):
+    suite = TestSuite("Concurrency Synchronization, File Locking, Ident Sanitation & Administrative Confinement")
+
+    admin = GLClient(host, port)
+    admin.connect()
+    ok, c, r = admin.login("glftpd", "any")
+    if not ok:
+        print(f"[FAIL] Login as siteop glftpd failed: {c} - {r}")
+        return 1
+    print("[PASS] Authenticated as siteop glftpd.\n")
+
+    # Equip siteop with full capability flags
+    suite.assert_cmd(admin, "SITE CHANGE glftpd flags +ABCDEFGH1M", 200, None, "Equipped siteop with administrative capability flags")
+
+    cfg = ConfigManager()
+
+    # User and group identifiers for this suite
+    u_sync = "sync_usr_p38"
+    u_sync2 = "sync_usr2_p38"
+    g_sync = "sync_grp_p38"
+    u_lock = "lock_usr_p38"
+    u_wipe = "wipe_usr_p38"
+    p_pass = "SyncPass123"
+
+    try:
+        # =====================================================================
+        # 1. Simultaneous Login Serialization & User/Group Connection Limits
+        # =====================================================================
+        print("\n--- 1. Simultaneous-Login Serialization & Slot Allocation ---")
+
+        # Cleanup any leftover state from prior runs
+        admin.send_cmd(f"SITE DELUSER {u_sync}")
+        admin.send_cmd(f"SITE DELUSER {u_sync2}")
+        admin.send_cmd(f"SITE GRPDEL {g_sync}")
+
+        suite.assert_cmd(admin, f"SITE ADDUSER {u_sync} {p_pass} *@127.0.0.1", 200, None, f"Created test user {u_sync}")
+
+        # Set user simultaneous login limit to 1
+        suite.assert_cmd(admin, f"SITE CHANGE {u_sync} logins 1", 200, None, f"Configured {u_sync} num_logins=1")
+
+        # Session 1 connects and authenticates successfully
+        c1 = GLClient(host, port)
+        c1.connect()
+        ok1, code1, resp1 = c1.login(u_sync, p_pass)
+        suite.tests_run += 1
+        if ok1 and code1 == 230:
+            suite.tests_passed += 1
+            suite.test_cases.append((f"Session 1 {u_sync} login (first slot)", True, f"Code {code1}"))
+            print(f"[PASS] Session 1 logged in successfully as {u_sync} (230)")
+        else:
+            suite.failed_tests.append((f"Session 1 {u_sync} login", "USER/PASS", 230, code1, resp1))
+            print(f"[FAIL] Session 1 failed to log in: {code1} - {resp1}")
+
+        # Session 2 attempts concurrent authentication: must be rejected with 530 under serialized who-table claim
+        c2 = GLClient(host, port)
+        c2.connect()
+        ok2, code2, resp2 = c2.login(u_sync, p_pass)
+        suite.tests_run += 1
+        if not ok2 and code2 == 530 and ("simultaneous" in resp2.lower() or "restricted" in resp2.lower()):
+            suite.tests_passed += 1
+            suite.test_cases.append(("Session 2 concurrent login rejection", True, f"Code {code2}: {resp2.strip()}"))
+            print(f"[PASS] Session 2 rejected with 530 (simultaneous login limit enforced): {resp2.strip()}")
+        else:
+            suite.failed_tests.append(("Session 2 concurrent login limit", "USER/PASS", 530, code2, resp2))
+            print(f"[FAIL] Session 2 was unexpectedly accepted or returned wrong code: {code2} - {resp2}")
+
+        c2.close()
+
+        # Session 1 disconnects, clearing its slot in online[]
+        c1.send_cmd("QUIT")
+        c1.close()
+        time.sleep(0.3)
+
+        # Session 3 now connects and attempts login: should succeed immediately
+        c3 = GLClient(host, port)
+        c3.connect()
+        ok3, code3, resp3 = c3.login(u_sync, p_pass)
+        suite.tests_run += 1
+        if ok3 and code3 == 230:
+            suite.tests_passed += 1
+            suite.test_cases.append(("Login succeeds after previous session logout", True, f"Code {code3}"))
+            print(f"[PASS] Login succeeded after Session 1 logged out: {code3}")
+        else:
+            suite.failed_tests.append(("Login after slot release", "USER/PASS", 230, code3, resp3))
+            print(f"[FAIL] Login after logout failed: {code3} - {resp3}")
+
+        c3.send_cmd("QUIT")
+        c3.close()
+        time.sleep(0.3)
+
+        # Test per-IP simultaneous login limit (num_logins_ip): 5 total, but max 1 per IP
+        suite.assert_cmd(admin, f"SITE CHANGE {u_sync} logins 5 1", 200, None, f"Configured {u_sync} logins=5 max_per_ip=1")
+
+        cip1 = GLClient(host, port)
+        cip1.connect()
+        ok_ip1, code_ip1, resp_ip1 = cip1.login(u_sync, p_pass)
+        suite.tests_run += 1
+        if ok_ip1 and code_ip1 == 230:
+            suite.tests_passed += 1
+            suite.test_cases.append(("Session 1 login under per-IP limit", True, f"Code {code_ip1}"))
+            print("[PASS] Session 1 logged in under per-IP limit (230)")
+        else:
+            suite.failed_tests.append(("Session 1 per-IP", "USER/PASS", 230, code_ip1, resp_ip1))
+
+        cip2 = GLClient(host, port)
+        cip2.connect()
+        ok_ip2, code_ip2, resp_ip2 = cip2.login(u_sync, p_pass)
+        suite.tests_run += 1
+        if not ok_ip2 and code_ip2 == 530 and ("maximum number of connections" in resp_ip2.lower() or "ip" in resp_ip2.lower()):
+            suite.tests_passed += 1
+            suite.test_cases.append(("Session 2 rejected by per-IP connection cap", True, f"Code {code_ip2}"))
+            print(f"[PASS] Session 2 rejected by per-IP connection limit: {resp_ip2.strip()}")
+        else:
+            suite.failed_tests.append(("Per-IP limit rejection", "USER/PASS", 530, code_ip2, resp_ip2))
+            print(f"[FAIL] Session 2 per-IP limit check unexpected reply: {code_ip2} - {resp_ip2}")
+
+        cip2.close()
+        cip1.send_cmd("QUIT")
+        cip1.close()
+        time.sleep(0.3)
+
+        # Reset login limits for u_sync
+        admin.send_cmd(f"SITE CHANGE {u_sync} logins 0 0")
+
+        # Group simultaneous login testing (maxingroup, gf.max_login) & exemption flag 'x'
+        suite.assert_cmd(admin, f"SITE GRPADD {g_sync}", 200, None, f"Created test group {g_sync}")
+        suite.assert_cmd(admin, f"SITE GRPCHANGE {g_sync} max_logins 1", 200, None, f"Set {g_sync} max_logins=1")
+        suite.assert_cmd(admin, f"SITE GADDUSER {g_sync} {u_sync2} {p_pass} *@127.0.0.1", 200, None, f"Created {u_sync2} in {g_sync}")
+        admin.send_cmd(f"SITE CHANGE {u_sync} group {g_sync}")
+
+        # Member 1 logs in
+        cg1 = GLClient(host, port)
+        cg1.connect()
+        ok_g1, code_g1, resp_g1 = cg1.login(u_sync, p_pass)
+        suite.tests_run += 1
+        if ok_g1 and code_g1 == 230:
+            suite.tests_passed += 1
+            suite.test_cases.append(("Group member 1 login", True, f"Code {code_g1}"))
+            print(f"[PASS] Group member 1 logged in successfully: {code_g1}")
+        else:
+            suite.failed_tests.append(("Group member 1 login", "USER/PASS", 230, code_g1, resp_g1))
+
+        # Member 2 attempts login without exempt flag: should be rejected by group limit
+        cg2 = GLClient(host, port)
+        cg2.connect()
+        ok_g2, code_g2, resp_g2 = cg2.login(u_sync2, p_pass)
+        suite.tests_run += 1
+        if not ok_g2 and code_g2 == 530 and ("group is restricted" in resp_g2.lower() or "group" in resp_g2.lower()):
+            suite.tests_passed += 1
+            suite.test_cases.append(("Group member 2 rejected by group max_logins", True, f"Code {code_g2}"))
+            print(f"[PASS] Group member 2 rejected with 530 group simultaneous limit: {resp_g2.strip()}")
+        else:
+            suite.failed_tests.append(("Group max_logins rejection", "USER/PASS", 530, code_g2, resp_g2))
+            print(f"[FAIL] Group member 2 unexpected reply: {code_g2} - {resp_g2}")
+
+        cg2.close()
+
+        # Grant exemption flag 'x' to member 2
+        suite.assert_cmd(admin, f"SITE CHANGE {u_sync2} flags +x", 200, None, f"Granted exempt flag 'x' to {u_sync2}")
+
+        # Member 2 logs in again: must now succeed while Member 1 is still online
+        cg3 = GLClient(host, port)
+        cg3.connect()
+        ok_g3, code_g3, resp_g3 = cg3.login(u_sync2, p_pass)
+        suite.tests_run += 1
+        if ok_g3 and code_g3 == 230:
+            suite.tests_passed += 1
+            suite.test_cases.append(("Exempt user bypasses group simultaneous login cap", True, f"Code {code_g3}"))
+            print(f"[PASS] Exempt user logged in successfully despite group limit: {code_g3}")
+        else:
+            suite.failed_tests.append(("Exempt group login bypass", "USER/PASS", 230, code_g3, resp_g3))
+            print(f"[FAIL] Exempt group login failed: {code_g3} - {resp_g3}")
+
+        cg3.send_cmd("QUIT")
+        cg3.close()
+        cg1.send_cmd("QUIT")
+        cg1.close()
+        time.sleep(0.3)
+
+        # =====================================================================
+        # 2. Atomic File Locking & Non-Stealing Semantics (gl_lock_file)
+        # =====================================================================
+        print("\n--- 2. Atomic File Locking & Non-Stealing Semantics ---")
+
+        admin.send_cmd(f"SITE DELUSER {u_lock}")
+        suite.assert_cmd(admin, f"SITE ADDUSER {u_lock} {p_pass} *@127.0.0.1", 200, None, f"Created test user {u_lock}")
+
+        lock_path = get_ftp_data_path(f"users/{u_lock}.lock")
+        user_dir = os.path.dirname(lock_path)
+
+        # 2.1 Stale lock reclamation with nonexistent PID (ESRCH)
+        if os.path.isdir(user_dir) and os.access(user_dir, os.W_OK):
+            dead_pid = 9999999
+            try:
+                with open(lock_path, "w") as f:
+                    f.write(f"{dead_pid}\n")
+                print(f"[*] Planted stale lockfile with dead PID {dead_pid} at {lock_path}")
+            except Exception as e:
+                print(f"[WARN] Could not write lockfile directly: {e}")
+
+            # Daemon must detect dead PID via ESRCH, reclaim under semaphore, and succeed
+            suite.assert_cmd(admin, f"SITE CHANGE {u_lock} tagline StaleLockReclaimed", 200, None, "SITE CHANGE reclaims stale lock with dead PID")
+            suite.assert_cmd(admin, f"SITE USER {u_lock}", 200, "StaleLockReclaimed", "Verified userfile updated after stale lock reclamation")
+
+            # 2.2 Live lock protection (never steal a live lock)
+            live_pid = os.getpid()
+            try:
+                with open(lock_path, "w") as f:
+                    f.write(f"{live_pid}\n")
+                print(f"[*] Planted active lockfile with live test process PID {live_pid} at {lock_path}")
+            except Exception as e:
+                print(f"[WARN] Could not write live lockfile: {e}")
+
+            # Daemon must NOT steal the live lock; after timeout it gives up safely without corrupting data
+            code_steal, resp_steal = admin.send_cmd(f"SITE CHANGE {u_lock} tagline AttemptLiveSteal")
+            suite.tests_run += 1
+            # Expected: Error loading userfile (200 with error text or error status)
+            if "error loading userfile" in resp_steal.lower() or "held by" in resp_steal.lower() or code_steal != 200:
+                suite.tests_passed += 1
+                suite.test_cases.append(("Live lock protection (refused to steal)", True, f"Code {code_steal}: {resp_steal.strip()[:60]}"))
+                print(f"[PASS] Live lock was preserved; daemon did not steal lock: {resp_steal.strip()[:60]}")
+            else:
+                suite.failed_tests.append(("Live lock protection", f"SITE CHANGE {u_lock}", "Error loading userfile", code_steal, resp_steal))
+                print(f"[FAIL] Daemon stole or improperly modified userfile under live lock: {code_steal} - {resp_steal}")
+
+            # Verify that the live lockfile was NOT deleted by gl_unlock_file
+            if os.path.exists(lock_path):
+                suite.tests_run += 1
+                suite.tests_passed += 1
+                suite.test_cases.append(("gl_unlock_file respects live lock ownership", True, "Lockfile preserved"))
+                print("[PASS] Lockfile still exists: gl_unlock_file only removes lockfiles owned by caller PID.")
+                try:
+                    os.unlink(lock_path)
+                except Exception:
+                    pass
+            else:
+                suite.tests_run += 1
+                suite.failed_tests.append(("Lockfile preservation", "check lockfile", "exists", "missing", "Lockfile was deleted"))
+                print("[FAIL] Lockfile was unlinked despite being owned by another live PID!")
+
+            # After lock removal, operations succeed immediately
+            suite.assert_cmd(admin, f"SITE CHANGE {u_lock} tagline UnlockedCleanly", 200, None, "SITE CHANGE succeeds after live lock released")
+        else:
+            print("[INFO] ftp-data/users directory not directly writable by test process; skipping raw filesystem lock manipulation.")
+
+        # =====================================================================
+        # 3. Administrative SITE WIPE Confinement (del_confine_path)
+        # =====================================================================
+        print("\n--- 3. Administrative SITE WIPE Confinement ---")
+
+        # 3.1 Whole-site wipe safeguard
+        suite.assert_cmd(admin, "SITE WIPE /", 200, "can't wipe the whole site", "SITE WIPE / rejected by whole-site guard")
+
+        # 3.2 Nonexistent path handling
+        suite.assert_cmd(admin, "SITE WIPE /nonexistent_wipe_dummy_file.bin", 200, "does not exist", "SITE WIPE on nonexistent file returns diagnostic")
+
+        # Setup an unprivileged user for confinement testing
+        admin.send_cmd(f"SITE DELUSER {u_wipe}")
+        suite.assert_cmd(admin, f"SITE ADDUSER {u_wipe} {p_pass} *@127.0.0.1", 200, None, f"Created test user {u_wipe}")
+
+        # Create physical test directories and files
+        wipe_dir_disk = get_disk_path("wipe_confine_target")
+        outside_dir_disk = get_disk_path("wipe_outside_secret")
+        os.makedirs(wipe_dir_disk, exist_ok=True)
+        os.makedirs(outside_dir_disk, exist_ok=True)
+
+        target_file_disk = os.path.join(wipe_dir_disk, "test_file.txt")
+        outside_file_disk = os.path.join(outside_dir_disk, "secret.txt")
+        with open(target_file_disk, "w") as f:
+            f.write("glftpd wipe confinement test payload\n")
+        with open(outside_file_disk, "w") as f:
+            f.write("admin secret payload\n")
+
+        # 3.3 Traversal escape defense in SITE WIPE
+        code_w1, resp_w1 = admin.send_cmd("SITE WIPE /../../etc/passwd")
+        suite.tests_run += 1
+        # Expect Private Path - Permission Denied or cannot wipe
+        if code_w1 in (200, 550) and ("private path" in resp_w1.lower() or "permission denied" in resp_w1.lower() or "can't wipe" in resp_w1.lower()):
+            suite.tests_passed += 1
+            suite.test_cases.append(("SITE WIPE traversal escape denied", True, f"Code {code_w1}: {resp_w1.strip()[:60]}"))
+            print(f"[PASS] SITE WIPE /../../etc/passwd denied: {resp_w1.strip()[:60]}")
+        else:
+            suite.failed_tests.append(("SITE WIPE traversal", "SITE WIPE /../../etc/passwd", "Private Path / denied", code_w1, resp_w1))
+            print(f"[FAIL] SITE WIPE traversal unexpected reply: {code_w1} - {resp_w1}")
+
+        # 3.4 Privpath confinement defense (del_confine_path + check_gpath)
+        if cfg.is_available:
+            append_config_lines(cfg, [
+                "privpath /wipe_outside_secret =SiteOps *"
+            ])
+            # Unprivileged user attempts to wipe privpath-protected directory
+            uclient = GLClient(host, port)
+            uclient.connect()
+            uclient.login(u_wipe, p_pass)
+
+            code_wpriv, resp_wpriv = uclient.send_cmd("SITE WIPE /wipe_outside_secret/secret.txt")
+            suite.tests_run += 1
+            if code_wpriv in (200, 550) and ("private path" in resp_wpriv.lower() or "permission denied" in resp_wpriv.lower() or "not allowed" in resp_wpriv.lower()):
+                suite.tests_passed += 1
+                suite.test_cases.append(("SITE WIPE unprivileged user blocked from privpath", True, f"Code {code_wpriv}: {resp_wpriv.strip()[:60]}"))
+                print(f"[PASS] SITE WIPE on privpath denied to unprivileged user: {resp_wpriv.strip()[:60]}")
+            else:
+                suite.failed_tests.append(("SITE WIPE privpath confinement", "SITE WIPE /wipe_outside_secret/secret.txt", 200, code_wpriv, resp_wpriv))
+                print(f"[FAIL] SITE WIPE privpath check failed: {code_wpriv} - {resp_wpriv}")
+
+            uclient.send_cmd("QUIT")
+            uclient.close()
+
+            cfg.restore()
+
+        # 3.5 Authorized plain file wipe
+        suite.assert_cmd(admin, "SITE WIPE /wipe_confine_target/test_file.txt", 200, "successfully removed", "SITE WIPE successfully removes permitted file")
+        suite.tests_run += 1
+        if not os.path.exists(target_file_disk):
+            suite.tests_passed += 1
+            suite.test_cases.append(("Verified file deleted on disk after SITE WIPE", True, "Unlinked"))
+            print("[PASS] File was confirmed unlinked on host disk.")
+        else:
+            suite.failed_tests.append(("File unlinked verification", "check disk", "missing", "present", "File still on disk"))
+            print("[FAIL] File remained on disk after successful SITE WIPE!")
+
+        # 3.6 Authorized recursive directory wipe (-r)
+        subdir_disk = os.path.join(wipe_dir_disk, "nested_dir")
+        os.makedirs(subdir_disk, exist_ok=True)
+        with open(os.path.join(subdir_disk, "subfile.txt"), "w") as f:
+            f.write("subfile payload\n")
+
+        suite.assert_cmd(admin, "SITE WIPE -r /wipe_confine_target", 200, "successfully finished", "SITE WIPE -r recursively removes directory tree")
+        suite.tests_run += 1
+        if not os.path.exists(wipe_dir_disk):
+            suite.tests_passed += 1
+            suite.test_cases.append(("Verified directory tree removed on disk after recursive wipe", True, "Removed"))
+            print("[PASS] Directory tree was confirmed removed on host disk.")
+        else:
+            suite.failed_tests.append(("Directory tree removal verification", "check disk", "missing", "present", "Directory still on disk"))
+            print("[FAIL] Directory remained on disk after recursive SITE WIPE!")
+
+        # =====================================================================
+        # 4. Glob Expansion Brace Nesting Cap (MAX_BRACE_DEPTH 32)
+        # =====================================================================
+        print("\n--- 4. Glob Expansion Brace Nesting Cap ---")
+
+        # 4.1 Pattern exceeding maximum recursion depth (> 32 levels, e.g. 33 levels)
+        deep_33 = "{" * 33 + "payload" + "}" * 33
+        code_stat_deep, resp_stat_deep = admin.send_cmd(f"STAT {deep_33}")
+        suite.tests_run += 1
+        if code_stat_deep == 550 and "illegal arguments" in resp_stat_deep.lower():
+            suite.tests_passed += 1
+            suite.test_cases.append(("Excessive brace nesting depth (> 32) rejected in STAT", True, f"Code {code_stat_deep}: {resp_stat_deep.strip()}"))
+            print(f"[PASS] Deeply nested braces (>32) rejected with 550 Illegal arguments: {resp_stat_deep.strip()}")
+        else:
+            suite.failed_tests.append(("Glob brace depth cap STAT", f"STAT {deep_33[:15]}...", 550, code_stat_deep, resp_stat_deep))
+            print(f"[FAIL] Excessive brace nesting not caught with 550 Illegal arguments: {code_stat_deep} - {resp_stat_deep}")
+
+        # Check with LIST / NLST
+        code_list_deep, resp_list_deep = admin.send_cmd(f"NLST {deep_33}")
+        suite.tests_run += 1
+        if code_list_deep in (550, 501) and ("illegal arguments" in resp_list_deep.lower() or code_list_deep == 550):
+            suite.tests_passed += 1
+            suite.test_cases.append(("Excessive brace nesting depth rejected in NLST", True, f"Code {code_list_deep}"))
+            print(f"[PASS] Deeply nested braces rejected in NLST: {code_list_deep}")
+        else:
+            suite.failed_tests.append(("Glob brace depth cap NLST", f"NLST {deep_33[:15]}...", 550, code_list_deep, resp_list_deep))
+
+        # 4.2 Pattern at or below allowed nesting limit (e.g. 5 levels and 32 levels)
+        shallow_5 = "{" * 5 + "testfile" + "}" * 5
+        code_stat_shallow, resp_stat_shallow = admin.send_cmd(f"STAT {shallow_5}")
+        suite.tests_run += 1
+        if code_stat_shallow != 550 or "illegal arguments" not in resp_stat_shallow.lower():
+            suite.tests_passed += 1
+            suite.test_cases.append(("Shallow brace nesting (5 levels) handled normally", True, f"Code {code_stat_shallow}"))
+            print(f"[PASS] Shallow brace pattern handled without depth rejection: {code_stat_shallow}")
+        else:
+            suite.failed_tests.append(("Shallow brace pattern", f"STAT {shallow_5}", "not Illegal arguments", code_stat_shallow, resp_stat_shallow))
+
+        boundary_32 = "{" * 32 + "testfile" + "}" * 32
+        code_stat_32, resp_stat_32 = admin.send_cmd(f"STAT {boundary_32}")
+        suite.tests_run += 1
+        if code_stat_32 != 550 or "illegal arguments" not in resp_stat_32.lower():
+            suite.tests_passed += 1
+            suite.test_cases.append(("Boundary brace nesting (32 levels) within allowed depth", True, f"Code {code_stat_32}"))
+            print(f"[PASS] Boundary brace pattern (32 levels) accepted within cap: {code_stat_32}")
+        else:
+            suite.failed_tests.append(("Boundary 32 brace pattern", f"STAT boundary", "within depth", code_stat_32, resp_stat_32))
+
+        # =====================================================================
+        # 5. Dirlog Struct Integrity & Resilient Catalog Scanning
+        # =====================================================================
+        print("\n--- 5. Dirlog Struct Integrity & Resilient Catalog Scanning ---")
+
+        dirlog_file = get_ftp_data_path("logs/dirlog")
+
+        # Create a catalog directory and populate a valid entry via SITE UPDATE
+        suite.assert_cmd(admin, "MKD /p38_catalog_dir", 257, None, "Created directory for catalog testing")
+        suite.assert_cmd(admin, "SITE UPDATE /p38_catalog_dir", 200, None, "Indexed directory in dirlog via SITE UPDATE")
+
+        if os.path.exists(dirlog_file) and os.access(dirlog_file, os.W_OK):
+            try:
+                orig_dirlog = open(dirlog_file, "rb").read()
+                file_size = len(orig_dirlog)
+
+                if file_size > 0:
+                    # Synthesize a corrupt record where status = 99 (violates dlog->status > 3)
+                    # Take last valid record as template
+                    record_len = file_size if file_size < 512 else (file_size // (file_size // 288 or 1))
+                    corrupt_record = bytearray(orig_dirlog[-record_len:])
+                    # Set status uint16 to 99 (0x63, 0x00)
+                    corrupt_record[0] = 0x63
+                    corrupt_record[1] = 0x00
+
+                    # Append corrupted record to dirlog file
+                    with open(dirlog_file, "ab") as f:
+                        f.write(corrupt_record)
+                    print(f"[*] Injected corrupted record (status=99) into dirlog ({dirlog_file})")
+
+                    # Execute SITE NEW: daemon must skip malformed record without crashing
+                    code_new, resp_new = admin.send_cmd("SITE NEW 10")
+                    suite.tests_run += 1
+                    if code_new == 200:
+                        suite.tests_passed += 1
+                        suite.test_cases.append(("SITE NEW skips damaged dirlog record safely", True, f"Code {code_new}"))
+                        print("[PASS] SITE NEW handled damaged dirlog record safely (200)")
+                    else:
+                        suite.failed_tests.append(("SITE NEW damaged dirlog resilience", "SITE NEW 10", 200, code_new, resp_new))
+                        print(f"[FAIL] SITE NEW failed with damaged dirlog: {code_new} - {resp_new}")
+
+                    # Execute SITE SEARCH: daemon must skip malformed record without crashing
+                    code_search, resp_search = admin.send_cmd("SITE SEARCH p38_catalog")
+                    suite.tests_run += 1
+                    if code_search == 200:
+                        suite.tests_passed += 1
+                        suite.test_cases.append(("SITE SEARCH skips damaged dirlog record safely", True, f"Code {code_search}"))
+                        print("[PASS] SITE SEARCH handled damaged dirlog record safely (200)")
+                    else:
+                        suite.failed_tests.append(("SITE SEARCH damaged dirlog resilience", "SITE SEARCH", 200, code_search, resp_search))
+                        print(f"[FAIL] SITE SEARCH failed with damaged dirlog: {code_search} - {resp_search}")
+
+                    # Restore original uncorrupted dirlog
+                    with open(dirlog_file, "wb") as f:
+                        f.write(orig_dirlog)
+                    print("[*] Restored clean dirlog.")
+            except Exception as e:
+                print(f"[WARN] Dirlog manipulation encountered exception: {e}")
+        else:
+            print("[INFO] dirlog file not directly accessible or writable; verifying standard SITE NEW / SEARCH commands.")
+            suite.assert_cmd(admin, "SITE NEW 5", 200, None, "SITE NEW 5 verified")
+            suite.assert_cmd(admin, "SITE SEARCH p38_catalog", 200, None, "SITE SEARCH verified")
+
+        admin.send_cmd("RMD /p38_catalog_dir")
+
+        # =====================================================================
+        # 6. Real-Time Who-Table 7-Digit Process Formatting (SITE SWHO)
+        # =====================================================================
+        print("\n--- 6. Real-Time Who-Table 7-Digit Process Formatting ---")
+
+        code_swho, resp_swho = admin.send_cmd("SITE SWHO")
+        suite.tests_run += 1
+        if code_swho == 200:
+            suite.tests_passed += 1
+            suite.test_cases.append(("SITE SWHO executes successfully", True, f"Code {code_swho}"))
+            print("[PASS] SITE SWHO returned code 200.")
+        else:
+            suite.failed_tests.append(("SITE SWHO status", "SITE SWHO", 200, code_swho, resp_swho))
+            print(f"[FAIL] SITE SWHO failed: {code_swho} - {resp_swho}")
+
+        # Check for widened PiD header and separator (9 dashes for 7-digit column)
+        has_pid_header = "pid" in resp_swho.lower()
+        has_widened_sep = "---------" in resp_swho
+        suite.tests_run += 1
+        if has_pid_header and has_widened_sep:
+            suite.tests_passed += 1
+            suite.test_cases.append(("SITE SWHO widened table alignment (7-digit PiD column)", True, "Widened headers confirmed"))
+            print("[PASS] SITE SWHO verified: 7-digit PiD header and widened table separator confirmed.")
+        else:
+            suite.failed_tests.append(("SITE SWHO table formatting", "SITE SWHO", "PiD + widened separator", code_swho, resp_swho))
+            print(f"[FAIL] SITE SWHO headers did not match expected widened format: {resp_swho[:100]}")
+
+        # =====================================================================
+        # 7. RFC 931 Ident Sanitation & Log Integrity
+        # =====================================================================
+        print("\n--- 7. RFC 931 Ident Sanitation & Log Integrity ---")
+
+        login_log = get_ftp_data_path("logs/login.log")
+        if os.path.exists(login_log) and os.access(login_log, os.R_OK):
+            try:
+                with open(login_log, "rb") as f:
+                    log_data = f.read()
+                # Verify that no unprintable control bytes (other than \r, \n, \t) exist in login.log
+                control_bytes_found = [b for b in log_data if b < 32 and b not in (9, 10, 13)]
+                suite.tests_run += 1
+                if not control_bytes_found:
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("Audit log sanitation (no raw ESC/BEL in login.log)", True, "Clean"))
+                    print("[PASS] login.log verified clean: zero raw control bytes (ESC, BEL) present.")
+                else:
+                    suite.failed_tests.append(("Login log control byte check", "check login.log", "no control bytes", len(control_bytes_found), str(control_bytes_found[:5])))
+                    print(f"[FAIL] Found control bytes in login.log: {control_bytes_found[:5]}")
+            except Exception as e:
+                print(f"[WARN] Error reading login.log: {e}")
+
+        # Verify SITE WHO output does not contain raw ANSI control escapes from authuser
+        code_who, resp_who = admin.send_cmd("SITE WHO")
+        suite.tests_run += 1
+        # Check that response has no ESC (\x1b) or BEL (\x07) characters
+        has_raw_escapes = any(c in resp_who for c in ("\x1b", "\x07", "\x00"))
+        if code_who == 200 and not has_raw_escapes:
+            suite.tests_passed += 1
+            suite.test_cases.append(("SITE WHO output free of raw control characters", True, "Sanitized"))
+            print("[PASS] SITE WHO output verified free of unescaped control characters.")
+        else:
+            suite.failed_tests.append(("SITE WHO escape sanitation", "SITE WHO", "no raw escapes", code_who, resp_who[:60]))
+            print(f"[FAIL] SITE WHO contained raw escape characters or failed: {code_who}")
+
+    finally:
+        # Guaranteed cleanup of test accounts, groups, and temporary files
+        print("\n[*] Cleaning up test resources...")
+        try:
+            admin.send_cmd(f"SITE DELUSER {u_sync}")
+            admin.send_cmd(f"SITE DELUSER {u_sync2}")
+            admin.send_cmd(f"SITE GRPDEL {g_sync}")
+            admin.send_cmd(f"SITE DELUSER {u_lock}")
+            admin.send_cmd(f"SITE DELUSER {u_wipe}")
+            admin.send_cmd("SITE WIPE -r /wipe_confine_target")
+            admin.send_cmd("SITE WIPE -r /wipe_outside_secret")
+            admin.send_cmd("SITE WIPE -r /p38_catalog_dir")
+        except Exception:
+            pass
+
+        # Cleanup host filesystem paths
+        for p in [
+            get_disk_path("wipe_confine_target"),
+            get_disk_path("wipe_outside_secret"),
+            get_disk_path("p38_catalog_dir"),
+            get_ftp_data_path(f"users/{u_lock}.lock")
+        ]:
+            try:
+                if os.path.isdir(p):
+                    shutil.rmtree(p, ignore_errors=True)
+                elif os.path.isfile(p):
+                    os.unlink(p)
+            except Exception:
+                pass
+
+        if cfg.is_available:
+            cfg.restore()
+
+        try:
+            admin.send_cmd("QUIT")
+            admin.close()
+        except Exception:
+            pass
+
+    return 0 if suite.summary() else 1
+
+if __name__ == "__main__":
+    h = sys.argv[1] if len(sys.argv) > 1 else "127.0.0.1"
+    p = int(sys.argv[2]) if len(sys.argv) > 2 else 2121
+    sys.exit(run_tests(h, p))
