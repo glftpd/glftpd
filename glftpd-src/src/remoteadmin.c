@@ -1842,16 +1842,21 @@ int gfchange_mult(char *incoming)
         /*reply(530, "} not found in list of groups."); */
         return 1;
     }
-
-    for (; --i >= 0;) {
-        snprintf(changetext, sizeof(changetext), "%s %s", names[i], &nameptr[2]);
-        if (gfchange(200, changetext, 1)) {
-            stringreply(200, 411, 1, names[i]);
-            /*lreply(200, "Error modifying %s", names[i]); */
-        } else {
-            stringreply(200, 412, 1, names[i]);
-            /*lreply(200, "Successfully modified %s", names[i]); */
-            exitcode = 0;       /* if at least one was successful, we return success */
+    {
+        /* the text after "}", as in ufchange_mult() */
+        char *rest = strtok(NULL, "");
+        if (rest == NULL)
+            rest = "";
+        for (; --i >= 0;) {
+            snprintf(changetext, sizeof(changetext), "%s %s", names[i], rest);
+            if (gfchange(200, changetext, 1)) {
+                stringreply(200, 411, 1, names[i]);
+                /*lreply(200, "Error modifying %s", names[i]); */
+            } else {
+                stringreply(200, 412, 1, names[i]);
+                /*lreply(200, "Successfully modified %s", names[i]); */
+                exitcode = 0;       /* if at least one was successful, we return success */
+            }
         }
     }
     stringreply(200, 406, 0);
