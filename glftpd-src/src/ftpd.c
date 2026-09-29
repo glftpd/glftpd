@@ -6242,6 +6242,19 @@ int main(int argc, char **argv, char **envp)
             if (strcasecmp("UNKNOWN", ident)) {
                 authenticated++;
                 gl_auto_check_strcpy(authuser, ident, sizeof(authuser));
+                /* The peer's identd controls these bytes and rfc931()'s
+                 * sscanf("%255s") stops only at whitespace, so ESC/BEL/CR/LF
+                 * survive. Neutralize control/space bytes at this single
+                 * adoption point -- before authuser reaches login.log, the
+                 * SITE WHO host field (pids.c) and the HOST env -- mirroring
+                 * the filename scrub at ftpd.c:1459-1461. */
+                {
+                    int loop;
+                    for (loop = 0; authuser[loop]; loop++)
+                        if (isspace((unsigned char) authuser[loop]) ||
+                            iscntrl((unsigned char) authuser[loop]))
+                            authuser[loop] = '?';
+                }
             } else
                 strcpy(authuser, "*");
         } else
