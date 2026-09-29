@@ -180,6 +180,7 @@ int cwd(char *path);
 int cwdx(char *reqdir, char *numtimes);
 int delay_signaling(void);
 int delcmd(char *name);
+void del_confine_path(const char *name, int islnk, char *result);
 int deluser(int msgcode, char *args);
 int display_file(int msgcode, char *showname);
 int enable_signaling(void);

@@ -1523,6 +1523,19 @@ int sitewipe(int msgcode, char *name)
     }
 
     {
+        char confpath[MAXPATHLEN];
+        /* Confine WIPE to the caller's home and group paths, as DELE/RMD do;
+         * wipedir()'s unlink/rmdir runs as root. A symlink target is removed
+         * itself, so check its location rather than where it points. */
+        del_confine_path(name, S_ISLNK(st.st_mode), confpath);
+        if (!check_gpath(confpath) || !check_home(confpath)) {
+            stringreply(msgcode, 512, 0, name);
+            /*reply(msgcode, "%s: Private Path - Permission Denied.", name); */
+            return 1;
+        }
+    }
+
+    {
         int rightsnum = 1;
         if (S_ISDIR(st.st_mode))
             rightsnum = 2;

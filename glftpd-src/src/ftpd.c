@@ -3766,11 +3766,11 @@ void nack(char *s)
     /*reply(502, "%s command not implemented.", s); */
 }
 
-/* Path to confinement-check for DELE/RMD. A symlink is removed itself, so
+/* Path to confinement-check for DELE/RMD/SITE WIPE. A symlink is removed itself, so
  * check its location (fully resolved parent directory plus its own name)
  * rather than its target; anything else is checked fully resolved, as RETR
  * does. An over-long name yields "", which fails check_home(). */
-static void del_confine_path(const char *name, int islnk, char *result)
+void del_confine_path(const char *name, int islnk, char *result)
 {
     char parent[MAXPATHLEN];
     const char *base;
