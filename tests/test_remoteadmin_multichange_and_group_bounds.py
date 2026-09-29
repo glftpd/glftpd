@@ -342,25 +342,25 @@ def run_tests(host="127.0.0.1", port=2121):
             print(f"[FAIL] SITE GRPCHANGE max_allot_size overflow unexpected response: {code_mo1} - {resp_mo1}")
 
         # 5.2 CHANGE max_dlspeed with KB/s to bytes/s overflow (> ULONG_MAX / 1024)
-        code_mo2, resp_mo2 = admin.send_cmd(f"SITE CHANGE {u_p41_a} max_dlspeed 18000000000000000")
+        code_mo2, resp_mo2 = admin.send_cmd(f"SITE CHANGE {u_p41_a} max_dlspeed 20000000000000000")
         suite.tests_run += 1
         if "out of range" in (resp_mo2 or "").lower() or code_mo2 in (430, 500, 501):
             suite.tests_passed += 1
             suite.test_cases.append(("SITE CHANGE max_dlspeed rejects KB/s overflow with 'out of range' (75737d1)", True, f"Code {code_mo2}"))
             print(f"[PASS] SITE CHANGE max_dlspeed KB/s overflow rejected: {code_mo2}")
         else:
-            suite.failed_tests.append(("CHANGE max_dlspeed overflow", "CHANGE max_dlspeed 18000000000000000", "out of range", code_mo2, resp_mo2))
+            suite.failed_tests.append(("CHANGE max_dlspeed overflow", "CHANGE max_dlspeed 20000000000000000", "out of range", code_mo2, resp_mo2))
             print(f"[FAIL] SITE CHANGE max_dlspeed overflow unexpected response: {code_mo2} - {resp_mo2}")
 
         # 5.3 CHANGE max_ulspeed with KB/s to bytes/s overflow (> ULONG_MAX / 1024)
-        code_mo3, resp_mo3 = admin.send_cmd(f"SITE CHANGE {u_p41_a} max_ulspeed 18000000000000000")
+        code_mo3, resp_mo3 = admin.send_cmd(f"SITE CHANGE {u_p41_a} max_ulspeed 20000000000000000")
         suite.tests_run += 1
         if "out of range" in (resp_mo3 or "").lower() or code_mo3 in (430, 500, 501):
             suite.tests_passed += 1
             suite.test_cases.append(("SITE CHANGE max_ulspeed rejects KB/s overflow with 'out of range' (75737d1)", True, f"Code {code_mo3}"))
             print(f"[PASS] SITE CHANGE max_ulspeed KB/s overflow rejected: {code_mo3}")
         else:
-            suite.failed_tests.append(("CHANGE max_ulspeed overflow", "CHANGE max_ulspeed 18000000000000000", "out of range", code_mo3, resp_mo3))
+            suite.failed_tests.append(("CHANGE max_ulspeed overflow", "CHANGE max_ulspeed 20000000000000000", "out of range", code_mo3, resp_mo3))
             print(f"[FAIL] SITE CHANGE max_ulspeed overflow unexpected response: {code_mo3} - {resp_mo3}")
 
         # 5.4 CHANGE wkly_allotment with large multiplier overflow
