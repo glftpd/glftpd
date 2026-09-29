@@ -226,6 +226,8 @@ int killuser(int msgcode, char *user);
 int load_groupfile(char *groupname);
 int load_userfile(char *username);
 int lock_userfile(char *username);
+int gl_lock_file(const char *path);
+void gl_unlock_file(const char *path);
 int lockload_groupfile(char *groupname);
 int lockload_userfile(char *username);
 int ls(CONN * ls_conn, char *cmd, int nls);

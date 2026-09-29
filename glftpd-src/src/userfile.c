@@ -3,6 +3,7 @@
 #include <userfile.h>
 #include <extensions.h>
 #include <flagdefs.h>
+#include <online.h>
 
 #include <stdio.h>
 #include <sys/time.h>
@@ -1198,101 +1199,113 @@ int copy_user(struct UF *dst, struct UF *src)
 
 /* userfile lock stuff */
 
-void wait_for_unlock(char *username)
+/*
+ * Lockfile helpers shared by the user- and groupfile locks. A lockfile holds
+ * its owner's PID. Checking and claiming it runs under the glftpd semaphore
+ * and creates with O_EXCL, so two sessions never both get the lock. A live
+ * holder's lock is never taken: we reclaim only our own, one whose holder is
+ * gone (kill(pid, 0) fails with ESRCH), or, once the wait times out, one with
+ * no PID in it (not written by glftpd). If a live holder keeps it past the
+ * wait, locking fails instead of the old forced unlock that lost updates.
+ */
+#define LOCK_TRIES      20
+#define LOCK_DELAY      200000  /* in microseconds */
+
+/* PID stored in the lockfile, 0 if it has none, -1 if the file is gone */
+static pid_t lockfile_owner(const char *path)
 {
-    char lockfilename[MAXPATHLEN];
-    FILE *lockfile;
-    int times_tried = 0;        /* timeout counter */
-    int max_tries = 20;         /* timeout setting */
-    int retry_delay = 200000;   /* in microseconds */
-    char locktext[50];          /* lockfiles may contain status messages */
-
-    gl_auto_sprintf(lockfilename, "%s/users/%s.lock", datapath, username);
-
-    while (times_tried < max_tries) {
-        times_tried++;
-
-        lockfile = fopen(lockfilename, "rt");
-
-        if (lockfile == NULL)
-            return;
-
-        fgets(locktext, 50, lockfile);
-        fclose(lockfile);
-
-        if (getpid() == atoi(locktext))
-            return;
-
-        /* if we are here, the lockfile was created by another
-           process, so we'll have to wait and try again... */
-
-        usleep(retry_delay);    /* delay next try a bit */
-    }                           /* timeout loop */
-
-    /* if we are here, we got a timeout waiting for the lockfile
-       to vanish. So we'll force an unlock and return... */
-
-    unlock_userfile(username);
-    errorlog(" --> WARNING: Forcing unlock for %s! <--- ", username);
-    return;
+    char buf[50] = "";
+    FILE *f = fopen(path, "r");
+    if (f == NULL)
+        return -1;
+    if (fgets(buf, sizeof(buf), f) == NULL)
+        buf[0] = '\0';
+    fclose(f);
+    return atoi(buf) > 0 ? (pid_t) atoi(buf) : 0;
 }
 
-
-void unlock_userfile(char *username)
+/* one attempt, as root; 0 = the lock is ours, 1 = someone else holds it */
+static int lockfile_claim(const char *path, int timed_out)
 {
-    char lockfilename[MAXPATHLEN];
+    int fd, rv = 1, own_sem = !is_glftpd_locked();
+    pid_t pid;
+
+    if (own_sem)
+        glftpd_lock();
+    fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0644);
+    if (fd < 0 && errno == EEXIST) {
+        pid = lockfile_owner(path);
+        if (pid == getpid()) {
+            rv = 0;             /* already ours (nested lock) */
+        } else if (pid < 0 || (pid > 0 && kill(pid, 0) == -1 && errno == ESRCH) || (pid == 0 && timed_out)) {
+            if (pid >= 0)
+                errorlog(" --> WARNING: Reclaiming stale lock %s (pid %d) <--- ", path, (int) pid);
+            unlink(path);
+            fd = open(path, O_WRONLY | O_CREAT | O_EXCL, 0644);
+        }
+    }
+    if (fd >= 0) {
+        dprintf(fd, "%d", (int) getpid());
+        close(fd);
+        rv = 0;
+    }
+    if (own_sem)
+        glftpd_unlock();
+    return rv;
+}
+
+/* returns 0 on success, 1 if the lock could not be taken */
+int gl_lock_file(const char *path)
+{
     uid_t oldid = geteuid();
+    int tries, rv;
 
-    /* all we have to do is to get the lockfile removed. 
-       Unfortunately (?) we have to become root to do so
-       because the lockfiles get created by user root who's
-       the only one with write access in the users-dir. */
+    for (tries = 0;; tries++) {
+        /* the lock dirs are writable by root only */
+        delay_signaling();
+        seteuid(0);
+        rv = lockfile_claim(path, tries == LOCK_TRIES);
+        seteuid(oldid);
+        enable_signaling();
+        if (rv == 0 || tries == LOCK_TRIES)
+            break;
+        usleep(LOCK_DELAY);
+    }
+    if (rv)
+        errorlog(" --> WARNING: %s is held by pid %d, giving up <--- ", path, (int) lockfile_owner(path));
+    return rv;
+}
 
-    gl_auto_sprintf(lockfilename, "%s/users/%s.lock", datapath, username);
+/* remove the lockfile, but only if it is ours */
+void gl_unlock_file(const char *path)
+{
+    uid_t oldid = geteuid();
 
     delay_signaling();
     seteuid(0);
-
-    remove(lockfilename);
-
+    if (lockfile_owner(path) == getpid())
+        unlink(path);
     seteuid(oldid);
     enable_signaling();
 }
 
+void unlock_userfile(char *username)
+{
+    char lockfilename[MAXPATHLEN];
+
+    gl_auto_sprintf(lockfilename, "%s/users/%s.lock", datapath, username);
+    gl_unlock_file(lockfilename);
+}
+
 int lock_userfile(char *username)
 {
-    char lockfilename[MAXPATHLEN], i;
-    FILE *lockfile;
-    uid_t oldid = geteuid();
+    char lockfilename[MAXPATHLEN];
 
     if (invaliduser(username, 0))
         return 1;               /* failure */
 
     gl_auto_sprintf(lockfilename, "%s/users/%s.lock", datapath, username);
-
-    wait_for_unlock(username);
-    delay_signaling();
-    seteuid(0);
-
-    /* now, lets lock it ourselves */
-    for (i = 0; i < 5; i++) {   /* loop here, in case someone locked it again */
-        lockfile = fopen(lockfilename, "wt");
-        if (lockfile != NULL)
-            break;
-        usleep(100);
-    }
-    if (lockfile == NULL) {
-        seteuid(oldid);
-        enable_signaling();
-        return 1;               /* failure */
-    }
-    fprintf(lockfile, "%d", getpid());  /* put our PID as status text in it */
-    fclose(lockfile);
-
-    seteuid(oldid);
-    enable_signaling();
-
-    return 0;                   /* success */
+    return gl_lock_file(lockfilename);
 }
 
 int lockload_userfile(char *username)
@@ -1303,7 +1316,7 @@ int lockload_userfile(char *username)
        example after a file transfer is finished and stats get updated. */
 
     /* lock_userfile() already does invaliduser() */
-    if (lock_userfile(username))        /* calls wait_for_unlock first itself */
+    if (lock_userfile(username))
         return 1;               /* couldn't lock */
     return load_userfile(username);     /* wow, now that's a surprise =) */
 }

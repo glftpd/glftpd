@@ -100,7 +100,6 @@ int invaliduser(char *checkname, int hideuser);
 int get_dlratio(struct UF *user, char *path, int section);
 int get_ulratio(struct UF *user, char *path, int section);
 size_t commafmt(char *buf, int bufsize, unsigned long n);
-void wait_for_unlock(char *username);
 void unlock_userfile(char *username);
 int lock_userfile(char *username);
 int lockload_userfile(char *username);

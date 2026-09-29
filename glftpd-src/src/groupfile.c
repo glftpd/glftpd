@@ -20,7 +20,6 @@
 
 int load_groupfile(char *groupname);
 int update_groupfile(struct GF group);
-void wait_for_gunlock(char *groupname);
 void unlock_groupfile(char *groupname);
 int lock_groupfile(char *groupname);
 int lockload_groupfile(char *groupname);
@@ -262,105 +261,30 @@ int load_groupfile(char *groupname)
     return 0;
 }
 
-/* groupfile lock stuff */
-
-void wait_for_gunlock(char *groupname)
-{
-    char lockfilename[MAXPATHLEN];
-    FILE *lockfile;
-    int times_tried = 0;        /* timeout counter */
-    int max_tries = 20;         /* timeout setting */
-    int retry_delay = 200000;   /* in microseconds */
-    char locktext[50];          /* lockfiles may contain status messages */
-
-    gl_auto_sprintf(lockfilename, "%s/groups/%s.lock", datapath, groupname);
-
-    while (times_tried < max_tries) {
-        times_tried++;
-
-        lockfile = fopen(lockfilename, "rt");
-
-        if (lockfile == NULL)
-            return;
-
-        fgets(locktext, 50, lockfile);
-        fclose(lockfile);
-
-        if (getpid() == atoi(locktext))
-            return;
-
-        /* if we are here, the lockfile was created by another
-           process, so we'll have to wait and try again... */
-
-        usleep(retry_delay);    /* delay next try a bit */
-    }                           /* timeout loop */
-
-    /* if we are here, we got a timeout waiting for the lockfile
-       to vanish. So we'll force an unlock and return... */
-
-    unlock_groupfile(groupname);
-    errorlog(" --> WARNING: Forcing unlock for group %s! <--- ", groupname);
-    return;
-}
-
+/* groupfile lock stuff, see gl_lock_file() in userfile.c */
 
 void unlock_groupfile(char *groupname)
 {
     char lockfilename[MAXPATHLEN];
-    uid_t oldid = geteuid();
 
     gl_auto_sprintf(lockfilename, "%s/groups/%s.lock", datapath, groupname);
-
-    delay_signaling();
-    seteuid(0);
-
-    remove(lockfilename);
-
-    seteuid(oldid);
-    enable_signaling();
-
-    return;
+    gl_unlock_file(lockfilename);
 }
 
 int lock_groupfile(char *groupname)
 {
-    char lockfilename[MAXPATHLEN], i;
-    FILE *lockfile;
-    uid_t oldid = geteuid();
+    char lockfilename[MAXPATHLEN];
 
     if (!isgroupfile(groupname))
         return 1;               /* failure */
 
     gl_auto_sprintf(lockfilename, "%s/groups/%s.lock", datapath, groupname);
-
-    wait_for_gunlock(groupname);
-    delay_signaling();
-    seteuid(0);
-
-    /* now, let's lock it ourselves */
-    for (i = 0; i < 5; i++) {   /* loop here, in case someone locked it again */
-        lockfile = fopen(lockfilename, "wt");
-        if (lockfile != NULL)
-            break;
-        usleep(100);
-    }
-    if (lockfile == NULL) {
-        seteuid(oldid);
-        enable_signaling();
-        return 1;               /* failure */
-    }
-    fprintf(lockfile, "%d", getpid());  /* put our PID as status text in it */
-    fclose(lockfile);
-
-    seteuid(oldid);
-    enable_signaling();
-
-    return 0;                   /* success */
+    return gl_lock_file(lockfilename);
 }
 
 int lockload_groupfile(char *groupname)
 {
-    if (lock_groupfile(groupname))      /* calls wait_for_gunlock first itself */
+    if (lock_groupfile(groupname))
         return 1;               /* couldn't lock */
     return load_groupfile(groupname);   /* wow, now that's a surprise =) */
 }
