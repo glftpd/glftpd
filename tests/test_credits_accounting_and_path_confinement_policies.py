@@ -182,30 +182,52 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.failed_tests.append(("SITE TAKE negative", f"SITE TAKE {u_recv} -100", "positive number", code_tn, resp_tn))
             print(f"[FAIL] SITE TAKE negative unexpected response: {code_tn} - {resp_tn}")
 
-        # 1.3 Out-of-range integer overflow rejection (ERANGE)
-        huge_val = "999999999999999999999999999999999999999"
+        # 1.3 String length bounds check (max 19 characters)
+        too_long = "12345678901234567890"  # 20 chars
+        code_glen, resp_glen = admin.send_cmd(f"SITE GIVE {u_recv} {too_long}")
+        suite.tests_run += 1
+        if code_glen == 200 and "too long" in resp_glen.lower():
+            suite.tests_passed += 1
+            suite.test_cases.append(("SITE GIVE credits length limit (> 19 chars) enforced", True, resp_glen.strip()[:60]))
+            print(f"[PASS] SITE GIVE length limit (>19) enforced: {resp_glen.strip()[:60]}")
+        else:
+            suite.failed_tests.append(("SITE GIVE length limit", too_long, "Credits too long", code_glen, resp_glen))
+            print(f"[FAIL] SITE GIVE length limit failed: {code_glen} - {resp_glen}")
+
+        code_tlen, resp_tlen = admin.send_cmd(f"SITE TAKE {u_recv} {too_long}")
+        suite.tests_run += 1
+        if code_tlen == 200 and "too long" in resp_tlen.lower():
+            suite.tests_passed += 1
+            suite.test_cases.append(("SITE TAKE credits length limit (> 19 chars) enforced", True, resp_tlen.strip()[:60]))
+            print(f"[PASS] SITE TAKE length limit (>19) enforced: {resp_tlen.strip()[:60]}")
+        else:
+            suite.failed_tests.append(("SITE TAKE length limit", too_long, "Credits too long", code_tlen, resp_tlen))
+            print(f"[FAIL] SITE TAKE length limit failed: {code_tlen} - {resp_tlen}")
+
+        # 1.4 Out-of-range integer overflow rejection (ERANGE within 19 chars)
+        huge_val = "9999999999999999999"  # 19 chars > LLONG_MAX (9223372036854775807)
         code_govf, resp_govf = admin.send_cmd(f"SITE GIVE {u_recv} {huge_val}")
         suite.tests_run += 1
         if code_govf == 200 and "too big" in resp_govf.lower():
             suite.tests_passed += 1
-            suite.test_cases.append(("SITE GIVE huge integer overflow rejected with 'Number too big'", True, resp_govf.strip()[:60]))
+            suite.test_cases.append(("SITE GIVE integer overflow (ERANGE) rejected with 'Number too big'", True, resp_govf.strip()[:60]))
             print(f"[PASS] SITE GIVE ERANGE rejected: {resp_govf.strip()[:60]}")
         else:
-            suite.failed_tests.append(("SITE GIVE ERANGE", "huge int", "Number too big", code_govf, resp_govf))
+            suite.failed_tests.append(("SITE GIVE ERANGE", huge_val, "Number too big", code_govf, resp_govf))
             print(f"[FAIL] SITE GIVE ERANGE failed: {code_govf} - {resp_govf}")
 
         code_tovf, resp_tovf = admin.send_cmd(f"SITE TAKE {u_recv} {huge_val}")
         suite.tests_run += 1
         if code_tovf == 200 and "too big" in resp_tovf.lower():
             suite.tests_passed += 1
-            suite.test_cases.append(("SITE TAKE huge integer overflow rejected with 'Number too big'", True, resp_tovf.strip()[:60]))
+            suite.test_cases.append(("SITE TAKE integer overflow (ERANGE) rejected with 'Number too big'", True, resp_tovf.strip()[:60]))
             print(f"[PASS] SITE TAKE ERANGE rejected: {resp_tovf.strip()[:60]}")
         else:
-            suite.failed_tests.append(("SITE TAKE ERANGE", "huge int", "Number too big", code_tovf, resp_tovf))
+            suite.failed_tests.append(("SITE TAKE ERANGE", huge_val, "Number too big", code_tovf, resp_tovf))
             print(f"[FAIL] SITE TAKE ERANGE failed: {code_tovf} - {resp_tovf}")
 
-        # 1.4 Multiplier overflow rejection (parsed > LLONG_MAX / multiplier)
-        huge_mult = "9000000000000000000T"
+        # 1.5 Multiplier product overflow rejection (parsed > LLONG_MAX / multiplier)
+        huge_mult = "9000000000T"  # 11 chars; parsed 9000000000 > LLONG_MAX / 1073741824 = 8589934591
         code_gmult, resp_gmult = admin.send_cmd(f"SITE GIVE {u_recv} {huge_mult}")
         suite.tests_run += 1
         if code_gmult == 200 and "too big" in resp_gmult.lower():
@@ -226,7 +248,7 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.failed_tests.append(("SITE TAKE multiplier overflow", huge_mult, "Number too big", code_tmult, resp_tmult))
             print(f"[FAIL] SITE TAKE multiplier overflow unexpected reply: {code_tmult} - {resp_tmult}")
 
-        # 1.5 Valid credit transfer operations
+        # 1.6 Valid credit transfer operations
         suite.assert_cmd(admin, f"SITE GIVE {u_recv} 5000 Testing give credits", 200, "transferred", "SITE GIVE adds credits to recipient")
         suite.assert_cmd(admin, f"SITE TAKE {u_recv} 2000 Testing take credits", 200, "took", "SITE TAKE deducts credits from target")
 
@@ -241,10 +263,9 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.failed_tests.append(("Credit balance check", f"SITE USER {u_recv}", "13000", code_u, resp_u[:100]))
             print(f"[FAIL] User credit balance mismatch: {resp_u[:100]}")
 
-        # 1.6 User balance overflow / underflow wrap guard (tmp > LLONG_MAX - givecreds)
-        # Set user credits close to LLONG_MAX / 1024
-        admin.send_cmd(f"SITE CHANGE {u_recv} credits 9223372036854770000")
-        code_b_ovf, resp_b_ovf = admin.send_cmd(f"SITE GIVE {u_recv} 1000000T")
+        # 1.7 User balance overflow wrap guard (tmp > LLONG_MAX - givecreds)
+        admin.send_cmd(f"SITE CHANGE {u_recv} credits 9200000000000000000")
+        code_b_ovf, resp_b_ovf = admin.send_cmd(f"SITE GIVE {u_recv} 500000000000000")
         suite.tests_run += 1
         if code_b_ovf == 200 and ("overflow" in resp_b_ovf.lower() or "too big" in resp_b_ovf.lower()):
             suite.tests_passed += 1

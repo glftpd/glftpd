@@ -926,10 +926,6 @@ void take_credits(int msgcode, char *args)
         /*reply(200, "!GUser '%s' does not exist.!0", tokptr); */
         return;
     }
-    if (strlen(tokptr) >= sizeof(numcredits)) {
-        reply(msgcode, "Credits too long! Must be <= 19 chars.");
-        return;
-    }
     gl_auto_check_strcpy(touser, tokptr, sizeof(touser));
 
     /*
@@ -939,6 +935,10 @@ void take_credits(int msgcode, char *args)
     if (!tokptr) {
         stringreply(msgcode, 441, 0);
         /*reply(200, "!BYou must specify the amount of credits to take!!!0"); */
+        return;
+    }
+    if (strlen(tokptr) >= sizeof(numcredits)) {
+        reply(msgcode, "Credits too long! Must be <= 19 chars.");
         return;
     }
     gl_auto_check_strcpy(numcredits, tokptr, sizeof(numcredits));
