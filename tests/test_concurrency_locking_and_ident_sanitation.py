@@ -431,12 +431,27 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.failed_tests.append(("SITE WIPE privpath confinement", "SITE WIPE /wipe_outside_secret/secret.txt", 200, code_wpriv, resp_wpriv))
                     print(f"[FAIL] SITE WIPE privpath check failed: {code_wpriv} - {resp_wpriv}")
 
+                # Also verify RNFR on privpath-protected file is denied with 550 Private Path (65d1085)
+                code_rnfr, resp_rnfr = uclient.send_cmd("RNFR /wipe_outside_secret/secret.txt")
+                suite.tests_run += 1
+                if code_rnfr == 550 and ("private path" in resp_rnfr.lower() or "permission denied" in resp_rnfr.lower()):
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("RNFR privpath confinement (65d1085)", True, f"Code {code_rnfr}"))
+                    print(f"[PASS] RNFR on privpath denied to unprivileged user (550): {resp_rnfr.strip()[:60]}")
+                else:
+                    suite.failed_tests.append(("RNFR privpath confinement", "RNFR ...", 550, code_rnfr, resp_rnfr))
+                    print(f"[FAIL] RNFR privpath check failed: {code_rnfr} - {resp_rnfr}")
+
                 uclient.send_cmd("QUIT")
                 uclient.close()
 
             cfg.restore()
 
-        # 3.5 Authorized plain file wipe
+        # 3.5 SITE CHANGE homedir canonicalization and min_homedir confinement (aadef48)
+        suite.assert_cmd(admin, f"SITE CHANGE {u_wipe} homedir /site/../etc", 200, "outside of min_homedir", "SITE CHANGE homedir /site/../etc rejected by canonical min_homedir check (aadef48)")
+        suite.assert_cmd(admin, f"SITE CHANGE {u_wipe} homedir /site2", 200, "outside of min_homedir", "SITE CHANGE homedir /site2 rejected by boundary check (aadef48)")
+
+        # 3.6 Authorized plain file wipe
         suite.assert_cmd(admin, "SITE WIPE /wipe_confine_target/test_file.txt", 200, "successfully removed", "SITE WIPE successfully removes permitted file")
         suite.tests_run += 1
         if not os.path.exists(target_file_disk):
