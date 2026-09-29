@@ -120,6 +120,8 @@ def run_tests(host="127.0.0.1", port=2121):
     # User and group identifiers for this suite
     u_sync = "sync_usr_p38"
     u_sync2 = "sync_usr2_p38"
+    u_grp1 = "grp_usr1_p38"
+    u_grp2 = "grp_usr2_p38"
     g_sync = "sync_grp_p38"
     u_lock = "lock_usr_p38"
     u_wipe = "wipe_usr_p38"
@@ -228,17 +230,20 @@ def run_tests(host="127.0.0.1", port=2121):
         admin.send_cmd(f"SITE CHANGE {u_sync} num_logins 0 0")
 
         # Group simultaneous login testing (maxingroup, gf.max_login) & exemption flag 'x'
+        u_grp1 = "grp_usr1_p38"
+        u_grp2 = "grp_usr2_p38"
+        admin.send_cmd(f"SITE DELUSER {u_grp1}")
+        admin.send_cmd(f"SITE DELUSER {u_grp2}")
+        admin.send_cmd(f"SITE GRPDEL {g_sync}")
         suite.assert_cmd(admin, f"SITE GRPADD {g_sync}", 200, None, f"Created test group {g_sync}")
         suite.assert_cmd(admin, f"SITE GRPCHANGE {g_sync} max_logins 1", 200, None, f"Set {g_sync} max_logins=1")
-        admin.send_cmd(f"SITE DELUSER {u_sync}")
-        suite.assert_cmd(admin, f"SITE GADDUSER {g_sync} {u_sync} {p_pass} *@127.0.0.1", 200, None, f"Created {u_sync} in {g_sync}")
-        suite.assert_cmd(admin, f"SITE GADDUSER {g_sync} {u_sync2} {p_pass} *@127.0.0.1", 200, None, f"Created {u_sync2} in {g_sync}")
-
+        suite.assert_cmd(admin, f"SITE GADDUSER {g_sync} {u_grp1} {p_pass} *@127.0.0.1", 200, None, f"Created {u_grp1} in {g_sync}")
+        suite.assert_cmd(admin, f"SITE GADDUSER {g_sync} {u_grp2} {p_pass} *@127.0.0.1", 200, None, f"Created {u_grp2} in {g_sync}")
 
         # Member 1 logs in
         cg1 = make_client(host, port)
         if cg1:
-            ok_g1, code_g1, resp_g1 = cg1.login(u_sync, p_pass)
+            ok_g1, code_g1, resp_g1 = cg1.login(u_grp1, p_pass)
             suite.tests_run += 1
             if ok_g1 and code_g1 == 230:
                 suite.tests_passed += 1
@@ -250,7 +255,7 @@ def run_tests(host="127.0.0.1", port=2121):
         # Member 2 attempts login without exempt flag: should be rejected by group limit
         cg2 = make_client(host, port)
         if cg2:
-            ok_g2, code_g2, resp_g2 = cg2.login(u_sync2, p_pass)
+            ok_g2, code_g2, resp_g2 = cg2.login(u_grp2, p_pass)
             suite.tests_run += 1
             if not ok_g2 and code_g2 == 530 and ("group is restricted" in resp_g2.lower() or "group" in resp_g2.lower()):
                 suite.tests_passed += 1
@@ -262,12 +267,12 @@ def run_tests(host="127.0.0.1", port=2121):
             cg2.close()
 
         # Grant exemption flag 'x' to member 2
-        suite.assert_cmd(admin, f"SITE CHANGE {u_sync2} flags +x", 200, None, f"Granted exempt flag 'x' to {u_sync2}")
+        suite.assert_cmd(admin, f"SITE CHANGE {u_grp2} flags +x", 200, None, f"Granted exempt flag 'x' to {u_grp2}")
 
         # Member 2 logs in again: must now succeed while Member 1 is still online
         cg3 = make_client(host, port)
         if cg3:
-            ok_g3, code_g3, resp_g3 = cg3.login(u_sync2, p_pass)
+            ok_g3, code_g3, resp_g3 = cg3.login(u_grp2, p_pass)
             suite.tests_run += 1
             if ok_g3 and code_g3 == 230:
                 suite.tests_passed += 1
@@ -395,7 +400,8 @@ def run_tests(host="127.0.0.1", port=2121):
             admin.send_cmd(f"SITE CHANGE {u_wipe} flags +1")
             append_config_lines(cfg, [
                 "-wipe *",
-                "privpath /wipe_outside_secret =SiteOps *"
+                "privpath /site/wipe_outside_secret =SiteOps",
+                "privpath /wipe_outside_secret =SiteOps"
             ])
             # Unprivileged user attempts to wipe privpath-protected directory
             uclient = make_client(host, port)
@@ -631,6 +637,8 @@ def run_tests(host="127.0.0.1", port=2121):
         try:
             admin.send_cmd(f"SITE DELUSER {u_sync}")
             admin.send_cmd(f"SITE DELUSER {u_sync2}")
+            admin.send_cmd(f"SITE DELUSER {u_grp1}")
+            admin.send_cmd(f"SITE DELUSER {u_grp2}")
             admin.send_cmd(f"SITE GRPDEL {g_sync}")
             admin.send_cmd(f"SITE DELUSER {u_lock}")
             admin.send_cmd(f"SITE DELUSER {u_wipe}")
