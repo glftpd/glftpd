@@ -158,15 +158,17 @@ static void sess_cache_store(const char *ip, SSL_SESSION *sess)
             if (sess_cache[i].used < sess_cache[victim].used)
                 victim = i;
         }
-        if (!e) {
-            e = &sess_cache[victim];
-            SSL_SESSION_free(e->sess);
-        }
+        if (!e)
+            e = &sess_cache[victim];    /* evict LRU; don't free until new is stored */
         gl_strcpy(e->ip, ip, sizeof(e->ip));
-    } else {
-        SSL_SESSION_free(e->sess);
     }
-    e->sess = sess;
+    {
+        /* publish the new session before releasing the old one, so the
+         * slot never holds a freed pointer, even transiently */
+        SSL_SESSION *old = e->sess;
+        e->sess = sess;
+        SSL_SESSION_free(old);
+    }
     e->used = ++sess_cache_tick;
 }
 
