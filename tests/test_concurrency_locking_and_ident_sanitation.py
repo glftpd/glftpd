@@ -234,10 +234,9 @@ def run_tests(host="127.0.0.1", port=2121):
         u_grp2 = "grp_usr2_p38"
         admin.send_cmd(f"SITE DELUSER {u_grp1}")
         admin.send_cmd(f"SITE DELUSER {u_grp2}")
-        # Check first character validation of new group names (f85b6b2)
-        suite.assert_cmd(admin, "SITE GRPADD :colon_grp", 200, "not a valid group name", "SITE GRPADD with leading colon rejected")
-
         suite.assert_cmd(admin, f"SITE GRPADD {g_sync}", 200, None, f"Created test group {g_sync}")
+        # Check first character validation of new group names in check_new_name() (f85b6b2)
+        suite.assert_cmd(admin, f"SITE GRPREN {g_sync} :colon_grp", 200, "not a valid group name", "SITE GRPREN with leading colon rejected (f85b6b2)")
         suite.assert_cmd(admin, f"SITE GRPCHANGE {g_sync} max_logins 1", 200, None, f"Set {g_sync} max_logins=1")
         suite.assert_cmd(admin, f"SITE GADDUSER {g_sync} {u_grp1} {p_pass} *@127.0.0.1", 200, None, f"Created {u_grp1} in {g_sync}")
         suite.assert_cmd(admin, f"SITE GADDUSER {g_sync} {u_grp2} {p_pass} *@127.0.0.1", 200, None, f"Created {u_grp2} in {g_sync}")

@@ -85,6 +85,9 @@ class ConfigManager:
     def restore_all(self):
         self.reset_to_original()
 
+    def restore(self):
+        self.reset_to_original()
+
 def run_tests(host="127.0.0.1", port=2121):
     suite = TestSuite("Configuration Directives & Policy Enforcement Suite")
     suite.log_header()
