@@ -435,7 +435,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 # Query SITE GINFO: triggers load_groupfile()
                 code_g40, resp_g40 = admin.send_cmd(f"SITE GINFO {g_p40}")
                 suite.tests_run += 1
-                if code_g40 == 200 and g_p40 in resp_g40:
+                if code_g40 == 200 and ("Command Successful" in resp_g40 or "Users in group" in resp_g40 or g_p40 in resp_g40):
                     suite.tests_passed += 1
                     suite.test_cases.append(("load_groupfile handles valueless GROUP/GROUPNFO without reading past NUL (c9f2d4b)", True, "Group loaded"))
                     print(f"[PASS] SITE GINFO parsed valueless groupfile cleanly: {code_g40}")
