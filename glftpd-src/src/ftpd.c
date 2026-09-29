@@ -1127,8 +1127,19 @@ void pass(char *passwd)
     if (getaclentry("color_mode", &entry) && ARG0 && atoi(ARG0) == 0)
         color_mode = 0;
 
+    /* Serialize the simultaneous-login checks with this session's who-table
+     * slot claim: otherwise concurrent logins of one account each see a stale
+     * below-limit count and all get in. The semaphore is root-owned and we
+     * already run as the user here, so elevate for the locked section only;
+     * it covers the two online[] scans and the username claim, no disk I/O. */
+    delay_signaling();
+    seteuid(0);
+    glftpd_lock();
     /* check for max number of allowed logins from this IP for this user */
     if (uf.num_logins_ip > 0 && check_simul(uf.name, uf.num_logins_ip)) {
+        glftpd_unlock();
+        seteuid(userid);
+        enable_signaling();
         stringreply(530, 508, 0, uf.num_logins_ip);
         /*reply(530, "Sorry, your maximum number of connections from this IP (%d) has been reached.", uf.num_logins_ip); */
         goto bad;
@@ -1137,10 +1148,18 @@ void pass(char *passwd)
     /* Check simultaneous logins for this user */
     nu = howmanytimes(pw->pw_name);
     if ((uf.num_logins) && (nu >= uf.num_logins)) {
+        glftpd_unlock();
+        seteuid(userid);
+        enable_signaling();
         stringreply(530, 509, 0, uf.num_logins);
         /*reply(530, "!GSorry, your account is restricted to %d simultaneous logins.!0", uf.num_logins); */
         goto bad;
     }
+    /* claim the slot before unlocking; on a later goto bad, dologout() clears it */
+    gl_auto_check_strcpy(online[PID].username, uf.name, sizeof(online[PID].username));
+    glftpd_unlock();
+    seteuid(userid);
+    enable_signaling();
 
     /* Check group restrictions for this user */
     nu = 0;
