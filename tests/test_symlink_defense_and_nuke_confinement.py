@@ -103,15 +103,14 @@ def run_tests(host="127.0.0.1", port=2121):
         admin.send_cmd(f"SITE DELUSER {u_conf}")
         admin.send_cmd("SITE CHANGE glftpd flags +1ABCDEFGH")
 
-        # Create confined test user with restricted homedir /site/p42_user_space
+        # Create confined test user with restricted homedir /p42_user_space
         admin.send_cmd(f"SITE ADDUSER {u_conf} {p_pass} *@127.0.0.1")
         admin.send_cmd(f"SITE CHANGE {u_conf} flags +1")
-        admin.send_cmd(f"SITE CHANGE {u_conf} homedir /site/p42_user_space")
+        admin.send_cmd(f"SITE CHANGE {u_conf} homedir /p42_user_space")
 
         # Ensure base directories exist via FTP and on filesystem
-        admin.send_cmd("MKD /site")
-        admin.send_cmd("MKD /site/p42_user_space")
-        created_paths.append("/site/p42_user_space")
+        admin.send_cmd("MKD /p42_user_space")
+        created_paths.append("/p42_user_space")
         if has_site_fs:
             safe_create_dir(os.path.join(site_dir, "p42_user_space"))
 
@@ -120,8 +119,8 @@ def run_tests(host="127.0.0.1", port=2121):
         # =====================================================================
         print("\n--- 1. Symlink Non-Traversal in Directory Nuking & Sizing ---")
 
-        canary_dir = "/site/p42_nuke_canary"
-        nuke_target_dir = "/site/p42_nuke_victim"
+        canary_dir = "/p42_nuke_canary"
+        nuke_target_dir = "/p42_nuke_victim"
 
         admin.send_cmd(f"MKD {canary_dir}")
         admin.send_cmd(f"MKD {nuke_target_dir}")
@@ -179,14 +178,14 @@ def run_tests(host="127.0.0.1", port=2121):
                 print("[FAIL] Canary file was deleted! delete_files() followed symlink!")
 
         # Unnuke victim dir to restore clean state
-        admin.send_cmd(f"SITE UNNUKE {nuke_target_dir}")
+        admin.send_cmd(f"SITE UNNUKE {nuke_target_dir} cleanup_victim")
 
         # =====================================================================
         # 2. Path Confinement in SITE UNNUKE (c8e36e5)
         # =====================================================================
         print("\n--- 2. Path Confinement in SITE UNNUKE ---")
 
-        admin_nuke_dir = "/site/p42_admin_release"
+        admin_nuke_dir = "/p42_admin_release"
         admin.send_cmd(f"MKD {admin_nuke_dir}")
         created_paths.append(admin_nuke_dir)
         if has_site_fs:
@@ -202,7 +201,7 @@ def run_tests(host="127.0.0.1", port=2121):
         if u_client:
             u_ok, _, _ = u_client.login(u_conf, p_pass)
             if u_ok:
-                code_un, resp_un = u_client.send_cmd(f"SITE UNNUKE {admin_nuke_dir}")
+                code_un, resp_un = u_client.send_cmd(f"SITE UNNUKE {admin_nuke_dir} user_unnuke_attempt")
                 suite.tests_run += 1
                 # c8e36e5 checks check_gpath and check_home and replies 512 / denial
                 if code_un in (400, 403, 500, 501, 512, 530, 550, 553) or "permission denied" in (resp_un or "").lower() or "access is denied" in (resp_un or "").lower() or "private path" in (resp_un or "").lower():
@@ -217,7 +216,7 @@ def run_tests(host="127.0.0.1", port=2121):
             u_client.close()
 
         # Admin successfully un-nukes the admin release
-        code_un_adm, resp_un_adm = admin.send_cmd(f"SITE UNNUKE {admin_nuke_dir}")
+        code_un_adm, resp_un_adm = admin.send_cmd(f"SITE UNNUKE {admin_nuke_dir} admin_restore_reason")
         suite.tests_run += 1
         if code_un_adm == 200 and ("unnuked" in resp_un_adm.lower() or "successful" in resp_un_adm.lower()):
             suite.tests_passed += 1
@@ -232,7 +231,7 @@ def run_tests(host="127.0.0.1", port=2121):
         # =====================================================================
         print("\n--- 3. Path Confinement in SITE WIPE ---")
 
-        admin_wipe_file = "/site/p42_admin_secret.txt"
+        admin_wipe_file = "/p42_admin_secret.txt"
         if has_site_fs:
             safe_create_file(os.path.join(site_dir, "p42_admin_secret.txt"), "SECRET_CONFIDENTIAL_CONTENT\n")
             created_paths.append(admin_wipe_file)
@@ -253,7 +252,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 print(f"[FAIL] SITE WIPE out-of-home unexpected reply: {code_w1} - {resp_w1}")
 
             # 3.2 Traversal attempt via homedir ../../
-            code_w2, resp_w2 = u_client2.send_cmd("SITE WIPE /site/p42_user_space/../../etc/passwd")
+            code_w2, resp_w2 = u_client2.send_cmd("SITE WIPE /p42_user_space/../../etc/passwd")
             suite.tests_run += 1
             if code_w2 in (200, 500, 512, 530, 550) and ("private path" in (resp_w2 or "").lower() or "permission denied" in (resp_w2 or "").lower() or "can't wipe" in (resp_w2 or "").lower()):
                 suite.tests_passed += 1
@@ -271,7 +270,7 @@ def run_tests(host="127.0.0.1", port=2121):
         # =====================================================================
         print("\n--- 4. Metadata Query Confinement for SIZE & MDTM ---")
 
-        metric_file = "/site/p42_metric_file.txt"
+        metric_file = "/p42_metric_file.txt"
         if has_site_fs:
             safe_create_file(os.path.join(site_dir, "p42_metric_file.txt"), "TEST_METRIC_SIZE_AND_MDTM_VERIFICATION\n")
             created_paths.append(metric_file)
@@ -303,7 +302,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 print(f"[FAIL] MDTM direct out-of-home unexpected reply: {code_md1} - {resp_md1}")
 
             # 4.3 MDTM traversal escape rejected with 553 (7b715d4)
-            code_md2, resp_md2 = u_client3.send_cmd(f"MDTM /site/p42_user_space/../p42_metric_file.txt")
+            code_md2, resp_md2 = u_client3.send_cmd(f"MDTM /p42_user_space/../p42_metric_file.txt")
             suite.tests_run += 1
             if code_md2 in (550, 553) or "access is denied" in (resp_md2 or "").lower() or "permission denied" in (resp_md2 or "").lower():
                 suite.tests_passed += 1
@@ -347,7 +346,7 @@ def run_tests(host="127.0.0.1", port=2121):
             chmod_symlink_disk = os.path.join(site_dir, "p42_chmod_symlink")
 
             safe_create_file(chmod_target_disk, "CHMOD_IMMUNITY_TEST\n", 0o644)
-            created_paths.append("/site/p42_chmod_target.txt")
+            created_paths.append("/p42_chmod_target.txt")
 
             if os.path.islink(chmod_symlink_disk) or os.path.exists(chmod_symlink_disk):
                 os.unlink(chmod_symlink_disk)
@@ -355,14 +354,14 @@ def run_tests(host="127.0.0.1", port=2121):
             created_symlinks.append(chmod_symlink_disk)
 
             # 5.1 SITE CHMOD on symlink fails with ELOOP (550) via O_NOFOLLOW
-            code_cmod_sym, resp_cmod_sym = admin.send_cmd("SITE CHMOD 777 /site/p42_chmod_symlink")
+            code_cmod_sym, resp_cmod_sym = admin.send_cmd("SITE CHMOD 777 /p42_chmod_symlink")
             suite.tests_run += 1
             if code_cmod_sym == 550 and ("symbolic link" in (resp_cmod_sym or "").lower() or "eloop" in (resp_cmod_sym or "").lower() or "550" in str(code_cmod_sym)):
                 suite.tests_passed += 1
                 suite.test_cases.append(("SITE CHMOD on symlink fails with ELOOP via O_NOFOLLOW (05cd1af)", True, f"Code {code_cmod_sym}"))
                 print(f"[PASS] SITE CHMOD on symlink rejected with ELOOP (550): {resp_cmod_sym.strip()[:60]}")
             else:
-                suite.failed_tests.append(("CHMOD symlink immunity", "SITE CHMOD 777 /site/p42_chmod_symlink", 550, code_cmod_sym, resp_cmod_sym))
+                suite.failed_tests.append(("CHMOD symlink immunity", "SITE CHMOD 777 /p42_chmod_symlink", 550, code_cmod_sym, resp_cmod_sym))
                 print(f"[FAIL] SITE CHMOD on symlink unexpected response: {code_cmod_sym} - {resp_cmod_sym}")
 
             # Verify target permissions were untouched
@@ -378,7 +377,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 print(f"[FAIL] Target file mode was altered to {oct(mode_val)}!")
 
             # 5.2 SITE CHMOD on regular file succeeds with 200
-            code_cmod_reg, resp_cmod_reg = admin.send_cmd("SITE CHMOD 755 /site/p42_chmod_target.txt")
+            code_cmod_reg, resp_cmod_reg = admin.send_cmd("SITE CHMOD 755 /p42_chmod_target.txt")
             suite.tests_run += 1
             if code_cmod_reg == 200 and ("successful" in (resp_cmod_reg or "").lower() or "chmod" in (resp_cmod_reg or "").lower()):
                 suite.tests_passed += 1
@@ -404,8 +403,8 @@ def run_tests(host="127.0.0.1", port=2121):
         # =====================================================================
         print("\n--- 6. Safe Directory Chown in glrename ---")
 
-        rnfr_dir = "/site/p42_rnfr_src"
-        rnto_dir = "/site/p42_rnto_dst"
+        rnfr_dir = "/p42_rnfr_src"
+        rnto_dir = "/p42_rnto_dst"
 
         admin.send_cmd(f"MKD {rnfr_dir}")
         created_paths.append(rnfr_dir)
@@ -439,7 +438,7 @@ def run_tests(host="127.0.0.1", port=2121):
         # =====================================================================
         print("\n--- 7. Bounded Nukee Formatting in add_nukelog ---")
 
-        multi_nukee_dir = "/site/p42_multi_nukee"
+        multi_nukee_dir = "/p42_multi_nukee"
         admin.send_cmd(f"MKD {multi_nukee_dir}")
         created_paths.append(multi_nukee_dir)
         if has_site_fs:
@@ -468,7 +467,7 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.failed_tests.append(("SITE NUKES formatting", "SITE NUKES", 200, code_sn, resp_sn))
             print(f"[FAIL] SITE NUKES failed: {code_sn} - {resp_sn}")
 
-        admin.send_cmd(f"SITE UNNUKE {multi_nukee_dir}")
+        admin.send_cmd(f"SITE UNNUKE {multi_nukee_dir} cleanup_multi_nukee")
 
     finally:
         # Guaranteed cleanup
