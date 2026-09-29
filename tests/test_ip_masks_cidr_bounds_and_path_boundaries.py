@@ -182,24 +182,24 @@ def run_tests(host="127.0.0.1", port=2121):
             cl_auth1.send_cmd("QUIT")
             cl_auth1.close()
 
-        # 1.7 Replace IP mask with non-matching CIDR and verify rejection
-        admin.send_cmd(f"SITE CHANGE {u_cidr} ip *@192.168.100.0/24")
+        # 1.7 Dedicated user with non-matching CIDR rejected at login (530)
+        u_mis = "p43_usr_mismatch"
+        admin.send_cmd(f"SITE DELUSER {u_mis}")
+        admin.send_cmd(f"SITE ADDUSER {u_mis} {p_pass} *@192.168.100.0/24")
         cl_auth2 = make_client(host, port)
         if cl_auth2:
-            ok_a2, c_a2, r_a2 = cl_auth2.login(u_cidr, p_pass)
+            ok_a2, c_a2, r_a2 = cl_auth2.login(u_mis, p_pass)
             suite.tests_run += 1
             if not ok_a2 or c_a2 == 530:
                 suite.tests_passed += 1
                 suite.test_cases.append(("Login rejected when source IP does not match assigned CIDR (530)", True, f"Code {c_a2}"))
                 print(f"[PASS] Non-matching CIDR connection rejected: {c_a2}")
             else:
-                suite.failed_tests.append(("Login CIDR mismatch rejection", f"USER {u_cidr}", 530, c_a2, r_a2))
+                suite.failed_tests.append(("Login CIDR mismatch rejection", f"USER {u_mis}", 530, c_a2, r_a2))
                 print(f"[FAIL] Non-matching CIDR unexpectedly succeeded: {c_a2} - {r_a2}")
             cl_auth2.send_cmd("QUIT")
             cl_auth2.close()
-
-        # Restore valid login IP
-        admin.send_cmd(f"SITE ADDIP {u_cidr} *@127.0.0.1")
+        admin.send_cmd(f"SITE DELUSER {u_mis}")
 
         # =====================================================================
         # 2. IPv6 Bracket Normalization & Unterminated Bracket (bb901b3)
@@ -380,6 +380,11 @@ def run_tests(host="127.0.0.1", port=2121):
         # 5. Path Confinement in DELE & RMD via del_confine_path (a17bbf3, 967f41d)
         # =====================================================================
         print("\n--- 5. Path Confinement in DELE & RMD via del_confine_path ---")
+
+        if cfg.is_available:
+            cfg.set_directive("delete", "delete * *")
+            cfg.set_directive("deleteown", "deleteown * *")
+            time.sleep(0.2)
 
         admin_file_disk = os.path.join(site_dir, "p43_admin_protected.txt")
         admin_dir_disk = os.path.join(site_dir, "p43_admin_protected_dir")
