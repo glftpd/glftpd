@@ -403,6 +403,25 @@ int dokill(int msgcode, char *args)
         if (online[i].procid == 0)
             continue;
         if (online[i].procid == pidtokill) {
+            /* mirror killuser()'s siteop/master protection (pids.c:834-848):
+               uf is the caller (login-time), ug is the target loaded here. */
+            if (!invaliduser(online[i].username, 0) && !load_userfile(online[i].username)
+                && strcmp(uf.name, ug.name) && has_type(ug.flags, _SITEOP_)) {
+                int ismaster = 0;
+                struct aclmember *entry = NULL;
+                int mi;
+                if (getaclentry("master", &entry) && ARG0 != NULL) {
+                    for (mi = 0; entry->arg[mi]; mi++) {
+                        if (strcmp(entry->arg[mi], uf.name) == 0)
+                            ismaster++;
+                    }
+                }
+                if (!ismaster || !has_type(uf.flags, _SITEOP_)) {
+                    stringreply(msgcode, 294, 0);
+                    /*reply(msgcode, "Cannot kick a SITEOP."); */
+                    return 1;
+                }
+            }
             delay_signaling();
             seteuid(0);
             stringreply(msgcode, 287, 0, online[i].procid, online[i].username);
