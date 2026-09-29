@@ -4097,6 +4097,10 @@ int sizecmd(char *filename)
     char filebuf[MAXPATHLEN+1];
     /* wu_real_path(filename, filebuf); */
     gl_real_path(filename, filebuf, 1);
+    if (!check_gpath(filebuf) || !check_home(filebuf)) {
+        stringreply(553, 512, 0, filename);
+        return 0;
+    }
 
     switch (type)
     {
