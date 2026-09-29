@@ -23,6 +23,8 @@ static char **gargv;            /* Pointer to the (stack) arglist */
 static int gargc;               /* Number args in gargv */
 static int gnleft;
 static short gflag;
+#define MAX_BRACE_DEPTH 32      /* NV hardening: bound expand()/execbrc() brace-nesting recursion */
+static int brace_depth;
 static int tglob(register char c);
 char *globerr = NULL;
 char *home = NULL;
@@ -66,6 +68,7 @@ char **ftpglob(register char *v)
         return (copyblk(vv));
     }
     globerr = 0;
+    brace_depth = 0;
     gpath = agpath;
     gpathp = gpath;
     *gpathp = 0;
@@ -174,7 +177,13 @@ static void expand(char *as)
         cs++, gpathp++;
     *gpathp = 0;
     if (*oldcs == '{') {
+        if (++brace_depth > MAX_BRACE_DEPTH) {  /* NV hardening: bounded brace-nesting cap */
+            brace_depth--;
+            globerr = "Illegal arguments.";
+            goto endit;
+        }
         (void) execbrc(cs, ((char *) 0));
+        brace_depth--;
         return;
     }
     matchdir(cs);
