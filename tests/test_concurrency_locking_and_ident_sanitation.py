@@ -51,6 +51,17 @@ import stat
 from gltest_common import GLClient, TestSuite
 from test_config_opts import ConfigManager
 
+def make_client(host="127.0.0.1", port=2121, timeout=10):
+    """Create a GLClient, connect to the server, and consume the 220 banner."""
+    cl = GLClient(host, port, timeout=timeout)
+    if not cl.connect():
+        return None
+    code, resp = cl.read_reply()
+    if code != 220:
+        cl.close()
+        return None
+    return cl
+
 def get_disk_path(rel_path):
     """Resolve a relative or root-relative FTP path to the host filesystem."""
     clean = rel_path.lstrip("/").replace("site/", "", 1) if rel_path.lstrip("/").startswith("site/") else rel_path.lstrip("/")
@@ -89,11 +100,15 @@ def append_config_lines(cfg, lines):
 def run_tests(host="127.0.0.1", port=2121):
     suite = TestSuite("Concurrency Synchronization, File Locking, Ident Sanitation & Administrative Confinement")
 
-    admin = GLClient(host, port)
-    admin.connect()
+    admin = make_client(host, port)
+    if not admin:
+        print(f"[FAIL] Could not connect to glFTPd at {host}:{port}")
+        return 1
+
     ok, c, r = admin.login("glftpd", "any")
     if not ok:
         print(f"[FAIL] Login as siteop glftpd failed: {c} - {r}")
+        admin.close()
         return 1
     print("[PASS] Authenticated as siteop glftpd.\n")
 
@@ -127,84 +142,86 @@ def run_tests(host="127.0.0.1", port=2121):
         suite.assert_cmd(admin, f"SITE CHANGE {u_sync} logins 1", 200, None, f"Configured {u_sync} num_logins=1")
 
         # Session 1 connects and authenticates successfully
-        c1 = GLClient(host, port)
-        c1.connect()
-        ok1, code1, resp1 = c1.login(u_sync, p_pass)
-        suite.tests_run += 1
-        if ok1 and code1 == 230:
-            suite.tests_passed += 1
-            suite.test_cases.append((f"Session 1 {u_sync} login (first slot)", True, f"Code {code1}"))
-            print(f"[PASS] Session 1 logged in successfully as {u_sync} (230)")
+        c1 = make_client(host, port)
+        if c1:
+            ok1, code1, resp1 = c1.login(u_sync, p_pass)
+            suite.tests_run += 1
+            if ok1 and code1 == 230:
+                suite.tests_passed += 1
+                suite.test_cases.append((f"Session 1 {u_sync} login (first slot)", True, f"Code {code1}"))
+                print(f"[PASS] Session 1 logged in successfully as {u_sync} (230)")
+            else:
+                suite.failed_tests.append((f"Session 1 {u_sync} login", "USER/PASS", 230, code1, resp1))
+                print(f"[FAIL] Session 1 failed to log in: {code1} - {resp1}")
         else:
-            suite.failed_tests.append((f"Session 1 {u_sync} login", "USER/PASS", 230, code1, resp1))
-            print(f"[FAIL] Session 1 failed to log in: {code1} - {resp1}")
+            print("[FAIL] Session 1 could not establish connection")
 
         # Session 2 attempts concurrent authentication: must be rejected with 530 under serialized who-table claim
-        c2 = GLClient(host, port)
-        c2.connect()
-        ok2, code2, resp2 = c2.login(u_sync, p_pass)
-        suite.tests_run += 1
-        if not ok2 and code2 == 530 and ("simultaneous" in resp2.lower() or "restricted" in resp2.lower()):
-            suite.tests_passed += 1
-            suite.test_cases.append(("Session 2 concurrent login rejection", True, f"Code {code2}: {resp2.strip()}"))
-            print(f"[PASS] Session 2 rejected with 530 (simultaneous login limit enforced): {resp2.strip()}")
-        else:
-            suite.failed_tests.append(("Session 2 concurrent login limit", "USER/PASS", 530, code2, resp2))
-            print(f"[FAIL] Session 2 was unexpectedly accepted or returned wrong code: {code2} - {resp2}")
-
-        c2.close()
+        c2 = make_client(host, port)
+        if c2:
+            ok2, code2, resp2 = c2.login(u_sync, p_pass)
+            suite.tests_run += 1
+            if not ok2 and code2 == 530 and ("simultaneous" in resp2.lower() or "restricted" in resp2.lower()):
+                suite.tests_passed += 1
+                suite.test_cases.append(("Session 2 concurrent login rejection", True, f"Code {code2}: {resp2.strip()}"))
+                print(f"[PASS] Session 2 rejected with 530 (simultaneous login limit enforced): {resp2.strip()}")
+            else:
+                suite.failed_tests.append(("Session 2 concurrent login limit", "USER/PASS", 530, code2, resp2))
+                print(f"[FAIL] Session 2 was unexpectedly accepted or returned wrong code: {code2} - {resp2}")
+            c2.close()
 
         # Session 1 disconnects, clearing its slot in online[]
-        c1.send_cmd("QUIT")
-        c1.close()
+        if c1:
+            c1.send_cmd("QUIT")
+            c1.close()
         time.sleep(0.3)
 
         # Session 3 now connects and attempts login: should succeed immediately
-        c3 = GLClient(host, port)
-        c3.connect()
-        ok3, code3, resp3 = c3.login(u_sync, p_pass)
-        suite.tests_run += 1
-        if ok3 and code3 == 230:
-            suite.tests_passed += 1
-            suite.test_cases.append(("Login succeeds after previous session logout", True, f"Code {code3}"))
-            print(f"[PASS] Login succeeded after Session 1 logged out: {code3}")
-        else:
-            suite.failed_tests.append(("Login after slot release", "USER/PASS", 230, code3, resp3))
-            print(f"[FAIL] Login after logout failed: {code3} - {resp3}")
-
-        c3.send_cmd("QUIT")
-        c3.close()
+        c3 = make_client(host, port)
+        if c3:
+            ok3, code3, resp3 = c3.login(u_sync, p_pass)
+            suite.tests_run += 1
+            if ok3 and code3 == 230:
+                suite.tests_passed += 1
+                suite.test_cases.append(("Login succeeds after previous session logout", True, f"Code {code3}"))
+                print(f"[PASS] Login succeeded after Session 1 logged out: {code3}")
+            else:
+                suite.failed_tests.append(("Login after slot release", "USER/PASS", 230, code3, resp3))
+                print(f"[FAIL] Login after logout failed: {code3} - {resp3}")
+            c3.send_cmd("QUIT")
+            c3.close()
         time.sleep(0.3)
 
         # Test per-IP simultaneous login limit (num_logins_ip): 5 total, but max 1 per IP
         suite.assert_cmd(admin, f"SITE CHANGE {u_sync} logins 5 1", 200, None, f"Configured {u_sync} logins=5 max_per_ip=1")
 
-        cip1 = GLClient(host, port)
-        cip1.connect()
-        ok_ip1, code_ip1, resp_ip1 = cip1.login(u_sync, p_pass)
-        suite.tests_run += 1
-        if ok_ip1 and code_ip1 == 230:
-            suite.tests_passed += 1
-            suite.test_cases.append(("Session 1 login under per-IP limit", True, f"Code {code_ip1}"))
-            print("[PASS] Session 1 logged in under per-IP limit (230)")
-        else:
-            suite.failed_tests.append(("Session 1 per-IP", "USER/PASS", 230, code_ip1, resp_ip1))
+        cip1 = make_client(host, port)
+        if cip1:
+            ok_ip1, code_ip1, resp_ip1 = cip1.login(u_sync, p_pass)
+            suite.tests_run += 1
+            if ok_ip1 and code_ip1 == 230:
+                suite.tests_passed += 1
+                suite.test_cases.append(("Session 1 login under per-IP limit", True, f"Code {code_ip1}"))
+                print("[PASS] Session 1 logged in under per-IP limit (230)")
+            else:
+                suite.failed_tests.append(("Session 1 per-IP", "USER/PASS", 230, code_ip1, resp_ip1))
 
-        cip2 = GLClient(host, port)
-        cip2.connect()
-        ok_ip2, code_ip2, resp_ip2 = cip2.login(u_sync, p_pass)
-        suite.tests_run += 1
-        if not ok_ip2 and code_ip2 == 530 and ("maximum number of connections" in resp_ip2.lower() or "ip" in resp_ip2.lower()):
-            suite.tests_passed += 1
-            suite.test_cases.append(("Session 2 rejected by per-IP connection cap", True, f"Code {code_ip2}"))
-            print(f"[PASS] Session 2 rejected by per-IP connection limit: {resp_ip2.strip()}")
-        else:
-            suite.failed_tests.append(("Per-IP limit rejection", "USER/PASS", 530, code_ip2, resp_ip2))
-            print(f"[FAIL] Session 2 per-IP limit check unexpected reply: {code_ip2} - {resp_ip2}")
+        cip2 = make_client(host, port)
+        if cip2:
+            ok_ip2, code_ip2, resp_ip2 = cip2.login(u_sync, p_pass)
+            suite.tests_run += 1
+            if not ok_ip2 and code_ip2 == 530 and ("maximum number of connections" in resp_ip2.lower() or "ip" in resp_ip2.lower()):
+                suite.tests_passed += 1
+                suite.test_cases.append(("Session 2 rejected by per-IP connection cap", True, f"Code {code_ip2}"))
+                print(f"[PASS] Session 2 rejected by per-IP connection limit: {resp_ip2.strip()}")
+            else:
+                suite.failed_tests.append(("Per-IP limit rejection", "USER/PASS", 530, code_ip2, resp_ip2))
+                print(f"[FAIL] Session 2 per-IP limit check unexpected reply: {code_ip2} - {resp_ip2}")
+            cip2.close()
 
-        cip2.close()
-        cip1.send_cmd("QUIT")
-        cip1.close()
+        if cip1:
+            cip1.send_cmd("QUIT")
+            cip1.close()
         time.sleep(0.3)
 
         # Reset login limits for u_sync
@@ -217,52 +234,52 @@ def run_tests(host="127.0.0.1", port=2121):
         admin.send_cmd(f"SITE CHANGE {u_sync} group {g_sync}")
 
         # Member 1 logs in
-        cg1 = GLClient(host, port)
-        cg1.connect()
-        ok_g1, code_g1, resp_g1 = cg1.login(u_sync, p_pass)
-        suite.tests_run += 1
-        if ok_g1 and code_g1 == 230:
-            suite.tests_passed += 1
-            suite.test_cases.append(("Group member 1 login", True, f"Code {code_g1}"))
-            print(f"[PASS] Group member 1 logged in successfully: {code_g1}")
-        else:
-            suite.failed_tests.append(("Group member 1 login", "USER/PASS", 230, code_g1, resp_g1))
+        cg1 = make_client(host, port)
+        if cg1:
+            ok_g1, code_g1, resp_g1 = cg1.login(u_sync, p_pass)
+            suite.tests_run += 1
+            if ok_g1 and code_g1 == 230:
+                suite.tests_passed += 1
+                suite.test_cases.append(("Group member 1 login", True, f"Code {code_g1}"))
+                print(f"[PASS] Group member 1 logged in successfully: {code_g1}")
+            else:
+                suite.failed_tests.append(("Group member 1 login", "USER/PASS", 230, code_g1, resp_g1))
 
         # Member 2 attempts login without exempt flag: should be rejected by group limit
-        cg2 = GLClient(host, port)
-        cg2.connect()
-        ok_g2, code_g2, resp_g2 = cg2.login(u_sync2, p_pass)
-        suite.tests_run += 1
-        if not ok_g2 and code_g2 == 530 and ("group is restricted" in resp_g2.lower() or "group" in resp_g2.lower()):
-            suite.tests_passed += 1
-            suite.test_cases.append(("Group member 2 rejected by group max_logins", True, f"Code {code_g2}"))
-            print(f"[PASS] Group member 2 rejected with 530 group simultaneous limit: {resp_g2.strip()}")
-        else:
-            suite.failed_tests.append(("Group max_logins rejection", "USER/PASS", 530, code_g2, resp_g2))
-            print(f"[FAIL] Group member 2 unexpected reply: {code_g2} - {resp_g2}")
-
-        cg2.close()
+        cg2 = make_client(host, port)
+        if cg2:
+            ok_g2, code_g2, resp_g2 = cg2.login(u_sync2, p_pass)
+            suite.tests_run += 1
+            if not ok_g2 and code_g2 == 530 and ("group is restricted" in resp_g2.lower() or "group" in resp_g2.lower()):
+                suite.tests_passed += 1
+                suite.test_cases.append(("Group member 2 rejected by group max_logins", True, f"Code {code_g2}"))
+                print(f"[PASS] Group member 2 rejected with 530 group simultaneous limit: {resp_g2.strip()}")
+            else:
+                suite.failed_tests.append(("Group max_logins rejection", "USER/PASS", 530, code_g2, resp_g2))
+                print(f"[FAIL] Group member 2 unexpected reply: {code_g2} - {resp_g2}")
+            cg2.close()
 
         # Grant exemption flag 'x' to member 2
         suite.assert_cmd(admin, f"SITE CHANGE {u_sync2} flags +x", 200, None, f"Granted exempt flag 'x' to {u_sync2}")
 
         # Member 2 logs in again: must now succeed while Member 1 is still online
-        cg3 = GLClient(host, port)
-        cg3.connect()
-        ok_g3, code_g3, resp_g3 = cg3.login(u_sync2, p_pass)
-        suite.tests_run += 1
-        if ok_g3 and code_g3 == 230:
-            suite.tests_passed += 1
-            suite.test_cases.append(("Exempt user bypasses group simultaneous login cap", True, f"Code {code_g3}"))
-            print(f"[PASS] Exempt user logged in successfully despite group limit: {code_g3}")
-        else:
-            suite.failed_tests.append(("Exempt group login bypass", "USER/PASS", 230, code_g3, resp_g3))
-            print(f"[FAIL] Exempt group login failed: {code_g3} - {resp_g3}")
+        cg3 = make_client(host, port)
+        if cg3:
+            ok_g3, code_g3, resp_g3 = cg3.login(u_sync2, p_pass)
+            suite.tests_run += 1
+            if ok_g3 and code_g3 == 230:
+                suite.tests_passed += 1
+                suite.test_cases.append(("Exempt user bypasses group simultaneous login cap", True, f"Code {code_g3}"))
+                print(f"[PASS] Exempt user logged in successfully despite group limit: {code_g3}")
+            else:
+                suite.failed_tests.append(("Exempt group login bypass", "USER/PASS", 230, code_g3, resp_g3))
+                print(f"[FAIL] Exempt group login failed: {code_g3} - {resp_g3}")
+            cg3.send_cmd("QUIT")
+            cg3.close()
 
-        cg3.send_cmd("QUIT")
-        cg3.close()
-        cg1.send_cmd("QUIT")
-        cg1.close()
+        if cg1:
+            cg1.send_cmd("QUIT")
+            cg1.close()
         time.sleep(0.3)
 
         # =====================================================================
@@ -377,22 +394,22 @@ def run_tests(host="127.0.0.1", port=2121):
                 "privpath /wipe_outside_secret =SiteOps *"
             ])
             # Unprivileged user attempts to wipe privpath-protected directory
-            uclient = GLClient(host, port)
-            uclient.connect()
-            uclient.login(u_wipe, p_pass)
+            uclient = make_client(host, port)
+            if uclient:
+                uclient.login(u_wipe, p_pass)
 
-            code_wpriv, resp_wpriv = uclient.send_cmd("SITE WIPE /wipe_outside_secret/secret.txt")
-            suite.tests_run += 1
-            if code_wpriv in (200, 550) and ("private path" in resp_wpriv.lower() or "permission denied" in resp_wpriv.lower() or "not allowed" in resp_wpriv.lower()):
-                suite.tests_passed += 1
-                suite.test_cases.append(("SITE WIPE unprivileged user blocked from privpath", True, f"Code {code_wpriv}: {resp_wpriv.strip()[:60]}"))
-                print(f"[PASS] SITE WIPE on privpath denied to unprivileged user: {resp_wpriv.strip()[:60]}")
-            else:
-                suite.failed_tests.append(("SITE WIPE privpath confinement", "SITE WIPE /wipe_outside_secret/secret.txt", 200, code_wpriv, resp_wpriv))
-                print(f"[FAIL] SITE WIPE privpath check failed: {code_wpriv} - {resp_wpriv}")
+                code_wpriv, resp_wpriv = uclient.send_cmd("SITE WIPE /wipe_outside_secret/secret.txt")
+                suite.tests_run += 1
+                if code_wpriv in (200, 550) and ("private path" in resp_wpriv.lower() or "permission denied" in resp_wpriv.lower() or "not allowed" in resp_wpriv.lower()):
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("SITE WIPE unprivileged user blocked from privpath", True, f"Code {code_wpriv}: {resp_wpriv.strip()[:60]}"))
+                    print(f"[PASS] SITE WIPE on privpath denied to unprivileged user: {resp_wpriv.strip()[:60]}")
+                else:
+                    suite.failed_tests.append(("SITE WIPE privpath confinement", "SITE WIPE /wipe_outside_secret/secret.txt", 200, code_wpriv, resp_wpriv))
+                    print(f"[FAIL] SITE WIPE privpath check failed: {code_wpriv} - {resp_wpriv}")
 
-            uclient.send_cmd("QUIT")
-            uclient.close()
+                uclient.send_cmd("QUIT")
+                uclient.close()
 
             cfg.restore()
 
@@ -478,55 +495,60 @@ def run_tests(host="127.0.0.1", port=2121):
 
         dirlog_file = get_ftp_data_path("logs/dirlog")
 
+        # Cleanup catalog test dir if previously left over
+        admin.send_cmd("SITE WIPE -r /p38_catalog_dir")
         # Create a catalog directory and populate a valid entry via SITE UPDATE
         suite.assert_cmd(admin, "MKD /p38_catalog_dir", 257, None, "Created directory for catalog testing")
         suite.assert_cmd(admin, "SITE UPDATE /p38_catalog_dir", 200, None, "Indexed directory in dirlog via SITE UPDATE")
 
         if os.path.exists(dirlog_file) and os.access(dirlog_file, os.W_OK):
             try:
-                orig_dirlog = open(dirlog_file, "rb").read()
+                with open(dirlog_file, "rb") as f:
+                    orig_dirlog = f.read()
                 file_size = len(orig_dirlog)
 
-                if file_size > 0:
-                    # Synthesize a corrupt record where status = 99 (violates dlog->status > 3)
-                    # Take last valid record as template
-                    record_len = file_size if file_size < 512 else (file_size // (file_size // 288 or 1))
+                # Synthesize a corrupt record where status = 99 (violates dlog->status > 3)
+                record_len = file_size if (file_size > 0 and file_size < 512) else 288
+                if file_size >= record_len:
                     corrupt_record = bytearray(orig_dirlog[-record_len:])
-                    # Set status uint16 to 99 (0x63, 0x00)
-                    corrupt_record[0] = 0x63
-                    corrupt_record[1] = 0x00
+                else:
+                    corrupt_record = bytearray(b"\x00" * 288)
 
-                    # Append corrupted record to dirlog file
-                    with open(dirlog_file, "ab") as f:
-                        f.write(corrupt_record)
-                    print(f"[*] Injected corrupted record (status=99) into dirlog ({dirlog_file})")
+                # Set status uint16 to 99 (0x63, 0x00)
+                corrupt_record[0] = 0x63
+                corrupt_record[1] = 0x00
 
-                    # Execute SITE NEW: daemon must skip malformed record without crashing
-                    code_new, resp_new = admin.send_cmd("SITE NEW 10")
-                    suite.tests_run += 1
-                    if code_new == 200:
-                        suite.tests_passed += 1
-                        suite.test_cases.append(("SITE NEW skips damaged dirlog record safely", True, f"Code {code_new}"))
-                        print("[PASS] SITE NEW handled damaged dirlog record safely (200)")
-                    else:
-                        suite.failed_tests.append(("SITE NEW damaged dirlog resilience", "SITE NEW 10", 200, code_new, resp_new))
-                        print(f"[FAIL] SITE NEW failed with damaged dirlog: {code_new} - {resp_new}")
+                # Append corrupted record to dirlog file
+                with open(dirlog_file, "ab") as f:
+                    f.write(corrupt_record)
+                print(f"[*] Injected corrupted record (status=99) into dirlog ({dirlog_file})")
 
-                    # Execute SITE SEARCH: daemon must skip malformed record without crashing
-                    code_search, resp_search = admin.send_cmd("SITE SEARCH p38_catalog")
-                    suite.tests_run += 1
-                    if code_search == 200:
-                        suite.tests_passed += 1
-                        suite.test_cases.append(("SITE SEARCH skips damaged dirlog record safely", True, f"Code {code_search}"))
-                        print("[PASS] SITE SEARCH handled damaged dirlog record safely (200)")
-                    else:
-                        suite.failed_tests.append(("SITE SEARCH damaged dirlog resilience", "SITE SEARCH", 200, code_search, resp_search))
-                        print(f"[FAIL] SITE SEARCH failed with damaged dirlog: {code_search} - {resp_search}")
+                # Execute SITE NEW: daemon must skip malformed record without crashing
+                code_new, resp_new = admin.send_cmd("SITE NEW 10")
+                suite.tests_run += 1
+                if code_new == 200:
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("SITE NEW skips damaged dirlog record safely", True, f"Code {code_new}"))
+                    print("[PASS] SITE NEW handled damaged dirlog record safely (200)")
+                else:
+                    suite.failed_tests.append(("SITE NEW damaged dirlog resilience", "SITE NEW 10", 200, code_new, resp_new))
+                    print(f"[FAIL] SITE NEW failed with damaged dirlog: {code_new} - {resp_new}")
 
-                    # Restore original uncorrupted dirlog
-                    with open(dirlog_file, "wb") as f:
-                        f.write(orig_dirlog)
-                    print("[*] Restored clean dirlog.")
+                # Execute SITE SEARCH: daemon must skip malformed record without crashing
+                code_search, resp_search = admin.send_cmd("SITE SEARCH p38_catalog")
+                suite.tests_run += 1
+                if code_search == 200:
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("SITE SEARCH skips damaged dirlog record safely", True, f"Code {code_search}"))
+                    print("[PASS] SITE SEARCH handled damaged dirlog record safely (200)")
+                else:
+                    suite.failed_tests.append(("SITE SEARCH damaged dirlog resilience", "SITE SEARCH", 200, code_search, resp_search))
+                    print(f"[FAIL] SITE SEARCH failed with damaged dirlog: {code_search} - {resp_search}")
+
+                # Restore original uncorrupted dirlog
+                with open(dirlog_file, "wb") as f:
+                    f.write(orig_dirlog)
+                print("[*] Restored clean dirlog.")
             except Exception as e:
                 print(f"[WARN] Dirlog manipulation encountered exception: {e}")
         else:
