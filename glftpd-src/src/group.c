@@ -895,8 +895,14 @@ void changegroupadmin(int msgcode, char *argus)
         return;
     }
 
-    load_userfile(user_name);
+    if (lockload_userfile(user_name)) {
+        unlock_userfile(user_name);
+        stringreply(msgcode, 370, 0, user_name);
+        /*reply(msgcode, "!HError loading userfile for %s!0", user_name); */
+        return;
+    }
     if (!isingroup(group_name)) {
+        unlock_userfile(user_name);
         stringreply(msgcode, 482, 0);
         /*reply(msgcode, "!HUser is not a member of the group.!0"); */
         return;
