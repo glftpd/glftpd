@@ -2034,8 +2034,7 @@ int gfchange(int msgcode, char *args, int quiet)
     }
 
     /* we changed the value's lets update the groupfile */
-    update_groupfile(gf);
-    unlock_groupfile(group_name);
+    update_groupfile(gf);      /* also unlocks the groupfile */
     if (!quiet)
         stringreply(msgcode, 7, 0);
     /*reply(msgcode, "!HCommand Successful.!0"); */
