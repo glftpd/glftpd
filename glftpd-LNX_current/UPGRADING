@@ -24,6 +24,13 @@ RECOMMENDED:
   fxp_min_port (default: 1024)
   By default, data connections to loopback (127.0.0.1, ::1), private networks (RFC 1918,
   link-local), and reserved ports (< 1024) are now blocked to prevent FTP bounce / SSRF attacks.
+* If you use custom bot scripts triggered on nuke, unnuke, or sitewipe, note that they now
+  execute with the logged-in user's EUID instead of root. Verify that scripts have the necessary
+  filesystem permissions.
+* If you have custom swho.head, swho.body, or swho.foot display files in ftp-data/text/, review
+  their table column alignment as the PID column width was expanded from 5 to 7 digits.
+* SITE KILL now adheres to the SiteOp hierarchy: only siteops configured in the "master"
+  directive in glftpd.conf can kill another SiteOp.
 
 2.15->2.16:
 REQUIRED:

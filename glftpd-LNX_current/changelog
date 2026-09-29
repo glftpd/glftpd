@@ -33,6 +33,32 @@ Fix:	Force-terminate nukelog string fields after reading to prevent over-reads o
 Fix:	Truncate oversized request-file lines instead of aborting the connection in SITE REQUEST display.
 Change:	Upgraded OpenSSL to 4.0.x with Quantum-Safe cryptography support.
 Change:	Upgraded zlib-ng with modern hardware acceleration.
+Fix:	Enforced strict homedir path boundaries so users cannot access or match sibling directory names (e.g. /site/user2 when homedir is /site/user).
+Fix:	Confined file deletion (DELE) and directory removal (RMD) to permitted user and group paths.
+Fix:	Confined SITE WIPE and SITE UNNUKE to permitted user and group paths.
+Fix:	Confined SIZE and MDTM queries to permitted user paths, preventing unauthorized file size and timestamp enumeration.
+Fix:	Refuse file renames (RNFR) on files matching a noretrieve rule to prevent bypassing download restrictions.
+Fix:	Canonicalize path components (such as '..') in SITE CHANGE homedir to prevent bypassing min_homedir.
+Fix:	Confined file and directory renames (RNFR/RNTO) to permitted user and group paths.
+Fix:	Fixed symlink traversal during directory nuking and directory sizing; symlinks are now treated as leaf items and unlinked without deleting target contents.
+Fix:	Secured SITE CHMOD and directory renames against symlink redirection race conditions (TOCTOU).
+Change:	Bot scripts configured for nuke, unnuke, and sitewipe now run with the session user's EUID instead of running as root.
+Fix:	SITE KILL now enforces SiteOp hierarchy, refusing to kill a SiteOp unless the caller is listed in the "master" directive in glftpd.conf.
+Fix:	Added numerical range and overflow checks to SITE GIVE and SITE TAKE credit operations.
+Fix:	Prevented integer wrap on multiplier suffixes (K/M/G/T) when configuring speed limits and allotments.
+Fix:	Enforced numerical range validation on group slot and login limits in SITE GRPCHANGE.
+Fix:	Validate the first character of new group names in SITE GRPADD and SITE GRPREN.
+Fix:	Prevented buffer over-reads when closing braces ('}') are used at the end of SITE CHANGE and SITE GRPCHANGE commands.
+Fix:	Made user and group file locking atomic to prevent lost updates during concurrent edits.
+Fix:	Serialized simultaneous login checks to prevent exceeding login limits during concurrent connection bursts.
+Fix:	Lock target userfiles during SITE CHGADMIN to prevent losing concurrent edits.
+Fix:	Serialized request-file updates to prevent dropped requests during concurrent submissions.
+Change:	Widened the PID column in SITE SWHO to 7 digits to support systems with large PID ranges.
+Change:	Added peer-based data-channel TLS session caching to support client session resumption.
+Fix:	Bound implicit-FTPS TLS handshake by the login timeout to prevent connection holding.
+Fix:	Fixed CIDR matching out-of-bounds write on IPv6 /128 subnet masks.
+Fix:	Sanitize control characters from RFC 931 ident replies before logging and display.
+Fix:	Fixed crash when processing IP lists with empty or comment-only lines.
 
 glFTPd v2.16 (2025-12-24):
 Change:	Its now possible to set TLS_KTLS config option to 2 which enables kTLS sendfile support in openssl.

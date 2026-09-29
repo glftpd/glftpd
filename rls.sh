@@ -45,6 +45,9 @@ if [ -z "$MAKE" ]; then
 fi
 echo MAKE=$MAKE
 
+NPROC=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)
+MAKE_J="-j$NPROC"
+
 cd glftpd-src
 
 echo deleting tls_dh.h to generate new dhparam for each release
@@ -59,13 +62,14 @@ if [ $? != 0 ]; then
 fi
 
 $MAKE clean || { echo "make clean failed"; exit 1; }
-$MAKE || { echo "glftpd build failed"; exit 1; }
+$MAKE $MAKE_J || { echo "glftpd build failed"; exit 1; }
 
 cd ..
 
 cd glexternal-v1.0
+mkdir -p bin
 $MAKE clean 2>/dev/null
-$MAKE
+$MAKE $MAKE_J
 buildres=$?
 
 #normally this would fail too but if crosscomp we accept it
