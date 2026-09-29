@@ -338,14 +338,14 @@ def run_tests(host="127.0.0.1", port=2121):
                 print(f"[FAIL] Daemon stole or improperly modified userfile under live lock: {code_steal} - {resp_steal}")
 
             # Also verify SITE CHGADMIN locks target user and fails safely under live lock (ece0d93)
-            code_chgadm, resp_chgadm = admin.send_cmd(f"SITE CHGADMIN {g_sync} {u_lock}")
+            code_chgadm, resp_chgadm = admin.send_cmd(f"SITE CHGADMIN {u_lock} {g_sync}")
             suite.tests_run += 1
             if "error loading userfile" in resp_chgadm.lower() or code_chgadm != 200:
                 suite.tests_passed += 1
                 suite.test_cases.append(("SITE CHGADMIN locked userfile protection", True, f"Code {code_chgadm}"))
                 print(f"[PASS] SITE CHGADMIN safely failed under live userfile lock: {resp_chgadm.strip()[:60]}")
             else:
-                suite.failed_tests.append(("SITE CHGADMIN live lock", f"SITE CHGADMIN {g_sync} {u_lock}", "Error loading userfile", code_chgadm, resp_chgadm))
+                suite.failed_tests.append(("SITE CHGADMIN live lock", f"SITE CHGADMIN {u_lock} {g_sync}", "Error loading userfile", code_chgadm, resp_chgadm))
                 print(f"[FAIL] SITE CHGADMIN did not lock target userfile: {code_chgadm} - {resp_chgadm}")
 
             # Verify that the live lockfile was NOT deleted by gl_unlock_file
