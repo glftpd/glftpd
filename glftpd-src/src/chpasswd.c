@@ -133,6 +133,60 @@ void new_pwent(struct passwd *pwent)
     pwent->pw_shell = user_shell;
 }
 
+/* Lexically resolve "." and ".." in a path against "/", with no filesystem
+ * access, to confine SITE CHANGE homedir to min_homedir. Also drops repeated
+ * and trailing slashes. A non-absolute input is copied through unchanged (it
+ * then fails the min_homedir prefix test as before). */
+static void homedir_canon(const char *in, char *out, size_t outsz)
+{
+    const char *p = in;
+
+    if (outsz == 0)
+        return;
+    out[0] = '\0';
+    if (in[0] != '/') {
+        size_t n = strlen(in);
+        if (n >= outsz)
+            n = outsz - 1;
+        memcpy(out, in, n);
+        out[n] = '\0';
+        return;
+    }
+    while (*p) {
+        const char *seg;
+        size_t len, cur;
+
+        while (*p == '/')
+            p++;
+        if (!*p)
+            break;
+        seg = p;
+        while (*p && *p != '/')
+            p++;
+        len = (size_t) (p - seg);
+        if (len == 1 && seg[0] == '.')
+            continue;
+        if (len == 2 && seg[0] == '.' && seg[1] == '.') {
+            char *slash = strrchr(out, '/');
+            if (slash)
+                *slash = '\0';
+            else
+                out[0] = '\0';
+            continue;
+        }
+        cur = strlen(out);
+        if (cur + 1 + len + 1 > outsz)   /* '/' + seg + NUL: truncate, fails closed */
+            break;
+        out[cur] = '/';
+        memcpy(out + cur + 1, seg, len);
+        out[cur + 1 + len] = '\0';
+    }
+    if (out[0] == '\0' && outsz >= 2) { /* everything collapsed to root */
+        out[0] = '/';
+        out[1] = '\0';
+    }
+}
+
 int homedir(int msgcode, int quiet, char *user, char *value)
 {
     struct passwd *p;
@@ -148,11 +202,36 @@ int homedir(int msgcode, int quiet, char *user, char *value)
         /*reply(msgcode, "!GError: min_homedir not found, can't change users' homedirs!0"); */
         return 0;
     }
-    if (!action && strncmp(ARG0, value, strlen(ARG0))) {
-        if (!quiet)
-            stringreply(msgcode, 98, 0);
-        /*reply(msgcode, "!GError: homedir outside of min_homedir, aborting!0"); */
-        return 0;
+    if (!action) {
+        char canon[MAXPATHLEN], minhome[MAXPATHLEN];
+        size_t mlen;
+        const char *seg;
+
+        /* compare canonical forms on a path-component boundary, so neither
+         * "/site/../etc" nor "/site2" passes for min_homedir "/site" */
+        homedir_canon(value, canon, sizeof(canon));
+        homedir_canon(ARG0, minhome, sizeof(minhome));
+        mlen = strlen(minhome);
+        if (strncmp(minhome, canon, mlen) != 0 ||
+            (strcmp(minhome, "/") != 0 && canon[mlen] != '/' && canon[mlen] != '\0')) {
+            if (!quiet)
+                stringreply(msgcode, 98, 0);
+            /*reply(msgcode, "!GError: homedir outside of min_homedir, aborting!0"); */
+            return 0;
+        }
+        /* store the checked form if "." or ".." was used, so the kernel
+         * cannot resolve the stored path somewhere else via a symlink */
+        for (seg = value; *seg;) {
+            size_t len;
+            while (*seg == '/')
+                seg++;
+            len = strcspn(seg, "/");
+            if ((len == 1 && seg[0] == '.') || (len == 2 && seg[0] == '.' && seg[1] == '.')) {
+                gl_trunc_strcpy(value, canon, strlen(value) + 1);
+                break;
+            }
+            seg += len;
+        }
     }
     delay_signaling();
     seteuid(0);
