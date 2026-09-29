@@ -132,9 +132,9 @@ def run_tests(host="127.0.0.1", port=2121):
         admin.send_cmd(f"SITE CHANGE {u_giver} credits 500000")
         admin.send_cmd(f"SITE CHANGE {u_recv} credits 10000")
 
-        # Promote u_siteop1 and u_siteop2 to SiteOps (flag +1)
-        admin.send_cmd(f"SITE CHANGE {u_siteop1} flags +1")
-        admin.send_cmd(f"SITE CHANGE {u_siteop2} flags +1")
+        # Promote u_siteop1 and u_siteop2 to SiteOps (flag +1) and grant -kick capability (flag +D)
+        admin.send_cmd(f"SITE CHANGE {u_siteop1} flags +1 +D")
+        admin.send_cmd(f"SITE CHANGE {u_siteop2} flags +1 +D")
 
         # =====================================================================
         # 1. SITE GIVE & SITE TAKE Arithmetic, Multipliers & Overflow Guards (831493b)
@@ -304,7 +304,8 @@ def run_tests(host="127.0.0.1", port=2121):
 
         if cfg.is_available:
             append_config_lines(cfg, [
-                "rename *",
+                "rename * *",
+                "rename /site/* *",
                 "noretrieve *.secret",
                 "noretrieve .message"
             ])
@@ -381,8 +382,7 @@ def run_tests(host="127.0.0.1", port=2121):
 
         if cfg.is_available:
             append_config_lines(cfg, [
-                "master glftpd",
-                "-kick *"
+                "master glftpd"
             ])
 
             op1_client = make_client(host, port)
