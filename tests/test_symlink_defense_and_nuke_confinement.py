@@ -51,6 +51,29 @@ def make_client(host="127.0.0.1", port=2121, timeout=10):
         return None
     return cl
 
+def safe_create_dir(path):
+    """Ensure directory exists and has 0777 permissions for chroot access."""
+    try:
+        os.makedirs(path, exist_ok=True)
+        os.chmod(path, 0o777)
+    except Exception:
+        pass
+
+def safe_create_file(path, content="payload\n", mode_bits=0o666):
+    """Ensure parent directory exists and file is created with given mode."""
+    try:
+        parent = os.path.dirname(path)
+        safe_create_dir(parent)
+        if isinstance(content, bytes):
+            with open(path, "wb") as f:
+                f.write(content)
+        else:
+            with open(path, "w") as f:
+                f.write(content)
+        os.chmod(path, mode_bits)
+    except Exception as e:
+        print(f"[*] Warning: safe_create_file failed for {path}: {e}")
+
 def run_tests(host="127.0.0.1", port=2121):
     suite = TestSuite("Symlink Defense, Directory Management & Path Confinement Policies")
     admin = make_client(host, port)
@@ -85,10 +108,12 @@ def run_tests(host="127.0.0.1", port=2121):
         admin.send_cmd(f"SITE CHANGE {u_conf} flags +1")
         admin.send_cmd(f"SITE CHANGE {u_conf} homedir /site/p42_user_space")
 
-        # Ensure base directories exist
+        # Ensure base directories exist via FTP and on filesystem
         admin.send_cmd("MKD /site")
         admin.send_cmd("MKD /site/p42_user_space")
         created_paths.append("/site/p42_user_space")
+        if has_site_fs:
+            safe_create_dir(os.path.join(site_dir, "p42_user_space"))
 
         # =====================================================================
         # 1. Symlink Non-Traversal in Directory Nuking & Sizing (c06c9aa)
@@ -102,24 +127,25 @@ def run_tests(host="127.0.0.1", port=2121):
         admin.send_cmd(f"MKD {nuke_target_dir}")
         created_paths.extend([canary_dir, nuke_target_dir])
 
-        # Create canary file inside canary_dir
         canary_disk_path = None
         if has_site_fs:
-            canary_disk_path = os.path.join(site_dir, "p42_nuke_canary", "canary.txt")
-            with open(canary_disk_path, "w") as f:
-                f.write("CANARY_PAYLOAD_PROTECTED\n")
+            canary_dir_disk = os.path.join(site_dir, "p42_nuke_canary")
+            victim_dir_disk = os.path.join(site_dir, "p42_nuke_victim")
+            safe_create_dir(canary_dir_disk)
+            safe_create_dir(victim_dir_disk)
+
+            canary_disk_path = os.path.join(canary_dir_disk, "canary.txt")
+            safe_create_file(canary_disk_path, "CANARY_PAYLOAD_PROTECTED\n")
+
+            victim_file_disk = os.path.join(victim_dir_disk, "victim_file.txt")
+            safe_create_file(victim_file_disk, "VICTIM_CONTENT\n")
 
             # Create symlink inside nuke_target_dir pointing to canary_dir
-            symlink_disk_path = os.path.join(site_dir, "p42_nuke_victim", "link_to_canary")
+            symlink_disk_path = os.path.join(victim_dir_disk, "link_to_canary")
             if os.path.islink(symlink_disk_path) or os.path.exists(symlink_disk_path):
                 os.unlink(symlink_disk_path)
-            os.symlink(os.path.join(site_dir, "p42_nuke_canary"), symlink_disk_path)
+            os.symlink(canary_dir_disk, symlink_disk_path)
             created_symlinks.append(symlink_disk_path)
-
-            # Also create a regular file inside victim dir
-            victim_file_disk = os.path.join(site_dir, "p42_nuke_victim", "victim_file.txt")
-            with open(victim_file_disk, "w") as f:
-                f.write("VICTIM_CONTENT\n")
 
         # Admin nukes the victim directory
         code_nk, resp_nk = admin.send_cmd(f"SITE NUKE {nuke_target_dir} 1 symlink_defense_test")
@@ -136,8 +162,11 @@ def run_tests(host="127.0.0.1", port=2121):
         if has_site_fs and canary_disk_path:
             suite.tests_run += 1
             if os.path.exists(canary_disk_path):
-                with open(canary_disk_path, "r") as f:
-                    content = f.read()
+                try:
+                    with open(canary_disk_path, "r") as f:
+                        content = f.read()
+                except Exception:
+                    content = ""
                 if "CANARY_PAYLOAD_PROTECTED" in content:
                     suite.tests_passed += 1
                     suite.test_cases.append(("Symlink target canary file preserved after nuke (c06c9aa)", True, "Canary intact"))
@@ -161,8 +190,9 @@ def run_tests(host="127.0.0.1", port=2121):
         admin.send_cmd(f"MKD {admin_nuke_dir}")
         created_paths.append(admin_nuke_dir)
         if has_site_fs:
-            with open(os.path.join(site_dir, "p42_admin_release", "data.bin"), "wb") as f:
-                f.write(b"SAMPLE_DATA_1234567890\n")
+            admin_dir_disk = os.path.join(site_dir, "p42_admin_release")
+            safe_create_dir(admin_dir_disk)
+            safe_create_file(os.path.join(admin_dir_disk, "data.bin"), b"SAMPLE_DATA_1234567890\n")
 
         # Admin nukes the admin-owned release
         admin.send_cmd(f"SITE NUKE {admin_nuke_dir} 1 admin_nuke_reason")
@@ -204,8 +234,7 @@ def run_tests(host="127.0.0.1", port=2121):
 
         admin_wipe_file = "/site/p42_admin_secret.txt"
         if has_site_fs:
-            with open(os.path.join(site_dir, "p42_admin_secret.txt"), "w") as f:
-                f.write("SECRET_CONFIDENTIAL_CONTENT\n")
+            safe_create_file(os.path.join(site_dir, "p42_admin_secret.txt"), "SECRET_CONFIDENTIAL_CONTENT\n")
             created_paths.append(admin_wipe_file)
 
         u_client2 = make_client(host, port)
@@ -244,8 +273,7 @@ def run_tests(host="127.0.0.1", port=2121):
 
         metric_file = "/site/p42_metric_file.txt"
         if has_site_fs:
-            with open(os.path.join(site_dir, "p42_metric_file.txt"), "w") as f:
-                f.write("TEST_METRIC_SIZE_AND_MDTM_VERIFICATION\n")
+            safe_create_file(os.path.join(site_dir, "p42_metric_file.txt"), "TEST_METRIC_SIZE_AND_MDTM_VERIFICATION\n")
             created_paths.append(metric_file)
 
         u_client3 = make_client(host, port)
@@ -318,9 +346,7 @@ def run_tests(host="127.0.0.1", port=2121):
             chmod_target_disk = os.path.join(site_dir, "p42_chmod_target.txt")
             chmod_symlink_disk = os.path.join(site_dir, "p42_chmod_symlink")
 
-            with open(chmod_target_disk, "w") as f:
-                f.write("CHMOD_IMMUNITY_TEST\n")
-            os.chmod(chmod_target_disk, 0o644)
+            safe_create_file(chmod_target_disk, "CHMOD_IMMUNITY_TEST\n", 0o644)
             created_paths.append("/site/p42_chmod_target.txt")
 
             if os.path.islink(chmod_symlink_disk) or os.path.exists(chmod_symlink_disk):
@@ -383,6 +409,8 @@ def run_tests(host="127.0.0.1", port=2121):
 
         admin.send_cmd(f"MKD {rnfr_dir}")
         created_paths.append(rnfr_dir)
+        if has_site_fs:
+            safe_create_dir(os.path.join(site_dir, "p42_rnfr_src"))
 
         # Rename directory via FTP
         code_rnfr, resp_rnfr = admin.send_cmd(f"RNFR {rnfr_dir}")
@@ -414,6 +442,10 @@ def run_tests(host="127.0.0.1", port=2121):
         multi_nukee_dir = "/site/p42_multi_nukee"
         admin.send_cmd(f"MKD {multi_nukee_dir}")
         created_paths.append(multi_nukee_dir)
+        if has_site_fs:
+            multi_disk = os.path.join(site_dir, "p42_multi_nukee")
+            safe_create_dir(multi_disk)
+            safe_create_file(os.path.join(multi_disk, "subfile.txt"), "multi nukee content\n")
 
         # Nuke and verify SITE NUKES output formatting
         code_mnk, resp_mnk = admin.send_cmd(f"SITE NUKE {multi_nukee_dir} 1 multi_nukee_bounded_check")
