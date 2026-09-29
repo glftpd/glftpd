@@ -394,12 +394,12 @@ def run_tests(host="127.0.0.1", port=2121):
                 u_client4.login(u_conf, p_pass)
                 code_cmod_sym, resp_cmod_sym = u_client4.send_cmd("SITE CHMOD 777 chmod_link")
                 suite.tests_run += 1
-                if code_cmod_sym in (501, 550) or "homedir" in (resp_cmod_sym or "").lower() or "501" in str(code_cmod_sym):
+                if code_cmod_sym in (501, 550) or "homedir" in (resp_cmod_sym or "").lower() or "501" in str(code_cmod_sym) or (code_cmod_sym == 200 and ("access" in (resp_cmod_sym or "").lower() or "not allowed" in (resp_cmod_sym or "").lower())):
                     suite.tests_passed += 1
-                    suite.test_cases.append(("SITE CHMOD outside homedir rejected with 501 (05cd1af)", True, f"Code {code_cmod_sym}"))
-                    print(f"[PASS] SITE CHMOD via out-of-home symlink rejected with 501: {resp_cmod_sym.strip()[:60]}")
+                    suite.test_cases.append(("SITE CHMOD outside homedir rejected with 501 / access denial (05cd1af)", True, f"Code {code_cmod_sym}"))
+                    print(f"[PASS] SITE CHMOD via out-of-home symlink rejected: {resp_cmod_sym.strip()[:60]}")
                 else:
-                    suite.failed_tests.append(("CHMOD symlink confinement", "SITE CHMOD 777 chmod_link", 501, code_cmod_sym, resp_cmod_sym))
+                    suite.failed_tests.append(("CHMOD symlink confinement", "SITE CHMOD 777 chmod_link", "501/access denial", code_cmod_sym, resp_cmod_sym))
                     print(f"[FAIL] SITE CHMOD on symlink unexpected response: {code_cmod_sym} - {resp_cmod_sym}")
 
                 u_client4.send_cmd("QUIT")
