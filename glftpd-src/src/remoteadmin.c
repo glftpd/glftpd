@@ -1960,40 +1960,43 @@ int gfchange(int msgcode, char *args, int quiet)
     } else if (strcmp(field, "slots") == 0) {
         char *e;
         errno = 0;
-        short int itmp = strtol(value, &e, 0);
-        if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
+        long ltmp = strtol(value, &e, 0);
+        if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL) || ltmp < SHRT_MIN || ltmp > SHRT_MAX) {
             if (!quiet)
                 stringreply(msgcode, 430, 0);
             /*reply(msgcode, "!GThe value specified is out of range.!0"); */
             unlock_groupfile(group_name);
             return 1;
         }
+        short int itmp = (short int) ltmp;
         sysoplog("'%.23s' changed group slots for '%.23s' from '%d' to '%d'", uf.name, group_name, gf.slots, itmp);
         gf.slots = itmp;
     } else if (strcmp(field, "leech_slots") == 0) {
         char *e;
         errno = 0;
-        short int itmp = strtol(value, &e, 0);
-        if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
+        long ltmp = strtol(value, &e, 0);
+        if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL) || ltmp < SHRT_MIN || ltmp > SHRT_MAX) {
             if (!quiet)
                 stringreply(msgcode, 430, 0);
             /*reply(msgcode, "!GThe value specified is out of range.!0"); */
             unlock_groupfile(group_name);
             return 1;
         }
+        short int itmp = (short int) ltmp;
         sysoplog("'%.23s' changed group leech_slots for '%.23s' from '%d' to '%d'", uf.name, group_name, gf.leech_slots, itmp);
         gf.leech_slots = itmp;
     } else if (strcmp(field, "allot_slots") == 0) {
         char *e;
         errno = 0;
-        short int itmp = strtol(value, &e, 0);
-        if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
+        long ltmp = strtol(value, &e, 0);
+        if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL) || ltmp < SHRT_MIN || ltmp > SHRT_MAX) {
             if (!quiet)
                 stringreply(msgcode, 430, 0);
             /*reply(msgcode, "!GThe value specified is out of range.!0"); */
             unlock_groupfile(group_name);
             return 1;
         }
+        short int itmp = (short int) ltmp;
         sysoplog("'%.23s' changed group allot_slots for '%.23s' from '%d' to '%d'", uf.name, group_name, gf.allot_slots, itmp);
         gf.allot_slots = itmp;
     } else if (strcmp(field, "max_allot_size") == 0) {
@@ -2011,14 +2014,15 @@ int gfchange(int msgcode, char *args, int quiet)
     } else if (strcmp(field, "max_logins") == 0) {
         char *e;
         errno = 0;
-        short int itmp = strtol(value, &e, 0);
-        if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL)) {
+        long ltmp = strtol(value, &e, 0);
+        if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL) || ltmp < SHRT_MIN || ltmp > SHRT_MAX) {
             if (!quiet)
                 stringreply(msgcode, 430, 0);
             /*reply(msgcode, "!GThe value specified is out of range.!0"); */
             unlock_groupfile(group_name);
             return 1;
         }
+        short int itmp = (short int) ltmp;
         sysoplog("'%.23s' changed group max simult. logins for '%.23s' from '%d' to '%d'", uf.name, group_name, gf.max_login, itmp);
         gf.max_login = itmp;
     }
