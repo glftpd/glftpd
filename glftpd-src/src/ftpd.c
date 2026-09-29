@@ -3766,6 +3766,32 @@ void nack(char *s)
     /*reply(502, "%s command not implemented.", s); */
 }
 
+/* Path to confinement-check for DELE/RMD. A symlink is removed itself, so
+ * check its location (fully resolved parent directory plus its own name)
+ * rather than its target; anything else is checked fully resolved, as RETR
+ * does. An over-long name yields "", which fails check_home(). */
+static void del_confine_path(const char *name, int islnk, char *result)
+{
+    char parent[MAXPATHLEN];
+    const char *base;
+
+    if (!islnk) {
+        gl_real_path(name, result, 1);
+        return;
+    }
+    base = strrchr(name, '/');
+    base = base ? base + 1 : name;
+    if ((size_t) (base - name) >= sizeof(parent)) {
+        result[0] = '\0';
+        return;
+    }
+    snprintf(parent, sizeof(parent), "%.*s", (int) (base - name), name);      /* keeps the trailing '/' */
+    gl_real_path(*parent ? parent : "./", result, 1);
+    if (!*result || result[strlen(result) - 1] != '/')
+        gl_trunc_strcat(result, "/", MAXPATHLEN);
+    gl_trunc_strcat(result, base, MAXPATHLEN);
+}
+
 int delcmd(char *name)
 {
     struct stat st;
@@ -3787,6 +3813,17 @@ int delcmd(char *name)
 
     if (!S_ISLNK(st.st_mode))   /* if the destination is not a symlink, resolve symlinks */
         gl_real_path(name, namebuff, 1);
+
+    {
+        char confpath[MAXPATHLEN];
+        del_confine_path(name, S_ISLNK(st.st_mode), confpath);
+        if (!check_gpath(confpath) || !check_home(confpath)) {
+            stringreply(553, 512, 0, name);
+            /*reply(553, "%s: Private Path - Permission Denied.", name); */
+            return 1;
+        }
+    }
+
     if ((st.st_mode & S_IFMT) == S_IFDIR)
         rightsnum = 2;
     if (st.st_uid == myuid) {
