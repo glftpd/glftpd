@@ -69,6 +69,7 @@ import test_concurrency_locking_and_ident_sanitation
 import test_credits_accounting_and_path_confinement_policies
 import test_nukelog_requests_and_parser_resilience
 import test_remoteadmin_multichange_and_group_bounds
+import test_symlink_defense_and_nuke_confinement
 
 CATEGORIES = [
     {
@@ -123,6 +124,7 @@ CATEGORIES = [
             ("Credits Accounting, Multiplier Boundaries, Path Confinement & SiteOp Hierarchy", test_credits_accounting_and_path_confinement_policies.run_tests),
             ("Nukelog Sanitization, Request Truncation, Nuke Braces & Parser Resilience", test_nukelog_requests_and_parser_resilience.run_tests),
             ("Remote Admin Multi-Entity Updates & Group Numerical Range Bounds", test_remoteadmin_multichange_and_group_bounds.run_tests),
+            ("Symlink Defense, Directory Management & Path Confinement Policies", test_symlink_defense_and_nuke_confinement.run_tests),
         ]
     },
     {
