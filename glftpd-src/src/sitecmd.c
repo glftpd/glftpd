@@ -1579,7 +1579,9 @@ int sitewipe(int msgcode, char *name)
             closedir(dirg);
             if (rmdir(namebuff) == 0) {
                 dirlog_edit(namebuff, NULL, 3);
+                seteuid(myuid);
                 botscript_exec("DELDIR", namebuff);
+                seteuid(0);
 
                 stringreply(msgcode, 475, 0);
                 /*reply(msgcode, "Wipe successfully finished."); */
@@ -1615,7 +1617,9 @@ int sitewipe(int msgcode, char *name)
             }
             if (wipedir(recurse, tempbuff) == 0) {
                 dirlog_edit(tempbuff, NULL, 3);
+                seteuid(myuid);
                 botscript_exec("DELDIR", tempbuff);
+                seteuid(0);
             } else {
                 stringreply(msgcode, 477, 0, dp->d_name);
                 /*reply(msgcode, "Error: can't wipe directory %s", dp->d_name); */

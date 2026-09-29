@@ -49,6 +49,7 @@ int nuke_flag = 0;              /* 1=nuke -1=unnuke */
 static int msgcode;
 static int section = 0;
 static char namebuf[MAXPATHLEN];
+static uid_t caller_euid;        /* session's own euid, captured before nuke()/unnuke() seteuid(0) */
 //static char filebuf[MAXPATHLEN];
 /***************************************************************************
   NUKE
@@ -181,7 +182,9 @@ void nuke_empty_dir(char *dirname, char *message, int del)
     stringreply(msgcode, 265, 1);
     /*lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
     entry = NULL;
+    seteuid(caller_euid);
     botscript_exec("NUKE", dirname);
+    seteuid(0);
 }
 
 /******************************
@@ -605,7 +608,9 @@ int output_result(void)
     }
     stringreply(msgcode, 265, 1);
     /*lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
+    seteuid(caller_euid);
     botscript_exec((nuke_flag == 1) ? "NUKE" : "UNNUKE", namebuf);
+    seteuid(0);
     return 0;
 }
 
@@ -654,6 +659,8 @@ int nuke(int msgc, char *args)
     struct aclmember *entry = NULL;
     struct stat linkcheck, st;
     uid_t oldid = geteuid();
+
+    caller_euid = oldid;
 
     /* Initialize variables */
     section = 0;
@@ -833,6 +840,8 @@ int unnuke(int msgc, char *args)
     struct aclmember *entry = NULL;
     uid_t oldid = geteuid();
     char filebuf[MAXPATHLEN];
+
+    caller_euid = oldid;
 
     numnukees = 0;
     nukefiles = 0;
@@ -1055,7 +1064,9 @@ int unnuke(int msgc, char *args)
         stringreply(msgcode, 265, 1);
         /*lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
         entry = NULL;
+        seteuid(caller_euid);
         botscript_exec("UNNUKE", namebuf);
+        seteuid(0);
 
     } else {
         update_nukees();
