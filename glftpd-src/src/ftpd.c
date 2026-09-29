@@ -3785,10 +3785,11 @@ void nack(char *s)
     /*reply(502, "%s command not implemented.", s); */
 }
 
-/* Path to confinement-check for DELE/RMD/SITE WIPE. A symlink is removed itself, so
- * check its location (fully resolved parent directory plus its own name)
- * rather than its target; anything else is checked fully resolved, as RETR
- * does. An over-long name yields "", which fails check_home(). */
+/* Path to confinement-check for DELE/RMD/RNFR/RNTO/SITE WIPE. A symlink is
+ * acted on itself, so check its location (fully resolved parent directory
+ * plus its own name) rather than its target; anything else is checked fully
+ * resolved, as RETR does. An over-long name yields "", which fails
+ * check_home(). */
 void del_confine_path(const char *name, int islnk, char *result)
 {
     char parent[MAXPATHLEN];
@@ -4536,10 +4537,16 @@ char *renamefrom(char *name)
         perror_reply(550, name);
         return (char *) 0;
     }
-    if (!check_gpath(namebuff) || !check_home(namebuff)) {
-        stringreply(550, 512, 0, name);
-        /*reply(550, "%s: Private Path - Permission Denied.", name); */
-        return (char *) 0;
+    {
+        char confpath[MAXPATHLEN];
+        /* check the fully resolved location of what gets renamed; a symlink
+         * is renamed itself, so check the link rather than its target */
+        del_confine_path(name, S_ISLNK(st.st_mode), confpath);
+        if (!check_gpath(confpath) || !check_home(confpath)) {
+            stringreply(550, 512, 0, name);
+            /*reply(550, "%s: Private Path - Permission Denied.", name); */
+            return (char *) 0;
+        }
     }
     {
         char *base = strrchr(namebuff, '/');
@@ -4605,10 +4612,24 @@ int renamecmd(char *from, char *to)
         /*reply(550, "%s: Permission Denied (file exists).", to); */
         return 1;
     }
-    if (!check_gpath(file2) || !check_home(file2)) {
-        stringreply(550, 512, 0, to);
-        /*reply(550, "%s: Private Path - Permission Denied.", to); */
-        return 1;
+    {
+        char confpath[MAXPATHLEN];
+        struct stat lst;
+        /* check both ends fully resolved: the source as it gets renamed (a
+         * symlink itself, not its target), and the destination's resolved
+         * parent directory plus its new name */
+        del_confine_path(from, lstat(file1, &lst) == 0 && S_ISLNK(lst.st_mode), confpath);
+        if (!check_gpath(confpath) || !check_home(confpath)) {
+            stringreply(550, 512, 0, from);
+            /*reply(550, "%s: Private Path - Permission Denied.", from); */
+            return 1;
+        }
+        del_confine_path(to, 1, confpath);
+        if (!check_gpath(confpath) || !check_home(confpath)) {
+            stringreply(550, 512, 0, to);
+            /*reply(550, "%s: Private Path - Permission Denied.", to); */
+            return 1;
+        }
     }
 
     retval = rename(file1, file2);
