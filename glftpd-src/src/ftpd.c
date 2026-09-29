@@ -4474,6 +4474,15 @@ char *renamefrom(char *name)
         /*reply(550, "%s: Private Path - Permission Denied.", name); */
         return (char *) 0;
     }
+    {
+        char *base = strrchr(namebuff, '/');
+        base = base ? base + 1 : namebuff;
+        if (!S_ISDIR(st.st_mode) && check_noretrieve(base) == 0) {
+            stringreply(550, 164, 0, name); /* noretrieve-protected: refuse to rename it out of its mask */
+            errorlog("WARNING: %.23s tried to rename noretrieve file (%s)", uf.name, name);
+            return (char *) 0;
+        }
+    }
     if (st.st_uid == geteuid()) {
         if (!rights_check("renameown", namebuff, 1))
             renameown = 0;      /* owner but doesn't have renameown rights */
