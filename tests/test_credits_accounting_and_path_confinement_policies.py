@@ -303,9 +303,9 @@ def run_tests(host="127.0.0.1", port=2121):
         os.makedirs(secret_dir, exist_ok=True)
 
         if cfg.is_available:
+            cfg.set_directive("rename", "rename * *")
+            cfg.set_directive("renameown", "renameown * *")
             append_config_lines(cfg, [
-                "rename * *",
-                "rename /site/* *",
                 "noretrieve *.secret",
                 "noretrieve .message"
             ])
