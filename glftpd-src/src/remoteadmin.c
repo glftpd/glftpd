@@ -9,6 +9,7 @@
 #include <sys/time.h>
 #include <time.h>
 #include <errno.h>
+#include <limits.h>
 #include <string.h>
 #include <sys/file.h>
 #include <sys/types.h>
@@ -1111,10 +1112,15 @@ int parse_size(const char *value, unsigned long *output)
     }
     char *e;
     errno = 0;
-    unsigned long res = strtoul(value, &e, 0) * multiplier;
+    unsigned long base = strtoul(value, &e, 0);
     if ((errno == ERANGE) || (errno == EINVAL)) {
         return 0;
     }
+    /* reject a multiplier overflow instead of wrapping mod 2^64 */
+    if (multiplier != 1 && base > ULONG_MAX / (unsigned long) multiplier) {
+        return 0;
+    }
+    unsigned long res = base * (unsigned long) multiplier;
     ASSERT(e);
     if (multiplier == 1) {
         if (*e != '\0') {
@@ -1467,6 +1473,12 @@ int ufchange(int msgcode, char *args, int quiet)
             /*reply(msgcode, "!GThe value specified is out of range.!0"); */
             return 1;
         }
+        if (ultmp > ULONG_MAX / 1024) {    /* KB/s -> bytes/s below must not overflow */
+            unlock_userfile(user_name);
+            if (!quiet)
+                stringreply(msgcode, 430, 0);
+            return 1;
+        }
         if (!quiet)
             stringreply(msgcode, 431, 1, "download", ug.name, ultmp);
         /*lreply(msgcode, "Changed max %s speed for %s to %lu KB/s", "download", ug.name, ultmp); */
@@ -1481,6 +1493,12 @@ int ufchange(int msgcode, char *args, int quiet)
             if (!quiet)
                 stringreply(msgcode, 430, 0);
             /*reply(msgcode, "!GThe value specified is out of range.!0"); */
+            return 1;
+        }
+        if (ultmp > ULONG_MAX / 1024) {    /* KB/s -> bytes/s below must not overflow */
+            unlock_userfile(user_name);
+            if (!quiet)
+                stringreply(msgcode, 430, 0);
             return 1;
         }
         if (!quiet)
