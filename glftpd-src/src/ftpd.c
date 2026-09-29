@@ -1666,6 +1666,12 @@ int store(char *par_name, char *mode_ptr, int unique)
         /*reply(550, "No such directory."); */
         return 1;
     }
+    for (const char *p = filename; *p; p++) {
+        if (iscntrl((unsigned char)*p)) {
+            reply(553, "Filename contains invalid control characters.");
+            return 1;
+        }
+    }
     if ((fn_check(filename)) == 0)
         return 1;
 
@@ -3607,6 +3613,10 @@ void vreply_noflush(int n, char *fmt, va_list valist)
 
     gl_printf(&ctrl_conn, "%d ", n);
     vsnprintf(outbuf, BUFSIZ - 1, fmt, valist);
+    for (int i = 0; outbuf[i]; i++) {
+        if (outbuf[i] == '\r' || outbuf[i] == '\n')
+            outbuf[i] = '?';
+    }
     colorformat(&ctrl_conn, outbuf);
     gl_puts(&ctrl_conn, "\r\n");
 }
@@ -3620,6 +3630,10 @@ void vlreply_noflush(int n, char *fmt, va_list valist, int dolrep)
         else
             gl_printf(&ctrl_conn, "%d- ", n);
         vsnprintf(outbuf, BUFSIZ - 1, fmt, valist);
+        for (int i = 0; outbuf[i]; i++) {
+            if (outbuf[i] == '\r' || outbuf[i] == '\n')
+                outbuf[i] = '?';
+        }
         colorformat(&ctrl_conn, outbuf);
         if (usecolor)
             gl_printf(&ctrl_conn, "%c[0m%c[0;37m\r\n", 27, 27);
@@ -4308,6 +4322,12 @@ int makedir(char *name)
         } else
             memcpy(tempbuf, dirpath, strlen(dirpath));  /* replace original parent */
     }
+    for (const char *p = dirname; *p; p++) {
+        if (iscntrl((unsigned char)*p)) {
+            reply(553, "Directory name contains invalid control characters.");
+            return 1;
+        }
+    }
     if ((fn_check(dirname)) == 0)
         return 1;
     if (!check_gpath(dirpath) || !check_home(dirpath)) {
@@ -4590,6 +4610,12 @@ int renamecmd(char *from, char *to)
         change_file_name("dir_names", file2);
     else                        /* it's a file */
         change_file_name("file_names", file2);
+    for (const char *p = to; *p; p++) {
+        if (iscntrl((unsigned char)*p)) {
+            reply(553, "Filename contains invalid control characters.");
+            return 1;
+        }
+    }
     if ((fn_check(file2)) == 0)
         return 1;
     ptr1 = strrchr(file1, '/');

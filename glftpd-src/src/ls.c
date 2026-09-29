@@ -14,7 +14,7 @@
 #include <dirent.h>
 #include <termios.h>
 #include <errno.h>
-#include <stdio.h>
+#include <ctype.h>
 #include <string.h>
 #include <stdarg.h>
 
@@ -646,8 +646,13 @@ static void print_dir(CONN *ls_conn, const char *name, const char *realname)
 
         dir = strdup(realname ? realname : name);
         assert(dir);
-        gl_printf(ls_conn, "%s:\r\n", strip_homedir(dir));
-        byte_count += strlen(strip_homedir(dir)) + 3;
+        char *s = strip_homedir(dir);
+        for (int i = 0; s[i]; i++) {
+            if (iscntrl((unsigned char) s[i]))
+                s[i] = '?';
+        }
+        gl_printf(ls_conn, "%s:\r\n", s);
+        byte_count += strlen(s) + 3;
         free(dir);
     }
 
@@ -1341,7 +1346,12 @@ static void print_name_with_quoting(CONN *ls_conn, const char *p, unsigned int m
         print_color_indicator(ls_conn, p, mode, linkok);
     str = strdup(p);
     assert(str);
-    gl_puts(ls_conn, strip_homedir(str));
+    char *s = strip_homedir(str);
+    for (int i = 0; s[i]; i++) {
+        if (iscntrl((unsigned char) s[i]))
+            s[i] = '?';
+    }
+    gl_puts(ls_conn, s);
     free(str);
 
     if (print_colors)

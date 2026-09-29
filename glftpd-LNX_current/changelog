@@ -59,6 +59,9 @@ Fix:	Bound implicit-FTPS TLS handshake by the login timeout to prevent connectio
 Fix:	Fixed CIDR matching out-of-bounds write on IPv6 /128 subnet masks.
 Fix:	Sanitize control characters from RFC 931 ident replies before logging and display.
 Fix:	Fixed crash when processing IP lists with empty or comment-only lines.
+Fix:	Sanitize control characters (including carriage return and line feed) in directory listings (STAT -l, LIST, NLST), preventing FTP control channel framing corruption, desyncs, and infinite reconnect loops in clients like FlashFXP (issue #105).
+Fix:	Sanitize control characters in control connection replies globally, preventing FTP response splitting and protocol framing desynchronization.
+Fix:	Reject creation or upload of files and directories containing invalid control characters (MKD, STOR, RNTO).
 
 glFTPd v2.16 (2025-12-24):
 Change:	Its now possible to set TLS_KTLS config option to 2 which enables kTLS sendfile support in openssl.

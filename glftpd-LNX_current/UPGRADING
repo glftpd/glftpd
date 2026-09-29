@@ -31,6 +31,12 @@ RECOMMENDED:
   their table column alignment as the PID column width was expanded from 5 to 7 digits.
 * SITE KILL now adheres to the SiteOp hierarchy: only siteops configured in the "master"
   directive in glftpd.conf can kill another SiteOp.
+* Directory listings (STAT -l, LIST, NLST) now automatically sanitize control characters
+  (e.g. carriage returns, newlines, and ANSI escape codes) by masking them with '?' to
+  prevent FTP control channel framing corruption and client disconnect loops (such as
+  FlashFXP infinite reconnects on directories with trailing CR). Direct creation or upload
+  of filenames containing control characters is now rejected with error 553.
+
 
 2.15->2.16:
 REQUIRED:

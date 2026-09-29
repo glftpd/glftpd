@@ -11,6 +11,7 @@
 #include <errno.h>
 #include <sys/stat.h>
 #include <dirent.h>
+#include <ctype.h>
 #include <stdarg.h>
 
 #include "tlsutil.h"
@@ -121,8 +122,14 @@ void list(char *path, int nls)
                     ls_connected = 1;
                     gl_activate_buffer(&data_conn, 1);
                 }
-                gl_printf(&data_conn, "%s%s\n", file, type == TYPE_A ? "\r" : "");
-                byte_count += strlen(file) + 1;
+                char sfile[MAXPATHLEN];
+                gl_trunc_strcpy(sfile, file, sizeof(sfile));
+                for (int i = 0; sfile[i]; i++) {
+                    if (iscntrl((unsigned char) sfile[i]))
+                        sfile[i] = '?';
+                }
+                gl_printf(&data_conn, "%s%s\n", sfile, type == TYPE_A ? "\r" : "");
+                byte_count += strlen(sfile) + 1;
                 continue;
             } else if ((st.st_mode & S_IFMT) != S_IFDIR)
                 continue;
@@ -158,11 +165,15 @@ void list(char *path, int nls)
                         ls_connected = 1;
                         gl_activate_buffer(&data_conn, 1);
                     }
-                    if (nbuf[0] == '.' && nbuf[1] == '/')
-                        gl_printf(&data_conn, "%s%s\n", &nbuf[2], type == TYPE_A ? "\r" : "");
-                    else
-                        gl_printf(&data_conn, "%s%s\n", nbuf, type == TYPE_A ? "\r" : "");
-                    byte_count += strlen(nbuf) + 1;
+                    char sname[MAXPATHLEN];
+                    const char *rawname = (nbuf[0] == '.' && nbuf[1] == '/') ? &nbuf[2] : nbuf;
+                    gl_trunc_strcpy(sname, rawname, sizeof(sname));
+                    for (int i = 0; sname[i]; i++) {
+                        if (iscntrl((unsigned char) sname[i]))
+                            sname[i] = '?';
+                    }
+                    gl_printf(&data_conn, "%s%s\n", sname, type == TYPE_A ? "\r" : "");
+                    byte_count += strlen(sname) + 1;
                 }
             }
             (void) closedir(dirp);
@@ -204,10 +215,16 @@ void list(char *path, int nls)
 void statfilecmd(char *filename)
 {
     int color = usecolor;
+    char sfilename[MAXPATHLEN];
 
     usecolor = 0;               /* Colors not allowed */
+    gl_trunc_strcpy(sfilename, filename, sizeof(sfilename));
+    for (int i = 0; sfilename[i]; i++) {
+        if (iscntrl((unsigned char) sfilename[i]))
+            sfilename[i] = '?';
+    }
     //stringreply(213, 255, 1, filename);
-    lreply_always(213, "status of %s:", filename);
+    lreply_always(213, "status of %s:", sfilename);
     ls(&ctrl_conn, filename, 0);
     gl_flush(&ctrl_conn);
     usecolor = color;
