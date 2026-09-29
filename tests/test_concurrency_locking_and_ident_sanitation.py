@@ -234,7 +234,9 @@ def run_tests(host="127.0.0.1", port=2121):
         u_grp2 = "grp_usr2_p38"
         admin.send_cmd(f"SITE DELUSER {u_grp1}")
         admin.send_cmd(f"SITE DELUSER {u_grp2}")
-        admin.send_cmd(f"SITE GRPDEL {g_sync}")
+        # Check first character validation of new group names (f85b6b2)
+        suite.assert_cmd(admin, "SITE GRPADD :colon_grp", 200, "not a valid group name", "SITE GRPADD with leading colon rejected")
+
         suite.assert_cmd(admin, f"SITE GRPADD {g_sync}", 200, None, f"Created test group {g_sync}")
         suite.assert_cmd(admin, f"SITE GRPCHANGE {g_sync} max_logins 1", 200, None, f"Set {g_sync} max_logins=1")
         suite.assert_cmd(admin, f"SITE GADDUSER {g_sync} {u_grp1} {p_pass} *@127.0.0.1", 200, None, f"Created {u_grp1} in {g_sync}")
@@ -334,6 +336,17 @@ def run_tests(host="127.0.0.1", port=2121):
             else:
                 suite.failed_tests.append(("Live lock protection", f"SITE CHANGE {u_lock}", "Error loading userfile", code_steal, resp_steal))
                 print(f"[FAIL] Daemon stole or improperly modified userfile under live lock: {code_steal} - {resp_steal}")
+
+            # Also verify SITE CHGADMIN locks target user and fails safely under live lock (ece0d93)
+            code_chgadm, resp_chgadm = admin.send_cmd(f"SITE CHGADMIN {g_sync} {u_lock}")
+            suite.tests_run += 1
+            if "error loading userfile" in resp_chgadm.lower() or code_chgadm != 200:
+                suite.tests_passed += 1
+                suite.test_cases.append(("SITE CHGADMIN locked userfile protection", True, f"Code {code_chgadm}"))
+                print(f"[PASS] SITE CHGADMIN safely failed under live userfile lock: {resp_chgadm.strip()[:60]}")
+            else:
+                suite.failed_tests.append(("SITE CHGADMIN live lock", f"SITE CHGADMIN {g_sync} {u_lock}", "Error loading userfile", code_chgadm, resp_chgadm))
+                print(f"[FAIL] SITE CHGADMIN did not lock target userfile: {code_chgadm} - {resp_chgadm}")
 
             # Verify that the live lockfile was NOT deleted by gl_unlock_file
             if os.path.exists(lock_path):
