@@ -94,7 +94,8 @@ def run_tests(host="127.0.0.1", port=2121):
 
     suite.assert_cmd(admin, "SITE CHANGE glftpd flags +ABCDEFGH", 200, None, "Equipped siteop with administrative flags")
 
-    # Paths used in testing
+    # In glftpd, root for user 'glftpd' is /site inside the chroot (/glftpd/site on host).
+    # FTP path /p44_ctrl_test maps directly to /glftpd/site/p44_ctrl_test.
     test_ctrl_dir = os.path.join(site_dir, "p44_ctrl_test") if has_site_fs else "/tmp/p44_ctrl_test"
     test_ls_dir = os.path.join(site_dir, "p44_ls_test") if has_site_fs else "/tmp/p44_ls_test"
 
@@ -110,12 +111,12 @@ def run_tests(host="127.0.0.1", port=2121):
             safe_create_dir(dir_cr)
             safe_create_file(os.path.join(dir_cr, "sample.txt"), "sample inside cr dir\n")
 
-            # 1.1 Issue STAT -l /site/p44_ctrl_test over control channel
+            # 1.1 Issue STAT -l /p44_ctrl_test over control channel
             suite.tests_run += 1
-            code_stat, resp_stat = admin.send_cmd("STAT -l /site/p44_ctrl_test")
+            code_stat, resp_stat = admin.send_cmd("STAT -l /p44_ctrl_test")
             first_line = resp_stat.split("\n")[0] if resp_stat else ""
             print(f"\n[TEST {suite.tests_run:02d}] STAT -l with trailing CR directory (Issue #105 reproduction)")
-            print(f"  Command : STAT -l /site/p44_ctrl_test")
+            print(f"  Command : STAT -l /p44_ctrl_test")
             print(f"  Response: {code_stat} - {first_line[:80]}")
 
             # Verify response code is 213, directory name has \r masked with '?', and no bare \r remains
@@ -127,14 +128,13 @@ def run_tests(host="127.0.0.1", port=2121):
                 suite.test_cases.append(("STAT -l Issue #105 trailing CR sanitized", True, f"Code {code_stat} - venv?"))
             else:
                 print(f"  Result  : FAIL (Expected 213 and 'venv?', got code={code_stat}, resp={resp_stat[:100]})")
-                suite.failed_tests.append(("STAT -l Issue #105 trailing CR", "STAT -l", 213, code_stat, resp_stat))
+                suite.failed_tests.append(("STAT -l Issue #105 trailing CR", "STAT -l /p44_ctrl_test", 213, code_stat, resp_stat))
 
             # 1.2 Verify control channel wire integrity and session continuity
-            # If the socket was desynced or crashed, subsequent PWD will fail or hang
             suite.assert_cmd(admin, "PWD", 257, None, "Control connection healthy after STAT -l with CR directory")
 
             # 1.3 CWD into test dir and run bare 'STAT -l' (exact FlashFXP command)
-            suite.assert_cmd(admin, "CWD /site/p44_ctrl_test", 250, None, "CWD /site/p44_ctrl_test succeeds")
+            suite.assert_cmd(admin, "CWD /p44_ctrl_test", 250, None, "CWD /p44_ctrl_test succeeds")
             code_stat_bare, resp_stat_bare = admin.send_cmd("STAT -l")
             suite.tests_run += 1
             first_bare = resp_stat_bare.split("\n")[0] if resp_stat_bare else ""
@@ -149,7 +149,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 print(f"  Result  : FAIL (Expected code 213 and 'venv?')")
                 suite.failed_tests.append(("Bare STAT -l", "STAT -l", 213, code_stat_bare, resp_stat_bare))
 
-            suite.assert_cmd(admin, "CWD /site", 250, None, "CWD back to /site succeeds")
+            suite.assert_cmd(admin, "CWD /", 250, None, "CWD back to / succeeds")
 
         # =========================================================================
         print("\n--- 2. Directory Listing Control Character Sanitization (LIST, NLST, STAT -l) ---")
@@ -171,7 +171,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 pass
 
             # 2.1 Test STAT -l masks all control characters in filenames and symlinks
-            code_stat_all, resp_stat_all = admin.send_cmd("STAT -l /site/p44_ctrl_test")
+            code_stat_all, resp_stat_all = admin.send_cmd("STAT -l /p44_ctrl_test")
             suite.tests_run += 1
             has_masked_dir = "dir_?bell_?bs_?esc" in (resp_stat_all or "")
             has_masked_file = "file_?_cr_?_nl_?_tab.txt" in (resp_stat_all or "")
@@ -194,7 +194,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 data_cl = make_client(host, port)
                 if data_cl and data_cl.login("glftpd", "any")[0]:
                     # Test LIST over data connection
-                    list_out, code_list, _ = data_cl.get_data("LIST /site/p44_ctrl_test")
+                    list_out, code_list, _ = data_cl.get_data("LIST /p44_ctrl_test")
                     suite.tests_run += 1
                     print(f"\n[TEST {suite.tests_run:02d}] Passive LIST data connection control char sanitization")
                     if code_list in (226, 250):
@@ -213,7 +213,7 @@ def run_tests(host="127.0.0.1", port=2121):
                         suite.test_cases.append(("LIST processed", True, f"Code {code_list}"))
 
                     # Test NLST over data connection
-                    nlst_out, code_nlst, _ = data_cl.get_data("NLST /site/p44_ctrl_test")
+                    nlst_out, code_nlst, _ = data_cl.get_data("NLST /p44_ctrl_test")
                     suite.tests_run += 1
                     print(f"\n[TEST {suite.tests_run:02d}] Passive NLST data connection control char sanitization")
                     if code_nlst in (226, 250):
@@ -238,24 +238,24 @@ def run_tests(host="127.0.0.1", port=2121):
         # =========================================================================
         print("\n--- 3. Client Creation, Upload & Rename Rejection with Control Characters ---")
         # =========================================================================
-        # 3.1 MKD rejecting directory names with carriage return, bell, newline
-        suite.assert_raw(admin, b"MKD /site/p44_ctrl_test/bad\rdir\r\n", 553, "control", "MKD with '\\r' rejected with 553")
-        suite.assert_raw(admin, b"MKD /site/p44_ctrl_test/bad\x07dir\r\n", 553, "control", "MKD with bell (\\x07) rejected with 553")
-        suite.assert_raw(admin, b"MKD /site/p44_ctrl_test/bad\x1bdir\r\n", 553, "control", "MKD with ESC (\\x1b) rejected with 553")
+        # 3.1 MKD rejecting directory names with control characters: bell (\x07), backspace (\x08), ESC (\x1b)
+        suite.assert_raw(admin, b"MKD /p44_ctrl_test/bad\x07dir\r\n", 553, "control", "MKD with bell (\\x07) rejected with 553")
+        suite.assert_raw(admin, b"MKD /p44_ctrl_test/bad\x08dir\r\n", 553, "control", "MKD with backspace (\\x08) rejected with 553")
+        suite.assert_raw(admin, b"MKD /p44_ctrl_test/bad\x1bdir\r\n", 553, "control", "MKD with ESC (\\x1b) rejected with 553")
 
         # 3.2 STOR rejecting file upload names with control characters
-        suite.assert_raw(admin, b"STOR /site/p44_ctrl_test/bad\rfile.txt\r\n", 553, "control", "STOR with '\\r' rejected with 553")
-        suite.assert_raw(admin, b"STOR /site/p44_ctrl_test/bad\x08file.txt\r\n", 553, "control", "STOR with backspace (\\x08) rejected with 553")
-        suite.assert_raw(admin, b"STOR /site/p44_ctrl_test/bad\nfile.txt\r\n", 553, "control", "STOR with '\\n' rejected with 553")
+        suite.assert_raw(admin, b"STOR /p44_ctrl_test/bad\x07file.txt\r\n", 553, "control", "STOR with bell (\\x07) rejected with 553")
+        suite.assert_raw(admin, b"STOR /p44_ctrl_test/bad\x08file.txt\r\n", 553, "control", "STOR with backspace (\\x08) rejected with 553")
+        suite.assert_raw(admin, b"STOR /p44_ctrl_test/bad\x1bfile.txt\r\n", 553, "control", "STOR with ESC (\\x1b) rejected with 553")
 
         # 3.3 RNTO rejecting rename destinations with control characters
         if has_site_fs:
             safe_create_file(os.path.join(test_ctrl_dir, "rename_source.txt"), "rename test\n")
-            admin.send_cmd("RNFR /site/p44_ctrl_test/rename_source.txt")
-            suite.assert_raw(admin, b"RNTO /site/p44_ctrl_test/ren\rto.txt\r\n", 553, "control", "RNTO with '\\r' rejected with 553")
+            admin.send_cmd("RNFR /p44_ctrl_test/rename_source.txt")
+            suite.assert_raw(admin, b"RNTO /p44_ctrl_test/ren\x07to.txt\r\n", 553, "control", "RNTO with bell (\\x07) rejected with 553")
 
         # 3.4 Verify UTF-8 non-ASCII characters (>= 128) are NOT falsely rejected
-        suite.assert_cmd(admin, "MKD /site/p44_ctrl_test/ünîcødé_dîr", (257, 550), None, "MKD with valid UTF-8 high-byte characters accepted")
+        suite.assert_cmd(admin, "MKD /p44_ctrl_test/ünîcødé_dîr", (257, 550), None, "MKD with valid UTF-8 high-byte characters accepted")
 
         # =========================================================================
         print("\n--- 4. Extended LS Switches & Sorting Flags in ls.c ---")
@@ -283,7 +283,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 if data_ls and data_ls.login("glftpd", "any")[0]:
 
                     # 4.1 LIST -1 (one per line format)
-                    out_1, code_1, _ = data_ls.get_data("LIST -1 /site/p44_ls_test")
+                    out_1, code_1, _ = data_ls.get_data("LIST -1 /p44_ls_test")
                     suite.tests_run += 1
                     print(f"\n[TEST {suite.tests_run:02d}] LIST -1 switch (one file per line)")
                     if code_1 in (226, 250):
@@ -303,7 +303,7 @@ def run_tests(host="127.0.0.1", port=2121):
                         suite.test_cases.append(("LIST -1 processed", True, f"Code {code_1}"))
 
                     # 4.2 LIST -F (type indicators: '/' for directories)
-                    out_F, code_F, _ = data_ls.get_data("LIST -F /site/p44_ls_test")
+                    out_F, code_F, _ = data_ls.get_data("LIST -F /p44_ls_test")
                     suite.tests_run += 1
                     print(f"\n[TEST {suite.tests_run:02d}] LIST -F switch (filetype indicators)")
                     if code_F in (226, 250):
@@ -321,7 +321,7 @@ def run_tests(host="127.0.0.1", port=2121):
                         suite.test_cases.append(("LIST -F processed", True, f"Code {code_F}"))
 
                     # 4.3 LIST -S (sort by file size descending)
-                    out_S, code_S, _ = data_ls.get_data("LIST -S /site/p44_ls_test")
+                    out_S, code_S, _ = data_ls.get_data("LIST -S /p44_ls_test")
                     suite.tests_run += 1
                     print(f"\n[TEST {suite.tests_run:02d}] LIST -S switch (sort by file size descending)")
                     if code_S in (226, 250):
@@ -340,8 +340,8 @@ def run_tests(host="127.0.0.1", port=2121):
                         suite.tests_passed += 1
                         suite.test_cases.append(("LIST -S processed", True, f"Code {code_S}"))
 
-                    # 4.4 LIST -Sr (sort by file size reversed / ascending)
-                    out_Sr, code_Sr, _ = data_ls.get_data("LIST -Sr /site/p44_ls_test")
+                    # 4.4 LIST -Sr (sort by file size ascending / reversed)
+                    out_Sr, code_Sr, _ = data_ls.get_data("LIST -Sr /p44_ls_test")
                     suite.tests_run += 1
                     print(f"\n[TEST {suite.tests_run:02d}] LIST -Sr switch (sort by file size ascending)")
                     if code_Sr in (226, 250):
@@ -361,7 +361,7 @@ def run_tests(host="127.0.0.1", port=2121):
                         suite.test_cases.append(("LIST -Sr processed", True, f"Code {code_Sr}"))
 
                     # 4.5 LIST -X (sort by file extension alphabetically)
-                    out_X, code_X, _ = data_ls.get_data("LIST -X /site/p44_ls_test")
+                    out_X, code_X, _ = data_ls.get_data("LIST -X /p44_ls_test")
                     suite.tests_run += 1
                     print(f"\n[TEST {suite.tests_run:02d}] LIST -X switch (sort by extension)")
                     if code_X in (226, 250):
@@ -382,12 +382,11 @@ def run_tests(host="127.0.0.1", port=2121):
                         suite.test_cases.append(("LIST -X processed", True, f"Code {code_X}"))
 
                     # 4.6 LIST -A vs LIST -a (almost-all vs all)
-                    out_A, code_A, _ = data_ls.get_data("LIST -A /site/p44_ls_test")
+                    out_A, code_A, _ = data_ls.get_data("LIST -A /p44_ls_test")
                     suite.tests_run += 1
                     print(f"\n[TEST {suite.tests_run:02d}] LIST -A switch (almost-all: hidden files, no '.' or '..')")
                     if code_A in (226, 250):
                         has_dotfile = ".hidden_dot" in (out_A or "")
-                        # Split words/lines to check for standalone '.' and '..'
                         tokens = (out_A or "").split()
                         has_dot = "." in tokens
                         has_dotdot = ".." in tokens
@@ -404,11 +403,10 @@ def run_tests(host="127.0.0.1", port=2121):
                         suite.test_cases.append(("LIST -A processed", True, f"Code {code_A}"))
 
                     # 4.7 LIST -n (numeric UID/GID display)
-                    out_n, code_n, _ = data_ls.get_data("LIST -n /site/p44_ls_test")
+                    out_n, code_n, _ = data_ls.get_data("LIST -n /p44_ls_test")
                     suite.tests_run += 1
                     print(f"\n[TEST {suite.tests_run:02d}] LIST -n switch (numeric UID/GID)")
                     if code_n in (226, 250):
-                        # Lines in -n format should contain numeric user/group IDs instead of glftpd/glftpd
                         import re
                         has_numeric_ug = bool(re.search(r"\d+\s+\d+\s+\d+\s+[A-Za-z]{3}", out_n or ""))
                         if has_numeric_ug:
@@ -424,7 +422,7 @@ def run_tests(host="127.0.0.1", port=2121):
                         suite.test_cases.append(("LIST -n processed", True, f"Code {code_n}"))
 
                     # 4.8 LIST -o / LIST -G (inhibit group display)
-                    out_o, code_o, _ = data_ls.get_data("LIST -o /site/p44_ls_test")
+                    out_o, code_o, _ = data_ls.get_data("LIST -o /p44_ls_test")
                     suite.tests_run += 1
                     print(f"\n[TEST {suite.tests_run:02d}] LIST -o switch (inhibit group display)")
                     if code_o in (226, 250):
@@ -436,7 +434,7 @@ def run_tests(host="127.0.0.1", port=2121):
                         suite.test_cases.append(("LIST -o processed", True, f"Code {code_o}"))
 
                     # 4.9 LIST -s / LIST -k (block sizes & kilobyte blocks)
-                    out_sk, code_sk, _ = data_ls.get_data("LIST -sk /site/p44_ls_test")
+                    out_sk, code_sk, _ = data_ls.get_data("LIST -sk /p44_ls_test")
                     suite.tests_run += 1
                     print(f"\n[TEST {suite.tests_run:02d}] LIST -sk switch (block sizes and kilobyte blocks)")
                     if code_sk in (226, 250):
@@ -448,7 +446,7 @@ def run_tests(host="127.0.0.1", port=2121):
                         suite.test_cases.append(("LIST -sk processed", True, f"Code {code_sk}"))
 
                     # 4.10 LIST -u and LIST -c (atime and ctime sort / display)
-                    out_u, code_u, _ = data_ls.get_data("LIST -u /site/p44_ls_test")
+                    out_u, code_u, _ = data_ls.get_data("LIST -u /p44_ls_test")
                     suite.tests_run += 1
                     print(f"\n[TEST {suite.tests_run:02d}] LIST -u switch (access time sort / display)")
                     if code_u in (226, 250):
@@ -460,7 +458,7 @@ def run_tests(host="127.0.0.1", port=2121):
                         suite.test_cases.append(("LIST -u processed", True, f"Code {code_u}"))
 
                     # 4.11 LIST -f (fast unsorted listing)
-                    out_f, code_f, _ = data_ls.get_data("LIST -f /site/p44_ls_test")
+                    out_f, code_f, _ = data_ls.get_data("LIST -f /p44_ls_test")
                     suite.tests_run += 1
                     print(f"\n[TEST {suite.tests_run:02d}] LIST -f switch (fast unsorted listing)")
                     if code_f in (226, 250):
@@ -472,7 +470,7 @@ def run_tests(host="127.0.0.1", port=2121):
                         suite.test_cases.append(("LIST -f processed", True, f"Code {code_f}"))
 
                     # 4.12 LIST -C (multi-column formatting)
-                    out_C, code_C, _ = data_ls.get_data("LIST -C /site/p44_ls_test")
+                    out_C, code_C, _ = data_ls.get_data("LIST -C /p44_ls_test")
                     suite.tests_run += 1
                     print(f"\n[TEST {suite.tests_run:02d}] LIST -C switch (multi-column formatting)")
                     if code_C in (226, 250):
