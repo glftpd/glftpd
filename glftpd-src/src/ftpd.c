@@ -4395,6 +4395,17 @@ int removedir(char *name)
 
     if (!S_ISLNK(st.st_mode))   /* if the destination is not a symlink, resolve symlinks */
         gl_real_path(name, namebuff, 1);
+
+    {
+        char confpath[MAXPATHLEN];
+        del_confine_path(name, S_ISLNK(st.st_mode), confpath);
+        if (!check_gpath(confpath) || !check_home(confpath)) {
+            stringreply(553, 512, 0, name);
+            /*reply(553, "%s: Private Path - Permission Denied.", name); */
+            return 1;
+        }
+    }
+
     if (st.st_uid == myuid) {
         if (!rights_check("deleteown", namebuff, 2))
             deleteown = 0;      /* owner but doesn't have deleteown rights */
