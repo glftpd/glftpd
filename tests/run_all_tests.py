@@ -66,6 +66,7 @@ import test_privacy_auth_policies_and_conditional_config
 import test_network_interfaces_and_filesystem_rights
 import test_transfer_fxp_quotas_and_scripting
 import test_concurrency_locking_and_ident_sanitation
+import test_credits_accounting_and_path_confinement_policies
 
 CATEGORIES = [
     {
@@ -117,6 +118,7 @@ CATEGORIES = [
             ("Network Interfaces, Port Allocation & Filesystem Mutation Rights", test_network_interfaces_and_filesystem_rights.run_tests),
             ("Transfer Modes, FXP Policies, Quotas & Hook Execution Lifecycle", test_transfer_fxp_quotas_and_scripting.run_tests),
             ("Concurrency Synchronization, File Locking, Ident Sanitation & Administrative Confinement", test_concurrency_locking_and_ident_sanitation.run_tests),
+            ("Credits Accounting, Multiplier Boundaries, Path Confinement & SiteOp Hierarchy", test_credits_accounting_and_path_confinement_policies.run_tests),
         ]
     },
     {
