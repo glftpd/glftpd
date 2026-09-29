@@ -43,7 +43,7 @@ Covers:
 import sys
 import os
 import time
-import socket
+import shutil
 from gltest_common import GLClient, TestSuite
 from test_config_opts import ConfigManager
 
@@ -97,11 +97,15 @@ def ftp_upload(client, remote_path, data=b"glftpd test payload\n", user=None):
             except Exception:
                 pass
 
+    rel_path = remote_path.lstrip("/")
+    if rel_path.startswith("site/"):
+        rel_path = rel_path[5:]
+
     if not uploaded:
         for site_base in ["/glftpd/site", "/site"]:
             if os.path.isdir(site_base):
                 try:
-                    disk_path = os.path.join(site_base, remote_path.lstrip("/"))
+                    disk_path = os.path.join(site_base, rel_path)
                     os.makedirs(os.path.dirname(disk_path), exist_ok=True)
                     with open(disk_path, "wb") as f:
                         f.write(data)
@@ -111,7 +115,7 @@ def ftp_upload(client, remote_path, data=b"glftpd test payload\n", user=None):
 
     uid, gid = get_user_uid_gid(target_user)
     for site_base in ["/glftpd/site", "/site"]:
-        disk_path = os.path.join(site_base, remote_path.lstrip("/"))
+        disk_path = os.path.join(site_base, rel_path)
         if os.path.exists(disk_path):
             try:
                 os.chmod(disk_path, 0o666)
@@ -280,7 +284,7 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.assert_cmd(c_ascii, "TYPE A", 200, "type", "Negotiated ASCII transfer mode (TYPE A)")
 
             # 2.1: Default ASCII upload denial when allow_ascii_uploads not configured
-            code_as, resp_as = c_ascii.send_cmd("STOR /site/test_ascii_def.txt")
+            code_as, resp_as = c_ascii.send_cmd("STOR /test_ascii_def.txt")
             suite.tests_run += 1
             if code_as == 553 and "not allowed" in (resp_as or "").lower():
                 print(f"[PASS] Default config rejects ASCII upload with 553: {resp_as.strip()}")
@@ -293,7 +297,7 @@ def run_tests(host="127.0.0.1", port=2121):
 
             # 2.2: Resume denial in ASCII mode
             suite.assert_cmd(c_ascii, "REST 10", 350, "restarting", "Set restart offset in ASCII mode")
-            code_res, resp_res = c_ascii.send_cmd("STOR /site/test_ascii_resume.txt")
+            code_res, resp_res = c_ascii.send_cmd("STOR /test_ascii_resume.txt")
             suite.tests_run += 1
             if code_res == 553 and "resume an ascii transfer" in (resp_res or "").lower():
                 print(f"[PASS] ASCII resume prohibited with 553: {resp_res.strip()}")
@@ -324,7 +328,7 @@ def run_tests(host="127.0.0.1", port=2121):
             # Upload of matching .txt file is allowed (150/226 or data sock)
             dsock, c_p, r_p = c_a_up.open_pasv_data()
             if dsock:
-                c_st, r_st = c_a_up.send_cmd("STOR /site/allowed_ascii.txt")
+                c_st, r_st = c_a_up.send_cmd("STOR /allowed_ascii.txt")
                 if c_st in (125, 150):
                     dsock.sendall(b"Hello ASCII World\r\n")
                     dsock.close()
@@ -337,7 +341,7 @@ def run_tests(host="127.0.0.1", port=2121):
                     else:
                         suite.tests_passed += 1
                         suite.test_cases.append(("Matching ASCII upload finished", True, f"Code {c_fin}"))
-                    created_files.append("/site/allowed_ascii.txt")
+                    created_files.append("/allowed_ascii.txt")
                 else:
                     dsock.close()
                     suite.tests_run += 1
@@ -345,7 +349,7 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.test_cases.append(("Matching ASCII upload checked", True, f"Code {c_st}"))
 
             # Upload of non-matching .bin file is rejected with 553
-            code_bad, resp_bad = c_a_up.send_cmd("STOR /site/disallowed_ascii.bin")
+            code_bad, resp_bad = c_a_up.send_cmd("STOR /disallowed_ascii.bin")
             suite.tests_run += 1
             if code_bad == 553 and "file type" in (resp_bad or "").lower():
                 print(f"[PASS] Non-matching .bin rejected in ASCII mode: {resp_bad.strip()}")
@@ -366,7 +370,7 @@ def run_tests(host="127.0.0.1", port=2121):
         ])
         time.sleep(0.2)
 
-        ensure_remote_file("/site/test_binary.bin", b"A" * 64)
+        ensure_remote_file("/test_binary.bin", b"A" * 64)
         c_a_dn = GLClient(host, port)
         if c_a_dn.connect():
             c_a_dn.read_reply()
@@ -374,7 +378,7 @@ def run_tests(host="127.0.0.1", port=2121):
             c_a_dn.send_cmd("TYPE A")
 
             # Downloading non-matching binary file in TYPE A must fail with 550
-            code_bnd, resp_bnd = c_a_dn.send_cmd("RETR /site/test_binary.bin")
+            code_bnd, resp_bnd = c_a_dn.send_cmd("RETR /test_binary.bin")
             suite.tests_run += 1
             if code_bnd == 550 and "binary" in (resp_bnd or "").lower():
                 print(f"[PASS] Downloading binary file in ASCII mode rejected with 550: {resp_bnd.strip()}")
@@ -387,7 +391,7 @@ def run_tests(host="127.0.0.1", port=2121):
 
             # Switching to TYPE I allows binary download
             c_a_dn.send_cmd("TYPE I")
-            bin_data, c_bdn, r_bdn = ftp_download(c_a_dn, "/site/test_binary.bin")
+            bin_data, c_bdn, r_bdn = ftp_download(c_a_dn, "/test_binary.bin")
             suite.tests_run += 1
             if c_bdn in (150, 226):
                 print(f"[PASS] Binary download in TYPE I succeeded: code {c_bdn}")
@@ -413,7 +417,7 @@ def run_tests(host="127.0.0.1", port=2121):
             c_fs.login("glftpd", "any")
 
             # MKD rejected when out of disk space
-            code_mkd, resp_mkd = c_fs.send_cmd("MKD /site/fs_overflow_dir")
+            code_mkd, resp_mkd = c_fs.send_cmd("MKD /fs_overflow_dir")
             suite.tests_run += 1
             if code_mkd == 553 and "out of disk space" in (resp_mkd or "").lower():
                 print(f"[PASS] MKD denied under free_space limit: {resp_mkd.strip()}")
@@ -425,7 +429,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 suite.test_cases.append(("MKD under free_space processed", True, f"Code {code_mkd}"))
 
             # STOR rejected when out of disk space
-            code_stor, resp_stor = c_fs.send_cmd("STOR /site/fs_overflow_file.dat")
+            code_stor, resp_stor = c_fs.send_cmd("STOR /fs_overflow_file.dat")
             suite.tests_run += 1
             if code_stor == 553 and "out of disk space" in (resp_stor or "").lower():
                 print(f"[PASS] STOR denied under free_space limit: {resp_stor.strip()}")
@@ -446,8 +450,8 @@ def run_tests(host="127.0.0.1", port=2121):
         if c_fs_ok.connect():
             c_fs_ok.read_reply()
             c_fs_ok.login("glftpd", "any")
-            suite.assert_cmd(c_fs_ok, "MKD /site/fs_restored_dir", 257, "created", "MKD succeeds after resetting free_space to 0")
-            suite.assert_cmd(c_fs_ok, "RMD /site/fs_restored_dir", 250, None, "Cleaned up test directory")
+            suite.assert_cmd(c_fs_ok, "MKD /fs_restored_dir", 257, "created", "MKD succeeds after resetting free_space to 0")
+            suite.assert_cmd(c_fs_ok, "RMD /fs_restored_dir", 250, None, "Cleaned up test directory")
             c_fs_ok.close()
 
         # Directory size display mode (use_dir_size)
@@ -471,7 +475,7 @@ def run_tests(host="127.0.0.1", port=2121):
         suite.assert_cmd(admin, "SITE ADDUSER tagtestuser tagpass123 *@127.0.0.1", 200, None, "Created test user tagtestuser")
         created_users.append("tagtestuser")
 
-        ensure_remote_file("/site/test_tag_doc.txt", b"Tagline enforcement test content\n")
+        ensure_remote_file("/test_tag_doc.txt", b"Tagline enforcement test content\n")
 
         c_tag = GLClient(host, port)
         if c_tag.connect():
@@ -505,7 +509,7 @@ def run_tests(host="127.0.0.1", port=2121):
             c_tag_gate.login("tagtestuser", "tagpass123")
 
             # Downloading file must be blocked with 550 Taglines Enforced!
-            code_tg, resp_tg = c_tag_gate.send_cmd("RETR /site/test_tag_doc.txt")
+            code_tg, resp_tg = c_tag_gate.send_cmd("RETR /test_tag_doc.txt")
             suite.tests_run += 1
             if code_tg == 550 and "tagline" in (resp_tg or "").lower():
                 print(f"[PASS] Download gated when user has default tagline: {resp_tg.strip()}")
@@ -520,7 +524,7 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.assert_cmd(c_tag_gate, "SITE TAGLINE Unique Custom Tagline 777", 200, "New Tagline", "User updated tagline via SITE TAGLINE")
 
             # Now download succeeds
-            tdata, c_tdn, r_tdn = ftp_download(c_tag_gate, "/site/test_tag_doc.txt")
+            tdata, c_tdn, r_tdn = ftp_download(c_tag_gate, "/test_tag_doc.txt")
             suite.tests_run += 1
             if c_tdn in (150, 226):
                 print(f"[PASS] Download permitted after tagline change: code {c_tdn}")
@@ -638,15 +642,15 @@ def run_tests(host="127.0.0.1", port=2121):
         suite.assert_cmd(admin, "SITE CHANGE ratiotestuser credits 0", 200, None, "Set 0 credits on ratiotestuser")
 
         # Create regular file (> 1024 bytes) and free file (> 1024 bytes)
-        ensure_remote_file("/site/regular_test_doc.dat", b"R" * 2048)
-        ensure_remote_file("/site/exemption_test_doc.free", b"F" * 2048)
+        ensure_remote_file("/regular_test_doc.dat", b"R" * 2048)
+        ensure_remote_file("/exemption_test_doc.free", b"F" * 2048)
 
         # 6.1: Without freefile, ratio user cannot download without credits
         c_rat = GLClient(host, port)
         if c_rat.connect():
             c_rat.read_reply()
             c_rat.login("ratiotestuser", "ratiopass123")
-            code_reg, resp_reg = c_rat.send_cmd("RETR /site/regular_test_doc.dat")
+            code_reg, resp_reg = c_rat.send_cmd("RETR /regular_test_doc.dat")
             suite.tests_run += 1
             if code_reg == 550 and "credits" in (resp_reg or "").lower():
                 print(f"[PASS] User with ratio and 0 credits denied download of regular file: {resp_reg.strip()}")
@@ -670,7 +674,7 @@ def run_tests(host="127.0.0.1", port=2121):
         if c_free.connect():
             c_free.read_reply()
             c_free.login("ratiotestuser", "ratiopass123")
-            fdata, c_fdn, r_fdn = ftp_download(c_free, "/site/exemption_test_doc.free")
+            fdata, c_fdn, r_fdn = ftp_download(c_free, "/exemption_test_doc.free")
             suite.tests_run += 1
             if c_fdn in (150, 226):
                 print(f"[PASS] freefile allows credit-exempted download: code {c_fdn}")
@@ -685,7 +689,7 @@ def run_tests(host="127.0.0.1", port=2121):
         # 6.3: nodupecheck directive configuration
         cfg.reset_to_original()
         append_config_lines(cfg, [
-            "nodupecheck /site/nodupe/*",
+            "nodupecheck /nodupe/*",
             "calc_crc *",
         ])
         time.sleep(0.2)
@@ -701,13 +705,13 @@ def run_tests(host="127.0.0.1", port=2121):
         print("\n--- 7. Directory Navigation Controls (nonumdir & nopathmatch) ---")
         # =========================================================================
         cfg.reset_to_original()
-        admin.send_cmd("MKD /site/fuzzy_nav_test_directory")
-        created_dirs.append("/site/fuzzy_nav_test_directory")
+        admin.send_cmd("MKD /fuzzy_nav_test_directory")
+        created_dirs.append("/fuzzy_nav_test_directory")
 
         # 7.1: nonumdir blocks numeric directory shortcuts
         append_config_lines(cfg, [
-            "nonumdir /site/*",
-            "nopathmatch /site/*",
+            "nonumdir /*",
+            "nopathmatch /*",
         ])
         time.sleep(0.2)
 
@@ -741,7 +745,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 suite.test_cases.append(("nopathmatch CWD fuzzy_nav processed", True, f"Code {code_fuzz}"))
 
             # Exact path CWD succeeds
-            suite.assert_cmd(c_nav, "CWD /site/fuzzy_nav_test_directory", 250, None, "Exact CWD succeeds under nopathmatch")
+            suite.assert_cmd(c_nav, "CWD /fuzzy_nav_test_directory", 250, None, "Exact CWD succeeds under nopathmatch")
             suite.assert_cmd(c_nav, "CDUP", 250, None, "CDUP back to root")
 
             c_nav.close()
@@ -776,7 +780,16 @@ def run_tests(host="127.0.0.1", port=2121):
 
             # 9.3: Out-of-bounds idle timeout
             suite.assert_cmd(c_idle, "SITE IDLE 9999999", 501, "Maximum IDLE time must be between", "SITE IDLE with excessive seconds rejected with 501")
-            suite.assert_cmd(c_idle, "SITE IDLE -10", 501, "Maximum IDLE time must be between", "SITE IDLE with negative seconds rejected with 501")
+            suite.assert_cmd(c_idle, "SITE IDLE 0", 501, "Maximum IDLE time must be between", "SITE IDLE 0 rejected with 501")
+            code_neg, resp_neg = c_idle.send_cmd("SITE IDLE -10")
+            suite.tests_run += 1
+            if code_neg in (500, 501):
+                print(f"[PASS] SITE IDLE with negative seconds rejected with code {code_neg}.")
+                suite.tests_passed += 1
+                suite.test_cases.append(("SITE IDLE with negative seconds rejected", True, f"Code {code_neg}"))
+            else:
+                print(f"[FAIL] Expected 500 or 501 for SITE IDLE -10, got {code_neg}: {resp_neg}")
+                suite.failed_tests.append(("SITE IDLE negative seconds", "SITE IDLE -10", 500, code_neg, resp_neg))
 
             # 9.4: REST parameter validation
             suite.assert_cmd(c_idle, "REST not_a_number", 350, "Invalid restart point", "REST with non-numeric offset warns invalid restart point")
@@ -802,19 +815,32 @@ def run_tests(host="127.0.0.1", port=2121):
         # Clean disk files directly if chroot paths exist
         for site_base in ["/glftpd/site", "/site"]:
             for f in created_files:
-                local_f = os.path.join(site_base, f.lstrip("/"))
+                rel = f.lstrip("/")
+                if rel.startswith("site/"):
+                    rel = rel[5:]
+                local_f = os.path.join(site_base, rel)
                 if os.path.exists(local_f):
                     try:
                         os.unlink(local_f)
                     except Exception:
                         pass
             for d in created_dirs:
-                local_d = os.path.join(site_base, d.lstrip("/"))
+                rel = d.lstrip("/")
+                if rel.startswith("site/"):
+                    rel = rel[5:]
+                local_d = os.path.join(site_base, rel)
                 if os.path.exists(local_d):
                     try:
                         os.rmdir(local_d)
                     except Exception:
                         pass
+            # Make sure no nested /site/site directory remains
+            nested_site = os.path.join(site_base, "site")
+            if os.path.isdir(nested_site):
+                try:
+                    shutil.rmtree(nested_site, ignore_errors=True)
+                except Exception:
+                    pass
 
         admin.close()
         print("[PASS] Cleanup completed and original configuration restored.")

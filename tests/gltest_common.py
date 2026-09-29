@@ -179,7 +179,7 @@ class TestSuite:
         first_line = r.split("\n")[0] if r else ""
         print(f"  Response: {c} - {first_line[:80]}")
 
-        match = (c == expected_code)
+        match = (c in expected_code) if isinstance(expected_code, (list, tuple, set)) else (c == expected_code)
         if expected_substr:
             match = match and (expected_substr.lower() in (r or "").lower())
 
@@ -204,7 +204,7 @@ class TestSuite:
         first_line = r.split("\n")[0] if r else ""
         print(f"  Response: {c} - {first_line[:80]}")
 
-        match = (c == expected_code)
+        match = (c in expected_code) if isinstance(expected_code, (list, tuple, set)) else (c == expected_code)
         if expected_substr:
             match = match and (expected_substr.lower() in (r or "").lower())
 

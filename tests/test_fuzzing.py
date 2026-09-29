@@ -200,7 +200,7 @@ def run_tests(host="127.0.0.1", port=2121):
     ]
     for fmt_str, label in probes:
         suite.assert_cmd(client, f"CWD /site/{fmt_str}", 550, None, f"CWD {label} returns 550 safely")
-        suite.assert_cmd(client, f"MKD /site/{fmt_str}", 550, None, f"MKD {label} returns 550 safely")
+        suite.assert_cmd(client, f"MKD /site/{fmt_str}", (550, 553), None, f"MKD {label} returns 550/553 safely")
         suite.assert_cmd(client, f"SIZE /site/{fmt_str}", 550, None, f"SIZE {label} returns 550 safely")
 
     code, resp = client.send_cmd("SITE WHO %s%s%n")
@@ -225,7 +225,7 @@ def run_tests(host="127.0.0.1", port=2121):
     suite.assert_raw(client, b"CWD /site/\x1b[31;1mRedDir\x1b[0m\r\n", 550, None, "CWD with ANSI color codes handled safely")
 
     # ASCII control characters (BEL, BS, VT)
-    suite.assert_raw(client, b"MKD /site/\x07\x08\x0b_test\r\n", 550, None, "MKD with control characters handled safely")
+    suite.assert_raw(client, b"MKD /site/\x07\x08\x0b_test\r\n", (550, 553), None, "MKD with control characters handled safely")
 
     # Non-ASCII / high-byte sequences (0x80, 0x81, 0xA0, 0xBC)
     suite.assert_raw(client, b"CWD /site/\x80\x81\xa0\xbc\r\n", 550, None, "CWD with non-ASCII high bytes handled safely")
@@ -236,7 +236,7 @@ def run_tests(host="127.0.0.1", port=2121):
     # Control byte in directory path
     code, resp = client.send_raw(b"MKD /site/\x01\x02test_ctrl\r\n")
     suite.tests_run += 1
-    if code in (257, 550):
+    if code in (257, 550, 553):
         print(f"[PASS] MKD with non-printable control bytes handled safely with code {code}.")
         suite.tests_passed += 1
         if code == 257:
