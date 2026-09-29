@@ -13,5 +13,8 @@ void clean_dirlog_cache(void);
 void logdir(char *logdir);
 void dirlog_update(char *dirpath, unsigned long long bytes, int mode);
 void dirlog_edit(char *dirpath, char *newpath, int update);
+struct dirlog;                  /* defined in gl_globals.h; forward-declared so this
+                                   prototype is valid regardless of include order */
+int check_dirlog_struct(struct dirlog *dlog);
 
 #endif

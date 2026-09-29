@@ -143,7 +143,7 @@ void clean_dirlog_cache(void)
 
 //is the struct looking ok ?
 //returns 1 if not correct, 0 if correct
-static int check_dirlog_struct(struct dirlog *dlog)
+int check_dirlog_struct(struct dirlog *dlog)
 {
     assert(dlog);
 

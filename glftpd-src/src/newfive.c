@@ -78,6 +78,8 @@ int cwdx(char *UNUSED(reqdir), char *numtimes)
             goto bad;
         else
             fseek(file, -(sizeof(struct dirlog)), SEEK_CUR);
+        if (check_dirlog_struct(&npath) != 0)
+            goto bad;
         if (npath.status == 3 || npath.status == 1)
             continue;
         if (!check_gpath(npath.dirname) || !check_home(npath.dirname))
@@ -121,6 +123,10 @@ void slocate(int msgcode, char *string)
             break;
         if (feof(file))
             break;
+        if (check_dirlog_struct(&npath) != 0) {
+            errorlog("logs/dirlog seems damaged; skipping malformed record in slocate()");
+            continue;
+        }
         if (!check_gpath(npath.dirname) || !check_home(npath.dirname))
             continue;
         if (npath.status == 3)
@@ -218,6 +224,10 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
             break;
         else
             fseek(file, -(sizeof(struct dirlog)), SEEK_CUR);
+        if (check_dirlog_struct(&npath) != 0) {
+            errorlog("logs/dirlog seems damaged; skipping malformed record in show_newx()");
+            continue;
+        }
         if ((npath.status == 3) || (npath.status == 1)) {
             continue;
         }
