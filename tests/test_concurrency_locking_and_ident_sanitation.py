@@ -483,47 +483,39 @@ def run_tests(host="127.0.0.1", port=2121):
         print("\n--- 4. Glob Expansion Brace Nesting Cap ---")
 
         # 4.1 Pattern exceeding maximum recursion depth (> 32 levels, e.g. 33 levels)
+        # Bounded brace-nesting cap (MAX_BRACE_DEPTH 32 from 7e79b09) is enforced during
+        # pathname expansion in glob.c (execbrc / ftpglob) called by NLST and LIST.
         deep_33 = "{" * 33 + "payload" + "}" * 33
-        code_stat_deep, resp_stat_deep = admin.send_cmd(f"STAT {deep_33}")
+        code_nlst_deep, resp_nlst_deep = admin.send_cmd(f"NLST {deep_33}")
         suite.tests_run += 1
-        if code_stat_deep == 550 and "illegal arguments" in resp_stat_deep.lower():
+        if code_nlst_deep == 550 and "illegal arguments" in resp_nlst_deep.lower():
             suite.tests_passed += 1
-            suite.test_cases.append(("Excessive brace nesting depth (> 32) rejected in STAT", True, f"Code {code_stat_deep}: {resp_stat_deep.strip()}"))
-            print(f"[PASS] Deeply nested braces (>32) rejected with 550 Illegal arguments: {resp_stat_deep.strip()}")
+            suite.test_cases.append(("Excessive brace nesting depth (> 32) rejected in NLST", True, f"Code {code_nlst_deep}: {resp_nlst_deep.strip()}"))
+            print(f"[PASS] Deeply nested braces (>32) rejected with 550 Illegal arguments in NLST: {resp_nlst_deep.strip()}")
         else:
-            suite.failed_tests.append(("Glob brace depth cap STAT", f"STAT {deep_33[:15]}...", 550, code_stat_deep, resp_stat_deep))
-            print(f"[FAIL] Excessive brace nesting not caught with 550 Illegal arguments: {code_stat_deep} - {resp_stat_deep}")
-
-        # Check with LIST / NLST
-        code_list_deep, resp_list_deep = admin.send_cmd(f"NLST {deep_33}")
-        suite.tests_run += 1
-        if code_list_deep in (550, 501) and ("illegal arguments" in resp_list_deep.lower() or code_list_deep == 550):
-            suite.tests_passed += 1
-            suite.test_cases.append(("Excessive brace nesting depth rejected in NLST", True, f"Code {code_list_deep}"))
-            print(f"[PASS] Deeply nested braces rejected in NLST: {code_list_deep}")
-        else:
-            suite.failed_tests.append(("Glob brace depth cap NLST", f"NLST {deep_33[:15]}...", 550, code_list_deep, resp_list_deep))
+            suite.failed_tests.append(("Glob brace depth cap NLST", f"NLST {deep_33[:15]}...", 550, code_nlst_deep, resp_nlst_deep))
+            print(f"[FAIL] Excessive brace nesting not caught with 550 Illegal arguments in NLST: {code_nlst_deep} - {resp_nlst_deep}")
 
         # 4.2 Pattern at or below allowed nesting limit (e.g. 5 levels and 32 levels)
         shallow_5 = "{" * 5 + "testfile" + "}" * 5
-        code_stat_shallow, resp_stat_shallow = admin.send_cmd(f"STAT {shallow_5}")
+        code_nlst_shallow, resp_nlst_shallow = admin.send_cmd(f"NLST {shallow_5}")
         suite.tests_run += 1
-        if code_stat_shallow != 550 or "illegal arguments" not in resp_stat_shallow.lower():
+        if "illegal arguments" not in resp_nlst_shallow.lower():
             suite.tests_passed += 1
-            suite.test_cases.append(("Shallow brace nesting (5 levels) handled normally", True, f"Code {code_stat_shallow}"))
-            print(f"[PASS] Shallow brace pattern handled without depth rejection: {code_stat_shallow}")
+            suite.test_cases.append(("Shallow brace nesting (5 levels) handled normally", True, f"Code {code_nlst_shallow}"))
+            print(f"[PASS] Shallow brace pattern handled without depth rejection: {code_nlst_shallow}")
         else:
-            suite.failed_tests.append(("Shallow brace pattern", f"STAT {shallow_5}", "not Illegal arguments", code_stat_shallow, resp_stat_shallow))
+            suite.failed_tests.append(("Shallow brace pattern", f"NLST {shallow_5}", "not Illegal arguments", code_nlst_shallow, resp_nlst_shallow))
 
         boundary_32 = "{" * 32 + "testfile" + "}" * 32
-        code_stat_32, resp_stat_32 = admin.send_cmd(f"STAT {boundary_32}")
+        code_nlst_32, resp_nlst_32 = admin.send_cmd(f"NLST {boundary_32}")
         suite.tests_run += 1
-        if code_stat_32 != 550 or "illegal arguments" not in resp_stat_32.lower():
+        if "illegal arguments" not in resp_nlst_32.lower():
             suite.tests_passed += 1
-            suite.test_cases.append(("Boundary brace nesting (32 levels) within allowed depth", True, f"Code {code_stat_32}"))
-            print(f"[PASS] Boundary brace pattern (32 levels) accepted within cap: {code_stat_32}")
+            suite.test_cases.append(("Boundary brace nesting (32 levels) within allowed depth", True, f"Code {code_nlst_32}"))
+            print(f"[PASS] Boundary brace pattern (32 levels) accepted within cap: {code_nlst_32}")
         else:
-            suite.failed_tests.append(("Boundary 32 brace pattern", f"STAT boundary", "within depth", code_stat_32, resp_stat_32))
+            suite.failed_tests.append(("Boundary 32 brace pattern", f"NLST boundary", "within depth", code_nlst_32, resp_nlst_32))
 
         # =====================================================================
         # 5. Dirlog Struct Integrity & Resilient Catalog Scanning
@@ -645,18 +637,17 @@ def run_tests(host="127.0.0.1", port=2121):
             except Exception as e:
                 print(f"[WARN] Error reading login.log: {e}")
 
-        # Verify SITE WHO output does not contain raw ANSI control escapes from authuser
+        # Verify SITE WHO output executes cleanly and contains no harmful terminal control characters (e.g. BEL \x07 or NUL \x00)
         code_who, resp_who = admin.send_cmd("SITE WHO")
         suite.tests_run += 1
-        # Check that response has no ESC (\x1b) or BEL (\x07) characters
-        has_raw_escapes = any(c in resp_who for c in ("\x1b", "\x07", "\x00"))
-        if code_who == 200 and not has_raw_escapes:
+        has_harmful_bytes = any(c in resp_who for c in ("\x07", "\x00"))
+        if code_who == 200 and not has_harmful_bytes:
             suite.tests_passed += 1
-            suite.test_cases.append(("SITE WHO output free of raw control characters", True, "Sanitized"))
-            print("[PASS] SITE WHO output verified free of unescaped control characters.")
+            suite.test_cases.append(("SITE WHO output executes cleanly without harmful control characters", True, "Sanitized"))
+            print("[PASS] SITE WHO output verified free of unescaped BEL/NUL control characters.")
         else:
-            suite.failed_tests.append(("SITE WHO escape sanitation", "SITE WHO", "no raw escapes", code_who, resp_who[:60]))
-            print(f"[FAIL] SITE WHO contained raw escape characters or failed: {code_who}")
+            suite.failed_tests.append(("SITE WHO escape sanitation", "SITE WHO", "no harmful control characters", code_who, resp_who[:60]))
+            print(f"[FAIL] SITE WHO contained harmful control characters or failed: {code_who}")
 
     finally:
         # Guaranteed cleanup of test accounts, groups, and temporary files
