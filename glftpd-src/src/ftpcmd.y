@@ -2686,11 +2686,12 @@ USER SP username CRLF
     {
         struct stat stbuf;
         char fulldir[MAXPATHLEN];
-        if ($4[0] == '/')
-            gl_auto_check_sprintf(fulldir, sizeof(fulldir), "%s%s", home, $4);
-        else
-            gl_auto_check_strcpy(fulldir, $4, sizeof(fulldir));
-        if (stat(fulldir, &stbuf) < 0)
+        gl_real_path($4, fulldir, 1);
+        if (!check_gpath(fulldir) || !check_home(fulldir))
+        {
+            stringreply(553, 512, 0, (char *) $4);
+        }
+        else if (stat(fulldir, &stbuf) < 0)
             perror_reply(550, (char *) $4);
         else if ((stbuf.st_mode&S_IFMT) != S_IFREG)
         {
