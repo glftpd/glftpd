@@ -70,6 +70,7 @@ import test_credits_accounting_and_path_confinement_policies
 import test_nukelog_requests_and_parser_resilience
 import test_remoteadmin_multichange_and_group_bounds
 import test_symlink_defense_and_nuke_confinement
+import test_ip_masks_cidr_bounds_and_path_boundaries
 
 CATEGORIES = [
     {
@@ -125,6 +126,7 @@ CATEGORIES = [
             ("Nukelog Sanitization, Request Truncation, Nuke Braces & Parser Resilience", test_nukelog_requests_and_parser_resilience.run_tests),
             ("Remote Admin Multi-Entity Updates & Group Numerical Range Bounds", test_remoteadmin_multichange_and_group_bounds.run_tests),
             ("Symlink Defense, Directory Management & Path Confinement Policies", test_symlink_defense_and_nuke_confinement.run_tests),
+            ("IP Mask Normalization, CIDR Boundaries & Path Confinement Policies", test_ip_masks_cidr_bounds_and_path_boundaries.run_tests),
         ]
     },
     {
