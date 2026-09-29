@@ -304,6 +304,7 @@ def run_tests(host="127.0.0.1", port=2121):
 
         if cfg.is_available:
             append_config_lines(cfg, [
+                "rename *",
                 "noretrieve *.secret",
                 "noretrieve .message"
             ])
@@ -381,8 +382,7 @@ def run_tests(host="127.0.0.1", port=2121):
         if cfg.is_available:
             append_config_lines(cfg, [
                 "master glftpd",
-                "site_cmd KICK BOTH /bin/site_kick",
-                "site_cmd KILL BOTH /bin/site_kill"
+                "-kick *"
             ])
 
             op1_client = make_client(host, port)
