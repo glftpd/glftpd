@@ -11,7 +11,7 @@ Covers:
    - Per-IP connection ceiling: 'SITE CHANGE <user> logins 5 1' enforces 1 login per IP address
      with 530 ("maximum number of connections from this IP (1) has been reached").
    - Group simultaneous login limits: 'SITE GRPCHANGE <group> max_logins 1' enforces max group
-     sessions (530 "group is restricted to 1 simultaneous logins") unless exempted by flag 'x'.
+     sessions (530 "group is restricted to 1 simultaneous logins") unless exempted by flag '4' (_EXEMPT_).
 2. Atomic File Locking & Non-Stealing Semantics (gl_lock_file / gl_unlock_file):
    - Stale lock detection & reclamation: dead PID in /ftp-data/users/<user>.lock is detected
      via ESRCH kill check, reclaimed under semaphore, and updated cleanly (200).
@@ -266,8 +266,8 @@ def run_tests(host="127.0.0.1", port=2121):
                 print(f"[FAIL] Group member 2 unexpected reply: {code_g2} - {resp_g2}")
             cg2.close()
 
-        # Grant exemption flag 'x' to member 2
-        suite.assert_cmd(admin, f"SITE CHANGE {u_grp2} flags +x", 200, None, f"Granted exempt flag 'x' to {u_grp2}")
+        # Grant exemption flag '4' (_EXEMPT_) to member 2
+        suite.assert_cmd(admin, f"SITE CHANGE {u_grp2} flags +4", 200, None, f"Granted exempt flag '4' (_EXEMPT_) to {u_grp2}")
 
         # Member 2 logs in again: must now succeed while Member 1 is still online
         cg3 = make_client(host, port)
