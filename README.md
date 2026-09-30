@@ -12,11 +12,13 @@
   - [Method 2: Manual Step-by-Step Build](#method-2-manual-step-by-step-build)
 - [glFTPd Configure Script Reference](#glftpd-configure-script-reference)
   - [Target Operating Systems](#target-operating-systems)
-  - [Configuration Flags](#configuration-flags)
+  - [Configuration Flags & Defaults](#configuration-flags--defaults)
   - [Environment Variables](#environment-variables)
+  - [Example Configurations](#example-configurations)
 - [External Utilities](#external-utilities)
 - [Running Automated Tests](#running-automated-tests)
 - [Repository Structure](#repository-structure)
+- [Documentation & Help](#documentation--help)
 
 ---
 
@@ -62,10 +64,6 @@ You can build glFTPd either through the automated release script (`rls.sh`) or m
 
 #### Quick Linux Build Example
 ```bash
-# 1. Ensure scripts have execution permissions
-chmod +x rls.sh openssl/build_openssl.sh zlib-ng/build_zlib-ng.sh glftpd-src/configure
-
-# 2. Run the release build for Linux
 ./rls.sh lnx glftpd_build
 ```
 
@@ -88,7 +86,6 @@ If you want finer control over each component or are actively developing, you ca
 glFTPd uses high-performance [zlib-ng](https://github.com/zlib-ng/zlib-ng) for gzip/deflate compression (MODE Z).
 ```bash
 cd zlib-ng
-chmod +x build_zlib-ng.sh
 ./build_zlib-ng.sh
 cd ..
 ```
@@ -98,22 +95,17 @@ cd ..
 glFTPd compiles with modern OpenSSL (with Kernel TLS / kTLS support enabled).
 ```bash
 cd openssl
-chmod +x build_openssl.sh
 ./build_openssl.sh
 cd ..
 ```
 *Downloads, compiles, and installs static and shared builds into `openssl/openssl_bins/` and `openssl/openssl_bins-static/`.*
 
 #### Step 3: Configure and Build glFTPd Daemon
+The `configure` script automatically detects your operating system, enables TLS, and enables Large File Support (LFS) by default:
 ```bash
 cd glftpd-src
-chmod +x configure
-
-# Configure for your operating system (e.g. lnx or fbsd)
-./configure lnx
-
-# Compile with all CPU cores
-make -j$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)
+./configure
+make
 cd ..
 ```
 *Builds the `glftpd`, `glftpd-full-dynamic`, and `glftpd-full-static` server binaries in `glftpd-src/src/`.*
@@ -122,7 +114,7 @@ cd ..
 External tools include `gl_spy`, `useredit`, `stats`, `reset`, `nuker`, `glcompile`, and `gldump`.
 ```bash
 cd glexternal-v1.0
-make -j$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)
+make
 cd ..
 ```
 *Generates binaries inside `glexternal-v1.0/bin/`.*
@@ -139,10 +131,13 @@ The `glftpd-src/configure` script generates the platform-specific Makefile confi
 ```
 
 ### Target Operating Systems
-If omitted, `configure` automatically detects the host OS using `uname -s`. You can also specify it explicitly:
+`configure` **automatically detects your host operating system** using `uname -s`, so passing an OS argument is optional. Running `./configure` with no arguments works out-of-the-box on supported platforms.
+
+You may also specify the platform explicitly:
 
 | Parameter | Platform | Description |
 |-----------|----------|-------------|
+| *(none)*  | **Auto-detected (Default)** | Automatically detects host OS using `uname -s` |
 | `lnx`     | Linux    | Standard Linux kernel (x86_64, i686, ARM64, etc.) |
 | `fbsd`    | FreeBSD  | FreeBSD 12 / 13 / 14 |
 | `obsd`    | OpenBSD  | OpenBSD |
@@ -150,39 +145,45 @@ If omitted, `configure` automatically detects the host OS using `uname -s`. You 
 | `osx`     | macOS    | macOS / Darwin |
 | `sol`     | Solaris  | SunOS / Solaris |
 
-### Configuration Flags
+### Configuration Flags & Defaults
 
-| Option | Default | Description |
-|--------|---------|-------------|
-| `--with-tls-path <path>` | Auto | Specifies a custom root directory for OpenSSL headers (`include/openssl/bio.h`) and libraries (`lib/` or `lib64/`). Defaults to `../openssl/openssl_bins` or standard system directories. |
-| `--with-zlibng-path <path>` | Auto | Specifies a custom root directory for zlib-ng binaries and headers. Defaults to `../../zlib-ng/zlib-ng-bins`. |
-| `--without-tls` | Enabled | Disables TLS/SSL support completely. Omits OpenSSL libraries, object files, and the `-DTLS` compilation flag. |
-| `--without-lfs` | Enabled | Disables 64-bit Large File Support (`-D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE`). Recommended only for legacy systems with small-file storage. |
-| `--with-debug` | Disabled | Compiles with debugging symbols (`-g -rdynamic -DDEBUG`) and disables binary stripping (`STRIP=echo`). Automatically enables GCC/Clang AddressSanitizer (`-fsanitize=address`) and UndefinedBehaviorSanitizer (`-fsanitize=undefined`) if supported. |
-| `--with-stack-prot` | Auto | Enforces GCC/Clang stack protection (`-fstack-protector-all -DSSP`) to prevent buffer overflow exploitation. Auto-detected if supported. |
-| `--with-march686` | Disabled | Adds `-march=i686` optimizations when building 32-bit x86 binaries. |
-| `--with-crosscomp` | Disabled | Enables cross-compilation mode. Bypasses native curses library tests and glstrings pre-generation requirements. |
+The table below outlines all available configuration options, with **default behaviors highlighted in bold**:
+
+| Option | Default Status | Description |
+|--------|----------------|-------------|
+| *(none)* | **TLS Enabled, LFS Enabled, Paths Auto-detected** | Standard production configuration. Running `./configure` is sufficient for most setups. |
+| `--without-tls` | **Disabled** (TLS is **ON** by default) | Disables TLS/SSL support completely. Omits OpenSSL libraries, object files, and the `-DTLS` compilation flag. |
+| `--without-lfs` | **Disabled** (LFS is **ON** by default) | Disables 64-bit Large File Support (`-D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE`). Recommended only for legacy 32-bit systems with small files. |
+| `--with-tls-path <path>` | **Auto-detected** (`../openssl/openssl_bins` or system) | Specifies a custom root directory for OpenSSL headers (`include/openssl/bio.h`) and libraries (`lib/` or `lib64/`). |
+| `--with-zlibng-path <path>` | **Auto-detected** (`../../zlib-ng/zlib-ng-bins`) | Specifies a custom root directory for zlib-ng binaries and headers. |
+| `--with-debug` | **Disabled** by default | Compiles with debugging symbols (`-g -rdynamic -DDEBUG`) and disables binary stripping (`STRIP=echo`). Automatically enables GCC/Clang AddressSanitizer (`-fsanitize=address`) and UndefinedBehaviorSanitizer (`-fsanitize=undefined`) if supported. |
+| `--with-stack-prot` | **Auto-enabled** if supported | Enforces GCC/Clang stack protection (`-fstack-protector-all -DSSP`) to prevent stack smashing. Auto-detected during configure. |
+| `--with-march686` | **Disabled** by default | Adds `-march=i686` optimizations when building 32-bit x86 binaries. |
+| `--with-crosscomp` | **Disabled** by default | Enables cross-compilation mode. Bypasses native curses library tests and glstrings pre-generation requirements. |
 
 ### Environment Variables
-You can override build tools by passing standard environment variables:
+You can override toolchain defaults by passing standard environment variables:
 
-- `CC`: C compiler (e.g. `CC=clang ./configure lnx`).
-- `MAKE`: Make executable (e.g. `MAKE=gmake ./configure fbsd`).
-- `STRIP`: Binary stripping tool (e.g. `STRIP=llvm-strip ./configure lnx`).
+- `CC`: C compiler (e.g. `CC=clang ./configure`).
+- `MAKE`: Make executable (e.g. `MAKE=gmake ./configure`).
+- `STRIP`: Binary stripping tool (e.g. `STRIP=llvm-strip ./configure`).
 
-#### Example Configurations
+### Example Configurations
 ```bash
-# Production Linux release build
+# Standard build (OS autodetected, TLS enabled, LFS enabled)
+./configure
+
+# Explicitly specifying OS (optional)
 ./configure lnx
 
 # Debug build with AddressSanitizer and full stack protection
-./configure lnx --with-debug --with-stack-prot
+./configure --with-debug --with-stack-prot
 
 # Non-TLS lightweight build
-./configure lnx --without-tls
+./configure --without-tls
 
 # Custom OpenSSL path
-./configure lnx --with-tls-path /opt/openssl-4.0.3
+./configure --with-tls-path /opt/openssl-4.0.3
 ```
 
 ---
