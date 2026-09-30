@@ -40,6 +40,7 @@ glFTPD Docs
 	  C. Special
    V.	Glftpd strings
    VI.	Glftpd directory & file structure
+   VII.	External Utilities (gl_spy, useredit, stats, reset, nuker)
 
 
 
@@ -3517,3 +3518,70 @@ site who
              groups. The format is as follows:
              groupname:description:GID:unused
              Example: glftpd:glftpd:0:5
+
+
+
+ ,----------------------------------------------------------------------------.
+|   VII. External Utilities                                                    |
+ `----------------------------------------------------------------------------'
+
+  gl_spy
+  ------
+  gl_spy is an interactive real-time curses monitoring utility that displays
+  currently connected users, active transfers (upload/download speed and filenames),
+  idle times, and aggregate bandwidth.
+
+  Usage:
+    gl_spy [-r <path>] [-t <rate>] [-s <mode>] [-e]
+
+  Options:
+    -r <path>    Path to configuration file (default: /etc/glftpd.conf)
+    -t <rate>    Refresh rate between 1 and 32 (default: 15)
+    -s <mode>    Initial sort mode:
+                 u = Username (alphabetical, case-insensitive) [default]
+                 p = Process ID (PID)
+                 a = Activity (Uploading -> Downloading -> Active -> Idle)
+                 s/b = Transfer Speed (highest rate first)
+                 i = Idle time (most recently active first)
+                 0/n = Slot order (raw shared memory slot sequence)
+    -e           Show empty slots (by default, inactive slots are filtered out
+                 to provide a compact user list without blank lines)
+
+  Interactive Controls:
+    Enter        Toggle detailed user view (TAG, PID, CWD, RHost, Login, SSL, Time)
+    Up / Down    Navigate user list row by row
+    PgUp / PgDn  Page up / Page down through user list
+    Home / End   Jump to top / bottom of user list
+    s / S        Cycle sort mode forward / backward
+    o / O        Reverse sort order (ascending / descending)
+    u            Direct sort by Username
+    p            Direct sort by Process ID (PID)
+    a            Direct sort by Activity
+    b            Direct sort by Speed / Bandwidth
+    i            Direct sort by Idle time
+    0            Direct sort by Slot order
+    e            Toggle hiding / showing empty slots
+    + / -        Increase / decrease refresh rate by 1
+    > / <        Increase / decrease refresh rate by 5
+    k            Kick highlighted user (must be root)
+    r            Redraw screen
+    h / ?        Toggle help screen
+    q / ESC      Quit gl_spy (or close open modal dialog)
+
+  useredit
+  --------
+  Interactive ncurses utility for creating, editing, and managing user accounts
+  and group memberships directly on the host system without logging into FTP.
+
+  stats
+  -----
+  Displays comprehensive transfer and all-time user/group statistics from the
+  command line.
+
+  reset
+  -----
+  Resets user and group monthly, weekly, or daily statistics.
+
+  nuker
+  -----
+  Command-line utility for nuking and un-nuking directories outside of an FTP session.

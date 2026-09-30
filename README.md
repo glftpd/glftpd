@@ -1,0 +1,247 @@
+# glFTPd
+
+**glFTPd** is a high-performance, feature-rich, and secure FTP daemon designed for Linux, FreeBSD, and POSIX-compatible Unix systems. It offers an advanced permission system, virtual filesystem abstraction, integrated dupe checking, bandwidth quotas, scripting triggers, site commands, and real-time shared-memory tracking.
+
+---
+
+## Table of Contents
+
+- [System Requirements & Prerequisites](#system-requirements--prerequisites)
+- [Building glFTPd](#building-glftpd)
+  - [Method 1: Automated Release Build (`rls.sh`)](#method-1-automated-release-build-rlssh)
+  - [Method 2: Manual Step-by-Step Build](#method-2-manual-step-by-step-build)
+- [glFTPd Configure Script Reference](#glftpd-configure-script-reference)
+  - [Target Operating Systems](#target-operating-systems)
+  - [Configuration Flags](#configuration-flags)
+  - [Environment Variables](#environment-variables)
+- [External Utilities](#external-utilities)
+- [Running Automated Tests](#running-automated-tests)
+- [Repository Structure](#repository-structure)
+
+---
+
+## System Requirements & Prerequisites
+
+To compile glFTPd and its bundled dependencies, you will need standard build tools, a C compiler (GCC or Clang), GNU Make, Perl, and ncurses development headers.
+
+### Debian / Ubuntu
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential gcc g++ make perl curl tar libncurses-dev libgpm-dev python3
+```
+
+### RHEL / CentOS / Rocky Linux / Fedora
+```bash
+sudo dnf install -y gcc gcc-c++ make perl curl tar ncurses-devel gpm-devel python3
+```
+
+### FreeBSD 13 / 14
+```bash
+sudo pkg install -y gcc gmake perl5 curl ncurses python3
+```
+
+---
+
+## Building glFTPd
+
+You can build glFTPd either through the automated release script (`rls.sh`) or manually step-by-step.
+
+### Method 1: Automated Release Build (`rls.sh`)
+
+`rls.sh` is the recommended way to build a complete, self-contained glFTPd package. It sequentially builds OpenSSL, zlib-ng, the core glFTPd daemon, and all external binaries, packaging everything into an installable directory and `.tgz` archive.
+
+#### Syntax
+```bash
+./rls.sh [cc] <os> <output_dir> [configure_flags...]
+```
+
+- `os`: Target platform identifier (e.g. `lnx` for Linux, `fbsd` for FreeBSD).
+- `output_dir`: Name of the directory to generate (must not already exist).
+- `cc` (optional): Enable cross-compilation mode (prefixed before `<os>`).
+- `configure_flags` (optional): Additional options forwarded to `glftpd-src/configure`.
+
+#### Quick Linux Build Example
+```bash
+# 1. Ensure scripts have execution permissions
+chmod +x rls.sh openssl/build_openssl.sh zlib-ng/build_zlib-ng.sh glftpd-src/configure
+
+# 2. Run the release build for Linux
+./rls.sh lnx glftpd_build
+```
+
+Upon successful completion, you will find:
+- Directory: `glftpd_build/` (contains binaries, configuration templates, docs, and site directories).
+- Archive: `glftpd_build.tgz` (ready for deployment or distribution).
+
+#### Quick FreeBSD Build Example
+```bash
+./rls.sh fbsd glftpd_fbsd_build
+```
+
+---
+
+### Method 2: Manual Step-by-Step Build
+
+If you want finer control over each component or are actively developing, you can build each component individually in the following order:
+
+#### Step 1: Build zlib-ng
+glFTPd uses high-performance [zlib-ng](https://github.com/zlib-ng/zlib-ng) for gzip/deflate compression (MODE Z).
+```bash
+cd zlib-ng
+chmod +x build_zlib-ng.sh
+./build_zlib-ng.sh
+cd ..
+```
+*Outputs static libraries and headers in `zlib-ng/zlib-ng-bins/`.*
+
+#### Step 2: Build OpenSSL
+glFTPd compiles with modern OpenSSL (with Kernel TLS / kTLS support enabled).
+```bash
+cd openssl
+chmod +x build_openssl.sh
+./build_openssl.sh
+cd ..
+```
+*Downloads, compiles, and installs static and shared builds into `openssl/openssl_bins/` and `openssl/openssl_bins-static/`.*
+
+#### Step 3: Configure and Build glFTPd Daemon
+```bash
+cd glftpd-src
+chmod +x configure
+
+# Configure for your operating system (e.g. lnx or fbsd)
+./configure lnx
+
+# Compile with all CPU cores
+make -j$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)
+cd ..
+```
+*Builds the `glftpd`, `glftpd-full-dynamic`, and `glftpd-full-static` server binaries in `glftpd-src/src/`.*
+
+#### Step 4: Build External Administration Utilities
+External tools include `gl_spy`, `useredit`, `stats`, `reset`, `nuker`, `glcompile`, and `gldump`.
+```bash
+cd glexternal-v1.0
+make -j$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)
+cd ..
+```
+*Generates binaries inside `glexternal-v1.0/bin/`.*
+
+---
+
+## glFTPd Configure Script Reference
+
+The `glftpd-src/configure` script generates the platform-specific Makefile configuration (`Makefile.include` and `include/config.h`).
+
+### Syntax
+```bash
+./configure [os] [options...]
+```
+
+### Target Operating Systems
+If omitted, `configure` automatically detects the host OS using `uname -s`. You can also specify it explicitly:
+
+| Parameter | Platform | Description |
+|-----------|----------|-------------|
+| `lnx`     | Linux    | Standard Linux kernel (x86_64, i686, ARM64, etc.) |
+| `fbsd`    | FreeBSD  | FreeBSD 12 / 13 / 14 |
+| `obsd`    | OpenBSD  | OpenBSD |
+| `nbsd`    | NetBSD   | NetBSD |
+| `osx`     | macOS    | macOS / Darwin |
+| `sol`     | Solaris  | SunOS / Solaris |
+
+### Configuration Flags
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `--with-tls-path <path>` | Auto | Specifies a custom root directory for OpenSSL headers (`include/openssl/bio.h`) and libraries (`lib/` or `lib64/`). Defaults to `../openssl/openssl_bins` or standard system directories. |
+| `--with-zlibng-path <path>` | Auto | Specifies a custom root directory for zlib-ng binaries and headers. Defaults to `../../zlib-ng/zlib-ng-bins`. |
+| `--without-tls` | Enabled | Disables TLS/SSL support completely. Omits OpenSSL libraries, object files, and the `-DTLS` compilation flag. |
+| `--without-lfs` | Enabled | Disables 64-bit Large File Support (`-D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE`). Recommended only for legacy systems with small-file storage. |
+| `--with-debug` | Disabled | Compiles with debugging symbols (`-g -rdynamic -DDEBUG`) and disables binary stripping (`STRIP=echo`). Automatically enables GCC/Clang AddressSanitizer (`-fsanitize=address`) and UndefinedBehaviorSanitizer (`-fsanitize=undefined`) if supported. |
+| `--with-stack-prot` | Auto | Enforces GCC/Clang stack protection (`-fstack-protector-all -DSSP`) to prevent buffer overflow exploitation. Auto-detected if supported. |
+| `--with-march686` | Disabled | Adds `-march=i686` optimizations when building 32-bit x86 binaries. |
+| `--with-crosscomp` | Disabled | Enables cross-compilation mode. Bypasses native curses library tests and glstrings pre-generation requirements. |
+
+### Environment Variables
+You can override build tools by passing standard environment variables:
+
+- `CC`: C compiler (e.g. `CC=clang ./configure lnx`).
+- `MAKE`: Make executable (e.g. `MAKE=gmake ./configure fbsd`).
+- `STRIP`: Binary stripping tool (e.g. `STRIP=llvm-strip ./configure lnx`).
+
+#### Example Configurations
+```bash
+# Production Linux release build
+./configure lnx
+
+# Debug build with AddressSanitizer and full stack protection
+./configure lnx --with-debug --with-stack-prot
+
+# Non-TLS lightweight build
+./configure lnx --without-tls
+
+# Custom OpenSSL path
+./configure lnx --with-tls-path /opt/openssl-4.0.3
+```
+
+---
+
+## External Utilities
+
+glFTPd includes a suite of external administration and monitoring utilities in `glexternal-v1.0/`:
+
+- **`gl_spy`**: Real-time curses user and bandwidth monitoring tool.
+  - Automatically filters empty slots for a compact, clean display.
+  - Supports multi-criteria sorting (`Username`, `PID`, `Activity`, `Speed`, `Idle`, and `Slot`).
+  - Page Up / Page Down navigation, detailed user inspection, and root user kicking.
+  - Detailed manual: [`docs/README.gl_spy`](file:///glftpd-LNX_current/docs/README.gl_spy).
+- **`useredit`**: Interactive ncurses utility for creating, editing, and managing userfiles and group memberships directly on the host console.
+- **`stats`**: Command-line statistics generator for users, groups, and all-time traffic rankings.
+- **`reset`**: Command-line tool to reset daily, weekly, or monthly user and group statistics.
+- **`nuker`**: Standalone tool for nuking or unnuking directories outside of FTP sessions.
+- **`glcompile` / `gldump`**: Compiles `glstrings.txt` into the binary string file `glstrings.bin` and vice-versa.
+
+---
+
+## Running Automated Tests
+
+glFTPd features a comprehensive Python test suite covering RFC compliance, SSRF/bounce defenses, directory traversal sanitization, concurrency locks, and administrative operations.
+
+To run the full suite:
+```bash
+python3 tests/run_all_tests.py
+```
+
+To run a specific test suite:
+```bash
+python3 tests/test_remoteadmin_multichange_and_group_bounds.py
+python3 tests/test_bounce.py
+python3 tests/test_injection_defense.py
+```
+
+---
+
+## Repository Structure
+
+```
+.
+├── glftpd-src/            # Core FTP daemon source code, parser, and configure script
+├── glexternal-v1.0/       # Standalone administration utilities (gl_spy, useredit, stats, etc.)
+├── openssl/               # Automated build script for static/shared OpenSSL with kTLS
+├── zlib-ng/               # Automated build script for zlib-ng
+├── glftpd-LNX_current/    # Default site layout, config examples, text banners, and docs
+│   └── docs/              # Comprehensive manuals, FAQ, and technical specifications
+├── tests/                 # Automated Python security, integration, and protocol test suites
+└── rls.sh                 # Master automated release packaging script
+```
+
+---
+
+## Documentation & Help
+
+For additional documentation, please consult:
+- [`glftpd.docs`](file:///glftpd-LNX_current/docs/glftpd.docs) — Complete reference manual and configuration guide.
+- [`glftpd.faq`](file:///glftpd-LNX_current/docs/glftpd.faq) — Frequently Asked Questions.
+- [`README.gl_spy`](file:///glftpd-LNX_current/docs/README.gl_spy) — `gl_spy` user manual and keybindings.
+- IRC: `#glftpd` on EFnet.
