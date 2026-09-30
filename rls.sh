@@ -65,6 +65,8 @@ if [ -n "$GIT_BRANCH" ] || [ -n "$GIT_COMMIT" ]; then
   [ -n "$GIT_COMMIT" ] && echo "#define GIT_COMMIT \"$GIT_COMMIT\"" >> include/git_version.h
   echo "#endif" >> include/git_version.h
 fi
+
+./configure $os $3 $4 $5 $6 $CCPAR
 if [ $? != 0 ]; then
  echo error configuring build
  exit 1
