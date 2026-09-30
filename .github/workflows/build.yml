@@ -12,11 +12,13 @@ jobs:
       image: debian:stable
     outputs:
       release_name: ${{ steps.build-step.outputs.release_name }}
+      output_name: ${{ steps.build-step.outputs.output_name }}
       ver: ${{ steps.build-step.outputs.ver }}
       branch: ${{ steps.build-step.outputs.branch }}
       commit_id: ${{ steps.build-step.outputs.commit_id }}
       tag_name: ${{ steps.build-step.outputs.tag_name }}
       release_title: ${{ steps.build-step.outputs.release_title }}
+      is_prerelease: ${{ steps.build-step.outputs.is_prerelease }}
 
     steps:
       - name: Install system build dependencies
@@ -65,24 +67,71 @@ jobs:
           fi
 
           # Extract version, branch, and commit ID
-          VER=$(grep -E '#define[[:space:]]+GLVER' glftpd-src/src/vers.c | sed -E 's/.*#define[[:space:]]+GLVER[[:space:]]+"([^"]+)".*/\1/' | sed -E 's/^[gG][lL][fF][tT][pP][dD][[:space:]]*//' | tr ' ' '_')
+          RAW_VER=$(grep -E '#define[[:space:]]+GLVER' glftpd-src/src/vers.c | sed -E 's/.*#define[[:space:]]+GLVER[[:space:]]+"([^"]+)".*/\1/' | sed -E 's/^[gG][lL][fF][tT][pP][dD][[:space:]]*//')
+          VER=$(echo "$RAW_VER" | tr ' ' '_')
           BRANCH_NAME=$(echo "${GITHUB_REF_NAME:-$(git rev-parse --abbrev-ref HEAD)}" | tr '/' '-' | tr ' ' '_')
           COMMIT_ID=$(git rev-parse --short HEAD)
-          OUTPUT_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
-          RELEASE_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}-linux-x64-binaries"
+
+          IS_PRERELEASE="true"
+          IS_RELEASE="false"
+
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            IS_RELEASE="true"
+            TAG_NAME="$GITHUB_REF_NAME"
+            if echo "$TAG_NAME" | grep -iqE '(dev|preview)'; then
+              RELEASE_TITLE="glFTPd ${RAW_VER} [${TAG_NAME}] Preview"
+            elif echo "$TAG_NAME" | grep -iqE '(beta|b[0-9]|rc)'; then
+              RELEASE_TITLE="glFTPd ${RAW_VER} Release"
+            else
+              IS_PRERELEASE="false"
+              RELEASE_TITLE="glFTPd ${RAW_VER} Release"
+            fi
+            OUTPUT_NAME="${TAG_NAME}"
+          elif echo "$BRANCH_NAME" | grep -iqE '^(release[-/]|v)?[0-9]+\.[0-9]+(b[0-9]+|beta[0-9]*|rc[0-9]*)?$'; then
+            IS_RELEASE="true"
+            CLEAN_BRANCH=$(echo "$BRANCH_NAME" | sed -E 's/^release-//; s/^v//')
+            TAG_NAME="glftpd-${CLEAN_BRANCH}"
+            if echo "$BRANCH_NAME" | grep -iqE '(beta|b[0-9]|rc)' || echo "$RAW_VER" | grep -iqE '(beta|b[0-9]|rc)'; then
+              RELEASE_TITLE="glFTPd ${RAW_VER} Release"
+            elif echo "$RAW_VER" | grep -iq 'dev'; then
+              IS_RELEASE="false"
+              TAG_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
+              RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Preview"
+            else
+              IS_PRERELEASE="false"
+              RELEASE_TITLE="glFTPd ${RAW_VER} Release"
+            fi
+            OUTPUT_NAME="glftpd-${CLEAN_BRANCH}"
+          else
+            # Default preview/dev build on feature or master branches
+            TAG_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
+            RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Preview"
+            OUTPUT_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
+          fi
+
+          if [ "$IS_RELEASE" = "true" ]; then
+            RELEASE_NAME="${OUTPUT_NAME}-linux-x64-binaries"
+          else
+            RELEASE_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}-linux-x64-binaries"
+          fi
 
           echo "Extracted Version: ${VER}"
           echo "Branch: ${BRANCH_NAME}"
           echo "Commit ID: ${COMMIT_ID}"
+          echo "Tag Name: ${TAG_NAME}"
+          echo "Release Title: ${RELEASE_TITLE}"
+          echo "Is Prerelease: ${IS_PRERELEASE}"
           echo "Output Archive Name: ${OUTPUT_NAME}.tgz"
           echo "Release Archive Name: ${RELEASE_NAME}.tgz"
 
           echo "release_name=${RELEASE_NAME}" >> "$GITHUB_OUTPUT"
+          echo "output_name=${OUTPUT_NAME}" >> "$GITHUB_OUTPUT"
           echo "ver=${VER}" >> "$GITHUB_OUTPUT"
           echo "branch=${BRANCH_NAME}" >> "$GITHUB_OUTPUT"
           echo "commit_id=${COMMIT_ID}" >> "$GITHUB_OUTPUT"
-          echo "tag_name=glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}" >> "$GITHUB_OUTPUT"
-          echo "release_title=glFTPd ${VER} [${BRANCH_NAME}] (${COMMIT_ID}) Preview" >> "$GITHUB_OUTPUT"
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "release_title=${RELEASE_TITLE}" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=${IS_PRERELEASE}" >> "$GITHUB_OUTPUT"
 
           # Ensure shell scripts are executable
           chmod +x rls.sh openssl/build_openssl.sh zlib-ng/build_zlib-ng.sh glftpd-src/configure
@@ -219,26 +268,73 @@ jobs:
       - name: Compute build metadata
         id: meta
         run: |
-          VER=$(grep -E '#define[[:space:]]+GLVER' glftpd-src/src/vers.c | sed -E 's/.*#define[[:space:]]+GLVER[[:space:]]+"([^"]+)".*/\1/' | sed -E 's/^[gG][lL][fF][tT][pP][dD][[:space:]]*//' | tr ' ' '_')
+          RAW_VER=$(grep -E '#define[[:space:]]+GLVER' glftpd-src/src/vers.c | sed -E 's/.*#define[[:space:]]+GLVER[[:space:]]+"([^"]+)".*/\1/' | sed -E 's/^[gG][lL][fF][tT][pP][dD][[:space:]]*//')
+          VER=$(echo "$RAW_VER" | tr ' ' '_')
           BRANCH_NAME=$(echo "${GITHUB_REF_NAME:-$(git rev-parse --abbrev-ref HEAD)}" | tr '/' '-' | tr ' ' '_')
           COMMIT_ID=$(git rev-parse --short HEAD)
-          OUTPUT_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
-          RELEASE_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}-fbsd-x64-binaries"
+
+          IS_PRERELEASE="true"
+          IS_RELEASE="false"
+
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            IS_RELEASE="true"
+            TAG_NAME="$GITHUB_REF_NAME"
+            if echo "$TAG_NAME" | grep -iqE '(dev|preview)'; then
+              RELEASE_TITLE="glFTPd ${RAW_VER} [${TAG_NAME}] Preview"
+            elif echo "$TAG_NAME" | grep -iqE '(beta|b[0-9]|rc)'; then
+              RELEASE_TITLE="glFTPd ${RAW_VER} Release"
+            else
+              IS_PRERELEASE="false"
+              RELEASE_TITLE="glFTPd ${RAW_VER} Release"
+            fi
+            OUTPUT_NAME="${TAG_NAME}"
+          elif echo "$BRANCH_NAME" | grep -iqE '^(release[-/]|v)?[0-9]+\.[0-9]+(b[0-9]+|beta[0-9]*|rc[0-9]*)?$'; then
+            IS_RELEASE="true"
+            CLEAN_BRANCH=$(echo "$BRANCH_NAME" | sed -E 's/^release-//; s/^v//')
+            TAG_NAME="glftpd-${CLEAN_BRANCH}"
+            if echo "$BRANCH_NAME" | grep -iqE '(beta|b[0-9]|rc)' || echo "$RAW_VER" | grep -iqE '(beta|b[0-9]|rc)'; then
+              RELEASE_TITLE="glFTPd ${RAW_VER} Release"
+            elif echo "$RAW_VER" | grep -iq 'dev'; then
+              IS_RELEASE="false"
+              TAG_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
+              RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Preview"
+            else
+              IS_PRERELEASE="false"
+              RELEASE_TITLE="glFTPd ${RAW_VER} Release"
+            fi
+            OUTPUT_NAME="glftpd-${CLEAN_BRANCH}"
+          else
+            TAG_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
+            RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Preview"
+            OUTPUT_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
+          fi
+
+          if [ "$IS_RELEASE" = "true" ]; then
+            RELEASE_NAME="${OUTPUT_NAME}-fbsd-x64-binaries"
+          else
+            RELEASE_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}-fbsd-x64-binaries"
+          fi
 
           echo "Extracted Version: ${VER}"
           echo "Branch: ${BRANCH_NAME}"
           echo "Commit ID: ${COMMIT_ID}"
+          echo "Tag Name: ${TAG_NAME}"
+          echo "Release Title: ${RELEASE_TITLE}"
+          echo "Is Prerelease: ${IS_PRERELEASE}"
           echo "Output Archive Name: ${OUTPUT_NAME}.tgz"
           echo "Release Archive Name: ${RELEASE_NAME}.tgz"
 
           echo "OUTPUT_NAME=${OUTPUT_NAME}" >> "$GITHUB_ENV"
           echo "RELEASE_NAME=${RELEASE_NAME}" >> "$GITHUB_ENV"
 
+          echo "release_name=${RELEASE_NAME}" >> "$GITHUB_OUTPUT"
+          echo "output_name=${OUTPUT_NAME}" >> "$GITHUB_OUTPUT"
           echo "ver=${VER}" >> "$GITHUB_OUTPUT"
           echo "branch=${BRANCH_NAME}" >> "$GITHUB_OUTPUT"
           echo "commit_id=${COMMIT_ID}" >> "$GITHUB_OUTPUT"
-          echo "output_name=${OUTPUT_NAME}" >> "$GITHUB_OUTPUT"
-          echo "release_name=${RELEASE_NAME}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "release_title=${RELEASE_TITLE}" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=${IS_PRERELEASE}" >> "$GITHUB_OUTPUT"
 
       - name: Cache FreeBSD OpenSSL
         uses: actions/cache@v6
@@ -427,7 +523,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    name: Publish Preview Release
+    name: Publish Release
     needs: [build-linux, build-freebsd]
     runs-on: ubuntu-24.04
     permissions:
@@ -452,32 +548,38 @@ jobs:
           name: ${{ needs.build-freebsd.outputs.release_name }}
           path: release-assets
 
-      - name: Publish Preview Release
+      - name: Publish Release
         id: publish
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ needs.build-linux.outputs.tag_name }}
           RELEASE_TITLE: ${{ needs.build-linux.outputs.release_title }}
+          IS_PRERELEASE: ${{ needs.build-linux.outputs.is_prerelease }}
         run: |
           echo "Assets to publish:"
           ls -la release-assets/*.tgz
+
+          PRERELEASE_FLAG="--prerelease"
+          if [ "$IS_PRERELEASE" = "false" ]; then
+            PRERELEASE_FLAG="--latest"
+          fi
 
           if gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release $TAG_NAME already exists, uploading assets..."
             gh release upload "$TAG_NAME" release-assets/*.tgz --repo "$GITHUB_REPOSITORY" --clobber
           else
-            echo "Creating new preview release $TAG_NAME..."
+            echo "Creating new release $TAG_NAME ($RELEASE_TITLE)..."
             gh release create "$TAG_NAME" release-assets/*.tgz \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "$RELEASE_TITLE" \
-              --prerelease \
+              $PRERELEASE_FLAG \
               --generate-notes
           fi
 
           RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG_NAME}"
           echo "release_url=${RELEASE_URL}" >> "$GITHUB_OUTPUT"
-          echo "Preview release published successfully: ${RELEASE_URL}"
+          echo "Release published successfully: ${RELEASE_URL}"
 
       - name: Publish Release Binaries to public repository (glftpd/glftpd)
         id: publish-public
@@ -486,10 +588,16 @@ jobs:
           GH_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
           TAG_NAME: ${{ needs.build-linux.outputs.tag_name }}
           RELEASE_TITLE: ${{ needs.build-linux.outputs.release_title }}
+          IS_PRERELEASE: ${{ needs.build-linux.outputs.is_prerelease }}
         run: |
           if [ -z "$GH_TOKEN" ]; then
             echo "PUBLIC_REPO_TOKEN secret not configured, skipping public release publish."
             exit 0
+          fi
+
+          PRERELEASE_FLAG="--prerelease"
+          if [ "$IS_PRERELEASE" = "false" ]; then
+            PRERELEASE_FLAG="--latest"
           fi
 
           echo "Publishing release binaries to public repository glftpd/glftpd..."
@@ -504,7 +612,7 @@ jobs:
               --repo "glftpd/glftpd" \
               --target "master" \
               --title "$RELEASE_TITLE" \
-              --prerelease \
+              $PRERELEASE_FLAG \
               --notes "Automated release binaries for Linux and FreeBSD x64 built and verified by CI."
           fi
 
