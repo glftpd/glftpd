@@ -66,6 +66,7 @@ Fix:	Fixed crash in external utilities (reset, spy, stats, nuker, useredit) when
 Fix:	Blocked deletion of groups that still have active members assigned via secondary group membership (issue #45).
 Fix:	Safely reject userfiles containing group names longer than 14 characters with a clear error reply, preventing assertion aborts (issue #98).
 Fix:	Prevented uninitialized transfer start time from writing raw epoch timestamps to xferlog (issue #67).
+Change:	gl_spy now filters empty slots by default to display a compact user list, adds sorting by username, PID, activity, transfer speed, idle time, or slot order, and adds Page Up/Down navigation with command-line sort/filter options (issue #27).
 
 glFTPd v2.16 (2025-12-24):
 Change:	Its now possible to set TLS_KTLS config option to 2 which enables kTLS sendfile support in openssl.

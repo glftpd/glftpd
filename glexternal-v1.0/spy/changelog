@@ -1,3 +1,13 @@
+September 2026 - v2.17
+
+- Eliminated blank lines by default by filtering inactive shared memory slots.
+- Added user sorting support: by username, PID, activity, speed, idle time, or slot order.
+- Added keyboard shortcuts: 's'/'S' (cycle sort), 'o' (reverse sort), 'u' (user), 'p' (pid), 'a' (activity), 'b' (speed), 'i' (idle), '0' (slot), and 'e' (toggle empty slots).
+- Added Page Up / Page Down / Home / End keyboard navigation.
+- Added command line option -s <mode> to set initial sort mode and -e to show empty slots.
+- Added persistent selection tracking so highlight stays on the selected user across refreshes.
+- Centered popup dialogs and updated help screen.
+
 March 2006 - inferno v2.01
 
 fixed it to show totals for all users on site instead of just totals for visible users in terminal window

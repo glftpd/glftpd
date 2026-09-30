@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <unistd.h>
 #include <sys/time.h>
 #include <time.h>
@@ -18,22 +19,26 @@
 
 extern char *trim(char *str);
 extern void hms_format(time_t dirtime);
-extern double calc_time();
+extern double calc_time(int pid);
 extern int max_users;
 extern char dhmbuf[];
 extern char ssl_status[15];
 extern char *version;
-void display_userdata();
-void display_userinfo();
-void display_helpscreen();
-void display_time();
-void update_ssl();
-void erase_middlebox();
-void clear_window();
-void enable_color();
-void mvparse();
+void display_userdata(int row, int user);
+void display_userinfo(void);
+void display_helpscreen(void);
+void display_time(void);
+void update_ssl(int ssl_flag);
+void erase_middlebox(void);
+void clear_window(int row);
+void mvparse(void);
+void cleanup_menu(void);
 
-int currentuser = 0, vpos = 0, hpos = 1, numlines = 3, max = 0;
+int sort_mode = SORT_USERNAME;
+int hide_empty = 1;
+int sort_reverse = 0;
+
+int currentuser = -1, vpos = 0, hpos = 1, numlines = 3, max = 0;
 int max_y, max_x;
 
 double upload_speed, download_speed, total_speed;
@@ -45,10 +50,147 @@ int delay = 900000;
 static int display_uinfo = 0;	/* Display user info box. */
 static int display_help = 0;
 
+static int *disp_users = NULL;
+static int disp_capacity = 0;
+static int num_displayed = 0;
+static int sel_index = 0;
+
+static const char *sort_names[SORT_MAX] = {
+    "Slot",
+    "User",
+    "PID",
+    "Activity",
+    "Speed",
+    "Idle"
+};
+
 #define STYLE_NORMAL    1
 #define STYLE_GREEN     2
 #define STYLE_BLUE      3
 #define STYLE_RED       4
+
+static void cursor_move(int delta)
+{
+    if (num_displayed <= 0) {
+        sel_index = 0;
+        return;
+    }
+    sel_index += delta;
+    if (sel_index < 0)
+        sel_index = 0;
+    if (sel_index >= num_displayed)
+        sel_index = num_displayed - 1;
+}
+
+static void cursor_set(int target)
+{
+    if (num_displayed <= 0) {
+        sel_index = 0;
+        return;
+    }
+    sel_index = target;
+    if (sel_index < 0)
+        sel_index = 0;
+    if (sel_index >= num_displayed)
+        sel_index = num_displayed - 1;
+}
+
+static int get_activity_rank(int idx)
+{
+    if (online[idx].procid == 0)
+        return 5;
+    if ((!strncasecmp(online[idx].status, "STOR", 4) || !strncasecmp(online[idx].status, "APPE", 4)) && online[idx].bytes_xfer != 0)
+        return 1;
+    if (!strncasecmp(online[idx].status, "RETR", 4) && online[idx].bytes_xfer != 0)
+        return 2;
+    if ((time(NULL) - online[idx].tstart.tv_sec) <= 5)
+        return 3;
+    return 4;
+}
+
+static int spy_user_cmp(const void *p1, const void *p2)
+{
+    int i1 = *(const int *)p1;
+    int i2 = *(const int *)p2;
+    int cmp = 0;
+
+    switch (sort_mode) {
+    case SORT_USERNAME:
+        cmp = strcasecmp(online[i1].username, online[i2].username);
+        if (cmp == 0)
+            cmp = (i1 - i2);
+        break;
+
+    case SORT_PID:
+        if (online[i1].procid != online[i2].procid)
+            cmp = (online[i1].procid < online[i2].procid) ? -1 : 1;
+        else
+            cmp = (i1 - i2);
+        break;
+
+    case SORT_ACTIVITY: {
+        int r1 = get_activity_rank(i1);
+        int r2 = get_activity_rank(i2);
+        if (r1 != r2) {
+            cmp = (r1 - r2);
+        } else {
+            if (r1 == 1 || r1 == 2) {
+                double s1 = calc_time(i1);
+                double s2 = calc_time(i2);
+                if (s1 != s2)
+                    cmp = (s1 > s2) ? -1 : 1;
+            } else if (r1 == 4) {
+                time_t t1 = online[i1].tstart.tv_sec;
+                time_t t2 = online[i2].tstart.tv_sec;
+                if (t1 != t2)
+                    cmp = (t1 > t2) ? -1 : 1;
+            }
+            if (cmp == 0)
+                cmp = strcasecmp(online[i1].username, online[i2].username);
+        }
+        break;
+    }
+
+    case SORT_SPEED: {
+        double s1 = calc_time(i1);
+        double s2 = calc_time(i2);
+        if (s1 != s2)
+            cmp = (s1 > s2) ? -1 : 1;
+        else
+            cmp = strcasecmp(online[i1].username, online[i2].username);
+        break;
+    }
+
+    case SORT_IDLE_TIME: {
+        time_t t1 = online[i1].tstart.tv_sec;
+        time_t t2 = online[i2].tstart.tv_sec;
+        if (t1 != t2)
+            cmp = (t1 > t2) ? -1 : 1;
+        else
+            cmp = strcasecmp(online[i1].username, online[i2].username);
+        break;
+    }
+
+    case SORT_DEFAULT:
+    default:
+        cmp = (i1 - i2);
+        break;
+    }
+
+    if (sort_reverse)
+        cmp = -cmp;
+
+    return cmp;
+}
+
+void cleanup_menu(void)
+{
+    if (disp_users) {
+        free(disp_users);
+        disp_users = NULL;
+        disp_capacity = 0;
+    }
+}
 
 void mainMenu(void)
 {
@@ -58,6 +200,7 @@ void mainMenu(void)
     struct timeval tv;
     fd_set rfds;
 #endif
+
 /*-----------------------------------------------------------------------
 SCREEN INITIALIZATION
 -------------------------------------------------------------------------*/
@@ -89,7 +232,7 @@ COLOR INITIALIZATION
     wborder(mainmenu, 0, 0, 0, 0, 0, 0, 0, 0);
     wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
     mvwprintw(mainmenu, 1, 2, "glftpd spy %s", version);
-    mvwprintw(mainmenu, 1, (max_x / 4), "Refresh(%02d/32)", 33 - (int) delay / 100000);
+    mvwprintw(mainmenu, 1, (max_x / 5), "Refresh(%02d/32)", 33 - (int) delay / 100000);
     wattroff(mainmenu, COLOR_PAIR(STYLE_NORMAL));
     wattron(mainmenu, A_BOLD);
     mvwhline(mainmenu, 2, 1, 0, max_x - 2);
@@ -97,7 +240,7 @@ COLOR INITIALIZATION
     mvwhline(mainmenu, max_y - YLINES + 3, 1, 0, max_x - 2);
     wattroff(mainmenu, A_BOLD);
     leaveok(mainmenu, TRUE);
-    mvparse(max);
+    mvparse();
 
     while (1) {
 #ifdef LINUX
@@ -118,19 +261,25 @@ COLOR INITIALIZATION
 	untouchwin(stdscr);
 	switch (ch) {
 	case ERR:
-	    mvparse(max);
+	    mvparse();
 	    break;
 
 	case 13:
+#ifdef KEY_ENTER
+	case KEY_ENTER:
+#endif
 	    if (display_uinfo) {
 		erase_middlebox();
 		display_uinfo = 0;
 	    } else {
-		if (display_help)
+		if (display_help) {
+		    erase_middlebox();
 		    display_help = 0;
-		display_uinfo = 1;
-		if (online[currentuser].username[0] != '\0')
+		}
+		if (currentuser >= 0 && currentuser < max_users && online[currentuser].procid != 0) {
+		    display_uinfo = 1;
 		    display_userinfo();
+		}
 	    }
 	    break;
 
@@ -141,8 +290,10 @@ COLOR INITIALIZATION
 		erase_middlebox();
 		display_help = 0;
 	    } else {
-		if (display_uinfo)
+		if (display_uinfo) {
+		    erase_middlebox();
 		    display_uinfo = 0;
+		}
 		display_help = 1;
 		display_helpscreen();
 	    }
@@ -157,7 +308,7 @@ COLOR INITIALIZATION
 	    if (delay >= 3200000)
 		delay = 3200000;
 	    wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
-	    mvwprintw(mainmenu, 1, (max_x / 4), "Refresh(%02d/32)", 33 - (int) delay / 100000);
+	    mvwprintw(mainmenu, 1, (max_x / 5), "Refresh(%02d/32)", 33 - (int) delay / 100000);
 	    wattroff(mainmenu, COLOR_PAIR(STYLE_NORMAL));
 	    break;
 
@@ -170,37 +321,115 @@ COLOR INITIALIZATION
 	    if (delay <= 100000)
 		delay = 100000;
 	    wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
-	    mvwprintw(mainmenu, 1, (max_x / 4), "Refresh(%02d/32)", 33 - (int) delay / 100000);
+	    mvwprintw(mainmenu, 1, (max_x / 5), "Refresh(%02d/32)", 33 - (int) delay / 100000);
 	    wattroff(mainmenu, COLOR_PAIR(STYLE_NORMAL));
 	    break;
 
 	case KEY_UP:
-	    vpos--;
-	    mvparse(0);
+	    cursor_move(-1);
+	    mvparse();
 	    break;
 
 	case KEY_DOWN:
-	    vpos++;
-	    mvparse(1);
+	    cursor_move(1);
+	    mvparse();
 	    break;
 
+#ifdef KEY_PPAGE
+	case KEY_PPAGE:
+	    cursor_move(-(max_y - YLINES));
+	    mvparse();
+	    break;
+#endif
+
+#ifdef KEY_NPAGE
+	case KEY_NPAGE:
+	    cursor_move(max_y - YLINES);
+	    mvparse();
+	    break;
+#endif
+
 	case KEY_HOME:
-	    max = 0;
-	    vpos = 0;
-	    mvparse(max);
+	    cursor_set(0);
+	    mvparse();
+	    break;
+
+#ifdef KEY_END
+	case KEY_END:
+	    cursor_set(num_displayed - 1);
+	    mvparse();
+	    break;
+#endif
+
+	case 's':
+	    sort_mode = (sort_mode + 1) % SORT_MAX;
+	    mvparse();
+	    break;
+
+	case 'S':
+	    sort_mode = (sort_mode - 1 + SORT_MAX) % SORT_MAX;
+	    mvparse();
+	    break;
+
+	case 'o':
+	case 'O':
+	    sort_reverse = !sort_reverse;
+	    mvparse();
+	    break;
+
+	case 'u':
+	case 'U':
+	    sort_mode = SORT_USERNAME;
+	    mvparse();
+	    break;
+
+	case 'p':
+	case 'P':
+	    sort_mode = SORT_PID;
+	    mvparse();
+	    break;
+
+	case 'a':
+	case 'A':
+	    sort_mode = SORT_ACTIVITY;
+	    mvparse();
+	    break;
+
+	case 'b':
+	case 'B':
+	    sort_mode = SORT_SPEED;
+	    mvparse();
+	    break;
+
+	case 'i':
+	case 'I':
+	    sort_mode = SORT_IDLE_TIME;
+	    mvparse();
+	    break;
+
+	case '0':
+	    sort_mode = SORT_DEFAULT;
+	    mvparse();
+	    break;
+
+	case 'e':
+	case 'E':
+	    hide_empty = !hide_empty;
+	    cursor_set(0);
+	    mvparse();
 	    break;
 
 	case 'k':
 	case 'K':
-	    if (geteuid() == 0 && online[currentuser].procid > 0) {
+	    if (geteuid() == 0 && currentuser >= 0 && currentuser < max_users && online[currentuser].procid > 0) {
 		kill(online[currentuser].procid, SIGTERM);
 	    }
-	    mvparse(max);
+	    mvparse();
 	    break;
 
 	case 'r':
 	case 'R':
-	    if (display_uinfo)
+	    if (display_uinfo || display_help)
 		erase_middlebox();
 	    clear();
 	    refresh();
@@ -209,8 +438,15 @@ COLOR INITIALIZATION
 	    goto screen_init;
 	    break;
 
+	case 27: /* ESC */
+	    if (display_uinfo || display_help) {
+		erase_middlebox();
+		display_uinfo = 0;
+		display_help = 0;
+		break;
+	    }
+	    /* else fall through to quit */
 	case 'q':
-	case 27:
 	    clear();
 	    refresh();
 	    def_prog_mode();
@@ -225,83 +461,149 @@ COLOR INITIALIZATION
 }
 
 /*-----------------------------------------------------------------------*/
-void mvparse(int pos)
+void mvparse(void)
 {
-    int user = 0;
+    int i, col;
+    int page_size;
     int num_online = 0;
-    int length, col;
+    int length;
     char str_online[50];
     char str_totalspeed[128];
+    char sort_desc[32];
+    pid_t prev_pid = 0;
 
-    /* Fix me sometime for I am ugly!  */
-    if (max_users < (max_y - YLINES)) {
-	max = 0;
-	if (vpos < 0)
-	    vpos = 0;
-	if (vpos > max_users - 1)
-	    vpos = max_users - 1;
-    } else {
-	if (vpos > (max_y - (YLINES + 1))) {
-	    max++;
-	    vpos--;
-	    if (max > max_users - (max_y - YLINES))
-		max--;
-	}
-	if (vpos < 0) {
-	    vpos = 0;
-	    max--;
-	    if (max < 0)
-		max = 0;
-	}
-	user += max;
+    page_size = max_y - YLINES;
+    if (page_size < 1)
+        page_size = 1;
+
+    /* Remember current selected process id to preserve selection across refresh */
+    if (currentuser >= 0 && currentuser < max_users && online[currentuser].procid != 0) {
+        prev_pid = online[currentuser].procid;
     }
 
-    for (col = 0; col < max_users; col++)
-	if (online[col].procid != 0)
-	    num_online++;
+    /* Ensure buffer capacity */
+    if (disp_capacity < max_users) {
+        if (disp_users)
+            free(disp_users);
+        disp_capacity = (max_users > 16) ? max_users : 16;
+        disp_users = (int *) malloc(disp_capacity * sizeof(int));
+    }
 
-    upload_speed = (double) 0.0;
-    download_speed = (double) 0.0;
-    total_speed = (double) 0.0;
+    num_displayed = 0;
+    num_online = 0;
+    upload_speed = 0.0;
+    download_speed = 0.0;
+    total_speed = 0.0;
     upload_num = 0;
     download_num = 0;
     total_num = 0;
 
-    for (col = 0; user < max_users && col < (max_y - YLINES); user++, col++) {
-	clear_window(numlines + col);
-	mvwprintw(mainmenu, numlines + col, 1, "            ");
-	if (user == vpos + max) {
-	    wattron(mainmenu, A_REVERSE);
-	    mvwprintw(mainmenu, numlines + col, 1, "%-12.12s", online[user].username);
-	    wattroff(mainmenu, A_REVERSE);
-	    if (online[user].procid != 0) {
-		currentuser = user;
-		display_userdata(numlines + col, user);
-	    }
-	} else if (online[user].procid != 0) {
-	    mvwprintw(mainmenu, numlines + col, 1, "%-12.12s", online[user].username);
-	    display_userdata(numlines + col, user);
-	}
-    }
-    while (user < max_users) {
-	if ((!strncasecmp(online[user].status, "STOR", 4) || !strncasecmp(online[user].status, "APPE", 4)) && online[user].bytes_xfer != 0) {
-	    upload_speed += (double) calc_time(user);
-	    total_speed += (double) calc_time(user);
-	    upload_num++;
-	    total_num++;
-	} else if (strncasecmp(online[user].status, "RETR", 4) == 0 && online[user].bytes_xfer != 0) {
-	    download_speed += (double) calc_time(user);
-	    total_speed += (double) calc_time(user);
-	    download_num++;
-	    total_num++;
-	}
-	user++;
+    for (i = 0; i < max_users; i++) {
+        if (online[i].procid != 0 && online[i].username[0] != '\0') {
+            num_online++;
+            if ((!strncasecmp(online[i].status, "STOR", 4) || !strncasecmp(online[i].status, "APPE", 4)) && online[i].bytes_xfer != 0) {
+                double sp = calc_time(i);
+                upload_speed += sp;
+                total_speed += sp;
+                upload_num++;
+                total_num++;
+            } else if (strncasecmp(online[i].status, "RETR", 4) == 0 && online[i].bytes_xfer != 0) {
+                double sp = calc_time(i);
+                download_speed += sp;
+                total_speed += sp;
+                download_num++;
+                total_num++;
+            }
+            if (hide_empty) {
+                disp_users[num_displayed++] = i;
+            }
+        }
+        if (!hide_empty) {
+            disp_users[num_displayed++] = i;
+        }
     }
 
-    length = sprintf(str_online, "Users Online [%02d/%02d]", num_online, max_users);
+    /* Sort displayed entries */
+    if (num_displayed > 1 && (sort_mode != SORT_DEFAULT || sort_reverse)) {
+        qsort(disp_users, num_displayed, sizeof(int), spy_user_cmp);
+    }
+
+    /* Restore or clamp selection */
+    if (num_displayed == 0) {
+        sel_index = 0;
+        max = 0;
+        vpos = 0;
+        currentuser = -1;
+    } else {
+        if (prev_pid > 0) {
+            for (i = 0; i < num_displayed; i++) {
+                if (online[disp_users[i]].procid == prev_pid) {
+                    sel_index = i;
+                    break;
+                }
+            }
+        }
+        if (sel_index < 0)
+            sel_index = 0;
+        if (sel_index >= num_displayed)
+            sel_index = num_displayed - 1;
+
+        if (num_displayed <= page_size) {
+            max = 0;
+        } else {
+            if (sel_index < max)
+                max = sel_index;
+            if (sel_index >= max + page_size)
+                max = sel_index - page_size + 1;
+            if (max > num_displayed - page_size)
+                max = num_displayed - page_size;
+            if (max < 0)
+                max = 0;
+        }
+
+        vpos = sel_index - max;
+        currentuser = disp_users[sel_index];
+    }
+
+    /* Render displayed rows */
+    for (col = 0; col < page_size; col++) {
+        int row = numlines + col;
+        clear_window(row);
+        if (col + max < num_displayed) {
+            int u = disp_users[col + max];
+            if (col == vpos && num_displayed > 0) {
+                wattron(mainmenu, A_REVERSE);
+                mvwprintw(mainmenu, row, 1, "%-12.12s", online[u].username);
+                wattroff(mainmenu, A_REVERSE);
+            } else {
+                mvwprintw(mainmenu, row, 1, "%-12.12s", online[u].username);
+            }
+            display_userdata(row, u);
+        } else {
+            mvwprintw(mainmenu, row, 1, "            ");
+            if (num_displayed == 0 && col == 0) {
+                mvwprintw(mainmenu, row, 15, "No users online");
+            }
+        }
+    }
+
+    /* Top header row */
     wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
-    mvwprintw(mainmenu, 1, ((3 * max_x / 4) - (length / 2) - 5), "%s", str_online);
+    mvwprintw(mainmenu, 1, 2, "glftpd spy %s", version);
+    mvwprintw(mainmenu, 1, (max_x / 5), "Refresh(%02d/32)", 33 - (int) delay / 100000);
 
+    snprintf(sort_desc, sizeof(sort_desc), "Sort:[%s%s]",
+             sort_names[sort_mode],
+             sort_reverse ? " v" : "");
+    mvwprintw(mainmenu, 1, ((2 * max_x) / 5) - 2, "%-14.14s", sort_desc);
+
+    length = sprintf(str_online, "Users [%02d/%02d]", num_online, max_users);
+    mvwprintw(mainmenu, 1, ((3 * max_x) / 5) + 1, "%s", str_online);
+
+    wattroff(mainmenu, COLOR_PAIR(STYLE_NORMAL));
+
+    /* Bottom footer stats */
+    wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
     sprintf(str_totalspeed, "Total Up: %7.1f M/s", upload_speed);
     mvwprintw(mainmenu, max_y - YLINES + 4, 2, "%s", str_totalspeed);
 
@@ -310,12 +612,13 @@ void mvparse(int pos)
 
     length = sprintf(str_totalspeed, "Total Bandwidth: %7.1f M/s", total_speed);
     mvwprintw(mainmenu, max_y - YLINES + 4, (max_x - length - 2), "%s", str_totalspeed);
-
     wattroff(mainmenu, COLOR_PAIR(STYLE_NORMAL));
 
     display_time();
-    display_userinfo();		/* Display info box if it is still up. */
-    display_helpscreen();
+    if (display_uinfo)
+        display_userinfo();
+    if (display_help)
+        display_helpscreen();
     wrefresh(mainmenu);
 }
 
@@ -326,92 +629,100 @@ void display_userdata(int row, int user)
     char filename[100];
     int len;
 
+    if (user < 0 || user >= max_users)
+        return;
+
     memset(action, '\0', sizeof(action));
     memset(filename, '\0', sizeof(filename));
-    strncpy(action, online[user].status, sizeof(action));
-    len = strlen(action) - 2;
-    if (action[len] == '\r')
-	action[len] = '\0';
+    strncpy(action, online[user].status, sizeof(action) - 1);
+    len = strlen(action);
+    while (len > 0 && (action[len - 1] == '\r' || action[len - 1] == '\n'))
+        action[--len] = '\0';
 
     if ((!strncasecmp(action, "STOR", 4) || !strncasecmp(action, "APPE", 4)) && online[user].bytes_xfer != 0) {
-	if (strrchr(action + 5, '/') != NULL)
-	    strncpy(filename, strrchr(action + 5, '/') + 1, sizeof(filename));
-	else
-	    strncpy(filename, action + 5, sizeof(filename));
-	snprintf(action, max_x - 15, "UL: %" PRIu64 "MB @ %.1fM/s, %-s", (online[user].bytes_xfer / (1024L*1024L)), (double) calc_time(user), filename);
-
-	trim(action);
-
-	upload_speed += (double) calc_time(user);
-	total_speed += (double) calc_time(user);
-	upload_num++;
-	total_num++;
-
-	mvwprintw(mainmenu, row, 15, "%s", action);
-	wattron(mainmenu, A_BOLD);
-	wattron(mainmenu, COLOR_PAIR(STYLE_RED));
-	mvwaddch(mainmenu, row, 15, 'U');
-	mvwaddch(mainmenu, row, 16, 'L');
-	wattroff(mainmenu, COLOR_PAIR(STYLE_RED));
-	wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
-	mvwaddch(mainmenu, row, 17, ':');
-	wattroff(mainmenu, COLOR_PAIR(STYLE_NORMAL));
-	wattroff(mainmenu, A_BOLD);
+        const char *path = (strlen(action) > 5) ? action + 5 : "";
+        if (strrchr(path, '/') != NULL)
+            strncpy(filename, strrchr(path, '/') + 1, sizeof(filename) - 1);
+        else
+            strncpy(filename, path, sizeof(filename) - 1);
+        filename[sizeof(filename) - 1] = '\0';
+        snprintf(action, max_x - 15, "UL: %" PRIu64 "MB @ %.1fM/s, %-s",
+                 (online[user].bytes_xfer / (1024L*1024L)), (double) calc_time(user), filename);
+        trim(action);
+        mvwprintw(mainmenu, row, 15, "%s", action);
+        wattron(mainmenu, A_BOLD);
+        wattron(mainmenu, COLOR_PAIR(STYLE_RED));
+        mvwaddch(mainmenu, row, 15, 'U');
+        mvwaddch(mainmenu, row, 16, 'L');
+        wattroff(mainmenu, COLOR_PAIR(STYLE_RED));
+        wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
+        mvwaddch(mainmenu, row, 17, ':');
+        wattroff(mainmenu, COLOR_PAIR(STYLE_NORMAL));
+        wattroff(mainmenu, A_BOLD);
     } else if (strncasecmp(action, "RETR", 4) == 0 && online[user].bytes_xfer != 0) {
-	if (strrchr(action + 5, '/') != NULL)
-	    strncpy(filename, strrchr(action + 5, '/') + 1, sizeof(filename));
-	else
-	    strncpy(filename, action + 5, sizeof(filename));
-	filename[sizeof(filename) - 1] = '\0';
-	bzero(action, sizeof(action));
-	snprintf(action, max_x - 15, "DL: %" PRIu64 "MB @ %.1fM/s, %s", (online[user].bytes_xfer / (1024L*1024L)), (double) calc_time(user), filename);
-	trim(action);
-
-	download_speed += (double) calc_time(user);
-	total_speed += (double) calc_time(user);
-	download_num++;
-	total_num++;
-
-	mvwprintw(mainmenu, row, 15, "%s", action);
-	wattron(mainmenu, A_BOLD);
-	wattron(mainmenu, COLOR_PAIR(STYLE_BLUE));
-	mvwaddch(mainmenu, row, 15, 'D');
-	mvwaddch(mainmenu, row, 16, 'L');
-	wattroff(mainmenu, COLOR_PAIR(STYLE_BLUE));
-	wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
-	mvwaddch(mainmenu, row, 17, ':');
-	wattroff(mainmenu, COLOR_PAIR(STYLE_NORMAL));
-	wattroff(mainmenu, A_BOLD);
-    } else if ((time(NULL) - online[user].tstart.tv_sec) > 5) {
-	hms_format(online[user].tstart.tv_sec);
-	trim(dhmbuf);
-	snprintf(action, max_x - 1, "IDLE for %-s", dhmbuf);
-	trim(action);
-	mvwprintw(mainmenu, row, 15, "%s", action);
-    } else {
-	trim(action);
-	mvwprintw(mainmenu, row, 15, "%-*.*s", (max_x - 17), (max_x - 17), action);
+        const char *path = (strlen(action) > 5) ? action + 5 : "";
+        if (strrchr(path, '/') != NULL)
+            strncpy(filename, strrchr(path, '/') + 1, sizeof(filename) - 1);
+        else
+            strncpy(filename, path, sizeof(filename) - 1);
+        filename[sizeof(filename) - 1] = '\0';
+        snprintf(action, max_x - 15, "DL: %" PRIu64 "MB @ %.1fM/s, %s",
+                 (online[user].bytes_xfer / (1024L*1024L)), (double) calc_time(user), filename);
+        trim(action);
+        mvwprintw(mainmenu, row, 15, "%s", action);
+        wattron(mainmenu, A_BOLD);
+        wattron(mainmenu, COLOR_PAIR(STYLE_BLUE));
+        mvwaddch(mainmenu, row, 15, 'D');
+        mvwaddch(mainmenu, row, 16, 'L');
+        wattroff(mainmenu, COLOR_PAIR(STYLE_BLUE));
+        wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
+        mvwaddch(mainmenu, row, 17, ':');
+        wattroff(mainmenu, COLOR_PAIR(STYLE_NORMAL));
+        wattroff(mainmenu, A_BOLD);
+    } else if (online[user].procid != 0 && (time(NULL) - online[user].tstart.tv_sec) > 5) {
+        hms_format(online[user].tstart.tv_sec);
+        trim(dhmbuf);
+        snprintf(action, max_x - 15, "IDLE for %-s", dhmbuf);
+        trim(action);
+        mvwprintw(mainmenu, row, 15, "%s", action);
+    } else if (online[user].procid != 0) {
+        trim(action);
+        mvwprintw(mainmenu, row, 15, "%-*.*s", (max_x - 17), (max_x - 17), action);
     }
 }
 
 /*-----------------------------------------------------------------------*/
 void clear_window(int row)
 {
-    register int x;
+    int x;
 
-    for (x = 15; x < (max_x - 1); x++)
-	mvwprintw(mainmenu, row, x, " ");
+    for (x = 1; x < 13; x++)
+        mvwaddch(mainmenu, row, x, ' ');
+    for (x = 14; x < (max_x - 1); x++)
+        mvwaddch(mainmenu, row, x, ' ');
 }
 
 /*------------------------------------------------------------------------*/
 void display_userinfo(void)
 {
-    if (display_uinfo == 0)
-	return;
+    int h = 10, w = 62;
+    int y, x;
+    time_t tm;
+    char *ct;
+
+    if (display_uinfo == 0 || currentuser < 0 || currentuser >= max_users || online[currentuser].procid == 0)
+        return;
+
+    if (h > max_y - 2) h = max_y - 2;
+    if (w > max_x - 2) w = max_x - 2;
+    y = (max_y - h) / 2;
+    x = (max_x - w) / 2;
+    if (y < 1) y = 1;
+    if (x < 1) x = 1;
 
     if (!infowin) {
-	infowin = subwin(mainmenu, 10, 60, max_y / 2 - YLINES, max_x / 2 - 30);
-	touchwin(stdscr);
+        infowin = subwin(mainmenu, h, w, y, x);
+        touchwin(stdscr);
     }
     wbkgdset(infowin, ' ' | COLOR_PAIR(STYLE_GREEN));
     werase(infowin);
@@ -424,8 +735,9 @@ void display_userinfo(void)
     mvwprintw(infowin, 3, 3, "PiD: %"PRId32, online[currentuser].procid);
     mvwprintw(infowin, 4, 3, "CWD: %-51.51s", online[currentuser].currentdir);
     mvwprintw(infowin, 5, 3, "RHost: %-49.49s", online[currentuser].host);
-    time_t tm = (time_t) online[currentuser].login_time;
-    mvwprintw(infowin, 6, 3, "Login: %-49.49s", trim(ctime(&tm)));
+    tm = (time_t) online[currentuser].login_time;
+    ct = ctime(&tm);
+    mvwprintw(infowin, 6, 3, "Login: %-49.49s", ct ? trim(ct) : "Unknown");
     update_ssl(online[currentuser].ssl_flag);
     mvwprintw(infowin, 7, 3, "SSL: %s", ssl_status);
     hms_format(online[currentuser].login_time);
@@ -437,12 +749,22 @@ void display_userinfo(void)
 
 void display_helpscreen(void)
 {
+    int h = 14, w = 64;
+    int y, x;
+
     if (display_help == 0)
-	return;
+        return;
+
+    if (h > max_y - 2) h = max_y - 2;
+    if (w > max_x - 2) w = max_x - 2;
+    y = (max_y - h) / 2;
+    x = (max_x - w) / 2;
+    if (y < 1) y = 1;
+    if (x < 1) x = 1;
 
     if (!infowin) {
-	infowin = subwin(mainmenu, 9, 60, max_y / 2 - YLINES, max_x / 2 - 30);
-	touchwin(stdscr);
+        infowin = subwin(mainmenu, h, w, y, x);
+        touchwin(stdscr);
     }
     wbkgdset(infowin, ' ' | COLOR_PAIR(STYLE_GREEN));
     werase(infowin);
@@ -450,13 +772,18 @@ void display_helpscreen(void)
     wattrset(infowin, COLOR_PAIR(STYLE_GREEN));
     box(infowin, 0, 0);
     wattron(infowin, COLOR_PAIR(STYLE_GREEN));
-    mvwprintw(infowin, 1, 3, "+ , - : Increase/Decrease refresh rate by 1");
-    mvwprintw(infowin, 2, 3, "> , < : Increase/Decrease refresh rate by 5");
-    mvwprintw(infowin, 3, 3, "r     : Re-draw screen");
-    mvwprintw(infowin, 4, 3, "Enter : Toggle detailed user view");
-    mvwprintw(infowin, 5, 3, "h     : Toggle this Help screen");
-    mvwprintw(infowin, 6, 3, "k     : Kick highlighted user (you must be root)");
-    mvwprintw(infowin, 7, 3, "q     : Quit gl_spy");
+    mvwprintw(infowin, 1, 2, "+ / - : Refresh rate +/- 1      > / < : Refresh rate +/- 5");
+    mvwprintw(infowin, 2, 2, "s / S : Cycle sort mode         o / O : Reverse sort order");
+    mvwprintw(infowin, 3, 2, "u     : Sort by Username        p     : Sort by PID");
+    mvwprintw(infowin, 4, 2, "a     : Sort by Activity        b     : Sort by Speed");
+    mvwprintw(infowin, 5, 2, "i     : Sort by Idle time       0     : Sort by Slot");
+    mvwprintw(infowin, 6, 2, "e     : Toggle hide/show empty slots");
+    mvwprintw(infowin, 7, 2, "Up/Dn : Navigate users          PgUp/PgDn : Page scroll");
+    mvwprintw(infowin, 8, 2, "Home  : Jump to top             End       : Jump to bottom");
+    mvwprintw(infowin, 9, 2, "Enter : Toggle detailed user view");
+    mvwprintw(infowin, 10, 2, "k     : Kick highlighted user (must be root)");
+    mvwprintw(infowin, 11, 2, "r     : Re-draw screen");
+    mvwprintw(infowin, 12, 2, "h / ? : Toggle help screen      q / ESC   : Quit");
     wattrset(infowin, A_NORMAL);
     wnoutrefresh(infowin);
     doupdate();
@@ -465,13 +792,16 @@ void display_helpscreen(void)
 /*------------------------------------------------------------------------*/
 void erase_middlebox(void)
 {
-    werase(infowin);
-    delwin(infowin);
-    infowin = NULL;
+    if (infowin) {
+        werase(infowin);
+        delwin(infowin);
+        infowin = NULL;
+    }
     wattron(mainmenu, A_BOLD);
     mvwhline(mainmenu, 2, 1, 0, max_x - 2);
     mvwvline(mainmenu, 3, 13, 0, max_y - YLINES);
     wattroff(mainmenu, A_BOLD);
+    touchwin(mainmenu);
     wrefresh(mainmenu);
 }
 
@@ -495,11 +825,11 @@ void display_time(void)
 void update_ssl(int ssl_flag)
 {
     if (ssl_flag == 0)
-	snprintf(ssl_status, sizeof(ssl_status), "None");
-    if (ssl_flag == 1)
-	snprintf(ssl_status, sizeof(ssl_status), "Control");
-    if (ssl_flag == 2)
-	snprintf(ssl_status, sizeof(ssl_status), "Both");
+        snprintf(ssl_status, sizeof(ssl_status), "None");
+    else if (ssl_flag == 1)
+        snprintf(ssl_status, sizeof(ssl_status), "Control");
+    else if (ssl_flag == 2)
+        snprintf(ssl_status, sizeof(ssl_status), "Both");
+    else
+        snprintf(ssl_status, sizeof(ssl_status), "Unknown");
 }
-
-/**************************************************************************/

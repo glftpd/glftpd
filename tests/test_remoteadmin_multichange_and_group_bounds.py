@@ -26,6 +26,8 @@ Verifies:
    - Bounds checking in parse_size() returning 0 and triggering 430 ("The value specified is out of range.").
    - Bounds checking on KB/s -> bytes/s multiplication in max_dlspeed and max_ulspeed against ULONG_MAX / 1024.
    - Acceptance of valid size suffixes (M/G) and speed values within limits.
+6. gl_spy Utility CLI Options & Filter Validation (Issue #27):
+   - Verifies gl_spy -h options and flags (-s <mode>, -e, return code 0).
 """
 
 import sys
@@ -432,6 +434,25 @@ def run_tests(host="127.0.0.1", port=2121):
                 cl_lg.close()
 
             admin.send_cmd(f"SITE DELUSER {u_longgrp}")
+
+        # 9. Verify gl_spy CLI help and option parsing (Issue #27)
+        spy_candidates = [
+            "/glftpd/bin/gl_spy",
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "../glexternal-v1.0/bin/gl_spy"),
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "../glftpd-LNX_current/bin/gl_spy"),
+        ]
+        spy_bin = next((p for p in spy_candidates if os.path.isfile(p) and os.access(p, os.X_OK)), None)
+        if spy_bin:
+            import subprocess
+            res = subprocess.run([spy_bin, "-h"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            suite.tests_run += 1
+            if res.returncode == 0 and "-s <mode>" in res.stdout and "-e" in res.stdout:
+                suite.tests_passed += 1
+                suite.test_cases.append(("gl_spy CLI options -s and -e verified (Issue #27)", True, "gl_spy -h output verified"))
+                print("[PASS] gl_spy CLI options -s and -e verified in usage output")
+            else:
+                suite.failed_tests.append(("gl_spy CLI options", f"{spy_bin} -h", "-s and -e in help text", res.returncode, res.stdout))
+                print(f"[FAIL] gl_spy CLI options not found: {res.stdout}")
 
     finally:
         # Guaranteed cleanup of test entities

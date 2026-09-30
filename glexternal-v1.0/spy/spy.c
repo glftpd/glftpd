@@ -7,21 +7,23 @@
 #include <stdio.h>
 #include <errno.h>
 #include <time.h>
+#include <sys/time.h>
 #include <sys/stat.h>
 #include <sys/param.h>
 #include <sys/ipc.h>
 #include <sys/shm.h>
+#include <inttypes.h>
 
 #include <util.h>
 #include <acl.h>
 
-char *version = "v2.15";
+char *version = "v2.17";
 
 int max_users = 10;
 char dhmbuf[20];
 char ssl_status[15];
-void quit();
-void init_shmem();
+void quit(int exit_status);
+void init_shmem(void);
 double calc_time(int pid);
 char *get_grpid();
 struct ONLINE *online;
@@ -39,12 +41,12 @@ int main(int argc, char **argv)
 {
     extern char *optarg;
     int c;
-    while ((c = getopt(argc, argv, ":r:t:hH?")) != -1) {
+    while ((c = getopt(argc, argv, ":r:t:s:ehH?")) != -1) {
         switch (c) {
         case 'r':
             config_file = strdup(optarg);
             break;
-        case 't': ; // workaround for old C quirk
+        case 't': {
             int del = atoi(optarg);
             if ((del < 1) || (del > 32)) {
                 puts("Incorrect refresh rate!");
@@ -52,18 +54,44 @@ int main(int argc, char **argv)
             }
             delay = (33 - del)*100000;
             break;
+        }
+        case 's':
+            if (optarg) {
+                if (optarg[0] == 'u' || optarg[0] == 'U')
+                    sort_mode = SORT_USERNAME;
+                else if (optarg[0] == 'p' || optarg[0] == 'P')
+                    sort_mode = SORT_PID;
+                else if (optarg[0] == 'a' || optarg[0] == 'A')
+                    sort_mode = SORT_ACTIVITY;
+                else if (optarg[0] == 'b' || optarg[0] == 'B' || optarg[0] == 's' || optarg[0] == 'S')
+                    sort_mode = SORT_SPEED;
+                else if (optarg[0] == 'i' || optarg[0] == 'I')
+                    sort_mode = SORT_IDLE_TIME;
+                else if (optarg[0] == '0' || optarg[0] == 'n' || optarg[0] == 'N')
+                    sort_mode = SORT_DEFAULT;
+            }
+            break;
+        case 'e':
+            hide_empty = 0;
+            break;
         case 'h':
         case 'H':
         case '?':
         default:
             printf("glFtpd Spy Utility %s\n\n", version);
             printf("Command line options:\n");
-            printf("        -r /etc/glftpd2.conf {use alternate config file}\n");
-            printf("        -t refresh rate 1-32\n\n");
+            printf("        -r /etc/glftpd.conf  {use alternate config file}\n");
+            printf("        -t refresh rate 1-32\n");
+            printf("        -s <mode>            initial sort (u=user, p=pid, a=activity, s=speed, i=idle, 0=slot)\n");
+            printf("        -e                   show empty slots (default: hide empty slots)\n\n");
             printf("Help:   ESC or 'Q' to quit.\n");
             printf("        ENTER to display detailed information on user.\n");
+            printf("        's' / 'S' to cycle sort mode forward / backward.\n");
+            printf("        'o' to reverse sort direction.\n");
+            printf("        'e' to toggle hiding empty slots.\n");
+            printf("        'u', 'p', 'a', 'b', 'i', '0' for direct sort selection.\n");
             printf("        'k' to Kick User.  For ROOT only.\n");
-            printf("	'r' to Refresh Display.\n");
+            printf("        'r' to Refresh Display.\n");
             printf("        '+' & '-' to Alter Refresh Rate.\n");
             printf("        'h' or '?' for a help screen.\n");
             exit(0);
@@ -118,6 +146,7 @@ void quit(int exit_status)
 {
     struct shmid_ds ipcbuf;
 
+    cleanup_menu();
     shmctl(shmid, IPC_STAT, &ipcbuf);
     if (ipcbuf.shm_nattch <= 1) {
 	shmctl(shmid, IPC_RMID, 0);
@@ -171,15 +200,21 @@ double calc_time(int pid)
     struct timeval tstop;
     double delta, rate;
 
-    if (online[pid].bytes_xfer < 1)
-	return 0;
+    if (pid < 0 || pid >= max_users)
+        return 0.0;
+    if (online[pid].bytes_xfer < 1 || online[pid].tstart.tv_sec == 0)
+	return 0.0;
     gettimeofday(&tstop, (struct timezone *) 0);
+    if (tstop.tv_sec < online[pid].tstart.tv_sec)
+        return 0.0;
     delta = ((tstop.tv_sec * 10.) + (tstop.tv_usec / 100000.)) - ((online[pid].tstart.tv_sec * 10.) + (online[pid].tstart.tv_usec / 100000.));
     delta = delta / 10.;
+    if (delta <= 0.0001)
+        delta = 0.0001;
     rate = ((online[pid].bytes_xfer / (1024.0 * 1024.0)) / (delta));
-    if (!rate)
-	rate++;
-    return (double) (rate);
+    if (rate < 0.0)
+        rate = 0.0;
+    return rate;
 }
 
 /*
