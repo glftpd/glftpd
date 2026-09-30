@@ -176,10 +176,7 @@ jobs:
         run: |
           set -e
 
-          VER="${{ steps.build-step.outputs.ver }}"
-          BRANCH_NAME="${{ steps.build-step.outputs.branch }}"
-          COMMIT_ID="${{ steps.build-step.outputs.commit_id }}"
-          OUTPUT_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
+          OUTPUT_NAME="${{ steps.build-step.outputs.output_name }}"
 
           echo "Setting up glFTPd test environment from ${OUTPUT_NAME}..."
 
@@ -249,7 +246,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.build-step.outputs.release_name }}
-          path: ${{ steps.build-step.outputs.release_name }}.tgz
+          path: |
+            ${{ steps.build-step.outputs.output_name }}.tgz
+            ${{ steps.build-step.outputs.release_name }}.tgz
           if-no-files-found: error
 
   build-freebsd:
