@@ -90,7 +90,7 @@ jobs:
           elif echo "$BRANCH_NAME" | grep -iqE '^(release[-/]|v)?[0-9]+\.[0-9]+(b[0-9]+|beta[0-9]*|rc[0-9]*)?$'; then
             IS_RELEASE="true"
             CLEAN_BRANCH=$(echo "$BRANCH_NAME" | sed -E 's/^release-//; s/^v//')
-            TAG_NAME="glftpd-${CLEAN_BRANCH}"
+            TAG_NAME="${CLEAN_BRANCH}"
             if echo "$BRANCH_NAME" | grep -iqE '(beta|b[0-9]|rc)' || echo "$RAW_VER" | grep -iqE '(beta|b[0-9]|rc)'; then
               RELEASE_TITLE="glFTPd ${RAW_VER} Release"
             elif echo "$RAW_VER" | grep -iq 'dev'; then
@@ -288,7 +288,7 @@ jobs:
           elif echo "$BRANCH_NAME" | grep -iqE '^(release[-/]|v)?[0-9]+\.[0-9]+(b[0-9]+|beta[0-9]*|rc[0-9]*)?$'; then
             IS_RELEASE="true"
             CLEAN_BRANCH=$(echo "$BRANCH_NAME" | sed -E 's/^release-//; s/^v//')
-            TAG_NAME="glftpd-${CLEAN_BRANCH}"
+            TAG_NAME="${CLEAN_BRANCH}"
             if echo "$BRANCH_NAME" | grep -iqE '(beta|b[0-9]|rc)' || echo "$RAW_VER" | grep -iqE '(beta|b[0-9]|rc)'; then
               RELEASE_TITLE="glFTPd ${RAW_VER} Release"
             elif echo "$RAW_VER" | grep -iq 'dev'; then
