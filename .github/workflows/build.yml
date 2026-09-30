@@ -86,6 +86,10 @@ jobs:
           IS_RELEASE="false"
 
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            DETECTED_BRANCH=$(git branch -r --contains HEAD | grep -v 'origin/HEAD' | head -n 1 | sed -E 's/^[[:space:]]*origin\///' | tr '/' '-' | tr ' ' '_')
+            if [ -n "$DETECTED_BRANCH" ] && [ "$DETECTED_BRANCH" != "HEAD" ]; then
+              BRANCH_NAME="$DETECTED_BRANCH"
+            fi
             IS_RELEASE="true"
             TAG_NAME="$GITHUB_REF_NAME"
             CLEAN_TAG=$(echo "$TAG_NAME" | sed -E 's/^glftpd-//')
@@ -291,6 +295,10 @@ jobs:
           IS_RELEASE="false"
 
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            DETECTED_BRANCH=$(git branch -r --contains HEAD | grep -v 'origin/HEAD' | head -n 1 | sed -E 's/^[[:space:]]*origin\///' | tr '/' '-' | tr ' ' '_')
+            if [ -n "$DETECTED_BRANCH" ] && [ "$DETECTED_BRANCH" != "HEAD" ]; then
+              BRANCH_NAME="$DETECTED_BRANCH"
+            fi
             IS_RELEASE="true"
             TAG_NAME="$GITHUB_REF_NAME"
             CLEAN_TAG=$(echo "$TAG_NAME" | sed -E 's/^glftpd-//')
@@ -377,7 +385,7 @@ jobs:
         uses: vmactions/freebsd-vm@v1
         with:
           release: "14.2"
-          envs: 'OUTPUT_NAME RELEASE_NAME'
+          envs: 'OUTPUT_NAME RELEASE_NAME BRANCH_NAME COMMIT_ID'
           prepare: |
             export IGNORE_OSVERSION=yes
             mkdir -p /usr/local/etc
@@ -408,6 +416,8 @@ jobs:
               touch "zlib-ng/.${ZLIB_VER}"
             fi
 
+            BRANCH_NAME="${BRANCH_NAME:-${{ steps.meta.outputs.branch }}}"
+            COMMIT_ID="${COMMIT_ID:-${{ steps.meta.outputs.commit_id }}}"
             export GIT_BRANCH="${BRANCH_NAME}"
             export GIT_COMMIT="${COMMIT_ID}"
             chmod +x rls.sh openssl/build_openssl.sh zlib-ng/build_zlib-ng.sh glftpd-src/configure
@@ -569,10 +579,10 @@ jobs:
 
       - name: Stage documentation release assets
         run: |
-          echo "Staging changelog, UPGRADING, and glftpd.docs for release..."
-          cp -p glftpd-LNX_current/changelog release-assets/changelog
-          cp -p glftpd-LNX_current/UPGRADING release-assets/UPGRADING
-          cp -p glftpd-LNX_current/docs/glftpd.docs release-assets/glftpd.docs
+          echo "Staging changelog.txt, UPGRADING.txt, and glftpd.docs.txt for release..."
+          cp -p glftpd-LNX_current/changelog release-assets/changelog.txt
+          cp -p glftpd-LNX_current/UPGRADING release-assets/UPGRADING.txt
+          cp -p glftpd-LNX_current/docs/glftpd.docs release-assets/glftpd.docs.txt
 
       - name: Publish Release
         id: publish
