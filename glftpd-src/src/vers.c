@@ -48,8 +48,22 @@
 #define SSP_VER
 #endif
 
+#if __has_include("git_version.h")
+#include "git_version.h"
+#endif
+
+#if defined(GIT_BRANCH) && defined(GIT_COMMIT)
+#define GIT_BUILD_INFO " [" GIT_BRANCH "] (" GIT_COMMIT ")"
+#elif defined(GIT_COMMIT)
+#define GIT_BUILD_INFO " (" GIT_COMMIT ")"
+#elif defined(GIT_BRANCH)
+#define GIT_BUILD_INFO " [" GIT_BRANCH "]"
+#else
+#define GIT_BUILD_INFO ""
+#endif
+
 // hide it from outside use
-#define VERSION_FORMAT GLVER IS_DEBUG " ("__DATE__") " IS_64BIT " " OS " +TLS(%s)" SSP_VER " +zlib-ng(" ZLIBNG_VERSION ")"
+#define VERSION_FORMAT GLVER GIT_BUILD_INFO IS_DEBUG " ("__DATE__") " IS_64BIT " " OS " +TLS(%s)" SSP_VER " +zlib-ng(" ZLIBNG_VERSION ")"
 char *GetGlVersion(void)
 {
     static char builtVersion[MAXPATHLEN];

@@ -53,9 +53,18 @@ cd glftpd-src
 echo deleting tls_dh.h to generate new dhparam for each release
 rm -f include/tls_dh.h 
 
+# Generate git_version.h with branch name and commit ID
+GIT_BRANCH="${GIT_BRANCH:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-' | tr ' ' '_')}"
+GIT_COMMIT="${GIT_COMMIT:-$(git rev-parse --short HEAD 2>/dev/null)}"
 
-
-./configure $os $3 $4 $5 $6 $CCPAR
+if [ -n "$GIT_BRANCH" ] || [ -n "$GIT_COMMIT" ]; then
+  echo "Generating git_version.h (branch: ${GIT_BRANCH}, commit: ${GIT_COMMIT})..."
+  echo "#ifndef GIT_VERSION_H" > include/git_version.h
+  echo "#define GIT_VERSION_H" >> include/git_version.h
+  [ -n "$GIT_BRANCH" ] && echo "#define GIT_BRANCH \"$GIT_BRANCH\"" >> include/git_version.h
+  [ -n "$GIT_COMMIT" ] && echo "#define GIT_COMMIT \"$GIT_COMMIT\"" >> include/git_version.h
+  echo "#endif" >> include/git_version.h
+fi
 if [ $? != 0 ]; then
  echo error configuring build
  exit 1
