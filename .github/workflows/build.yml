@@ -246,9 +246,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.build-step.outputs.release_name }}
-          path: |
-            ${{ steps.build-step.outputs.output_name }}.tgz
-            ${{ steps.build-step.outputs.release_name }}.tgz
+          path: ${{ steps.build-step.outputs.release_name }}.tgz
           if-no-files-found: error
 
   build-freebsd:
