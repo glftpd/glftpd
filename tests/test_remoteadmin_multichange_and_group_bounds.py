@@ -396,7 +396,12 @@ def run_tests(host="127.0.0.1", port=2121):
         u_longgrp = "p41_usr_lg"
         admin.send_cmd(f"SITE DELUSER {u_longgrp}")
         admin.send_cmd(f"SITE ADDUSER {u_longgrp} {p_pass} *@*")
-        userfile_path = os.path.join(cfg.root_dir, "ftp-data", "users", u_longgrp) if cfg.root_dir else None
+        user_candidates = [
+            f"/glftpd/ftp-data/users/{u_longgrp}",
+            f"/ftp-data/users/{u_longgrp}",
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), f"../ftp-data/users/{u_longgrp}"),
+        ]
+        userfile_path = next((p for p in user_candidates if os.path.exists(p) and os.access(p, os.W_OK)), None)
         if userfile_path and os.path.exists(userfile_path):
             with open(userfile_path, "a") as uf_f:
                 uf_f.write("GROUP groupnameexceedinglimit 0\n")

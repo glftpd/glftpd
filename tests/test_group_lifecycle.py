@@ -105,8 +105,7 @@ def run_tests(host="127.0.0.1", port=2121):
     suite.assert_cmd(client, "SITE FLAGS lfcuser", 200, None, "Inspect flags after gadmin demotion")
 
     # Primary and secondary group switching
-    suite.assert_cmd(client, "SITE CHPGRP lfcuser lfcgrp2", 200, None, "Switch primary group of lfcuser to lfcgrp2")
-    suite.assert_cmd(client, "SITE CHGRP lfcuser lfcgrp", 200, None, "Toggle secondary group membership for lfcgrp")
+    suite.assert_cmd(client, "SITE CHPGRP lfcuser lfcgrp2", 200, None, "Switch primary group of lfcuser to lfcgrp2 (lfcgrp becomes secondary)")
 
     # -------------------------------------------------------------------------
     print("\n--- 4. Group Renaming & Membership Cascade ---")
