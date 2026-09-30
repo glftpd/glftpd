@@ -3,6 +3,15 @@ name: Build Linux and FreeBSD Binaries
 on:
   push:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish as official release (leave unchecked for dev/preview build)'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Official release tag name (e.g. 2.17b2). If blank, uses branch name.'
+        type: string
+        default: ''
 
 jobs:
   build-linux:
@@ -86,24 +95,34 @@ jobs:
               IS_PRERELEASE="false"
               RELEASE_TITLE="glFTPd ${RAW_VER} Release"
             fi
-            OUTPUT_NAME="${TAG_NAME}"
-          elif echo "$BRANCH_NAME" | grep -iqE '^(release[-/]|v)?[0-9]+\.[0-9]+(b[0-9]+|beta[0-9]*|rc[0-9]*)?$'; then
+            if echo "$TAG_NAME" | grep -iq '^glftpd-'; then
+              OUTPUT_NAME="${TAG_NAME}"
+            else
+              OUTPUT_NAME="glftpd-${TAG_NAME}"
+            fi
+          elif [ "${{ inputs.publish_release }}" = "true" ]; then
             IS_RELEASE="true"
-            CLEAN_BRANCH=$(echo "$BRANCH_NAME" | sed -E 's/^release-//; s/^v//')
-            TAG_NAME="${CLEAN_BRANCH}"
-            if echo "$BRANCH_NAME" | grep -iqE '(beta|b[0-9]|rc)' || echo "$RAW_VER" | grep -iqE '(beta|b[0-9]|rc)'; then
+            RELEASE_TAG="${{ inputs.release_tag }}"
+            if [ -n "$RELEASE_TAG" ]; then
+              TAG_NAME="$RELEASE_TAG"
+            else
+              TAG_NAME="${BRANCH_NAME}"
+            fi
+            if echo "$TAG_NAME" | grep -iqE '(dev|preview)'; then
+              RELEASE_TITLE="glFTPd ${RAW_VER} [${TAG_NAME}] Preview"
+            elif echo "$TAG_NAME" | grep -iqE '(beta|b[0-9]|rc)'; then
               RELEASE_TITLE="glFTPd ${RAW_VER} Release"
-            elif echo "$RAW_VER" | grep -iq 'dev'; then
-              IS_RELEASE="false"
-              TAG_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
-              RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Preview"
             else
               IS_PRERELEASE="false"
               RELEASE_TITLE="glFTPd ${RAW_VER} Release"
             fi
-            OUTPUT_NAME="glftpd-${CLEAN_BRANCH}"
+            if echo "$TAG_NAME" | grep -iq '^glftpd-'; then
+              OUTPUT_NAME="${TAG_NAME}"
+            else
+              OUTPUT_NAME="glftpd-${TAG_NAME}"
+            fi
           else
-            # Default preview/dev build on feature or master branches
+            # Default preview/dev build on any branch (master, 2.17b2, feature branches, etc.)
             TAG_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
             RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Preview"
             OUTPUT_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
@@ -284,22 +303,32 @@ jobs:
               IS_PRERELEASE="false"
               RELEASE_TITLE="glFTPd ${RAW_VER} Release"
             fi
-            OUTPUT_NAME="${TAG_NAME}"
-          elif echo "$BRANCH_NAME" | grep -iqE '^(release[-/]|v)?[0-9]+\.[0-9]+(b[0-9]+|beta[0-9]*|rc[0-9]*)?$'; then
+            if echo "$TAG_NAME" | grep -iq '^glftpd-'; then
+              OUTPUT_NAME="${TAG_NAME}"
+            else
+              OUTPUT_NAME="glftpd-${TAG_NAME}"
+            fi
+          elif [ "${{ inputs.publish_release }}" = "true" ]; then
             IS_RELEASE="true"
-            CLEAN_BRANCH=$(echo "$BRANCH_NAME" | sed -E 's/^release-//; s/^v//')
-            TAG_NAME="${CLEAN_BRANCH}"
-            if echo "$BRANCH_NAME" | grep -iqE '(beta|b[0-9]|rc)' || echo "$RAW_VER" | grep -iqE '(beta|b[0-9]|rc)'; then
+            RELEASE_TAG="${{ inputs.release_tag }}"
+            if [ -n "$RELEASE_TAG" ]; then
+              TAG_NAME="$RELEASE_TAG"
+            else
+              TAG_NAME="${BRANCH_NAME}"
+            fi
+            if echo "$TAG_NAME" | grep -iqE '(dev|preview)'; then
+              RELEASE_TITLE="glFTPd ${RAW_VER} [${TAG_NAME}] Preview"
+            elif echo "$TAG_NAME" | grep -iqE '(beta|b[0-9]|rc)'; then
               RELEASE_TITLE="glFTPd ${RAW_VER} Release"
-            elif echo "$RAW_VER" | grep -iq 'dev'; then
-              IS_RELEASE="false"
-              TAG_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
-              RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Preview"
             else
               IS_PRERELEASE="false"
               RELEASE_TITLE="glFTPd ${RAW_VER} Release"
             fi
-            OUTPUT_NAME="glftpd-${CLEAN_BRANCH}"
+            if echo "$TAG_NAME" | grep -iq '^glftpd-'; then
+              OUTPUT_NAME="${TAG_NAME}"
+            else
+              OUTPUT_NAME="glftpd-${TAG_NAME}"
+            fi
           else
             TAG_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}"
             RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Preview"
