@@ -545,6 +545,13 @@ jobs:
           name: ${{ needs.build-freebsd.outputs.release_name }}
           path: release-assets
 
+      - name: Stage documentation release assets
+        run: |
+          echo "Staging changelog, UPGRADING, and glftpd.docs for release..."
+          cp -p glftpd-LNX_current/changelog release-assets/changelog
+          cp -p glftpd-LNX_current/UPGRADING release-assets/UPGRADING
+          cp -p glftpd-LNX_current/docs/glftpd.docs release-assets/glftpd.docs
+
       - name: Publish Release
         id: publish
         env:
@@ -554,7 +561,7 @@ jobs:
           IS_PRERELEASE: ${{ needs.build-linux.outputs.is_prerelease }}
         run: |
           echo "Assets to publish:"
-          ls -la release-assets/*.tgz
+          ls -la release-assets/
 
           PRERELEASE_FLAG="--prerelease"
           if [ "$IS_PRERELEASE" = "false" ]; then
@@ -563,10 +570,10 @@ jobs:
 
           if gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release $TAG_NAME already exists, uploading assets..."
-            gh release upload "$TAG_NAME" release-assets/*.tgz --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "$TAG_NAME" release-assets/* --repo "$GITHUB_REPOSITORY" --clobber
           else
             echo "Creating new release $TAG_NAME ($RELEASE_TITLE)..."
-            gh release create "$TAG_NAME" release-assets/*.tgz \
+            gh release create "$TAG_NAME" release-assets/* \
               --repo "$GITHUB_REPOSITORY" \
               --target "$GITHUB_SHA" \
               --title "$RELEASE_TITLE" \
@@ -602,15 +609,15 @@ jobs:
           # Target 'master' branch on glftpd/glftpd which contains only the empty root commit.
           if gh release view "$TAG_NAME" --repo "glftpd/glftpd" >/dev/null 2>&1; then
             echo "Release $TAG_NAME already exists in glftpd/glftpd, uploading assets..."
-            gh release upload "$TAG_NAME" release-assets/*.tgz --repo "glftpd/glftpd" --clobber
+            gh release upload "$TAG_NAME" release-assets/* --repo "glftpd/glftpd" --clobber || true
           else
             echo "Creating new release $TAG_NAME in glftpd/glftpd..."
-            gh release create "$TAG_NAME" release-assets/*.tgz \
+            gh release create "$TAG_NAME" release-assets/* \
               --repo "glftpd/glftpd" \
               --target "master" \
               --title "$RELEASE_TITLE" \
               $PRERELEASE_FLAG \
-              --notes "Automated release binaries for Linux and FreeBSD x64 built and verified by CI."
+              --notes "Automated release binaries for Linux and FreeBSD x64 built and verified by CI, including changelog, UPGRADING notes, and documentation."
           fi
 
           PUBLIC_RELEASE_URL="https://github.com/glftpd/glftpd/releases/tag/${TAG_NAME}"
