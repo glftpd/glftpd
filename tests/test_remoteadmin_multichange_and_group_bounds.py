@@ -392,11 +392,47 @@ def run_tests(host="127.0.0.1", port=2121):
                 suite.failed_tests.append((f"Valid {desc_str}", cmd_str, 200, code_vs, resp_vs))
                 print(f"[FAIL] {cmd_str} failed: {code_vs} - {resp_vs}")
 
+        # 5.6 Oversized group name (> 14 chars) in userfile handled cleanly without assertion crash (Issue #98)
+        u_longgrp = "p41_usr_lg"
+        admin.send_cmd(f"SITE DELUSER {u_longgrp}")
+        admin.send_cmd(f"SITE ADDUSER {u_longgrp} {p_pass} *@*")
+        userfile_path = os.path.join(cfg.root_dir, "ftp-data", "users", u_longgrp) if cfg.root_dir else None
+        if userfile_path and os.path.exists(userfile_path):
+            with open(userfile_path, "a") as uf_f:
+                uf_f.write("GROUP groupnameexceedinglimit 0\n")
+
+            # SITE USER should safely fail to load the corrupt userfile instead of crashing/asserting
+            code_lg, resp_lg = admin.send_cmd(f"SITE USER {u_longgrp}")
+            suite.tests_run += 1
+            if code_lg in (200, 500, 550) and "ASSERT" not in (resp_lg or ""):
+                suite.tests_passed += 1
+                suite.test_cases.append(("Oversized group in userfile rejected without assertion crash (Issue #98)", True, f"Code {code_lg}"))
+                print(f"[PASS] Oversized group in userfile handled safely: {code_lg}")
+            else:
+                suite.failed_tests.append(("Oversized group in userfile", f"SITE USER {u_longgrp}", "safe rejection without ASSERT", code_lg, resp_lg))
+                print(f"[FAIL] Unexpected response for oversized group in userfile: {code_lg} - {resp_lg}")
+
+            # Login as this user should safely fail with 550 (Error loading userfile) instead of crashing daemon
+            cl_lg = make_client(host, port)
+            if cl_lg:
+                ok_lg, c_lg, r_lg = cl_lg.login(u_longgrp, p_pass)
+                suite.tests_run += 1
+                if not ok_lg and c_lg == 550 and "ASSERT" not in (r_lg or ""):
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("Login with oversized group userfile cleanly rejected with 550 (Issue #98)", True, f"Code {c_lg}"))
+                    print(f"[PASS] Login with oversized group userfile safely rejected with 550: {c_lg}")
+                else:
+                    suite.failed_tests.append(("Login with oversized group", f"login {u_longgrp}", "550 rejection without ASSERT", c_lg, r_lg))
+                    print(f"[FAIL] Unexpected login response for oversized group: {c_lg} - {r_lg}")
+                cl_lg.close()
+
+            admin.send_cmd(f"SITE DELUSER {u_longgrp}")
+
     finally:
         # Guaranteed cleanup of test entities
         print("\n[*] Cleaning up test resources...")
         try:
-            for u in [u_p41_a, u_p41_b]:
+            for u in [u_p41_a, u_p41_b, u_longgrp]:
                 admin.send_cmd(f"SITE DELUSER {u}")
             for g in [g_p41_a, g_p41_b]:
                 admin.send_cmd(f"SITE GRPDEL {g}")

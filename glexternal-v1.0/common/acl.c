@@ -57,7 +57,7 @@ static struct aclmember *parseline(char *keyword)
     member = (struct aclmember *) calloc(1, sizeof(struct aclmember));
     strncpy(member->keyword, keyword, MAXKWLEN);
     cnt = 0;
-    while ((ptr = strtok(NULL, " \t")) != NULL) {
+    while ((ptr = strtok(NULL, " \t\r\n")) != NULL) {
 	if (cnt >= MAXARGS) {
 	    errorlog("Too many args (>%d) in config file: %s %s %s %s %s ...",
 		     MAXARGS - 1, member->keyword, member->arg[0], member->arg[1], member->arg[2], member->arg[3]);
@@ -98,7 +98,14 @@ static int parseacl(char *aclbuf)
 	line = aclptr;
 	while (*aclptr && *aclptr != '\n')
 	    aclptr++;
-	*aclptr++ = (char) 0;
+
+	// support for \r\n
+	if (*aclptr == '\n' && aclptr > line && *(aclptr - 1) == '\r') {
+	    *(aclptr - 1) = 0;
+	}
+	if (*aclptr != '\0') {
+	    *aclptr++ = (char) 0;
+	}
 
 	/* deal with comments */
 	if ((ptr = strchr(line, '#')) != NULL) {
@@ -110,10 +117,10 @@ static int parseacl(char *aclbuf)
 		*ptr = '\0';
 	    }
 	}
-	ptr = strtok(line, " \t");
+	ptr = strtok(line, " \t\r\n");
 	if (ptr) {
 	    if (strcasecmp(ptr, "include") == 0) {
-		ptr = strtok(NULL, " \t");
+		ptr = strtok(NULL, " \t\r\n");
 		if (ptr) {
 		    if (!readacl(ptr)) {
 			errorlog("Error including file %s in config file", ptr);

@@ -117,12 +117,36 @@ int open_files()
 int group_busy(gid_t gid)
 {
     struct passwd *pwd;
+    DIR *dirf;
+    struct dirent *dn;
+    char temppath[MAXPATHLEN];
+    int x;
+
     setpwent();
 
     while ((pwd = (struct passwd *) getpwent()) && pwd->pw_gid != gid);
     endpwent();
     if (pwd != NULL)
         return (1);
+
+    gl_auto_check_sprintf(temppath, sizeof(temppath), "%s/users", datapath);
+    dirf = opendir(temppath);
+    if (!dirf)
+        return (0);
+
+    while ((dn = readdir(dirf))) {
+        if (invaliduser(dn->d_name, 0))
+            continue;
+        if (load_userfile(dn->d_name))
+            continue;
+        for (x = 0; x < 10; ++x) {
+            if (strcmp(ug.group_user[x], group_name) == 0 || strcmp(ug.group_priv[x], group_name) == 0) {
+                closedir(dirf);
+                return (1);
+            }
+        }
+    }
+    closedir(dirf);
     return (0);
 }
 

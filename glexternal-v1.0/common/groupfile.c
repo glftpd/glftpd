@@ -212,13 +212,16 @@ int load_groupfile(char *groupname)
 	line = aclptr;
 	while (*aclptr && *aclptr != '\n')
 	    aclptr++;
+	if (*aclptr == '\n' && aclptr > line && *(aclptr - 1) == '\r') {
+	    *(aclptr - 1) = 0;
+	}
 	if (aclptr[0] != '\0')
 	    *aclptr++ = (char) 0;
 
 	if ((ptr = strchr(line, '#')) != NULL)
 	    *ptr = '\0';
 
-	ptr = strtok(line, " \t");
+	ptr = strtok(line, " \t\r\n");
 	if (ptr) {
 	    if (strcmp(ptr, "GROUP") == 0) {
 		strncpy(gf.custom, line + 6, sizeof(gf.custom));
@@ -232,7 +235,7 @@ int load_groupfile(char *groupname)
 	    }
 	    strcpy(record.keyword, ptr);
 	    cnt = 0;
-	    while ((ptr = strtok(NULL, " \t")) != NULL) {
+	    while ((ptr = strtok(NULL, " \t\r\n")) != NULL) {
 		if (cnt > MAX_GARGS)	/*MAX ARGS allowed in LINE */
 		    break;
 		record.arg[cnt++] = ptr;

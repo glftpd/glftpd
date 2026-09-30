@@ -980,7 +980,7 @@ void userfile_parseval(struct USERRECORD lvalue)
     if (strcmp(lvalue.keyword, "GROUP") == 0) {
         for (ct = 0; ct < 10; ct++)
             if (ug.group_user[ct][0] == '\0') {
-                gl_auto_check_strcpy(ug.group_user[ct], lvalue.arg[0], sizeof(ug.group_user[ct]));
+                gl_trunc_strcpy(ug.group_user[ct], lvalue.arg[0], sizeof(ug.group_user[ct]));
                 trim(ug.group_user[ct]);
                 if (lvalue.arg[1])
                     ug.group_admin[ct] = atoi(lvalue.arg[1]);
@@ -993,7 +993,7 @@ void userfile_parseval(struct USERRECORD lvalue)
     if (strcmp(lvalue.keyword, "PRIVATE") == 0) {
         for (ct = 0; ct < 10; ct++)
             if (ug.group_priv[ct][0] == '\0') {
-                gl_auto_check_strcpy(ug.group_priv[ct], lvalue.arg[0], sizeof(ug.group_priv[ct]));
+                gl_trunc_strcpy(ug.group_priv[ct], lvalue.arg[0], sizeof(ug.group_priv[ct]));
                 trim(ug.group_priv[ct]);
                 return;
             }
@@ -1134,6 +1134,14 @@ int load_userfile(char *username)
             }
             for (; cnt < MAX_ARGS; cnt++)
                 record.arg[cnt] = NULL;
+            if ((strcmp(record.keyword, "GROUP") == 0 || strcmp(record.keyword, "PRIVATE") == 0) && record.arg[0]) {
+                if (strlen(record.arg[0]) > 14) {
+                    errorlog("Err: %s name '%s' in userfile '%s' exceeds max length of 14 characters.",
+                             record.keyword, record.arg[0], ug.name);
+                    free(aclbuf);
+                    return 1;
+                }
+            }
             userfile_parseval(record);
         }
     }

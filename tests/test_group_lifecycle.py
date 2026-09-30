@@ -117,25 +117,19 @@ def run_tests(host="127.0.0.1", port=2121):
     # -------------------------------------------------------------------------
     print("\n--- 5. Deletion Protection & Cleanup ---")
     # -------------------------------------------------------------------------
-    # Deleting group with existing members should be safely prevented or handled
-    code, resp = client.send_cmd("SITE GRPDEL lfcgrp_ren")
-    suite.tests_run += 1
-    # Either blocked because user is member or rejected safely
-    if code in (200, 500, 501, 550):
-        print(f"[PASS] Group deletion with active members handled safely: {code}")
-        suite.tests_passed += 1
-        suite.test_cases.append(("Non-empty group deletion protection", True, f"Code {code}"))
-    else:
-        print(f"[FAIL] Unexpected code for deleting non-empty group: {code}")
-        suite.failed_tests.append(("Non-empty group deletion", "SITE GRPDEL lfcgrp_ren", 200, code, resp))
+    # lfcuser has primary group lfcgrp_ren and secondary group lfcgrp
+    # Deleting primary group (lfcgrp_ren) should be blocked because user is member
+    suite.assert_cmd(client, "SITE GRPDEL lfcgrp_ren", 200, "linked to one or more users", "Blocked deletion of primary group with active member")
+    # Deleting secondary group (lfcgrp) should ALSO be blocked (Issue #45)
+    suite.assert_cmd(client, "SITE GRPDEL lfcgrp", 200, "linked to one or more users", "Blocked deletion of secondary group with active member (Issue #45)")
 
     # Clean up member user first
     suite.assert_cmd(client, "SITE DELUSER lfcuser", 200, None, "Mark member user deleted")
     suite.assert_cmd(client, "SITE PURGE lfcuser", 200, None, "Purge member user")
 
     # Now empty group deletion succeeds
-    suite.assert_cmd(client, "SITE GRPDEL lfcgrp_ren", 200, None, "Delete empty group lfcgrp_ren")
-    suite.assert_cmd(client, "SITE GRPDEL lfcgrp", 200, None, "Delete empty group lfcgrp")
+    suite.assert_cmd(client, "SITE GRPDEL lfcgrp_ren", 200, "successfully deleted", "Delete empty group lfcgrp_ren")
+    suite.assert_cmd(client, "SITE GRPDEL lfcgrp", 200, "successfully deleted", "Delete empty group lfcgrp")
 
     # -------------------------------------------------------------------------
     print("\n--- 6. Boundary Conditions & Naming Restrictions ---")

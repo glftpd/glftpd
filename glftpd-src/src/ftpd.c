@@ -1447,12 +1447,17 @@ int retrieve(char *name)
     }
 
     gettimeofday(&tstop, (struct timezone *) 0);
-    diffmsecs =
-        (tstop.tv_sec * (uint64_t) 1000) + (tstop.tv_usec / 1000) - ((online[PID].tstart.tv_sec * (uint64_t) 1000) + (online[PID].tstart.tv_usec / 1000));
-    diffsecs = tstop.tv_sec - online[PID].tstart.tv_sec;
-
-    deltax = ((tstop.tv_sec * 10.0) + (tstop.tv_usec / 100000.0)) - ((online[PID].tstart.tv_sec * 10.0) + (online[PID].tstart.tv_usec / 100000.0));
-    deltax = deltax / 10.0;
+    if (PID >= 0 && online[PID].tstart.tv_sec > 0 && tstop.tv_sec >= online[PID].tstart.tv_sec) {
+        diffmsecs =
+            (tstop.tv_sec * (uint64_t) 1000) + (tstop.tv_usec / 1000) - ((online[PID].tstart.tv_sec * (uint64_t) 1000) + (online[PID].tstart.tv_usec / 1000));
+        diffsecs = tstop.tv_sec - online[PID].tstart.tv_sec;
+        deltax = ((tstop.tv_sec * 10.0) + (tstop.tv_usec / 100000.0)) - ((online[PID].tstart.tv_sec * 10.0) + (online[PID].tstart.tv_usec / 100000.0));
+        deltax = deltax / 10.0;
+    } else {
+        diffmsecs = 0;
+        diffsecs = 0;
+        deltax = 0.;
+    }
     deltay++;
     snprintf(g_environment.speed, sizeof(g_environment.speed), "SPEED=%.0f", calc_time(PID));
     putenv(g_environment.speed);
@@ -1951,12 +1956,17 @@ int store(char *par_name, char *mode_ptr, int unique)
         }
     }
 
-    diffmsecs =
-        (tstop.tv_sec * (uint64_t) 1000) + (tstop.tv_usec / 1000) - ((online[PID].tstart.tv_sec * (uint64_t) 1000) + (online[PID].tstart.tv_usec / 1000));
-    diffsecs = tstop.tv_sec - online[PID].tstart.tv_sec;
-
-    deltax = ((tstop.tv_sec * 10.) + (tstop.tv_usec / 100000.)) - ((online[PID].tstart.tv_sec * 10.) + (online[PID].tstart.tv_usec / 100000.));
-    deltax = deltax / 10.;
+    if (PID >= 0 && online[PID].tstart.tv_sec > 0 && tstop.tv_sec >= online[PID].tstart.tv_sec) {
+        diffmsecs =
+            (tstop.tv_sec * (uint64_t) 1000) + (tstop.tv_usec / 1000) - ((online[PID].tstart.tv_sec * (uint64_t) 1000) + (online[PID].tstart.tv_usec / 1000));
+        diffsecs = tstop.tv_sec - online[PID].tstart.tv_sec;
+        deltax = ((tstop.tv_sec * 10.) + (tstop.tv_usec / 100000.)) - ((online[PID].tstart.tv_sec * 10.) + (online[PID].tstart.tv_usec / 100000.));
+        deltax = deltax / 10.;
+    } else {
+        diffmsecs = 0;
+        diffsecs = 0;
+        deltax = 0.;
+    }
     deltay++;
     gl_auto_check_sprintf(g_environment.speed, sizeof(g_environment.speed), "SPEED=%.0f", calc_time(PID));
     putenv(g_environment.speed);
