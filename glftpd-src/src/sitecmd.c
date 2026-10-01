@@ -1126,6 +1126,7 @@ void send_grp_msg(char *incoming)
 void send_mult_msg(char *incoming)
 {
     char *nameptr;
+    char *incoming_end = incoming + strlen(incoming);
     char *names[30];
     int i = 0;
     char sendstring[1024];
@@ -1142,13 +1143,22 @@ void send_mult_msg(char *incoming)
         /*reply(530, "} not found in list of usernames."); */
         return;
     }
-    if (nameptr[2] == '\0') {
+    if (nameptr[1] != '\0' || nameptr + 2 >= incoming_end) {
+        stringreply(530, 451, 0);
+        /*reply(530, "No message specified."); */
+        return;
+    }
+    char *message = nameptr + 2;
+    char *message_check = message;
+    while (message_check < incoming_end && isspace((unsigned char) *message_check))
+        ++message_check;
+    if (message_check == incoming_end) {
         stringreply(530, 451, 0);
         /*reply(530, "No message specified."); */
         return;
     }
     for (; --i >= 0;) {
-        snprintf(sendstring, sizeof(sendstring), "%s %s", names[i], &nameptr[2]);
+        snprintf(sendstring, sizeof(sendstring), "%s %s", names[i], message);
         if (send_msg(200, sendstring, 0))
             stringreply(200, 453, 1, names[i]);
         /*lreply(200, "Error sending message to %s", names[i]); */
