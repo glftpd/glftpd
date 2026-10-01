@@ -3452,7 +3452,7 @@ int receive_data(FILE *outstr, int ul_buffered_write_size)
 
 int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSize)
 {
-    size_t cnt;
+    ssize_t cnt;
     char *volatile buffer = NULL;
 
     log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "ul buffered with %ld", bufsize);
