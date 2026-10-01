@@ -1090,25 +1090,29 @@ unsigned long long count_dir_size(char *dirname, const char *where)
     struct dirent *dp;
     struct stat st;
     char temppath[MAXPATHLEN], *ptr;
-    int len;
+    int path_len;
+    size_t remaining;
 
-    snprintf(temppath, sizeof(temppath), "%s/%s", where, dirname);
+    path_len = snprintf(temppath, sizeof(temppath), "%s/%s", where, dirname);
+    if (path_len < 0 || (size_t) path_len >= sizeof(temppath) ||
+        (size_t) path_len >= sizeof(temppath) - 2)
+        return bytes;
     dirg = opendir(temppath);
     if (!dirg)
         return bytes;
-    len = strlen(temppath);
-    if (len > (int) sizeof(temppath) - 1)
-        return bytes;
-    /*gl_strncpy(temppath, dirname, len); */
-    ptr = temppath + len;       /* position pointer where filenames will go */
-    len = sizeof(temppath) - len - 2;   /* how big filename can be */
+    /*gl_strncpy(temppath, dirname, path_len); */
+    ptr = temppath + path_len;  /* position pointer where filenames will go */
+    remaining = sizeof(temppath) - (size_t) path_len;
     while (1) {
+        int path_size;
+
         dp = readdir(dirg);
         if (!dp)
             break;
-        snprintf(ptr, len, "/%s", dp->d_name);
-        stat(temppath, &st);
-        if (S_ISREG(st.st_mode)) {
+        path_size = snprintf(ptr, remaining, "/%s", dp->d_name);
+        if (path_size < 0 || (size_t) path_size >= remaining)
+            continue;
+        if (stat(temppath, &st) == 0 && S_ISREG(st.st_mode)) {
             bytes += st.st_size;
 /*      if (use_dir_size == 1)		// add bytes 
         bytes += st.st_size;
