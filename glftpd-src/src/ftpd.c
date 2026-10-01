@@ -3452,7 +3452,7 @@ int receive_data(FILE *outstr, int ul_buffered_write_size)
 
 int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSize)
 {
-    size_t cnt;
+    ssize_t cnt;
     char *volatile buffer = NULL;
 
     log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "ul buffered with %ld", bufsize);
@@ -3483,8 +3483,9 @@ int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSiz
     init_toolong(data_timeout);
 
     log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read size=%ld byte_count=%ld", ul_buffer_size, byte_count);
-    while ((cnt = gl_read(&data_conn, ul_buffer, ul_buffer_size, errorBuffer, errorBufferSize)) > 0 && fwrite(ul_buffer, 1, cnt, f) == cnt) {
-        log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read cnt=%ld size=%ld byte_count=%ld", cnt, ul_buffer_size, byte_count);
+    while ((cnt = gl_read(&data_conn, ul_buffer, ul_buffer_size, errorBuffer, errorBufferSize)) > 0 &&
+           fwrite(ul_buffer, 1, (size_t) cnt, f) == (size_t) cnt) {
+        log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read cnt=%zd size=%ld byte_count=%ld", cnt, ul_buffer_size, byte_count);
         if (bufsize > 0) {
             //because we dont write to file that much we need to update its mtime for reader which checks it
             //so it doesnt think the file is timeouted
@@ -3510,7 +3511,7 @@ int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSiz
         check_rate(storepath, uf.traffic_up, 0);
         reset_toolong_timer();
     }
-    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read cnt=%ld byte_count=%ld", cnt, byte_count);
+    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read cnt=%zd byte_count=%ld", cnt, byte_count);
     if (cnt > 0) {
         fflush(f);
     }
@@ -3520,7 +3521,7 @@ int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSiz
     }
 
     clean_toolong();
-    return cnt;
+    return cnt < 0 ? -1 : cnt > 0 ? 1 : 0;
 }
 
 void statcmd(void)
