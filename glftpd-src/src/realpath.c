@@ -45,6 +45,10 @@ void gl_readlink(char *source, char *dest, int dest_size)
             }
         } else if (tempbuf[0] == '/') { /* if dest is an absolute link */
             symlinkcount++;
+            if (symlinkcount > MAXSYMLINKS) {
+                strcpy(dest, "/toomanysymlinks");
+                return;
+            }
             gl_readlink(tempbuf, dest, dest_size);      /* use recursion to resolve tempbuf into dest */
             /*      strncat(dest, "/", dest_size - strlen(dest) - 1); *//* add slash to end of dest */
             if (nextpathptr) {  /* if there is another component */
