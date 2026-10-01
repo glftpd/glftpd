@@ -24,7 +24,11 @@ static int gargc;               /* Number args in gargv */
 static int gnleft;
 static short gflag;
 #define MAX_BRACE_DEPTH 32      /* NV hardening: bound expand()/execbrc() brace-nesting recursion */
+#define MAX_GLOB_WORK 8192      /* Bound aggregate brace branches and probes per request */
 static int brace_depth;
+static unsigned int glob_work;
+static int glob_budget_active;
+static int glob_has_brace;
 static int tglob(register char c);
 char *globerr = NULL;
 char *home = NULL;
@@ -39,6 +43,8 @@ static int execbrc(char *p, char *s);
 static void addpath(char c);
 static void expand(char *as);
 static void matchdir(char *pattern);
+static int globstep(void);
+static int has_glob_brace(register char *pattern);
 static void sort(void);
 static void rscan(register char **t, int (*f)(char));
 static void ginit(char **agargv);
@@ -69,13 +75,17 @@ char **ftpglob(register char *v)
     }
     globerr = 0;
     brace_depth = 0;
+    glob_work = 0;
+    glob_has_brace = has_glob_brace(v);
     gpath = agpath;
     gpathp = gpath;
     *gpathp = 0;
     lastgpathp = &gpath[sizeof agpath - 2];
     ginit(agargv);
     globcnt = 0;
+    glob_budget_active = 1;
     collect(v);
+    glob_budget_active = 0;
     if (globcnt == 0 && (gflag & 1)) {
         blkfree(gargv), gargv = 0;
         return (0);
@@ -137,6 +147,8 @@ static void expand(char *as)
     register char *cs;
     register char *sgpathp, *oldcs;
     struct stat stb;
+    if (glob_budget_active && globerr != NULL)
+        return;
     sgpathp = gpathp;
     if (*as == '~')             /* we don't do homedirs */
         *as = '/';
@@ -208,7 +220,9 @@ static void matchdir(char *pattern)
         errno = ENOTDIR;
         goto patherr1;
     }
-    while ((dp = readdir(dirptr)) != NULL) {
+    while ((!glob_budget_active || globerr == NULL) && (dp = readdir(dirptr)) != NULL) {
+        if (glob_budget_active && glob_has_brace && !globstep())
+            break;
         if (dp->d_ino == 0)
             continue;
         if (match(dp->d_name, pattern)) {
@@ -230,6 +244,8 @@ static int execbrc(char *p, char *s)
     register char *pe, *pm, *pl;
     int brclev = 0;
     char *lm, savec, *sgpathp;
+    if (glob_budget_active && globerr != NULL)
+        return (0);
     for (lm = restbuf; *p != '{'; *lm++ = *p++)
         continue;
     for (pe = ++p; *pe; pe++)
@@ -265,7 +281,9 @@ static int execbrc(char *p, char *s)
         case ',':
             if (brclev)
                 continue;
-          doit:savec = *pm;
+          doit:if (!globstep())
+                return (0);
+            savec = *pm;
             *pm = 0;
             (void) strcpy(lm, pl);
             (void) strcat(restbuf, *pe ? pe + 1 : pe);   /* GL-32: don't read past NUL */
@@ -277,6 +295,8 @@ static int execbrc(char *p, char *s)
                 *gpathp = 0;
             } else if (amatch(s, restbuf))
                 return (1);
+            if (glob_budget_active && globerr != NULL)
+                return (0);
             sort();
             pl = pm + 1;
             if (brclev)
@@ -324,7 +344,17 @@ static int amatch(register char *s, register char *p)
         scc = *s++ & TRIM;
         switch (c = *p++) {
         case '{':
-            return (execbrc(p - 1, s - 1));
+            if (glob_budget_active) {
+                if (++brace_depth > MAX_BRACE_DEPTH) {
+                    brace_depth--;
+                    globerr = "Illegal arguments.";
+                    return (0);
+                }
+            }
+            c = execbrc(p - 1, s - 1);
+            if (glob_budget_active)
+                brace_depth--;
+            return (c);
         case '[':
             ok = 0;
             lc = 077777;
@@ -469,6 +499,47 @@ static void Gcat(register char *s1, register char *s2)
         gargv[gargc] = 0;
         gargv[gargc - 1] = strspl(s1, s2);
     }
+}
+
+static int globstep(void)
+{
+    if (!glob_budget_active)
+        return (1);
+    if (globerr != NULL)
+        return (0);
+    if (++glob_work > MAX_GLOB_WORK) {
+        globerr = "Glob expansion work limit exceeded";
+        return (0);
+    }
+    return (1);
+}
+
+static int has_glob_brace(register char *pattern)
+{
+    register unsigned char *p = (unsigned char *) pattern;
+    int in_class = 0;
+    while (*p) {
+        if (*p & QUOTE) {
+            p++;
+            continue;
+        }
+        switch (*p & TRIM) {
+        case '[':
+            if (!in_class)
+                in_class = 1;
+            break;
+        case ']':
+            if (in_class)
+                in_class = 0;
+            break;
+        case '{':
+            if (!in_class)
+                return (1);
+            break;
+        }
+        p++;
+    }
+    return (0);
 }
 
 static void addpath(char c)
