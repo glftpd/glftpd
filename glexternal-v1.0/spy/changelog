@@ -6,6 +6,7 @@ September 2026 - v2.17
 - Added Page Up / Page Down / Home / End keyboard navigation.
 - Added command line option -s <mode> to set initial sort mode and -e to show empty slots.
 - Added persistent selection tracking so highlight stays on the selected user across refreshes.
+- Fixed keyboard navigation (Arrow Up/Down, Page Up/Down, Home/End) being blocked by selection tracking.
 - Centered popup dialogs and updated help screen.
 
 March 2006 - inferno v2.01
