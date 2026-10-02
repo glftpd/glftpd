@@ -13,11 +13,13 @@
 #include <sys/ipc.h>
 #include <sys/shm.h>
 #include <inttypes.h>
+#include <ctype.h>
+#include <sys/types.h>
 
 #include <util.h>
 #include <acl.h>
 
-char *version = "v2.17";
+char *version = "v2.18";
 
 int max_users = 10;
 char dhmbuf[20];
@@ -25,7 +27,6 @@ char ssl_status[15];
 void quit(int exit_status);
 void init_shmem(void);
 double calc_time(int pid);
-char *get_grpid();
 struct ONLINE *online;
 extern int delay;
  
@@ -59,6 +60,8 @@ int main(int argc, char **argv)
             if (optarg) {
                 if (optarg[0] == 'u' || optarg[0] == 'U')
                     sort_mode = SORT_USERNAME;
+                else if (optarg[0] == 'g' || optarg[0] == 'G')
+                    sort_mode = SORT_GROUP;
                 else if (optarg[0] == 'p' || optarg[0] == 'P')
                     sort_mode = SORT_PID;
                 else if (optarg[0] == 'a' || optarg[0] == 'A')
@@ -82,14 +85,14 @@ int main(int argc, char **argv)
             printf("Command line options:\n");
             printf("        -r /etc/glftpd.conf  {use alternate config file}\n");
             printf("        -t refresh rate 1-32\n");
-            printf("        -s <mode>            initial sort (u=user, p=pid, a=activity, s=speed, i=idle, 0=slot)\n");
+            printf("        -s <mode>            initial sort (u=user, g=group, p=pid, a=activity, s=speed, i=idle, 0=slot)\n");
             printf("        -e                   show empty slots (default: hide empty slots)\n\n");
             printf("Help:   ESC or 'Q' to quit.\n");
             printf("        ENTER to display detailed information on user.\n");
             printf("        's' / 'S' to cycle sort mode forward / backward.\n");
             printf("        'o' to reverse sort direction.\n");
             printf("        'e' to toggle hiding empty slots.\n");
-            printf("        'u', 'p', 'a', 'b', 'i', '0' for direct sort selection.\n");
+            printf("        'u', 'g', 'p', 'a', 'b', 'i', '0' for direct sort selection.\n");
             printf("        'k' to Kick User.  For ROOT only.\n");
             printf("        'r' to Refresh Display.\n");
             printf("        '+' & '-' to Alter Refresh Rate.\n");
@@ -217,54 +220,126 @@ double calc_time(int pid)
     return rate;
 }
 
-/*
-char *
-get_grpid(long grpid, char *grp_name)
-{
-        FILE *grp_file;
-        char grp_path[MAXPATHLEN];
-        char filebuff[BUFSIZ];
-        char *tokptr;
-        gid_t grp_gid;
-        char grp_desc[BUFSIZ];
-	int x;
+static char cached_grp_path[MAXPATHLEN] = "";
+static struct group_cache_entry {
+    gid_t gid;
+    char name[32];
+} grp_cache[256];
+static int grp_cache_count = 0;
+static time_t grp_cache_time = 0;
+static time_t grp_file_mtime = 0;
 
-        snprintf(grp_path, sizeof(grp_path), "%s/etc/group", rootpath);
-        grp_file = fopen(grp_path, "r");
-        if (grp_file == NULL) 
-                return NULL;
-        while (!feof(grp_file))
-        {
-                if (fgets(filebuff, 127, grp_file) == NULL && !feof(grp_file))                        
-                        break;
-                if (feof(grp_file))
-                        break;
-                
-		for (x=0; x < strlen(filebuff); x++)
-			if (filebuff[x] == '#')
-				filebuff[x] = '\0';
-	if (strlen(filebuff) < 1)
-		continue;
-		tokptr = strtok(filebuff, ":");
-                if (tokptr)
-                        strcpy(grp_name, tokptr);
-                if (tokptr[strlen(tokptr)+1] != ':') {
-			tokptr = strtok('\0', ":");
-       		        if (tokptr)
-       		                 strcpy(grp_desc, tokptr);
-                }
-		tokptr = strtok('\0', ":");
-                if (tokptr) {
-                        grp_gid = strtol(tokptr, (char **)NULL, 0);
-			if (errno == ERANGE)
-				continue;
-		}
-                if (grp_gid == grpid) {
-                        fclose(grp_file);
-                        return (grp_name);
-                }
-        }
-        fclose(grp_file);
-        return NULL;
+static void resolve_grp_path(void)
+{
+    struct aclmember *entry = NULL;
+
+    if (cached_grp_path[0] != '\0')
+        return;
+
+    if (getaclentry("grp_path", &entry) && ARG0) {
+        snprintf(cached_grp_path, sizeof(cached_grp_path), "%s", ARG0);
+        if (access(cached_grp_path, R_OK) == 0)
+            return;
+    }
+
+    if (rootpath && rootpath[0] != '\0') {
+        snprintf(cached_grp_path, sizeof(cached_grp_path), "%s/etc/group", rootpath);
+        if (access(cached_grp_path, R_OK) == 0)
+            return;
+    }
+
+    snprintf(cached_grp_path, sizeof(cached_grp_path), "/etc/group");
 }
-*/
+
+static void reload_group_cache(void)
+{
+    FILE *fp;
+    char line[512];
+    struct stat st;
+
+    resolve_grp_path();
+
+    if (cached_grp_path[0] == '\0')
+        return;
+
+    if (stat(cached_grp_path, &st) == 0) {
+        if (st.st_mtime == grp_file_mtime && grp_cache_count > 0 && (time(NULL) - grp_cache_time) < 15)
+            return;
+        grp_file_mtime = st.st_mtime;
+    }
+
+    fp = fopen(cached_grp_path, "r");
+    if (!fp)
+        return;
+
+    grp_cache_count = 0;
+    grp_cache_time = time(NULL);
+
+    while (fgets(line, sizeof(line), fp)) {
+        char *p, *name, *p1, *pass, *p2, *gid_str, *p3;
+        gid_t gid;
+
+        p = strpbrk(line, "#\r\n");
+        if (p)
+            *p = '\0';
+
+        p = line;
+        while (*p && isspace((unsigned char)*p))
+            p++;
+        if (*p == '\0')
+            continue;
+
+        name = p;
+        p1 = strchr(name, ':');
+        if (!p1)
+            continue;
+        *p1 = '\0';
+
+        pass = p1 + 1;
+        p2 = strchr(pass, ':');
+        if (!p2)
+            continue;
+        *p2 = '\0';
+
+        gid_str = p2 + 1;
+        p3 = strchr(gid_str, ':');
+        if (p3)
+            *p3 = '\0';
+
+        if (*gid_str == '\0')
+            continue;
+
+        gid = (gid_t) strtol(gid_str, NULL, 10);
+
+        if (grp_cache_count < 256) {
+            grp_cache[grp_cache_count].gid = gid;
+            snprintf(grp_cache[grp_cache_count].name, sizeof(grp_cache[grp_cache_count].name), "%s", name);
+            grp_cache_count++;
+        }
+    }
+
+    fclose(fp);
+}
+
+char *get_group_name(gid_t gid, char *buf, size_t buflen)
+{
+    int i;
+    time_t now = time(NULL);
+
+    if (!buf || buflen == 0)
+        return buf;
+
+    if ((now - grp_cache_time) > 10 || grp_cache_count == 0) {
+        reload_group_cache();
+    }
+
+    for (i = 0; i < grp_cache_count; i++) {
+        if (grp_cache[i].gid == gid) {
+            snprintf(buf, buflen, "%s", grp_cache[i].name);
+            return buf;
+        }
+    }
+
+    snprintf(buf, buflen, "%u", (unsigned int) gid);
+    return buf;
+}

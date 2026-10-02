@@ -56,9 +56,18 @@ static int num_displayed = 0;
 static int sel_index = 0;
 static pid_t tracked_pid = 0;
 
+#define USER_COL        1
+#define USER_WIDTH      12
+#define DIVIDER1_COL    13
+#define GRP_COL         15
+#define GRP_WIDTH       10
+#define DIVIDER2_COL    25
+#define ACTION_COL      27
+
 static const char *sort_names[SORT_MAX] = {
     "Slot",
     "User",
+    "Group",
     "PID",
     "Activity",
     "Speed",
@@ -229,6 +238,18 @@ static int spy_user_cmp(const void *p1, const void *p2)
             cmp = (i1 - i2);
         break;
 
+    case SORT_GROUP: {
+        char g1[32], g2[32];
+        get_group_name(online[i1].groupid, g1, sizeof(g1));
+        get_group_name(online[i2].groupid, g2, sizeof(g2));
+        cmp = strcasecmp(g1, g2);
+        if (cmp == 0)
+            cmp = strcasecmp(online[i1].username, online[i2].username);
+        if (cmp == 0)
+            cmp = (i1 - i2);
+        break;
+    }
+
     case SORT_PID:
         if (online[i1].procid != online[i2].procid)
             cmp = (online[i1].procid < online[i2].procid) ? -1 : 1;
@@ -354,7 +375,8 @@ COLOR INITIALIZATION
     wattroff(mainmenu, COLOR_PAIR(STYLE_NORMAL));
     wattron(mainmenu, A_BOLD);
     mvwhline(mainmenu, 2, 1, 0, max_x - 2);
-    mvwvline(mainmenu, 3, 13, 0, max_y - YLINES);
+    mvwvline(mainmenu, 3, DIVIDER1_COL, 0, max_y - YLINES);
+    mvwvline(mainmenu, 3, DIVIDER2_COL, 0, max_y - YLINES);
     mvwhline(mainmenu, max_y - YLINES + 3, 1, 0, max_x - 2);
     wattroff(mainmenu, A_BOLD);
     leaveok(mainmenu, TRUE);
@@ -510,6 +532,12 @@ COLOR INITIALIZATION
 	case 'u':
 	case 'U':
 	    sort_mode = SORT_USERNAME;
+	    mvparse(1);
+	    break;
+
+	case 'g':
+	case 'G':
+	    sort_mode = SORT_GROUP;
 	    mvparse(1);
 	    break;
 
@@ -706,18 +734,27 @@ void mvparse(int track_pid)
         clear_window(row);
         if (col + max < num_displayed) {
             int u = disp_users[col + max];
+            char grp[32];
+            if (online[u].procid != 0 && online[u].username[0] != '\0') {
+                get_group_name(online[u].groupid, grp, sizeof(grp));
+            } else {
+                grp[0] = '\0';
+            }
             if (col == vpos && num_displayed > 0) {
                 wattron(mainmenu, A_REVERSE);
-                mvwprintw(mainmenu, row, 1, "%-12.12s", online[u].username);
+                mvwprintw(mainmenu, row, USER_COL, "%-12.12s", online[u].username);
+                mvwprintw(mainmenu, row, GRP_COL, "%-10.10s", grp);
                 wattroff(mainmenu, A_REVERSE);
             } else {
-                mvwprintw(mainmenu, row, 1, "%-12.12s", online[u].username);
+                mvwprintw(mainmenu, row, USER_COL, "%-12.12s", online[u].username);
+                mvwprintw(mainmenu, row, GRP_COL, "%-10.10s", grp);
             }
             display_userdata(row, u);
         } else {
-            mvwprintw(mainmenu, row, 1, "            ");
+            mvwprintw(mainmenu, row, USER_COL, "            ");
+            mvwprintw(mainmenu, row, GRP_COL, "          ");
             if (num_displayed == 0 && col == 0) {
-                mvwprintw(mainmenu, row, 15, "No users online");
+                mvwprintw(mainmenu, row, ACTION_COL, "No users online");
             }
         }
     }
@@ -791,17 +828,17 @@ void display_userdata(int row, int user)
         else
             strncpy(filename, path, sizeof(filename) - 1);
         filename[sizeof(filename) - 1] = '\0';
-        snprintf(action, max_x - 15, "UL: %" PRIu64 "MB @ %.1fM/s, %-s",
+        snprintf(action, (max_x > ACTION_COL) ? (max_x - ACTION_COL) : 0, "UL: %" PRIu64 "MB @ %.1fM/s, %-s",
                  (online[user].bytes_xfer / (1024L*1024L)), (double) calc_time(user), filename);
         trim(action);
-        mvwprintw(mainmenu, row, 15, "%s", action);
+        mvwprintw(mainmenu, row, ACTION_COL, "%s", action);
         wattron(mainmenu, A_BOLD);
         wattron(mainmenu, COLOR_PAIR(STYLE_RED));
-        mvwaddch(mainmenu, row, 15, 'U');
-        mvwaddch(mainmenu, row, 16, 'L');
+        mvwaddch(mainmenu, row, ACTION_COL, 'U');
+        mvwaddch(mainmenu, row, ACTION_COL + 1, 'L');
         wattroff(mainmenu, COLOR_PAIR(STYLE_RED));
         wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
-        mvwaddch(mainmenu, row, 17, ':');
+        mvwaddch(mainmenu, row, ACTION_COL + 2, ':');
         wattroff(mainmenu, COLOR_PAIR(STYLE_NORMAL));
         wattroff(mainmenu, A_BOLD);
     } else if (strncasecmp(action, "RETR", 4) == 0 && online[user].bytes_xfer != 0) {
@@ -811,28 +848,28 @@ void display_userdata(int row, int user)
         else
             strncpy(filename, path, sizeof(filename) - 1);
         filename[sizeof(filename) - 1] = '\0';
-        snprintf(action, max_x - 15, "DL: %" PRIu64 "MB @ %.1fM/s, %s",
+        snprintf(action, (max_x > ACTION_COL) ? (max_x - ACTION_COL) : 0, "DL: %" PRIu64 "MB @ %.1fM/s, %s",
                  (online[user].bytes_xfer / (1024L*1024L)), (double) calc_time(user), filename);
         trim(action);
-        mvwprintw(mainmenu, row, 15, "%s", action);
+        mvwprintw(mainmenu, row, ACTION_COL, "%s", action);
         wattron(mainmenu, A_BOLD);
         wattron(mainmenu, COLOR_PAIR(STYLE_BLUE));
-        mvwaddch(mainmenu, row, 15, 'D');
-        mvwaddch(mainmenu, row, 16, 'L');
+        mvwaddch(mainmenu, row, ACTION_COL, 'D');
+        mvwaddch(mainmenu, row, ACTION_COL + 1, 'L');
         wattroff(mainmenu, COLOR_PAIR(STYLE_BLUE));
         wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
-        mvwaddch(mainmenu, row, 17, ':');
+        mvwaddch(mainmenu, row, ACTION_COL + 2, ':');
         wattroff(mainmenu, COLOR_PAIR(STYLE_NORMAL));
         wattroff(mainmenu, A_BOLD);
     } else if (online[user].procid != 0 && (time(NULL) - online[user].tstart.tv_sec) > 5) {
         hms_format(online[user].tstart.tv_sec);
         trim(dhmbuf);
-        snprintf(action, max_x - 15, "IDLE for %-s", dhmbuf);
+        snprintf(action, (max_x > ACTION_COL) ? (max_x - ACTION_COL) : 0, "IDLE for %-s", dhmbuf);
         trim(action);
-        mvwprintw(mainmenu, row, 15, "%s", action);
+        mvwprintw(mainmenu, row, ACTION_COL, "%s", action);
     } else if (online[user].procid != 0) {
         trim(action);
-        mvwprintw(mainmenu, row, 15, "%-*.*s", (max_x - 17), (max_x - 17), action);
+        mvwprintw(mainmenu, row, ACTION_COL, "%-*.*s", (max_x - ACTION_COL - 2), (max_x - ACTION_COL - 2), action);
     }
 }
 
@@ -841,9 +878,11 @@ void clear_window(int row)
 {
     int x;
 
-    for (x = 1; x < 13; x++)
+    for (x = 1; x < DIVIDER1_COL; x++)
         mvwaddch(mainmenu, row, x, ' ');
-    for (x = 14; x < (max_x - 1); x++)
+    for (x = DIVIDER1_COL + 1; x < DIVIDER2_COL; x++)
+        mvwaddch(mainmenu, row, x, ' ');
+    for (x = DIVIDER2_COL + 1; x < (max_x - 1); x++)
         mvwaddch(mainmenu, row, x, ' ');
 }
 
@@ -854,6 +893,7 @@ void display_userinfo(void)
     int y, x;
     time_t tm;
     char *ct;
+    char grp[32];
 
     if (display_uinfo == 0 || currentuser < 0 || currentuser >= max_users || online[currentuser].procid == 0)
         return;
@@ -874,8 +914,8 @@ void display_userinfo(void)
     wbkgdset(infowin, ' ');
     wattrset(infowin, COLOR_PAIR(STYLE_GREEN));
     box(infowin, 0, 0);
-    wattron(infowin, COLOR_PAIR(STYLE_GREEN));
-    mvwprintw(infowin, 1, 3, "User: %s", online[currentuser].username);
+    get_group_name(online[currentuser].groupid, grp, sizeof(grp));
+    mvwprintw(infowin, 1, 3, "User: %-20.20s Group: %-15.15s", online[currentuser].username, grp);
     mvwprintw(infowin, 2, 3, "TAG: %-46.46s", online[currentuser].tagline);
     mvwprintw(infowin, 3, 3, "PiD: %"PRId32, online[currentuser].procid);
     mvwprintw(infowin, 4, 3, "CWD: %-51.51s", online[currentuser].currentdir);
@@ -919,10 +959,10 @@ void display_helpscreen(void)
     wattron(infowin, COLOR_PAIR(STYLE_GREEN));
     mvwprintw(infowin, 1, 2, "+ / - : Refresh rate +/- 1      > / < : Refresh rate +/- 5");
     mvwprintw(infowin, 2, 2, "s / S : Cycle sort mode         o / O : Reverse sort order");
-    mvwprintw(infowin, 3, 2, "u     : Sort by Username        p     : Sort by PID");
-    mvwprintw(infowin, 4, 2, "a     : Sort by Activity        b     : Sort by Speed");
-    mvwprintw(infowin, 5, 2, "i     : Sort by Idle time       0     : Sort by Slot");
-    mvwprintw(infowin, 6, 2, "e     : Toggle hide/show empty slots");
+    mvwprintw(infowin, 3, 2, "u     : Sort by Username        g     : Sort by Group");
+    mvwprintw(infowin, 4, 2, "p     : Sort by PID             a     : Sort by Activity");
+    mvwprintw(infowin, 5, 2, "b     : Sort by Speed           i     : Sort by Idle time");
+    mvwprintw(infowin, 6, 2, "0     : Sort by Slot            e     : Toggle empty slots");
     mvwprintw(infowin, 7, 2, "Up/Dn : Navigate users          PgUp/PgDn : Page scroll");
     mvwprintw(infowin, 8, 2, "Home  : Jump to top             End       : Jump to bottom");
     mvwprintw(infowin, 9, 2, "Enter : Toggle detailed user view");
@@ -948,7 +988,8 @@ void erase_middlebox(void)
     }
     wattron(mainmenu, A_BOLD);
     mvwhline(mainmenu, 2, 1, 0, max_x - 2);
-    mvwvline(mainmenu, 3, 13, 0, page_size);
+    mvwvline(mainmenu, 3, DIVIDER1_COL, 0, page_size);
+    mvwvline(mainmenu, 3, DIVIDER2_COL, 0, page_size);
     mvwhline(mainmenu, max_y - YLINES + 3, 1, 0, max_x - 2);
     wattroff(mainmenu, A_BOLD);
     touchwin(mainmenu);

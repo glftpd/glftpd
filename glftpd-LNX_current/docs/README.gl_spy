@@ -1,6 +1,6 @@
 # gl_spy User & Bandwidth Monitor
 
-`gl_spy` is a real-time, interactive ncurses-based monitoring tool for glFTPd. It reads the server's shared memory segment (`struct ONLINE`) to display online users, active transfers (upload/download speed and current file), idle times, and site-wide bandwidth totals.
+`gl_spy` is a real-time, interactive ncurses-based monitoring tool for glFTPd. It reads the server's shared memory segment (`struct ONLINE`) to display online users, their primary group, active transfers (upload/download speed and current file), idle times, and site-wide bandwidth totals.
 
 ---
 
@@ -22,6 +22,7 @@ gl_spy [-r <path>] [-t <rate>] [-s <mode>] [-e]
 
 #### Sort Modes (`-s <mode>`)
 - `u` or `U`: **Username** (alphabetical, case-insensitive A–Z)
+- `g` or `G`: **Group** (alphabetical, case-insensitive A–Z)
 - `p` or `P`: **Process ID** (PID, numerical)
 - `a` or `A`: **Activity** (Uploaders $\to$ Downloaders $\to$ Active Commands $\to$ Idle)
 - `b`, `s`, `B`, `S`: **Transfer Speed** (highest transfer rate first)
@@ -38,10 +39,11 @@ gl_spy [-r <path>] [-t <rate>] [-s <mode>] [-e]
 - **`Home` / `End`**: Jump directly to the top or bottom of the list
 
 ### Sorting & Display Filters
-- **`s`**: Cycle sort mode forward (`Username` $\to$ `PID` $\to$ `Activity` $\to$ `Speed` $\to$ `Idle` $\to$ `Slot`)
+- **`s`**: Cycle sort mode forward (`Username` $\to$ `Group` $\to$ `PID` $\to$ `Activity` $\to$ `Speed` $\to$ `Idle` $\to$ `Slot`)
 - **`S`**: Cycle sort mode backward
 - **`o` / `O`**: Toggle reverse sort order (Ascending / Descending)
 - **`u`**: Sort immediately by Username
+- **`g`**: Sort immediately by Group
 - **`p`**: Sort immediately by PID
 - **`a`**: Sort immediately by Activity
 - **`b`**: Sort immediately by Transfer Speed
@@ -50,7 +52,7 @@ gl_spy [-r <path>] [-t <rate>] [-s <mode>] [-e]
 - **`e`**: Toggle hiding/showing empty slots (compact mode vs all slots)
 
 ### User Actions & Details
-- **`Enter`**: Toggle detailed user modal (shows username, tagline, PID, current working directory, remote host/IP, login time, SSL mode, and total time online)
+- **`Enter`**: Toggle detailed user modal (shows username, group, tagline, PID, current working directory, remote host/IP, login time, SSL mode, and total time online)
 - **`k`**: Kick highlighted user session with `SIGTERM` (requires root privileges)
 
 ### View & Refresh Controls

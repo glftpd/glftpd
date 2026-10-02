@@ -11,6 +11,7 @@ extern struct ONLINE *online;
 enum sort_mode_t {
     SORT_DEFAULT = 0,   /* Raw slot order */
     SORT_USERNAME,      /* Alphabetical (A-Z) */
+    SORT_GROUP,         /* Alphabetical by Group (A-Z) */
     SORT_PID,           /* By process ID */
     SORT_ACTIVITY,      /* By activity (UL > DL > Active > Idle) */
     SORT_SPEED,         /* By transfer speed (highest speed first) */
@@ -22,6 +23,7 @@ extern int sort_mode;
 extern int hide_empty;
 extern int sort_reverse;
 
+char *get_group_name(gid_t gid, char *buf, size_t buflen);
 void cleanup_menu(void);
 
 #endif

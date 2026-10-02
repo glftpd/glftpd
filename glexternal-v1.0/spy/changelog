@@ -1,3 +1,10 @@
+October 2026 - v2.18
+
+- Added Group column after username to display the user's primary group.
+- Added group name resolution from glftpd's group file with caching and fallback.
+- Added Group sorting mode (SORT_GROUP), cycling with 's'/'S' or direct hotkey 'g'/'G', and CLI option -s g.
+- Added Group display in the detailed user info modal (Enter).
+
 September 2026 - v2.17
 
 - Eliminated blank lines by default by filtering inactive shared memory slots.
