@@ -269,7 +269,7 @@ jobs:
           if-no-files-found: error
 
   build-freebsd:
-    name: FreeBSD x64 Build (FreeBSD 14)
+    name: FreeBSD x64 Build (FreeBSD 15)
     runs-on: ubuntu-24.04
     outputs:
       release_name: ${{ steps.meta.outputs.release_name }}
@@ -369,7 +369,7 @@ jobs:
             openssl/openssl_bins
             openssl/openssl_bins-static
             openssl/.openssl-*
-          key: freebsd-14-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
+          key: freebsd-15-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
 
       - name: Cache FreeBSD zlib-ng
         uses: actions/cache@v6
@@ -379,12 +379,12 @@ jobs:
             zlib-ng/zlib-ng-bins
             zlib-ng/zlib-ng-bins-static
             zlib-ng/.zlib-ng-*
-          key: freebsd-14-zlib-ng-${{ hashFiles('zlib-ng/build_zlib-ng.sh') }}
+          key: freebsd-15-zlib-ng-${{ hashFiles('zlib-ng/build_zlib-ng.sh') }}
 
       - name: Build in FreeBSD VM
         uses: vmactions/freebsd-vm@v1
         with:
-          release: "14.2"
+          release: "15"
           envs: 'OUTPUT_NAME RELEASE_NAME BRANCH_NAME COMMIT_ID'
           prepare: |
             export IGNORE_OSVERSION=yes
