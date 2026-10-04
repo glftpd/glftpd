@@ -149,10 +149,10 @@ void list(char *path, int nls)
                 attach(nbuf, file_home, dir->d_name);
                 if (!check_gpath(nbuf))
                     continue;
+                if (!check_lfile(dir->d_name, nbuf))
+                    continue;
 
                 attach(nbuf, file, dir->d_name);
-                if (!check_lfile(file, dir->d_name))
-                    continue;
 
                 if (simple || (stat(nbuf, &st) == 0 && (st.st_mode & S_IFMT) == S_IFREG)) {
                     if (ls_connected == 0) {
