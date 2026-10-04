@@ -195,7 +195,7 @@ int glrename(char *source, char *dest)
             enable_signaling();
         } else {
             if (!S_ISDIR(dest_st.st_mode)) {
-                stringreply(550, 608, 0, destbuf);
+                stringreply(550, 608, 0, dest);
                 /*reply(550, "The destination %s already exists but isn't a directory.", destbuf); */
                 return 0;
             }
@@ -204,7 +204,7 @@ int glrename(char *source, char *dest)
         if ((dp = opendir(source)) == NULL) {
             stringreply(550, 609, 0, "opendir", source, strerror(errno));
             /*reply(550, "Error with %s(%s) : %s", "opendir", source, strerror(errno)); */
-            errorlog("opendir(%s): %s", filebuf, strerror(errno));
+            errorlog("opendir(%s): %s", source, strerror(errno));
             return 0;
         }
         while ((dir = readdir(dp))) {
