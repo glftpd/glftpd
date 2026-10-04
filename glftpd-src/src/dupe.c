@@ -856,6 +856,7 @@ void show_xdupe(char *fullname, int replymode)
     mydir = opendir(mydirname);
     if (mydir == NULL) {
         lreply_always(replymode, "local system error: opendir()");
+        free(mydirname);
         return;
     }
 
@@ -899,6 +900,7 @@ void show_xdupe(char *fullname, int replymode)
             break;
         default:
             closedir(mydir);
+            free(mydirname);
             return;
         }
     }                           /* Leaving this while-loop means we finished reading all directory entries */
@@ -911,5 +913,6 @@ void show_xdupe(char *fullname, int replymode)
         lreply_always(replymode, "%s", myreply);
 
     /* We're done */
+    free(mydirname);
     return;
 }
