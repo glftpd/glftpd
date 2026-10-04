@@ -635,7 +635,7 @@ int add_nukelog(char *message)
 	snprintf(tmpbuf, sizeof(tmpbuf), " \"%s %3.1f\"", q_ptr->nukee, (float) (bytes * 1024));
 	strcat(msglog, tmpbuf);
     }
-    log_wtmp(msglog);
+    log_wtmp("%s", msglog);
     return 0;
 }
 
