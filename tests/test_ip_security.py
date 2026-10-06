@@ -137,6 +137,31 @@ def run_tests(host="127.0.0.1", port=2121):
     cfg = ConfigManager()
     if cfg.is_available:
         try:
+            # A DNS mask can be longer than matchcidr's IPv6/CIDR buffers.
+            # Re-add it after deleting it to cover the reported ADDIP sequence.
+            print("[*] Testing long DNS masks across DELIP/ADDIP...")
+            cfg.reset_to_original()
+            cfg.set_directive("secure_ip", "secure_ip 1 8 1 0 *")
+            time.sleep(0.2)
+
+            c_long_host = GLClient(host, port)
+            if c_long_host.connect():
+                c_long_host.read_reply()
+                ok, _, _ = c_long_host.login("glftpd", "any")
+                if ok:
+                    long_mask = "*@ip*." + "a" * 42 + ".example.com"
+                    suite.assert_cmd(c_long_host, f"SITE ADDIP testipuser {long_mask}", 200,
+                                     "successfully added", "Long DNS mask can be added")
+                    suite.assert_cmd(c_long_host, f"SITE DELIP testipuser {long_mask}", 200,
+                                     "removed", "Long DNS mask can be deleted")
+                    suite.assert_cmd(c_long_host, "SITE ADDIP testipuser *@new-host.example.com", 200,
+                                     "successfully added", "Replacement DNS mask can be added")
+                    suite.assert_cmd(c_long_host, f"SITE ADDIP testipuser {long_mask}", 200,
+                                     "successfully added", "Long DNS mask can be re-added without assertion")
+                else:
+                    suite.failed_tests.append(("Long DNS mask login", "USER glftpd", 230, None, "Login failed"))
+                c_long_host.close()
+
             # Policy 1: need_ident = 1 (ident required before @)
             # secure_ip <min_fields> <min_cidr> <allow_hostnames> <need_ident> <permissions>
             print("[*] Testing secure_ip with need_ident=1...")

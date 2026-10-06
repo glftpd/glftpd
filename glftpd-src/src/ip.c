@@ -592,6 +592,11 @@ int matchcidr(char *ipcidrcheck, char *ipcidrbase, long maxcidrbits)
     struct in_addr binipc, binipb;
     struct in6_addr binipc6, binipb6;
 
+    /* ADDIP also compares DNS masks here. They are not IP/CIDR values and
+     * may be longer than the largest IPv6/CIDR string these buffers hold. */
+    if (strlen(ipcidrbase) >= sizeof(bufb) || strlen(ipcidrcheck) >= sizeof(bufc))
+        return 0;
+
     /* make copy as we alter by splitting */
     gl_auto_check_strcpy(bufb, ipcidrbase, sizeof(bufb));
     gl_auto_check_strcpy(bufc, ipcidrcheck, sizeof(bufc));
