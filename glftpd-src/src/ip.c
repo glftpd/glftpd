@@ -32,6 +32,39 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user);
 int check_num_ip(char *theip, char *delim, int max);
 int matchcidr(char *ipcidrcheck, char *ipcidrbase, long maxcidrbits);
 
+static int split_ip_mask(const char *inputline, char *usermask, size_t usersize, char *hostmask, size_t hostsize)
+{
+    const char *at = strrchr(inputline, '@');
+    const char *host = at ? at + 1 : inputline;
+    size_t userlen = at ? (size_t) (at - inputline) : 1;
+
+    if (userlen >= usersize || strlen(host) >= hostsize)
+        return 0;
+    if (at) {
+        memcpy(usermask, inputline, userlen);
+        usermask[userlen] = '\0';
+    } else {
+        strcpy(usermask, "*");
+    }
+    gl_strcpy(hostmask, host, hostsize);
+    return 1;
+}
+
+static int append_ip_mask_wildcard(char *hostmask, size_t hostsize)
+{
+    size_t len = strlen(hostmask);
+
+    if (len == 0)
+        return 0;
+    if (hostmask[len - 1] == '.' || hostmask[len - 1] == ':') {
+        if (len + 1 >= hostsize)
+            return 0;
+        hostmask[len++] = '*';
+        hostmask[len] = '\0';
+    }
+    return 1;
+}
+
 int validip(char *host_name, char *host_ip, char *auth_user)
 {
     char userpath[MAXPATHLEN];
@@ -62,7 +95,7 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
     struct IPS *ip_ptr;
     char usermask[88], hostmask[168], inputline[261], *ipptr;
     char host_name_ci[FQDN_LEN + 1];
-    char hostmask_ci[168];
+    char hostmask_ci[sizeof(hostmask) + 1];
 
     ASSERT(strlen(host_name) < sizeof(host_name_ci));
 
@@ -105,13 +138,9 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
             bzero(usermask, sizeof(usermask));
             bzero(hostmask, sizeof(hostmask));
 
-            if ((ipptr = strrchr(inputline, '@')) == NULL) {    /* no ident */
-                strcpy(usermask, "*\0");
-                gl_auto_check_strcpy(hostmask, inputline, sizeof(hostmask));
-            } else {
-                *ipptr = '\0';
-                gl_auto_check_strcpy(usermask, inputline, sizeof(usermask));
-                gl_auto_check_strcpy(hostmask, ipptr + 1, sizeof(hostmask));
+            if (!split_ip_mask(inputline, usermask, sizeof(usermask), hostmask, sizeof(hostmask))) {
+                exitcode = 1;
+                continue;
             }
 
             if (match(auth_user, usermask)) {
@@ -131,14 +160,10 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
                    host_name_ci[i] = tolower(host_name_ci[i]);
                  */
 
-                /* if the last char of the ip is a . or : we add a '*' */
-                {
-                    unsigned int hostmask_len = strlen(hostmask_ci);
-                    ASSERT((hostmask_len > 0) && (hostmask_len + 1 < sizeof(hostmask_ci)));
-                    if ((hostmask_ci[hostmask_len - 1] == '.' || hostmask_ci[hostmask_len - 1] == ':') && hostmask_len + 1 < sizeof(hostmask_ci)) {
-                        hostmask_ci[hostmask_len] = '*';
-                        hostmask_ci[hostmask_len + 1] = '\0';
-                    }
+                /* A trailing delimiter matches the rest of the address. */
+                if (!append_ip_mask_wildcard(hostmask_ci, sizeof(hostmask_ci))) {
+                    exitcode = 1;
+                    continue;
                 }
 
                 /* removed for security breach possibilty, can be fixed if requested
@@ -163,14 +188,8 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
         bzero(hostmask, sizeof(hostmask));
 
         gl_auto_check_strcpy(inputline, ip_ptr->host, sizeof(inputline));
-        if ((ipptr = strrchr(inputline, '@')) == NULL) {        /* no ident */
-            strcpy(usermask, "*");
-            gl_auto_check_strcpy(hostmask, inputline, sizeof(hostmask));
-        } else {
-            *ipptr = '\0';
-            gl_auto_check_strcpy(usermask, inputline, sizeof(usermask));
-            gl_auto_check_strcpy(hostmask, ipptr + 1, sizeof(hostmask));
-        }
+        if (!split_ip_mask(inputline, usermask, sizeof(usermask), hostmask, sizeof(hostmask)))
+            continue;
 
         if (match(auth_user, usermask)) {
             long maxcidrbits = 32L;
@@ -183,15 +202,9 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
                     hostmask_ci[i] = tolower(hostmask_ci[i]);
             }
 
-            /* if the last char of the ip is a . or : we add a '*' */
-            {
-                unsigned int hostmask_len = strlen(hostmask_ci);
-                ASSERT((hostmask_len > 0) && (hostmask_len + 1 < sizeof(hostmask_ci)));
-                if ((hostmask_ci[hostmask_len - 1] == '.' || hostmask_ci[hostmask_len - 1] == ':') && hostmask_len + 1 < sizeof(hostmask_ci)) {
-                    hostmask_ci[hostmask_len] = '*';
-                    hostmask_ci[hostmask_len + 1] = '\0';
-                }
-            }
+            /* A trailing delimiter matches the rest of the address. */
+            if (!append_ip_mask_wildcard(hostmask_ci, sizeof(hostmask_ci)))
+                continue;
             if (ip_ptr->is_dns) {
                 if (hostmask_ci[0] == '-') {
                     // forward dns

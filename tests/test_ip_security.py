@@ -166,6 +166,43 @@ def run_tests(host="127.0.0.1", port=2121):
                     mapped_host = "::ffff:" + "a" * 155 + ".example.com"
                     suite.assert_cmd(c_long_host, f"SITE ADDIP testipuser ident@{mapped_host}", 200,
                                      "valid hostname", "Oversized original mask is rejected after normalization")
+
+                    boundary_user = "ipboundaryuser"
+                    c_long_host.send_cmd(f"SITE DELUSER {boundary_user}")
+                    c_long_host.send_cmd(f"SITE PURGE {boundary_user}")
+                    suite.assert_cmd(c_long_host, f"SITE ADDUSER {boundary_user} testpass123 *@127.0.0.1",
+                                     200, None, "Created user for maximum-length DNS masks")
+                    suite.assert_cmd(c_long_host, f"SITE DELIP {boundary_user} *@127.0.0.1",
+                                     200, "removed", "Removed short mask before login boundary check")
+                    for mask_host in ("a" * 55 + "." + "b" * 55 + "." + "c" * 55,
+                                      "a" * 55 + "." + "b" * 55 + "." + "c" * 54 + "."):
+                        mask = f"*@{mask_host}"
+                        suite.assert_cmd(c_long_host, f"SITE ADDIP {boundary_user} {mask}",
+                                         200, "successfully added", "167-character DNS mask is accepted")
+                        boundary_client = GLClient(host, port)
+                        if boundary_client.connect():
+                            banner_code, _ = boundary_client.read_reply()
+                            suite.tests_run += 1
+                            if banner_code == 220:
+                                suite.tests_passed += 1
+                                suite.test_cases.append(("Long DNS mask does not abort prelogin check", True, "Code 220"))
+                                _, login_code, login_reply = boundary_client.login(boundary_user, "testpass123")
+                                suite.tests_run += 1
+                                if login_code == 530 and "ASSERT" not in (login_reply or ""):
+                                    suite.tests_passed += 1
+                                    suite.test_cases.append(("Long DNS mask does not abort account login", True, "Code 530"))
+                                else:
+                                    suite.failed_tests.append(("Long DNS mask account login", "PASS", 530, login_code, login_reply))
+                            else:
+                                suite.failed_tests.append(("Long DNS mask prelogin check", "connect", 220, banner_code, ""))
+                            boundary_client.close()
+                        else:
+                            suite.tests_run += 1
+                            suite.failed_tests.append(("Long DNS mask connection", "connect", 220, None, "Connection failed"))
+                        suite.assert_cmd(c_long_host, f"SITE DELIP {boundary_user} {mask}",
+                                         200, "removed", "Removed maximum-length DNS mask")
+                    c_long_host.send_cmd(f"SITE DELUSER {boundary_user}")
+                    c_long_host.send_cmd(f"SITE PURGE {boundary_user}")
                 else:
                     suite.failed_tests.append(("Long DNS mask login", "USER glftpd", 230, None, "Login failed"))
                 c_long_host.close()
