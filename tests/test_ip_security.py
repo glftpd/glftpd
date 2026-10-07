@@ -59,6 +59,11 @@ def run_tests(host="127.0.0.1", port=2121):
     admin.send_cmd("SITE PURGE testipuser")
     suite.assert_cmd(admin, "SITE ADDUSER testipuser testpass123 *@127.0.0.1", 200, None, "Created test user testipuser")
 
+    # Reject oversized masks before copying them into check_ip's host buffer.
+    oversized_host = "a" * 168 + ".example.com"
+    suite.assert_cmd(admin, f"SITE ADDIP testipuser ident@{oversized_host}", 200,
+                     "valid hostname", "Oversized ADDIP hostmask is rejected without assertion")
+
     # -------------------------------------------------------------------------
     print("--- 1. Multi-IP Mask Assignment (SITE ADDIP) ---")
     # -------------------------------------------------------------------------
@@ -158,6 +163,9 @@ def run_tests(host="127.0.0.1", port=2121):
                                      "successfully added", "Replacement DNS mask can be added")
                     suite.assert_cmd(c_long_host, f"SITE ADDIP testipuser {long_mask}", 200,
                                      "successfully added", "Long DNS mask can be re-added without assertion")
+                    mapped_host = "::ffff:" + "a" * 155 + ".example.com"
+                    suite.assert_cmd(c_long_host, f"SITE ADDIP testipuser ident@{mapped_host}", 200,
+                                     "valid hostname", "Oversized original mask is rejected after normalization")
                 else:
                     suite.failed_tests.append(("Long DNS mask login", "USER glftpd", 230, None, "Login failed"))
                 c_long_host.close()

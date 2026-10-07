@@ -279,7 +279,7 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
     struct aclmember *entry = NULL;
     /* usermask - \0 + @ + hostmask = 256 */
     char usermask[88];
-    char hostmask[168];         /* ipv6 has max 32 meta "[0-f]" + 7 ":" + \0 is 168 */
+    char hostmask[IP_HOSTMASK_SIZE]; /* ipv6 has max 32 meta "[0-f]" + 7 ":" + \0 is 168 */
     char *ptr, *e = NULL;
     int i, maxfields = 4, rcode = 1, cidr = 0;
 
@@ -292,6 +292,8 @@ int check_ip(char *testip, int *dns_ip, long *maxcidrbits)
         return 2;               /* Need a usermask */
     if (*(ptr + 1) == '\0')
         return 3;               /* Need a hostmask */
+    if (strlen(ptr + 1) >= sizeof(hostmask))
+        return 3;               /* Hostmask does not fit */
 
     /* only copy "ident" */
     gl_custom_trunc_strcpy(usermask, testip, sizeof(usermask), ptr - testip + 1);

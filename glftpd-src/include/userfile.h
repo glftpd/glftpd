@@ -4,6 +4,7 @@
 #define MAX_FLAGS	50
 #define MAX_ARGS	30
 #define MAX_KYLEN	20
+#define IP_HOSTMASK_SIZE 168
 
 
 struct USERSTATS {

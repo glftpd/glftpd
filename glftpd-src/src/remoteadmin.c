@@ -749,6 +749,12 @@ void addip(int msgcode, char *args)
         int dns_ip;
         long maxcidrbits;
         char userip[256];
+        char *original_host = strrchr(ip_to_add[ct2][1], '@');
+        /* normalize_addr may shorten ::ffff: masks, but we store the original. */
+        if (original_host && strlen(original_host + 1) >= IP_HOSTMASK_SIZE) {
+            ip_warning(msgcode, 3);
+            continue;
+        }
         if (ip_warning(msgcode, check_ip(ip_to_add[ct2][0], &dns_ip, &maxcidrbits)))
             continue;
         ip_ptr = ug.ip;
