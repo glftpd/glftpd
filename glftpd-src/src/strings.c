@@ -31,7 +31,7 @@ int read_stringfile(char *filename)
     struct stringnode *tempnode;
     struct textnode *textnodeptr;
     FILE *stringfile;
-    char text[20480], *tokptr;
+    char text[20481], *tokptr;
     int cnt;
 
     if ((stringfile = fopen(filename, "rb")) == NULL)
@@ -54,6 +54,7 @@ int read_stringfile(char *filename)
             errorlog("glstrings record #%d corrupted", rec.stringnum);
             return 1;
         }
+        text[rec.textlength] = '\0';
         tokptr = strtok(text, "\n");    /* split it into individual lines */
         textnodeptr = &(tempnode->textn);
         textnodeptr->text = NULL;
