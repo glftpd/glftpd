@@ -394,7 +394,8 @@ int update_user(struct UF *user)
         unlock_userfile(user->name);
         return 0;
     }
-#define LINEBUFF 512
+    /* Ten sections can each contain three full-width decimal counters. */
+#define LINEBUFF 1024
 
     CREDITS = (char *) alloca(LINEBUFF);
     if (!CREDITS) {
