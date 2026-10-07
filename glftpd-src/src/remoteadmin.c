@@ -959,7 +959,7 @@ int ufchange_grp(char *incoming)
     struct dirent *dn;
     DIR *dirg;
     char userpath[MAXPATHLEN];
-    char ufchangetext[1024];
+    char ufchangetext[2048];
     char *changetext, *gname;
     int usercount = 0, i;
 
@@ -1012,7 +1012,7 @@ int ufchange_all(char *incoming)
     struct dirent *dn;
     DIR *dirg;
     char userpath[MAXPATHLEN];
-    char ufchangetext[1024];
+    char ufchangetext[2048];
     int usercount = 0;
 
     gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users", datapath);
@@ -1046,7 +1046,7 @@ int ufchange_mult(char *incoming)
     char *nameptr;
     char *names[30];
     int i = 0, exitcode = 1;
-    char changetext[1024];
+    char changetext[2048];
 
     nameptr = strtok(&incoming[2], " ");
     while (nameptr && nameptr[0] != '}' && i < 30) {
@@ -1204,7 +1204,12 @@ int ufchange(int msgcode, char *args, int quiet)
     value[0] = '\0';
     do {
         if ((tokptr = strtok(NULL, " "))) {
-            strncat(value, tokptr, sizeof(value) - strlen(value) - 1);
+            if (strlen(tokptr) + 2 > sizeof(value) - strlen(value)) {
+                if (!quiet)
+                    stringreply(msgcode, 430, 0);
+                return 1;
+            }
+            strcat(value, tokptr);
             strcat(value, " ");
         }
     } while (tokptr);
@@ -1238,6 +1243,16 @@ int ufchange(int msgcode, char *args, int quiet)
             /*lreply(msgcode, "!GInvalid Field!0\n "); */
             ufchange_help(msgcode);
         }
+        return 1;
+    }
+
+    /* These values are copied into fixed-size userfile fields below. */
+    size_t value_len = strlen(value);
+    if ((strcmp(field, "startup_dir") == 0 && value_len >= sizeof(ug.startup_dir)) ||
+        (strcmp(field, "tagline") == 0 && value_len >= sizeof(ug.tagline)) ||
+        (strcmp(field, "comment") == 0 && value_len >= sizeof(ug.custom))) {
+        if (!quiet)
+            stringreply(msgcode, 430, 0);
         return 1;
     }
 
