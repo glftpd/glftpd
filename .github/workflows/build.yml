@@ -28,6 +28,7 @@ jobs:
       tag_name: ${{ steps.build-step.outputs.tag_name }}
       release_title: ${{ steps.build-step.outputs.release_title }}
       is_prerelease: ${{ steps.build-step.outputs.is_prerelease }}
+      retention_days: ${{ steps.build-step.outputs.retention_days }}
 
     steps:
       - name: Install system build dependencies
@@ -84,6 +85,7 @@ jobs:
 
           IS_PRERELEASE="true"
           IS_RELEASE="false"
+          IS_DEV="false"
 
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             DETECTED_BRANCH=$(git branch -r --contains HEAD | grep -v 'origin/HEAD' | head -n 1 | sed -E 's/^[[:space:]]*origin\///' | tr '/' '-' | tr ' ' '_')
@@ -95,6 +97,7 @@ jobs:
             CLEAN_TAG=$(echo "$TAG_NAME" | sed -E 's/^glftpd-//')
             if echo "$TAG_NAME" | grep -iqE '(dev|preview)'; then
               RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Preview"
+              IS_DEV="true"
             elif echo "$TAG_NAME" | grep -iqE '(beta|b[0-9]|rc)'; then
               RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Release"
             else
@@ -114,6 +117,7 @@ jobs:
             CLEAN_TAG=$(echo "$TAG_NAME" | sed -E 's/^glftpd-//')
             if echo "$TAG_NAME" | grep -iqE '(dev|preview)'; then
               RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Preview"
+              IS_DEV="true"
             elif echo "$TAG_NAME" | grep -iqE '(beta|b[0-9]|rc)'; then
               RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Release"
             else
@@ -124,6 +128,7 @@ jobs:
             RELEASE_NAME="${OUTPUT_NAME}-linux-x64-binaries"
           else
             # Default preview/dev build on any branch (master, 2.17b2, feature branches, etc.)
+            IS_DEV="true"
             TAG_NAME="glftpd-${VER}-${BRANCH_NAME}-${BUILD_DATE}-${COMMIT_ID}"
             RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Preview"
             OUTPUT_NAME="glftpd-${VER}-${BRANCH_NAME}-${BUILD_DATE}-${COMMIT_ID}"
@@ -147,6 +152,13 @@ jobs:
           echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
           echo "release_title=${RELEASE_TITLE}" >> "$GITHUB_OUTPUT"
           echo "is_prerelease=${IS_PRERELEASE}" >> "$GITHUB_OUTPUT"
+
+          if [ "$IS_DEV" = "true" ]; then
+            RETENTION_DAYS=2
+          else
+            RETENTION_DAYS=90
+          fi
+          echo "retention_days=${RETENTION_DAYS}" >> "$GITHUB_OUTPUT"
 
           # Export GIT_BRANCH and GIT_COMMIT so rls.sh can bake them into git_version.h
           export GIT_BRANCH="${BRANCH_NAME}"
@@ -266,6 +278,7 @@ jobs:
         with:
           name: ${{ steps.build-step.outputs.release_name }}
           path: ${{ steps.build-step.outputs.release_name }}.tgz
+          retention-days: ${{ steps.build-step.outputs.retention_days }}
           if-no-files-found: error
 
   build-freebsd:
@@ -276,6 +289,7 @@ jobs:
       ver: ${{ steps.meta.outputs.ver }}
       branch: ${{ steps.meta.outputs.branch }}
       commit_id: ${{ steps.meta.outputs.commit_id }}
+      retention_days: ${{ steps.meta.outputs.retention_days }}
 
     steps:
       - name: Checkout repository
@@ -293,6 +307,7 @@ jobs:
 
           IS_PRERELEASE="true"
           IS_RELEASE="false"
+          IS_DEV="false"
 
           if [ "$GITHUB_REF_TYPE" = "tag" ]; then
             DETECTED_BRANCH=$(git branch -r --contains HEAD | grep -v 'origin/HEAD' | head -n 1 | sed -E 's/^[[:space:]]*origin\///' | tr '/' '-' | tr ' ' '_')
@@ -304,6 +319,7 @@ jobs:
             CLEAN_TAG=$(echo "$TAG_NAME" | sed -E 's/^glftpd-//')
             if echo "$TAG_NAME" | grep -iqE '(dev|preview)'; then
               RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Preview"
+              IS_DEV="true"
             elif echo "$TAG_NAME" | grep -iqE '(beta|b[0-9]|rc)'; then
               RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Release"
             else
@@ -323,6 +339,7 @@ jobs:
             CLEAN_TAG=$(echo "$TAG_NAME" | sed -E 's/^glftpd-//')
             if echo "$TAG_NAME" | grep -iqE '(dev|preview)'; then
               RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Preview"
+              IS_DEV="true"
             elif echo "$TAG_NAME" | grep -iqE '(beta|b[0-9]|rc)'; then
               RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Release"
             else
@@ -332,6 +349,7 @@ jobs:
             OUTPUT_NAME="glftpd-${CLEAN_TAG}-${BRANCH_NAME}-${COMMIT_ID}"
             RELEASE_NAME="${OUTPUT_NAME}-fbsd-x64-binaries"
           else
+            IS_DEV="true"
             TAG_NAME="glftpd-${VER}-${BRANCH_NAME}-${BUILD_DATE}-${COMMIT_ID}"
             RELEASE_TITLE="glFTPd ${RAW_VER} [${BRANCH_NAME}] (${COMMIT_ID}) Preview"
             OUTPUT_NAME="glftpd-${VER}-${BRANCH_NAME}-${BUILD_DATE}-${COMMIT_ID}"
@@ -360,6 +378,13 @@ jobs:
           echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
           echo "release_title=${RELEASE_TITLE}" >> "$GITHUB_OUTPUT"
           echo "is_prerelease=${IS_PRERELEASE}" >> "$GITHUB_OUTPUT"
+
+          if [ "$IS_DEV" = "true" ]; then
+            RETENTION_DAYS=2
+          else
+            RETENTION_DAYS=90
+          fi
+          echo "retention_days=${RETENTION_DAYS}" >> "$GITHUB_OUTPUT"
 
       - name: Cache FreeBSD OpenSSL
         uses: actions/cache@v6
@@ -549,6 +574,7 @@ jobs:
         with:
           name: ${{ steps.meta.outputs.release_name }}
           path: ${{ steps.meta.outputs.release_name }}.tgz
+          retention-days: ${{ steps.meta.outputs.retention_days }}
           if-no-files-found: error
 
   release:
