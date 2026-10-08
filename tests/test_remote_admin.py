@@ -220,6 +220,24 @@ def run_tests(host="127.0.0.1", port=2121):
 
     # Startup directory and weekly allotment
     suite.assert_cmd(admin, "SITE CHANGE radminuser startup_dir /site", 200, None, "SITE CHANGE startup_dir accepted")
+    for field, maximum_valid in (("startup_dir", "/" + "d" * 63),
+                                 ("tagline", "t" * 63),
+                                 ("comment", "c" * 49)):
+        suite.assert_cmd(admin, f"SITE CHANGE radminuser {field} {maximum_valid}", 200,
+                         "Command Successful", f"{field} accepts its maximum valid length")
+        suite.assert_cmd(admin, f"SITE CHANGE radminuser {field} {maximum_valid}x", 200,
+                         "out of range", f"{field} rejects an oversized value without assertion")
+    suite.assert_cmd(admin, "SITE CHANGE radminuser startup_dir /site", 200, None,
+                     "Restored user startup directory after boundary checks")
+    long_username = "boundaryname12345678901"
+    admin.send_cmd(f"SITE DELUSER {long_username}")
+    admin.send_cmd(f"SITE PURGE {long_username}")
+    suite.assert_cmd(admin, f"SITE ADDUSER {long_username} testpass123 *@127.0.0.1", 200,
+                     None, "Created maximum-length username for batch change")
+    suite.assert_cmd(admin, "SITE CHANGE * tagline " + "t" * 995, 200,
+                     "0 users", "Oversized batch tagline is rejected without assertion")
+    admin.send_cmd(f"SITE DELUSER {long_username}")
+    admin.send_cmd(f"SITE PURGE {long_username}")
     suite.assert_cmd(admin, "SITE CHANGE radminuser wkly_allotment 10240", 200, None, "SITE CHANGE wkly_allotment accepted")
     suite.assert_cmd(admin, "SITE CHANGE radminuser idle_time 1800", 200, None, "SITE CHANGE idle_time accepted")
     suite.assert_cmd(admin, "SITE CHANGE radminuser time_limit 120", 200, None, "SITE CHANGE time_limit accepted")
