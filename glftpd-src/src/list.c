@@ -92,6 +92,9 @@ void list(char *path, int nls)
         while ((file = *dirlist++) != NULL) {
             char file_home[MAXPATHLEN];
             restrict_home(file, file_home);
+            /* Globbed files bypass ls(), so check the resolved path here. */
+            if (file[0] != '-' && !check_gpath(file_home))
+                continue;
             if (file[0] == '-' || stat(file_home, &st) < 0) {
                 if (file[0] == '-' && *dirlist == NULL && transflag == 0) {
                     if (ls_connected == 0) {
