@@ -2,6 +2,7 @@ name: Build Linux and FreeBSD Binaries
 
 on:
   push:
+  pull_request:
   workflow_dispatch:
     inputs:
       publish_release:
@@ -579,6 +580,7 @@ jobs:
 
   release:
     name: Publish Release
+    if: github.event_name != 'pull_request'
     needs: [build-linux, build-freebsd]
     runs-on: ubuntu-24.04
     permissions:
@@ -694,7 +696,7 @@ jobs:
   notify-irc:
     name: Notify IRC (#gldev on EFnet)
     needs: [build-linux, build-freebsd, release]
-    if: always()
+    if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     continue-on-error: true
 
