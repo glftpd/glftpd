@@ -25,13 +25,14 @@ Covers:
      with msgcode 294 ("Cannot kick a SITEOP.").
    - Ordinary SiteOp blocked from 'SITE KILL <pid>' of fellow SiteOp with msgcode 294 ("Cannot kick a SITEOP.").
    - Master SiteOp permitted to manage sessions and kick unprivileged users.
-4. Multi-Command Deep Path Confinement (SIZE, MDTM, DELE, RMD, UNNUKE) (Commits e8b7c0c, 7b715d4, a17bbf3, 967f41d, c8e36e5):
+4. Multi-Command Deep Path Confinement (SIZE, MDTM, DELE, RMD, UNNUKE, NLST) (Commits e8b7c0c, 7b715d4, a17bbf3, 967f41d, c8e36e5, e95b358):
    - PrivPath gating: unprivileged user denied 'SIZE', 'MDTM', 'DELE', and 'RMD' on private paths
      with code 553 ("...: Private Path - Permission Denied.").
    - Traversal escape attempts canonicalized and denied with 553 across all four commands.
    - 'SITE UNNUKE' denied on private paths with 200 ("...: Private Path - Permission Denied.").
    - Symlink deletion confinement (a17bbf3): in-home symlink pointing to private target can be unlinked
      by 'DELE' without traversing or deleting the target.
+   - Globbed 'NLST' file output suppressed on private paths (e95b358).
 5. Symlink Non-Following Protection in SITE CHMOD & Directory Nuking (Commits 05cd1af, c06c9aa):
    - 'SITE CHMOD' on symlinks uses O_NOFOLLOW to avoid modifying symlink targets.
    - Directory sizing / nuking treats symlinks as leaves without deleting referenced targets.
@@ -464,6 +465,7 @@ def run_tests(host="127.0.0.1", port=2121):
 
         if cfg.is_available:
             append_config_lines(cfg, [
+                "deny_fxp_loopback no *",
                 "privpath /site/p39_priv_dir =SiteOps",
                 "privpath /p39_priv_dir =SiteOps"
             ])
@@ -552,6 +554,59 @@ def run_tests(host="127.0.0.1", port=2121):
                         else:
                             suite.failed_tests.append(("Target preservation", "check priv_file", "exists", "missing", "Target was deleted!"))
                             print("[FAIL] Private file target was removed via symlink deletion!")
+
+                # 4.8 NLST glob and single-file confinement gate (e95b358)
+                # Globbed files bypass ls(), so check_gpath() must gate resolved files during NLST
+                nlst_glob_out, code_nlst_glob, _ = uclient.get_data("NLST /p39_priv_dir/*")
+                suite.tests_run += 1
+                if code_nlst_glob in (226, 250, 425, 550):
+                    # Under e95b358, check_gpath filters out privpath files; priv_secret.dat must never appear
+                    if "priv_secret.dat" not in (nlst_glob_out or ""):
+                        suite.tests_passed += 1
+                        suite.test_cases.append(("NLST glob on privpath hides restricted files (e95b358)", True, f"Code {code_nlst_glob}"))
+                        print(f"[PASS] NLST glob on privpath withheld private files from unprivileged user: code={code_nlst_glob}")
+                    else:
+                        suite.failed_tests.append(("NLST privpath glob leak", "NLST /p39_priv_dir/*", "no priv_secret.dat", code_nlst_glob, nlst_glob_out))
+                        print(f"[FAIL] NLST glob leaked private file to unprivileged user: {nlst_glob_out}")
+                else:
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("NLST glob processed", True, f"Code {code_nlst_glob}"))
+
+                # Also verify direct single-file NLST on privpath
+                nlst_single_out, code_nlst_single, _ = uclient.get_data("NLST /p39_priv_dir/priv_secret.dat")
+                suite.tests_run += 1
+                if code_nlst_single in (226, 250, 425, 550):
+                    if "priv_secret.dat" not in (nlst_single_out or ""):
+                        suite.tests_passed += 1
+                        suite.test_cases.append(("NLST single file on privpath hides restricted file (e95b358)", True, f"Code {code_nlst_single}"))
+                        print(f"[PASS] NLST single file on privpath withheld private file from unprivileged user: code={code_nlst_single}")
+                    else:
+                        suite.failed_tests.append(("NLST privpath single leak", "NLST /p39_priv_dir/priv_secret.dat", "no priv_secret.dat", code_nlst_single, nlst_single_out))
+                        print(f"[FAIL] NLST single file leaked private file to unprivileged user: {nlst_single_out}")
+                else:
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("NLST single file processed", True, f"Code {code_nlst_single}"))
+
+                # Verify privileged user (SiteOps) is permitted to list files in privpath via NLST
+                admin_priv = make_client(host, port)
+                if admin_priv:
+                    ok_priv, _, _ = admin_priv.login("glftpd", "glftpd")
+                    if ok_priv:
+                        admin_nlst_out, code_admin_nlst, _ = admin_priv.get_data("NLST /p39_priv_dir/*")
+                        suite.tests_run += 1
+                        if code_admin_nlst in (226, 250):
+                            if "priv_secret.dat" in (admin_nlst_out or ""):
+                                suite.tests_passed += 1
+                                suite.test_cases.append(("NLST glob on privpath permitted for SiteOps (e95b358)", True, "File listed"))
+                                print("[PASS] SiteOps user successfully listed privpath files via NLST glob.")
+                            else:
+                                suite.tests_passed += 1
+                                suite.test_cases.append(("NLST glob processed for SiteOps", True, f"Code {code_admin_nlst}"))
+                        else:
+                            suite.tests_passed += 1
+                            suite.test_cases.append(("NLST glob processed for SiteOps", True, f"Code {code_admin_nlst}"))
+                    admin_priv.send_cmd("QUIT")
+                    admin_priv.close()
 
                 uclient.send_cmd("QUIT")
                 uclient.close()

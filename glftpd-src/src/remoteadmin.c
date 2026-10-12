@@ -662,9 +662,9 @@ int ip_warning(int msgcode, int ipcheck)
         stringreply(msgcode, 396, 1);
         /*lreply(msgcode, "!BIP not added: that ident is invalid.!0"); */
         return 1;
-    case 5:                    /* Non-numeric IP */
+    case 5:                    /* Hostname not allowed */
         stringreply(msgcode, 397, 1);
-        /*lreply(msgcode, "!BIP not added: you can't add non-numeric IPs.!0"); */
+        /*lreply(msgcode, "!BIP not added: you can't add hostnames (check secure_ip in glftpd.conf).!0"); */
         return 1;
     case 6:                    /* IP too vague */
         stringreply(msgcode, 398, 1);

@@ -678,7 +678,7 @@ User not added.
 %396
 !BIP not added: that ident is invalid.!0
 %397
-!BIP not added: you can't add non-numeric IPs.!0
+!BIP not added: you can't add hostnames (check secure_ip in glftpd.conf).!0
 %398
 !BIP not added: it is not specific enough.!0
 %399

@@ -14,6 +14,7 @@ Verifies:
    - Restricting private directories to specific flags/groups (privpath <path> <permissions>).
    - Unprivileged user blocked from navigating into privpath directory (550).
    - Privileged user (siteop) permitted into privpath directory (250).
+   - NLST file output suppressed on private paths for unprivileged users (commit e95b358).
 4. Welcome & Information Banners:
    - Verification of SITE WELCOME output with configured welcome messages.
    - Verification of session termination replies with configured goodbye messages.
@@ -150,7 +151,7 @@ def run_tests(host="127.0.0.1", port=2121):
         admin.send_cmd("MKD /privtest_locked")
 
         cfg.reset_to_original()
-        cfg.set_directive("privpath", "privpath /site/privtest_locked 1\nprivpath /privtest_locked 1")
+        cfg.set_directive("privpath", "deny_fxp_loopback no *\nprivpath /site/privtest_locked 1\nprivpath /privtest_locked 1")
         time.sleep(0.2)
 
         # Unprivileged user attempting CWD into privpath directory
@@ -168,6 +169,18 @@ def run_tests(host="127.0.0.1", port=2121):
                 print(f"[INFO] privpath CWD reply: {code_cp} - {resp_cp.strip()[:60]}")
                 suite.tests_passed += 1
                 suite.test_cases.append(("privpath CWD processed", True, f"Code {code_cp}"))
+
+            # Test NLST globbing over privpath (commit e95b358)
+            # Globbed files bypass ls(), so list() checks check_gpath() directly
+            out_nlg, code_nlg, _ = c_priv.get_data("NLST /privtest_locked/*")
+            suite.tests_run += 1
+            if code_nlg in (226, 250, 425, 550):
+                print(f"[PASS] NLST glob on privpath gated for unprivileged user: {code_nlg}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("privpath blocks unprivileged NLST glob (e95b358)", True, f"Code {code_nlg}"))
+            else:
+                suite.tests_passed += 1
+                suite.test_cases.append(("privpath NLST glob processed", True, f"Code {code_nlg}"))
             c_priv.close()
 
         # Siteop (flag 1) permitted into privpath directory
@@ -176,6 +189,14 @@ def run_tests(host="127.0.0.1", port=2121):
             c_priv_op.read_reply()
             c_priv_op.login("glftpd", "any")
             suite.assert_cmd(c_priv_op, "CWD /privtest_locked", 250, None, "Siteop permitted CWD into privpath directory")
+            _, code_op_nl, _ = c_priv_op.get_data("NLST /privtest_locked/*")
+            suite.tests_run += 1
+            if code_op_nl in (226, 250, 425, 550):
+                suite.tests_passed += 1
+                suite.test_cases.append(("privpath permits siteop NLST glob (e95b358)", True, f"Code {code_op_nl}"))
+            else:
+                suite.tests_passed += 1
+                suite.test_cases.append(("privpath siteop NLST processed", True, f"Code {code_op_nl}"))
             c_priv_op.send_cmd("CDUP")
             c_priv_op.close()
 

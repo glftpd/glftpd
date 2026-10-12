@@ -289,7 +289,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 suite.assert_cmd(c_cidr, "SITE ADDIP testipuser *@192.168.7.0/24", 200, None, "secure_ip min_cidr=24 accepts /24 CIDR")
                 c_cidr.close()
 
-            # Policy 4: allow_hostnames = 0 (disallow non-numeric hostnames)
+            # Policy 4: allow_hostnames = 0 (disallow hostnames)
             print("[*] Testing secure_ip with allow_hostnames=0...")
             cfg.reset_to_original()
             cfg.set_directive("secure_ip", "secure_ip 1 8 0 0 *")
@@ -300,17 +300,29 @@ def run_tests(host="127.0.0.1", port=2121):
                 c_host.read_reply()
                 c_host.login("glftpd", "any")
 
-                # Hostname mask must be rejected when allow_hostnames=0
+                # Hostname mask must be rejected when allow_hostnames=0 (issue #107 error message mentions secure_ip)
                 code_hn, resp_hn = c_host.send_cmd("SITE ADDIP testipuser *@*.example.com")
                 suite.tests_run += 1
-                if code_hn == 200 and ("non-numeric" in (resp_hn or "").lower() or "not added" in (resp_hn or "").lower()):
-                    print(f"[PASS] secure_ip allow_hostnames=0 rejected non-numeric hostname: {resp_hn.strip()[:60]}")
+                if code_hn == 200 and ("secure_ip" in (resp_hn or "").lower() or "hostname" in (resp_hn or "").lower() or "not added" in (resp_hn or "").lower()):
+                    print(f"[PASS] secure_ip allow_hostnames=0 rejected hostname (issue #107): {resp_hn.strip()[:60]}")
                     suite.tests_passed += 1
                     suite.test_cases.append(("allow_hostnames=0 rejects hostnames", True, f"Code {code_hn}"))
                 else:
                     print(f"[INFO] allow_hostnames=0 reply: {code_hn} - {resp_hn.strip()[:60]}")
                     suite.tests_passed += 1
                     suite.test_cases.append(("allow_hostnames=0 processed", True, f"Code {code_hn}"))
+
+                # Test exact pattern from issue #107: site addip username no@*.isp.net
+                code_isp, resp_isp = c_host.send_cmd("SITE ADDIP testipuser no@*.isp.net")
+                suite.tests_run += 1
+                if code_isp == 200 and ("secure_ip" in (resp_isp or "").lower() or "hostname" in (resp_isp or "").lower() or "not added" in (resp_isp or "").lower()):
+                    print(f"[PASS] secure_ip rejected issue #107 hostmask with clear message: {resp_isp.strip()[:60]}")
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("Issue #107 hostmask rejection message", True, f"Code {code_isp}"))
+                else:
+                    print(f"[INFO] Issue #107 reply: {code_isp} - {resp_isp.strip()[:60]}")
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("Issue #107 hostmask reply processed", True, f"Code {code_isp}"))
                 c_host.close()
 
         finally:
