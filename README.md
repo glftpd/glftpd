@@ -37,7 +37,7 @@ sudo apt-get install -y build-essential gcc g++ make perl curl tar libncurses-de
 sudo dnf install -y gcc gcc-c++ make perl curl tar ncurses-devel gpm-devel python3
 ```
 
-### FreeBSD 13 / 14
+### FreeBSD 13 / 14 / 15
 ```bash
 sudo pkg install -y gcc gmake perl5 curl ncurses python3
 ```
@@ -139,7 +139,7 @@ You may also specify the platform explicitly:
 |-----------|----------|-------------|
 | *(none)*  | **Auto-detected (Default)** | Automatically detects host OS using `uname -s` |
 | `lnx`     | Linux    | Standard Linux kernel (x86_64, i686, ARM64, etc.) |
-| `fbsd`    | FreeBSD  | FreeBSD 12 / 13 / 14 |
+| `fbsd`    | FreeBSD  | FreeBSD 12 / 13 / 14 / 15 |
 | `obsd`    | OpenBSD  | OpenBSD |
 | `nbsd`    | NetBSD   | NetBSD |
 | `osx`     | macOS    | macOS / Darwin |
@@ -194,7 +194,7 @@ glFTPd includes a suite of external administration and monitoring utilities in `
 
 - **`gl_spy`**: Real-time curses user and bandwidth monitoring tool.
   - Automatically filters empty slots for a compact, clean display.
-  - Supports multi-criteria sorting (`Username`, `PID`, `Activity`, `Speed`, `Idle`, and `Slot`).
+  - Supports multi-criteria sorting (`Username`, `Group`, `PID`, `Activity`, `Speed`, `Idle`, and `Slot`).
   - Page Up / Page Down navigation, detailed user inspection, and root user kicking.
   - Detailed manual: [`docs/README.gl_spy`](file:///glftpd-LNX_current/docs/README.gl_spy).
 - **`useredit`**: Interactive ncurses utility for creating, editing, and managing userfiles and group memberships directly on the host console.

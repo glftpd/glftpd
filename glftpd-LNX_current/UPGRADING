@@ -36,6 +36,14 @@ RECOMMENDED:
   prevent FTP control channel framing corruption and client disconnect loops (such as
   FlashFXP infinite reconnects on directories with trailing CR). Direct creation or upload
   of filenames containing control characters is now rejected with error 553.
+* In gl_spy, inactive shared-memory slots are now hidden by default for a compact view, and
+  a new Group column displays the user's primary group. Use 's'/'S' or 'g'/'G' (or '-s g' CLI option)
+  to sort by group, and 'e' to toggle showing inactive slots. A terminal width of 80+ columns is recommended.
+* NLST directory listings now enforce privatepath boundaries and hidden-file policy rules
+  identically to LIST.
+* Remote administration commands (SITE ADDIP, SITE CHANGE) now enforce strict field length boundaries
+  (maximum IP/hostname mask length: 127). If secure_ip is enabled, error messages now clarify
+  whether an invalid IP/hostname or insufficient CIDR bit prefix caused an ADDIP rejection.
 
 
 2.15->2.16:

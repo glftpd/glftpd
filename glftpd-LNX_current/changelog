@@ -1,7 +1,7 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-glFTPd v2.17 (2026-xx-xx):
+glFTPd v2.17 (2026-10-20):
 Fix:	Fixed FTP Bounce / SSRF security vulnerability during PORT/EPRT and FXP transfers. Destination
 	addresses to localhost/loopback (127.0.0.0/8, ::1), private subnets (RFC 1918, link-local, cloud metadata),
 	and reserved ports (< 1024) are now blocked by default for active data transfers.
@@ -70,6 +70,25 @@ Fix:	Fixed scrolling and keyboard navigation in gl_spy being blocked by PID trac
 Change:	gl_spy now filters empty slots by default to display a compact user list, adds sorting by username, PID, activity, transfer speed, idle time, or slot order, and adds Page Up/Down navigation with command-line sort/filter options (issue #27).
 Change:	Updated bundled OpenSSL to 4.0.3 with kTLS support.
 New:	Added comprehensive root README.md explaining automated and manual build instructions and configure script flags.
+Change:	gl_spy now displays the primary group column and supports sorting by group ('s'/'S' or 'g'/'G' hotkeys, -s g CLI option), with cached group resolution from glftpd's groupfile.
+Fix:	Bound brace glob expansion work during FTP LIST patterns to prevent combinatorial denial-of-service (DoS).
+Fix:	Guarded LIST directory size calculation path bounds against buffer overflows.
+Fix:	Preserved signedness of upload read error returns to ensure proper error detection and cleanup.
+Fix:	Fixed uninitialized error variable in EXDEV cross-device file rename fallback.
+Fix:	Fixed format string argument vulnerability in external nuker logging.
+Fix:	Bound recursive absolute symlink resolution depth to prevent symlink loops and stack exhaustion.
+Fix:	Fixed NLST hidden-file policy parameter handling to properly respect hidden-file permissions.
+Fix:	Enforced private path checks on file output in NLST directory listings.
+Fix:	Fixed memory leak in X-DUPE command by freeing duplicate path copy on all exit branches.
+Fix:	Bound multi-recipient message parsing (SITE MSG) to prevent buffer overruns on malformed inputs.
+Fix:	Fixed assertion failure in SITE ADDIP when parsing long DNS masks.
+Fix:	Enforced MAX_IP_LEN (127 characters) boundary checks on SITE ADDIP masks before validation and storage.
+Fix:	Handled maximum-length IP/hostname masks safely during user IP checks.
+Fix:	Clarified error reply when hostnames are disallowed by secure_ip configuration (issue #107).
+Fix:	Enforced field length boundaries in SITE CHANGE to reject oversized inputs.
+Fix:	Bound serialized user stat lines to prevent buffer overflow in userfile operations.
+Fix:	Explicitly null-terminated loaded glstrings records to prevent out-of-bounds reads.
+Change:	Updated FreeBSD CI build target to FreeBSD 15.
 
 glFTPd v2.16 (2025-12-24):
 Change:	Its now possible to set TLS_KTLS config option to 2 which enables kTLS sendfile support in openssl.
