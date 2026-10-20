@@ -294,13 +294,11 @@ jobs:
 
           exit $TEST_RESULT
 
-      - name: Upload Linux release artifact
-        uses: actions/upload-artifact@v7
+      - name: Cache Linux release package
+        uses: actions/cache/save@v4
         with:
-          name: ${{ steps.build-step.outputs.release_name }}
           path: ${{ steps.build-step.outputs.release_name }}.tgz
-          retention-days: ${{ steps.build-step.outputs.retention_days }}
-          if-no-files-found: error
+          key: linux-package-${{ github.run_id }}-${{ github.run_attempt }}
 
   build-freebsd:
     name: FreeBSD x64 Build (FreeBSD 15)
@@ -610,13 +608,11 @@ jobs:
             zlib-ng/.zlib-ng-*
           key: freebsd-15-zlib-ng-${{ hashFiles('zlib-ng/build_zlib-ng.sh') }}
 
-      - name: Upload FreeBSD release artifact
-        uses: actions/upload-artifact@v7
+      - name: Cache FreeBSD release package
+        uses: actions/cache/save@v4
         with:
-          name: ${{ steps.meta.outputs.release_name }}
           path: ${{ steps.meta.outputs.release_name }}.tgz
-          retention-days: ${{ steps.meta.outputs.retention_days }}
-          if-no-files-found: error
+          key: freebsd-package-${{ github.run_id }}-${{ github.run_attempt }}
 
   release:
     name: Publish Release
@@ -633,20 +629,27 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Download Linux release artifact
-        uses: actions/download-artifact@v7
+      - name: Restore Linux release package
+        uses: actions/cache/restore@v4
         with:
-          name: ${{ needs.build-linux.outputs.release_name }}
-          path: release-assets
+          path: ${{ needs.build-linux.outputs.release_name }}.tgz
+          key: linux-package-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: linux-package-${{ github.run_id }}-
+          fail-on-cache-miss: true
 
-      - name: Download FreeBSD release artifact
-        uses: actions/download-artifact@v7
+      - name: Restore FreeBSD release package
+        uses: actions/cache/restore@v4
         with:
-          name: ${{ needs.build-freebsd.outputs.release_name }}
-          path: release-assets
+          path: ${{ needs.build-freebsd.outputs.release_name }}.tgz
+          key: freebsd-package-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: freebsd-package-${{ github.run_id }}-
+          fail-on-cache-miss: true
 
-      - name: Stage documentation release assets
+      - name: Stage release assets
         run: |
+          mkdir -p release-assets
+          mv "${{ needs.build-linux.outputs.release_name }}.tgz" release-assets/
+          mv "${{ needs.build-freebsd.outputs.release_name }}.tgz" release-assets/
           echo "Staging changelog.txt, UPGRADING.txt, and glftpd.docs.txt for release..."
           cp -p glftpd-LNX_current/changelog release-assets/changelog.txt
           cp -p glftpd-LNX_current/UPGRADING release-assets/UPGRADING.txt
