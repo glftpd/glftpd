@@ -43,8 +43,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Cache OpenSSL
-        uses: actions/cache@v6
+      - name: Restore OpenSSL cache
+        uses: actions/cache/restore@v4
         id: cache-openssl
         with:
           path: |
@@ -53,8 +53,8 @@ jobs:
             openssl/.openssl-*
           key: debian-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
 
-      - name: Cache zlib-ng
-        uses: actions/cache@v6
+      - name: Restore zlib-ng cache
+        uses: actions/cache/restore@v4
         id: cache-zlib-ng
         with:
           path: |
@@ -203,6 +203,26 @@ jobs:
           cp "${OUTPUT_NAME}.tgz" "${RELEASE_NAME}.tgz"
 
           echo "Linux release archive validated and created successfully: ${RELEASE_NAME}.tgz (${ARCHIVE_SIZE} bytes)"
+
+      - name: Save OpenSSL cache
+        uses: actions/cache/save@v4
+        if: steps.cache-openssl.outputs.cache-hit != 'true'
+        with:
+          path: |
+            openssl/openssl_bins
+            openssl/openssl_bins-static
+            openssl/.openssl-*
+          key: debian-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
+
+      - name: Save zlib-ng cache
+        uses: actions/cache/save@v4
+        if: steps.cache-zlib-ng.outputs.cache-hit != 'true'
+        with:
+          path: |
+            zlib-ng/zlib-ng-bins
+            zlib-ng/zlib-ng-bins-static
+            zlib-ng/.zlib-ng-*
+          key: debian-zlib-ng-${{ hashFiles('zlib-ng/build_zlib-ng.sh') }}
 
       - name: Setup & Run glFTPd Security Test Suite
         run: |
@@ -387,8 +407,8 @@ jobs:
           fi
           echo "retention_days=${RETENTION_DAYS}" >> "$GITHUB_OUTPUT"
 
-      - name: Cache FreeBSD OpenSSL
-        uses: actions/cache@v6
+      - name: Restore FreeBSD OpenSSL cache
+        uses: actions/cache/restore@v4
         id: cache-openssl
         with:
           path: |
@@ -397,8 +417,8 @@ jobs:
             openssl/.openssl-*
           key: freebsd-15-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
 
-      - name: Cache FreeBSD zlib-ng
-        uses: actions/cache@v6
+      - name: Restore FreeBSD zlib-ng cache
+        uses: actions/cache/restore@v4
         id: cache-zlib-ng
         with:
           path: |
@@ -569,6 +589,26 @@ jobs:
           if [ -f test_summary.md ]; then
             cat test_summary.md >> "$GITHUB_STEP_SUMMARY"
           fi
+
+      - name: Save FreeBSD OpenSSL cache
+        uses: actions/cache/save@v4
+        if: steps.cache-openssl.outputs.cache-hit != 'true'
+        with:
+          path: |
+            openssl/openssl_bins
+            openssl/openssl_bins-static
+            openssl/.openssl-*
+          key: freebsd-15-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
+
+      - name: Save FreeBSD zlib-ng cache
+        uses: actions/cache/save@v4
+        if: steps.cache-zlib-ng.outputs.cache-hit != 'true'
+        with:
+          path: |
+            zlib-ng/zlib-ng-bins
+            zlib-ng/zlib-ng-bins-static
+            zlib-ng/.zlib-ng-*
+          key: freebsd-15-zlib-ng-${{ hashFiles('zlib-ng/build_zlib-ng.sh') }}
 
       - name: Upload FreeBSD release artifact
         uses: actions/upload-artifact@v7
