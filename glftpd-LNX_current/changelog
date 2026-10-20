@@ -31,7 +31,7 @@ Fix:	Truncate oversized WHO currentdir and host strings instead of aborting the 
 Fix:	Fixed crash and buffer over-read in SITE NUKE and UNNUKE brace parser ({...}).
 Fix:	Force-terminate nukelog string fields after reading to prevent over-reads on corrupt log entries.
 Fix:	Truncate oversized request-file lines instead of aborting the connection in SITE REQUEST display.
-Change:	Upgraded OpenSSL to 4.0.x with Quantum-Safe cryptography support.
+Change:	Upgraded OpenSSL to 4.0.3 with kTLS and Quantum-Safe cryptography support.
 Change:	Upgraded zlib-ng with modern hardware acceleration.
 Fix:	Enforced strict homedir path boundaries so users cannot access or match sibling directory names (e.g. /site/user2 when homedir is /site/user).
 Fix:	Confined file deletion (DELE) and directory removal (RMD) to permitted user and group paths.
@@ -67,28 +67,14 @@ Fix:	Blocked deletion of groups that still have active members assigned via seco
 Fix:	Safely reject userfiles containing group names longer than 14 characters with a clear error reply, preventing assertion aborts (issue #98).
 Fix:	Prevented uninitialized transfer start time from writing raw epoch timestamps to xferlog (issue #67).
 Fix:	Fixed scrolling and keyboard navigation in gl_spy being blocked by PID tracking across refreshes.
-Change:	gl_spy now filters empty slots by default to display a compact user list, adds sorting by username, PID, activity, transfer speed, idle time, or slot order, and adds Page Up/Down navigation with command-line sort/filter options (issue #27).
-Change:	Updated bundled OpenSSL to 4.0.3 with kTLS support.
-New:	Added comprehensive root README.md explaining automated and manual build instructions and configure script flags.
-Change:	gl_spy now displays the primary group column and supports sorting by group ('s'/'S' or 'g'/'G' hotkeys, -s g CLI option), with cached group resolution from glftpd's groupfile.
-Fix:	Bound brace glob expansion work during FTP LIST patterns to prevent combinatorial denial-of-service (DoS).
-Fix:	Guarded LIST directory size calculation path bounds against buffer overflows.
-Fix:	Preserved signedness of upload read error returns to ensure proper error detection and cleanup.
-Fix:	Fixed uninitialized error variable in EXDEV cross-device file rename fallback.
-Fix:	Fixed format string argument vulnerability in external nuker logging.
-Fix:	Bound recursive absolute symlink resolution depth to prevent symlink loops and stack exhaustion.
-Fix:	Fixed NLST hidden-file policy parameter handling to properly respect hidden-file permissions.
-Fix:	Enforced private path checks on file output in NLST directory listings.
-Fix:	Fixed memory leak in X-DUPE command by freeing duplicate path copy on all exit branches.
-Fix:	Bound multi-recipient message parsing (SITE MSG) to prevent buffer overruns on malformed inputs.
-Fix:	Fixed assertion failure in SITE ADDIP when parsing long DNS masks.
-Fix:	Enforced MAX_IP_LEN (127 characters) boundary checks on SITE ADDIP masks before validation and storage.
-Fix:	Handled maximum-length IP/hostname masks safely during user IP checks.
+Change:	gl_spy now filters empty slots by default to display a compact user list, shows each user's primary group, adds sorting (by username, group, PID, activity, transfer speed, idle time, or slot order), and adds Page Up/Down navigation with command-line sort/filter options (issue #27).
+Fix:	Fixed daemon hang on complex brace glob patterns in directory listings.
+Fix:	Fixed daemon hang/crash caused by circular symlinks.
+Fix:	NLST directory listings now enforce privatepath boundaries and hidden-file permissions consistently with LIST.
+Fix:	Fixed daemon crash and assertion failure in SITE ADDIP on long DNS masks or maximum-length IP masks.
 Fix:	Clarified error reply when hostnames are disallowed by secure_ip configuration (issue #107).
-Fix:	Enforced field length boundaries in SITE CHANGE to reject oversized inputs.
-Fix:	Bound serialized user stat lines to prevent buffer overflow in userfile operations.
-Fix:	Explicitly null-terminated loaded glstrings records to prevent out-of-bounds reads.
-Change:	Updated FreeBSD CI build target to FreeBSD 15.
+Fix:	Reject oversized field values in SITE CHANGE with an error instead of truncating or crashing.
+Fix:	Fixed crash in SITE MSG when processing long or malformed recipient lists.
 
 glFTPd v2.16 (2025-12-24):
 Change:	Its now possible to set TLS_KTLS config option to 2 which enables kTLS sendfile support in openssl.
