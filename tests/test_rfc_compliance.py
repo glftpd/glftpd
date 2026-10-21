@@ -199,13 +199,14 @@ def run_tests(host="127.0.0.1", port=2121):
     # STAT without arguments (session status)
     code_stat, resp_stat = client.send_cmd("STAT")
     suite.tests_run += 1
-    if code_stat == 211:
-        print(f"[PASS] STAT returned 211 status report ({len(resp_stat.splitlines())} lines)")
+    stat_lines = resp_stat.splitlines() if resp_stat else []
+    if code_stat == 211 and len(stat_lines) > 2 and "??" not in (resp_stat or ""):
+        print(f"[PASS] STAT returned 211 status report ({len(stat_lines)} lines)")
         suite.tests_passed += 1
-        suite.test_cases.append(("STAT session status", True, f"Code {code_stat}"))
+        suite.test_cases.append(("STAT session status", True, f"Code {code_stat} - {len(stat_lines)} lines"))
     else:
-        print(f"[FAIL] STAT returned unexpected code: {code_stat} - {resp_stat}")
-        suite.failed_tests.append(("STAT session status", "STAT", 211, code_stat, resp_stat))
+        print(f"[FAIL] STAT returned unexpected format: code={code_stat}, lines={len(stat_lines)}: {resp_stat}")
+        suite.failed_tests.append(("STAT session status", "STAT", "211 (>2 lines, no '??')", code_stat, resp_stat))
 
     # STAT with path argument
     code_stat_p, resp_stat_p = client.send_cmd("STAT /")

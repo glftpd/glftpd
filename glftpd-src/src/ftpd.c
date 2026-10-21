@@ -3636,10 +3636,14 @@ void vlreply_noflush(int n, char *fmt, va_list valist, int dolrep)
 {
     char outbuf[BUFSIZ];
     if (dolrep) {
-        if (usecolor)
-            gl_printf(&ctrl_conn, "%d- %c[1;37m", n, 27);
-        else
-            gl_printf(&ctrl_conn, "%d- ", n);
+        if (n > 0) {
+            if (usecolor)
+                gl_printf(&ctrl_conn, "%d- %c[1;37m", n, 27);
+            else
+                gl_printf(&ctrl_conn, "%d- ", n);
+        } else if (usecolor) {
+            gl_printf(&ctrl_conn, "%c[1;37m", 27);
+        }
         vsnprintf(outbuf, BUFSIZ - 1, fmt, valist);
         for (int i = 0; outbuf[i]; i++) {
             if (outbuf[i] == '\r' || outbuf[i] == '\n')

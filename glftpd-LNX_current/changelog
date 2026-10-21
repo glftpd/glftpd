@@ -2,6 +2,8 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.18 (2027-xx-xx):
+Fix:	Fixed STAT command output line breaks replaced with question marks by preserving multiline template
+	continuation formatting in stringreply while strictly sanitizing parameter newlines (issue #108).
 
 glFTPd v2.17 (2026-10-20):
 Fix:	Fixed FTP Bounce / SSRF security vulnerability during PORT/EPRT and FXP transfers. Destination

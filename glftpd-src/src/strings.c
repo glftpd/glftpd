@@ -91,9 +91,12 @@ int read_stringfile(char *filename)
                 continue;
             }
             while ((tokptr = strstr(textnodeptr->text, "\\r\\n"))) {
-                tokptr[0] = '\r';
-                tokptr[1] = '\n';
-                memmove(tokptr + 2, tokptr + 4, strlen(tokptr + 4) + 1);
+                tokptr[0] = '\x1e';
+                memmove(tokptr + 1, tokptr + 4, strlen(tokptr + 4) + 1);
+            }
+            while ((tokptr = strstr(textnodeptr->text, "\r\n"))) {
+                tokptr[0] = '\x1e';
+                memmove(tokptr + 1, tokptr + 2, strlen(tokptr + 2) + 1);
             }
             tokptr = strtok(NULL, "\n");
         }                       /* for */
@@ -105,6 +108,24 @@ int read_stringfile(char *filename)
         }
     }                           /* while */
     return 0;
+}
+
+static void emit_stringreply_lines(int msgcode, void (*first_replyfunc)(int, char *, ...), char *formatted)
+{
+    char *cur = formatted;
+    int first = 1;
+    while (cur) {
+        char *next = strchr(cur, '\x1e');
+        if (next)
+            *next = '\0';
+        if (first) {
+            first_replyfunc(msgcode, "%s", cur);
+            first = 0;
+        } else {
+            lreply(0, "%s", cur);
+        }
+        cur = next ? next + 1 : NULL;
+    }
 }
 
 void stringreply(int msgcode, int stringnum, char lreply_only, ...)
@@ -136,7 +157,10 @@ void stringreply(int msgcode, int stringnum, char lreply_only, ...)
                         va_start(argp, lreply_only);    /* process variable arguments */
                         vsnprintf(outbuf, sizeof(outbuf), list2->text, argp);
                         va_end(argp);
-                        replyfunc(msgcode, "%s", outbuf);
+                        if (strchr(outbuf, '\x1e') != NULL)
+                            emit_stringreply_lines(msgcode, replyfunc, outbuf);
+                        else
+                            replyfunc(msgcode, "%s", outbuf);
                     }
                     return;
                 }
@@ -145,7 +169,13 @@ void stringreply(int msgcode, int stringnum, char lreply_only, ...)
                     if (show_message(msgcode, list2->text + 6) < 1)
                         lreply(msgcode, "Invalid file %s", list2->text + 6);
                 } else {
-                    lreply(msgcode, "%s", list2->text);
+                    if (strchr(list2->text, '\x1e') != NULL) {
+                        char tmp[BUFSIZ];
+                        gl_trunc_strcpy(tmp, list2->text, sizeof(tmp));
+                        emit_stringreply_lines(msgcode, lreply, tmp);
+                    } else {
+                        lreply(msgcode, "%s", list2->text);
+                    }
                 }
                 list2 = list2->next;
             }
