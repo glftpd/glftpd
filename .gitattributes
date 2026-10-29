@@ -1,6 +1,6 @@
 * text=auto
 
-*.sh text
+*.sh text eol=lf
 *.pl text
 *.c text
 *.h text

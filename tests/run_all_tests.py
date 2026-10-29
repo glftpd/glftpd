@@ -72,6 +72,7 @@ import test_remoteadmin_multichange_and_group_bounds
 import test_symlink_defense_and_nuke_confinement
 import test_ip_masks_cidr_bounds_and_path_boundaries
 import test_listing_sanitization_and_extended_ls
+import test_installation
 
 CATEGORIES = [
     {
@@ -129,6 +130,7 @@ CATEGORIES = [
             ("Symlink Defense, Directory Management & Path Confinement Policies", test_symlink_defense_and_nuke_confinement.run_tests),
             ("IP Mask Normalization, CIDR Boundaries & Path Confinement Policies", test_ip_masks_cidr_bounds_and_path_boundaries.run_tests),
             ("Listing Sanitization, Issue #105 Mitigation & Extended LS Switches", test_listing_sanitization_and_extended_ls.run_tests),
+            ("Installation Scripts, Key Generation & Platform Portability", test_installation.run_tests),
         ]
     },
     {

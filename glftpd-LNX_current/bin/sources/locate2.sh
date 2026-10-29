@@ -1,6 +1,9 @@
-#!/bin/bash -
+#!/bin/sh
 # locate.sh by Usurper (November 1999)
 # 4/10/2000;	updated by djsmoke (djsmoke@optonline.net)
+
+PATH="/bin:/usr/bin:$PATH"
+export PATH
 
 #### IMPORTANT: make sure you have the following binaries in /bin:
 ####            wc, find, echo, bash, cut, cat and rm
