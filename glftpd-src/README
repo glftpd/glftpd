@@ -3,7 +3,7 @@ Version:        see src/vers.c
 Entered-Date:   I'm too lazy to change this every time
 Description:    ftp server program based on wu-ftpd
 Author:         bloody_a@glftpd.com
-Primary-Site:   http://www.glftpd.com
+Primary-Site:   https://github.com/glftpd/glftpd
 Copying-Policy: Freeware
 
 Compilation:
