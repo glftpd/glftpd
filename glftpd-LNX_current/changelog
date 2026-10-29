@@ -8,9 +8,10 @@ New:	Added "xdupe_file_check <0|1|2>" configuration option to control how files 
 	Mode 2 reports only complete files as dupes (skips both 0-byte files and in-progress/incomplete files).
 Fix:	Fixed STAT command output line breaks replaced with question marks by preserving multiline template
 	continuation formatting in stringreply while strictly sanitizing parameter newlines (issue #108).
-Fix:	Fixed FreeBSD shell script portability issues in dated.sh, locate.sh, locate2.sh, and libcopy.sh
-	by replacing /bin/bash shebangs with standard POSIX /bin/sh (bash is located in /usr/local/bin
-	on FreeBSD), updating PATH for system utilities, and fixing bracket syntax in libcopy.sh.
+Fix:	Fixed FreeBSD and POSIX shell script portability issues in installgl.sh, dated.sh, locate.sh,
+	locate2.sh, and libcopy.sh by replacing /bin/bash shebangs and bashisms with standard POSIX /bin/sh
+	(bash is located in /usr/local/bin on FreeBSD), updating PATH for system utilities, and fixing bracket
+	syntax in libcopy.sh.
 New:	Added "create.sh" executable wrapper script for "create_server_key.sh" to easily generate SSL/TLS
 	ECDSA and RSA certificates.
 New:	Added automated installation and script portability test suite (test_installation.py) covering Linux

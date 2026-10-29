@@ -1014,26 +1014,30 @@ echo ""
 [ -f /etc/rlinetd.conf ] && SUPERSERVERS="${SUPERSERVERS} rlinetd"
 [ -d /etc/systemd/system ] && SUPERSERVERS="${SUPERSERVERS} systemd"
 [ "${os}" = "darwin" ] && SUPERSERVERS="${SUPERSERVERS} launchd"
-COUNT_SUPERSERVERS=( $SUPERSERVERS )
-if [ ${#COUNT_SUPERSERVERS[@]} -eq 0 ]; then
+set -- $SUPERSERVERS
+if [ $# -eq 0 ]; then
     echo "ERROR: Can't determine if you are using (openbsd-)inetd, rlinetd, xinetd or launchd!"
     echo "This is usually because neither is running at the moment -"
     echo "install/start one of them and re-run this installer."
     exit 1
-elif [ ${#COUNT_SUPERSERVERS[@]} -eq 1 ]; then
-    netd="${SUPERSERVERS:1:1}";
+elif [ $# -eq 1 ]; then
+    netd=`echo "$1" | cut -c1`
 else
     unset whichnetd
+    s_options=""
     for superserver in ${SUPERSERVERS}; do
-        s_options="${s_options}${superserver:0:1}";
+        s_opt=`echo "$superserver" | cut -c1`
+        s_options="${s_options}${s_opt}"
     done
     until [ -n "$whichnetd" ]; do
         for superserver in ${SUPERSERVERS}; do
-            printf "[\033[1m${superserver:0:1}\033[0m]${superserver:1}\n"
+            s_first=`echo "$superserver" | cut -c1`
+            s_rest=`echo "$superserver" | cut -c2-`
+            printf "[\033[1m%s\033[0m]%s\n" "$s_first" "$s_rest"
         done
         echo -n "choose superserver: "
         read whichnetd
-        whichnetd=$(echo ${whichnetd}|tr '[:upper:]' '[:lower:]')
+        whichnetd=`echo "${whichnetd}" | tr '[:upper:]' '[:lower:]'`
         case "${s_options}" in
             *${whichnetd}*) netd=${whichnetd} ;;
             *) echo "pick one!"; unset whichnetd; continue ;;
@@ -1442,10 +1446,10 @@ elif [ "$netd" = "l" ]; then
     echo -n "Configuring launchd for glftpd . . . "
 
     [ ! -z "$dummyflag" ] && dummyflag="<string>$dummyflag</string>"
-    [ ! -z "$confpath" ] && confpath=${confpath//[[:space:]]/}
+    [ ! -z "$confpath" ] && confpath=`echo "$confpath" | tr -d '[:space:]'`
     [ ! -z "$confpath" ] && confpath="<string>$confpath</string>"
     [ ! -z "$glstrings" ] && glstrings="<string>$glstrings</string>"
-    [ ! -z "$euroweek" ] && euroweek="${euroweek%"${euroweek##*[![:space:]]}"}"
+    [ ! -z "$euroweek" ] && euroweek=`echo "$euroweek" | tr -d '[:space:]'`
     [ ! -z "$euroweek" ] && euroweek="<string>$euroweek</string>"
 
     cat <<EOF > /Library/LaunchDaemons/eu.glftpd.$servicename.plist
