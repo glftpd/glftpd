@@ -44,7 +44,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Restore OpenSSL cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         id: cache-openssl
         with:
           path: |
@@ -54,7 +54,7 @@ jobs:
           key: debian-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
 
       - name: Restore zlib-ng cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         id: cache-zlib-ng
         with:
           path: |
@@ -205,7 +205,7 @@ jobs:
           echo "Linux release archive validated and created successfully: ${RELEASE_NAME}.tgz (${ARCHIVE_SIZE} bytes)"
 
       - name: Save OpenSSL cache
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         if: steps.cache-openssl.outputs.cache-hit != 'true'
         with:
           path: |
@@ -215,7 +215,7 @@ jobs:
           key: debian-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
 
       - name: Save zlib-ng cache
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         if: steps.cache-zlib-ng.outputs.cache-hit != 'true'
         with:
           path: |
@@ -295,7 +295,7 @@ jobs:
           exit $TEST_RESULT
 
       - name: Cache Linux release package
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: ${{ steps.build-step.outputs.release_name }}.tgz
           key: linux-package-${{ github.run_id }}-${{ github.run_attempt }}
@@ -406,7 +406,7 @@ jobs:
           echo "retention_days=${RETENTION_DAYS}" >> "$GITHUB_OUTPUT"
 
       - name: Restore FreeBSD OpenSSL cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         id: cache-openssl
         with:
           path: |
@@ -416,7 +416,7 @@ jobs:
           key: freebsd-15-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
 
       - name: Restore FreeBSD zlib-ng cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         id: cache-zlib-ng
         with:
           path: |
@@ -589,7 +589,7 @@ jobs:
           fi
 
       - name: Save FreeBSD OpenSSL cache
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         if: steps.cache-openssl.outputs.cache-hit != 'true'
         with:
           path: |
@@ -599,7 +599,7 @@ jobs:
           key: freebsd-15-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
 
       - name: Save FreeBSD zlib-ng cache
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         if: steps.cache-zlib-ng.outputs.cache-hit != 'true'
         with:
           path: |
@@ -609,7 +609,7 @@ jobs:
           key: freebsd-15-zlib-ng-${{ hashFiles('zlib-ng/build_zlib-ng.sh') }}
 
       - name: Cache FreeBSD release package
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: ${{ steps.meta.outputs.release_name }}.tgz
           key: freebsd-package-${{ github.run_id }}-${{ github.run_attempt }}
@@ -630,7 +630,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Restore Linux release package
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: ${{ needs.build-linux.outputs.release_name }}.tgz
           key: linux-package-${{ github.run_id }}-${{ github.run_attempt }}
@@ -638,7 +638,7 @@ jobs:
           fail-on-cache-miss: true
 
       - name: Restore FreeBSD release package
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: ${{ needs.build-freebsd.outputs.release_name }}.tgz
           key: freebsd-package-${{ github.run_id }}-${{ github.run_attempt }}

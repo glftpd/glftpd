@@ -130,6 +130,14 @@ CATEGORIES = [
             ("Symlink Defense, Directory Management & Path Confinement Policies", test_symlink_defense_and_nuke_confinement.run_tests),
             ("IP Mask Normalization, CIDR Boundaries & Path Confinement Policies", test_ip_masks_cidr_bounds_and_path_boundaries.run_tests),
             ("Listing Sanitization, Issue #105 Mitigation & Extended LS Switches", test_listing_sanitization_and_extended_ls.run_tests),
+        ]
+    },
+    {
+        "id": "install",
+        "title": "Installation, Packaging & Platform Portability",
+        "icon": "📦",
+        "description": "Packaging layout integrity, POSIX shebang compliance, key/certificate generation, dated/locate helpers, and daemon installation.",
+        "suites": [
             ("Installation Scripts, Key Generation & Platform Portability", test_installation.run_tests),
         ]
     },
@@ -186,7 +194,7 @@ def generate_markdown_summary(category_results, total_elapsed, host, port):
         lines.append(f"*{cat['description']}*\n")
 
         # For curl and fuzzing, default open details; for others, standard details
-        details_open = " open" if cat["id"] in ("curl", "fuzzing") else ""
+        details_open = " open" if cat["id"] in ("curl", "fuzzing", "install") else ""
         lines.append(f"<details{details_open}>")
         lines.append(f"<summary><b>View {cat['title']} Breakdown ({cat['tests_passed']}/{cat['tests_run']} checks passed in {cat['elapsed']:.2f}s)</b></summary>\n")
 
@@ -224,7 +232,7 @@ def main():
     parser = argparse.ArgumentParser(description="glFTPd Master Security & Functionality Test Runner")
     parser.add_argument("host", nargs="?", default="127.0.0.1", help="Target server host (default: 127.0.0.1)")
     parser.add_argument("port", nargs="?", type=int, default=2121, help="Target server port (default: 2121)")
-    parser.add_argument("--category", "-c", default="all", choices=["all", "curl", "fuzzing", "security", "core"],
+    parser.add_argument("--category", "-c", default="all", choices=["all", "curl", "fuzzing", "security", "core", "install"],
                         help="Filter execution to a specific test category (default: all)")
     parser.add_argument("--output-summary", "-o", default="test_summary.md", help="Markdown summary file path")
     parser.add_argument("--list", "-l", action="store_true", help="List all registered test suites and exit")
