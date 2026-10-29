@@ -2,6 +2,10 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.18 (2027-xx-xx):
+New:	Added "xdupe_file_check <0|1|2>" configuration option to control how files are filtered in X-DUPE reports.
+	Mode 0 (new default) reports any existing file matching xdupe filemasks (including 0-byte and incomplete).
+	Mode 1 reports incomplete files as dupes, but skips 0-byte files (legacy glFTPd behavior).
+	Mode 2 reports only complete files as dupes (skips both 0-byte files and in-progress/incomplete files).
 Fix:	Fixed STAT command output line breaks replaced with question marks by preserving multiline template
 	continuation formatting in stringreply while strictly sanitizing parameter newlines (issue #108).
 

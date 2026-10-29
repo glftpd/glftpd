@@ -869,8 +869,16 @@ void show_xdupe(char *fullname, int replymode)
             continue;
         if (!S_ISREG(s.st_mode))        /* not a regular file */
             continue;
-        if (s.st_size <= 0)
-            continue;
+        if (xdupe_file_check == 1) {
+            /* Legacy mode: report incomplete files (>0 bytes), but skip 0-byte files */
+            if (s.st_size <= 0)
+                continue;
+        } else if (xdupe_file_check == 2) {
+            /* Strict mode: skip 0-byte files and incomplete transfers (finished files are 0644) */
+            if (s.st_size <= 0 || (s.st_mode & 0777) != 0644)
+                continue;
+        }
+        /* Mode 0 (default): report any regular file that exists on disk (including 0-byte and incomplete) */
         /* Being in here means we found a file to show as x-dupe */
         switch (send_xdupe) {
         case 3:                /* mode 3 = 1 file per line, no size limit */

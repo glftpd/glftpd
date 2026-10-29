@@ -77,6 +77,7 @@ extern int nocolorformat;
 extern int non_exempt;
 extern int optopt;
 extern int send_xdupe;
+extern int xdupe_file_check;
 extern int sscn_on;
 extern int timeout;
 extern int total_sim_downloads;

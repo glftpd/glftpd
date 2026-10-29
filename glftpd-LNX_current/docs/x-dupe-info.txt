@@ -165,7 +165,25 @@ lines should be removed from your upload queue.
 
 ==============================================================================
 
-4. Acknowledgements
+4. Server configuration: xdupe_file_check
+
+Server administrators can configure how glFTPd filters files when generating
+X-DUPE reports using the "xdupe_file_check" directive in glftpd.conf:
+
+  xdupe_file_check 0
+    Report any regular file that exists on disk as a dupe, including 0-byte
+    files and in-progress/incomplete uploads. (Default)
+
+  xdupe_file_check 1
+    Report incomplete files as dupes, but skip 0-byte files (legacy behavior).
+
+  xdupe_file_check 2
+    Only report completed files as dupes (skips both 0-byte files and
+    in-progress/incomplete uploads; checks that permissions are 0644).
+
+==============================================================================
+
+5. Acknowledgements
 
 Thanks go to ...
 

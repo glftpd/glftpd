@@ -1905,6 +1905,17 @@ xdupe <filemask> [filemask ...]
 	Example: xdupe *.zip *.r?? *.gz *.tgz
 	This will report zips, rars, gzips and gzipped tars on the x-dupe line.
 
+xdupe_file_check <0|1|2>
+	Controls which files matching the "xdupe" filemasks are reported in
+	X-DUPE lines.
+	Possible values are:
+	  0 = Report any regular file that exists as a dupe, including 0-byte
+	      files and in-progress/incomplete uploads. This is the default.
+	  1 = Report incomplete files as dupes, but skip 0-byte files (the legacy
+	      glFTPd behavior).
+	  2 = Only report completed files as dupes (skips both 0-byte files and
+	      in-progress/incomplete uploads; checks that permissions are 0644).
+
 add_feat_capability [feat ...]
 	Adds a list of "feat" responsibilities to the FEAT command reposnse.
 
@@ -2763,7 +2774,8 @@ site xdupe [#]
 	this is turned on, glFTPd will give a list of files, preceded by the
 	string "X-DUPE: ", right before the usual "this file is a dupe" message.
 	The files are first matched against a list of file masks on the "xdupe"
-	line in glftpd.conf. See the included x-dupe-info.txt for more details.
+	line in glftpd.conf, and filtered according to "xdupe_file_check".
+	See the included x-dupe-info.txt for more details.
 	Known client to support this is pftp.
 
 

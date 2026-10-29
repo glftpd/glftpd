@@ -189,6 +189,9 @@ calc_crc *.[Rr][Aa][Rr] *.[Rr][0-9][0-9] /site/sfv *.[Aa][Rr][Jj] *.[Aa][0-9][0-
 #is duped and if the x-dupe option is activated.
 xdupe *.zip *.[Rr]?? *.gz
 
+# X-DUPE file check mode: 0=all (default), 1=skip 0-byte, 2=skip 0-byte & incomplete
+xdupe_file_check 0
+
 show_diz	.message
 show_diz	FILE_ID.DIZ
 

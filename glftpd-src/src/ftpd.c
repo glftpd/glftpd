@@ -211,6 +211,7 @@ int pasv_port_index = -1;
 int active_port_index = -1;
 int total_sim_downloads = -1, total_sim_uploads = -1;
 int send_xdupe = 0;             /* Send extended dupe information? */
+int xdupe_file_check = 0;       /* X-DUPE file check mode: 0=all, 1=skip 0-byte, 2=skip 0-byte & incomplete */
 static int dlratio;
 char testing_file = 0;          /* to make sure we don't run zipscript twice */
 int xferlog_msec = 0;           /* xferlog in milisecs */
@@ -5675,6 +5676,16 @@ void read_config_cache(void)
     entry = NULL;
     if (getaclentry("hide_incomplete_file_size", &entry) && ARG0) {
         hide_incomplete_file_size = atoi(ARG0);
+    }
+
+    entry = NULL;
+    xdupe_file_check = 0;
+    if (getaclentry("xdupe_file_check", &entry) && ARG0) {
+        xdupe_file_check = atoi(ARG0);
+        if (xdupe_file_check < 0 || xdupe_file_check > 2) {
+            errorlog("xdupe_file_check must be 0, 1 or 2");
+            dologout(0);
+        }
     }
 
     entry = NULL;

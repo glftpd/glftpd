@@ -17,6 +17,7 @@ Verifies:
 - Server tagline configuration (tagline).
 - Hidden file patterns (hidden_files).
 - Anti-bounce & SSRF policy toggles (deny_fxp_loopback, deny_fxp_private, fxp_min_port).
+- X-DUPE file check policy modes and boundary validation (xdupe_file_check 0, 1, 2).
 - Configuration parser resilience (comments, tabs, whitespace).
 """
 
@@ -431,6 +432,36 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.assert_cmd(c17, "PORT 10,0,0,1,15,160", 500, "private", "deny_fxp_private yes enforces private subnet rejection")
             suite.assert_cmd(c17, "PORT 8,8,8,8,0,21", 500, "1024", "fxp_min_port 1024 enforces low port rejection")
             c17.close()
+
+        print("\n--- 17. X-DUPE File Check Policy (xdupe_file_check) ---")
+        for mode in (0, 1, 2):
+            cfg.reset_to_original()
+            cfg.set_directive("xdupe_file_check", f"xdupe_file_check {mode}")
+            time.sleep(0.2)
+            c_xd = GLClient(host, port)
+            if c_xd.connect():
+                c_xd.read_reply()
+                c_xd.login("glftpd", "any")
+                suite.assert_cmd(c_xd, "NOOP", 200, "noop", f"xdupe_file_check {mode} accepted and daemon stable")
+                c_xd.close()
+
+        # Boundary check: invalid value (out-of-range mode > 2 triggers errorlog + dologout)
+        cfg.reset_to_original()
+        cfg.set_directive("xdupe_file_check", "xdupe_file_check 99")
+        time.sleep(0.2)
+        c_xd_inv = GLClient(host, port)
+        if c_xd_inv.connect():
+            c_xd_inv.read_reply()
+            ok_inv, c_inv, r_inv = c_xd_inv.login("glftpd", "any")
+            suite.tests_run += 1
+            if not ok_inv or c_inv in (421, 530, 550) or c_xd_inv.sock is None:
+                print(f"[PASS] Invalid xdupe_file_check 99 rejected cleanly by daemon: {c_inv}")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Invalid xdupe_file_check rejection", True, f"Code {c_inv}"))
+            else:
+                print(f"[FAIL] Expected invalid xdupe_file_check 99 to trigger logout, but login succeeded: {c_inv}")
+                suite.failed_tests.append(("xdupe_file_check boundary", "login", "rejected/421", c_inv, r_inv))
+            c_xd_inv.close()
 
     finally:
         print("\n[*] Restoring original glftpd configuration files...")
