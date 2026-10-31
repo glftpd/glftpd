@@ -1,6 +1,12 @@
 * text=auto
 
 *.sh text eol=lf
+glftpd-LNX_current/bin/botscript text eol=lf
+glftpd-LNX_current/bin/delscript text eol=lf
+glftpd-LNX_current/bin/dirscript text eol=lf
+glftpd-LNX_current/bin/dupescript text eol=lf
+glftpd-LNX_current/bin/fxpscript text eol=lf
+glftpd-LNX_current/bin/zipscript text eol=lf
 *.pl text
 *.c text
 *.h text

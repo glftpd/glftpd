@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 #  Free space routine written by barkeep
 #  Modified by Oliwa (this version WORKS more efficiently)
 #
@@ -36,62 +36,74 @@ movedir=/glftpd/site/Archive
                          # your archive dir unless you have a
                          # special case.
 
-uploaddev=/dev/hdb1      # upload drive device. This is the same device
-                         # where uploads is contained in.
+uploaddev=/dev/hdb1      # upload drive device or directory path.
+                         # Linux: /dev/sdb1, /dev/hdb1, etc.
+                         # FreeBSD: /dev/ada0p1, /dev/da0p1, etc.
+                         # (or specify the directory path $uploads directly)
 
-archivedev=/dev/hdc1     # archive drive device.  This is the same device
-                         # where your archives is contained in.
+archivedev=/dev/hdc1     # archive drive device or directory path.
+                         # Linux: /dev/sdc1, /dev/hdc1, etc.
+                         # FreeBSD: /dev/ada1p1, /dev/da1p1, etc.
+                         # (or specify the directory path $archives directly)
 
 
 ########################## Do not modify below #####################
 echo " "
 echo " ************************************** "
-echo " * Space Creator by Barkeep and Oliwa   *
+echo " * Space Creator by Barkeep and Oliwa * "
 echo " ************************************** "
 echo " "
 
-# This deletes all nukes from your drive first.  What's
-# the sense of archiving nukes?
-
-#Nuking all nukes
-#cd /glftpd/site/Incoming
-#rm -fr */*NUKED*
-
+# Helper to query available free space in megabytes portably on Linux and FreeBSD
+get_free_space() {
+    dev="$1"
+    dir="$2"
+    avail=""
+    if [ -n "$dev" ] && df -m 2>/dev/null | grep -q "$dev"; then
+        avail=`df -m 2>/dev/null | grep "$dev" | awk '{print $4}' | head -n1`
+    elif [ -d "$dir" ]; then
+        avail=`df -m "$dir" 2>/dev/null | tail -n1 | awk '{print $4}'`
+    fi
+    echo "${avail:-0}"
+}
 
 # Calculate free space on upload device
-    freespace=`expr $freespace`
-    if [ `df -m | grep $uploaddev | awk '{print $4}'` -gt "$freespace" ]
-then
-       echo "More than $freespace megs free"
+    curr_free=`get_free_space "$uploaddev" "$uploads"`
+    if [ "$curr_free" -gt "$freespace" ]; then
+       echo "More than $freespace megs free ($curr_free MB available)"
        exit 0
     else
-       echo "Not enough free space remaining.  Free'ing Space."
+       echo "Not enough free space remaining ($curr_free MB available, need $freespace MB). Freeing space."
     fi
  
     echo " "
 
-     until [ `df -m | grep $uploaddev | awk '{print $4}'` -gt "$freespace" ]
-     do
+    until [ `get_free_space "$uploaddev" "$uploads"` -gt "$freespace" ]; do
         # Find oldest dir in uploads
-        OLDUP=`ls -r $uploads | tail -n1`
+        OLDUP=`ls -r "$uploads" 2>/dev/null | tail -n1`
+        if [ -z "$OLDUP" ]; then
+            echo "No more directories in $uploads to move!"
+            break
+        fi
         echo "$OLDUP will be moved to $movedir"
 
-        # chdir into that dir and calculate SPACENEEDED
-        SPACENEEDED=`du -ms /$uploads/$OLDUP | awk '{print $1}'`
-       
-        SPACENEEDED=`expr $SPACENEEDED`
+        # Calculate SPACENEEDED
+        SPACENEEDED=`du -ms "$uploads/$OLDUP" 2>/dev/null | awk '{print $1}'`
+        SPACENEEDED="${SPACENEEDED:-0}"
         echo " " 
-        until [ `df -m |grep $archivedev |awk '{print $4}'` -gt "$SPACENEEDED" ]
-        do
+        until [ `get_free_space "$archivedev" "$archives"` -gt "$SPACENEEDED" ]; do
              # Find oldest dir in archives
-             OLDARCH=`ls -r $archives | tail -n1`
-             echo "Removing the $OLDARCH   directory "
-             rm -fr $archives/$OLDARCH
+             OLDARCH=`ls -r "$archives" 2>/dev/null | tail -n1`
+             if [ -z "$OLDARCH" ]; then
+                 echo "No more directories in $archives to remove!"
+                 break
+             fi
+             echo "Removing the $OLDARCH directory"
+             rm -rf "$archives/$OLDARCH"
         done  
 
         # Move the Files to the Archives dir.
         echo "Moving $OLDUP to $movedir... "
-        mv $uploads/$OLDUP $movedir
+        mv "$uploads/$OLDUP" "$movedir"
         echo " "
     done
-    

@@ -8,10 +8,15 @@ New:	Added "xdupe_file_check <0|1|2>" configuration option to control how files 
 	Mode 2 reports only complete files as dupes (skips both 0-byte files and in-progress/incomplete files).
 Fix:	Fixed STAT command output line breaks replaced with question marks by preserving multiline template
 	continuation formatting in stringreply while strictly sanitizing parameter newlines (issue #108).
-Fix:	Fixed FreeBSD and POSIX shell script portability issues in installgl.sh, dated.sh, locate.sh,
-	locate2.sh, and libcopy.sh by replacing /bin/bash shebangs and bashisms with standard POSIX /bin/sh
-	(bash is located in /usr/local/bin on FreeBSD), updating PATH for system utilities, and fixing bracket
-	syntax in libcopy.sh.
+Fix:	Fixed FreeBSD and POSIX shell script portability issues across distribution helper scripts:
+	- Added portable date calculation supporting FreeBSD syntax (date -v-1d) in bin/dirscript and bin/dated.sh.
+	- Added gunzip and unrar to needed_bins in libcopy.sh for FreeBSD chroot zipscript execution.
+	- Fixed quoted glob in gcp/date.sh so chmod o-w properly applies to incoming dated directories.
+	- Replaced /bin/bash shebangs with portable POSIX /bin/sh in bin/delscript, bin/fxpscript,
+	  bin/sources/PassChk/compile.sh, and free space scripts (space1.sh and space2.sh).
+	- Replaced GNU ls --ignore in space2.sh with portable POSIX filtering and added FreeBSD disk support.
+	- Rewrote bin/sources/cred.sh in pure POSIX sh without bash array syntax and modernized userfile updates.
+	- Fixed FreeBSD compatibility in installgl.sh, locate.sh, locate2.sh, and libcopy.sh.
 New:	Added "create.sh" executable wrapper script for "create_server_key.sh" to easily generate SSL/TLS
 	ECDSA and RSA certificates.
 New:	Added automated installation and script portability test suite (test_installation.py) covering Linux

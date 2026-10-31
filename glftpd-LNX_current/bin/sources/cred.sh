@@ -7,10 +7,8 @@
 #
 #        by: ip@efnet
 #
-#
 #	ipfreely@internet-protocol.org
 #		ip*@#glftpd
-#
 #
 #	$1 Section Credit Will Be Transfered From
 #	$2 Amount of MB that will be transfered	
@@ -20,86 +18,99 @@
 #
 #	BACKUP YOUR USER DATABASE BEFORE TESTING!!!!!!!
 #
-#	NEEDS: expr,grep,test,awk,cat,sort,cut,wc
+#	NEEDS: expr,grep,test,awk,cat,cut,wc
 #
-#
-#
+
 ###### CONFIGURATION
 sections=3
-section[0]="Default"
-section[1]="0Day"
-section[2]="Mp3"
+SECTIONS="Default 0Day Mp3"
 #Path to user directory
-PUSER="$USER"
+PUSER="${PUSER:-$USER}"
 ######### END CONFIGURATION
 
-### Retrive Credit from the Userfile
-count=0
-until `test "$count" = "$sections"`
-
-do
-	placeh=`expr $count + 2`
-	credit[$count]=`grep "CREDITS*" $PUSER | cut -d " " -f$placeh`
-	count=`expr $count + 1`
-done
-#####
-
-####### Find Number of Stat Section To Transfer Credits From
-count=0
-until `test "$count" = "$sections"`
-do
-      if `test "${section[$count]}" = "$1"`; then
-		CFrom=$count
-      fi
-      count=`expr $count + 1`
-done
-if `test "$CFrom" = ""`; then
-	echo "ERROR ... $1 - No Such Section"
-	exit 1
+if [ $# -lt 3 ]; then
+    echo "Usage: $0 [from_section] [amount_mb] [to_section]"
+    exit 1
 fi
 
-######## Find Stat Section To Transfer to
-count=0
-until `test "$count" = "$sections"`
-do
-      if `test "${section[$count]}" = "$3"`; then
-                CTo=$count
-      fi
-      count=`expr $count + 1`
-done
-if `test "$CFrom" = ""`; then
-        echo "ERROR ... $3 - No Such Section"
-        exit 1
-fi  
+from_sec="$1"
+amount_mb="$2"
+to_sec="$3"
 
-####### Transfer Credit
-MB2=`expr $2 \* 1024`
-if `test $MB2 -gt ${credit[$CFrom]}`;then
-	echo "ERROR ... Insufficient Credit"
-	exit 1
+if [ ! -f "$PUSER" ]; then
+    echo "ERROR ... Userfile '$PUSER' not found"
+    exit 1
 fi
-credit[$CFrom]=`expr ${credit[$CFrom]} - $MB2`
-credit[$CTo]=`expr ${credit[$CTo]} + $MB2`
 
-### Write Out to File
-TMP=`cat -n $PUSER |grep CREDITS|awk '{print $1}'`
-HEAD=`expr $TMP - 1`
-head -n $HEAD $PUSER > $PUSER.NEW
-echo -n "CREDITS " >> $PUSER.NEW
-count=0
-until `test "$count" = "$sections"`
-do
-        echo -n ${credit[$count]} >> $PUSER.NEW
-	echo -n " " >> $PUSER.NEW
-        count=`expr $count + 1`
+# Retrieve CREDITS line from userfile
+credits_line=`grep '^CREDITS ' "$PUSER" 2>/dev/null`
+if [ -z "$credits_line" ]; then
+    echo "ERROR ... CREDITS line not found in $PUSER"
+    exit 1
+fi
+
+# Map sections and extract credits
+CFrom=""
+CTo=""
+idx=0
+for s in $SECTIONS; do
+    idx=`expr $idx + 1`
+    field=`expr $idx + 1`
+    val=`echo "$credits_line" | awk -v f="$field" '{print $f}'`
+    val="${val:-0}"
+    eval "credit_${idx}=\"$val\""
+    eval "section_${idx}=\"$s\""
+
+    if [ "$s" = "$from_sec" ]; then
+        CFrom=$idx
+    fi
+    if [ "$s" = "$to_sec" ]; then
+        CTo=$idx
+    fi
 done
-TMP=`cat $PUSER|sort -r|cat -n|grep "CREDITS"|awk '{print $1}'`
-TAIL=`expr $TMP - 3`
-tail -n $TAIL $PUSER >> $PUSER.NEW
-mv $PUSER.NEW $PUSER
-echo  "$2 Mb Transfered From $1 to $3"
+
+if [ -z "$CFrom" ]; then
+    echo "ERROR ... $from_sec - No Such Section"
+    exit 1
+fi
+
+if [ -z "$CTo" ]; then
+    echo "ERROR ... $to_sec - No Such Section"
+    exit 1
+fi
+
+# Transfer Credit (amount in MB converted to KB: MB * 1024)
+MB2=`expr "$amount_mb" \* 1024`
+eval "from_val=\$credit_${CFrom}"
+eval "to_val=\$credit_${CTo}"
+
+if [ "$MB2" -gt "$from_val" ]; then
+    echo "ERROR ... Insufficient Credit"
+    exit 1
+fi
+
+new_from=`expr "$from_val" - "$MB2"`
+new_to=`expr "$to_val" + "$MB2"`
+eval "credit_${CFrom}=\"$new_from\""
+eval "credit_${CTo}=\"$new_to\""
+
+# Construct new CREDITS line
+new_credits="CREDITS"
+i=1
+while [ "$i" -le "$sections" ]; do
+    eval "cv=\$credit_${i}"
+    new_credits="$new_credits $cv"
+    i=`expr $i + 1`
+done
+
+# Replace CREDITS line in userfile atomically
+awk -v new_cr="$new_credits" '{
+    if ($1 == "CREDITS") {
+        print new_cr
+    } else {
+        print $0
+    }
+}' "$PUSER" > "$PUSER.NEW" && mv "$PUSER.NEW" "$PUSER"
+
+echo "$amount_mb Mb Transfered From $from_sec to $to_sec"
 exit 0
-
-
-
-

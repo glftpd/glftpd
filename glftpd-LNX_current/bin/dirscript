@@ -12,10 +12,11 @@
 # then this script will check whether ../0202/dirname exists, and deny if
 # it does.
 
-date1=`date --date '1 days ago' +%m%d`
+# Calculate yesterday's date (FreeBSD/macOS uses 'date -v-1d', Linux/GNU uses 'date --date')
+date1=`date -v-1d +%m%d 2>/dev/null || date --date '1 days ago' +%m%d 2>/dev/null || date -d '1 day ago' +%m%d 2>/dev/null`
 cd "$2"
 if test -d "../$date1/$1" ; then
-  echo -e "Directory already exists in yesterday's dated dir\r"
+  printf "Directory already exists in yesterday's dated dir\r\n"
   exit 2;
 else
 # If you want to use echo and then exit with 0, you have to put "#0"

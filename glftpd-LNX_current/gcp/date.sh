@@ -14,11 +14,11 @@ RELATIVEINC="./incoming"
 date=`date +%m%d`
 
 # the following will make sure people can't upload to old dated dirs
-chmod o-w "$INCDIR/*"
+chmod o-w "$INCDIR"/* 2>/dev/null
 
 # this will create a new dated dir
-mkdir "$INCDIR/$date"
+mkdir -p "$INCDIR/$date"
 chmod 777 "$INCDIR/$date"
-cd "$SITEDIR"
+cd "$SITEDIR" 2>/dev/null || exit 1
 rm -f ./today
 ln -s "$RELATIVEINC/$date" today

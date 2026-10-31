@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 #
 # $1 = Direction of FXP "from" or "to"
 # $2 = IPv4
@@ -13,9 +13,9 @@
 # Example script for pre_fxp_check
 
 UNWANTED_LIST="127.0.0.1 127.0.0.2"
-if [[ -f "$4/$3" ]]; then
+if [ -f "$4/$3" ]; then
 	for UNWANTED in $UNWANTED_LIST; do
-		if [[ $UNWANTED == $2 ]]
+		if [ "$UNWANTED" = "$2" ]
 		then
 			echo "fxp denied."
 			exit 2;

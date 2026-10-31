@@ -5,12 +5,16 @@ Tests and verifies:
 - Distribution package structure and required files.
 - Shell script shebangs and POSIX portability for Linux and FreeBSD (no unportable /bin/bash).
 - Clean line endings (LF instead of CRLF) across all distribution shell scripts.
-- Shell syntax validation via 'sh -n' on all installation and helper scripts.
+- Shell syntax validation via 'sh -n' on all installation, helper, and maintenance scripts.
 - 'create.sh' wrapper functionality, argument forwarding, and usage reporting.
 - ECDSA and RSA TLS certificate/key generation via create.sh / create_server_key.sh.
 - 'dated.sh' execution, configurable GLDIR support, directory creation, and 'today' symlink management.
 - 'locate.sh' PATH portability for host and chroot environments.
-- 'libcopy.sh' argument parsing, pre-flight checks, and platform detection.
+- 'libcopy.sh' needed_bins coverage (gunzip, unrar), argument parsing, and pre-flight checks.
+- 'gcp/date.sh' unquoted glob syntax for chmod.
+- 'bin/dirscript' portable date calculation (-v-1d / --date).
+- 'space1.sh' / 'space2.sh' portability and non-GNU ls switches.
+- 'cred.sh' POSIX sh compliance without bash arrays and live credit transfer verification.
 - Live daemon installation responsiveness.
 """
 
@@ -93,8 +97,17 @@ def run_tests(host="127.0.0.1", port=2121):
         "installgl.sh",
         "libcopy.sh",
         os.path.join("bin", "dated.sh"),
+        os.path.join("bin", "dirscript"),
+        os.path.join("bin", "delscript"),
+        os.path.join("bin", "fxpscript"),
+        os.path.join("bin", "zipscript"),
         os.path.join("bin", "locate.sh"),
+        os.path.join("bin", "sources", "cred.sh"),
         os.path.join("bin", "sources", "locate2.sh"),
+        os.path.join("bin", "sources", "PassChk", "compile.sh"),
+        os.path.join("bin", "sources", "free_space_scripts", "space1.sh"),
+        os.path.join("bin", "sources", "free_space_scripts", "space2.sh"),
+        os.path.join("gcp", "date.sh"),
         "changelog",
     ]
 
@@ -121,9 +134,25 @@ def run_tests(host="127.0.0.1", port=2121):
         "create_server_key.sh",
         "installgl.sh",
         "libcopy.sh",
+        os.path.join("bin", "botscript"),
         os.path.join("bin", "dated.sh"),
+        os.path.join("bin", "delscript"),
+        os.path.join("bin", "dirscript"),
+        os.path.join("bin", "dupescript"),
+        os.path.join("bin", "fxpscript"),
         os.path.join("bin", "locate.sh"),
+        os.path.join("bin", "sitenfo.sh"),
+        os.path.join("bin", "sitezipchk.sh"),
+        os.path.join("bin", "siteziplist.sh"),
+        os.path.join("bin", "zipscript"),
+        os.path.join("bin", "sources", "compile.sh"),
+        os.path.join("bin", "sources", "cred.sh"),
         os.path.join("bin", "sources", "locate2.sh"),
+        os.path.join("bin", "sources", "PassChk", "compile.sh"),
+        os.path.join("bin", "sources", "free_space_scripts", "space1.sh"),
+        os.path.join("bin", "sources", "free_space_scripts", "space2.sh"),
+        os.path.join("gcp", "date.sh"),
+        os.path.join("gcp", "update.sh"),
     ]
 
     for rel in scripts_to_check:
@@ -218,6 +247,93 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.failed_tests.append((desc, "create_server_key.sh", "Usage before openssl check", "incorrect order", ""))
             print("  [FAIL] create_server_key.sh fails openssl check before showing usage")
 
+    # Verify libcopy.sh includes gunzip and unrar in needed_bins (FreeBSD zipscript support)
+    libcopy_path = os.path.join(dist_dir, "libcopy.sh")
+    if os.path.isfile(libcopy_path):
+        suite.tests_run += 1
+        with open(libcopy_path, "r", encoding="utf-8", errors="replace") as f:
+            lc_code = f.read()
+        has_gunzip = "gunzip" in lc_code
+        has_unrar = "unrar" in lc_code
+        desc = "libcopy.sh needed_bins includes gunzip and unrar"
+        if has_gunzip and has_unrar:
+            suite.tests_passed += 1
+            suite.test_cases.append((desc, True, "gunzip and unrar present in needed_bins"))
+            print("  [PASS] libcopy.sh includes gunzip and unrar in needed_bins")
+        else:
+            suite.test_cases.append((desc, False, f"gunzip={has_gunzip}, unrar={has_unrar}"))
+            suite.failed_tests.append((desc, "libcopy.sh", "gunzip and unrar in needed_bins", "missing", ""))
+            print("  [FAIL] libcopy.sh lacks gunzip or unrar in needed_bins")
+
+    # Verify gcp/date.sh uses unquoted glob so chmod o-w actually removes write permissions
+    gcp_date_path = os.path.join(dist_dir, "gcp", "date.sh")
+    if os.path.isfile(gcp_date_path):
+        suite.tests_run += 1
+        with open(gcp_date_path, "r", encoding="utf-8", errors="replace") as f:
+            gcp_date_code = f.read()
+        has_literal_quoted_glob = '"$INCDIR/*"' in gcp_date_code
+        has_correct_glob = '"$INCDIR"/*' in gcp_date_code
+        desc = "gcp/date.sh unquoted glob expansion for chmod o-w"
+        if has_correct_glob and not has_literal_quoted_glob:
+            suite.tests_passed += 1
+            suite.test_cases.append((desc, True, "Unquoted glob expansion found"))
+            print("  [PASS] gcp/date.sh uses unquoted glob for proper chmod expansion")
+        else:
+            suite.test_cases.append((desc, False, 'Found literal quoted glob "$INCDIR/*"'))
+            suite.failed_tests.append((desc, "gcp/date.sh", 'chmod o-w "$INCDIR"/*', "literal glob", ""))
+            print('  [FAIL] gcp/date.sh uses literal quoted glob "$INCDIR/*"')
+
+    # Verify bin/dirscript supports BSD date syntax (-v-1d) alongside GNU date (--date)
+    dirscript_path = os.path.join(dist_dir, "bin", "dirscript")
+    if os.path.isfile(dirscript_path):
+        suite.tests_run += 1
+        with open(dirscript_path, "r", encoding="utf-8", errors="replace") as f:
+            dirscript_code = f.read()
+        has_bsd_date = "-v-1d" in dirscript_code
+        desc = "bin/dirscript supports BSD date syntax (-v-1d)"
+        if has_bsd_date:
+            suite.tests_passed += 1
+            suite.test_cases.append((desc, True, "BSD date -v-1d supported"))
+            print("  [PASS] bin/dirscript supports BSD date (-v-1d)")
+        else:
+            suite.test_cases.append((desc, False, "Only GNU date syntax present"))
+            suite.failed_tests.append((desc, "bin/dirscript", "date -v-1d fallback", "missing", ""))
+            print("  [FAIL] bin/dirscript lacks BSD date syntax")
+
+    # Verify space2.sh avoids GNU-only ls --ignore option
+    space2_path = os.path.join(dist_dir, "bin", "sources", "free_space_scripts", "space2.sh")
+    if os.path.isfile(space2_path):
+        suite.tests_run += 1
+        with open(space2_path, "r", encoding="utf-8", errors="replace") as f:
+            space2_code = f.read()
+        has_gnu_ignore = "--ignore=" in space2_code
+        desc = "space2.sh avoids GNU-only ls --ignore switch"
+        if not has_gnu_ignore:
+            suite.tests_passed += 1
+            suite.test_cases.append((desc, True, "No GNU ls --ignore found"))
+            print("  [PASS] space2.sh uses portable listing filter without --ignore")
+        else:
+            suite.test_cases.append((desc, False, "Found GNU ls --ignore switch"))
+            suite.failed_tests.append((desc, "space2.sh", "portable filtering without --ignore", "--ignore found", ""))
+            print("  [FAIL] space2.sh contains GNU-only ls --ignore switch")
+
+    # Verify cred.sh avoids bash array syntax
+    cred_path = os.path.join(dist_dir, "bin", "sources", "cred.sh")
+    if os.path.isfile(cred_path):
+        suite.tests_run += 1
+        with open(cred_path, "r", encoding="utf-8", errors="replace") as f:
+            cred_code = f.read()
+        has_bash_arrays = "section[" in cred_code or "credit[" in cred_code or "${section[" in cred_code
+        desc = "cred.sh POSIX compliance without bash array syntax"
+        if not has_bash_arrays:
+            suite.tests_passed += 1
+            suite.test_cases.append((desc, True, "Pure POSIX syntax, no arrays"))
+            print("  [PASS] cred.sh avoids bash array syntax and is POSIX compliant")
+        else:
+            suite.test_cases.append((desc, False, "Found bash array syntax in #!/bin/sh script"))
+            suite.failed_tests.append((desc, "cred.sh", "POSIX syntax without arrays", "bash arrays found", ""))
+            print("  [FAIL] cred.sh contains bash array syntax")
+
     # =========================================================================
     # 4. Shell Syntax Verification ('sh -n')
     # =========================================================================
@@ -254,12 +370,11 @@ def run_tests(host="127.0.0.1", port=2121):
         print("  [SKIP] sh binary not found on this host; skipping sh -n syntax tests.")
 
     # =========================================================================
-    # 5. 'create.sh' Wrapper Execution & Parameter Handling
+    # 5. 'create.sh' Wrapper Execution & CLI Interface
     # =========================================================================
     print("\n--- 5. 'create.sh' Wrapper Execution & CLI Interface ---")
     create_wrapper = os.path.join(dist_dir, "create.sh")
     if sh_bin and os.path.isfile(create_wrapper):
-        # Test 5a: Running create.sh with no args should print usage and exit code 1
         suite.tests_run += 1
         desc = "create.sh invocation with no arguments displays usage"
         try:
@@ -284,7 +399,6 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.failed_tests.append((desc, "create.sh", "run without args", "exception", str(e)))
             print(f"  [FAIL] Execution exception in create.sh: {e}")
 
-        # Test 5b: Running create.sh with --help flag
         suite.tests_run += 1
         desc = "create.sh invocation with --help displays usage"
         try:
@@ -309,7 +423,7 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.failed_tests.append((desc, "create.sh --help", "run with --help", "exception", str(e)))
             print(f"  [FAIL] Execution exception in create.sh --help: {e}")
 
-        # Test 5c: Real Certificate Generation if openssl is available
+        # Real Certificate Generation if openssl is available
         if openssl_bin:
             ssl_env = os.environ.copy()
             ssl_env["OPENSSLBIN"] = openssl_bin.replace("\\", "/")
@@ -317,7 +431,6 @@ def run_tests(host="127.0.0.1", port=2121):
             ssl_env["PATH"] = f"{os.path.dirname(openssl_bin)}{os.pathsep}{ssl_env.get('PATH', '')}"
 
             with tempfile.TemporaryDirectory() as tmpdir:
-                # Test ECDSA generation (default)
                 suite.tests_run += 1
                 desc = "create.sh generates ECDSA certificate/key pair (ftpd-ecdsa.pem)"
                 try:
@@ -350,7 +463,6 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.failed_tests.append((desc, "create.sh ecdsa", "pem generation", "exception", str(e)))
                     print(f"  [FAIL] Execution exception generating ECDSA cert: {e}")
 
-                # Test RSA generation
                 suite.tests_run += 1
                 desc = "create.sh generates RSA certificate/key pair (ftpd-rsa.pem)"
                 try:
@@ -400,7 +512,6 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.tests_run += 1
             desc = "dated.sh executes cleanly with GLDIR override"
             env = os.environ.copy()
-            # Convert Windows backslashes to forward slashes for POSIX sh if needed
             env["GLDIR"] = tmp_gl.replace("\\", "/")
 
             try:
@@ -432,7 +543,6 @@ def run_tests(host="127.0.0.1", port=2121):
                 suite.failed_tests.append((desc, "bin/dated.sh", "execution", "exception", str(e)))
                 print(f"  [FAIL] Execution exception in dated.sh: {e}")
 
-            # Test idempotency: running a second time should succeed and update cleanly
             suite.tests_run += 1
             desc = "dated.sh idempotency (second run cleans existing symlink without error)"
             try:
@@ -463,7 +573,6 @@ def run_tests(host="127.0.0.1", port=2121):
     # 7. 'libcopy.sh' Pre-flight & Argument Handling
     # =========================================================================
     print("\n--- 7. 'libcopy.sh' Pre-flight Checks & CLI Handling ---")
-    libcopy_path = os.path.join(dist_dir, "libcopy.sh")
     if sh_bin and os.path.isfile(libcopy_path):
         suite.tests_run += 1
         desc = "libcopy.sh with non-existent path handles failure gracefully"
@@ -476,9 +585,6 @@ def run_tests(host="127.0.0.1", port=2121):
                 text=True
             )
             out = res.stdout + res.stderr
-            # If supported OS, it exits 0 with "Oops! I think you wrote wrong path."
-            # If unsupported OS (e.g. CYGWIN on Windows), it exits 1 with platform message.
-            # In either case, it must not fail with shell syntax errors.
             has_no_syntax_error = "syntax error" not in out.lower() and "unexpected token" not in out.lower()
             if has_no_syntax_error:
                 suite.tests_passed += 1
@@ -496,9 +602,80 @@ def run_tests(host="127.0.0.1", port=2121):
         print("  [SKIP] sh binary not found; skipping libcopy.sh tests.")
 
     # =========================================================================
-    # 8. Daemon Installation & Port Responsiveness
+    # 8. 'cred.sh' Multi-Stat Section Credit Transfer Execution
     # =========================================================================
-    print("\n--- 8. Daemon Installation Responsiveness ---")
+    print("\n--- 8. 'cred.sh' Section Credit Transfer Execution ---")
+    if sh_bin and os.path.isfile(cred_path):
+        with tempfile.TemporaryDirectory() as tmp_userdir:
+            test_userfile = os.path.join(tmp_userdir, "testuser")
+            # 204800 KB (200 MB), 102400 KB (100 MB), 51200 KB (50 MB)
+            with open(test_userfile, "w", encoding="utf-8", newline="\n") as f:
+                f.write("FLAGS 1\nRATIO 3\nCREDITS 204800 102400 51200\nIP 127.0.0.1\n")
+
+            env = os.environ.copy()
+            env["PUSER"] = test_userfile.replace("\\", "/")
+
+            # Test 8a: Successful transfer of 50 MB from Default (sec 1) to 0Day (sec 2)
+            suite.tests_run += 1
+            desc = "cred.sh transfers 50 MB between sections using POSIX sh"
+            try:
+                res = subprocess.run(
+                    [sh_bin, cred_path, "Default", "50", "0Day"],
+                    env=env,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    timeout=10,
+                    text=True
+                )
+                with open(test_userfile, "r", encoding="utf-8") as f:
+                    updated_content = f.read()
+
+                # Default should be 204800 - 51200 = 153600; 0Day should be 102400 + 51200 = 153600
+                expected_line = "CREDITS 153600 153600 51200"
+                if res.returncode == 0 and expected_line in updated_content:
+                    suite.tests_passed += 1
+                    suite.test_cases.append((desc, True, "50 MB transferred: CREDITS 153600 153600 51200"))
+                    print("  [PASS] cred.sh successfully transferred 50 MB between sections")
+                else:
+                    suite.test_cases.append((desc, False, f"Code {res.returncode}, out: {res.stdout.strip()}"))
+                    suite.failed_tests.append((desc, "cred.sh Default 50 0Day", expected_line, res.returncode, updated_content))
+                    print(f"  [FAIL] cred.sh failed: code {res.returncode}, output: {res.stdout.strip()}")
+            except Exception as e:
+                suite.test_cases.append((desc, False, str(e)))
+                suite.failed_tests.append((desc, "cred.sh", "execution", "exception", str(e)))
+                print(f"  [FAIL] cred.sh execution exception: {e}")
+
+            # Test 8b: Reject insufficient credits (attempting to transfer 200 MB when only 150 MB available)
+            suite.tests_run += 1
+            desc = "cred.sh rejects transfer when credits are insufficient"
+            try:
+                res = subprocess.run(
+                    [sh_bin, cred_path, "Default", "200", "0Day"],
+                    env=env,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    timeout=10,
+                    text=True
+                )
+                if res.returncode == 1 and "Insufficient Credit" in (res.stdout + res.stderr):
+                    suite.tests_passed += 1
+                    suite.test_cases.append((desc, True, "Insufficient Credit detected"))
+                    print("  [PASS] cred.sh properly rejected transfer exceeding available credit")
+                else:
+                    suite.test_cases.append((desc, False, f"Code {res.returncode}"))
+                    suite.failed_tests.append((desc, "cred.sh insufficient", "exit code 1", res.returncode, res.stdout))
+                    print(f"  [FAIL] cred.sh did not reject insufficient credit: code {res.returncode}")
+            except Exception as e:
+                suite.test_cases.append((desc, False, str(e)))
+                suite.failed_tests.append((desc, "cred.sh insufficient", "rejection", "exception", str(e)))
+                print(f"  [FAIL] cred.sh exception: {e}")
+    else:
+        print("  [SKIP] sh binary not found; skipping cred.sh execution tests.")
+
+    # =========================================================================
+    # 9. Daemon Installation & Port Responsiveness
+    # =========================================================================
+    print("\n--- 9. Daemon Installation Responsiveness ---")
     c = GLClient(host, port)
     if c.connect(retries=1):
         c.read_reply()
