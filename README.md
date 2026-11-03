@@ -183,7 +183,7 @@ You can override toolchain defaults by passing standard environment variables:
 ./configure --without-tls
 
 # Custom OpenSSL path
-./configure --with-tls-path /opt/openssl-4.0.3
+./configure --with-tls-path /opt/openssl-4.1.0
 ```
 
 ---

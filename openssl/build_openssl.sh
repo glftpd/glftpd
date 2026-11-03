@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-OPENSSL_DIR=openssl-4.0.3
+OPENSSL_DIR=openssl-4.1.0
 OPENSSL_BINS=`pwd`/openssl_bins
 OPENSSL_BINS_STATIC="$OPENSSL_BINS"-static
 OPENSSL_PKG=$OPENSSL_DIR.tar.gz

@@ -16,4 +16,5 @@
 # Python cache
 __pycache__/
 *.py[cod]
+test_summary.md
 
