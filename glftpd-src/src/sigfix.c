@@ -24,6 +24,7 @@
 
 static sigset_t saved_sigmask;
 sigset_t block_sigmask;         /* used in ftpd.c */
+static int in_sigfix_error = 0;
 #endif
 
 int delaying = 0;
@@ -33,7 +34,7 @@ int enable_signaling()
 {
 #ifdef NEED_SIGFIX
     // if our user has uid 0 in gl passwd anyway, we dont bother
-    if (userid == 0) {
+    if (userid == 0 || in_sigfix_error) {
         return 0;
     }
 
@@ -58,8 +59,10 @@ int enable_signaling()
             assert(0);          // failed to enable delaying
         }
     } else {
+        in_sigfix_error = 1;
         errorlog("called enable_signaling again without calling delay_signaling");
         print_trace();
+        in_sigfix_error = 0;
     }
 #endif
     return (0);
@@ -71,7 +74,7 @@ int delay_signaling()
 #ifdef NEED_SIGFIX
 
     // if our user has uid 0 in gl passwd anyway, we dont bother
-    if (userid == 0) {
+    if (userid == 0 || in_sigfix_error) {
         return 0;
     }
 
@@ -96,8 +99,10 @@ int delay_signaling()
             assert(0);          // failed to enable delaying
         }
     } else {
+        in_sigfix_error = 1;
         errorlog("called delay_signaling again without calling enable_signaling");
         print_trace();
+        in_sigfix_error = 0;
     }
 #endif
     return (0);

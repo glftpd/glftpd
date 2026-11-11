@@ -477,6 +477,55 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.failed_tests.append(("Directory tree removal verification", "check disk", "missing", "present", "Directory still on disk"))
             print("[FAIL] Directory remained on disk after recursive SITE WIPE!")
 
+        # 3.7 Non-uid-0 siteop recursive SITE WIPE -r, SITE NUKE, and SITE UNNUKE with /bin/botscript
+        admin.send_cmd(f"SITE CHANGE {u_wipe} flags +1AB")
+        wipe_siteop_disk = get_disk_path("wipe_siteop_target")
+        wipe_siteop_sub = os.path.join(wipe_siteop_disk, "nested_dir")
+        wipe_badchars_disk = get_disk_path("wipe_siteop_bad&dir")
+        nuke_empty_disk = get_disk_path("nuke_siteop_empty")
+        nuke_sized_disk = get_disk_path("nuke_siteop_sized")
+
+        os.makedirs(wipe_siteop_sub, exist_ok=True)
+        with open(os.path.join(wipe_siteop_disk, "topfile.txt"), "w") as f:
+            f.write("top payload\n")
+        with open(os.path.join(wipe_siteop_sub, "subfile.txt"), "w") as f:
+            f.write("sub payload\n")
+        os.makedirs(wipe_badchars_disk, exist_ok=True)
+        with open(os.path.join(wipe_badchars_disk, "file.txt"), "w") as f:
+            f.write("badchar path payload\n")
+        os.makedirs(nuke_empty_disk, exist_ok=True)
+        os.makedirs(nuke_sized_disk, exist_ok=True)
+        with open(os.path.join(nuke_sized_disk, "payload.bin"), "wb") as f:
+            f.write(b"A" * 102400)
+
+        u_siteop = make_client(host, port)
+        if u_siteop:
+            u_ok, u_c, u_r = u_siteop.login(u_wipe, p_pass)
+            suite.tests_run += 1
+            if u_ok:
+                suite.tests_passed += 1
+                suite.test_cases.append((f"Non-uid-0 siteop {u_wipe} login for botscript tests", True, f"Code {u_c}"))
+            else:
+                suite.failed_tests.append(("Non-uid-0 siteop login", f"USER {u_wipe}", 230, u_c, u_r))
+
+            if u_ok:
+                suite.assert_cmd(u_siteop, "SITE WIPE -r /wipe_siteop_target", 200, "successfully finished", "Non-uid-0 siteop SITE WIPE -r completes without botscript/sigfix crash")
+                suite.tests_run += 1
+                if not os.path.exists(wipe_siteop_disk):
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("Non-uid-0 recursive SITE WIPE -r removed full directory tree in one command", True, "Removed"))
+                else:
+                    suite.failed_tests.append(("Non-uid-0 SITE WIPE -r removal", "check disk", "missing", "present", "Directory remained after SITE WIPE -r"))
+
+                suite.assert_cmd(u_siteop, "SITE WIPE -r /wipe_siteop_bad&dir", 200, "successfully finished", "Non-uid-0 SITE WIPE -r with bad botscript path char '&' logs safely without crashing")
+                suite.assert_cmd(u_siteop, "SITE NUKE /nuke_siteop_empty 1 siteop_empty_nuke", 200, "command successful", "Non-uid-0 siteop empty SITE NUKE succeeds with botscript")
+                suite.assert_cmd(u_siteop, "SITE NUKE /nuke_siteop_sized 1 siteop_sized_nuke", 200, "command successful", "Non-uid-0 siteop sized SITE NUKE succeeds with botscript")
+                suite.assert_cmd(u_siteop, "SITE UNNUKE /nuke_siteop_sized siteop_sized_unnuke", 200, "command successful", "Non-uid-0 siteop SITE UNNUKE succeeds with botscript")
+                suite.assert_cmd(u_siteop, "NOOP", 200, None, "Non-uid-0 siteop session remains connected after wipe/nuke/unnuke")
+
+            u_siteop.send_cmd("QUIT")
+            u_siteop.close()
+
         # =====================================================================
         # 4. Glob Expansion Brace Nesting Cap (MAX_BRACE_DEPTH 32)
         # =====================================================================
@@ -662,6 +711,11 @@ def run_tests(host="127.0.0.1", port=2121):
             admin.send_cmd(f"SITE DELUSER {u_wipe}")
             admin.send_cmd("SITE WIPE -r /wipe_confine_target")
             admin.send_cmd("SITE WIPE -r /wipe_outside_secret")
+            admin.send_cmd("SITE WIPE -r /wipe_siteop_target")
+            admin.send_cmd("SITE WIPE -r /wipe_siteop_bad&dir")
+            admin.send_cmd("SITE WIPE -r /nuke_siteop_empty")
+            admin.send_cmd("SITE WIPE -r /nuke_siteop_sized")
+            admin.send_cmd("SITE WIPE -r /NUKED-nuke_siteop_sized")
             admin.send_cmd("SITE WIPE -r /p38_catalog_dir")
         except Exception:
             pass
@@ -670,6 +724,11 @@ def run_tests(host="127.0.0.1", port=2121):
         for p in [
             get_disk_path("wipe_confine_target"),
             get_disk_path("wipe_outside_secret"),
+            get_disk_path("wipe_siteop_target"),
+            get_disk_path("wipe_siteop_bad&dir"),
+            get_disk_path("nuke_siteop_empty"),
+            get_disk_path("nuke_siteop_sized"),
+            get_disk_path("NUKED-nuke_siteop_sized"),
             get_disk_path("p38_catalog_dir"),
             get_ftp_data_path(f"users/{u_lock}.lock")
         ]:
