@@ -17,6 +17,19 @@ void botscript_exec(const char *type, const char *arg)
     botscript_exec2(type, arg, NULL);
 }
 
+static int botscript_has_bad_chars(const char *path)
+{
+    // Checked to avoid unwanted execution in badly written shellscripts.
+    // It's not necessary for execve().
+    for (const char *p = path; *p; p++) {
+        if (strchr("&;|`", *p) != NULL) {
+            errorlog("bad chars in path, not executing botscript. (path=%s)", path);
+            return 1;
+        }
+    }
+    return 0;
+}
+
 //static struct dirlog log;
 void botscript_exec2(const char *type, const char *arg, const char *arg2)
 {
@@ -24,25 +37,19 @@ void botscript_exec2(const char *type, const char *arg, const char *arg2)
     if (stat(botscript_path, &st) == 0) {
         char buf[128];
         FILE *fp;
+        uid_t saved_euid = geteuid();
+        int was_delaying = delaying;
+
+        /* Execute botscript at the session user's EUID with signaling enabled so
+         * callers inside seteuid(0)/delay_signaling() sections restore cleanly. */
+        if (saved_euid != userid)
+            seteuid(userid);
+        if (was_delaying)
+            enable_signaling();
 
         if (!botscript_all_characters) {
-            // Checked to avoid unwanted execution in badly written shellscripts.
-            // It's not necessary for execve().
-            for (const char *p = arg; *p; p++) {
-                if (strchr("&;|`", *p) != NULL) {
-                    errorlog("bad chars in path, not executing botscript. (path=%s)", arg);
-                    return;
-                }
-            }
-            if (arg2 != NULL) {
-                // Checked to avoid unwanted execution in badly written shellscripts.
-                // It's not necessary for execve().
-                for (const char *p = arg2; *p; p++) {
-                    if (strchr("&;|`", *p) != NULL) {
-                        errorlog("bad chars in path, not executing botscript. (path=%s)", arg);
-                        return;
-                    }
-                }
+            if (botscript_has_bad_chars(arg) || (arg2 != NULL && botscript_has_bad_chars(arg2))) {
+                goto out;
             }
         }
         if (arg2 == NULL) {
@@ -55,6 +62,13 @@ void botscript_exec2(const char *type, const char *arg, const char *arg2)
             ftpd_pclose(fp);
         } else
             errorlog("error executing botscript: %s", strerror(errno));
+
+      out:
+        /* Re-enable delaying before restoring euid=0 (delay_signaling asserts if euid==0 && !delaying). */
+        if (was_delaying)
+            delay_signaling();
+        if (saved_euid != userid)
+            seteuid(saved_euid);
     }
 }
 
