@@ -23,6 +23,9 @@ New:	Added automated installation and script portability test suite (test_instal
 	and FreeBSD platforms.
 Change:	Upgraded OpenSSL to 4.1.0 with kTLS and Quantum-Safe cryptography support.
 
+glFTPd v2.17a (2026-11-11):
+Fix:	Fixed a crash during SITE WIPE, SITE NUKE, and SITE UNNUKE for non-root users when botscript is enabled.
+
 glFTPd v2.17 (2026-10-20):
 Fix:	Fixed FTP Bounce / SSRF security vulnerability during PORT/EPRT and FXP transfers. Destination
 	addresses to localhost/loopback (127.0.0.0/8, ::1), private subnets (RFC 1918, link-local, cloud metadata),
