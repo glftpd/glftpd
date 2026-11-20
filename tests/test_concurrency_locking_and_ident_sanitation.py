@@ -611,29 +611,48 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.assert_cmd(admin, "SITE WIPE -r /wipe_bulk_keep", 200, "successfully finished", "Cleaned up /wipe_bulk_keep")
 
                 # 3.9 Single-pass multi-parent dirlog_update() across STOR and DELE
-                admin.send_cmd("SITE WIPE -r /upd_root")
-                upd_ok = True
-                for subp in ["/upd_root", "/upd_root/sub1", "/upd_root/sub1/rel1"]:
-                    rc_u, _ = admin.send_cmd(f"MKD {subp}")
-                    if rc_u != 257:
-                        upd_ok = False
-                admin.send_cmd("TYPE I")
-                for fname, size_b in [("/upd_root/sub1/rel1/f1.bin", 1000), ("/upd_root/sub1/rel1/f2.bin", 2500)]:
-                    ds, _, _ = admin.open_pasv_data()
-                    if not ds:
-                        upd_ok = False
-                        break
-                    c_st, _ = admin.send_cmd(f"STOR {fname}")
-                    if c_st not in (125, 150):
-                        ds.close()
-                        upd_ok = False
-                        break
-                    ds.sendall(b"X" * size_b)
-                    ds.close()
-                    c_done, _ = admin.read_reply()
-                    if c_done != 226:
-                        upd_ok = False
-                        break
+                if cfg.is_available:
+                    cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
+                    time.sleep(0.2)
+
+                c_upd = make_client(host, port)
+                upd_ok = False
+                upd_err = "connect failed"
+                if c_upd:
+                    ok_upd, cu_code, cu_resp = c_upd.login("glftpd", "any")
+                    if ok_upd:
+                        upd_ok = True
+                        upd_err = ""
+                        c_upd.send_cmd("SITE WIPE -r /upd_root")
+                        for subp in ["/upd_root", "/upd_root/sub1", "/upd_root/sub1/rel1"]:
+                            rc_u, r_u = c_upd.send_cmd(f"MKD {subp}")
+                            if rc_u != 257:
+                                upd_ok = False
+                                upd_err = f"MKD {subp} -> {rc_u} {r_u}"
+                                break
+                        if upd_ok:
+                            c_upd.send_cmd("TYPE I")
+                            for fname, size_b in [("/upd_root/sub1/rel1/f1.bin", 1000), ("/upd_root/sub1/rel1/f2.bin", 2500)]:
+                                ds, c_p, r_p = c_upd.open_pasv_data()
+                                if not ds:
+                                    upd_ok = False
+                                    upd_err = f"PASV {fname} -> {c_p} {r_p}"
+                                    break
+                                c_st, r_st = c_upd.send_cmd(f"STOR {fname}")
+                                if c_st not in (125, 150):
+                                    ds.close()
+                                    upd_ok = False
+                                    upd_err = f"STOR {fname} -> {c_st} {r_st}"
+                                    break
+                                ds.sendall(b"X" * size_b)
+                                ds.close()
+                                c_done, r_done = c_upd.read_reply()
+                                if c_done != 226:
+                                    upd_ok = False
+                                    upd_err = f"STOR finish {fname} -> {c_done} {r_done}"
+                                    break
+                    else:
+                        upd_err = f"login -> {cu_code} {cu_resp}"
 
                 dirlog_upd_path = get_ftp_data_path("logs/dirlog")
                 suite.tests_run += 1
@@ -641,7 +660,7 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.tests_passed += 1
                     suite.test_cases.append(("Uploaded f1.bin and f2.bin into 3-level nested dir", True, "226"))
                 else:
-                    suite.failed_tests.append(("Multi-parent STOR setup", "STOR f1/f2", 226, 0, "Setup or STOR failed"))
+                    suite.failed_tests.append(("Multi-parent STOR setup", "STOR f1/f2", 226, 0, upd_err or "Setup or STOR failed"))
 
                 if upd_ok and os.path.exists(dirlog_upd_path) and os.access(dirlog_upd_path, os.R_OK):
                     def read_dirlog_stats(path):
@@ -667,7 +686,7 @@ def run_tests(host="127.0.0.1", port=2121):
                     else:
                         suite.failed_tests.append(("Multi-parent dirlog_update STOR", "inspect dirlog", "(0, 2, 3500) for all 3", str([st_after_stor.get(p) for p in expected_paths]), ""))
 
-                    suite.assert_cmd(admin, "DELE /upd_root/sub1/rel1/f1.bin", 250, "successful", "Deleted f1.bin to test multi-parent dirlog_update subtract")
+                    suite.assert_cmd(c_upd, "DELE /upd_root/sub1/rel1/f1.bin", 250, "successful", "Deleted f1.bin to test multi-parent dirlog_update subtract")
                     st_after_dele = read_dirlog_stats(dirlog_upd_path)
                     dele_match = all(st_after_dele.get(p) == (0, 1, 2500) for p in expected_paths)
                     suite.tests_run += 1
@@ -677,9 +696,9 @@ def run_tests(host="127.0.0.1", port=2121):
                     else:
                         suite.failed_tests.append(("Multi-parent dirlog_update DELE", "inspect dirlog", "(0, 1, 2500) for all 3", str([st_after_dele.get(p) for p in expected_paths]), ""))
 
-                    suite.assert_cmd(admin, "RNFR /upd_root/sub1/rel1", 350, "ready", "RNFR on cached dirlog entry succeeds")
-                    suite.assert_cmd(admin, "RNTO /upd_root/sub1/rel1_renamed", 250, "successful", "RNTO updates dirlog hash/LRU cache entry")
-                    suite.assert_cmd(admin, "DELE /upd_root/sub1/rel1_renamed/f2.bin", 250, "successful", "DELE on renamed dir triggers cache hit dirlog_update")
+                    suite.assert_cmd(c_upd, "RNFR /upd_root/sub1/rel1", 350, "ready", "RNFR on cached dirlog entry succeeds")
+                    suite.assert_cmd(c_upd, "RNTO /upd_root/sub1/rel1_renamed", 250, "successful", "RNTO updates dirlog hash/LRU cache entry")
+                    suite.assert_cmd(c_upd, "DELE /upd_root/sub1/rel1_renamed/f2.bin", 250, "successful", "DELE on renamed dir triggers cache hit dirlog_update")
                     st_after_rnto = read_dirlog_stats(dirlog_upd_path)
                     rnto_paths = ["/site/upd_root", "/site/upd_root/sub1", "/site/upd_root/sub1/rel1_renamed"]
                     rnto_match = all(st_after_rnto.get(p) == (0, 0, 0) for p in rnto_paths)
@@ -690,7 +709,13 @@ def run_tests(host="127.0.0.1", port=2121):
                     else:
                         suite.failed_tests.append(("RNTO dirlog hash+LRU check", "inspect dirlog", "(0, 0, 0) for renamed hierarchy", str([st_after_rnto.get(p) for p in rnto_paths]), ""))
 
-                admin.send_cmd("SITE WIPE -r /upd_root")
+                if c_upd:
+                    c_upd.send_cmd("SITE WIPE -r /upd_root")
+                    c_upd.send_cmd("QUIT")
+                    c_upd.close()
+
+                if cfg.is_available:
+                    cfg.reset_to_original()
 
             u_siteop.send_cmd("QUIT")
             u_siteop.close()
