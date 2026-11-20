@@ -610,6 +610,75 @@ def run_tests(host="127.0.0.1", port=2121):
 
                     suite.assert_cmd(admin, "SITE WIPE -r /wipe_bulk_keep", 200, "successfully finished", "Cleaned up /wipe_bulk_keep")
 
+                # 3.9 Single-pass multi-parent dirlog_update() across STOR and DELE
+                admin.send_cmd("SITE WIPE -r /upd_root")
+                upd_ok = True
+                for subp in ["/upd_root", "/upd_root/sub1", "/upd_root/sub1/rel1"]:
+                    rc_u, _ = admin.send_cmd(f"MKD {subp}")
+                    if rc_u != 257:
+                        upd_ok = False
+                admin.send_cmd("TYPE I")
+                for fname, size_b in [("/upd_root/sub1/rel1/f1.bin", 1000), ("/upd_root/sub1/rel1/f2.bin", 2500)]:
+                    ds, _, _ = admin.open_pasv_data()
+                    if not ds:
+                        upd_ok = False
+                        break
+                    c_st, _ = admin.send_cmd(f"STOR {fname}")
+                    if c_st not in (125, 150):
+                        ds.close()
+                        upd_ok = False
+                        break
+                    ds.sendall(b"X" * size_b)
+                    ds.close()
+                    c_done, _ = admin.read_reply()
+                    if c_done != 226:
+                        upd_ok = False
+                        break
+
+                dirlog_upd_path = get_ftp_data_path("logs/dirlog")
+                suite.tests_run += 1
+                if upd_ok:
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("Uploaded f1.bin and f2.bin into 3-level nested dir", True, "226"))
+                else:
+                    suite.failed_tests.append(("Multi-parent STOR setup", "STOR f1/f2", 226, 0, "Setup or STOR failed"))
+
+                if upd_ok and os.path.exists(dirlog_upd_path) and os.access(dirlog_upd_path, os.R_OK):
+                    def read_dirlog_stats(path):
+                        out = {}
+                        with open(path, "rb") as dlf:
+                            raw = dlf.read()
+                        for off in range(0, len(raw) - (len(raw) % 288), 288):
+                            rec = raw[off:off + 288]
+                            st_v = struct.unpack("<H", rec[0:2])[0]
+                            fl_v = struct.unpack("<H", rec[12:14])[0]
+                            by_v = struct.unpack("<Q", rec[16:24])[0]
+                            nm_v = rec[24:279].split(b"\x00", 1)[0].decode("utf-8", errors="replace")
+                            out[nm_v] = (st_v, fl_v, by_v)
+                        return out
+
+                    expected_paths = ["/site/upd_root", "/site/upd_root/sub1", "/site/upd_root/sub1/rel1"]
+                    st_after_stor = read_dirlog_stats(dirlog_upd_path)
+                    stor_match = all(st_after_stor.get(p) == (0, 2, 3500) for p in expected_paths)
+                    suite.tests_run += 1
+                    if stor_match:
+                        suite.tests_passed += 1
+                        suite.test_cases.append(("Single-pass dirlog_update() incremented files/bytes across all 3 ancestor dirs on STOR", True, "2 files / 3500 bytes"))
+                    else:
+                        suite.failed_tests.append(("Multi-parent dirlog_update STOR", "inspect dirlog", "(0, 2, 3500) for all 3", str([st_after_stor.get(p) for p in expected_paths]), ""))
+
+                    suite.assert_cmd(admin, "DELE /upd_root/sub1/rel1/f1.bin", 250, "successful", "Deleted f1.bin to test multi-parent dirlog_update subtract")
+                    st_after_dele = read_dirlog_stats(dirlog_upd_path)
+                    dele_match = all(st_after_dele.get(p) == (0, 1, 2500) for p in expected_paths)
+                    suite.tests_run += 1
+                    if dele_match:
+                        suite.tests_passed += 1
+                        suite.test_cases.append(("Single-pass dirlog_update() decremented files/bytes across all 3 ancestor dirs on DELE", True, "1 file / 2500 bytes"))
+                    else:
+                        suite.failed_tests.append(("Multi-parent dirlog_update DELE", "inspect dirlog", "(0, 1, 2500) for all 3", str([st_after_dele.get(p) for p in expected_paths]), ""))
+
+                admin.send_cmd("SITE WIPE -r /upd_root")
+
             u_siteop.send_cmd("QUIT")
             u_siteop.close()
 
@@ -807,6 +876,7 @@ def run_tests(host="127.0.0.1", port=2121):
             admin.send_cmd("SITE WIPE -r /p38_catalog_dir")
             admin.send_cmd("SITE WIPE -r /wipe_bulk_daydir")
             admin.send_cmd("SITE WIPE -r /wipe_bulk_keep")
+            admin.send_cmd("SITE WIPE -r /upd_root")
         except Exception:
             pass
 
@@ -822,6 +892,7 @@ def run_tests(host="127.0.0.1", port=2121):
             get_disk_path("p38_catalog_dir"),
             get_disk_path("wipe_bulk_daydir"),
             get_disk_path("wipe_bulk_keep"),
+            get_disk_path("upd_root"),
             get_ftp_data_path(f"users/{u_lock}.lock")
         ]:
             try:
