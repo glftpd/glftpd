@@ -7,9 +7,14 @@
 #include <stdio.h>
 #include <string.h>
 #include <fcntl.h>
+#include <limits.h>
+#include <stdint.h>
 #include <sys/time.h>
 #include <time.h>
 #include <sys/resource.h>
+#if defined(LINUX) || defined(__linux__)
+#include <sys/syscall.h>
+#endif
 
 #include "headers.h"
 
@@ -22,9 +27,56 @@
 
 
 static int *pids;
-static int fds;
+static size_t pids_cap;
 #define MAX_ARGV 100
 #define MAX_GARGV 1000
+
+static int ensure_pids_cap(int fd)
+{
+    size_t need;
+    size_t new_cap;
+    int *new_pids;
+
+    if (fd < 0)
+        return -1;
+    need = (size_t) fd + 1;
+    if (need <= pids_cap)
+        return 0;
+
+    new_cap = pids_cap ? pids_cap : 256;
+    while (new_cap < need) {
+        if (new_cap > SIZE_MAX / 2 / sizeof(int))
+            return -1;
+        new_cap *= 2;
+    }
+    new_pids = (int *) realloc(pids, new_cap * sizeof(int));
+    if (!new_pids)
+        return -1;
+    memset(new_pids + pids_cap, 0, (new_cap - pids_cap) * sizeof(int));
+    pids = new_pids;
+    pids_cap = new_cap;
+    return 0;
+}
+
+static void close_fds_from(int minfd)
+{
+#if defined(FREEBSD) || defined(__FreeBSD__)
+    closefrom(minfd);
+#else
+#if defined(SYS_close_range)
+    if (syscall(SYS_close_range, (unsigned int) minfd, ~0U, 0U) == 0)
+        return;
+#endif
+    {
+        struct rlimit rlp;
+        int maxfd = 1024;
+        if (getrlimit(RLIMIT_NOFILE, &rlp) == 0 && rlp.rlim_cur != RLIM_INFINITY)
+            maxfd = (rlp.rlim_cur > (rlim_t) 1048576) ? 1048576 : (int) rlp.rlim_cur;
+        for (int i = minfd; i < maxfd; i++)
+            close(i);
+    }
+#endif
+}
 
 /* This seems to be unused 
 //SIG_DFL for sigchl is IGNORE !!!!, so here is my own handler
@@ -43,24 +95,18 @@ FILE *glftpd_args_popen(const char *command, char **args)
 {
     FILE *volatile iop;
     int pdes[2], pid, i;
-    struct rlimit rlp;
-
 
     /* Update the section environement for scripts */
     load_environ(0);
 
-    rlp.rlim_cur = rlp.rlim_max = RLIM_INFINITY;
-    if (getrlimit(RLIMIT_NOFILE, &rlp))
-        return (NULL);
-    fds = rlp.rlim_cur;
-
-    if (!pids) {
-        if ((pids = (int *) malloc((u_int) (fds * sizeof(int)))) == NULL)
-            return (NULL);
-        memset((void *) pids, 0, fds * sizeof(int));
-    }
     if (pipe(pdes) < 0)
         return (NULL);
+
+    if (ensure_pids_cap(pdes[0]) != 0) {
+        close(pdes[0]);
+        close(pdes[1]);
+        return (NULL);
+    }
 
 //#ifdef SIGCHLD
 //    signal(SIGCHLD, sigchld_handler);
@@ -87,8 +133,7 @@ FILE *glftpd_args_popen(const char *command, char **args)
         close(pdes[0]);
 
         //close all but 1,2
-        for (i = 3; i < fds; i++)
-            close(i);
+        close_fds_from(3);
         close(0);
 
         i = geteuid();
@@ -100,8 +145,13 @@ FILE *glftpd_args_popen(const char *command, char **args)
         execv(command, args);
         _exit(1);
     }
-    iop = fdopen(pdes[0], "r");
     close(pdes[1]);
+    iop = fdopen(pdes[0], "r");
+    if (!iop) {
+        close(pdes[0]);
+        while (waitpid(pid, NULL, 0) == -1 && errno == EINTR);
+        return (NULL);
+    }
     pids[fileno(iop)] = pid;
   pfree:
     return (iop);
@@ -193,7 +243,8 @@ int ftpd_pclose(FILE *iop)
 
     /* pclose returns -1 if stream is not associated with a `popened'
      * command, or, if already `pclosed'. */
-    if (pids == 0 || pids[fdes = fileno(iop)] == 0)
+    fdes = fileno(iop);
+    if (pids == NULL || fdes < 0 || (size_t) fdes >= pids_cap || pids[fdes] == 0)
         return (-1);
     fclose(iop);
     sigemptyset(&sig);

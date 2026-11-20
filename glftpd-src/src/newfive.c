@@ -58,6 +58,8 @@ void hms_format(time_t dirtime)
 int cwdx(char *UNUSED(reqdir), char *numtimes)
 {
     struct dirlog npath;
+    struct dirlog chunk_buf[DIRLOG_SCAN_CHUNK];
+    struct dirlog_rev_scanner scan;
     int howmany;
     FILE *file;
     char dirlog[MAXPATHLEN];
@@ -70,14 +72,11 @@ int cwdx(char *UNUSED(reqdir), char *numtimes)
         errorlog("Error opening dirlog database for user %s.", uf.name);
         return 1;
     }
-    fseek(file, 0L, SEEK_END);
+    if (dirlog_rev_init(&scan, file, chunk_buf, DIRLOG_SCAN_CHUNK) != 0)
+        goto bad;
     while (howmany) {
-        if (fseek(file, -(sizeof(struct dirlog)), SEEK_CUR) != 0)
+        if (dirlog_rev_next(&scan, &npath, NULL) != 1)
             goto bad;
-        if (fread(&npath, sizeof(struct dirlog), 1, file) < 1)
-            goto bad;
-        else
-            fseek(file, -(sizeof(struct dirlog)), SEEK_CUR);
         if (check_dirlog_struct(&npath) != 0)
             goto bad;
         if (npath.status == 3 || npath.status == 1)
@@ -196,7 +195,10 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
     char currentfull[MAXPATHLEN];
     char dirlog[MAXPATHLEN], *direct;
     struct dirlog npath;
+    struct dirlog chunk_buf[DIRLOG_SCAN_CHUNK];
+    struct dirlog_rev_scanner scan;
     struct passwd *p;
+    size_t direct_len;
 
     if (reqdir) {
         if (reqdir[0] == '.' && reqdir[1] == '\0') {
@@ -208,6 +210,7 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
         p = (struct passwd *) pw_locate(uf.name);
         direct = p->pw_dir;
     }
+    direct_len = strlen(direct);
     howmany = atoi(numtimes);
     if (howmany < 1)
         howmany = 10;
@@ -215,15 +218,14 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
     gl_auto_check_sprintf(dirlog, sizeof(dirlog), "%s/logs/dirlog", datapath);
     if ((file = fopen(dirlog, "rb")) == NULL)
         return;
-    fseek(file, 0L, SEEK_END);
+    if (dirlog_rev_init(&scan, file, chunk_buf, DIRLOG_SCAN_CHUNK) != 0) {
+        fclose(file);
+        return;
+    }
     cc.cookie_count = 1;
     while (cc.cookie_count <= howmany) {
-        if (fseek(file, -(sizeof(struct dirlog)), SEEK_CUR) != 0)
+        if (dirlog_rev_next(&scan, &npath, NULL) != 1)
             break;
-        if (fread(&npath, sizeof(struct dirlog), 1, file) < 1)
-            break;
-        else
-            fseek(file, -(sizeof(struct dirlog)), SEEK_CUR);
         if (check_dirlog_struct(&npath) != 0) {
             errorlog("logs/dirlog seems damaged; skipping malformed record in show_newx()");
             continue;
@@ -233,7 +235,7 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
         }
         if (check_gpath(npath.dirname) == 0)
             continue;
-        if (strncasecmp(npath.dirname, direct, strlen(direct)) != 0) {
+        if (strncasecmp(npath.dirname, direct, direct_len) != 0) {
             continue;
         }
         if (npath.bytes > 1073741824)   /* if more than a gig */

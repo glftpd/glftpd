@@ -1497,6 +1497,40 @@ int custom_cmd(int msgcode, char *cbuf, struct aclmember *entry)
     return 1;
 }
 
+static void sitewipe_track_subdir(char ***dirs, size_t *count, size_t *cap, const char *path)
+{
+    char *copy = strdup(path);
+    if (!copy)
+        return;
+    if (*count == *cap) {
+        size_t new_cap = (*cap == 0) ? 32 : (*cap * 2);
+        char **grown = realloc(*dirs, new_cap * sizeof(char *));
+        if (!grown) {
+            free(copy);
+            return;
+        }
+        *dirs = grown;
+        *cap = new_cap;
+    }
+    (*dirs)[(*count)++] = copy;
+}
+
+static void sitewipe_finish_subdirs(char **dirs, size_t count, int mark_partial_dirlog)
+{
+    if (mark_partial_dirlog && count > 0)
+        dirlog_mark_deleted_batch((const char * const *) dirs, count);
+    if (count > 0) {
+        struct stat bst;
+        int has_botscript = (stat(botscript_path, &bst) == 0);
+        for (size_t i = 0; i < count; i++) {
+            if (has_botscript)
+                botscript_exec("DELDIR", dirs[i]);
+            free(dirs[i]);
+        }
+    }
+    free(dirs);
+}
+
 int sitewipe(int msgcode, char *name)
 {
     struct stat st, st2;
@@ -1505,6 +1539,8 @@ int sitewipe(int msgcode, char *name)
     uid_t myuid = geteuid();
     DIR *dirg;
     struct dirent *dp;
+    char **wiped_dirs = NULL;
+    size_t wiped_count = 0, wiped_cap = 0;
 
     if (strncasecmp(name, "-r ", 3) == 0) {
         recurse++;
@@ -1601,13 +1637,18 @@ int sitewipe(int msgcode, char *name)
         if (!dp) {              /* namebuff is an empty dir */
             closedir(dirg);
             if (rmdir(namebuff) == 0) {
-                dirlog_edit(namebuff, NULL, 3);
+                if (wiped_count > 0)
+                    dirlog_mark_deleted_tree(namebuff);
+                else
+                    dirlog_edit(namebuff, NULL, 3);
+                sitewipe_finish_subdirs(wiped_dirs, wiped_count, 0);
                 botscript_exec("DELDIR", namebuff);
 
                 stringreply(msgcode, 475, 0);
                 /*reply(msgcode, "Wipe successfully finished."); */
                 goto end;
             }
+            sitewipe_finish_subdirs(wiped_dirs, wiped_count, 1);
             stringreply(msgcode, 476, 0, name, errno);
             /*reply(msgcode, "Error: couldn't remove directory %s, error %d", name, errno); */
             seteuid(myuid);
@@ -1623,6 +1664,7 @@ int sitewipe(int msgcode, char *name)
                 stringreply(msgcode, 472, 0, dp->d_name);
                 /*reply(msgcode, "Error: couldn't remove file %s", dp->d_name); */
                 closedir(dirg);
+                sitewipe_finish_subdirs(wiped_dirs, wiped_count, 1);
                 seteuid(myuid);
                 enable_signaling();
                 return 1;
@@ -1632,17 +1674,18 @@ int sitewipe(int msgcode, char *name)
                 stringreply(msgcode, 478, 0);
                 /*reply(msgcode, "Error: subdirectories found, can't wipe."); */
                 closedir(dirg);
+                sitewipe_finish_subdirs(wiped_dirs, wiped_count, 1);
                 seteuid(myuid);
                 enable_signaling();
                 return 1;
             }
             if (wipedir(recurse, tempbuff) == 0) {
-                dirlog_edit(tempbuff, NULL, 3);
-                botscript_exec("DELDIR", tempbuff);
+                sitewipe_track_subdir(&wiped_dirs, &wiped_count, &wiped_cap, tempbuff);
             } else {
                 stringreply(msgcode, 477, 0, dp->d_name);
                 /*reply(msgcode, "Error: can't wipe directory %s", dp->d_name); */
                 closedir(dirg);
+                sitewipe_finish_subdirs(wiped_dirs, wiped_count, 1);
                 seteuid(myuid);
                 enable_signaling();
                 return 1;
@@ -1650,6 +1693,7 @@ int sitewipe(int msgcode, char *name)
         }                       /* else */
     }                           /* while */
     closedir(dirg);
+    sitewipe_finish_subdirs(wiped_dirs, wiped_count, 1);
   end:
     if (logging) {
         gl_real_path(name, namebuff, 1);

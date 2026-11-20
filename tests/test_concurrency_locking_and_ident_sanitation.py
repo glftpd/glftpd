@@ -48,6 +48,7 @@ import os
 import time
 import shutil
 import stat
+import struct
 from gltest_common import GLClient, TestSuite
 from test_config_opts import ConfigManager
 
@@ -526,6 +527,89 @@ def run_tests(host="127.0.0.1", port=2121):
                 suite.assert_cmd(u_siteop, "SITE UNNUKE /nuke_siteop_sized siteop_sized_unnuke", 200, "command successful", "Non-uid-0 siteop SITE UNNUKE succeeds with botscript")
                 suite.assert_cmd(u_siteop, "NOOP", 200, None, "Non-uid-0 siteop session remains connected after wipe/nuke/unnuke")
 
+                # 3.8 Bulk multi-chunk dirlog & recursive SITE WIPE -r verification (>128 entries)
+                bulk_keep_disk = get_disk_path("wipe_bulk_keep")
+                bulk_daydir_disk = get_disk_path("wipe_bulk_daydir")
+                dirlog_bulk_path = get_ftp_data_path("logs/dirlog")
+                admin.send_cmd("SITE WIPE -r /wipe_bulk_daydir")
+                admin.send_cmd("SITE WIPE -r /wipe_bulk_keep")
+
+                mkd_ok = True
+                code_k, _ = admin.send_cmd("MKD /wipe_bulk_keep")
+                if code_k != 257:
+                    mkd_ok = False
+                code_d, _ = admin.send_cmd("MKD /wipe_bulk_daydir")
+                if code_d != 257:
+                    mkd_ok = False
+                for idx in range(160):
+                    rc_sub, _ = admin.send_cmd(f"MKD /wipe_bulk_daydir/rel_{idx:03d}")
+                    if rc_sub != 257:
+                        mkd_ok = False
+                        break
+                if mkd_ok:
+                    rc_nested, _ = admin.send_cmd("MKD /wipe_bulk_daydir/rel_000/CD1")
+                    if rc_nested != 257:
+                        mkd_ok = False
+                    nested_disk = os.path.join(bulk_daydir_disk, "rel_000", "CD1")
+                    if os.path.isdir(nested_disk):
+                        with open(os.path.join(nested_disk, "track01.mp3"), "wb") as tf:
+                            tf.write(b"ID3" + b"\x00" * 64)
+
+                suite.tests_run += 1
+                if mkd_ok:
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("Created 160+ dirlogged subdirectories across chunk boundary", True, "162 dirs"))
+                else:
+                    suite.failed_tests.append(("Bulk MKD setup", "MKD 160+ dirs", 257, code_d, "MKD failed"))
+
+                if mkd_ok:
+                    suite.assert_cmd(u_siteop, "SITE WIPE -r /wipe_bulk_daydir", 200, "successfully finished", "Bulk recursive SITE WIPE -r across 160 subdirs completes cleanly")
+                    suite.tests_run += 1
+                    if not os.path.exists(bulk_daydir_disk) and os.path.exists(bulk_keep_disk):
+                        suite.tests_passed += 1
+                        suite.test_cases.append(("Bulk SITE WIPE -r deleted daydir tree while keeping sibling", True, "Verified"))
+                    else:
+                        suite.failed_tests.append(("Bulk SITE WIPE -r disk state", "check disk", "daydir gone, keep intact", "mismatch", ""))
+
+                    if os.path.exists(dirlog_bulk_path) and os.access(dirlog_bulk_path, os.R_OK):
+                        with open(dirlog_bulk_path, "rb") as dlf:
+                            raw_dl = dlf.read()
+                        rec_size = 288
+                        wiped_marked = 0
+                        wiped_unmarked = 0
+                        keep_active = 0
+                        for off in range(0, len(raw_dl) - (len(raw_dl) % rec_size), rec_size):
+                            rec = raw_dl[off:off + rec_size]
+                            d_status = struct.unpack("<H", rec[0:2])[0]
+                            d_name = rec[24:279].split(b"\x00", 1)[0].decode("utf-8", errors="replace")
+                            if d_name == "/site/wipe_bulk_daydir" or d_name.startswith("/site/wipe_bulk_daydir/"):
+                                if d_status == 3:
+                                    wiped_marked += 1
+                                else:
+                                    wiped_unmarked += 1
+                            elif d_name == "/site/wipe_bulk_keep" and d_status != 3:
+                                keep_active += 1
+                        suite.tests_run += 1
+                        if wiped_marked >= 162 and wiped_unmarked == 0 and keep_active >= 1:
+                            suite.tests_passed += 1
+                            suite.test_cases.append(("Batch dirlog deletion marked parent + 160 depth-1 + depth-2 entries deleted (status=3)", True, f"{wiped_marked} marked"))
+                        else:
+                            suite.failed_tests.append(("Batch dirlog status check", "inspect dirlog", ">=162 marked, 0 unmarked, keep active", f"marked={wiped_marked} unmarked={wiped_unmarked} keep={keep_active}", ""))
+
+                    code_bnew, resp_bnew = u_siteop.send_cmd("SITE NEW 5")
+                    suite.tests_run += 1
+                    if code_bnew == 200 and "wipe_bulk_keep" in resp_bnew and "wipe_bulk_daydir" not in resp_bnew:
+                        suite.tests_passed += 1
+                        suite.test_cases.append(("Chunked SITE NEW traverses >128 dirlog records and omits wiped tree", True, "Verified"))
+                    else:
+                        suite.failed_tests.append(("Chunked SITE NEW after bulk wipe", "SITE NEW 5", "contains wipe_bulk_keep, excludes wipe_bulk_daydir", code_bnew, resp_bnew[:120]))
+
+                    suite.assert_cmd(u_siteop, "CWD 1", 250, None, "Chunked CWD 1 skips >128 deleted dirlog entries to live dir")
+                    suite.assert_cmd(u_siteop, "PWD", 257, "/wipe_bulk_keep", "CWD 1 landed in /wipe_bulk_keep")
+                    suite.assert_cmd(u_siteop, "CWD /", 250, None, "Returned to / after CWD 1 check")
+
+                    suite.assert_cmd(admin, "SITE WIPE -r /wipe_bulk_keep", 200, "successfully finished", "Cleaned up /wipe_bulk_keep")
+
             u_siteop.send_cmd("QUIT")
             u_siteop.close()
 
@@ -721,6 +805,8 @@ def run_tests(host="127.0.0.1", port=2121):
             admin.send_cmd("SITE WIPE -r /nuke_siteop_sized")
             admin.send_cmd("SITE WIPE -r /NUKED-nuke_siteop_sized")
             admin.send_cmd("SITE WIPE -r /p38_catalog_dir")
+            admin.send_cmd("SITE WIPE -r /wipe_bulk_daydir")
+            admin.send_cmd("SITE WIPE -r /wipe_bulk_keep")
         except Exception:
             pass
 
@@ -734,6 +820,8 @@ def run_tests(host="127.0.0.1", port=2121):
             get_disk_path("nuke_siteop_sized"),
             get_disk_path("NUKED-nuke_siteop_sized"),
             get_disk_path("p38_catalog_dir"),
+            get_disk_path("wipe_bulk_daydir"),
+            get_disk_path("wipe_bulk_keep"),
             get_ftp_data_path(f"users/{u_lock}.lock")
         ]:
             try:
