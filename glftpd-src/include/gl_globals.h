@@ -6,6 +6,7 @@
 #include <sys/param.h>
 #include <sys/time.h>
 #include <netinet/in.h>         /* for INET6_ADDRSTRLEN */
+#include "dirlog.h"
 
 //#define GLCONF        "/etc/glftpd.conf"      /* Default config path */
 #if defined(__clang__) || (defined(__GNUC__) && (__GNUC__ > 4 || (__GNUC__ == 4 && __GNUC_MINOR__ >=8)))
@@ -114,14 +115,28 @@ struct ONLINE_EXT {
     char xfer_addr[INET6_ADDRSTRLEN];   /* Passive or Active IP Addr used by the xfer */
 };
 
-struct dirlog_cache_entry {
-    char name[MAXPATHLEN];
-    int32_t fpos;
-    int32_t status;             //0-unused, -1-not found in dirlog, 1-found in dirlog
-};
-
 /* Restore default structure alignment for non-critical structures. */
 #pragma pack(pop)
+
+struct dirlog_cache_entry {
+    int64_t fpos;
+    uint32_t hash;
+    int32_t status;             /* 0=unused, -1=not found in dirlog, 1=found in dirlog */
+    int16_t hnext;              /* next slot in hash bucket chain, or -1 */
+    int16_t lru_prev;           /* toward MRU head, or -1 */
+    int16_t lru_next;           /* toward LRU tail (or free list next), or -1 */
+    char name[255];             /* truncated dirname matching struct dirlog.dirname */
+};
+
+struct dirlog_cache_shm {
+    int64_t last_filesize;
+    int16_t lru_head;
+    int16_t lru_tail;
+    int16_t free_head;
+    int16_t reserved;
+    int16_t buckets[DIRLOG_HASH_BUCKETS];
+    struct dirlog_cache_entry entries[DIRLOG_CACHE_SIZE];
+};
 
 static inline void tmFROM32(struct timeval *to, timeval32_t *from)
 {

@@ -1664,14 +1664,14 @@ ipc_key <string>
 	When running another glftpd server, a different ipc_key needs to be
 	defined in its own config file. The key can be any 8-digit hexadecimal
 	string, like: 0x01234567, 0xDEADBABE, 0xBEEFBABE, 0xBADC0FEE, etc but
-	should not be ipc_key+1 (see "ipc_key_dirlog" setting) or ipc_key+2.
+	should not be ipc_key+1, ipc_key+2, or ipc_key+3 (see "ipc_key_dirlog" setting).
 
 	If you're using external tools which use shmem, you should verify the
 	correct ipc key is used to gather data.
 
 ipc_key_dirlog <string>
 	Part of the dirlog is also stored in shared memory, which uses another
-	ipc_key. The default key is glftpd's ipc_key+1 or "0x0000DEAE".
+	ipc_key. The default key is glftpd's ipc_key+3 or "0x0000DEB0".
 
 	See the "ipc_key" setting for which strings can be used.
 

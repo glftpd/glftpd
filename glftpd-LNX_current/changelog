@@ -22,6 +22,7 @@ New:	Added "create.sh" executable wrapper script for "create_server_key.sh" to e
 New:	Added automated installation and script portability test suite (test_installation.py) covering Linux
 	and FreeBSD platforms.
 Change:	Upgraded OpenSSL to 4.1.0 with kTLS and Quantum-Safe cryptography support.
+Change:	Updated the dirlog shared memory cache for improved performance; default ipc_key_dirlog changed to ipc_key+3 (0x0000DEB0).
 
 glFTPd v2.17a (2026-11-11):
 Fix:	Fixed a crash during SITE WIPE, SITE NUKE, and SITE UNNUKE for non-root users when botscript is enabled.

@@ -677,6 +677,19 @@ def run_tests(host="127.0.0.1", port=2121):
                     else:
                         suite.failed_tests.append(("Multi-parent dirlog_update DELE", "inspect dirlog", "(0, 1, 2500) for all 3", str([st_after_dele.get(p) for p in expected_paths]), ""))
 
+                    suite.assert_cmd(admin, "RNFR /upd_root/sub1/rel1", 350, "ready", "RNFR on cached dirlog entry succeeds")
+                    suite.assert_cmd(admin, "RNTO /upd_root/sub1/rel1_renamed", 250, "successful", "RNTO updates dirlog hash/LRU cache entry")
+                    suite.assert_cmd(admin, "DELE /upd_root/sub1/rel1_renamed/f2.bin", 250, "successful", "DELE on renamed dir triggers cache hit dirlog_update")
+                    st_after_rnto = read_dirlog_stats(dirlog_upd_path)
+                    rnto_paths = ["/site/upd_root", "/site/upd_root/sub1", "/site/upd_root/sub1/rel1_renamed"]
+                    rnto_match = all(st_after_rnto.get(p) == (0, 0, 0) for p in rnto_paths)
+                    suite.tests_run += 1
+                    if rnto_match:
+                        suite.tests_passed += 1
+                        suite.test_cases.append(("RNFR/RNTO updated dirlog shm hash+LRU entry cleanly", True, "0 files / 0 bytes"))
+                    else:
+                        suite.failed_tests.append(("RNTO dirlog hash+LRU check", "inspect dirlog", "(0, 0, 0) for renamed hierarchy", str([st_after_rnto.get(p) for p in rnto_paths]), ""))
+
                 admin.send_cmd("SITE WIPE -r /upd_root")
 
             u_siteop.send_cmd("QUIT")

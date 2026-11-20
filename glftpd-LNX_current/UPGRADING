@@ -18,6 +18,10 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
 REQUIRED:
 * Replace binaries and glstrings.bin
 RECOMMENDED:
+* The default dirlog shared memory key (ipc_key_dirlog) moved from ipc_key+1 (0x0000DEAE)
+  to ipc_key+3 (0x0000DEB0). If you explicitly set ipc_key_dirlog in glftpd.conf or run
+  multiple glFTPd instances, verify your IPC keys do not collide and remove any old
+  shared memory segment (e.g. with ipcrm) if reusing a custom ipc_key_dirlog.
 
 2.16->2.17:
 REQUIRED:

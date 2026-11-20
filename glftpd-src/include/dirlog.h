@@ -1,15 +1,19 @@
 #ifndef DIRLOG_H
 #define DIRLOG_H
+#include <stdint.h>
 #include <stdio.h>
 #include <sys/param.h>
 #include <sys/types.h>
 
 
-#define DIRLOG_CACHE_SIZE 512
+#define DIRLOG_CACHE_SIZE 4096
+#define DIRLOG_HASH_BUCKETS 8192
+#define DIRLOG_IPC_KEY_OFFSET 3
 #define DIRLOG_SCAN_CHUNK 128
 
-typedef struct dirlog_cache_entry dirlog_cache;
-extern int32_t *last_dirlog_filesize;
+struct dirlog_cache_shm;
+typedef struct dirlog_cache_shm dirlog_cache;
+extern int64_t *last_dirlog_filesize;
 
 struct dirlog;                  /* defined in gl_globals.h; forward-declared so this
                                    prototype is valid regardless of include order */

@@ -27,7 +27,7 @@ time_t online_idle;
 time_t online_xfer;
 
 //pointer to shm of dirlog cache where we hold the last filesize of dirlog
-int32_t *last_dirlog_filesize = NULL;
+int64_t *last_dirlog_filesize = NULL;
 
 static int shmid;
 static int shmextid;
@@ -217,7 +217,7 @@ int init_shm(void)
     if (getaclentry("ipc_key_dirlog", &entry) && ARG0)
         dirlog_key = strtoul(ARG0, NULL, 16);
     else
-        dirlog_key = key + 1;
+        dirlog_key = key + DIRLOG_IPC_KEY_OFFSET;
 
     entry = NULL;
     if (getaclentry("max_users", &entry) && ARG0) {
@@ -290,10 +290,10 @@ int init_shm(void)
     }
     //init shm for dirlog_cache
     //1. see if it exists
-    shmid_dirlog = shmget(dirlog_key, sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE + sizeof(int32_t), 0);
+    shmid_dirlog = shmget(dirlog_key, sizeof(dirlog_cache), 0);
     if (shmid_dirlog == -1) {
         //doesnt exist, create it
-        shmid_dirlog = shmget(dirlog_key, sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE + sizeof(int32_t), IPC_CREAT | IPC_EXCL | 0644);
+        shmid_dirlog = shmget(dirlog_key, sizeof(dirlog_cache), IPC_CREAT | IPC_EXCL | 0644);
         if (shmid_dirlog == -1) {
             glftpd_unlock();
             stringreply(550, 285, 0);
@@ -309,7 +309,7 @@ int init_shm(void)
             assert(0);
             dologout(0);
         }
-        last_dirlog_filesize = (int32_t *) ((void *) (shm_dirlog_cache) + sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE);
+        last_dirlog_filesize = &shm_dirlog_cache->last_filesize;
         init_dirlog_cache();
     } else {
         if ((shm_dirlog_cache = (dirlog_cache *) shmat(shmid_dirlog, NULL, 0)) == (dirlog_cache *) - 1) {
@@ -319,7 +319,7 @@ int init_shm(void)
             assert(0);
             dologout(0);
         }
-        last_dirlog_filesize = (int32_t *) ((void *) (shm_dirlog_cache) + sizeof(dirlog_cache) * DIRLOG_CACHE_SIZE);
+        last_dirlog_filesize = &shm_dirlog_cache->last_filesize;
     }
 
     for (i = 0; i < max_users; i++) {
