@@ -72,6 +72,7 @@ import test_remoteadmin_multichange_and_group_bounds
 import test_symlink_defense_and_nuke_confinement
 import test_ip_masks_cidr_bounds_and_path_boundaries
 import test_listing_sanitization_and_extended_ls
+import test_command_param_fuzzing
 import test_installation
 
 CATEGORIES = [
@@ -158,6 +159,7 @@ CATEGORIES = [
         "suites": [
             ("Fuzzing, Boundary Conditions & Integer Overflows", test_fuzzing.run_tests),
             ("In-Memory Mutational Protocol Fuzzer", test_mutational_fuzzer.run_tests),
+            ("Command Parameter Validation, Wraparound & Stateful Fuzzing", test_command_param_fuzzing.run_tests),
         ]
     }
 ]

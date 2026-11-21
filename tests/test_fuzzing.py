@@ -93,11 +93,11 @@ def run_tests(host="127.0.0.1", port=2121):
     print("\n--- 2. Numeric Overflows, Underflows & Integer Limits ---")
     # -------------------------------------------------------------------------
     # REST integer boundaries
-    suite.assert_cmd(client, "REST -1", 350, None, "REST negative integer (-1) handled safely")
-    suite.assert_cmd(client, "REST -2147483648", 350, None, "REST INT_MIN (-2147483648) handled safely")
-    suite.assert_cmd(client, "REST 18446744073709551615", 350, None, "REST ULLONG_MAX handled safely")
-    suite.assert_cmd(client, "REST 99999999999999999999999999999999999999", 350, None, "REST extreme overflow string handled safely")
-    suite.assert_cmd(client, "REST 0", 350, None, "REST reset to 0 succeeds")
+    suite.assert_cmd(client, "REST -1", 350, "invalid", "REST negative integer (-1) rejected as invalid restart point")
+    suite.assert_cmd(client, "REST -2147483648", 350, "invalid", "REST INT_MIN (-2147483648) rejected as invalid restart point")
+    suite.assert_cmd(client, "REST 18446744073709551615", 350, "invalid", "REST ULLONG_MAX rejected as invalid restart point")
+    suite.assert_cmd(client, "REST 99999999999999999999999999999999999999", 350, "invalid", "REST extreme overflow string rejected as invalid restart point")
+    suite.assert_cmd(client, "REST 0", 350, "restarting at 0", "REST reset to 0 succeeds")
 
     # PORT out-of-range octets and port numbers
     code, resp = client.send_cmd("PORT 127,0,0,1,256,1")

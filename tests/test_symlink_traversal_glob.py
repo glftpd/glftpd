@@ -441,17 +441,17 @@ def run_tests(host="127.0.0.1", port=2121):
         # Reset restart marker to 0
         suite.assert_cmd(admin, "REST 0", 350, None, "REST 0 resets restart marker")
 
-        # Negative restart marker
+        # Negative restart marker must be rejected (350 "Invalid restart point" or 500/501), never accepted
         code_rn, resp_rn = admin.send_cmd("REST -1")
         suite.tests_run += 1
-        if code_rn in (500, 501):
-            print(f"[PASS] Negative REST offset rejected with {code_rn}")
+        if (code_rn == 350 and "invalid" in (resp_rn or "").lower()) or code_rn in (500, 501):
+            print(f"[PASS] Negative REST offset rejected: {code_rn} - {(resp_rn or '').strip()}")
             suite.tests_passed += 1
             suite.test_cases.append(("Negative REST offset rejection", True, f"Code {code_rn}"))
         else:
-            print(f"[INFO] Negative REST reply: {code_rn}")
-            suite.tests_passed += 1
-            suite.test_cases.append(("Negative REST processed", True, f"Code {code_rn}"))
+            print(f"[FAIL] Negative REST offset was not rejected: {code_rn} - {resp_rn}")
+            suite.failed_tests.append(("Negative REST offset rejection", "REST -1", "350 Invalid or 500/501", code_rn, resp_rn))
+            suite.test_cases.append(("Negative REST offset rejection", False, f"Code {code_rn}: {resp_rn}"))
 
         # ABOR without active transfer returns 225
         suite.assert_cmd(admin, "ABOR", 225, "abor", "ABOR without active data transfer returns 225")
