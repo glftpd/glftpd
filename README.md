@@ -27,7 +27,7 @@ TLS/SSL support (powered by OpenSSL with Kernel TLS / kTLS) and `zlib-ng` compre
 
 ## System Requirements & Prerequisites
 
-To compile glFTPd and its pinned dependencies (`OpenSSL 4.1.0` and `zlib-ng 2.3.3`), you will need a C11 compiler (GCC or Clang), CMake (3.20+), Ninja or Make, Bison, Flex/Perl, cURL, ncurses development headers, and Python 3 (for the automated test suite).
+To compile glFTPd and its pinned dependencies (`OpenSSL 4.1.0` and `zlib-ng 2.3.3`), you will need a C11 compiler (GCC or Clang), CMake (3.20+), Ninja or Make, Bison (or yacc/byacc), Perl, cURL, ncurses development headers, and Python 3 (for the automated test suite).
 
 ### Debian / Ubuntu
 ```bash
@@ -161,6 +161,7 @@ All glFTPd builds require OpenSSL and zlib-ng; TLS is mandatory and there is no 
 | `GL_OPENSSL_ROOT` | `""` | Override prefix specifically for OpenSSL headers, static/shared libs, and CLI binary. |
 | `GL_ZLIBNG_ROOT` | `""` | Override prefix specifically for zlib-ng headers and static/shared libs. |
 | `GL_COMPILE_HOST_BIN` | `""` | Path to a native host `glcompile` binary when cross-compiling `glstrings.bin`. |
+| `GL_YACC_EXECUTABLE` | `""` | Override parser generator executable (e.g. `/usr/bin/yacc` or `byacc`); auto-detects `bison`, then `yacc`/`byacc` by default. |
 | `GL_GIT_BRANCH` | `""` | Override the git branch name embedded in the version banner (auto-detected via `git` otherwise). |
 | `GL_GIT_COMMIT` | `""` | Override the short commit hash embedded in the version banner (auto-detected via `git` otherwise). |
 

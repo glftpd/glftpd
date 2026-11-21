@@ -36,6 +36,50 @@ done
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$ROOT_DIR"
 
+MISSING_TOOLS=""
+add_missing() {
+    MISSING_TOOLS="${MISSING_TOOLS} $1"
+}
+
+command -v cmake >/dev/null 2>&1 || add_missing "cmake"
+command -v tar >/dev/null 2>&1 || add_missing "tar"
+command -v gzip >/dev/null 2>&1 || add_missing "gzip"
+
+if ! command -v bison >/dev/null 2>&1 && ! command -v yacc >/dev/null 2>&1 && ! command -v byacc >/dev/null 2>&1; then
+    add_missing "bison/yacc/byacc"
+fi
+
+if ! command -v ninja >/dev/null 2>&1 && ! command -v make >/dev/null 2>&1 && ! command -v gmake >/dev/null 2>&1; then
+    add_missing "ninja/make/gmake"
+fi
+
+if [ -n "${CC:-}" ]; then
+    cc_cmd="${CC%% *}"
+    command -v "$cc_cmd" >/dev/null 2>&1 || add_missing "$cc_cmd"
+elif ! command -v cc >/dev/null 2>&1 && ! command -v gcc >/dev/null 2>&1 && ! command -v clang >/dev/null 2>&1; then
+    add_missing "cc/gcc/clang"
+fi
+
+if [ "$CROSSCOMP" -eq 0 ] && [ "${SKIP_DEPS:-0}" -eq 0 ]; then
+    command -v curl >/dev/null 2>&1 || add_missing "curl"
+    command -v perl >/dev/null 2>&1 || add_missing "perl"
+    if [ -n "${MAKE:-}" ]; then
+        make_cmd="${MAKE%% *}"
+        command -v "$make_cmd" >/dev/null 2>&1 || add_missing "$make_cmd"
+    elif ! command -v gmake >/dev/null 2>&1 && ! command -v make >/dev/null 2>&1; then
+        add_missing "make/gmake"
+    fi
+    if ! command -v sha256sum >/dev/null 2>&1 && ! command -v sha256 >/dev/null 2>&1 && ! command -v shasum >/dev/null 2>&1; then
+        add_missing "sha256sum/sha256/shasum"
+    fi
+fi
+
+if [ -n "$MISSING_TOOLS" ]; then
+    echo "Error: missing required build tool(s):${MISSING_TOOLS}" >&2
+    echo "Please install the missing prerequisites (see README.md) and retry." >&2
+    exit 1
+fi
+
 if [ "$CROSSCOMP" -eq 0 ] && [ "${SKIP_DEPS:-0}" -eq 0 ]; then
     ./deps/build-deps.sh || { echo "Error building dependencies" >&2; exit 1; }
 fi

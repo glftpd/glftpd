@@ -103,11 +103,37 @@ configure_file(
     "${CMAKE_CURRENT_BINARY_DIR}/include/git_version.h"
     @ONLY)
 
-find_package(BISON REQUIRED)
-bison_target(ftpcmd_parser
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/ftpcmd.y"
-    "${CMAKE_CURRENT_BINARY_DIR}/ftpcmd.c"
-    COMPILE_FLAGS "-y")
+set(GL_FTPCMD_C "${CMAKE_CURRENT_BINARY_DIR}/ftpcmd.c")
+if(GL_YACC_EXECUTABLE)
+    set(_GL_YACC_BIN "${GL_YACC_EXECUTABLE}")
+else()
+    find_package(BISON QUIET)
+    if(NOT BISON_FOUND)
+        find_program(_GL_YACC_BIN NAMES yacc byacc)
+    endif()
+endif()
+
+if(BISON_FOUND AND NOT _GL_YACC_BIN)
+    message(STATUS "  Parser generator:   bison (${BISON_EXECUTABLE})")
+    bison_target(ftpcmd_parser
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/ftpcmd.y"
+        "${GL_FTPCMD_C}"
+        COMPILE_FLAGS "-y")
+    set(GL_FTPCMD_C "${BISON_ftpcmd_parser_OUTPUTS}")
+else()
+    if(NOT _GL_YACC_BIN)
+        message(FATAL_ERROR "No yacc-compatible parser generator found. Install bison, byacc, or yacc (or pass -DGL_YACC_EXECUTABLE=/path/to/yacc).")
+    endif()
+    message(STATUS "  Parser generator:   yacc (${_GL_YACC_BIN})")
+    add_custom_command(
+        OUTPUT "${GL_FTPCMD_C}"
+        COMMAND "${_GL_YACC_BIN}" "${CMAKE_CURRENT_SOURCE_DIR}/src/ftpcmd.y"
+        COMMAND "${CMAKE_COMMAND}" -E rename "${CMAKE_CURRENT_BINARY_DIR}/y.tab.c" "${GL_FTPCMD_C}"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/ftpcmd.y"
+        WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
+        COMMENT "Generating ftpcmd.c with ${_GL_YACC_BIN}"
+        VERBATIM)
+endif()
 
 # Locate zlib-ng (header + static + optional shared library)
 set(_ZLIBNG_HINTS "")
@@ -192,7 +218,7 @@ set(GLFTPD_SRCS
     src/color.c
     src/sigfix.c
     src/dupe.c
-    "${BISON_ftpcmd_parser_OUTPUTS}"
+    "${GL_FTPCMD_C}"
     src/glob.c
     src/group.c
     src/ip.c
