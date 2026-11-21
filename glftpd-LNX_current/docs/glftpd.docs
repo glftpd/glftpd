@@ -1706,10 +1706,10 @@ upload_buffer <#>
 	after every chunk.
 
 download_buffer <#>
-	Download buffer size in kb. By default the download buffer is
-	determined by st.st_blksize*2 returned by the system stat() command
-	of the downloaded file. The buffer is not used if dl_sendfile is
-	used but is used with mmap to determine network chunk sizes.
+	Download buffer size in kb. The default is 256, overriding the
+	legacy default based on st.st_blksize*2 returned by stat().
+	The buffer is not used if dl_sendfile is used, but is used with mmap
+	and plain/TLS reads to determine network chunk sizes.
 
  OTHER SETTINGS:
  ---------------

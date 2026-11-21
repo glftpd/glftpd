@@ -267,7 +267,7 @@ double deltax;
 uid_t userid = 0;
 gid_t groupid = 0;
 
-static off_t dl_buffer_size = 0;
+static off_t dl_buffer_size = 256 * 1024;
 static char *dl_buffer = NULL;
 static uint8_t *ul_buffer = NULL;
 static off_t ul_buffer_size = 256 * 1024;
@@ -1434,11 +1434,8 @@ int retrieve(char *name)
         goto done;
     }
 
-    size_t blksize = st.st_blksize * 2;
-    if (dl_buffer_size != 0) {
-        blksize = dl_buffer_size;
-    }
-    log_debug(DEBUGLEVEL_TRANSFER, "using blksize %ld", blksize);
+    size_t blksize = (dl_buffer_size > 0) ? (size_t) dl_buffer_size : (size_t) (st.st_blksize * 2);
+    log_debug(DEBUGLEVEL_TRANSFER, "using blksize %zu", blksize);
 
     int send_status = send_data(fin, blksize, st.st_size, (!restart_point && S_ISREG(st.st_mode) && (st.st_mode & 0777) == 0644));
 
@@ -3063,7 +3060,7 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
             }
 
             // check if we have a buffer large enough preallocated
-            if (dl_buffer_size >= blksize) {
+            if (dl_buffer != NULL && dl_buffer_size >= (off_t) blksize) {
                 log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "using preallocated buffer");
                 ASSERT(dl_buffer != NULL);
                 return dl_oldway(filefd, dl_buffer, blksize);
@@ -3093,7 +3090,6 @@ int send_data(FILE *instr, off_t blksize, off_t filesize, int isreg)
         struct timeval tmp;
         gettimeofday(&tmp, (struct timezone *) 0);
         tmTO32(&online[PID].tstart, &tmp);
-        gettimeofday(&tmp, (struct timezone *) 0);
         tmTO32(&online[PID].txfer, &tmp);
     }
 
@@ -3133,7 +3129,7 @@ int dl_oldway(int filefd, char *buf, off_t blksize)
             check_rate(receivepath, uf.traffic_down, 1);
         }
 
-        if ((cnt < 0) || write_cnt < 0) {
+        if ((cnt < 0) || (cnt > 0 && write_cnt != cnt)) {
             break;
         }
 
@@ -3433,7 +3429,6 @@ int receive_data(FILE *outstr, int ul_buffered_write_size)
         struct timeval tmp;
         gettimeofday(&tmp, (struct timezone *) 0);
         tmTO32(&online[PID].tstart, &tmp);
-        gettimeofday(&tmp, (struct timezone *) 0);
         tmTO32(&online[PID].txfer, &tmp);
     }
 
@@ -5729,29 +5724,33 @@ void read_config_cache(void)
 
     entry = NULL;
     if (getaclentry("upload_buffer", &entry) && ARG0) {
-        ul_buffer_size = atoi(ARG0) * 1024;
+        int kb = atoi(ARG0);
+        if (kb > 0)
+            ul_buffer_size = (off_t) kb * 1024;
     }
     ASSERT(ul_buffer_size > 0);
-    ul_buffer = (uint8_t *) malloc(ul_buffer_size);
+    free(ul_buffer);
+    ul_buffer = (uint8_t *) malloc((size_t) ul_buffer_size);
     if (ul_buffer == NULL) {
         errorlog("Failed to allocate upload buffer.");
         dologout(-1);
     }
-    log_debug(DEBUGLEVEL_BASIC, "using ul_buffer with size %ld", ul_buffer_size);
+    log_debug(DEBUGLEVEL_BASIC, "using ul_buffer with size %lld", (long long) ul_buffer_size);
 
     entry = NULL;
     if (getaclentry("download_buffer", &entry) && ARG0) {
-        dl_buffer_size = atoi(ARG0) * 1024;
-        dl_buffer = (char *) malloc(dl_buffer_size);
-        if (dl_buffer == NULL) {
-            errorlog("Failed to allocate download buffer.");
-            dologout(-1);
-        }
-        log_debug(DEBUGLEVEL_BASIC, "using dl_buffer with size %ld", dl_buffer_size);
-    } else {
-        ASSERT(dl_buffer_size == 0);
-        ASSERT(dl_buffer == NULL);
+        int kb = atoi(ARG0);
+        if (kb > 0)
+            dl_buffer_size = (off_t) kb * 1024;
     }
+    ASSERT(dl_buffer_size > 0);
+    free(dl_buffer);
+    dl_buffer = (char *) malloc((size_t) dl_buffer_size);
+    if (dl_buffer == NULL) {
+        errorlog("Failed to allocate download buffer.");
+        dologout(-1);
+    }
+    log_debug(DEBUGLEVEL_BASIC, "using dl_buffer with size %lld", (long long) dl_buffer_size);
 
     entry = NULL;
     if (getaclentry("ignore_recursive_dirlist", &entry) && ARG0) {

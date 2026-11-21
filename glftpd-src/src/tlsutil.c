@@ -1257,7 +1257,10 @@ ssize_t gl_read(CONN *conn, void *buf, size_t count, char *errorBuffer, size_t e
 
         return total_read;
     } else {
-        ssize_t res = read(conn->rsock, buf, count);
+        ssize_t res;
+        do {
+            res = read(conn->rsock, buf, count);
+        } while (res < 0 && errno == EINTR);
         if (res < 0) {
             gl_strcpy(errorBuffer, strerror(errno), errorBufferSize);
         }
@@ -1306,11 +1309,21 @@ ssize_t gl_write(CONN *conn, const void *buf, size_t count, char *errorBuffer, s
         }
         return c;
     } else {
-        ssize_t res = write(conn->wsock, buf, count);
-        if (res < 0) {
-            gl_strcpy(errorBuffer, strerror(errno), errorBufferSize);
+        const unsigned char *p = (const unsigned char *) buf;
+        size_t total = 0;
+        while (total < count) {
+            ssize_t res = write(conn->wsock, p + total, count - total);
+            if (res < 0) {
+                if (errno == EINTR)
+                    continue;
+                gl_strcpy(errorBuffer, strerror(errno), errorBufferSize);
+                return -1;
+            }
+            if (res == 0)
+                break;
+            total += (size_t) res;
         }
-        return res;
+        return (ssize_t) total;
     }
 }
 
