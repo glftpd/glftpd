@@ -38,12 +38,19 @@ Covers:
 9. Advanced Idle Timeouts & Restart Point Validation:
    - 'SITE IDLE': query timeout, set timeout, reject out-of-range timeout values.
    - 'REST': validate numeric restart offsets and reject non-numeric/malformed markers.
+10. Optimized Data Transfer Paths:
+   - Multi-chunk plain STOR/RETR via dl_sendfile() and REST offset slicing.
+   - IPv4 EPSV RETR, dl_oldway() (256KB default buffer), dl_mmap(), TLS PROT P STOR/RETR,
+     ul_buffered_force preallocation/flush, and speed_limit resolved rate checks.
 """
 
 import sys
 import os
 import time
 import shutil
+import socket
+import ssl
+import hashlib
 from gltest_common import GLClient, TestSuite
 from test_config_opts import ConfigManager
 
@@ -797,6 +804,216 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.assert_cmd(c_idle, "REST 0", 350, "Restarting at 0", "REST 0 resets restart point")
 
             c_idle.close()
+
+        # =========================================================================
+        print("\n--- 10. Optimized Plain & TLS Data Transfer Path Integrity ---")
+        # =========================================================================
+        def xfer_sha256(data):
+            return hashlib.sha256(data).hexdigest()
+
+        def xfer_store(client, remote_path, data, use_tls=False, use_epsv=False):
+            dsock, c_p, r_p = client.open_epsv_data() if use_epsv else client.open_pasv_data()
+            if not dsock:
+                return False, c_p, f"Data open failed: {r_p}"
+            c1, r1 = client.send_cmd(f"STOR {remote_path}")
+            if c1 not in (125, 150):
+                try:
+                    dsock.close()
+                except Exception:
+                    pass
+                return False, c1, r1
+            if use_tls:
+                ctx = ssl.create_default_context()
+                ctx.check_hostname = False
+                ctx.verify_mode = ssl.CERT_NONE
+                dsock = ctx.wrap_socket(dsock)
+            try:
+                dsock.sendall(data)
+            finally:
+                try:
+                    dsock.close()
+                except Exception:
+                    pass
+            c2, r2 = client.read_reply()
+            return (c2 == 226), c2, r2
+
+        def xfer_retr(client, remote_path, use_tls=False, use_epsv=False, rest_offset=0):
+            if rest_offset > 0:
+                cr, rr = client.send_cmd(f"REST {rest_offset}")
+                if cr != 350:
+                    return None, cr, rr
+            dsock, c_p, r_p = client.open_epsv_data() if use_epsv else client.open_pasv_data()
+            if not dsock:
+                return None, c_p, f"Data open failed: {r_p}"
+            c1, r1 = client.send_cmd(f"RETR {remote_path}")
+            if c1 not in (125, 150):
+                try:
+                    dsock.close()
+                except Exception:
+                    pass
+                return None, c1, r1
+            if use_tls:
+                ctx = ssl.create_default_context()
+                ctx.check_hostname = False
+                ctx.verify_mode = ssl.CERT_NONE
+                dsock = ctx.wrap_socket(dsock)
+            chunks = []
+            try:
+                while True:
+                    buf = dsock.recv(65536)
+                    if not buf:
+                        break
+                    chunks.append(buf)
+            finally:
+                try:
+                    dsock.close()
+                except Exception:
+                    pass
+            c2, r2 = client.read_reply()
+            if c2 not in (226, 250):
+                return None, c2, r2
+            return b"".join(chunks), c2, r2
+
+        def record_xfer_check(desc, ok, detail, err=""):
+            suite.tests_run += 1
+            if ok:
+                print(f"[PASS] {desc}: {detail}")
+                suite.tests_passed += 1
+                suite.test_cases.append((desc, True, detail))
+            else:
+                print(f"[FAIL] {desc}: {err or detail}")
+                suite.failed_tests.append((desc, desc, "exact SHA-256 match", detail, err))
+
+        # Deterministic 1.5 MiB pattern spanning multiple 256 KB / 512 KB chunks
+        pattern = bytes((i * 131 + 17) & 0xFF for i in range(4096))
+        big_payload = (pattern * 384)  # 1,572,864 bytes
+        big_hash = xfer_sha256(big_payload)
+        created_files.extend(["/xfer_plain_big.bin", "/xfer_tls_big.bin", "/xfer_buffered.bin", "/xfer_speed.bin"])
+
+        # 10.1 Plain multi-chunk STOR + dl_sendfile RETR + REST + EPSV
+        cfg.reset_to_original()
+        append_config_lines(cfg, ["deny_fxp_loopback no *", "nodupecheck /site/*", "calc_crc *"])
+        time.sleep(0.2)
+        c_xf1 = GLClient(host, port, timeout=15)
+        if c_xf1.connect():
+            c_xf1.read_reply()
+            c_xf1.login("glftpd", "any")
+            c_xf1.send_cmd("TYPE I")
+
+            ok_s, c_s, r_s = xfer_store(c_xf1, "/xfer_plain_big.bin", big_payload)
+            record_xfer_check("Plain multi-chunk STOR (1.5 MiB)", ok_s, f"Code {c_s}", r_s)
+
+            dl_sf, c_d1, r_d1 = xfer_retr(c_xf1, "/xfer_plain_big.bin")
+            ok_d1 = dl_sf is not None and len(dl_sf) == len(big_payload) and xfer_sha256(dl_sf) == big_hash
+            record_xfer_check("Plain multi-chunk dl_sendfile RETR", ok_d1,
+                              f"len={len(dl_sf) if dl_sf is not None else 0}, code={c_d1}", r_d1)
+
+            dl_rest, c_dr, r_dr = xfer_retr(c_xf1, "/xfer_plain_big.bin", rest_offset=300000)
+            exp_rest = big_payload[300000:]
+            ok_dr = dl_rest is not None and len(dl_rest) == len(exp_rest) and xfer_sha256(dl_rest) == xfer_sha256(exp_rest)
+            record_xfer_check("Plain dl_sendfile REST 300000 RETR", ok_dr,
+                              f"len={len(dl_rest) if dl_rest is not None else 0}, code={c_dr}", r_dr)
+
+            dl_ep, c_ep, r_ep = xfer_retr(c_xf1, "/xfer_plain_big.bin", use_epsv=True)
+            ok_ep = dl_ep is not None and len(dl_ep) == len(big_payload) and xfer_sha256(dl_ep) == big_hash
+            record_xfer_check("Plain IPv4 EPSV RETR", ok_ep,
+                              f"len={len(dl_ep) if dl_ep is not None else 0}, code={c_ep}", r_ep)
+            c_xf1.close()
+
+        # 10.2 dl_oldway RETR with default 256 KB buffer
+        cfg.reset_to_original()
+        append_config_lines(cfg, ["deny_fxp_loopback no *", "dl_sendfile 0", "mmap_amount 0"])
+        time.sleep(0.2)
+        c_xf2 = GLClient(host, port, timeout=15)
+        if c_xf2.connect():
+            c_xf2.read_reply()
+            c_xf2.login("glftpd", "any")
+            c_xf2.send_cmd("TYPE I")
+            dl_old, c_o, r_o = xfer_retr(c_xf2, "/xfer_plain_big.bin")
+            ok_old = dl_old is not None and len(dl_old) == len(big_payload) and xfer_sha256(dl_old) == big_hash
+            record_xfer_check("Plain dl_oldway RETR (default 256 KB)", ok_old,
+                              f"len={len(dl_old) if dl_old is not None else 0}, code={c_o}", r_o)
+            c_xf2.close()
+
+        # 10.3 dl_mmap RETR
+        cfg.reset_to_original()
+        append_config_lines(cfg, ["deny_fxp_loopback no *", "dl_sendfile 0", "mmap_amount 100"])
+        time.sleep(0.2)
+        c_xf3 = GLClient(host, port, timeout=15)
+        if c_xf3.connect():
+            c_xf3.read_reply()
+            c_xf3.login("glftpd", "any")
+            c_xf3.send_cmd("TYPE I")
+            dl_mm, c_m, r_m = xfer_retr(c_xf3, "/xfer_plain_big.bin")
+            ok_mm = dl_mm is not None and len(dl_mm) == len(big_payload) and xfer_sha256(dl_mm) == big_hash
+            record_xfer_check("Plain dl_mmap RETR", ok_mm,
+                              f"len={len(dl_mm) if dl_mm is not None else 0}, code={c_m}", r_m)
+            c_xf3.close()
+
+        # 10.4 TLS STOR + RETR (PROT P, upload read_ahead, calc_crc *, 256 KB download chunks)
+        cfg.reset_to_original()
+        append_config_lines(cfg, ["deny_fxp_loopback no *", "nodupecheck /site/*", "calc_crc *"])
+        time.sleep(0.2)
+        c_xt = GLClient(host, port, timeout=15)
+        if c_xt.connect():
+            c_xt.read_reply()
+            c_auth, _ = c_xt.send_cmd("AUTH TLS")
+            if c_auth == 234 and c_xt.start_tls():
+                c_xt.login("glftpd", "any")
+                c_xt.send_cmd("PBSZ 0")
+                c_xt.send_cmd("PROT P")
+                c_xt.send_cmd("TYPE I")
+
+                ok_ts, c_ts, r_ts = xfer_store(c_xt, "/xfer_tls_big.bin", big_payload, use_tls=True)
+                record_xfer_check("TLS PROT P STOR (1.5 MiB)", ok_ts, f"Code {c_ts}", r_ts)
+
+                dl_td, c_td, r_td = xfer_retr(c_xt, "/xfer_tls_big.bin", use_tls=True)
+                ok_td = dl_td is not None and len(dl_td) == len(big_payload) and xfer_sha256(dl_td) == big_hash
+                record_xfer_check("TLS PROT P RETR (1.5 MiB)", ok_td,
+                                  f"len={len(dl_td) if dl_td is not None else 0}, code={c_td}", r_td)
+            else:
+                record_xfer_check("TLS PROT P data test", False, f"AUTH={c_auth}", "TLS control setup failed")
+            c_xt.close()
+
+        # 10.5 ul_buffered_force 2 STOR + RETR (exercises preallocated buffer + clean fflush before setvbuf)
+        buf_payload = big_payload[:614400]  # 600 KB
+        buf_hash = xfer_sha256(buf_payload)
+        cfg.reset_to_original()
+        append_config_lines(cfg, ["deny_fxp_loopback no *", "nodupecheck /site/*", "ul_buffered_force 2"])
+        time.sleep(0.2)
+        c_xb = GLClient(host, port, timeout=15)
+        if c_xb.connect():
+            c_xb.read_reply()
+            c_xb.login("glftpd", "any")
+            c_xb.send_cmd("TYPE I")
+
+            ok_bs, c_bs, r_bs = xfer_store(c_xb, "/xfer_buffered.bin", buf_payload)
+            dl_bd, c_bd, r_bd = xfer_retr(c_xb, "/xfer_buffered.bin")
+            ok_buf = ok_bs and dl_bd is not None and len(dl_bd) == len(buf_payload) and xfer_sha256(dl_bd) == buf_hash
+            record_xfer_check("ul_buffered_force 2 STOR + RETR (600 KB)", ok_buf,
+                              f"stor={c_bs}, retr_len={len(dl_bd) if dl_bd is not None else 0}, code={c_bd}", r_bd or r_bs)
+            c_xb.close()
+
+        # 10.6 Resolved global speed_limit STOR + RETR
+        spd_payload = big_payload[:307200]  # 300 KB
+        spd_hash = xfer_sha256(spd_payload)
+        cfg.reset_to_original()
+        append_config_lines(cfg, ["deny_fxp_loopback no *", "nodupecheck /site/*", "speed_limit /* 5000000 5000000"])
+        time.sleep(0.2)
+        c_xs = GLClient(host, port, timeout=15)
+        if c_xs.connect():
+            c_xs.read_reply()
+            c_xs.login("glftpd", "any")
+            c_xs.send_cmd("TYPE I")
+
+            ok_ss, c_ss, r_ss = xfer_store(c_xs, "/xfer_speed.bin", spd_payload)
+            dl_sd, c_sd, r_sd = xfer_retr(c_xs, "/xfer_speed.bin")
+            ok_spd = ok_ss and dl_sd is not None and len(dl_sd) == len(spd_payload) and xfer_sha256(dl_sd) == spd_hash
+            record_xfer_check("Resolved speed_limit STOR + RETR (300 KB)", ok_spd,
+                              f"stor={c_ss}, retr_len={len(dl_sd) if dl_sd is not None else 0}, code={c_sd}", r_sd or r_ss)
+            c_xs.close()
+
+        cfg.reset_to_original()
 
     finally:
         print("\n[*] Cleaning up created test entities and restoring configuration...")
