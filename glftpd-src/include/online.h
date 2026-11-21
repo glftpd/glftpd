@@ -1,7 +1,7 @@
 #ifndef ONLINE_H
 #define ONLINE_H
 
-/*#include <sys/param.h> */
+#include <sys/param.h>
 #include <sys/time.h>
 #include <dirlog.h>
 
@@ -31,6 +31,13 @@ int howmanytimes(char *which);
 int check_simul(char *name, int num);
 int check_simul_xfers(char *name, int num, char type);
 void display_time(void);
+struct xfer_rate_limit {
+    unsigned long global_rate;
+    char pathmask[MAXPATHLEN];
+};
+
+void resolve_global_rate(const char *path, int direction, struct xfer_rate_limit *out);
+void check_rate_resolved(const struct xfer_rate_limit *rl, unsigned long user_rate, int direction);
 unsigned long get_global_rate(char *path, int direction);
 void who(int msgcode, int mode);
 int killuser(int msgcode, char *args);

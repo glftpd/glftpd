@@ -566,43 +566,41 @@ void pid_hms_format(time_t testtime)
         sprintf(hmsbuf, "   %02d:%02d", minutes, (int) difftime);
 }
 
-inline unsigned long get_global_rate(char *path, int direction)
+void resolve_global_rate(const char *path, int direction, struct xfer_rate_limit *out)
 {
     struct aclmember *entry = NULL;
+
+    out->global_rate = 0U;
+    out->pathmask[0] = '\0';
 
     /* Check for a global rate */
     while (getaclentry("speed_limit", &entry) && ARG0) {
         if (ARG3 && !has_access("speed_limit", 1, 3, entry))
             continue;
-        if (compare(ARG0, path, 0)) {
+        if (compare(ARG0, (char *) path, 0)) {
             if (direction && ARG1)
-                return atol(ARG1);      /* Download Limit */
+                out->global_rate = atol(ARG1);  /* Download Limit */
             else if (ARG2)
-                return atol(ARG2);      /* Upload Limit */
+                out->global_rate = atol(ARG2);  /* Upload Limit */
+            if (out->global_rate > 0)
+                gl_trunc_strcpy(out->pathmask, ARG0, sizeof(out->pathmask));
             break;
         }
     }
-    return 0;
 }
 
-inline void check_rate(char *path, unsigned long user_rate, int direction)
+unsigned long get_global_rate(char *path, int direction)
 {
-    unsigned long global_rate = 0U;
-    struct aclmember *entry = NULL;
-    struct timeval tstop;
+    struct xfer_rate_limit rl;
 
-    /* Check for a global rate */
-    while (getaclentry("speed_limit", &entry) && ARG0) {
-        if (ARG3 && !has_access("speed_limit", 1, 3, entry))
-            continue;
-        if (compare(ARG0, path, 0)) {
-            if (direction && ARG1)
-                global_rate = atol(ARG1);       /* Download Limit */
-            else if (ARG2)
-                global_rate = atol(ARG2);       /* Upload Limit */
-            break;
-        }
-    }
+    resolve_global_rate(path, direction, &rl);
+    return rl.global_rate;
+}
+
+void check_rate_resolved(const struct xfer_rate_limit *rl, unsigned long user_rate, int direction)
+{
+    unsigned long global_rate = rl ? rl->global_rate : 0U;
+    struct timeval tstop;
 
     /* No use and no global rate have been set */
     if (!global_rate && !user_rate)
@@ -668,7 +666,7 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
                     should_usecs = (unsigned long) (((float) online[PID].bytes_txfer / (float) user_rate) * 1000000.0);
             }
             /* Check if the path matches, ifso, add to the total */
-            if (compare(ARG0, online[i].currentdir, 0)) {
+            if (rl->pathmask[0] != '\0' && compare((char *) rl->pathmask, online[i].currentdir, 0)) {
                 total_usecs += ((tstop.tv_sec - online[i].txfer.tv_sec) * 1000000) + (tstop.tv_usec - online[i].txfer.tv_usec);
                 total_bytes += online[i].bytes_txfer;
                 if (total_usecs < 1000)
@@ -687,14 +685,16 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
             }
         }
 
-        /* Calc the number of usecs for the curret user on a global rate base */
-        should_usecs = (unsigned long) (((float) online[PID].bytes_txfer / ((float) global_rate / (float) found)) * 1000000.0);
+        if (found > 0) {
+            /* Calc the number of usecs for the curret user on a global rate base */
+            should_usecs = (unsigned long) (((float) online[PID].bytes_txfer / ((float) global_rate / (float) found)) * 1000000.0);
 
-        /* Did we use less time than required globally? */
-        if (total_usecs <= should_global_usecs) {
-            /* Are we using less usecs than we should? */
-            if (should_usecs > used_usecs)
-                usleep(should_usecs - used_usecs);
+            /* Did we use less time than required globally? */
+            if (total_usecs <= should_global_usecs) {
+                /* Are we using less usecs than we should? */
+                if (should_usecs > used_usecs)
+                    usleep(should_usecs - used_usecs);
+            }
         }
 
         /* Check if the temp speed buf is more than a second, ifso reset */
@@ -709,6 +709,14 @@ inline void check_rate(char *path, unsigned long user_rate, int direction)
         }
     }
     return;
+}
+
+void check_rate(char *path, unsigned long user_rate, int direction)
+{
+    struct xfer_rate_limit rl;
+
+    resolve_global_rate(path, direction, &rl);
+    check_rate_resolved(&rl, user_rate, direction);
 }
 
 void who(int msgcode, int mode)

@@ -47,6 +47,7 @@
 #include <stdio.h>
 #include <signal.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <sys/time.h>
 #include <time.h>
 #include <dirent.h>
@@ -317,9 +318,9 @@ void show_stats(int use_lreply);
 void xferlog_write(uint64_t xfertime, unsigned long long byte_count, char namebuf[], char direction);
 void testfile(FILE * uploadedFile, int interactive, enum ZIPCHECK_STATUS status);
 void substract_creds(void);
-int dl_mmap(char *mmap_buf, off_t blksize, off_t filesize);
-int dl_oldway(int filefd, char *buf, off_t blksize);
-int ul_unified(FILE * f, size_t bufsize, char *errorBufer, size_t errorBufferSize);
+int dl_mmap(char *mmap_buf, off_t blksize, off_t filesize, const struct xfer_rate_limit *rl);
+int dl_oldway(int filefd, char *buf, off_t blksize, const struct xfer_rate_limit *rl);
+int ul_unified(FILE * f, size_t bufsize, char *errorBufer, size_t errorBufferSize, const struct xfer_rate_limit *rl);
 #ifdef HAVE_SENDFILE
 int dl_sendfile(int infd);
 #endif
@@ -740,23 +741,31 @@ void sigreloadconfig(int UNUSED(sig))
     read_config_cache();
 }
 
+static inline uint64_t gl_monotonic_ms(void)
+{
+    struct timespec ts;
+#if defined(CLOCK_MONOTONIC_COARSE)
+    clock_gettime(CLOCK_MONOTONIC_COARSE, &ts);
+#elif defined(CLOCK_MONOTONIC_FAST)
+    clock_gettime(CLOCK_MONOTONIC_FAST, &ts);
+#else
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+#endif
+    return (uint64_t) ts.tv_sec * 1000ULL + (uint64_t) (ts.tv_nsec / 1000000L);
+}
+
 /* this adds support to ABOR and STAT command during transfer
    for more lame clients that dont use OOB (check signal SIGURG)*/
 void check_for_cmd(void)
 {
     /* some clients don't use OOB data, and certanly not when TLS is active,
      * so we must check for any ABOR or STAT command 'manually'. */
-    fd_set rfds;
-    struct timeval tv = { 0, 0 };
-    int retval;
-
-    /* Watch the cmd connection on stdin (fd 0) to see when it has input. */
     // this is NOT correct for SSL, ssl sometimes sends data outside normal times, but seems to work
-    FD_ZERO(&rfds);
-    static_assert(STDIN_FILENO == 0, "weird stdin !");
-    FD_SET(STDIN_FILENO, &rfds);
-    retval = select(STDIN_FILENO + 1, &rfds, NULL, NULL, &tv);
-    if (retval) {
+    struct pollfd pfd;
+    pfd.fd = STDIN_FILENO;
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+    if (poll(&pfd, 1, 0) > 0 && (pfd.revents & (POLLIN | POLLHUP | POLLERR))) {
         myoob(0);
     }
 }
@@ -2979,6 +2988,9 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
     urgcatch_active = 1;
     gl_trunc_strcpy(online[PID].currentdir, receivepath, sizeof(online[PID].currentdir));
 
+    struct xfer_rate_limit rl;
+    resolve_global_rate(receivepath, 1, &rl);
+
     /*     gettimeofday(&online[PID].tstart, (struct timezone *)0); */
     switch (type) {
     case TYPE_A:
@@ -2994,7 +3006,8 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
                 online[PID].bytes_txfer += (byte_count - online[PID].bytes_xfer);
                 online[PID].bytes_xfer = (unsigned long long) byte_count;
                 check_for_cmd();
-                check_rate(receivepath, uf.traffic_down, 1);
+                if (rl.global_rate || uf.traffic_down)
+                    check_rate_resolved(&rl, uf.traffic_down, 1);
             }
 
             if (((unsigned char) tchar == '\n') && ((unsigned char) pchar != '\r')) {
@@ -3033,7 +3046,7 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
             int filefd = fileno(instr);
             alarm(data_timeout);
 #ifdef HAVE_SENDFILE
-            if ((get_global_rate(receivepath, 1) == 0) && (uf.traffic_down == 0)) {
+            if ((rl.global_rate == 0) && (uf.traffic_down == 0)) {
                 int cansendfile = 1;
                 if (tls_on_data != 0) {
                     ASSERT(data_conn.ssl != NULL);
@@ -3050,7 +3063,7 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
                 mmapbuf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t) 0);
                 // use mmap if it went ok, else go to old ways
                 if (mmapbuf != MAP_FAILED) {
-                    int res = dl_mmap(mmapbuf, blksize, filesize);
+                    int res = dl_mmap(mmapbuf, blksize, filesize, &rl);
                     munmap(mmapbuf, (size_t) filesize);
                     mmapbuf = NULL;
                     return res;
@@ -3063,14 +3076,14 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
             if (dl_buffer != NULL && dl_buffer_size >= (off_t) blksize) {
                 log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "using preallocated buffer");
                 ASSERT(dl_buffer != NULL);
-                return dl_oldway(filefd, dl_buffer, blksize);
+                return dl_oldway(filefd, dl_buffer, blksize, &rl);
             } else {
                 log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "allocating buffer");
                 if ((dlbuf = (char *) malloc((size_t) blksize)) == NULL) {
                     perror_reply(451, "Local resource failure: malloc");
                     return (-1);
                 }
-                int res = dl_oldway(filefd, dlbuf, blksize);
+                int res = dl_oldway(filefd, dlbuf, blksize, &rl);
                 free(dlbuf);
                 return res;
             }
@@ -3106,7 +3119,7 @@ int send_data(FILE *instr, off_t blksize, off_t filesize, int isreg)
     return res;
 }
 
-int dl_oldway(int filefd, char *buf, off_t blksize)
+int dl_oldway(int filefd, char *buf, off_t blksize, const struct xfer_rate_limit *rl)
 {
     int cnt;
     ssize_t write_cnt;
@@ -3114,6 +3127,8 @@ int dl_oldway(int filefd, char *buf, off_t blksize)
     off_t old_filesize = -1;
     int last_try = 0;
     char errorBuffer[MAXPATHLEN] = "";
+    uint64_t last_cmd_ms = gl_monotonic_ms();
+    uint64_t last_alarm_ms = last_cmd_ms;
 
     log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "dl_oldway %s %ld", online[PID].status, blksize);
 
@@ -3121,12 +3136,20 @@ int dl_oldway(int filefd, char *buf, off_t blksize)
     while (1) {
         write_cnt = 0;
         while ((cnt = read(filefd, buf, blksize)) > 0 && (write_cnt = gl_write(&data_conn, buf, cnt, errorBuffer, sizeof(errorBuffer))) == cnt) {
-            alarm(data_timeout);
+            uint64_t now_ms = gl_monotonic_ms();
+            if (now_ms - last_alarm_ms >= 1000) {
+                last_alarm_ms = now_ms;
+                alarm(data_timeout);
+            }
             byte_count += cnt;
-            check_for_cmd();
+            if (now_ms - last_cmd_ms >= 50) {
+                last_cmd_ms = now_ms;
+                check_for_cmd();
+            }
             online[PID].bytes_txfer += cnt;
             online[PID].bytes_xfer = (unsigned long long) byte_count;
-            check_rate(receivepath, uf.traffic_down, 1);
+            if (rl->global_rate || uf.traffic_down)
+                check_rate_resolved(rl, uf.traffic_down, 1);
         }
 
         if ((cnt < 0) || (cnt > 0 && write_cnt != cnt)) {
@@ -3175,25 +3198,35 @@ int dl_oldway(int filefd, char *buf, off_t blksize)
     return 0;                   /* Transfer Completed Successfully */
 }
 
-int dl_mmap(char *mmap_buf, off_t blksize, off_t filesize)
+int dl_mmap(char *mmap_buf, off_t blksize, off_t filesize, const struct xfer_rate_limit *rl)
 {
     ssize_t cnt;
 /*	struct stat st; */
     off_t len;
     char errorBuffer[MAXPATHLEN] = "";
+    uint64_t last_cmd_ms = gl_monotonic_ms();
+    uint64_t last_alarm_ms = last_cmd_ms;
 
     log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "dl_mmap %s %ld %ld", online[PID].status, blksize, filesize);
     len = (filesize < blksize) ? filesize : blksize;
     do {
         cnt = gl_write(&data_conn, mmap_buf, len, errorBuffer, sizeof(errorBuffer));
         if (cnt > 0) {
+            uint64_t now_ms = gl_monotonic_ms();
             mmap_buf += cnt;
-            alarm(data_timeout);
+            if (now_ms - last_alarm_ms >= 1000) {
+                last_alarm_ms = now_ms;
+                alarm(data_timeout);
+            }
             byte_count += cnt;
-            check_for_cmd();
+            if (now_ms - last_cmd_ms >= 50) {
+                last_cmd_ms = now_ms;
+                check_for_cmd();
+            }
             online[PID].bytes_txfer += cnt;
             online[PID].bytes_xfer = (uint64_t) byte_count;
-            check_rate(receivepath, uf.traffic_down, 1);
+            if (rl->global_rate || uf.traffic_down)
+                check_rate_resolved(rl, uf.traffic_down, 1);
             if ((byte_count + len) > filesize) {
                 len = filesize - byte_count;
             }
@@ -3236,6 +3269,7 @@ int dl_sendfile(int infd)
     }
 
     alarm(0);
+    uint64_t last_cmd_ms = gl_monotonic_ms();
     while (1) {
         do {
             if (data_conn.ssl != NULL) {
@@ -3259,7 +3293,13 @@ int dl_sendfile(int infd)
             }
             //only do necessery stuff here, we need this fast
             byte_count += cnt;
-            check_for_cmd();
+            {
+                uint64_t now_ms = gl_monotonic_ms();
+                if (now_ms - last_cmd_ms >= 50) {
+                    last_cmd_ms = now_ms;
+                    check_for_cmd();
+                }
+            }
             online[PID].bytes_txfer += cnt;
             online[PID].bytes_xfer = (unsigned long long) byte_count;
             //dont test speed in here, we dont allow sendfile with speed limit
@@ -3329,13 +3369,16 @@ static int receive_data_internal(FILE *outstr, int ul_buffered_write_size)
     urgcatch_active = 1;
     gl_trunc_strcpy(online[PID].currentdir, storepath, sizeof(online[PID].currentdir));
 
+    struct xfer_rate_limit rl;
+    resolve_global_rate(storepath, 0, &rl);
+
     switch (type) {
     case TYPE_I:
     case TYPE_L:
         alarm(data_timeout);
 
         char errorBuffer[MAXPATHLEN] = "";
-        int cnt = ul_unified(outstr, ul_buffered_write_size * 1024 * 1024, errorBuffer, sizeof(errorBuffer));
+        int cnt = ul_unified(outstr, ul_buffered_write_size * 1024 * 1024, errorBuffer, sizeof(errorBuffer), &rl);
 
         alarm(timeout);
         if (cnt != 0) {
@@ -3369,7 +3412,8 @@ static int receive_data_internal(FILE *outstr, int ul_buffered_write_size)
                 online[PID].bytes_xfer = (unsigned long long) byte_count;
                 alarm(data_timeout);
                 check_for_cmd();
-                check_rate(storepath, uf.traffic_up, 0);
+                if (rl.global_rate || uf.traffic_up)
+                    check_rate_resolved(&rl, uf.traffic_up, 0);
             }
             if (c == '\n')
                 bare_lfs++;
@@ -3447,7 +3491,7 @@ int receive_data(FILE *outstr, int ul_buffered_write_size)
     return res;
 }
 
-int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSize)
+int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSize, const struct xfer_rate_limit *rl)
 {
     ssize_t cnt;
     char *volatile buffer = NULL;
@@ -3478,6 +3522,8 @@ int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSiz
     }
 
     init_toolong(data_timeout);
+    uint64_t last_cmd_ms = gl_monotonic_ms();
+    uint64_t last_alarm_ms = last_cmd_ms;
 
     log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read size=%ld byte_count=%ld", ul_buffer_size, byte_count);
     while ((cnt = gl_read(&data_conn, ul_buffer, ul_buffer_size, errorBuffer, errorBufferSize)) > 0 &&
@@ -3500,13 +3546,23 @@ int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSiz
         }
 
         byte_count += cnt;
-        check_for_cmd();
-        if (calc_crc)
-            filecrc = zng_crc32(filecrc, ul_buffer, cnt);
-        online[PID].bytes_txfer += cnt;
-        online[PID].bytes_xfer = (unsigned long long) byte_count;
-        check_rate(storepath, uf.traffic_up, 0);
-        reset_toolong_timer();
+        {
+            uint64_t now_ms = gl_monotonic_ms();
+            if (now_ms - last_cmd_ms >= 50) {
+                last_cmd_ms = now_ms;
+                check_for_cmd();
+            }
+            if (calc_crc)
+                filecrc = zng_crc32(filecrc, ul_buffer, cnt);
+            online[PID].bytes_txfer += cnt;
+            online[PID].bytes_xfer = (unsigned long long) byte_count;
+            if (rl->global_rate || uf.traffic_up)
+                check_rate_resolved(rl, uf.traffic_up, 0);
+            if (now_ms - last_alarm_ms >= 500) {
+                last_alarm_ms = now_ms;
+                reset_toolong_timer();
+            }
+        }
     }
     log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read cnt=%zd byte_count=%ld", cnt, byte_count);
     if (cnt > 0) {
