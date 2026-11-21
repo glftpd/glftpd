@@ -1864,14 +1864,19 @@ USER SP username CRLF
     if ($4 && has_access("-ginfo", 0, 0, NULL))
     {
         char tempbuf[24];
-        gl_auto_check_strcpy(tempbuf, $6, sizeof(tempbuf));
-        if (has_type(uf.flags, _GADMIN_) && isgroup(tempbuf, 0, 0, 0))
+        if (strlen($6) < sizeof(tempbuf))
         {
-            if (isgadmin(&uf, tempbuf))
-                groupinfo(200, tempbuf);
+            gl_auto_check_strcpy(tempbuf, $6, sizeof(tempbuf));
+            if (has_type(uf.flags, _GADMIN_) && isgroup(tempbuf, 0, 0, 0))
+            {
+                if (isgadmin(&uf, tempbuf))
+                    groupinfo(200, tempbuf);
+                else
+                    stringreply(200, 207, 0, $6);
+                /*reply(200, "You are not GADMIN for %s", $6); */
+            }
             else
-                stringreply(200, 207, 0, $6);
-            /*reply(200, "You are not GADMIN for %s", $6); */
+                groupinfo(200, $6);
         }
         else
             groupinfo(200, $6);

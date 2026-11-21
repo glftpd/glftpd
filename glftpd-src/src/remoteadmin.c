@@ -1590,15 +1590,15 @@ int ufchange(int msgcode, char *args, int quiet)
     } else if (strcmp(field, "startup_dir") == 0) {
         sysoplog("'%s' changed startup_dir for '%s' from '%.*s' to '%.*s'", uf.name, user_name, (int) (sizeof(ug.startup_dir) - 1), ug.startup_dir,
                  (int) (sizeof(ug.startup_dir) - 1), value);
-        gl_auto_check_strcpy(ug.startup_dir, value, sizeof(ug.startup_dir));
+        gl_trunc_strcpy(ug.startup_dir, value, sizeof(ug.startup_dir));
     } else if (strcmp(field, "tagline") == 0) {
         sysoplog("'%.23s' changed tagline for '%.23s' from '%.*s' to '%.*s'", uf.name, user_name, (int) (sizeof(ug.tagline) - 1), ug.tagline,
                  (int) (sizeof(ug.tagline) - 1), value);
-        gl_auto_check_strcpy(ug.tagline, value, sizeof(ug.tagline));
+        gl_trunc_strcpy(ug.tagline, value, sizeof(ug.tagline));
     } else if (strcmp(field, "comment") == 0) {
         sysoplog("'%.23s' changed comment for '%.23s' from '%.*s' to '%.*s'", uf.name, user_name, (int) (sizeof(ug.custom) - 1), ug.custom,
                  (int) (sizeof(ug.custom) - 1), value);
-        gl_auto_check_strcpy(ug.custom, value, sizeof(ug.custom));
+        gl_trunc_strcpy(ug.custom, value, sizeof(ug.custom));
     } else if (strcmp(field, "timeframe") == 0) {
         char *val, *val_end;
         int t1, t2;

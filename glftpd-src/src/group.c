@@ -491,10 +491,10 @@ void list_available_groups(int msgcode)
     }
 
     while ((dn = readdir(dirf))) {
-        gl_auto_check_sprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
-        gl_auto_check_strcpy(username, dn->d_name, sizeof(username));
         if (invaliduser(dn->d_name, 1))
             continue;
+        gl_auto_check_sprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
+        gl_auto_check_strcpy(username, dn->d_name, sizeof(username));
         if (load_userfile(username) != 0)
             continue;
         if (has_type(ug.flags, _DELETED_))
@@ -723,10 +723,10 @@ void groupinfo(int msgcode, char *args)
     for (int current_user = 0; current_user < userfile_count; current_user++) {
         struct dirent *dn = dn_list[current_user];
 
-        gl_auto_check_sprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
-        gl_auto_check_strcpy(username, dn->d_name, sizeof(username));
         if (invaliduser(dn->d_name, 1))
             continue;
+        gl_auto_check_sprintf(temppath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
+        gl_auto_check_strcpy(username, dn->d_name, sizeof(username));
         if (load_userfile(username))
             continue;
 

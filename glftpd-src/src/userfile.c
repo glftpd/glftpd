@@ -197,13 +197,15 @@ int invaliduser(char *checkname, int hideuser)
     struct stat st;
     char userpath[MAXPATHLEN];
     char *dot, *errdot;
-    char len;
+    size_t len;
 
+    if (checkname == NULL)
+        return 1;
     len = strlen(checkname);
 
     /* Reject dot-prefixed names to prevent hidden users, DoS via '.' or '..',
      * and corrupted userfile/deluser handling. */
-    if (checkname[0] == '.')
+    if (len == 0 || checkname[0] == '.')
         return 1;
 
     if (len > 4 && strncasecmp(".lock", checkname + len - 5, 5) == 0)
@@ -214,6 +216,8 @@ int invaliduser(char *checkname, int hideuser)
        and if there's no error, it's a valid long aka PID aka temp userfile */
     if ((dot = strrchr(checkname, '.')) && strtol(dot + 1, &errdot, 10) && !(*errdot))
         return 2;
+    if (len >= sizeof(ug.name))
+        return 1;
     /* check for ../ breaks and shit */
     if (strchr(checkname, '/') != NULL)
         return 1;

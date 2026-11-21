@@ -1938,7 +1938,6 @@ int store(char *par_name, char *mode_ptr, int unique)
 
     gl_close_data();
 
-  done:
     log_debug(DEBUGLEVEL_TRANSFER, "store() done: %s", storepath);
     {
         int res;
