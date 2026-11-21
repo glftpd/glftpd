@@ -1404,7 +1404,8 @@ int retrieve(char *name)
 
     if (dlratio && (st.st_size > 1023)) {
         csection = get_credit_section(receivepath);
-        if ((long long) ((st.st_size - restart_point) / 1024) > uf.statsection[csection].credits) {
+        if ((unsigned long long) st.st_size > restart_point &&
+            (long long) (((unsigned long long) st.st_size - restart_point) / 1024) > uf.statsection[csection].credits) {
             stringreply(550, 166, 0);
             /*reply(550, "!GInsufficient credits.!0"); */
             exitcode = 1;
@@ -1885,7 +1886,13 @@ int store(char *par_name, char *mode_ptr, int unique)
                } */
         } else if (lseek(fileno(fout), restart_point, L_SET) < 0) {
             perror_reply(550, filename);
-            goto done;
+            if (added_dupe)
+                delete_dupe(storepath, 0);
+            added_dupe = 0;
+            if (!resume)
+                gl_safe_unlink(storepath, fileno(fout));
+            fclose(fout);
+            return 1;
         }
     }
 
@@ -3370,7 +3377,7 @@ int dl_sendfile(int infd)
     }
 
     if (fstat(infd, &st) >= 0) {
-        if (st.st_size != offset) {
+        if (offset < st.st_size) {
             //we didnt send the whole file, timeout occured and stuff
             reply(426, "Timeout while sending data");
             return -1;

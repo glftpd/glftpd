@@ -20,8 +20,9 @@
 #include <syslog.h>
 #include <time.h>
 #include <stdio.h>
-#include <stdio.h>
 #include <ctype.h>
+#include <limits.h>
+#include <stdlib.h>
 #include <string.h>
 #include <errno.h>
 #include <stdarg.h>
@@ -2750,19 +2751,43 @@ PORT check_login SP host_port CRLF
 }
 |  REST SP STRING CRLF
 {
-    char *endptr;
-    off_t rp;
-    /*			fromname = (char *) 0;  */
-    rp = strtoull($3,&endptr,10);
-    if(*endptr!='\0')
+    char *p = $3;
+    int valid = (*p != '\0');
+    while (*p)
+    {
+        if (!isdigit((unsigned char) *p))
+        {
+            valid = 0;
+            break;
+        }
+        p++;
+    }
+    if (!valid)
+    {
+        restart_point = (unsigned long long) 0;
         stringreply(350, 585, 0, $3);
         /*reply(350, "Invalid restart point %s!", $3); */
+    }
     else
     {
-        restart_point = rp;
-        stringreply(350, 176, 0, restart_point);
-        /*reply(350, "Restarting at %llu. Send STORE or RETRIEVE to initiate transfer.", restart_point); */
+        char *endptr = NULL;
+        unsigned long long rp;
+        errno = 0;
+        rp = strtoull($3, &endptr, 10);
+        if (errno == ERANGE || *endptr != '\0' || rp > (unsigned long long) LLONG_MAX)
+        {
+            restart_point = (unsigned long long) 0;
+            stringreply(350, 585, 0, $3);
+            /*reply(350, "Invalid restart point %s!", $3); */
+        }
+        else
+        {
+            restart_point = rp;
+            stringreply(350, 176, 0, restart_point);
+            /*reply(350, "Restarting at %llu. Send STORE or RETRIEVE to initiate transfer.", restart_point); */
+        }
     }
+    free($3);
 }
 ;
 
