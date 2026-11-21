@@ -722,9 +722,7 @@ int tls_init(void)
     SSL_CTX_set_num_tickets(ssl_data_ctx, 1);
     SSL_CTX_set_num_tickets(ssl_dirlist_ctx, 1);
 
-    //we should be able to use readahead just fine for data conn
-    //since we now use SSL_pending for SSL_read looping we cant read ahead
-    //SSL_CTX_set_read_ahead(ssl_data_ctx, 1);
+    //read_ahead is enabled per-connection for non-KTLS uploads in tls_accept_data/tls_connect_data
 
     // listen to resumption tickets from server if it sends one and we are fxp client (wont happen from other glftpd as we disable them...)
     // this is NOT going to work currently as gl only acts as client during fxp (cpsv), usually fxp does upload from the client side and because of tls1.3
@@ -778,8 +776,22 @@ void tls_close_session(CONN *conn)
     conn->ssl = NULL;
 }
 
+static size_t tls_data_read_buf_size = 128 * 1024;
+
+void tls_set_data_read_buf_size(size_t size)
+{
+    if (size < 64 * 1024)
+        size = 64 * 1024;
+    else if (size > 256 * 1024)
+        size = 256 * 1024;
+    tls_data_read_buf_size = size;
+}
+
 void tls_dump_info(SSL *ssl, char *type)
 {
+    if (!logging_initialized || debug_levels[DEBUGLEVEL_SSL] <= 0)
+        return;
+
     char *subject = NULL;
     const SSL_CIPHER *cipher = SSL_get_current_cipher(ssl);
     char *desc = SSL_CIPHER_description(cipher, NULL, 0);
@@ -926,6 +938,9 @@ int tls_accept_data(char *errorBuffer, size_t bufferSize)
         log_debug(DEBUGLEVEL_SSL, "%s", errorBuffer);
         return 2;
     }
+    if (data_conn_direction == DATA_CONN_DIRECTION_UPLOAD) {
+        SSL_set_default_read_buffer_len(data_conn.ssl, tls_data_read_buf_size);
+    }
 
     ASSERT(data_conn.rsock == data_conn.wsock);
     SSL_set_fd(data_conn.ssl, data_conn.wsock);
@@ -955,6 +970,10 @@ int tls_accept_data(char *errorBuffer, size_t bufferSize)
 
         tls_close_session(&data_conn);
         return 3;
+    }
+
+    if (data_conn_direction == DATA_CONN_DIRECTION_UPLOAD && !BIO_get_ktls_recv(SSL_get_rbio(data_conn.ssl))) {
+        SSL_set_read_ahead(data_conn.ssl, 1);
     }
 
     if (data_conn_direction == DATA_CONN_DIRECTION_DIRLIST) {
@@ -989,6 +1008,9 @@ int tls_connect_data(char *errorBuffer, size_t bufferSize)
         gl_sprintf(errorBuffer, bufferSize, "SSL_new() %s", (char *) ERR_error_string(ERR_get_error(), NULL));
         log_debug(DEBUGLEVEL_SSL, "%s", errorBuffer);
         return 2;
+    }
+    if (data_conn_direction == DATA_CONN_DIRECTION_UPLOAD) {
+        SSL_set_default_read_buffer_len(data_conn.ssl, tls_data_read_buf_size);
     }
     /* try to reuse the session we cached for this peer.
      * key by peer IP so a session from site A is never offered to site B.
@@ -1049,6 +1071,9 @@ int tls_connect_data(char *errorBuffer, size_t bufferSize)
     log_debug(DEBUGLEVEL_SSL, "data connect peer %s offered=%d reused=%s proto=%s",
               sess_connect_peer[0] ? sess_connect_peer : "(unknown)", offered,
               SSL_session_reused(data_conn.ssl) ? "yes" : "no", SSL_get_version(data_conn.ssl));
+    if (data_conn_direction == DATA_CONN_DIRECTION_UPLOAD && !BIO_get_ktls_recv(SSL_get_rbio(data_conn.ssl))) {
+        SSL_set_read_ahead(data_conn.ssl, 1);
+    }
     tls_dump_info(data_conn.ssl, "data connect");
     return 0;
 }

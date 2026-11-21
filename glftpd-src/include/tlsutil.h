@@ -77,6 +77,7 @@ void tls_preinit(void);
 int tls_init(void);
 //int tls_optarg(char *optarg);
 int tls_set_config(void);
+void tls_set_data_read_buf_size(size_t size);
 int tls_accept_ctrl(char *errorBuffer, size_t bufsize);
 int tls_accept_data(char *errorBuffer, size_t buffersize);
 int tls_connect_data(char *errorBuffer, size_t buffersize);

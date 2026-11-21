@@ -5786,6 +5786,7 @@ void read_config_cache(void)
             ul_buffer_size = (off_t) kb * 1024;
     }
     ASSERT(ul_buffer_size > 0);
+    tls_set_data_read_buf_size((size_t) ul_buffer_size);
     free(ul_buffer);
     ul_buffer = (uint8_t *) malloc((size_t) ul_buffer_size);
     if (ul_buffer == NULL) {

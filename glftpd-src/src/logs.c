@@ -94,7 +94,7 @@ void log_debug_va(enum DEBUGLEVEL debuglevel, const char *fmt, va_list argp)
     }
 }
 
-void log_debug(enum DEBUGLEVEL debuglevel, const char *fmt, ...)
+void log_debug_msg(enum DEBUGLEVEL debuglevel, const char *fmt, ...)
 {
     va_list argp;
     va_start(argp, fmt);
@@ -107,7 +107,7 @@ void log_debug_va(enum DEBUGLEVEL UNUSED(debuglevel), char *UNUSED(fmt), va_list
 
 }
 
-void log_debug(enum DEBUGLEVEL UNUSED(debuglevel), char *UNUSED(line), ...)
+void log_debug_msg(enum DEBUGLEVEL UNUSED(debuglevel), const char *UNUSED(line), ...)
 {
 }
 #endif

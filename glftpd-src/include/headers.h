@@ -389,7 +389,13 @@ extern const char *debug_level_names[DEBUGLEVEL_MAX];
 extern int debug_levels[DEBUGLEVEL_MAX];
 #endif
 
-void log_debug(enum DEBUGLEVEL debuglevel, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+void log_debug_msg(enum DEBUGLEVEL debuglevel, const char *fmt, ...) __attribute__((format(printf, 2, 3)));
+#define log_debug(lvl, ...) \
+    do { \
+        enum DEBUGLEVEL _gl_dl = (lvl); \
+        if (__builtin_expect(logging_initialized && debug_levels[_gl_dl] > 0, 0)) \
+            log_debug_msg(_gl_dl, __VA_ARGS__); \
+    } while (0)
 void log_debug_va(enum DEBUGLEVEL debuglevel, const char *fmt, va_list argp);
 void loginlog(char *fmt, ...) __attribute__((format(printf, 1, 2)));
 void lreply(int n, char *fmt, ...) __attribute__((format(printf, 2, 3)));

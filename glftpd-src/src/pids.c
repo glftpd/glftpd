@@ -57,12 +57,12 @@ static void print_val_sem()
     int rv;
     rv = semctl(semid, 0, GETVAL, arg);
     if (rv == -1) {
-        log_debug("semctl() failed");
+        log_debug(DEBUGLEVEL_BASIC, "semctl() failed");
         /* can't use stringreply 603 yet as glstrings.bin isn't loaded yet */
         reply(550, "Server Error: (SEMCTL) Failed!");
         dologout(0);
     }
-    log_debug("semval is %d", rv);
+    log_debug(DEBUGLEVEL_BASIC, "semval is %d", rv);
 }
 #else
 static void print_val_sem()
