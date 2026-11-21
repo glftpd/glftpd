@@ -168,12 +168,24 @@ endif()
 if(GL_REPRODUCIBLE_BUILD)
     check_c_compiler_flag("-ffile-prefix-map=${CMAKE_SOURCE_DIR}=." GL_HAS_FILE_PREFIX_MAP)
     if(GL_HAS_FILE_PREFIX_MAP)
-        target_compile_options(glftpd_common_flags INTERFACE
-            "-ffile-prefix-map=${CMAKE_SOURCE_DIR}=."
-            "-ffile-prefix-map=${CMAKE_BINARY_DIR}=.")
-        if(GL_DEPS_PREFIX)
+        if(CMAKE_C_COMPILER_ID MATCHES "Clang")
+            # Clang matches -ffile-prefix-map first-match-wins (most specific first)
+            if(GL_DEPS_PREFIX)
+                target_compile_options(glftpd_common_flags INTERFACE
+                    "-ffile-prefix-map=${GL_DEPS_PREFIX}=/deps")
+            endif()
             target_compile_options(glftpd_common_flags INTERFACE
-                "-ffile-prefix-map=${GL_DEPS_PREFIX}=/deps")
+                "-ffile-prefix-map=${CMAKE_BINARY_DIR}=."
+                "-ffile-prefix-map=${CMAKE_SOURCE_DIR}=.")
+        else()
+            # GCC applies -ffile-prefix-map in reverse order (last matching prefix wins)
+            target_compile_options(glftpd_common_flags INTERFACE
+                "-ffile-prefix-map=${CMAKE_SOURCE_DIR}=."
+                "-ffile-prefix-map=${CMAKE_BINARY_DIR}=.")
+            if(GL_DEPS_PREFIX)
+                target_compile_options(glftpd_common_flags INTERFACE
+                    "-ffile-prefix-map=${GL_DEPS_PREFIX}=/deps")
+            endif()
         endif()
     endif()
     check_linker_flag(C "-Wl,--build-id=sha1" GL_HAS_BUILD_ID_SHA1)
@@ -236,17 +248,18 @@ if(GL_REPRODUCIBLE_BUILD)
         find_package(Git QUIET)
         if(Git_FOUND)
             execute_process(
-                COMMAND "${GIT_EXECUTABLE}" log -1 --format=%ct
+                COMMAND "${GIT_EXECUTABLE}" -c "safe.directory=${CMAKE_SOURCE_DIR}" log -1 --format=%ct
                 WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
                 OUTPUT_VARIABLE GL_SOURCE_DATE_EPOCH
                 OUTPUT_STRIP_TRAILING_WHITESPACE
                 ERROR_QUIET)
         endif()
     endif()
-    if(GL_SOURCE_DATE_EPOCH)
-        set_property(GLOBAL PROPERTY RULE_LAUNCH_COMPILE "${CMAKE_COMMAND} -E env SOURCE_DATE_EPOCH=${GL_SOURCE_DATE_EPOCH}")
-        set_property(GLOBAL PROPERTY RULE_LAUNCH_LINK "${CMAKE_COMMAND} -E env SOURCE_DATE_EPOCH=${GL_SOURCE_DATE_EPOCH}")
+    if(GL_SOURCE_DATE_EPOCH STREQUAL "")
+        set(GL_SOURCE_DATE_EPOCH "0")
     endif()
+    set_property(GLOBAL PROPERTY RULE_LAUNCH_COMPILE "${CMAKE_COMMAND} -E env SOURCE_DATE_EPOCH=${GL_SOURCE_DATE_EPOCH}")
+    set_property(GLOBAL PROPERTY RULE_LAUNCH_LINK "${CMAKE_COMMAND} -E env SOURCE_DATE_EPOCH=${GL_SOURCE_DATE_EPOCH}")
 endif()
 
 add_subdirectory(glftpd-src)

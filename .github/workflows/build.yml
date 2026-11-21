@@ -438,6 +438,7 @@ jobs:
             export IGNORE_OSVERSION=yes
             export CPATH="/usr/local/include"
             export LIBRARY_PATH="/usr/local/lib"
+            git config --global --add safe.directory "$(pwd)"
 
             if [ -z "$OUTPUT_NAME" ]; then
               VER=$(grep -E '#define[[:space:]]+GLVER' glftpd-src/src/vers.c | sed -E 's/.*#define[[:space:]]+GLVER[[:space:]]+"([^"]+)".*/\1/' | sed -E 's/^[gG][lL][fF][tT][pP][dD][[:space:]]*//' | tr ' ' '_')

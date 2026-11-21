@@ -67,7 +67,7 @@ if(NOT _GL_GIT_BRANCH OR NOT _GL_GIT_COMMIT)
     if(Git_FOUND)
         if(NOT _GL_GIT_BRANCH)
             execute_process(
-                COMMAND "${GIT_EXECUTABLE}" rev-parse --abbrev-ref HEAD
+                COMMAND "${GIT_EXECUTABLE}" -c "safe.directory=${CMAKE_SOURCE_DIR}" rev-parse --abbrev-ref HEAD
                 WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
                 OUTPUT_VARIABLE _GIT_BR_OUT
                 OUTPUT_STRIP_TRAILING_WHITESPACE
@@ -78,7 +78,7 @@ if(NOT _GL_GIT_BRANCH OR NOT _GL_GIT_COMMIT)
         endif()
         if(NOT _GL_GIT_COMMIT)
             execute_process(
-                COMMAND "${GIT_EXECUTABLE}" rev-parse --short HEAD
+                COMMAND "${GIT_EXECUTABLE}" -c "safe.directory=${CMAKE_SOURCE_DIR}" rev-parse --short HEAD
                 WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
                 OUTPUT_VARIABLE _GL_GIT_COMMIT
                 OUTPUT_STRIP_TRAILING_WHITESPACE

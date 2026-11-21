@@ -44,9 +44,9 @@ NPROC=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)
 BUILD_DIR="${ROOT_DIR}/build/rls-${os}"
 STAGE_DIR="${ROOT_DIR}/${outdir}"
 
-GIT_BRANCH="${GIT_BRANCH:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-' | tr ' ' '_')}"
-GIT_COMMIT="${GIT_COMMIT:-$(git rev-parse --short HEAD 2>/dev/null)}"
-SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct 2>/dev/null || echo 0)}"
+GIT_BRANCH="${GIT_BRANCH:-$(git -c "safe.directory=${ROOT_DIR}" rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-' | tr ' ' '_')}"
+GIT_COMMIT="${GIT_COMMIT:-$(git -c "safe.directory=${ROOT_DIR}" rev-parse --short HEAD 2>/dev/null)}"
+SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git -c "safe.directory=${ROOT_DIR}" log -1 --format=%ct 2>/dev/null || echo 0)}"
 export SOURCE_DATE_EPOCH
 
 if command -v ninja >/dev/null 2>&1; then
