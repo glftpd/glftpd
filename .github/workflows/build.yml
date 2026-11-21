@@ -146,7 +146,8 @@ jobs:
           # Ensure shell scripts are executable
           chmod +x rls.sh deps/build-deps.sh
 
-          # Run Linux release build
+          # Validate CMake presets and run Linux release build
+          cmake --list-presets
           ./rls.sh lnx "${OUTPUT_NAME}"
 
           # Verify output directory and essential binaries exist
@@ -458,7 +459,8 @@ jobs:
             export GIT_COMMIT="${COMMIT_ID}"
             chmod +x rls.sh deps/build-deps.sh
 
-            # Run FreeBSD release build
+            # Validate CMake presets and run FreeBSD release build
+            cmake --list-presets
             ./rls.sh fbsd "${OUTPUT_NAME}"
 
             # Verify output directory and essential binaries exist

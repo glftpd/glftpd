@@ -107,16 +107,16 @@ Useful options for `deps/build-deps.sh`:
 - `--prefix=<dir>`: Install into a custom directory instead of `deps/install/`.
 
 #### Step 2: Configure, Build, and Install with CMake
-Using CMake presets (recommended):
+Using CMake presets (recommended — all presets use the `Ninja` generator so builds run in parallel across CPU cores automatically):
 ```bash
 cmake --preset release
-cmake --build --preset release -j
+cmake --build --preset release
 ```
 
 Or invoking CMake directly and staging into a prefix directory:
 ```bash
 cmake -S . -B build/release -GNinja
-cmake --build build/release -j
+cmake --build build/release
 cmake --install build/release --prefix ./glftpd_stage
 ```
 
@@ -130,7 +130,7 @@ The build produces:
 
 ### CMake Presets
 
-Presets are defined in [`CMakePresets.json`](CMakePresets.json):
+Presets are defined in [`CMakePresets.json`](CMakePresets.json). Every preset uses the `Ninja` generator, so `cmake --build --preset <name>`, `cd build/<preset> && cmake --build .`, and `ninja` all run in parallel by default without extra flags (if overriding with `-G "Unix Makefiles"`, pass `--parallel` or set `CMAKE_BUILD_PARALLEL_LEVEL`):
 
 | Preset | Binary Directory | Configuration |
 |--------|------------------|---------------|
@@ -167,7 +167,8 @@ All glFTPd builds require OpenSSL and zlib-ng; TLS is mandatory and there is no 
 
 ### Environment Variables
 
-- `CC`: Select C compiler (e.g. `CC=clang cmake -S . -B build -GNinja`).
+- `CC`: Select C compiler (e.g. `CC=clang cmake --preset debug`).
+- `CMAKE_BUILD_PARALLEL_LEVEL`: Override default concurrency level for `cmake --build` (e.g. `export CMAKE_BUILD_PARALLEL_LEVEL=4` when using Make or capping Ninja jobs).
 - `SOURCE_DATE_EPOCH`: Unix timestamp used for `__DATE__`, `__TIME__`, and `rls.sh` archive timestamps when `GL_REPRODUCIBLE_BUILD=ON`.
 - `SKIP_DEPS`: Set to `1` when invoking `rls.sh` to skip running `./deps/build-deps.sh` if `deps/install/` is already populated.
 - `DEPS_PREFIX`: Override installation destination for `./deps/build-deps.sh` (defaults to `deps/install`).
@@ -176,16 +177,16 @@ All glFTPd builds require OpenSSL and zlib-ng; TLS is mandatory and there is no 
 
 ```bash
 # Standard release build via presets
-cmake --preset release && cmake --build --preset release -j
+cmake --preset release && cmake --build --preset release
 
 # Debug build with ASan + UBSan
-cmake --preset debug-asan && cmake --build --preset debug-asan -j
+cmake --preset debug-asan && cmake --build --preset debug-asan
 
 # Custom dependency locations (e.g. system or /opt OpenSSL and zlib-ng)
 cmake -S . -B build/custom -GNinja \
   -DGL_OPENSSL_ROOT=/opt/openssl-4.1.0 \
   -DGL_ZLIBNG_ROOT=/opt/zlib-ng-2.3.3
-cmake --build build/custom -j
+cmake --build build/custom
 
 # Fast incremental build without LTO or static binary
 ./rls.sh lnx glftpd_dev -DGL_ENABLE_LTO=OFF -DGL_BUILD_FULL_STATIC=OFF
