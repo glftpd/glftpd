@@ -32,7 +32,6 @@ int main(int argc, char **argv, char **envp)
     DIR *dirf;
     struct dirent *dn;
     char userpath[MAXPATHLEN];
-    char userfile[MAXPATHLEN];
     int c;
     extern int optopt;
     extern char *optarg;
@@ -85,7 +84,6 @@ int main(int argc, char **argv, char **envp)
 	}
 	
     while ((dn = readdir(dirf)) != NULL) {
-	snprintf(userfile, MAXPATHLEN, "%s/%s", userpath, dn->d_name);
 	if (invaliduser(dn->d_name, 0))
 	    continue;
 	if (lockload_userfile(dn->d_name)) {

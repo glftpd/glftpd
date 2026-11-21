@@ -17,9 +17,9 @@ void log_wtmp(char *line, ...)
 {
     va_list argp;
     time_t timenow = time(NULL);
+    char frame_buf[64];
     char work_buff[MAXPATHLEN];
-    char work_buff2[MAXPATHLEN];
-    char frame_buf[MAXPATHLEN];
+    char work_buff2[MAXPATHLEN + sizeof(frame_buf) + 2];
     int fdes = -1;
     mode_t oldmask;
 
@@ -36,9 +36,9 @@ void log_wtmp(char *line, ...)
     vsnprintf(work_buff, sizeof work_buff, line, argp);
     va_end(argp);
     bzero(frame_buf, sizeof(frame_buf));
-    sprintf(frame_buf, "%s", ctime(&timenow));
+    snprintf(frame_buf, sizeof(frame_buf), "%s", ctime(&timenow));
     trim(frame_buf);
-    snprintf(work_buff2, MAXPATHLEN, "%s %s\n", frame_buf, work_buff);
+    snprintf(work_buff2, sizeof(work_buff2), "%s %s\n", frame_buf, work_buff);
     write(fdes, work_buff2, strlen(work_buff2));
   end:
     close(fdes);

@@ -22,7 +22,7 @@
 char *version = "v2.18";
 
 int max_users = 10;
-char dhmbuf[20];
+char dhmbuf[32];
 char ssl_status[15];
 void quit(int exit_status);
 void init_shmem(void);
@@ -188,11 +188,11 @@ void hms_format(time_t dirtime)
     seconds = (int) difftime;
 
     if (days != 0)
-	sprintf(dhmbuf, "%2dd %2dh", days, hours);
+	snprintf(dhmbuf, sizeof(dhmbuf), "%2dd %2dh", days, hours);
     else if (hours != 0)
-	sprintf(dhmbuf, "%2dh %2dm", hours, minutes);
+	snprintf(dhmbuf, sizeof(dhmbuf), "%2dh %2dm", hours, minutes);
     else
-	sprintf(dhmbuf, "%2dm %2ds", minutes, seconds);
+	snprintf(dhmbuf, sizeof(dhmbuf), "%2dm %2ds", minutes, seconds);
 }
 
 /*-- end of hms_format() -------------------------------------------------*/
@@ -313,7 +313,8 @@ static void reload_group_cache(void)
 
         if (grp_cache_count < 256) {
             grp_cache[grp_cache_count].gid = gid;
-            snprintf(grp_cache[grp_cache_count].name, sizeof(grp_cache[grp_cache_count].name), "%s", name);
+            snprintf(grp_cache[grp_cache_count].name, sizeof(grp_cache[grp_cache_count].name), "%.*s",
+                     (int)(sizeof(grp_cache[grp_cache_count].name) - 1), name);
             grp_cache_count++;
         }
     }

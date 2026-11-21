@@ -284,7 +284,7 @@ int update_user(struct UF user)
     struct aclmember *entry;
     int fdes = -1;		/* File descriptor */
     char work_buff[BUFSIZ];	/* Work buffer */
-    char userfile[MAXPATHLEN], userlock[MAXPATHLEN];
+    char userfile[MAXPATHLEN], userlock[MAXPATHLEN + 16];
     char *CREDITS, *RATIO, *ALLUP, *ALLDN, *WKUP, *WKDN;
     char *DAYUP, *DAYDN, *MONTHUP, *MONTHDN, *NUKE, *file_buff, *p;
     char result = 0;
@@ -370,7 +370,7 @@ int update_user(struct UF user)
 #undef LINEBUFF
 
     snprintf(userfile, sizeof(userfile), "%s%s/users/%s", rootpath, datapath, user.name);
-    snprintf(userlock, sizeof(userlock), "%s.%u", userfile, getpid());
+    snprintf(userlock, sizeof(userlock), "%s.%u", userfile, (unsigned int)getpid());
     if (stat(userfile, &st) < 0) {
 	fmode = (S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
     } else {

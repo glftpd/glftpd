@@ -51,7 +51,7 @@ int update_groupfile(struct GF group)
     register int len;
     struct stat st;
     int fdes = -1;		/* File descriptor */
-    char groupfile[MAXPATHLEN], grouplock[MAXPATHLEN];
+    char groupfile[MAXPATHLEN], grouplock[MAXPATHLEN + 16];
     char *file_buff, *p;
     char result = 0;
     uid_t oldid = geteuid(), owner = (uid_t) 0;
@@ -60,7 +60,7 @@ int update_groupfile(struct GF group)
     mode_t fmode;
 
     snprintf(groupfile, sizeof(groupfile), "%s%s/groups/%s", rootpath, datapath, group.name);
-    snprintf(grouplock, sizeof(grouplock), "%s.%u", groupfile, getpid());
+    snprintf(grouplock, sizeof(grouplock), "%s.%u", groupfile, (unsigned int)getpid());
     if (stat(groupfile, &st) < 0) {
 	fmode = (S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
     } else {

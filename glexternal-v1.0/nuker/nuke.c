@@ -72,7 +72,7 @@ static long nukebytes;
 int nuke_flag = 0;		/* 1=nuke -1=unnuke */
 static int section = 0;
 static char namebuf[MAXPATHLEN];
-static char filebuf[MAXPATHLEN];
+static char filebuf[MAXPATHLEN * 2 + 32];
 /***************************************************************************
   NUKE
   Nuke command...
@@ -89,7 +89,7 @@ void nuke_empty_dir(char *dirname, char *message, int del)
     struct passwd *p;
     struct stat st;
     char nukee[24];
-    char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN], workbuf3[MAXPATHLEN];
+    char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN * 2 + 32], workbuf3[MAXPATHLEN];
 
     if (!del) {
      /* check if there already is a NUKED dir like this one  */
@@ -99,9 +99,14 @@ void nuke_empty_dir(char *dirname, char *message, int del)
          DIR *dirp;
          if ((dirp = opendir(workbuf))) {
              /* directory already exists */
+             int n = 0;
              closedir(dirp);
              for (ct = 2; ct < 30000; ct++) {    /* find a different dirname */
-                 snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
+                 n = snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
+                 if (n < 0 || (size_t)n >= sizeof(workbuf)) {
+                     ct = 30000;
+                     break;
+                 }
                  if (mkdir(workbuf2, (mode_t) 0444) == 0)
                      break;
              }
@@ -110,8 +115,7 @@ void nuke_empty_dir(char *dirname, char *message, int del)
                  return;
              }
              rmdir(workbuf2);
-	     strncpy(workbuf, workbuf2, sizeof(workbuf));
-	     workbuf[sizeof(workbuf) - 1] = '\0';
+	     memcpy(workbuf, workbuf2, (size_t)n + 1);
          }
      }
     }
@@ -199,8 +203,9 @@ void nuke_empty_dir(char *dirname, char *message, int del)
     printf("-------------------------------------------------------------------------\n");
     entry = NULL;
     if (stat(botscript, &st) == 0) {
-	snprintf(filebuf, MAXPATHLEN, "\'%s\' NUKE \'%s\'", botscript, dirname);
-	system(filebuf);
+	int n = snprintf(filebuf, sizeof(filebuf), "\'%s\' NUKE \'%s\'", botscript, dirname);
+	if (n > 0 && (size_t)n < sizeof(filebuf))
+	    system(filebuf);
     }
 }
 
@@ -247,7 +252,7 @@ delete files, keep directories
 
 void nuke_style1(char *dirname, char *message)
 {
-    char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN], workbuf3[MAXPATHLEN];
+    char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN * 2 + 32], workbuf3[MAXPATHLEN];
     mode_t oldmask;
     int ct;
     DIR *dirp;
@@ -258,9 +263,14 @@ void nuke_style1(char *dirname, char *message)
     if (strcmp(dirname, workbuf)) {
 	if ((dirp = opendir(workbuf))) {
 	    /* directory already exists */
+	    int n = 0;
 	    closedir(dirp);
 	    for (ct = 2; ct < 30000; ct++) {	/* find a different dirname */
-		snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
+		n = snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
+		if (n < 0 || (size_t)n >= sizeof(workbuf)) {
+		    ct = 30000;
+		    break;
+		}
 		if (mkdir(workbuf2, (mode_t) 0444) == 0)
 		    break;
 	    }
@@ -269,8 +279,7 @@ void nuke_style1(char *dirname, char *message)
 		return;
 	    }
 	    rmdir(workbuf2);
-	    strncpy(workbuf, workbuf2, sizeof(workbuf));
-	    workbuf[sizeof(workbuf) - 1] = '\0';
+	    memcpy(workbuf, workbuf2, (size_t)n + 1);
 	}
     }
 
@@ -336,7 +345,7 @@ keep files and directories
 ****************************/
 void nuke_style2(char *dirname, char *message)
 {
-    char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN], workbuf3[MAXPATHLEN];
+    char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN * 2 + 32], workbuf3[MAXPATHLEN];
     mode_t oldmask;
     int ct;
     DIR *dirp;
@@ -347,9 +356,14 @@ void nuke_style2(char *dirname, char *message)
     if (strcmp(dirname, workbuf)) {
 	if ((dirp = opendir(workbuf))) {
 	    /* directory already exists */
+	    int n = 0;
 	    closedir(dirp);
 	    for (ct = 2; ct < 30000; ct++) {	/* find a different dirname */
-		snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
+		n = snprintf(workbuf2, sizeof(workbuf2), "%s.%d", workbuf, ct);
+		if (n < 0 || (size_t)n >= sizeof(workbuf)) {
+		    ct = 30000;
+		    break;
+		}
 		if (mkdir(workbuf2, (mode_t) 0444) == 0)
 		    break;
 	    }
@@ -358,8 +372,7 @@ void nuke_style2(char *dirname, char *message)
 		return;
 	    }
 	    rmdir(workbuf2);
-	    strncpy(workbuf, workbuf2, sizeof(workbuf));
-	    workbuf[sizeof(workbuf) - 1] = '\0';
+	    memcpy(workbuf, workbuf2, (size_t)n + 1);
 	}
     }
 
@@ -601,11 +614,13 @@ int output_result(void)
     }
     printf("-------------------------------------------------------------------------\n");
     if (stat(botscript, &st) == 0) {
+	int n;
 	if (nuke_flag == 1)
-	    snprintf(filebuf, MAXPATHLEN, "\'%s\' NUKE \'%s\'", botscript, namebuf);
+	    n = snprintf(filebuf, sizeof(filebuf), "\'%s\' NUKE \'%s\'", botscript, namebuf);
 	else
-	    snprintf(filebuf, MAXPATHLEN, "\'%s\' UNNUKE \'%s\'", botscript, namebuf /*nukedir */ );
-	system(filebuf);
+	    n = snprintf(filebuf, sizeof(filebuf), "\'%s\' UNNUKE \'%s\'", botscript, namebuf /*nukedir */ );
+	if (n > 0 && (size_t)n < sizeof(filebuf))
+	    system(filebuf);
     }
     return 0;
 }
@@ -614,14 +629,17 @@ int add_nukelog(char *message)
 {
     struct nuke_queue *q_ptr;
     float bytes;
-    char msglog[MAXPATHLEN];
-    char tmpbuf[1024];
+    char msglog[MAXPATHLEN * 2];
+    size_t used = 0;
+    int written;
 
     if (nuke_flag == 1) {	/* nuke */
-	sprintf(msglog, "NUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
+	written = snprintf(msglog, sizeof(msglog), "NUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
     } else {			/* unnuke */
-	sprintf(msglog, "UNNUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
+	written = snprintf(msglog, sizeof(msglog), "UNNUKE: \"%s\" \"%s\" \"%d\" \"%s\"", namebuf, uf.name, multiplier, message);
     }
+    if (written > 0)
+	used = ((size_t)written < sizeof(msglog)) ? (size_t)written : (sizeof(msglog) - 1);
 
     /* Add line(s) to nukelog */
     for (q_ptr = nuke_queue_head; q_ptr != NULL; q_ptr = q_ptr->next) {
@@ -632,8 +650,15 @@ int add_nukelog(char *message)
 	} else {		/* unnuke */
 	    nukelog_edit(namebuf, uf.name, message);
 	}
-	snprintf(tmpbuf, sizeof(tmpbuf), " \"%s %3.1f\"", q_ptr->nukee, (float) (bytes * 1024));
-	strcat(msglog, tmpbuf);
+	if (used + 1 < sizeof(msglog)) {
+	    written = snprintf(msglog + used, sizeof(msglog) - used, " \"%s %3.1f\"", q_ptr->nukee, (float) (bytes * 1024));
+	    if (written > 0) {
+		if ((size_t)written < sizeof(msglog) - used)
+		    used += (size_t)written;
+		else
+		    used = sizeof(msglog) - 1;
+	    }
+	}
     }
     log_wtmp("%s", msglog);
     return 0;
@@ -776,14 +801,14 @@ void nuke(int msg, char *args)
 void unnuke(int msgcode, char *args)
 {
     char *tokptr, tempbuf[MAXPATHLEN + 1], nukedir[MAXPATHLEN + 1];
-    char message[BUFSIZ] = "\0", workbuf[MAXPATHLEN];
+    char message[BUFSIZ] = "\0", workbuf[MAXPATHLEN + 16];
     DIR *dirf;
     struct dirent *dn;
     struct stat st;
     int ct;
     unsigned long long size_limit = 50000;
     struct aclmember *entry = NULL;
-    char filebuf[MAXPATHLEN];
+    char filebuf[MAXPATHLEN * 2 + 32];
 
     nukefiles = 0;
     numnames = 0;
@@ -858,8 +883,13 @@ void unnuke(int msgcode, char *args)
     if (strcmp(namebuf, tempbuf)) {
 	/* check if we have a nuked dir first */
 	if (!(dirf = opendir(tempbuf))) {
+	    int n = 0;
 	    for (ct = 2; ct < 30000; ct++) {
-		snprintf(workbuf, sizeof(workbuf), "%s.%d", tempbuf, ct);
+		n = snprintf(workbuf, sizeof(workbuf), "%s.%d", tempbuf, ct);
+		if (n < 0 || (size_t)n >= sizeof(tempbuf)) {
+		    ct = 30000;
+		    break;
+		}
 		if ((dirf = opendir(workbuf))) {
 		    /* found nuked dir with num after */
 		    closedir(dirf);
@@ -870,16 +900,20 @@ void unnuke(int msgcode, char *args)
 		printf("%s: This directory was not nuked.\n", nukedir);
 		return;
 	    }
-	    strncpy(tempbuf, workbuf, sizeof(tempbuf));
-	    tempbuf[sizeof(tempbuf) - 1] = '\0';
+	    memcpy(tempbuf, workbuf, (size_t)n + 1);
 	} else
 	    closedir(dirf);
 
 	/* check if we can rename to an unnuked one */
 	if ((dirf = opendir(namebuf))) {
+	    int n = 0;
 	    closedir(dirf);
 	    for (ct = 2; ct < 30000; ct++) {
-		snprintf(workbuf, sizeof(workbuf), "%s.%d", namebuf, ct);
+		n = snprintf(workbuf, sizeof(workbuf), "%s.%d", namebuf, ct);
+		if (n < 0 || (size_t)n >= sizeof(namebuf)) {
+		    ct = 30000;
+		    break;
+		}
 		if (!(dirf = opendir(workbuf))) {
 		    /* found free unnuked dir with num after */
 		    break;
@@ -890,8 +924,7 @@ void unnuke(int msgcode, char *args)
 		printf("%s: This directory was not nuked.\n", nukedir);
 		return;
 	    }
-	    strncpy(namebuf, workbuf, sizeof(namebuf));
-	    namebuf[sizeof(namebuf) - 1] = '\0';
+	    memcpy(namebuf, workbuf, (size_t)n + 1);
 	}
     }
     if (rename(tempbuf, namebuf) != 0) {
@@ -968,8 +1001,9 @@ void unnuke(int msgcode, char *args)
 	    printf("-------------------------------------------------------------------------\n");
 	    entry = NULL;
 	    if (stat(botscript, &st) == 0) {
-		snprintf(filebuf, MAXPATHLEN, "\'%s\' UNNUKE \'%s\'", botscript, namebuf);
-		system(filebuf);
+		int n = snprintf(filebuf, sizeof(filebuf), "\'%s\' UNNUKE \'%s\'", botscript, namebuf);
+		if (n > 0 && (size_t)n < sizeof(filebuf))
+		    system(filebuf);
 	    }
     } else {
         update_nukees();
