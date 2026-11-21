@@ -829,6 +829,9 @@ def run_tests(host="127.0.0.1", port=2121):
                 dsock = ctx.wrap_socket(dsock)
             try:
                 dsock.sendall(data)
+                if use_tls:
+                    raw_sock = dsock.unwrap()
+                    raw_sock.close()
             finally:
                 try:
                     dsock.close()
@@ -838,13 +841,17 @@ def run_tests(host="127.0.0.1", port=2121):
             return (c2 == 226), c2, r2
 
         def xfer_retr(client, remote_path, use_tls=False, use_epsv=False, rest_offset=0):
-            if rest_offset > 0:
-                cr, rr = client.send_cmd(f"REST {rest_offset}")
-                if cr != 350:
-                    return None, cr, rr
             dsock, c_p, r_p = client.open_epsv_data() if use_epsv else client.open_pasv_data()
             if not dsock:
                 return None, c_p, f"Data open failed: {r_p}"
+            if rest_offset > 0:
+                cr, rr = client.send_cmd(f"REST {rest_offset}")
+                if cr != 350:
+                    try:
+                        dsock.close()
+                    except Exception:
+                        pass
+                    return None, cr, rr
             c1, r1 = client.send_cmd(f"RETR {remote_path}")
             if c1 not in (125, 150):
                 try:
@@ -884,9 +891,9 @@ def run_tests(host="127.0.0.1", port=2121):
                 print(f"[FAIL] {desc}: {err or detail}")
                 suite.failed_tests.append((desc, desc, "exact SHA-256 match", detail, err))
 
-        # Deterministic 1.5 MiB pattern spanning multiple 256 KB / 512 KB chunks
+        # Deterministic ~1.5 MiB unaligned pattern spanning multiple 256 KB / 512 KB chunks + partial tail
         pattern = bytes((i * 131 + 17) & 0xFF for i in range(4096))
-        big_payload = (pattern * 384)  # 1,572,864 bytes
+        big_payload = (pattern * 384) + b"TAIL_TEST_BYTES_12345"  # 1,572,885 bytes
         big_hash = xfer_sha256(big_payload)
         created_files.extend(["/xfer_plain_big.bin", "/xfer_tls_big.bin", "/xfer_buffered.bin", "/xfer_speed.bin"])
 
