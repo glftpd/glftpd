@@ -3240,7 +3240,8 @@ int dl_sendfile(int infd)
         do {
             if (data_conn.ssl != NULL) {
                 cnt = SSL_sendfile(data_conn.ssl, infd, offset, real_size, 0);
-                log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "SSL_sendfile got last_try=%d cnt=%ld offset=%ld real_size=%ld", last_try, cnt, offset, real_size);
+                log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "SSL_sendfile got last_try=%d cnt=%zd offset=%lld real_size=%zd", last_try, cnt,
+                          (long long) offset, real_size);
                 if (cnt < 0) {
                     char errorBuffer[MAXPATHLEN] = "";
                     handle_ssl_error(SSL_get_error(data_conn.ssl, cnt), "SSL_sendfile()", 0, errno, errorBuffer, sizeof(errorBuffer));
@@ -3249,21 +3250,21 @@ int dl_sendfile(int infd)
                 offset += cnt;
             } else {
                 cnt = glsendfile(data_conn.wsock, infd, &offset, real_size);
-                log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "SSL_sendfile got last_try=%d cnt=l%ld offset=%ld real_size=%ld", last_try, cnt, offset, real_size);
+                log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "glsendfile got last_try=%d cnt=%zd offset=%lld real_size=%zd", last_try, cnt,
+                          (long long) offset, real_size);
             }
             if (cnt <= 0) {
                 //dont update anything in this case
                 break;
             }
             //only do necessery stuff here, we need this fast
-            lseek(infd, cnt, SEEK_CUR);
             byte_count += cnt;
             check_for_cmd();
             online[PID].bytes_txfer += cnt;
             online[PID].bytes_xfer = (unsigned long long) byte_count;
             //dont test speed in here, we dont allow sendfile with speed limit
             //check_rate(receivepath, uf.traffic_down, 1); 
-        } while (cnt == real_size);
+        } while (cnt > 0);
         if (cnt < 0) {
             break;
         }
