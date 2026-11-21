@@ -272,6 +272,8 @@ static off_t dl_buffer_size = 256 * 1024;
 static char *dl_buffer = NULL;
 static uint8_t *ul_buffer = NULL;
 static off_t ul_buffer_size = 256 * 1024;
+static char *ul_buffered_write_buf = NULL;
+static size_t ul_buffered_write_buf_size = 0;
 
 /*
  * Timeout intervals for retrying connections
@@ -1945,8 +1947,8 @@ int store(char *par_name, char *mode_ptr, int unique)
         if (receiveres == 0) {
             //also make sure the filesize is the one we expect, if not reset crc
             int statres;
-            statres = stat(storepath, &st);
-            if (statres == 0) {
+            statres = fstat(fileno(fout), &st);
+            if (statres == 0 && st.st_nlink > 0) {
                 off_t expected = restart_point + byte_count;
                 if (st.st_size != expected) {
                     log_debug(DEBUGLEVEL_TRANSFER, "store() done: %s, filesize didnt match, expected %ld (restart_point %lld, byte_count %ld), real %ld",
@@ -1955,7 +1957,7 @@ int store(char *par_name, char *mode_ptr, int unique)
                 }
             } else {
                 //doesnt exist ?
-                log_debug(DEBUGLEVEL_TRANSFER, "store() done but stat failed : %s err %d errno %d str %s", storepath, statres, errno, strerror(errno));
+                log_debug(DEBUGLEVEL_TRANSFER, "store() done but fstat failed : %s err %d errno %d str %s", storepath, statres, errno, strerror(errno));
 
                 perror_reply(226, "Error stating the file after close");
                 receiveres = -1;
@@ -2091,7 +2093,7 @@ void testfile(FILE *uploadedFile, int interactive, enum ZIPCHECK_STATUS status)
             sleep(succ - 10);
         }
     } else {
-        chmod(storepath, 0644);
+        fchmod(fileno(uploadedFile), 0644);
 
 /*		if ((actname = strrchr(storepath, '/')) != NULL) 
 			*actname = '\0';
@@ -3044,6 +3046,9 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
     case TYPE_L:
         {
             int filefd = fileno(instr);
+#ifdef POSIX_FADV_SEQUENTIAL
+            (void) posix_fadvise(filefd, restart_point, 0, POSIX_FADV_SEQUENTIAL);
+#endif
             alarm(data_timeout);
 #ifdef HAVE_SENDFILE
             if ((rl.global_rate == 0) && (uf.traffic_down == 0)) {
@@ -3063,6 +3068,9 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
                 mmapbuf = mmap(0, filesize, PROT_READ, MAP_SHARED, filefd, (off_t) 0);
                 // use mmap if it went ok, else go to old ways
                 if (mmapbuf != MAP_FAILED) {
+#ifdef MADV_SEQUENTIAL
+                    (void) madvise(mmapbuf, (size_t) filesize, MADV_SEQUENTIAL);
+#endif
                     int res = dl_mmap(mmapbuf, blksize, filesize, &rl);
                     munmap(mmapbuf, (size_t) filesize);
                     mmapbuf = NULL;
@@ -3491,29 +3499,56 @@ int receive_data(FILE *outstr, int ul_buffered_write_size)
     return res;
 }
 
+static int gl_write_all_fd(int fd, const void *buf, size_t count)
+{
+    const uint8_t *p = (const uint8_t *) buf;
+    size_t remaining = count;
+
+    while (remaining > 0) {
+        ssize_t written = write(fd, p, remaining);
+        if (written < 0) {
+            if (errno == EINTR)
+                continue;
+            return -1;
+        }
+        if (written == 0)
+            return -1;
+        p += (size_t) written;
+        remaining -= (size_t) written;
+    }
+    return 0;
+}
+
 int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSize, const struct xfer_rate_limit *rl)
 {
     ssize_t cnt;
-    char *volatile buffer = NULL;
+    int outfd = fileno(f);
+    int write_err = 0;
+    char *volatile temp_buf = NULL;
 
-    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "ul buffered with %ld", bufsize);
+    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "ul buffered with %zu", bufsize);
 
     if (bufsize > 0) {
-        if ((buffer = (char *) malloc(bufsize)) == NULL) {
-            perror_reply(451, "Local resource failure: malloc");
-            return (-1);
+        char *active_buf = NULL;
+        if (ul_buffered_write_buf != NULL && ul_buffered_write_buf_size >= bufsize) {
+            active_buf = ul_buffered_write_buf;
+        } else {
+            if ((temp_buf = (char *) malloc(bufsize)) == NULL) {
+                perror_reply(451, "Local resource failure: malloc");
+                return (-1);
+            }
+            active_buf = temp_buf;
         }
-        setvbuf(f, buffer, _IOFBF, bufsize);
-    } else {
-        setvbuf(f, NULL, _IONBF, 0);
+        setvbuf(f, active_buf, _IOFBF, bufsize);
     }
-
-    time_t last_time;
-    time(&last_time);
-
 
     if (sigsetjmp(toolong_jmp, 1)) {
         log_debug(DEBUGLEVEL_TRANSFER, "toolong_jmp in ul_unified()");
+        if (temp_buf != NULL) {
+            setvbuf(f, NULL, _IONBF, 0);
+            free(temp_buf);
+            temp_buf = NULL;
+        }
         clean_toolong();
         toolong(0);
         //wont get here
@@ -3524,57 +3559,62 @@ int ul_unified(FILE *f, size_t bufsize, char *errorBuffer, size_t errorBufferSiz
     init_toolong(data_timeout);
     uint64_t last_cmd_ms = gl_monotonic_ms();
     uint64_t last_alarm_ms = last_cmd_ms;
+    uint64_t last_mtime_ms = last_cmd_ms;
 
-    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read size=%ld byte_count=%ld", ul_buffer_size, byte_count);
-    while ((cnt = gl_read(&data_conn, ul_buffer, ul_buffer_size, errorBuffer, errorBufferSize)) > 0 &&
-           fwrite(ul_buffer, 1, (size_t) cnt, f) == (size_t) cnt) {
-        log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read cnt=%zd size=%ld byte_count=%ld", cnt, ul_buffer_size, byte_count);
-        if (bufsize > 0) {
+    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read size=%lld byte_count=%lld", (long long) ul_buffer_size, (long long) byte_count);
+    while ((cnt = gl_read(&data_conn, ul_buffer, ul_buffer_size, errorBuffer, errorBufferSize)) > 0) {
+        uint64_t now_ms = gl_monotonic_ms();
+
+        log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read cnt=%zd size=%lld byte_count=%lld", cnt, (long long) ul_buffer_size,
+                  (long long) byte_count);
+
+        /* Compute CRC32 before writing while ul_buffer is still warm in CPU cache from TLS decryption. */
+        if (calc_crc)
+            filecrc = zng_crc32(filecrc, ul_buffer, (uint32_t) cnt);
+
+        if (bufsize == 0) {
+            if (gl_write_all_fd(outfd, ul_buffer, (size_t) cnt) < 0) {
+                write_err = 1;
+                break;
+            }
+        } else {
+            if (fwrite(ul_buffer, 1, (size_t) cnt, f) != (size_t) cnt) {
+                write_err = 1;
+                break;
+            }
             //because we dont write to file that much we need to update its mtime for reader which checks it
             //so it doesnt think the file is timeouted
-            time_t now;
-            time(&now);
-            // update just once every 3 sec
-            if (difftime(now, last_time) > 3) {
-                struct utimbuf utim;
-                utim.actime = now;
-                utim.modtime = now;
-                utime(storepath, &utim);
-
-                last_time = now;
+            if (now_ms - last_mtime_ms >= 3000) {
+                (void) futimens(outfd, NULL);
+                last_mtime_ms = now_ms;
             }
         }
 
         byte_count += cnt;
-        {
-            uint64_t now_ms = gl_monotonic_ms();
-            if (now_ms - last_cmd_ms >= 50) {
-                last_cmd_ms = now_ms;
-                check_for_cmd();
-            }
-            if (calc_crc)
-                filecrc = zng_crc32(filecrc, ul_buffer, cnt);
-            online[PID].bytes_txfer += cnt;
-            online[PID].bytes_xfer = (unsigned long long) byte_count;
-            if (rl->global_rate || uf.traffic_up)
-                check_rate_resolved(rl, uf.traffic_up, 0);
-            if (now_ms - last_alarm_ms >= 500) {
-                last_alarm_ms = now_ms;
-                reset_toolong_timer();
-            }
+        if (now_ms - last_cmd_ms >= 50) {
+            last_cmd_ms = now_ms;
+            check_for_cmd();
+        }
+        online[PID].bytes_txfer += cnt;
+        online[PID].bytes_xfer = (unsigned long long) byte_count;
+        if (rl->global_rate || uf.traffic_up)
+            check_rate_resolved(rl, uf.traffic_up, 0);
+        if (now_ms - last_alarm_ms >= 500) {
+            last_alarm_ms = now_ms;
+            reset_toolong_timer();
         }
     }
-    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read cnt=%zd byte_count=%ld", cnt, byte_count);
-    if (cnt > 0) {
-        fflush(f);
-    }
-    if (buffer) {
+    log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "gl read cnt=%zd byte_count=%lld", cnt, (long long) byte_count);
+    if (bufsize > 0) {
+        if (fflush(f) != 0)
+            write_err = 1;
         setvbuf(f, NULL, _IONBF, 0);
-        free(buffer);
+        free(temp_buf);
+        temp_buf = NULL;
     }
 
     clean_toolong();
-    return cnt < 0 ? -1 : cnt > 0 ? 1 : 0;
+    return cnt < 0 ? -1 : write_err ? 1 : 0;
 }
 
 void statcmd(void)
@@ -5717,6 +5757,21 @@ void read_config_cache(void)
         } else if (ul_buffered_write_size > MAX_UL_BUFFERED_SIZE) {
             errorlog("ul_buffered_force higher then %d", MAX_UL_BUFFERED_SIZE);
             dologout(0);
+        }
+    }
+    {
+        size_t want_size = (size_t) ul_buffered_write_size * 1024 * 1024;
+        if (want_size != ul_buffered_write_buf_size) {
+            free(ul_buffered_write_buf);
+            ul_buffered_write_buf = NULL;
+            ul_buffered_write_buf_size = 0;
+            if (want_size > 0) {
+                ul_buffered_write_buf = (char *) malloc(want_size);
+                if (ul_buffered_write_buf != NULL)
+                    ul_buffered_write_buf_size = want_size;
+                else
+                    errorlog("Failed to preallocate ul_buffered_force buffer of %zu bytes.", want_size);
+            }
         }
     }
 
