@@ -42,7 +42,10 @@ add_library(glftpd_common_flags INTERFACE)
 target_compile_definitions(glftpd_common_flags INTERFACE POSIX)
 target_compile_options(glftpd_common_flags INTERFACE -Wall -Wformat -Wno-unused-result)
 
+cmake_push_check_state(RESET)
+set(CMAKE_REQUIRED_FLAGS "-Wformat")
 check_c_compiler_flag("-Werror=format-security" GL_HAS_WERROR_FORMAT_SECURITY)
+cmake_pop_check_state()
 if(GL_HAS_WERROR_FORMAT_SECURITY)
     target_compile_options(glftpd_common_flags INTERFACE -Werror=format-security)
 endif()
@@ -186,7 +189,6 @@ function(gl_maybe_strip target)
     endif()
 endfunction()
 
-set(GL_OPENSSL_CLI_BIN "")
 add_subdirectory(glftpd-src)
 
 if(GL_BUILD_EXTERNAL)
@@ -198,10 +200,6 @@ install(DIRECTORY "${CMAKE_SOURCE_DIR}/glftpd-LNX_current/"
     USE_SOURCE_PERMISSIONS
     PATTERN ".git*" EXCLUDE
     PATTERN "*~" EXCLUDE)
-
-if(GL_OPENSSL_CLI_BIN)
-    install(PROGRAMS "${GL_OPENSSL_CLI_BIN}" DESTINATION "bin")
-endif()
 
 message(STATUS "=== glFTPd CMake Configuration Summary ===")
 message(STATUS "  System:             ${CMAKE_SYSTEM_NAME} (${CMAKE_SYSTEM_PROCESSOR})")
