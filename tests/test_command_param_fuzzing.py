@@ -442,6 +442,17 @@ def run_tests(host="127.0.0.1", port=2121):
             expect_code_range(admin, f"SITE CHANGE {temp_user} {args}", 200,
                               f"SITE CHANGE {args} accepted", substr=exp)
 
+        expect_code_range(admin, f"SITE CHANGE {temp_user} tagline {'T' * 100}", 200,
+                          "SITE CHANGE tagline 100 chars truncated safely without ASSERT", substr="command successful")
+        expect_code_range(admin, f"SITE CHANGE {temp_user} startup_dir /{'d' * 100}", 200,
+                          "SITE CHANGE startup_dir 101 chars truncated safely without ASSERT", substr="command successful")
+        expect_code_range(admin, f"SITE CHANGE {temp_user} comment {'C' * 100}", 200,
+                          "SITE CHANGE comment 100 chars truncated safely without ASSERT", substr="command successful")
+        expect_code_range(admin, f"SITE GINFO {'G' * 30}", 200,
+                          "SITE GINFO 30 chars rejected cleanly without ASSERT", substr="not a valid group")
+        expect_code_range(admin, f"SITE GINFO {'G' * 400}", 200,
+                          "SITE GINFO 400 chars rejected cleanly without ASSERT", substr="not a valid group")
+
         invalid_changes = [
             ("ratio -1", "out of range"),
             ("ratio 10", "out of range"),
@@ -602,7 +613,7 @@ def run_tests(host="127.0.0.1", port=2121):
                     fuzz_failures.append((cmdline[:60], f"invalid EPSV accepted: {r}"))
                 elif base_cmd == "EPSV" and c == 229:
                     admin.send_cmd("ABOR")
-                elif base_cmd == "SITE IDLE" and c == 200 and arg not in ("", "1"):
+                elif base_cmd == "SITE IDLE" and c == 200 and not (arg == "" or (arg.isdigit() and 1 <= int(arg) <= 7200)):
                     fuzz_failures.append((cmdline[:60], f"out-of-range SITE IDLE accepted: {r}"))
                 elif base_cmd == "CWD":
                     admin.send_cmd("CWD /")
@@ -616,6 +627,7 @@ def run_tests(host="127.0.0.1", port=2121):
 
         # Restore clean session state after fuzz matrix
         admin.send_cmd("CWD /")
+        admin.send_cmd("SITE IDLE 900")
         admin.send_cmd("REST 0")
         admin.send_cmd("TYPE I")
         admin.send_cmd("PROT C")
