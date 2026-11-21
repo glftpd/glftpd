@@ -3134,6 +3134,7 @@ int dl_oldway(int filefd, char *buf, off_t blksize, const struct xfer_rate_limit
     struct stat st;
     off_t old_filesize = -1;
     int last_try = 0;
+    unsigned int race_sleep_us = 1000;
     char errorBuffer[MAXPATHLEN] = "";
     uint64_t last_cmd_ms = gl_monotonic_ms();
     uint64_t last_alarm_ms = last_cmd_ms;
@@ -3144,6 +3145,7 @@ int dl_oldway(int filefd, char *buf, off_t blksize, const struct xfer_rate_limit
     while (1) {
         write_cnt = 0;
         while ((cnt = read(filefd, buf, blksize)) > 0 && (write_cnt = gl_write(&data_conn, buf, cnt, errorBuffer, sizeof(errorBuffer))) == cnt) {
+            race_sleep_us = 1000;
             uint64_t now_ms = gl_monotonic_ms();
             if (now_ms - last_alarm_ms >= 1000) {
                 last_alarm_ms = now_ms;
@@ -3170,9 +3172,20 @@ int dl_oldway(int filefd, char *buf, off_t blksize, const struct xfer_rate_limit
             if ((st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30))) {
                 //only sleep if file size didnt change
                 if (old_filesize == st.st_size) {
-                    usleep(50); /* if file is still being uploaded, keep downloading */
+                    usleep(race_sleep_us); /* if file is still being uploaded, keep downloading */
+                    if (race_sleep_us < 10000) {
+                        race_sleep_us *= 2;
+                        if (race_sleep_us > 10000)
+                            race_sleep_us = 10000;
+                    }
+                    uint64_t now_ms = gl_monotonic_ms();
+                    if (now_ms - last_cmd_ms >= 50) {
+                        last_cmd_ms = now_ms;
+                        check_for_cmd();
+                    }
                 } else {
                     old_filesize = st.st_size;
+                    race_sleep_us = 1000;
                 }
             } else {
                 //or it was finished in the meantime, give it one last go
@@ -3259,6 +3272,7 @@ int dl_sendfile(int infd)
     int error;
     int last_try = 0;
     off_t old_filesize = -1;
+    unsigned int race_sleep_us = 1000;
 
     log_debug(DEBUGLEVEL_TRANSFER_DETAILS, "dl_sendfile %s %d", online[PID].status, sendfile_size);
 
@@ -3300,6 +3314,7 @@ int dl_sendfile(int infd)
                 break;
             }
             //only do necessery stuff here, we need this fast
+            race_sleep_us = 1000;
             byte_count += cnt;
             {
                 uint64_t now_ms = gl_monotonic_ms();
@@ -3322,9 +3337,20 @@ int dl_sendfile(int infd)
             if ((st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30))) {
                 //only sleep if file size didnt change
                 if (old_filesize == st.st_size) {
-                    usleep(50); /* if file is still being uploaded, keep downloading */
+                    usleep(race_sleep_us); /* if file is still being uploaded, keep downloading */
+                    if (race_sleep_us < 10000) {
+                        race_sleep_us *= 2;
+                        if (race_sleep_us > 10000)
+                            race_sleep_us = 10000;
+                    }
+                    uint64_t now_ms = gl_monotonic_ms();
+                    if (now_ms - last_cmd_ms >= 50) {
+                        last_cmd_ms = now_ms;
+                        check_for_cmd();
+                    }
                 } else {
                     old_filesize = st.st_size;
+                    race_sleep_us = 1000;
                 }
             } else {
                 //or it was finished in the meantime, give it one last go
@@ -5470,7 +5496,7 @@ int passive(int pasv_mode, unsigned int af)
         error = strerror(errno);
         goto pasv_error;
     }
-    gl_set_proto_options(pasv_fd, 0, 1, af, 0);
+    gl_set_proto_options(pasv_fd, 0, 1, sock_addr.ss_family, 0);
     if ((i = listen(pasv_fd, 1)) < 0) {
         error = strerror(errno);
         goto pasv_error;

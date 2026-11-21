@@ -23,6 +23,7 @@ New:	Added automated installation and script portability test suite (test_instal
 	and FreeBSD platforms.
 Change:	Upgraded OpenSSL to 4.1.0 with kTLS and Quantum-Safe cryptography support.
 Change:	Updated the dirlog shared memory cache for improved performance; default ipc_key_dirlog changed to ipc_key+3 (0x0000DEB0).
+Change:	Optimized upload and download data transfer paths (default 256KB download buffer, TLS upload read-ahead, reduced per-chunk overhead, and TCP_NODELAY on data sockets).
 
 glFTPd v2.17a (2026-11-11):
 Fix:	Fixed a crash during SITE WIPE, SITE NUKE, and SITE UNNUKE for non-root users when botscript is enabled.

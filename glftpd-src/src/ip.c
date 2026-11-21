@@ -574,8 +574,9 @@ int gl_set_proto_options(int sock, int lowdelay, int throughput, unsigned int fa
 
 
 #ifdef TCP_NODELAY
-    if (lowdelay) {
-        if (setsockopt(sock, tcp_level, TCP_NODELAY, (void *) &lowdelay, sizeof(lowdelay)) < 0)
+    if (lowdelay || throughput) {
+        int nodelay = 1;
+        if (setsockopt(sock, tcp_level, TCP_NODELAY, (void *) &nodelay, sizeof(nodelay)) < 0)
             errorlog("error setting TCP_NODELAY: %s", strerror(errno));
     }
 #endif                          /* TCP_NODELAY */
