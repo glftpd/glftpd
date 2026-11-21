@@ -1960,6 +1960,7 @@ USER SP username CRLF
         stringreply(200, 7, 0);
         /*reply(200, "!HCommand Successful.!0"); */
     }
+    free($6);
 }
 |  SITE SP TIME check_login CRLF
 {
@@ -2263,6 +2264,7 @@ PORT check_login SP host_port CRLF
             /*reply(522, "Network protocol not supported, use (%s)", "1,2"); */
         }
     }
+    free($4);
 }
 |	CEPR check_login CRLF
 {
@@ -2308,6 +2310,7 @@ PORT check_login SP host_port CRLF
             commandret = 1;
         }
     }
+    free($4);
 }
 |	SSCN check_login CRLF
 {
@@ -2365,6 +2368,7 @@ PORT check_login SP host_port CRLF
     stringreply(504, 219, 0, "SSCN");
     /*reply(504, "%s is not a supported command", "SSCN"); */
 #endif /*TLS*/
+    free($4);
 }
 |	CPSV check_login CRLF
 {
@@ -2606,7 +2610,7 @@ PORT check_login SP host_port CRLF
     char *cp = $3;
     while (*cp)
     {
-        *cp = toupper(*cp);
+        *cp = toupper((unsigned char) *cp);
         cp++;
     }
     if (!strcmp($3, "TLS") || !strcmp($3, "TLS-C"))
@@ -2624,11 +2628,12 @@ PORT check_login SP host_port CRLF
             if (tls_accept_ctrl(errorBuffer, sizeof(errorBuffer)))
             {
                 errorlog("Failed TLS negotiation on control channel, disconnected. (%s)", errorBuffer);
-                
+
                 stringreply(421, 216, 0, errorBuffer);
                 /*reply(421, "Failed TLS negotiation on control channel, disconnected (%s)", errorBuffer); */
                 /* TODO: is this _really_ a clean shutdown? */
-                /* exit if we fail */				
+                /* exit if we fail */
+                free($3);
                 dologout(1);
             }
             tls_on_ctrl = 1;
@@ -2654,6 +2659,7 @@ PORT check_login SP host_port CRLF
                 /*reply(421, "Failed TLS negotiation on control channel, disconnected (%s)", errorBuffer); */
                 /* TODO: is this _really_ a clean shutdown? */
                 /* exit if we fail */
+                free($3);
                 dologout(1);
             }
             tls_on_ctrl = 1;
@@ -2669,7 +2675,7 @@ PORT check_login SP host_port CRLF
     stringreply(504, 219, 0, "AUTH");
     /*reply(504, "%s is not a supported command", "AUTH"); */
 #endif /* !TLS */
-
+    free($3);
 }
 
 | PBSZ SP pbsz_size CRLF
@@ -2699,7 +2705,7 @@ PORT check_login SP host_port CRLF
     char *cp = $3;
     while (*cp)
     {
-        *cp = toupper(*cp);
+        *cp = toupper((unsigned char) *cp);
         cp++;
     }
     /* only PROT C or PROT P is valid in respect to SSL/TLS */
@@ -2708,7 +2714,7 @@ PORT check_login SP host_port CRLF
         stringreply(200, 223, 0);
         /*reply(200, "Protection set to Clear"); */
         tls_on_data = 0;
-        online[PID].ssl_flag = 1;
+        online[PID].ssl_flag = tls_on_ctrl ? 1 : 0;
     }
     else if (!strcmp($3, "P"))
     {
@@ -2725,7 +2731,7 @@ PORT check_login SP host_port CRLF
     stringreply(504, 219, 0, "PROT");
     /*reply(504, "%s is not a supported command", "PROT"); */
 #endif /* !TLS */
-
+    free($3);
 }
 /* end TLS stuff */
 
@@ -2760,14 +2766,18 @@ PORT check_login SP host_port CRLF
         else
         {
             register struct tm *t;
-            int century=20;
             t = gmtime(&stbuf.st_mtime);
-            if (t->tm_year > 99)
-                t->tm_year -= 100;
-            if (t->tm_year > 70)
-                century = 19;
-            /* can't use stringreply due to the prefixing %02 */
-            reply(213, "%02d%02d%02d%02d%02d%02d%02d", century, t->tm_year, t->tm_mon+1, t->tm_mday, t->tm_hour, t->tm_min, t->tm_sec);
+            if (t == NULL)
+            {
+                perror_reply(550, (char *) $4);
+            }
+            else
+            {
+                /* can't use stringreply due to the prefixing %04/%02 */
+                reply(213, "%04d%02d%02d%02d%02d%02d",
+                      t->tm_year + 1900, t->tm_mon + 1, t->tm_mday,
+                      t->tm_hour, t->tm_min, t->tm_sec);
+            }
         }
     }
     if ($4 != NULL)
@@ -3731,11 +3741,16 @@ int yylex()
                                     tmp[0] = '\0';
                                 }
                                 len = strlen(work_buff);
-                                if (len>0 && work_buff[len-1]=='\n')
+                                if (len > 0 && work_buff[len - 1] == '\n')
+                                    work_buff[--len] = '\0';
+                                if (len > 0 && work_buff[len - 1] == '\r')
                                     work_buff[--len] = '\0';
                                 gl_trunc_strcpy(smsgcode, work_buff, sizeof(smsgcode));
                                 msgcode = atoi(smsgcode);
-                                strcpy(tmp, work_buff+3);
+                                if (len >= 3)
+                                    gl_trunc_strcpy(tmp, work_buff + 3, sizeof(tmp));
+                                else
+                                    tmp[0] = '\0';
                             }
                             len = ftpd_pclose(cmdf);
                             if (len)
@@ -4037,8 +4052,8 @@ int upper(register char *s)
 {
     while (*s != '\0')
     {
-        if (islower(*s))
-            *s = toupper(*s);
+        if (islower((unsigned char) *s))
+            *s = toupper((unsigned char) *s);
         s++;
     }
     return 0;
@@ -4160,7 +4175,7 @@ void tagline(char *five)
         return;
 
     while (five[x] && !y) {
-        if (!isprint(five[x]) || five[x] == '!' || five[x] == '"' || five[x] == '%')
+        if (!isprint((unsigned char) five[x]) || five[x] == '!' || five[x] == '"' || five[x] == '%')
             ++y;
         ++x;
     }
