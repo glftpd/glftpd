@@ -11,6 +11,7 @@ fi
 
 os="${1:-}"
 outdir="${2:-}"
+outdir="${outdir%/}"
 
 if [ -z "$os" ]; then
     echo "missing OS parameter" >&2
@@ -22,11 +23,6 @@ if [ -z "$outdir" ]; then
     exit 1
 fi
 
-if [ -e "$outdir" ]; then
-    echo "output dir already exists: $outdir" >&2
-    exit 1
-fi
-
 shift 2
 while [ "$#" -gt 0 ]; do
     CMAKE_EXTRA_ARGS="${CMAKE_EXTRA_ARGS} $1"
@@ -35,6 +31,16 @@ done
 
 ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$ROOT_DIR"
+
+case "$outdir" in
+    /*) STAGE_DIR="$outdir" ;;
+    *)  STAGE_DIR="${ROOT_DIR}/${outdir}" ;;
+esac
+
+if [ -e "$STAGE_DIR" ]; then
+    echo "output dir already exists: $outdir" >&2
+    exit 1
+fi
 
 MISSING_TOOLS=""
 add_missing() {
@@ -85,8 +91,15 @@ if [ "$CROSSCOMP" -eq 0 ] && [ "${SKIP_DEPS:-0}" -eq 0 ]; then
 fi
 
 NPROC=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)
-BUILD_DIR="${ROOT_DIR}/build/rls-${os}"
-STAGE_DIR="${ROOT_DIR}/${outdir}"
+
+if command -v mktemp >/dev/null 2>&1; then
+    BUILD_DIR=$(mktemp -d "${TMPDIR:-/tmp}/glftpd-rls-${os}.XXXXXX")
+else
+    BUILD_DIR="${TMPDIR:-/tmp}/glftpd-rls-${os}.$$"
+    rm -rf "$BUILD_DIR"
+    mkdir -p "$BUILD_DIR"
+fi
+trap 'rm -rf "${BUILD_DIR:-}"' EXIT INT TERM HUP
 
 GIT_BRANCH="${GIT_BRANCH:-$(git -c "safe.directory=${ROOT_DIR}" rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-' | tr ' ' '_')}"
 GIT_COMMIT="${GIT_COMMIT:-$(git -c "safe.directory=${ROOT_DIR}" rev-parse --short HEAD 2>/dev/null)}"
@@ -98,8 +111,6 @@ if command -v ninja >/dev/null 2>&1; then
 else
     GEN_ARG=""
 fi
-
-rm -rf "$BUILD_DIR"
 
 # shellcheck disable=SC2086
 cmake -S "$ROOT_DIR" -B "$BUILD_DIR" $GEN_ARG \
@@ -127,10 +138,12 @@ if [ "$CROSSCOMP" -eq 0 ] && [ ! -f "${STAGE_DIR}/bin/openssl" ]; then
     exit 1
 fi
 
+STAGE_PARENT=$(dirname "$STAGE_DIR")
+STAGE_NAME=$(basename "$STAGE_DIR")
 echo "compiled ok, packing..."
 if tar --version 2>/dev/null | grep -qi 'GNU tar'; then
-    tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" --owner=0 --group=0 --numeric-owner -cf - "${outdir}" | gzip -n > "${outdir}.tgz" || { echo "tar failed" >&2; exit 1; }
+    ( cd "$STAGE_PARENT" && tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" --owner=0 --group=0 --numeric-owner -cf - "$STAGE_NAME" | gzip -n > "${STAGE_DIR}.tgz" ) || { echo "tar failed" >&2; exit 1; }
 else
-    tar --uid 0 --gid 0 -cf - "${outdir}" | gzip -n > "${outdir}.tgz" || { echo "tar failed" >&2; exit 1; }
+    ( cd "$STAGE_PARENT" && tar --uid 0 --gid 0 -cf - "$STAGE_NAME" | gzip -n > "${STAGE_DIR}.tgz" ) || { echo "tar failed" >&2; exit 1; }
 fi
 echo "${outdir}.tgz is done"

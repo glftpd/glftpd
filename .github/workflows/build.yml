@@ -221,6 +221,10 @@ jobs:
             echo "Error: Output archive ${OUTPUT_NAME}.tgz is suspiciously small (${ARCHIVE_SIZE} bytes)."
             exit 1
           fi
+          if tar -tzf "${OUTPUT_NAME}.tgz" | grep -qE '(^|/)(rls-(lnx|fbsd)|CMakeCache\.txt|CMakeFiles|compile_commands\.json)(/|$)|\.o$'; then
+            echo "Error: Output archive ${OUTPUT_NAME}.tgz contains unexpected build artifacts!"
+            exit 1
+          fi
 
           # Copy to release asset name clearly indicating linux-x64-binaries
           cp "${OUTPUT_NAME}.tgz" "${RELEASE_NAME}.tgz"
@@ -527,6 +531,10 @@ jobs:
             ARCHIVE_SIZE=$(wc -c < "${OUTPUT_NAME}.tgz" | tr -d ' ')
             if [ "$ARCHIVE_SIZE" -lt 5000000 ]; then
               echo "Error: Output archive ${OUTPUT_NAME}.tgz is suspiciously small (${ARCHIVE_SIZE} bytes)."
+              exit 1
+            fi
+            if tar -tzf "${OUTPUT_NAME}.tgz" | grep -qE '(^|/)(rls-(lnx|fbsd)|CMakeCache\.txt|CMakeFiles|compile_commands\.json)(/|$)|\.o$'; then
+              echo "Error: Output archive ${OUTPUT_NAME}.tgz contains unexpected build artifacts!"
               exit 1
             fi
 

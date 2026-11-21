@@ -2,13 +2,13 @@
 *.slo
 *.lo
 *.o
-*.P
 
 # Compiled Dynamic libraries
 *.so
 
-# Build directories
+# Build directories and local presets
 /build/
+CMakeUserPresets.json
 
 # Compiled Static libraries
 *.lai

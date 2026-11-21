@@ -13,6 +13,3 @@ glftpd-LNX_current/bin/zipscript text eol=lf
 *.cpp text
 *.sln eol=crlf
 *.vcxproj eol=crlf
-
-configure text
-Makefile text
