@@ -32,14 +32,17 @@ from test_config_opts import ConfigManager
 def _make_client(host, port, timeout=10, login_user="glftpd", login_pass="any"):
     cl = GLClient(host, port, timeout=timeout)
     if not cl.connect():
+        print(f"    [WARN] connect({host}:{port}) failed")
         return None
-    code, _ = cl.read_reply()
+    code, resp = cl.read_reply()
     if code != 220:
+        print(f"    [WARN] banner failed: code={code} resp={resp!r}")
         cl.close()
         return None
     if login_user is not None:
-        ok, _, _ = cl.login(login_user, login_pass)
+        ok, code, resp = cl.login(login_user, login_pass)
         if not ok:
+            print(f"    [WARN] login({login_user!r}) failed: code={code} resp={resp!r}")
             cl.close()
             return None
     return cl

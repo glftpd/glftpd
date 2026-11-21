@@ -158,8 +158,8 @@ CATEGORIES = [
         "description": "Deterministic mutational fuzzing (1,000 iterations), format strings, integer boundaries, and buffer limits.",
         "suites": [
             ("Fuzzing, Boundary Conditions & Integer Overflows", test_fuzzing.run_tests),
-            ("In-Memory Mutational Protocol Fuzzer", test_mutational_fuzzer.run_tests),
             ("Command Parameter Validation, Wraparound & Stateful Fuzzing", test_command_param_fuzzing.run_tests),
+            ("In-Memory Mutational Protocol Fuzzer", test_mutational_fuzzer.run_tests),
         ]
     }
 ]

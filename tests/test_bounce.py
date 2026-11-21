@@ -79,7 +79,7 @@ def run_tests(host="127.0.0.1", port=2121):
     suite.assert_cmd(client, "PORT 8,8,8,8,0,22", 500, "1024", "PORT to port 22 (SSH)")
     suite.assert_cmd(client, "PORT 8,8,8,8,0,25", 500, "1024", "PORT to port 25 (SMTP)")
     suite.assert_cmd(client, "PORT 8,8,8,8,0,80", 500, "1024", "PORT to port 80 (HTTP)")
-    suite.assert_cmd(client, "PORT 8,8,8,8,0,443", 500, "1024", "PORT to port 443 (HTTPS)")
+    suite.assert_cmd(client, "PORT 8,8,8,8,1,187", 500, "1024", "PORT to port 443 (HTTPS)")
     suite.assert_cmd(client, "PORT 8,8,8,8,3,231", 500, "1024", "PORT to port 999 (< 1024)")
     suite.assert_cmd(client, "PORT 8,8,8,8,3,255", 500, "1024", "PORT to port 1023 (Boundary check: < 1024)")
     suite.assert_cmd(client, "EPRT |1|8.8.8.8|22|", 500, "1024", "EPRT to port 22 (SSH)")
