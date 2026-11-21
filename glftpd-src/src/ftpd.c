@@ -5338,6 +5338,7 @@ int passive(int pasv_mode, unsigned int af)
     uid_t oldid = geteuid();
 
     gl_close_data();
+    usedefault = MODE_PASSIVE;
 
     if (!logged_in) {
         stringreply(530, 4, 0);

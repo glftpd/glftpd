@@ -69,6 +69,14 @@ static char * copy(char *s);
     int help(struct tab *ctab, char *s);
     void alias (char *);
 
+    static void clear_fromname(void)
+    {
+        if (fromname != NULL)
+        {
+            free(fromname);
+            fromname = NULL;
+        }
+    }
 
     %}
 
@@ -126,8 +134,12 @@ LEXERR
 cmd_list:	/* empty */
 | cmd_list cmd
 {
-    fromname = (char *)NULL;
+    clear_fromname();
     restart_point = (unsigned long long)0;
+}
+| cmd_list pcmd
+{
+    clear_fromname();
 }
 | cmd_list rcmd
 ;
@@ -150,310 +162,6 @@ USER SP username CRLF
     //if (port_bouncer)
     //	extract_ident((char *) $3);
     free( $3);
-}
-|	PORT check_login SP host_port CRLF
-{
-    if ($2 && $4)
-    {
-        if (epsvall)
-        {
-            stringreply(503, 30, 0, "PORT");
-            /*reply(503, "%s rejected after EPSV ALL.", "PORT"); */
-        }
-        else
-        {
-            usedefault = MODE_ACTIVE;
-            datacmdmode = CMD_MODE_PORT;
-            gl_close_data();
-            stringreply(200, 9, 0, "PORT");
-            /*reply(200, "%s command successful.", "PORT"); */
-        }
-    }
-}
-
-|	EPRT check_login SP af_host_port CRLF
-{
-    if ($2 && $4)
-    {
-        if (epsvall)
-        {
-            stringreply(503, 30, 0, "EPRT");
-            /*reply(503, "%s rejected after EPSV ALL.", "EPRT"); */
-        }
-        else
-        {
-            usedefault = MODE_ACTIVE;
-            datacmdmode = CMD_MODE_EPRT;
-            gl_close_data();
-            stringreply(200, 9, 0, "EPRT");
-            /*reply(200, "%s command successful.", "EPRT"); */
-        }
-    }
-}
-
-|	PASV check_login CRLF
-{
-    commandret = 1;
-    if ($2)
-    {
-        if (epsvall)
-        {
-            stringreply(503, 30, 0, "PASV");
-            /*reply(503, "%s rejected after EPSV ALL.", "PASV"); */
-        }
-        else
-        {
-            commandret = passive(CMD_MODE_PASV, AF_INET);
-        }
-    }
-}
-
-|	EPSV check_login CRLF
-{
-    commandret = 1;
-    if ($2)
-        commandret = passive(CMD_MODE_EPSV, AF_UNSPEC);
-}
-
-|	EPSV check_login SP STRING CRLF
-{
-    commandret = 1;
-    if ($2)
-    {
-        if ($4[0] == '1' && !$4[1])
-            commandret = passive(CMD_MODE_EPSV, AF_INET);
-        else if ($4[0] == '2' && !$4[1])
-            commandret = passive(CMD_MODE_EPSV, AF_INET6);
-        else if (!strcasecmp("ALL", $4))
-        {
-            epsvall = 1;
-            stringreply(200, 29, 0);
-            /*reply(200, "EPSV ALL accepted, rejecting all other data commands."); */
-        }
-        else
-        {
-            stringreply(522, 26, 0, "1,2");
-            /*reply(522, "Network protocol not supported, use (%s)", "1,2"); */
-        }
-    }
-}
-
-|	CEPR check_login CRLF
-{
-    commandret = 1;
-    if ($2)
-    {
-        commandret = 0;
-        if (cepr_on)
-        {
-            stringreply(200, 33, 0, "enabled");
-            /*reply(200, "Custom Extended Passive Reply %s", "enabled"); */
-        }
-        else
-        {
-            stringreply(200, 33, 0, "disabled");
-            /*reply(200, "Custom Extended Passive Reply %s", "disabled"); */
-        }
-    }
-}
-
-|	CEPR check_login SP STRING CRLF
-{
-    commandret = 1;
-    if ($2 && $4)
-    {
-        commandret = 0;
-
-        if (!strcasecmp($4, "ON"))
-        {
-            cepr_on = 1;
-            stringreply(200, 33, 0, "enabled");
-            /*reply(200, "Custom Extended Passive Reply %s", "enabled"); */
-        }
-        else if (!strcasecmp($4, "OFF"))
-        {
-            cepr_on = 0;
-            stringreply(200, 33, 0, "disabled");
-            /*reply(200, "Custom Extended Passive Reply %s", "disabled"); */
-        }
-        else
-        {
-            stringreply(504, 34, 0);
-            /*reply(504, "Wrong CEPR command. Only supported are CEPR ON and CEPR OFF"); */
-            commandret = 1;
-        }
-    }
-}
-
-|	SSCN check_login CRLF
-{
-#ifdef TLS
-    commandret = 1;
-    if ($2)
-    {
-        commandret = 0;
-        if (sscn_on)
-        {
-            stringreply(200, 627, 0, "CLIENT");
-            /*reply(200, "SSCN:%s METHOD", "CLIENT"); */
-        }
-        else
-        {
-            stringreply(200, 627, 0, "SERVER");
-            /*reply(200, "SSCN:%s METHOD", "SERVER"); */
-        }
-    }
-#else
-    stringreply(504, 219, 0, "SSCN");
-    /*reply(504, "%s is not a supported command", "SSCN"); */
-#endif /*TLS*/
-}
-|	SSCN check_login SP STRING CRLF
-{
-#ifdef TLS
-    commandret = 1;
-    if ($2 && $4)
-    {
-        commandret = 0;
-
-        if (strcasecmp($4, "ON")==0)
-        {
-            sscn_on = 1;
-            stringreply(200, 627, 0, "CLIENT");
-            /*reply(200, "SSCN:%s METHOD", "CLIENT"); */
-        }
-        else
-            if (strcasecmp($4, "OFF")==0)
-            {
-                sscn_on = 0;
-                stringreply(200, 627, 0, "SERVER");
-                /*reply(200, "SSCN:%s METHOD", "SERVER"); */
-            }
-            else
-            {
-                stringreply(504, 628, 0);
-                /*reply(504, "Wrong SSCN command. Only supported are SSCN ON and SSCN OFF"); */
-                commandret = 1;
-            }
-
-    }
-#else
-    stringreply(504, 219, 0, "SSCN");
-    /*reply(504, "%s is not a supported command", "SSCN"); */
-#endif /*TLS*/
-}
-|	CPSV check_login CRLF
-{
-#ifdef TLS
-    commandret = 1;
-    if ($2)
-    {
-        if (epsvall)
-        {
-            stringreply(503, 30, 0, "CPSV");
-            /*reply(503, "%s rejected after EPSV ALL.", "CPSV"); */
-        }
-        else
-        {
-            commandret = passive(CMD_MODE_CPSV, AF_INET);
-        }
-    }
-#else
-    stringreply(504, 219, 0, "CPSV");
-    /*reply(504, "%s is not a supported command", "CPSV"); */
-#endif /*TLS*/
-}
-|	TYPE SP type_code CRLF
-{
-    commandret = 1;
-    switch (cmd_type)
-    {
-    case TYPE_A:
-        if (cmd_form == FORM_N)
-        {
-            stringreply(200, 16, 0, 'A');
-            /*reply(200, "Type set to %c.", 'A'); */
-            type = cmd_type;
-            commandret = 0;
-        }
-        else
-            stringreply(504, 174, 0);
-        /*reply(504, "Form must be N."); */
-        break;
-
-    case TYPE_E:
-        stringreply(504, 175, 0);
-        /*reply(504, "Type E not implemented."); */
-        break;
-
-    case TYPE_I:
-        stringreply(200, 16, 0, 'I');
-        /*reply(200, "Type set to %c.", 'I'); */
-        type = cmd_type;
-        commandret = 0;
-        break;
-
-    case TYPE_L:
-#if NBBY == 8
-
-        if (cmd_bytesz == 8)
-        {
-            stringreply(200, 177, 0);
-            /*reply(200, "Type set to L (byte size 8)."); */
-            type = cmd_type;
-            commandret = 0;
-        }
-        else
-            stringreply(504, 178, 0);
-        /*reply(504, "Byte size must be 8."); */
-#else /* NBBY == 8 */
-
-        UNIMPLEMENTED for NBBY != 8
-#endif /* NBBY == 8 */
-
-    }
-}
-|	STRU SP struct_code CRLF
-{
-    switch ($3)
-    {
-
-    case STRU_F:
-        stringreply(200, 179, 0);
-        /*reply(200, "STRU F ok."); */
-        break;
-
-    default:
-        stringreply(504, 180, 0);
-        /*reply(504, "Unimplemented STRU type."); */
-        commandret = 1;
-    }
-}
-|	MODE SP mode_code CRLF
-{
-    switch ($3)
-    {
-
-    case MODE_S:
-        stringreply(200, 181, 0);
-        /*reply(200, "MODE S ok."); */
-        break;
-
-    default:
-        stringreply(502, 182, 0);
-        /*reply(502, "Unimplemented MODE type."); */
-        commandret = 1;
-    }
-}
-|	ALLO SP NUMBER CRLF
-{
-    stringreply(202, 183, 0);
-    /*reply(202, "ALLO command ignored."); */
-}
-|	ALLO SP NUMBER SP R SP NUMBER CRLF
-{
-    stringreply(202, 183, 0);
-    /*reply(202, "ALLO command ignored."); */
 }
 |	RETR check_login SP pathname CRLF
 {
@@ -538,18 +246,6 @@ USER SP username CRLF
     if ($4 != NULL)
         free( $4);
 }
-|	STAT check_login SP pathname CRLF
-{
-    if ($2 && $4 != NULL)
-        statfilecmd((char *) $4);
-    if ($4 != NULL)
-        free( $4);
-}
-|	STAT check_login CRLF
-{
-    if ($2)
-        statcmd();
-}
 |	DELE check_login SP pathname CRLF
 {
     commandret = 1;
@@ -577,44 +273,9 @@ USER SP username CRLF
 }
 |	ABOR CRLF
 {
+    gl_close_data();
     stringreply(225, 9, 0, "ABOR");
     /*reply(225, "%s command successful.", "ABOR"); */
-}
-|  FEAT CRLF
-{
-    char *feats[] = {"AUTH TLS", "AUTH SSL", "PBSZ", "PROT", "CPSV", "SSCN", "MDTM", "SIZE", "REST STREAM", "SYST", "EPRT", "EPSV", "CEPR"};
-
-    stringreply(211, 629, 1);
-    /*lreply(211, "Extensions supported:"); */
-
-    for (size_t i=0; i < sizeof(feats)/sizeof(char*); i++) {
-            gl_puts(&ctrl_conn, " ");
-            gl_puts(&ctrl_conn, feats[i]);
-            gl_puts(&ctrl_conn, "\r\n");
-    }
-    
-    struct aclmember* entry = NULL;
-    if (getaclentry("show_extension_utf8", &entry) && ARG0) {
-        if (strcasecmp("yes", ARG0) == 0) {
-            gl_puts(&ctrl_conn, " ");
-            gl_puts(&ctrl_conn, "UTF8");
-            gl_puts(&ctrl_conn, "\r\n");
-        }
-    }
-
-    entry = NULL;
-    if (getaclentry("add_feat_capability", &entry) && ARG0) {
-        for (size_t i = 0; i < MAXARGS && (entry->arg[i] != (char *) NULL) && (*(entry->arg[i]) != '\0'); i++) {
-            gl_puts(&ctrl_conn, " ");
-            gl_puts(&ctrl_conn, entry->arg[i]);
-            gl_puts(&ctrl_conn, "\r\n");
-        }
-    }
-
-    gl_flush(&ctrl_conn);
-
-    stringreply(211, 630, 0);
-    /*reply(211, "End"); */
 }
 |	CWD check_login CRLF
 {
@@ -629,39 +290,6 @@ USER SP username CRLF
         commandret = cwd($4);
     if ($4 != NULL)
         free($4);
-}
-|	HELP check_login CRLF
-{
-    if ($2)
-        help(cmdtab, (char *)NULL);
-}
-|	HELP check_login SP STRING CRLF
-{
-    register char *cp = (char *)$4;
-    if ($2)
-    {
-        if (strncasecmp(cp, "SITE", 4) == 0)
-        {
-            if (has_access("-help", 0, 0, NULL))
-            {
-                cp = (char *)$4 + 4;
-                if (*cp == ' ')
-                    cp++;
-                if (*cp)
-                    help(sitetab, cp);
-                else
-                    help(sitetab, (char *)NULL);
-            }
-        }
-        else
-            help(cmdtab, (char *) $4);
-    }
-    free ($4);
-}
-|	NOOP CRLF
-{
-    stringreply(200, 9, 0, "NOOP");
-    /*reply(200, "%s command successful.", "NOOP"); */
 }
 |	MKD check_login SP pathname CRLF
 {
@@ -678,11 +306,6 @@ USER SP username CRLF
         commandret = removedir($4);
     if ($4 != NULL)
         free($4);
-}
-|	PWD check_login CRLF
-{
-    if ($2)
-        pwd();
 }
 |	CDUP check_login CRLF
 {
@@ -2520,6 +2143,417 @@ USER SP username CRLF
     if ($4 != NULL)
         free( $4);
 }
+|  QUIT CRLF {
+    struct aclmember *entry = NULL;
+    if ( logged_in )
+    {
+        while (getaclentry("goodbye_msg", &entry) && ARG1)
+        {
+            if (has_access("goodbye_msg", 1, 1, entry))
+            {
+                show_message(221, ARG0);
+                reply(221, "%s", "");
+                break;
+            }
+        }
+        del_msgs(); /* if user uses quit, purge his trash 'basket'
+                    messages won't be purged if user loses connection */
+    }
+    else
+        stringreply(221, 173, 0);
+    /*reply(221, "Goodbye."); */
+    dologout(0);
+}
+|	error CRLF
+{
+    yyerrok;
+}
+;
+
+pcmd:
+PORT check_login SP host_port CRLF
+{
+    if ($2 && $4)
+    {
+        if (epsvall)
+        {
+            stringreply(503, 30, 0, "PORT");
+            /*reply(503, "%s rejected after EPSV ALL.", "PORT"); */
+        }
+        else
+        {
+            usedefault = MODE_ACTIVE;
+            datacmdmode = CMD_MODE_PORT;
+            gl_close_data();
+            stringreply(200, 9, 0, "PORT");
+            /*reply(200, "%s command successful.", "PORT"); */
+        }
+    }
+}
+|	EPRT check_login SP af_host_port CRLF
+{
+    if ($2 && $4)
+    {
+        if (epsvall)
+        {
+            stringreply(503, 30, 0, "EPRT");
+            /*reply(503, "%s rejected after EPSV ALL.", "EPRT"); */
+        }
+        else
+        {
+            usedefault = MODE_ACTIVE;
+            datacmdmode = CMD_MODE_EPRT;
+            gl_close_data();
+            stringreply(200, 9, 0, "EPRT");
+            /*reply(200, "%s command successful.", "EPRT"); */
+        }
+    }
+}
+|	PASV check_login CRLF
+{
+    commandret = 1;
+    if ($2)
+    {
+        if (epsvall)
+        {
+            stringreply(503, 30, 0, "PASV");
+            /*reply(503, "%s rejected after EPSV ALL.", "PASV"); */
+        }
+        else
+        {
+            commandret = passive(CMD_MODE_PASV, AF_INET);
+        }
+    }
+}
+|	EPSV check_login CRLF
+{
+    commandret = 1;
+    if ($2)
+        commandret = passive(CMD_MODE_EPSV, AF_UNSPEC);
+}
+|	EPSV check_login SP STRING CRLF
+{
+    commandret = 1;
+    if ($2)
+    {
+        if ($4[0] == '1' && !$4[1])
+            commandret = passive(CMD_MODE_EPSV, AF_INET);
+        else if ($4[0] == '2' && !$4[1])
+            commandret = passive(CMD_MODE_EPSV, AF_INET6);
+        else if (!strcasecmp("ALL", $4))
+        {
+            epsvall = 1;
+            stringreply(200, 29, 0);
+            /*reply(200, "EPSV ALL accepted, rejecting all other data commands."); */
+        }
+        else
+        {
+            stringreply(522, 26, 0, "1,2");
+            /*reply(522, "Network protocol not supported, use (%s)", "1,2"); */
+        }
+    }
+}
+|	CEPR check_login CRLF
+{
+    commandret = 1;
+    if ($2)
+    {
+        commandret = 0;
+        if (cepr_on)
+        {
+            stringreply(200, 33, 0, "enabled");
+            /*reply(200, "Custom Extended Passive Reply %s", "enabled"); */
+        }
+        else
+        {
+            stringreply(200, 33, 0, "disabled");
+            /*reply(200, "Custom Extended Passive Reply %s", "disabled"); */
+        }
+    }
+}
+|	CEPR check_login SP STRING CRLF
+{
+    commandret = 1;
+    if ($2 && $4)
+    {
+        commandret = 0;
+
+        if (!strcasecmp($4, "ON"))
+        {
+            cepr_on = 1;
+            stringreply(200, 33, 0, "enabled");
+            /*reply(200, "Custom Extended Passive Reply %s", "enabled"); */
+        }
+        else if (!strcasecmp($4, "OFF"))
+        {
+            cepr_on = 0;
+            stringreply(200, 33, 0, "disabled");
+            /*reply(200, "Custom Extended Passive Reply %s", "disabled"); */
+        }
+        else
+        {
+            stringreply(504, 34, 0);
+            /*reply(504, "Wrong CEPR command. Only supported are CEPR ON and CEPR OFF"); */
+            commandret = 1;
+        }
+    }
+}
+|	SSCN check_login CRLF
+{
+#ifdef TLS
+    commandret = 1;
+    if ($2)
+    {
+        commandret = 0;
+        if (sscn_on)
+        {
+            stringreply(200, 627, 0, "CLIENT");
+            /*reply(200, "SSCN:%s METHOD", "CLIENT"); */
+        }
+        else
+        {
+            stringreply(200, 627, 0, "SERVER");
+            /*reply(200, "SSCN:%s METHOD", "SERVER"); */
+        }
+    }
+#else
+    stringreply(504, 219, 0, "SSCN");
+    /*reply(504, "%s is not a supported command", "SSCN"); */
+#endif /*TLS*/
+}
+|	SSCN check_login SP STRING CRLF
+{
+#ifdef TLS
+    commandret = 1;
+    if ($2 && $4)
+    {
+        commandret = 0;
+
+        if (strcasecmp($4, "ON")==0)
+        {
+            sscn_on = 1;
+            stringreply(200, 627, 0, "CLIENT");
+            /*reply(200, "SSCN:%s METHOD", "CLIENT"); */
+        }
+        else
+            if (strcasecmp($4, "OFF")==0)
+            {
+                sscn_on = 0;
+                stringreply(200, 627, 0, "SERVER");
+                /*reply(200, "SSCN:%s METHOD", "SERVER"); */
+            }
+            else
+            {
+                stringreply(504, 628, 0);
+                /*reply(504, "Wrong SSCN command. Only supported are SSCN ON and SSCN OFF"); */
+                commandret = 1;
+            }
+
+    }
+#else
+    stringreply(504, 219, 0, "SSCN");
+    /*reply(504, "%s is not a supported command", "SSCN"); */
+#endif /*TLS*/
+}
+|	CPSV check_login CRLF
+{
+#ifdef TLS
+    commandret = 1;
+    if ($2)
+    {
+        if (epsvall)
+        {
+            stringreply(503, 30, 0, "CPSV");
+            /*reply(503, "%s rejected after EPSV ALL.", "CPSV"); */
+        }
+        else
+        {
+            commandret = passive(CMD_MODE_CPSV, AF_INET);
+        }
+    }
+#else
+    stringreply(504, 219, 0, "CPSV");
+    /*reply(504, "%s is not a supported command", "CPSV"); */
+#endif /*TLS*/
+}
+|	TYPE SP type_code CRLF
+{
+    commandret = 1;
+    switch (cmd_type)
+    {
+    case TYPE_A:
+        if (cmd_form == FORM_N)
+        {
+            stringreply(200, 16, 0, 'A');
+            /*reply(200, "Type set to %c.", 'A'); */
+            type = cmd_type;
+            commandret = 0;
+        }
+        else
+            stringreply(504, 174, 0);
+        /*reply(504, "Form must be N."); */
+        break;
+
+    case TYPE_E:
+        stringreply(504, 175, 0);
+        /*reply(504, "Type E not implemented."); */
+        break;
+
+    case TYPE_I:
+        stringreply(200, 16, 0, 'I');
+        /*reply(200, "Type set to %c.", 'I'); */
+        type = cmd_type;
+        commandret = 0;
+        break;
+
+    case TYPE_L:
+#if NBBY == 8
+
+        if (cmd_bytesz == 8)
+        {
+            stringreply(200, 177, 0);
+            /*reply(200, "Type set to L (byte size 8)."); */
+            type = cmd_type;
+            commandret = 0;
+        }
+        else
+            stringreply(504, 178, 0);
+        /*reply(504, "Byte size must be 8."); */
+#else /* NBBY == 8 */
+
+        UNIMPLEMENTED for NBBY != 8
+#endif /* NBBY == 8 */
+
+    }
+}
+|	STRU SP struct_code CRLF
+{
+    switch ($3)
+    {
+
+    case STRU_F:
+        stringreply(200, 179, 0);
+        /*reply(200, "STRU F ok."); */
+        break;
+
+    default:
+        stringreply(504, 180, 0);
+        /*reply(504, "Unimplemented STRU type."); */
+        commandret = 1;
+    }
+}
+|	MODE SP mode_code CRLF
+{
+    switch ($3)
+    {
+
+    case MODE_S:
+        stringreply(200, 181, 0);
+        /*reply(200, "MODE S ok."); */
+        break;
+
+    default:
+        stringreply(502, 182, 0);
+        /*reply(502, "Unimplemented MODE type."); */
+        commandret = 1;
+    }
+}
+|	ALLO SP NUMBER CRLF
+{
+    stringreply(202, 183, 0);
+    /*reply(202, "ALLO command ignored."); */
+}
+|	ALLO SP NUMBER SP R SP NUMBER CRLF
+{
+    stringreply(202, 183, 0);
+    /*reply(202, "ALLO command ignored."); */
+}
+|	STAT check_login SP pathname CRLF
+{
+    if ($2 && $4 != NULL)
+        statfilecmd((char *) $4);
+    if ($4 != NULL)
+        free( $4);
+}
+|	STAT check_login CRLF
+{
+    if ($2)
+        statcmd();
+}
+|  FEAT CRLF
+{
+    char *feats[] = {"AUTH TLS", "AUTH SSL", "PBSZ", "PROT", "CPSV", "SSCN", "MDTM", "SIZE", "REST STREAM", "SYST", "EPRT", "EPSV", "CEPR"};
+
+    stringreply(211, 629, 1);
+    /*lreply(211, "Extensions supported:"); */
+
+    for (size_t i=0; i < sizeof(feats)/sizeof(char*); i++) {
+            gl_puts(&ctrl_conn, " ");
+            gl_puts(&ctrl_conn, feats[i]);
+            gl_puts(&ctrl_conn, "\r\n");
+    }
+
+    struct aclmember* entry = NULL;
+    if (getaclentry("show_extension_utf8", &entry) && ARG0) {
+        if (strcasecmp("yes", ARG0) == 0) {
+            gl_puts(&ctrl_conn, " ");
+            gl_puts(&ctrl_conn, "UTF8");
+            gl_puts(&ctrl_conn, "\r\n");
+        }
+    }
+
+    entry = NULL;
+    if (getaclentry("add_feat_capability", &entry) && ARG0) {
+        for (size_t i = 0; i < MAXARGS && (entry->arg[i] != (char *) NULL) && (*(entry->arg[i]) != '\0'); i++) {
+            gl_puts(&ctrl_conn, " ");
+            gl_puts(&ctrl_conn, entry->arg[i]);
+            gl_puts(&ctrl_conn, "\r\n");
+        }
+    }
+
+    gl_flush(&ctrl_conn);
+
+    stringreply(211, 630, 0);
+    /*reply(211, "End"); */
+}
+|	HELP check_login CRLF
+{
+    if ($2)
+        help(cmdtab, (char *)NULL);
+}
+|	HELP check_login SP STRING CRLF
+{
+    register char *cp = (char *)$4;
+    if ($2)
+    {
+        if (strncasecmp(cp, "SITE", 4) == 0)
+        {
+            if (has_access("-help", 0, 0, NULL))
+            {
+                cp = (char *)$4 + 4;
+                if (*cp == ' ')
+                    cp++;
+                if (*cp)
+                    help(sitetab, cp);
+                else
+                    help(sitetab, (char *)NULL);
+            }
+        }
+        else
+            help(cmdtab, (char *) $4);
+    }
+    free ($4);
+}
+|	NOOP CRLF
+{
+    stringreply(200, 9, 0, "NOOP");
+    /*reply(200, "%s command successful.", "NOOP"); */
+}
+|	PWD check_login CRLF
+{
+    if ($2)
+        pwd();
+}
 |  SYST CRLF
 {
     stringreply(215, 213, 0);
@@ -2714,44 +2748,6 @@ USER SP username CRLF
     if ($4 != NULL)
         free( $4);
 }
-|  QUIT CRLF {
-    struct aclmember *entry = NULL;
-    if ( logged_in )
-    {
-        while (getaclentry("goodbye_msg", &entry) && ARG1)
-        {
-            if (has_access("goodbye_msg", 1, 1, entry))
-            {
-                show_message(221, ARG0);
-                reply(221, "%s", "");
-                break;
-            }
-        }
-        del_msgs(); /* if user uses quit, purge his trash 'basket'
-                    messages won't be purged if user loses connection */
-    }
-    else
-        stringreply(221, 173, 0);
-    /*reply(221, "Goodbye."); */
-    dologout(0);
-}
-|	error CRLF
-{
-    yyerrok;
-}
-;
-
-rcmd:
-RNFR check_login SP pathname CRLF
-{
-    restart_point = (unsigned long long) 0;
-    if ($2 && $4)
-        fromname = renamefrom($4);
-    if (fromname == NULL)
-        commandret = 1;
-    if (fromname == (char *) 0 && $4)
-        free( $4);
-}
 |  REST SP STRING CRLF
 {
     char *endptr;
@@ -2767,6 +2763,20 @@ RNFR check_login SP pathname CRLF
         stringreply(350, 176, 0, restart_point);
         /*reply(350, "Restarting at %llu. Send STORE or RETRIEVE to initiate transfer.", restart_point); */
     }
+}
+;
+
+rcmd:
+RNFR check_login SP pathname CRLF
+{
+    clear_fromname();
+    restart_point = (unsigned long long) 0;
+    if ($2 && $4)
+        fromname = renamefrom($4);
+    if (fromname == NULL)
+        commandret = 1;
+    if (fromname == (char *) 0 && $4)
+        free( $4);
 }
 ;
 
@@ -3673,6 +3683,7 @@ int yylex()
                     if ( p->implemented == 0 )
                     {
                         nack(p->name);
+                        clear_fromname();
                         longjmp(errcatch,0);
                         /* NOTREACHED */
                     }
@@ -3745,6 +3756,7 @@ int yylex()
                 {
                     state = CMD;
                     nack( p->name );
+                    clear_fromname();
                     longjmp( errcatch, 0 );
                     /* NOTREACHED */
                 }
@@ -3930,6 +3942,7 @@ dostr1:
             yyerror("gl error");
         }
         state = CMD;
+        clear_fromname();
         longjmp(errcatch, 0);
     }
 }
