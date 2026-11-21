@@ -195,6 +195,27 @@ jobs:
             exit 1
           fi
 
+          echo "=== Verifying Linux reproducible build ==="
+          sleep 2
+          rm -rf /tmp/glftpd-repro-build /tmp/glftpd-repro-stage
+          cmake -S . -B /tmp/glftpd-repro-build -GNinja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DGL_DEPS_PREFIX="$(pwd)/deps/install" \
+            -DGL_GIT_BRANCH="${BRANCH_NAME}" \
+            -DGL_GIT_COMMIT="${COMMIT_ID}"
+          cmake --build /tmp/glftpd-repro-build -j"$(nproc)"
+          cmake --install /tmp/glftpd-repro-build --prefix /tmp/glftpd-repro-stage
+          for f in glftpd glftpd-full-dynamic glftpd-full-static reset stats nuker gl_spy useredit glcompile gldump glstrings.bin; do
+            h1=$(sha256sum "${OUTPUT_NAME}/bin/${f}" | awk '{print $1}')
+            h2=$(sha256sum "/tmp/glftpd-repro-stage/bin/${f}" | awk '{print $1}')
+            echo "repro-check ${f}: ${h1} vs ${h2}"
+            if [ "$h1" != "$h2" ]; then
+              echo "Error: ${f} is NOT reproducible!"
+              exit 1
+            fi
+          done
+          rm -rf /tmp/glftpd-repro-build /tmp/glftpd-repro-stage
+
           ARCHIVE_SIZE=$(wc -c < "${OUTPUT_NAME}.tgz" | tr -d ' ')
           if [ "$ARCHIVE_SIZE" -lt 5000000 ]; then
             echo "Error: Output archive ${OUTPUT_NAME}.tgz is suspiciously small (${ARCHIVE_SIZE} bytes)."
@@ -480,6 +501,27 @@ jobs:
               echo "Error: FreeBSD glftpd must be statically linked!"
               exit 1
             fi
+
+            echo "=== Verifying FreeBSD reproducible build ==="
+            sleep 2
+            rm -rf /tmp/glftpd-repro-build /tmp/glftpd-repro-stage
+            cmake -S . -B /tmp/glftpd-repro-build -GNinja \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DGL_DEPS_PREFIX="$(pwd)/deps/install" \
+              -DGL_GIT_BRANCH="${BRANCH_NAME}" \
+              -DGL_GIT_COMMIT="${COMMIT_ID}"
+            cmake --build /tmp/glftpd-repro-build -j"$(sysctl -n hw.ncpu)"
+            cmake --install /tmp/glftpd-repro-build --prefix /tmp/glftpd-repro-stage
+            for f in glftpd glftpd-full-dynamic glftpd-full-static reset stats nuker gl_spy useredit glcompile gldump glstrings.bin; do
+              h1=$(sha256 -q "${OUTPUT_NAME}/bin/${f}")
+              h2=$(sha256 -q "/tmp/glftpd-repro-stage/bin/${f}")
+              echo "repro-check ${f}: ${h1} vs ${h2}"
+              if [ "$h1" != "$h2" ]; then
+                echo "Error: ${f} is NOT reproducible!"
+                exit 1
+              fi
+            done
+            rm -rf /tmp/glftpd-repro-build /tmp/glftpd-repro-stage
 
             ARCHIVE_SIZE=$(wc -c < "${OUTPUT_NAME}.tgz" | tr -d ' ')
             if [ "$ARCHIVE_SIZE" -lt 5000000 ]; then

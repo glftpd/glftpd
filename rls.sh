@@ -46,6 +46,8 @@ STAGE_DIR="${ROOT_DIR}/${outdir}"
 
 GIT_BRANCH="${GIT_BRANCH:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-' | tr ' ' '_')}"
 GIT_COMMIT="${GIT_COMMIT:-$(git rev-parse --short HEAD 2>/dev/null)}"
+SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct 2>/dev/null || echo 0)}"
+export SOURCE_DATE_EPOCH
 
 if command -v ninja >/dev/null 2>&1; then
     GEN_ARG="-GNinja"
@@ -82,5 +84,9 @@ if [ "$CROSSCOMP" -eq 0 ] && [ ! -f "${STAGE_DIR}/bin/openssl" ]; then
 fi
 
 echo "compiled ok, packing..."
-tar -czf "${outdir}.tgz" "${outdir}" || { echo "tar failed" >&2; exit 1; }
+if tar --version 2>/dev/null | grep -qi 'GNU tar'; then
+    tar --sort=name --mtime="@${SOURCE_DATE_EPOCH}" --owner=0 --group=0 --numeric-owner -cf - "${outdir}" | gzip -n > "${outdir}.tgz" || { echo "tar failed" >&2; exit 1; }
+else
+    tar --uid 0 --gid 0 -cf - "${outdir}" | gzip -n > "${outdir}.tgz" || { echo "tar failed" >&2; exit 1; }
+fi
 echo "${outdir}.tgz is done"
