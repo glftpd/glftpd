@@ -59,10 +59,6 @@
 
 #include "tlsutil.h"
 
-#ifndef TLS
-#error we now require TLS to be enabled
-#endif
-
 //for loading ssl lib
 //#include <openssl/ssl.h>
 //#include <openssl/x509v3.h>
@@ -882,7 +878,6 @@ void user(char *name)
         ghostuser = 1;
     }
 
-#ifdef TLS
 /* we check the rejectsecure and rejectinsecure settings in .conf file */
 /* if the user issued AUTH command before (tls_on_ctrl=1) then we check
    if this user is allowed to log-in in secure mode (rejectsecure) and if
@@ -903,7 +898,6 @@ void user(char *name)
             dologout(0);
         }
     }
-#endif                          /* TLS */
 
     temporary_user_name = strdup(name);
     askpasswd = 1;
@@ -984,12 +978,10 @@ void pass(char *passwd)
     free(temporary_user_name);
     temporary_user_name = NULL;
 
-#ifdef TLS
     if (tls_pass_passthrough) {
         tls_pass_passthrough = 0;
         goto skip;
     }
-#endif                          /* TLS */
 
     if (*passwd == '-') {       /* Added for lreply disabling. */
         dolreplies = 0;
@@ -1080,7 +1072,7 @@ void pass(char *passwd)
         }
     }
 
-#endif                          /* TLS */
+#endif                          /* TLS_AND_USE_THIS */
 
     /* Check if the user hasn't expired */
     if (uf.expires_on != 0 && time(NULL) > uf.expires_on) {
@@ -2862,15 +2854,12 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
     gl_attach_data_conn(data_sock, data_direction);
     data_sock = -1;             // attached to conn
 
-#ifdef TLS
     if (tls_on_data) {
         stringreply(150, 615, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
         /*reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s using SSL/TLS.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf); */
     } else
-#endif
         stringreply(150, 10, 0, type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf);
     /*reply(150, "Opening !B%s!0 mode data connection for !H%s!0%s.", type == TYPE_A ? "ASCII" : "BINARY", name, sizebuf); */
-#ifdef TLS
     if (tls_on_data) {
         if (sigsetjmp(toolong_jmp, 1)) {
             clean_toolong();
@@ -2930,7 +2919,6 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
             }
         }
     }
-#endif                          /* TLS */
 
     /* We move to the next active_addr entry (round robbing) */
     if (active_addr != active_addr->next)
@@ -6034,9 +6022,7 @@ int main(int argc, char **argv, char **envp)
     ASSERT(STDOUT_FILENO == fileno(stdout));
     ASSERT(STDIN_FILENO == fileno(stdin));
 
-#ifdef TLS
     tls_preinit();
-#endif
 
     his_addrlen = sizeof(his_addr);
     if (getpeername(0, (struct sockaddr *) &his_addr, &his_addrlen) < 0) {
@@ -6533,26 +6519,22 @@ int main(int argc, char **argv, char **envp)
     }
     free(strings_file);
     /* from here on we can use stringreply */
-#ifdef TLS
     if (tls_set_config()) {
         stringreply(530, 633, 0);
         /*reply(530, "TLS subsystem failed. Check syslog for details..."); */
         dologout(0);
     }
-#endif
     if (seed_PRNG()) {
         stringreply(530, 634, 0);
         /*reply(530, "Wasn't able to properly seed the PRNG! Please report this problem..."); */
         errorlog("Wasn't able to properly seed the PRNG! Please report this problem...");
         dologout(0);
     }
-#ifdef TLS
     if (tls_init()) {
         stringreply(530, 633, 0);
         /*reply(530, "TLS subsystem failed. Check syslog for details..."); */
         dologout(0);
     }
-#endif                          /* TLS */
 
     cnt = 0;
     while (getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {

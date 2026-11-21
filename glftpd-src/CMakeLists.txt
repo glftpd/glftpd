@@ -138,51 +138,49 @@ endif()
 message(STATUS "  zlib-ng include:    ${GL_ZLIBNG_INCLUDE_DIR}")
 message(STATUS "  zlib-ng static:     ${GL_ZLIBNG_STATIC}")
 
-if(GL_ENABLE_TLS)
-    set(_OPENSSL_HINTS "")
-    if(GL_OPENSSL_ROOT)
-        list(APPEND _OPENSSL_HINTS "${GL_OPENSSL_ROOT}")
-    endif()
-    if(GL_DEPS_PREFIX)
-        list(APPEND _OPENSSL_HINTS "${GL_DEPS_PREFIX}")
-    endif()
-    list(APPEND _OPENSSL_HINTS "${CMAKE_SOURCE_DIR}/openssl/openssl_bins")
+set(_OPENSSL_HINTS "")
+if(GL_OPENSSL_ROOT)
+    list(APPEND _OPENSSL_HINTS "${GL_OPENSSL_ROOT}")
+endif()
+if(GL_DEPS_PREFIX)
+    list(APPEND _OPENSSL_HINTS "${GL_DEPS_PREFIX}")
+endif()
+list(APPEND _OPENSSL_HINTS "${CMAKE_SOURCE_DIR}/openssl/openssl_bins")
 
-    find_path(GL_OPENSSL_INCLUDE_DIR
-        NAMES openssl/ssl.h
-        HINTS ${_OPENSSL_HINTS}
-        PATH_SUFFIXES include)
-    find_library(GL_OPENSSL_SSL_STATIC
-        NAMES libssl.a
-        HINTS ${_OPENSSL_HINTS}
-        PATH_SUFFIXES lib lib64)
-    find_library(GL_OPENSSL_CRYPTO_STATIC
-        NAMES libcrypto.a
-        HINTS ${_OPENSSL_HINTS}
-        PATH_SUFFIXES lib lib64)
-    find_library(GL_OPENSSL_SSL_SHARED
-        NAMES libssl.so libssl.dylib
-        HINTS ${_OPENSSL_HINTS}
-        PATH_SUFFIXES lib lib64)
-    find_library(GL_OPENSSL_CRYPTO_SHARED
-        NAMES libcrypto.so libcrypto.dylib
-        HINTS ${_OPENSSL_HINTS}
-        PATH_SUFFIXES lib lib64)
-    find_program(GL_OPENSSL_CLI_BIN
-        NAMES openssl
-        HINTS ${_OPENSSL_HINTS}
-        PATH_SUFFIXES bin
-        NO_DEFAULT_PATH)
+find_path(GL_OPENSSL_INCLUDE_DIR
+    NAMES openssl/ssl.h
+    HINTS ${_OPENSSL_HINTS}
+    PATH_SUFFIXES include)
+find_library(GL_OPENSSL_SSL_STATIC
+    NAMES libssl.a
+    HINTS ${_OPENSSL_HINTS}
+    PATH_SUFFIXES lib lib64)
+find_library(GL_OPENSSL_CRYPTO_STATIC
+    NAMES libcrypto.a
+    HINTS ${_OPENSSL_HINTS}
+    PATH_SUFFIXES lib lib64)
+find_library(GL_OPENSSL_SSL_SHARED
+    NAMES libssl.so libssl.dylib
+    HINTS ${_OPENSSL_HINTS}
+    PATH_SUFFIXES lib lib64)
+find_library(GL_OPENSSL_CRYPTO_SHARED
+    NAMES libcrypto.so libcrypto.dylib
+    HINTS ${_OPENSSL_HINTS}
+    PATH_SUFFIXES lib lib64)
+find_program(GL_OPENSSL_CLI_BIN
+    NAMES openssl
+    HINTS ${_OPENSSL_HINTS}
+    PATH_SUFFIXES bin
+    NO_DEFAULT_PATH)
 
-    if(NOT GL_OPENSSL_INCLUDE_DIR OR NOT GL_OPENSSL_SSL_STATIC OR NOT GL_OPENSSL_CRYPTO_STATIC)
-        message(FATAL_ERROR "OpenSSL static libs/headers not found (include=${GL_OPENSSL_INCLUDE_DIR}, ssl=${GL_OPENSSL_SSL_STATIC}, crypto=${GL_OPENSSL_CRYPTO_STATIC}). Run ./deps/build-deps.sh or set -DGL_OPENSSL_ROOT / -DGL_DEPS_PREFIX.")
-    endif()
-    message(STATUS "  OpenSSL include:    ${GL_OPENSSL_INCLUDE_DIR}")
-    message(STATUS "  OpenSSL static:     ${GL_OPENSSL_SSL_STATIC}; ${GL_OPENSSL_CRYPTO_STATIC}")
-    if(GL_OPENSSL_CLI_BIN)
-        message(STATUS "  OpenSSL CLI bin:    ${GL_OPENSSL_CLI_BIN}")
-        install(PROGRAMS "${GL_OPENSSL_CLI_BIN}" DESTINATION bin)
-    endif()
+if(NOT GL_OPENSSL_INCLUDE_DIR OR NOT GL_OPENSSL_SSL_STATIC OR NOT GL_OPENSSL_CRYPTO_STATIC)
+    message(FATAL_ERROR "OpenSSL static libs/headers not found (include=${GL_OPENSSL_INCLUDE_DIR}, ssl=${GL_OPENSSL_SSL_STATIC}, crypto=${GL_OPENSSL_CRYPTO_STATIC}). Run ./deps/build-deps.sh or set -DGL_OPENSSL_ROOT / -DGL_DEPS_PREFIX.")
+endif()
+message(STATUS "  OpenSSL include:    ${GL_OPENSSL_INCLUDE_DIR}")
+message(STATUS "  OpenSSL static:     ${GL_OPENSSL_SSL_STATIC}; ${GL_OPENSSL_CRYPTO_STATIC}")
+if(GL_OPENSSL_CLI_BIN)
+    message(STATUS "  OpenSSL CLI bin:    ${GL_OPENSSL_CLI_BIN}")
+    install(PROGRAMS "${GL_OPENSSL_CLI_BIN}" DESTINATION bin)
 endif()
 
 set(GLFTPD_SRCS
@@ -234,11 +232,9 @@ set(GLFTPD_SRCS
     src/copy.c
     src/gl_file.c
     src/alarm.c
+    src/tlsutil.c
+    src/x509_to_user.c
 )
-
-if(GL_ENABLE_TLS)
-    list(APPEND GLFTPD_SRCS src/tlsutil.c src/x509_to_user.c)
-endif()
 
 add_library(glftpd_obj OBJECT ${GLFTPD_SRCS})
 target_link_libraries(glftpd_obj PRIVATE glftpd_common_flags)
@@ -247,35 +243,24 @@ target_include_directories(glftpd_obj PRIVATE
     "${CMAKE_CURRENT_BINARY_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/include"
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
-    "${GL_ZLIBNG_INCLUDE_DIR}")
+    "${GL_ZLIBNG_INCLUDE_DIR}"
+    "${GL_OPENSSL_INCLUDE_DIR}")
 
-if(GL_ENABLE_TLS)
-    target_compile_definitions(glftpd_obj PRIVATE TLS)
-    target_include_directories(glftpd_obj PRIVATE "${GL_OPENSSL_INCLUDE_DIR}")
-endif()
-
-# Shared helper list for static OpenSSL + zlib-ng linkage
-set(_GL_STATIC_LIBS "")
-if(GL_ENABLE_TLS)
-    list(APPEND _GL_STATIC_LIBS "${GL_OPENSSL_SSL_STATIC}" "${GL_OPENSSL_CRYPTO_STATIC}")
-endif()
-list(APPEND _GL_STATIC_LIBS "${GL_ZLIBNG_STATIC}")
+# Shared helper lists for static and shared OpenSSL + zlib-ng linkage
+set(_GL_STATIC_LIBS
+    "${GL_OPENSSL_SSL_STATIC}"
+    "${GL_OPENSSL_CRYPTO_STATIC}"
+    "${GL_ZLIBNG_STATIC}")
 
 set(_GL_SHARED_LIBS "")
-if(GL_ENABLE_TLS)
-    if(NOT GL_OPENSSL_SSL_SHARED OR NOT GL_OPENSSL_CRYPTO_SHARED)
-        set(_GL_CAN_DYNAMIC OFF)
-    else()
-        list(APPEND _GL_SHARED_LIBS "${GL_OPENSSL_SSL_SHARED}" "${GL_OPENSSL_CRYPTO_SHARED}")
-        set(_GL_CAN_DYNAMIC ON)
-    endif()
-else()
+if(GL_OPENSSL_SSL_SHARED AND GL_OPENSSL_CRYPTO_SHARED AND GL_ZLIBNG_SHARED)
+    set(_GL_SHARED_LIBS
+        "${GL_OPENSSL_SSL_SHARED}"
+        "${GL_OPENSSL_CRYPTO_SHARED}"
+        "${GL_ZLIBNG_SHARED}")
     set(_GL_CAN_DYNAMIC ON)
-endif()
-if(NOT GL_ZLIBNG_SHARED)
-    set(_GL_CAN_DYNAMIC OFF)
 else()
-    list(APPEND _GL_SHARED_LIBS "${GL_ZLIBNG_SHARED}")
+    set(_GL_CAN_DYNAMIC OFF)
 endif()
 
 if(APPLE)

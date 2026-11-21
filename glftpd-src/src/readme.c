@@ -15,9 +15,7 @@
 #include <arpa/ftp.h>
 #include <stdarg.h>
 #include <ctype.h>
-#ifdef TLS
 #include "tlsutil.h"
-#endif
 
 #include "headers.h"
 
@@ -254,13 +252,11 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                         snprintf(outptr, OUTREM, format, ARG0);
                     break;
                 case 'P':      /* %P: SSL status */
-#ifdef TLS
                     if (tls_on_data)
                         snprintf(outptr, OUTREM, format, "ctrl&data");
                     else if (tls_on_ctrl)
                         snprintf(outptr, OUTREM, format, "ctrl");
                     else
-#endif                          /* !TLS */
                         snprintf(outptr, OUTREM, format, "none");
                     break;
 

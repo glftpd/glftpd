@@ -2319,7 +2319,6 @@ PORT check_login SP host_port CRLF
 }
 |	SSCN check_login CRLF
 {
-#ifdef TLS
     commandret = 1;
     if ($2)
     {
@@ -2335,14 +2334,9 @@ PORT check_login SP host_port CRLF
             /*reply(200, "SSCN:%s METHOD", "SERVER"); */
         }
     }
-#else
-    stringreply(504, 219, 0, "SSCN");
-    /*reply(504, "%s is not a supported command", "SSCN"); */
-#endif /*TLS*/
 }
 |	SSCN check_login SP STRING CRLF
 {
-#ifdef TLS
     commandret = 1;
     if ($2 && $4)
     {
@@ -2369,15 +2363,10 @@ PORT check_login SP host_port CRLF
             }
 
     }
-#else
-    stringreply(504, 219, 0, "SSCN");
-    /*reply(504, "%s is not a supported command", "SSCN"); */
-#endif /*TLS*/
     free($4);
 }
 |	CPSV check_login CRLF
 {
-#ifdef TLS
     commandret = 1;
     if ($2)
     {
@@ -2391,10 +2380,6 @@ PORT check_login SP host_port CRLF
             commandret = passive(CMD_MODE_CPSV, AF_INET);
         }
     }
-#else
-    stringreply(504, 219, 0, "CPSV");
-    /*reply(504, "%s is not a supported command", "CPSV"); */
-#endif /*TLS*/
 }
 |	TYPE SP type_code CRLF
 {
@@ -2610,7 +2595,6 @@ PORT check_login SP host_port CRLF
 /* TLS stuff */
 | AUTH SP auth_type CRLF
 {
-#ifdef TLS
     /* convert to upper case */
     char *cp = $3;
     while (*cp)
@@ -2675,17 +2659,11 @@ PORT check_login SP host_port CRLF
     else
         stringreply(504, 218, 0, $3);
     /*reply(504, "AUTH %s unsupported", $3); */
-#else
-
-    stringreply(504, 219, 0, "AUTH");
-    /*reply(504, "%s is not a supported command", "AUTH"); */
-#endif /* !TLS */
     free($3);
 }
 
 | PBSZ SP pbsz_size CRLF
 {
-#ifdef TLS
     /* we only accept "PBSZ 0" */
     if ($3 == 0)
         stringreply(200, 220, 0);
@@ -2695,17 +2673,10 @@ PORT check_login SP host_port CRLF
     else
         stringreply(504, 221, 0, $3);
     /*reply(504, "PBSZ %d unsupported", $3); */
-#else
-
-    stringreply(504, 219, 0, "PBSZ");
-    /*reply(504, "%s is not a supported command", "PBSZ"); */
-#endif /* !TLS */
-
 }
 
 | PROT SP prot_level CRLF
 {
-#ifdef TLS
     /* convert to upper case */
     char *cp = $3;
     while (*cp)
@@ -2731,11 +2702,6 @@ PORT check_login SP host_port CRLF
     else
         stringreply(504, 225, 0, $3);
     /*reply(504, "PROT %s unsupported", $3); */
-#else
-
-    stringreply(504, 219, 0, "PROT");
-    /*reply(504, "%s is not a supported command", "PROT"); */
-#endif /* !TLS */
     free($3);
 }
 /* end TLS stuff */
@@ -3288,13 +3254,11 @@ struct tab cmdtab[] =
     { "STOU", STOU, STR1, 1,	"<sp> file-name" },
     { "SIZE", SIZE, OSTR, 1,	"<sp> path-name" },
     { "MDTM", MDTM, OSTR, 1,	"<sp> path-name" },
-#ifdef TLS
     { "AUTH", AUTH, STR1, 1,	"<sp> auth-type" },
     { "PBSZ", PBSZ, ARGS, 1,	"<sp> pbsz-size" },
     { "PROT", PROT, STR1, 1,	"<sp> prot-level" },
     { "CPSV", CPSV, ARGS, 1,	"(set server in TLS passive mode)" },
     { "SSCN", SSCN, OSTR, 1,	"(set server in TLS passive mode)" },
-#endif /* TLS */
     { "EPRT", EPRT, STR1, 1,	"<sp> <d> net-prt <d> net-addr <d> tcp-port <d>" },
     { "EPSV", EPSV, OSTR, 1,	"(set server in extended passive mode)" },
     { "CEPR", CEPR, OSTR, 1,	"(set custom extended passive reply showing net-prot and net-addr)" },
