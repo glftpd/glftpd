@@ -8,10 +8,13 @@ Copying-Policy: Freeware
 
 Compilation:
 
-1.   Execute ./configure
-2.   In ./src run make
-3.   mv the compiled ftpd bin over your existing binary.
-     (mv glftpd /glftpd/bin/glftpd)
+1.   See ../README.md for full CMake build instructions.
+2.   Build dependencies once from the repository root:
+     ./deps/build-deps.sh
+3.   Configure and build from the repository root:
+     cmake --preset release && cmake --build --preset release
+4.   Copy build/release/glftpd-src/glftpd over your existing binary
+     (e.g. cp build/release/glftpd-src/glftpd /glftpd/bin/glftpd).
 
 Notes:
 

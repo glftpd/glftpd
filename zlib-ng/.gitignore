@@ -1,6 +1,0 @@
-# OpenSSL generated stuff
-zlib-ng-bins/*
-zlib-ng-bins-static/*
-*.tar.gz
-zlib-ng-*/*
-.zlib-ng-*

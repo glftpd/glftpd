@@ -117,7 +117,6 @@ endif()
 if(GL_DEPS_PREFIX)
     list(APPEND _ZLIBNG_HINTS "${GL_DEPS_PREFIX}")
 endif()
-list(APPEND _ZLIBNG_HINTS "${CMAKE_SOURCE_DIR}/zlib-ng/zlib-ng-bins")
 
 find_path(GL_ZLIBNG_INCLUDE_DIR
     NAMES zlib-ng.h
@@ -145,7 +144,6 @@ endif()
 if(GL_DEPS_PREFIX)
     list(APPEND _OPENSSL_HINTS "${GL_DEPS_PREFIX}")
 endif()
-list(APPEND _OPENSSL_HINTS "${CMAKE_SOURCE_DIR}/openssl/openssl_bins")
 
 find_path(GL_OPENSSL_INCLUDE_DIR
     NAMES openssl/ssl.h

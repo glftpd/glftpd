@@ -7,11 +7,13 @@
 # Compiled Dynamic libraries
 *.so
 
+# Build directories
+/build/
+
 # Compiled Static libraries
 *.lai
 *.la
 *.a
-.openssl-*
 
 # Python cache
 __pycache__/
