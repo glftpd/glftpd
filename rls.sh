@@ -1,150 +1,86 @@
 #!/bin/sh
+set -eu
 
 CROSSCOMP=0
-CCPAR=""
+CMAKE_EXTRA_ARGS=""
 
-if [ "$1" = "cc" ]; then
- CROSSCOMP=1
- CCPAR="--with-crosscomp"
- shift
+if [ "${1:-}" = "cc" ]; then
+    CROSSCOMP=1
+    shift
 fi
 
-os="$1"
+os="${1:-}"
+outdir="${2:-}"
 
 if [ -z "$os" ]; then
- echo missing OS parameter
- exit 1
+    echo "missing OS parameter" >&2
+    exit 1
 fi
 
-if [ -z "$2" ]; then
- echo missing output dir
- exit 1
+if [ -z "$outdir" ]; then
+    echo "missing output dir" >&2
+    exit 1
 fi
 
-if [ -d "$2" ]; then
- echo output dir already exists
- exit 1
+if [ -e "$outdir" ]; then
+    echo "output dir already exists: $outdir" >&2
+    exit 1
 fi
 
-if [ $CROSSCOMP = 0 ]; then
- cd openssl
- ./build_openssl.sh || { echo "Error building openssl"; exit 1; }
- cd ..
- cd zlib-ng
- ./build_zlib-ng.sh || { echo "Error building zlib-ng"; exit 1; }
- cd ..
-fi
+shift 2
+while [ "$#" -gt 0 ]; do
+    CMAKE_EXTRA_ARGS="${CMAKE_EXTRA_ARGS} $1"
+    shift
+done
 
-if [ -z "$MAKE" ]; then
- if [ ! -z `which gmake` ]; then
-  MAKE=gmake
- else
-  MAKE=make
- fi
- export MAKE=$MAKE
+ROOT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+cd "$ROOT_DIR"
+
+if [ "$CROSSCOMP" -eq 0 ] && [ "${SKIP_DEPS:-0}" -eq 0 ]; then
+    ./deps/build-deps.sh || { echo "Error building dependencies" >&2; exit 1; }
 fi
-echo MAKE=$MAKE
 
 NPROC=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 2)
-MAKE_J="-j$NPROC"
+BUILD_DIR="${ROOT_DIR}/build/rls-${os}"
+STAGE_DIR="${ROOT_DIR}/${outdir}"
 
-cd glftpd-src
-
-echo deleting tls_dh.h to generate new dhparam for each release
-rm -f include/tls_dh.h 
-
-# Generate git_version.h with branch name and commit ID
 GIT_BRANCH="${GIT_BRANCH:-$(git rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-' | tr ' ' '_')}"
 GIT_COMMIT="${GIT_COMMIT:-$(git rev-parse --short HEAD 2>/dev/null)}"
 
-if [ -n "$GIT_BRANCH" ] || [ -n "$GIT_COMMIT" ]; then
-  echo "Generating git_version.h (branch: ${GIT_BRANCH}, commit: ${GIT_COMMIT})..."
-  echo "#ifndef GIT_VERSION_H" > include/git_version.h
-  echo "#define GIT_VERSION_H" >> include/git_version.h
-  [ -n "$GIT_BRANCH" ] && echo "#define GIT_BRANCH \"$GIT_BRANCH\"" >> include/git_version.h
-  [ -n "$GIT_COMMIT" ] && echo "#define GIT_COMMIT \"$GIT_COMMIT\"" >> include/git_version.h
-  echo "#endif" >> include/git_version.h
-fi
-
-./configure $os $3 $4 $5 $6 $CCPAR
-if [ $? != 0 ]; then
- echo error configuring build
- exit 1
-fi
-
-$MAKE clean || { echo "make clean failed"; exit 1; }
-$MAKE $MAKE_J || { echo "glftpd build failed"; exit 1; }
-
-cd ..
-
-cd glexternal-v1.0
-mkdir -p bin
-$MAKE clean 2>/dev/null
-$MAKE $MAKE_J
-buildres=$?
-
-#normally this would fail too but if crosscomp we accept it
-if [ $CROSSCOMP = 1 ]; then
- #and copy glstrings over
- if [ ! -f ../glstrings.bin ]; then
-  echo missing glstrings.bin
-  cp ../glstrings.bin bin
-  exit 1
- fi
- cp ../glstrings.bin bin
+if command -v ninja >/dev/null 2>&1; then
+    GEN_ARG="-GNinja"
 else
- if [ $buildres != 0 ]; then
-  echo "glexternal build failed"
-  exit 1
- fi
+    GEN_ARG=""
 fi
 
-cd ..
+rm -rf "$BUILD_DIR"
 
-# Verify critical binaries were created before packaging
-if [ ! -f glftpd-src/src/glftpd ]; then
- echo "Error: glftpd-src/src/glftpd binary was not built!"
- exit 1
+# shellcheck disable=SC2086
+cmake -S "$ROOT_DIR" -B "$BUILD_DIR" $GEN_ARG \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DGL_DEPS_PREFIX="${ROOT_DIR}/deps/install" \
+    -DGL_GIT_BRANCH="${GIT_BRANCH}" \
+    -DGL_GIT_COMMIT="${GIT_COMMIT}" \
+    $CMAKE_EXTRA_ARGS
+
+cmake --build "$BUILD_DIR" -j"$NPROC"
+cmake --install "$BUILD_DIR" --prefix "$STAGE_DIR"
+
+if [ ! -f "${STAGE_DIR}/bin/glftpd" ]; then
+    echo "Error: ${STAGE_DIR}/bin/glftpd was not installed!" >&2
+    exit 1
 fi
 
-if [ $CROSSCOMP = 0 ]; then
- if [ ! -f openssl/openssl_bins/bin/openssl ]; then
-  echo "Error: openssl/openssl_bins/bin/openssl binary was not built!"
-  exit 1
- fi
+if [ ! -f "${STAGE_DIR}/bin/glstrings.bin" ]; then
+    echo "Error: ${STAGE_DIR}/bin/glstrings.bin was not installed!" >&2
+    exit 1
 fi
 
-echo compiled ok, packing...
-cp -R -p glftpd-LNX_current $2
-cp -p glexternal-v1.0/bin/* $2/bin
-
-if [ -f glftpd-src/src/glftpd-full-dynamic ]; then
-    cp -p glftpd-src/src/glftpd-full-dynamic $2/bin
+if [ "$CROSSCOMP" -eq 0 ] && [ ! -f "${STAGE_DIR}/bin/openssl" ]; then
+    echo "Error: ${STAGE_DIR}/bin/openssl was not installed!" >&2
+    exit 1
 fi
 
-if [ -f glftpd-src/src/glftpd-full-static ]; then
-    cp -p glftpd-src/src/glftpd-full-static $2/bin
-fi
-
-if [ -f openssl/openssl_bins/bin/openssl ]; then
-    cp -p openssl/openssl_bins/bin/openssl $2/bin
-fi
-
-
-cp -p glftpd-src/src/glftpd $2/bin
-
-if [ ! -f "$2/bin/glftpd" ]; then
- echo "Error: $2/bin/glftpd was not copied!"
- exit 1
-fi
-
-cd $2
-echo cleaning svn tags
-find . -name '.git*' | xargs rm -rf 2>/dev/null
-echo "cleaning *~ files"
-find . -name '*~'  | xargs rm 2>/dev/null
-cd ..
-echo targz
-tar -czf $2.tgz $2 || { echo "tar failed"; exit 1; }
-echo $2.tgz is done
-
+echo "compiled ok, packing..."
+tar -czf "${outdir}.tgz" "${outdir}" || { echo "tar failed" >&2; exit 1; }
+echo "${outdir}.tgz is done"

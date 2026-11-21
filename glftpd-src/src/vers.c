@@ -63,7 +63,11 @@
 #endif
 
 // hide it from outside use
+#ifdef TLS
 #define VERSION_FORMAT GLVER GIT_BUILD_INFO IS_DEBUG " ("__DATE__") " IS_64BIT " " OS " +TLS(%s)" SSP_VER " +zlib-ng(" ZLIBNG_VERSION ")"
+#else
+#define VERSION_FORMAT GLVER GIT_BUILD_INFO IS_DEBUG " ("__DATE__") " IS_64BIT " " OS " -noTLS" SSP_VER " +zlib-ng(" ZLIBNG_VERSION ")"
+#endif
 char *GetGlVersion(void)
 {
     static char builtVersion[MAXPATHLEN];
@@ -72,7 +76,11 @@ char *GetGlVersion(void)
         return builtVersion;
     }
     isBuiltVersion = 1;
+#ifdef TLS
     const char *sslVersionCaption = OpenSSL_version(OPENSSL_VERSION);
     snprintf(builtVersion, MAXPATHLEN, VERSION_FORMAT, sslVersionCaption);
+#else
+    snprintf(builtVersion, MAXPATHLEN, "%s", VERSION_FORMAT);
+#endif
     return builtVersion;
 }

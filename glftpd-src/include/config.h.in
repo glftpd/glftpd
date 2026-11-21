@@ -1,0 +1,50 @@
+#ifndef _CONFIG_H
+#define _CONFIG_H
+
+#cmakedefine FREEBSD 1
+#cmakedefine BSD 1
+#cmakedefine LINUX 1
+#cmakedefine OSX 1
+#cmakedefine SVR4 1
+#cmakedefine _WANT_SEMUN 1
+
+#ifdef FREEBSD
+#include <limits.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/param.h>
+#else
+typedef unsigned short ushort;
+#endif
+
+#cmakedefine HAVE_VFS 1
+#cmakedefine HAVE_FLOCK 1
+#cmakedefine HAVE_GETDTABLESIZE 1
+#cmakedefine HAVE_SYSMACROS 1
+#cmakedefine HAVE_SYSCONF 1
+#cmakedefine HAVE_REALPATH 1
+#cmakedefine HAVE_LSTAT 1
+#cmakedefine HAVE_SENDFILE 1
+#cmakedefine HAVE_PWD 1
+#cmakedefine HAVE_SETPROCTITLE 1
+#cmakedefine NEED_SIGFIX 1
+#undef VIRTUAL
+
+#ifdef FREEBSD
+typedef void SIGNAL_TYPE;
+#define ulong unsigned long
+#define umode_t mode_t
+#define s6_addr32 __u6_addr.__u6_addr32
+#elif defined(OSX)
+#define s6_addr32 __u6_addr.__u6_addr32
+#endif
+
+#include "glsecurity.h"         /* must be included before standard headers on Linux/OSX */
+
+#ifndef FREEBSD
+#include <limits.h>
+#include <stdlib.h>
+#include <unistd.h>
+#endif
+
+#endif

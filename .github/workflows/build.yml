@@ -35,7 +35,7 @@ jobs:
       - name: Install system build dependencies
         run: |
           apt-get update
-          apt-get install -y git build-essential libncurses-dev bison flex curl tar gzip ca-certificates zstd python3 socat procps
+          apt-get install -y git build-essential cmake ninja-build libncurses-dev bison flex curl tar gzip ca-certificates zstd python3 socat procps file
 
       - name: Configure safe directory for git
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
@@ -43,39 +43,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Restore OpenSSL cache
+      - name: Restore Linux dependencies cache
         uses: actions/cache/restore@v5
-        id: cache-openssl
+        id: cache-deps
         with:
-          path: |
-            openssl/openssl_bins
-            openssl/openssl_bins-static
-            openssl/.openssl-*
-          key: debian-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
-
-      - name: Restore zlib-ng cache
-        uses: actions/cache/restore@v5
-        id: cache-zlib-ng
-        with:
-          path: |
-            zlib-ng/zlib-ng-bins
-            zlib-ng/zlib-ng-bins-static
-            zlib-ng/.zlib-ng-*
-          key: debian-zlib-ng-${{ hashFiles('zlib-ng/build_zlib-ng.sh') }}
+          path: deps/install
+          key: debian-deps-${{ hashFiles('deps/versions.env', 'deps/build-deps.sh') }}
 
       - name: Build glFTPd Linux release
         id: build-step
         run: |
           set -e
-          # If binaries were restored from cache, ensure marker files exist only if actual binaries exist
-          if [ -f openssl/openssl_bins/bin/openssl ] && [ ! -f openssl/.openssl-* ]; then
-            OPENSSL_VER=$(grep -oE 'OPENSSL_DIR=[^[:space:]]+' openssl/build_openssl.sh | cut -d= -f2)
-            touch "openssl/.${OPENSSL_VER}"
-          fi
-          if [ -f zlib-ng/zlib-ng-bins/include/zlib-ng.h ] && [ ! -f zlib-ng/.zlib-ng-* ]; then
-            ZLIB_VER=$(grep -oE 'ZLIB_VER=[^[:space:]]+' zlib-ng/build_zlib-ng.sh | cut -d= -f2 | tr -d '"')
-            touch "zlib-ng/.${ZLIB_VER}"
-          fi
 
           # Extract version, branch, commit ID, and build timestamp
           RAW_VER=$(grep -E '#define[[:space:]]+GLVER' glftpd-src/src/vers.c | sed -E 's/.*#define[[:space:]]+GLVER[[:space:]]+"([^"]+)".*/\1/' | sed -E 's/^[gG][lL][fF][tT][pP][dD][[:space:]]*//')
@@ -166,7 +144,7 @@ jobs:
           export GIT_COMMIT="${COMMIT_ID}"
 
           # Ensure shell scripts are executable
-          chmod +x rls.sh openssl/build_openssl.sh zlib-ng/build_zlib-ng.sh glftpd-src/configure
+          chmod +x rls.sh deps/build-deps.sh
 
           # Run Linux release build
           ./rls.sh lnx "${OUTPUT_NAME}"
@@ -184,12 +162,36 @@ jobs:
             echo "Error: glftpd-full-dynamic binary not found in ${OUTPUT_NAME}/bin!"
             exit 1
           fi
+          if [ ! -f "${OUTPUT_NAME}/bin/glstrings.bin" ]; then
+            echo "Error: glstrings.bin not found in ${OUTPUT_NAME}/bin!"
+            exit 1
+          fi
           if [ ! -f "${OUTPUT_NAME}/bin/openssl" ]; then
             echo "Error: openssl binary not found in ${OUTPUT_NAME}/bin!"
             exit 1
           fi
           if [ ! -f "${OUTPUT_NAME}.tgz" ]; then
             echo "Error: Output archive ${OUTPUT_NAME}.tgz was not created."
+            exit 1
+          fi
+
+          echo "=== Verifying Linux binary types, linkage, and RPATH ==="
+          for bin in glftpd glftpd-full-dynamic glftpd-full-static openssl gl_spy reset; do
+            p="${OUTPUT_NAME}/bin/${bin}"
+            echo "--- ${bin} ---"
+            file "$p"
+            ldd "$p" 2>&1 || true
+            RPATH_HITS=$(readelf -d "$p" 2>/dev/null | grep -iE 'rpath|runpath' || true)
+            if [ -n "$RPATH_HITS" ]; then
+              echo "RPATH/RUNPATH: $RPATH_HITS"
+              if echo "$RPATH_HITS" | grep -qE "${GITHUB_WORKSPACE}|deps/install"; then
+                echo "Error: ${bin} has leaked build-host RPATH/RUNPATH!"
+                exit 1
+              fi
+            fi
+          done
+          if ldd "${OUTPUT_NAME}/bin/glftpd" 2>&1 | grep -qiE 'libssl|libcrypto|libz-ng'; then
+            echo "Error: Linux glftpd must statically link OpenSSL and zlib-ng!"
             exit 1
           fi
 
@@ -204,25 +206,12 @@ jobs:
 
           echo "Linux release archive validated and created successfully: ${RELEASE_NAME}.tgz (${ARCHIVE_SIZE} bytes)"
 
-      - name: Save OpenSSL cache
+      - name: Save Linux dependencies cache
         uses: actions/cache/save@v5
-        if: steps.cache-openssl.outputs.cache-hit != 'true'
+        if: steps.cache-deps.outputs.cache-hit != 'true'
         with:
-          path: |
-            openssl/openssl_bins
-            openssl/openssl_bins-static
-            openssl/.openssl-*
-          key: debian-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
-
-      - name: Save zlib-ng cache
-        uses: actions/cache/save@v5
-        if: steps.cache-zlib-ng.outputs.cache-hit != 'true'
-        with:
-          path: |
-            zlib-ng/zlib-ng-bins
-            zlib-ng/zlib-ng-bins-static
-            zlib-ng/.zlib-ng-*
-          key: debian-zlib-ng-${{ hashFiles('zlib-ng/build_zlib-ng.sh') }}
+          path: deps/install
+          key: debian-deps-${{ hashFiles('deps/versions.env', 'deps/build-deps.sh') }}
 
       - name: Setup & Run glFTPd Security Test Suite
         run: |
@@ -405,25 +394,12 @@ jobs:
           fi
           echo "retention_days=${RETENTION_DAYS}" >> "$GITHUB_OUTPUT"
 
-      - name: Restore FreeBSD OpenSSL cache
+      - name: Restore FreeBSD dependencies cache
         uses: actions/cache/restore@v5
-        id: cache-openssl
+        id: cache-deps
         with:
-          path: |
-            openssl/openssl_bins
-            openssl/openssl_bins-static
-            openssl/.openssl-*
-          key: freebsd-15-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
-
-      - name: Restore FreeBSD zlib-ng cache
-        uses: actions/cache/restore@v5
-        id: cache-zlib-ng
-        with:
-          path: |
-            zlib-ng/zlib-ng-bins
-            zlib-ng/zlib-ng-bins-static
-            zlib-ng/.zlib-ng-*
-          key: freebsd-15-zlib-ng-${{ hashFiles('zlib-ng/build_zlib-ng.sh') }}
+          path: deps/install
+          key: freebsd-15-deps-${{ hashFiles('deps/versions.env', 'deps/build-deps.sh') }}
 
       - name: Build in FreeBSD VM
         uses: vmactions/freebsd-vm@v1
@@ -435,7 +411,7 @@ jobs:
             mkdir -p /usr/local/etc
             echo "IGNORE_OSVERSION = yes;" >> /usr/local/etc/pkg.conf
             pkg update -f
-            pkg install -y gmake bison ncurses curl perl5 git python3
+            pkg install -y cmake ninja gmake bison ncurses curl perl5 git python3
           run: |
             set -e
             export IGNORE_OSVERSION=yes
@@ -450,21 +426,11 @@ jobs:
               RELEASE_NAME="glftpd-${VER}-${BRANCH_NAME}-${COMMIT_ID}-fbsd-x64-binaries"
             fi
 
-            # If binaries were restored from cache, ensure marker files exist only if actual binaries exist
-            if [ -f openssl/openssl_bins/bin/openssl ] && [ ! -f openssl/.openssl-* ]; then
-              OPENSSL_VER=$(grep -oE 'OPENSSL_DIR=[^[:space:]]+' openssl/build_openssl.sh | cut -d= -f2)
-              touch "openssl/.${OPENSSL_VER}"
-            fi
-            if [ -f zlib-ng/zlib-ng-bins/include/zlib-ng.h ] && [ ! -f zlib-ng/.zlib-ng-* ]; then
-              ZLIB_VER=$(grep -oE 'ZLIB_VER=[^[:space:]]+' zlib-ng/build_zlib-ng.sh | cut -d= -f2 | tr -d '"')
-              touch "zlib-ng/.${ZLIB_VER}"
-            fi
-
             BRANCH_NAME="${BRANCH_NAME:-${{ steps.meta.outputs.branch }}}"
             COMMIT_ID="${COMMIT_ID:-${{ steps.meta.outputs.commit_id }}}"
             export GIT_BRANCH="${BRANCH_NAME}"
             export GIT_COMMIT="${COMMIT_ID}"
-            chmod +x rls.sh openssl/build_openssl.sh zlib-ng/build_zlib-ng.sh glftpd-src/configure
+            chmod +x rls.sh deps/build-deps.sh
 
             # Run FreeBSD release build
             ./rls.sh fbsd "${OUTPUT_NAME}"
@@ -482,12 +448,36 @@ jobs:
               echo "Error: glftpd-full-dynamic binary not found in ${OUTPUT_NAME}/bin!"
               exit 1
             fi
+            if [ ! -f "${OUTPUT_NAME}/bin/glstrings.bin" ]; then
+              echo "Error: glstrings.bin not found in ${OUTPUT_NAME}/bin!"
+              exit 1
+            fi
             if [ ! -f "${OUTPUT_NAME}/bin/openssl" ]; then
               echo "Error: openssl binary not found in ${OUTPUT_NAME}/bin!"
               exit 1
             fi
             if [ ! -f "${OUTPUT_NAME}.tgz" ]; then
               echo "Error: Output archive ${OUTPUT_NAME}.tgz was not created."
+              exit 1
+            fi
+
+            echo "=== Verifying FreeBSD binary types, linkage, and RPATH ==="
+            for bin in glftpd glftpd-full-dynamic glftpd-full-static openssl gl_spy reset; do
+              p="${OUTPUT_NAME}/bin/${bin}"
+              echo "--- ${bin} ---"
+              file "$p"
+              ldd "$p" 2>&1 || true
+              RPATH_HITS=$(readelf -d "$p" 2>/dev/null | grep -iE 'rpath|runpath' || true)
+              if [ -n "$RPATH_HITS" ]; then
+                echo "RPATH/RUNPATH: $RPATH_HITS"
+                if echo "$RPATH_HITS" | grep -qE "deps/install|/home/runner/work"; then
+                  echo "Error: ${bin} has leaked build-host RPATH/RUNPATH!"
+                  exit 1
+                fi
+              fi
+            done
+            if ! file "${OUTPUT_NAME}/bin/glftpd" | grep -q "statically linked"; then
+              echo "Error: FreeBSD glftpd must be statically linked!"
               exit 1
             fi
 
@@ -588,25 +578,12 @@ jobs:
             cat test_summary.md >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Save FreeBSD OpenSSL cache
+      - name: Save FreeBSD dependencies cache
         uses: actions/cache/save@v5
-        if: steps.cache-openssl.outputs.cache-hit != 'true'
+        if: steps.cache-deps.outputs.cache-hit != 'true'
         with:
-          path: |
-            openssl/openssl_bins
-            openssl/openssl_bins-static
-            openssl/.openssl-*
-          key: freebsd-15-openssl-${{ hashFiles('openssl/build_openssl.sh') }}
-
-      - name: Save FreeBSD zlib-ng cache
-        uses: actions/cache/save@v5
-        if: steps.cache-zlib-ng.outputs.cache-hit != 'true'
-        with:
-          path: |
-            zlib-ng/zlib-ng-bins
-            zlib-ng/zlib-ng-bins-static
-            zlib-ng/.zlib-ng-*
-          key: freebsd-15-zlib-ng-${{ hashFiles('zlib-ng/build_zlib-ng.sh') }}
+          path: deps/install
+          key: freebsd-15-deps-${{ hashFiles('deps/versions.env', 'deps/build-deps.sh') }}
 
       - name: Cache FreeBSD release package
         uses: actions/cache/save@v5

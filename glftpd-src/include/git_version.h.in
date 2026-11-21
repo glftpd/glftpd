@@ -1,0 +1,5 @@
+#ifndef GIT_VERSION_H
+#define GIT_VERSION_H
+#cmakedefine GIT_BRANCH "@_GL_GIT_BRANCH@"
+#cmakedefine GIT_COMMIT "@_GL_GIT_COMMIT@"
+#endif
