@@ -27,7 +27,7 @@ TLS/SSL support (powered by OpenSSL with Kernel TLS / kTLS) and `zlib-ng` compre
 
 ## System Requirements & Prerequisites
 
-To compile glFTPd and its pinned dependencies (`OpenSSL 4.1.0` and `zlib-ng 2.3.3`), you will need a C11 compiler (GCC or Clang), CMake (3.20+), Ninja or Make, Bison (or yacc/byacc), Perl, cURL, ncurses development headers, and Python 3 (for the automated test suite).
+To compile glFTPd and its pinned dependencies (`OpenSSL 4.1.0` and `zlib-ng 2.3.3`), you will need a C11 compiler (GCC or Clang), CMake (3.20+), Make (or optional Ninja for faster builds), Bison (or yacc/byacc), Perl, cURL, ncurses development headers, and Python 3 (for the automated test suite).
 
 ### Debian / Ubuntu
 ```bash
@@ -107,16 +107,16 @@ Useful options for `deps/build-deps.sh`:
 - `--prefix=<dir>`: Install into a custom directory instead of `deps/install/`.
 
 #### Step 2: Configure, Build, and Install with CMake
-Using CMake presets (recommended — all presets use the `Ninja` generator so builds run in parallel across CPU cores automatically):
+Using CMake presets (recommended):
 ```bash
 cmake --preset release
-cmake --build --preset release
+cmake --build --preset release --parallel
 ```
 
 Or invoking CMake directly and staging into a prefix directory:
 ```bash
-cmake -S . -B build/release -GNinja
-cmake --build build/release
+cmake -S . -B build/release
+cmake --build build/release --parallel
 cmake --install build/release --prefix ./glftpd_stage
 ```
 
@@ -130,7 +130,7 @@ The build produces:
 
 ### CMake Presets
 
-Presets are defined in [`CMakePresets.json`](CMakePresets.json). Every preset uses the `Ninja` generator, so `cmake --build --preset <name>`, `cd build/<preset> && cmake --build .`, and `ninja` all run in parallel by default without extra flags (if overriding with `-G "Unix Makefiles"`, pass `--parallel` or set `CMAKE_BUILD_PARALLEL_LEVEL`):
+Presets are defined in [`CMakePresets.json`](CMakePresets.json). They work out-of-the-box with Make (`Unix Makefiles`); pass `--parallel` when building, set `export CMAKE_BUILD_PARALLEL_LEVEL=$(nproc)` in your shell environment, or pass `-G Ninja` / `CMAKE_GENERATOR=Ninja` if you have Ninja installed:
 
 | Preset | Binary Directory | Configuration |
 |--------|------------------|---------------|
@@ -168,7 +168,8 @@ All glFTPd builds require OpenSSL and zlib-ng; TLS is mandatory and there is no 
 ### Environment Variables
 
 - `CC`: Select C compiler (e.g. `CC=clang cmake --preset debug`).
-- `CMAKE_BUILD_PARALLEL_LEVEL`: Override default concurrency level for `cmake --build` (e.g. `export CMAKE_BUILD_PARALLEL_LEVEL=4` when using Make or capping Ninja jobs).
+- `CMAKE_BUILD_PARALLEL_LEVEL`: Default concurrency level for `cmake --build` (e.g. `export CMAKE_BUILD_PARALLEL_LEVEL=$(nproc)` so you can omit `--parallel`).
+- `CMAKE_GENERATOR`: Override CMake's default generator (e.g. `export CMAKE_GENERATOR=Ninja`).
 - `SOURCE_DATE_EPOCH`: Unix timestamp used for `__DATE__`, `__TIME__`, and `rls.sh` archive timestamps when `GL_REPRODUCIBLE_BUILD=ON`.
 - `SKIP_DEPS`: Set to `1` when invoking `rls.sh` to skip running `./deps/build-deps.sh` if `deps/install/` is already populated.
 - `DEPS_PREFIX`: Override installation destination for `./deps/build-deps.sh` (defaults to `deps/install`).
@@ -177,16 +178,16 @@ All glFTPd builds require OpenSSL and zlib-ng; TLS is mandatory and there is no 
 
 ```bash
 # Standard release build via presets
-cmake --preset release && cmake --build --preset release
+cmake --preset release && cmake --build --preset release --parallel
 
 # Debug build with ASan + UBSan
-cmake --preset debug-asan && cmake --build --preset debug-asan
+cmake --preset debug-asan && cmake --build --preset debug-asan --parallel
 
 # Custom dependency locations (e.g. system or /opt OpenSSL and zlib-ng)
-cmake -S . -B build/custom -GNinja \
+cmake -S . -B build/custom \
   -DGL_OPENSSL_ROOT=/opt/openssl-4.1.0 \
   -DGL_ZLIBNG_ROOT=/opt/zlib-ng-2.3.3
-cmake --build build/custom
+cmake --build build/custom --parallel
 
 # Fast incremental build without LTO or static binary
 ./rls.sh lnx glftpd_dev -DGL_ENABLE_LTO=OFF -DGL_BUILD_FULL_STATIC=OFF

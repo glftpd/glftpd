@@ -4,7 +4,6 @@
     {
       "name": "release",
       "displayName": "Release (Out-of-source)",
-      "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/release",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
@@ -13,7 +12,6 @@
     {
       "name": "debug",
       "displayName": "Debug (No ASan)",
-      "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/debug",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
@@ -23,7 +21,6 @@
     {
       "name": "debug-asan",
       "displayName": "Debug + ASan + UBSan",
-      "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/debug-asan",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
