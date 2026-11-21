@@ -443,11 +443,14 @@ def run_tests(host="127.0.0.1", port=2121):
                               f"SITE CHANGE {args} accepted", substr=exp)
 
         expect_code_range(admin, f"SITE CHANGE {temp_user} tagline {'T' * 100}", 200,
-                          "SITE CHANGE tagline 100 chars truncated safely without ASSERT", substr="command successful")
+                          "SITE CHANGE tagline 100 chars rejected cleanly without ASSERT",
+                          substr="out of range", forbid_substr="command successful")
         expect_code_range(admin, f"SITE CHANGE {temp_user} startup_dir /{'d' * 100}", 200,
-                          "SITE CHANGE startup_dir 101 chars truncated safely without ASSERT", substr="command successful")
+                          "SITE CHANGE startup_dir 101 chars rejected cleanly without ASSERT",
+                          substr="out of range", forbid_substr="command successful")
         expect_code_range(admin, f"SITE CHANGE {temp_user} comment {'C' * 100}", 200,
-                          "SITE CHANGE comment 100 chars truncated safely without ASSERT", substr="command successful")
+                          "SITE CHANGE comment 100 chars rejected cleanly without ASSERT",
+                          substr="out of range", forbid_substr="command successful")
         expect_code_range(admin, f"SITE GINFO {'G' * 30}", 200,
                           "SITE GINFO 30 chars rejected cleanly without ASSERT", substr="not a valid group")
         expect_code_range(admin, f"SITE GINFO {'G' * 400}", 200,
