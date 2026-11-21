@@ -10,6 +10,7 @@
 #include <time.h>
 #include <errno.h>
 #include <limits.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/file.h>
 #include <sys/types.h>
@@ -1149,6 +1150,21 @@ int parse_size(const char *value, unsigned long *output)
     return 1;
 }
 
+static int parse_strict_int(const char *s, int minv, int maxv, int *out)
+{
+    char *endp = NULL;
+    long val;
+
+    if (s == NULL || *s == '\0' || isspace((unsigned char) *s))
+        return 0;
+    errno = 0;
+    val = strtol(s, &endp, 10);
+    if (errno == ERANGE || endp == s || *endp != '\0' || val < (long) minv || val > (long) maxv)
+        return 0;
+    *out = (int) val;
+    return 1;
+}
+
 int ufchange(int msgcode, char *args, int quiet)
 {
     char *tokptr, user_name[24];
@@ -1384,8 +1400,7 @@ int ufchange(int msgcode, char *args, int quiet)
             /*reply(msgcode, "You forgot to supply the new ratio"); */
             return 1;
         }
-        rat = atoi(rati);
-        if (rat < -1 || rat > 9) {
+        if (!parse_strict_int(rati, -1, 9, &rat) || strtok(NULL, " ") != NULL) {
             unlock_userfile(user_name);
             if (!quiet)
                 stringreply(msgcode, 426, 0, -1);
@@ -1397,9 +1412,9 @@ int ufchange(int msgcode, char *args, int quiet)
     }
 
     else if (strcmp(field, "ratio") == 0) {
-        int itmp = atoi(value);
+        int itmp = 0;
 
-        if ((itmp < 0) || (itmp > 9)) {
+        if (!parse_strict_int(value, 0, 9, &itmp)) {
             unlock_userfile(user_name);
             if (!quiet)
                 stringreply(msgcode, 426, 0, 0);
@@ -1535,8 +1550,8 @@ int ufchange(int msgcode, char *args, int quiet)
         sysoplog("'%.23s' changed max_ulspeed for '%.23s' from '%lu' to '%lu'", uf.name, user_name, ug.traffic_up, ultmp);
         ug.traffic_up = ultmp;
     } else if (strcmp(field, "max_sim_up") == 0) {
-        int num = atoi(value);
-        if (num < -1 || num > 30000) {
+        int num = 0;
+        if (!parse_strict_int(value, -1, 30000, &num)) {
             unlock_userfile(user_name);
             if (!quiet)
                 stringreply(msgcode, 430, 0);
@@ -1549,8 +1564,8 @@ int ufchange(int msgcode, char *args, int quiet)
         sysoplog("'%.23s' changed max_sim_up for '%.23s' from '%d' to '%d'", uf.name, user_name, ug.max_uploads, num);
         ug.max_uploads = num;
     } else if (strcmp(field, "max_sim_down") == 0) {
-        int num = atoi(value);
-        if (num < -1 || num > 30000) {
+        int num = 0;
+        if (!parse_strict_int(value, -1, 30000, &num)) {
             unlock_userfile(user_name);
             if (!quiet)
                 stringreply(msgcode, 430, 0);
@@ -1585,38 +1600,36 @@ int ufchange(int msgcode, char *args, int quiet)
                  (int) (sizeof(ug.custom) - 1), value);
         gl_auto_check_strcpy(ug.custom, value, sizeof(ug.custom));
     } else if (strcmp(field, "timeframe") == 0) {
-        char *val;
+        char *val, *val_end;
         int t1, t2;
-        int val1, val2;
+        int val1 = 0, val2 = ug.outhour;
         t1 = ug.inhour;
         t2 = ug.outhour;
         val = strtok(value, " ");
-        val1 = atoi(val);
-        if (val1 < 0 || val1 > 23) {
+        if (!parse_strict_int(val, 0, 23, &val1)) {
             unlock_userfile(user_name);
             if (!quiet)
                 stringreply(msgcode, 434, 0);
             /*reply(msgcode, "Invalid hour"); */
             return 1;
         }
-        ug.inhour = atoi(val);
-        if ((val = strtok(NULL, " "))) {
-            val2 = atoi(val);
-            if (val2 < 0 || val2 > 23) {
+        val_end = strtok(NULL, " ");
+        if (val_end != NULL) {
+            if (!parse_strict_int(val_end, 0, 23, &val2) || strtok(NULL, " ") != NULL) {
                 unlock_userfile(user_name);
                 if (!quiet)
                     stringreply(msgcode, 434, 0);
                 /*reply(msgcode, "Invalid hour"); */
                 return 1;
             }
-            ug.outhour = atoi(val);
         }
+        ug.inhour = val1;
+        ug.outhour = val2;
         sysoplog("%s changed timeframe for %s from '%d %d' to '%d %d'", uf.name, user_name, t1, t2, ug.inhour, ug.outhour);
     } else if (strcmp(field, "num_logins") == 0) {
-        int itmp, itmp2;
+        int itmp = 0, itmp2 = ug.num_logins_ip;
         tokptr = strtok(value, " ");
-        itmp = atoi(tokptr);
-        if ((itmp < 0) || (itmp > 30000)) {
+        if (!parse_strict_int(tokptr, 0, 30000, &itmp)) {
             unlock_userfile(user_name);
             if (!quiet)
                 stringreply(msgcode, 430, 0);
@@ -1624,22 +1637,20 @@ int ufchange(int msgcode, char *args, int quiet)
             return 1;
         }
         if ((tokptr = strtok(NULL, " "))) {
-            itmp2 = atoi(tokptr);
-            if ((itmp2 < 0) || (itmp2 > 30000)) {
+            if (!parse_strict_int(tokptr, 0, 30000, &itmp2) || strtok(NULL, " ") != NULL) {
                 unlock_userfile(user_name);
                 if (!quiet)
                     stringreply(msgcode, 430, 0);
                 /*reply(msgcode, "!GThe value specified is out of range.!0"); */
                 return 1;
             }
-        } else
-            itmp2 = ug.num_logins_ip;   /* not changed */
+        }
         sysoplog("'%s' changed num_logins for '%s' from '%d %d' to '%d %d'", uf.name, user_name, ug.num_logins, ug.num_logins_ip, itmp, itmp2);
         ug.num_logins = itmp;
         ug.num_logins_ip = itmp2;
     } else if (strcmp(field, "time_limit") == 0) {
-        int itmp = atoi(value);
-        if (itmp < 0) {
+        int itmp = 0;
+        if (!parse_strict_int(value, 0, INT_MAX, &itmp)) {
             unlock_userfile(user_name);
             if (!quiet)
                 stringreply(msgcode, 430, 0);
@@ -1738,9 +1749,15 @@ int ufchange(int msgcode, char *args, int quiet)
         if (ug.statsection[sec].credits < (long long) ultmp)
             ug.statsection[sec].credits = ultmp;
     } else if (strcmp(field, "idle_time") == 0) {
-        signed int newidletime;
+        int newidletime = 0;
 
-        newidletime = atoi(value);
+        if (!parse_strict_int(value, -1, INT_MAX, &newidletime)) {
+            unlock_userfile(user_name);
+            if (!quiet)
+                stringreply(msgcode, 430, 0);
+            /*reply(msgcode, "!GThe value specified is out of range.!0"); */
+            return 1;
+        }
         sysoplog("'%.23s' changed idle_time for '%.23s' from '%d' to '%d'", uf.name, user_name, ug.idle_time, newidletime);
         ug.idle_time = newidletime;
     } else if (strcmp(field, "credits") == 0) {
@@ -1993,7 +2010,7 @@ int gfchange(int msgcode, char *args, int quiet)
         char *e;
         errno = 0;
         long ltmp = strtol(value, &e, 0);
-        if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL) || ltmp < SHRT_MIN || ltmp > SHRT_MAX) {
+        if ((e == value) || isspace((unsigned char) *value) || (*e != '\0') || (errno == ERANGE) || (errno == EINVAL) || ltmp < SHRT_MIN || ltmp > SHRT_MAX) {
             if (!quiet)
                 stringreply(msgcode, 430, 0);
             /*reply(msgcode, "!GThe value specified is out of range.!0"); */
@@ -2007,7 +2024,7 @@ int gfchange(int msgcode, char *args, int quiet)
         char *e;
         errno = 0;
         long ltmp = strtol(value, &e, 0);
-        if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL) || ltmp < SHRT_MIN || ltmp > SHRT_MAX) {
+        if ((e == value) || isspace((unsigned char) *value) || (*e != '\0') || (errno == ERANGE) || (errno == EINVAL) || ltmp < SHRT_MIN || ltmp > SHRT_MAX) {
             if (!quiet)
                 stringreply(msgcode, 430, 0);
             /*reply(msgcode, "!GThe value specified is out of range.!0"); */
@@ -2021,7 +2038,7 @@ int gfchange(int msgcode, char *args, int quiet)
         char *e;
         errno = 0;
         long ltmp = strtol(value, &e, 0);
-        if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL) || ltmp < SHRT_MIN || ltmp > SHRT_MAX) {
+        if ((e == value) || isspace((unsigned char) *value) || (*e != '\0') || (errno == ERANGE) || (errno == EINVAL) || ltmp < SHRT_MIN || ltmp > SHRT_MAX) {
             if (!quiet)
                 stringreply(msgcode, 430, 0);
             /*reply(msgcode, "!GThe value specified is out of range.!0"); */
@@ -2047,7 +2064,7 @@ int gfchange(int msgcode, char *args, int quiet)
         char *e;
         errno = 0;
         long ltmp = strtol(value, &e, 0);
-        if ((*e != '\0') || (errno == ERANGE) || (errno == EINVAL) || ltmp < SHRT_MIN || ltmp > SHRT_MAX) {
+        if ((e == value) || isspace((unsigned char) *value) || (*e != '\0') || (errno == ERANGE) || (errno == EINVAL) || ltmp < SHRT_MIN || ltmp > SHRT_MAX) {
             if (!quiet)
                 stringreply(msgcode, 430, 0);
             /*reply(msgcode, "!GThe value specified is out of range.!0"); */

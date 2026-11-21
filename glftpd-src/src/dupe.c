@@ -9,6 +9,8 @@
 #include <time.h>
 #include <string.h>
 #include <errno.h>
+#include <limits.h>
+#include <stdlib.h>
 #include <sys/file.h>
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -772,7 +774,18 @@ void get_xdupemode(void)
 
 void set_xdupemode(char *mode)
 {                               /* Answer to XDUPE command with parameter */
-    int value = atoi(mode);
+    char *endp = NULL;
+    long val;
+    int value;
+
+    errno = 0;
+    val = strtol(mode, &endp, 10);
+    if (endp == mode)
+        value = 0;
+    else if (errno == ERANGE || val < 0 || val > 4)
+        value = 3;
+    else
+        value = (int) val;
 
     /*
        Valid modes are: 0 - turned off
@@ -782,7 +795,7 @@ void set_xdupemode(char *mode)
      */
 
     if (value) {
-        send_xdupe = ((value < 0) || (value > 4)) ? 3 : value;
+        send_xdupe = value;
         stringreply(200, 249, 0, send_xdupe);
         /*reply(200, "Activated extended dupe mode %d.", send_xdupe); */
     } else {

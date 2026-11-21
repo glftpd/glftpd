@@ -7,6 +7,8 @@
 
 #include <dirent.h>
 #include <errno.h>
+#include <limits.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/file.h>
 /*#include <sys/fcntl.h> */
@@ -699,7 +701,18 @@ int nuke(int msgc, char *args)
                 /*reply(msgcode, "The nuke multiplier must be a number."); */
                 return 1;
             }
-        multiplier = atoi(tokptr);
+        {
+            char *endp = NULL;
+            unsigned long long ulm;
+            errno = 0;
+            ulm = strtoull(tokptr, &endp, 10);
+            if (errno == ERANGE || endp == tokptr || *endp != '\0' || ulm > (unsigned long long) INT_MAX) {
+                stringreply(msgcode, 272, 0);
+                /*reply(msgcode, "!HInvalid Nuke Factor.!0"); */
+                return 1;
+            }
+            multiplier = (int) ulm;
+        }
         entry = NULL;
         if (getaclentry("multiplier_max", &entry) && ARG0) {
             if (multiplier > atoi(ARG0) || multiplier < 0) {
