@@ -79,6 +79,16 @@ static char * copy(char *s);
         }
     }
 
+    static int parse_lex_number(const char *cp)
+    {
+        unsigned long long v;
+        errno = 0;
+        v = strtoull(cp, NULL, 10);
+        if (errno == ERANGE || v > (unsigned long long) INT_MAX)
+            return -1;
+        return (int) v;
+    }
+
     %}
 
 %token
@@ -125,8 +135,8 @@ LEXERR
 %type <String> password pathname pathstring username
 %type <Number>  byte_size check_login form_code host_port mode_code octal_number
 %type <Number> struct_code
-%type <String> auth_type prot_level af_host_port
-%type <Number> pbsz_size
+%type <String> auth_type prot_level
+%type <Number> af_host_port pbsz_size
 
 %start    cmd_list
 
@@ -2461,12 +2471,24 @@ PORT check_login SP host_port CRLF
 }
 |	ALLO SP NUMBER CRLF
 {
-    stringreply(202, 183, 0);
+    if ($3 < 0)
+    {
+        reply(501, "Invalid ALLO argument.");
+        commandret = 1;
+    }
+    else
+        stringreply(202, 183, 0);
     /*reply(202, "ALLO command ignored."); */
 }
 |	ALLO SP NUMBER SP R SP NUMBER CRLF
 {
-    stringreply(202, 183, 0);
+    if ($3 < 0 || $7 < 0)
+    {
+        reply(501, "Invalid ALLO argument.");
+        commandret = 1;
+    }
+    else
+        stringreply(202, 183, 0);
     /*reply(202, "ALLO command ignored."); */
 }
 |	STAT check_login SP pathname CRLF
@@ -2657,6 +2679,8 @@ PORT check_login SP host_port CRLF
     if ($3 == 0)
         stringreply(200, 220, 0);
     /*reply(200, "PBSZ 0 successful"); */
+    else if ($3 < 0)
+        reply(504, "PBSZ size out of range");
     else
         stringreply(504, 221, 0, $3);
     /*reply(504, "PBSZ %d unsupported", $3); */
@@ -2825,14 +2849,25 @@ host_port:
 NUMBER COMMA NUMBER COMMA NUMBER COMMA NUMBER COMMA
 NUMBER COMMA NUMBER
 {
-    char hostip[16], hostport[6];
-    snprintf(hostip, sizeof(hostip), "%u.%u.%u.%u", $1, $3, $5, $7);
-    snprintf(hostport, sizeof(hostport), "%u", $9 * 256 + $11);
-    if (validate_and_fill_data_dest("PORT", hostip, hostport)) {
-        $$ = 1;
-    } else {
+    if ($1 < 0 || $1 > 255 || $3 < 0 || $3 > 255 ||
+        $5 < 0 || $5 > 255 || $7 < 0 || $7 > 255 ||
+        $9 < 0 || $9 > 255 || $11 < 0 || $11 > 255)
+    {
+        reply(501, "Invalid PORT parameters.");
         $$ = 0;
         yyerrorcalled = 1;
+    }
+    else
+    {
+        char hostip[16], hostport[6];
+        snprintf(hostip, sizeof(hostip), "%d.%d.%d.%d", $1, $3, $5, $7);
+        snprintf(hostport, sizeof(hostport), "%d", $9 * 256 + $11);
+        if (validate_and_fill_data_dest("PORT", hostip, hostport)) {
+            $$ = 1;
+        } else {
+            $$ = 0;
+            yyerrorcalled = 1;
+        }
     }
 }
 ;
@@ -2842,7 +2877,7 @@ STRING
 {
     char *hostip, hostport[6];
     char *p = $1;
-    unsigned char delim = *p++;
+    unsigned char delim = (unsigned char) *p++;
 
     if (33 > delim || delim > 126)
     {
@@ -2851,112 +2886,130 @@ STRING
         $$ = 0;
         yyerrorcalled = 1;
     }
+    else if (!isdigit((unsigned char) *p))
+    {
+        stringreply(522, 26, 0, "1,2");
+        /*reply(522, "Network protocol not supported, use (%s)", "1,2"); */
+        $$ = 0;
+        yyerrorcalled = 1;
+    }
     else
     {
-        /* stops without error at first non-digit char;
-        * although in theory the delim could be a digit,
-        * it is assumed this won't happen in practice for clear reasons
-        */
-        int af = atoi(p);
+        char *endp = NULL;
+        unsigned long af_ul;
+        errno = 0;
+        af_ul = strtoul(p, &endp, 10);
 
-        if (af < 1 || af > 2)
+        if (errno == ERANGE || endp == p || (af_ul != 1 && af_ul != 2))
         {
             stringreply(522, 26, 0, "1,2");
             /*reply(522, "Network protocol not supported, use (%s)", "1,2"); */
             $$ = 0;
             yyerrorcalled = 1;
         }
+        else if ((unsigned char) *endp != delim)
+        {
+            stringreply(501, 25, 0, *endp ? *endp : ' ');
+            /*reply(501, "The delimiter is not valid or not the same in all places: %c.", *p); */
+            $$ = 0;
+            yyerrorcalled = 1;
+        }
         else
         {
-            while (isdigit(*p))
-                ++p;
-            if (*p != delim)
+            int af = (int) af_ul;
+            char *pp = endp + 1;
+            char colon = 0;
+            p = pp;
+
+            if (af == 1) /* ipv4 */
             {
-                stringreply(501, 25, 0, *p);
+                while (isdigit((unsigned char) *p) || *p == '.')
+                    ++p;
+            }
+            else /* ipv6 */
+            {
+                /* '.' for ipv4-mapped ipv6, set colon to 1 when one is encountered */
+                while (isxdigit((unsigned char) *p) || *p == '.' || (*p == ':' && (colon = 1)))
+                {
+                    ++p;
+                }
+            }
+
+            if (p == pp)
+            {
+                reply(501, "The provided network address or port is not valid.");
+                $$ = 0;
+                yyerrorcalled = 1;
+            }
+            else if (af == 2 && !colon)
+            {
+                stringreply(501, 28, 0);
+                /*reply(501, "The given network protocol does not match with the given network address."); */
+                $$ = 0;
+                yyerrorcalled = 1;
+            }
+            else if ((unsigned char) *p != delim)
+            {
+                stringreply(501, 25, 0, *p ? *p : ' ');
                 /*reply(501, "The delimiter is not valid or not the same in all places: %c.", *p); */
                 $$ = 0;
                 yyerrorcalled = 1;
             }
             else
             {
-                char *pp = ++p;
-                char colon = 0;
-
-                if (af == 1) /* ipv4 */
+                size_t hlen = (size_t) (p - pp) + 1;
+                unsigned long port_ul;
+                ++p;
+                if (!isdigit((unsigned char) *p))
                 {
-                    while (isdigit(*p) || *p == '.')
-                        ++p;
-                }
-                else /* ipv6 */
-                {
-                    /* '.' for ipv4-mapped ipv6, set colon to 1 when one is encountered */
-                    while (isxdigit(*p) || *p == '.' || (*p == ':' && (colon = 1)))
-                    {
-                        ++p;
-                    }
-                }
-
-                if (af == 2 && !colon)
-                {
-                    stringreply(501, 28, 0);
-                    /*reply(501, "The given network protocol does not match with the given network address."); */
-                    $$ = 0;
-                    yyerrorcalled = 1;
-                }
-                else if (*p != delim)
-                {
-                    stringreply(501, 25, 0, *p);
-                    /*reply(501, "The delimiter is not valid or not the same in all places: %c.", *p); */
+                    stringreply(501, 27, 0, -1);
+                    /*reply(501, "The provided port is not valid: %d.", -1); */
                     $$ = 0;
                     yyerrorcalled = 1;
                 }
                 else
                 {
-                    size_t hlen = (size_t) (p - pp) + 1;
-                    ++p;
-                    af = atoi(p); /* reuse for tcp-port */
-
-                    if (af < 1 || af > 65535)
+                    errno = 0;
+                    port_ul = strtoul(p, &endp, 10);
+                    if (errno == ERANGE || endp == p || port_ul < 1 || port_ul > 65535)
                     {
-                        stringreply(501, 27, 0, af);
+                        stringreply(501, 27, 0, (port_ul <= (unsigned long) INT_MAX) ? (int) port_ul : -1);
                         /*reply(501, "The provided port is not valid: %d.", af); */
+                        $$ = 0;
+                        yyerrorcalled = 1;
+                    }
+                    else if ((unsigned char) *endp != delim || endp[1] != '\0')
+                    {
+                        char badc = ((unsigned char) *endp != delim) ? *endp : endp[1];
+                        stringreply(501, 25, 0, badc ? badc : ' ');
+                        /*reply(501, "The delimiter is not valid or not the same in all places: %c.", *p); */
                         $$ = 0;
                         yyerrorcalled = 1;
                     }
                     else
                     {
-                        while (isdigit(*p))
-                            ++p;
-                        /* first char after tcp-port is not delim or more chars after it */
-                        if (*p != delim || *(++p))
-                        {
-                            stringreply(501, 25, 0, *p);
-                            /*reply(501, "The delimiter is not valid or not the same in all places: %c.", *p); */
+                        hostip = malloc(hlen);
+                        if (hostip == NULL)
+                            fatal("Ran out of memory.");
+                        /* silently cut off |port| part */
+                        gl_trunc_strcpy(hostip, pp, hlen);
+                        gl_auto_sprintf(hostport, "%lu", port_ul);
+
+                        if (validate_and_fill_data_dest("EPRT", hostip, hostport)) {
+                            $$ = 1;
+                        } else {
                             $$ = 0;
                             yyerrorcalled = 1;
                         }
-                        else
-                        {
-                            hostip = malloc(hlen);
-                            /* silently cut off |port| part */
-                            gl_trunc_strcpy(hostip, pp, hlen);
-                            gl_auto_sprintf(hostport, "%d", af);
 
-                            if (validate_and_fill_data_dest("EPRT", hostip, hostport)) {
-                                $$ = $1;
-                            } else {
-                                $$ = 0;
-                                yyerrorcalled = 1;
-                            }
-
-                            free(hostip);
-                            hostip = NULL;
-                        }
+                        free(hostip);
+                        hostip = NULL;
                     }
                 }
             }
         }
     }
+    free($1);
 }
 ;
 
@@ -3100,21 +3153,28 @@ NUMBER
     * to what it would be if it had been read as octal.
     */
     dec = $1;
-    multby = 1;
-    ret = 0;
-    while (dec)
+    if (dec < 0)
     {
-        digit = dec%10;
-        if (digit > 7)
-        {
-            ret = -1;
-            break;
-        }
-        ret += digit * multby;
-        multby *= 8;
-        dec /= 10;
+        $$ = -1;
     }
-    $$ = ret;
+    else
+    {
+        multby = 1;
+        ret = 0;
+        while (dec)
+        {
+            digit = dec%10;
+            if (digit > 7 || multby > 0777)
+            {
+                ret = -1;
+                break;
+            }
+            ret += digit * multby;
+            multby *= 8;
+            dec /= 10;
+        }
+        $$ = ret;
+    }
 }
 ;
 
@@ -3845,14 +3905,14 @@ dostr1:
                 cpos++;
                 return( SP );
             }
-            if ( isdigit( cbuf[ cpos ] ) )
+            if ( isdigit( (unsigned char) cbuf[ cpos ] ) )
             {
                 cp = &cbuf[ cpos ];
-                while ( isdigit( cbuf[ ++cpos ] ) )
+                while ( isdigit( (unsigned char) cbuf[ ++cpos ] ) )
                     ;
                 c = cbuf[ cpos ];
                 cbuf[ cpos ] = '\0';
-                yylval.Number = atoi( cp );
+                yylval.Number = parse_lex_number( cp );
                 cbuf[ cpos ] = c;
                 state = STR1;
                 return( NUMBER );
@@ -3885,14 +3945,14 @@ dostr1:
             break;
 
         case ARGS:
-            if ( isdigit( cbuf[ cpos ] ) )
+            if ( isdigit( (unsigned char) cbuf[ cpos ] ) )
             {
                 cp = &cbuf[ cpos ];
-                while ( isdigit( cbuf[ ++cpos ] ) )
+                while ( isdigit( (unsigned char) cbuf[ ++cpos ] ) )
                     ;
                 c = cbuf[ cpos ];
                 cbuf[ cpos ] = '\0';
-                yylval.Number = atoi( cp );
+                yylval.Number = parse_lex_number( cp );
                 cbuf[ cpos ] = c;
                 return( NUMBER );
             }
