@@ -27,6 +27,8 @@ Verifies:
 
 import sys
 import os
+import re
+import shutil
 import time
 from gltest_common import GLClient, TestSuite
 from test_config_opts import ConfigManager
@@ -226,6 +228,210 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.test_cases.append(("Wildcard NLST processed", True, f"Code {code_wc}"))
 
                 data_client.close()
+
+            # -----------------------------------------------------------------
+            print("\n--- 4. Long Listing Formatting, Filters, Large Buffer & use_dir_size (Issue #109) ---")
+            # -----------------------------------------------------------------
+            host_listing_dir = None
+            for cand in ("/glftpd/site/listing_test_dir", "/site/listing_test_dir"):
+                if os.path.isdir(cand):
+                    host_listing_dir = cand
+                    break
+
+            if host_listing_dir:
+                try:
+                    os.chmod(host_listing_dir, 0o777)
+
+                    # Setup files for formatting, symlink, privpath, hidden_files, use_dir_size, and >64KB bulk dir
+                    recent_path = os.path.join(host_listing_dir, "recent_file.txt")
+                    with open(recent_path, "wb") as f:
+                        f.write(b"recent")
+                    os.chmod(recent_path, 0o666)
+
+                    old_path = os.path.join(host_listing_dir, "old_file.txt")
+                    with open(old_path, "wb") as f:
+                        f.write(b"ancient")
+                    os.chmod(old_path, 0o666)
+                    old_ts = time.time() - (400 * 86400)
+                    os.utime(old_path, (old_ts, old_ts))
+
+                    link_path = os.path.join(host_listing_dir, "link_to_recent")
+                    if os.path.lexists(link_path):
+                        os.unlink(link_path)
+                    os.symlink("recent_file.txt", link_path)
+
+                    for dname in ("priv_allow", "priv_deny", "firstmatch_dir", "user_only_ls_unpriv", "sized_dir", "bulk_dir"):
+                        dp = os.path.join(host_listing_dir, dname)
+                        os.makedirs(dp, exist_ok=True)
+                        os.chmod(dp, 0o777)
+
+                    # hidden_files fixtures
+                    for fname in ("secret_hide.txt", "subpref_item.txt", "visible_ok.txt"):
+                        fp = os.path.join(host_listing_dir, fname)
+                        with open(fp, "wb") as f:
+                            f.write(b"x")
+                        os.chmod(fp, 0o666)
+
+                    # use_dir_size fixtures: 1234 + 4321 = 5555 bytes; subdir ignored
+                    with open(os.path.join(host_listing_dir, "sized_dir", "a.bin"), "wb") as f:
+                        f.write(b"A" * 1234)
+                    with open(os.path.join(host_listing_dir, "sized_dir", "b.bin"), "wb") as f:
+                        f.write(b"B" * 4321)
+                    os.makedirs(os.path.join(host_listing_dir, "sized_dir", "inner_sub"), exist_ok=True)
+                    os.chmod(os.path.join(host_listing_dir, "sized_dir", "a.bin"), 0o666)
+                    os.chmod(os.path.join(host_listing_dir, "sized_dir", "b.bin"), 0o666)
+                    os.chmod(os.path.join(host_listing_dir, "sized_dir", "inner_sub"), 0o777)
+
+                    # >64KB bulk directory (650 files)
+                    bulk_dir = os.path.join(host_listing_dir, "bulk_dir")
+                    for idx in range(650):
+                        bp = os.path.join(bulk_dir, f"bfile_{idx:03d}_0123456789abcdef0123456789abcdef.dat")
+                        with open(bp, "wb") as f:
+                            pass
+                        os.chmod(bp, 0o666)
+
+                    admin.send_cmd("SITE DELUSER ls_unpriv")
+                    admin.send_cmd("SITE PURGE ls_unpriv")
+                    admin.send_cmd("SITE ADDUSER ls_unpriv lspass123 *@127.0.0.1")
+
+                    cfg.reset_to_original()
+                    cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
+                    cfg.set_directive(
+                        "privpath",
+                        "\n".join([
+                            "privpath /site/listing_test_dir/priv_allow *",
+                            "privpath /site/listing_test_dir/priv_deny 1",
+                            "privpath /site/listing_test_dir/firstmatch_dir *",
+                            "privpath /site/listing_test_dir/firstmatch_dir !*",
+                            "privpath /site/listing_test_dir/user_only_[:username:] !*",
+                        ]),
+                    )
+                    cfg.set_directive(
+                        "hidden_files",
+                        "\n".join([
+                            "hidden_files /site/listing_test_dir secret_hide.*",
+                            "hidden_files /site/listing_test_dir/subpref *",
+                            "hidden_files /listing_test_dir secret_hide.*",
+                            "hidden_files /listing_test_dir/subpref *",
+                        ]),
+                    )
+                    cfg.set_directive("use_dir_size", "use_dir_size b /site/listing_test_dir /listing_test_dir")
+                    time.sleep(0.2)
+
+                    # 4.1 Verify long format, symlink, hidden_files, use_dir_size as siteop
+                    c_op = GLClient(host, port)
+                    if c_op.connect():
+                        c_op.read_reply()
+                        c_op.login("glftpd", "any")
+
+                        list_out, c_l1, _ = c_op.get_data("LIST /listing_test_dir")
+                        stat_c, stat_out = c_op.send_cmd("STAT -l /listing_test_dir")
+                        nlst_out, c_n1, _ = c_op.get_data("NLST /listing_test_dir")
+
+                        recent_re = re.compile(r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}\s+\d{2}:\d{2}\s+recent_file\.txt$")
+                        old_re = re.compile(r"(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}\s+\d{4}\s+old_file\.txt$")
+
+                        for label, text in (("LIST", list_out or ""), ("STAT -l", stat_out or "")):
+                            lines = [ln.strip() for ln in text.splitlines()]
+                            suite.tests_run += 1
+                            has_recent = any(recent_re.search(ln) for ln in lines)
+                            has_old = any(old_re.search(ln) for ln in lines)
+                            has_link = any("link_to_recent -> recent_file.txt" in ln for ln in lines)
+                            if has_recent and has_old and has_link:
+                                suite.tests_passed += 1
+                                suite.test_cases.append((f"{label} time & symlink format", True, "MM HH:MM / YYYY / ->"))
+                            else:
+                                suite.failed_tests.append((f"{label} format", f"{label} /listing_test_dir", "recent+old+link", f"recent={has_recent},old={has_old},link={has_link}", text[:300]))
+
+                        # hidden_files checks on LIST and NLST
+                        suite.tests_run += 1
+                        l_hidden_ok = ("visible_ok.txt" in (list_out or "") and
+                                       "secret_hide.txt" not in (list_out or "") and
+                                       "subpref_item.txt" not in (list_out or ""))
+                        n_hidden_ok = ("visible_ok.txt" in (nlst_out or "") and
+                                       "secret_hide.txt" not in (nlst_out or "") and
+                                       "subpref_item.txt" not in (nlst_out or ""))
+                        if c_l1 in (226, 250) and c_n1 in (226, 250) and l_hidden_ok and n_hidden_ok:
+                            suite.tests_passed += 1
+                            suite.test_cases.append(("hidden_files dir & subpath prefix filtering", True, "LIST & NLST"))
+                        else:
+                            suite.failed_tests.append(("hidden_files filter", "LIST/NLST", "secret_hide & subpref excluded", f"l={l_hidden_ok},n={n_hidden_ok}", (list_out or "")[:300]))
+
+                        # use_dir_size b check on sized_dir (5555 bytes)
+                        suite.tests_run += 1
+                        sized_ok = any(re.search(r"\b5555\b.*\bsized_dir$", ln.strip()) for ln in (list_out or "").splitlines())
+                        if sized_ok:
+                            suite.tests_passed += 1
+                            suite.test_cases.append(("use_dir_size b counts regular files only", True, "5555 bytes"))
+                        else:
+                            suite.failed_tests.append(("use_dir_size b", "LIST /listing_test_dir", "5555 sized_dir", "missing", (list_out or "")[:400]))
+
+                        # Siteop sees priv_deny and user_only_ls_unpriv
+                        suite.tests_run += 1
+                        if "priv_deny" in (list_out or "") and "user_only_ls_unpriv" in (list_out or ""):
+                            suite.tests_passed += 1
+                            suite.test_cases.append(("Siteop sees privpath dirs", True, "Visible"))
+                        else:
+                            suite.failed_tests.append(("Siteop privpath", "LIST", "priv_deny & user_only_ls_unpriv", "missing", (list_out or "")[:300]))
+
+                        # 4.2 Bulk >64KB listing across LIST, STAT -l, NLST
+                        b_list, b_lc, _ = c_op.get_data("LIST /listing_test_dir/bulk_dir")
+                        b_stat_c, b_stat = c_op.send_cmd("STAT -l /listing_test_dir/bulk_dir")
+                        b_nlst, b_nc, _ = c_op.get_data("NLST /listing_test_dir/bulk_dir")
+
+                        for label, code_v, payload in (
+                            ("LIST bulk >64KB", b_lc, b_list or ""),
+                            ("STAT -l bulk >64KB", b_stat_c, b_stat or ""),
+                            ("NLST bulk >64KB", b_nc, b_nlst or ""),
+                        ):
+                            suite.tests_run += 1
+                            matched = set(re.findall(r"bfile_(\d{3})_0123456789abcdef0123456789abcdef\.dat", payload))
+                            if code_v in (211, 212, 213, 226, 250) and len(matched) == 650:
+                                suite.tests_passed += 1
+                                suite.test_cases.append((label, True, f"650/650 entries ({len(payload)}B)"))
+                            else:
+                                suite.failed_tests.append((label, label, "650 entries", f"code={code_v}, count={len(matched)}", payload[:200]))
+
+                        c_op.close()
+
+                    # 4.3 Unprivileged user privpath filtering in LIST, STAT -l, NLST
+                    c_up = GLClient(host, port)
+                    if c_up.connect():
+                        c_up.read_reply()
+                        c_up.login("ls_unpriv", "lspass123")
+
+                        u_list, u_lc, _ = c_up.get_data("LIST /listing_test_dir")
+                        u_stat_c, u_stat = c_up.send_cmd("STAT -l /listing_test_dir")
+                        u_nlst, u_nc, _ = c_up.get_data("NLST /listing_test_dir")
+
+                        for label, payload in (("LIST", u_list or ""), ("STAT -l", u_stat or ""), ("NLST", u_nlst or "")):
+                            suite.tests_run += 1
+                            ok_priv = (
+                                "priv_allow" in payload and
+                                "firstmatch_dir" in payload and
+                                "priv_deny" not in payload and
+                                "user_only_ls_unpriv" not in payload
+                            )
+                            if ok_priv:
+                                suite.tests_passed += 1
+                                suite.test_cases.append((f"Unpriv privpath filter ({label})", True, "allow+firstmatch in, deny+[:username:] out"))
+                            else:
+                                suite.failed_tests.append((f"Unpriv privpath ({label})", label, "allow+firstmatch only", "mismatch", payload[:300]))
+
+                        c_up.close()
+
+                finally:
+                    admin.send_cmd("SITE DELUSER ls_unpriv")
+                    admin.send_cmd("SITE PURGE ls_unpriv")
+                    for entry_name in ("recent_file.txt", "old_file.txt", "link_to_recent", "secret_hide.txt", "subpref_item.txt", "visible_ok.txt"):
+                        ep = os.path.join(host_listing_dir, entry_name)
+                        if os.path.lexists(ep):
+                            try:
+                                os.unlink(ep)
+                            except Exception:
+                                pass
+                    for dname in ("priv_allow", "priv_deny", "firstmatch_dir", "user_only_ls_unpriv", "sized_dir", "bulk_dir"):
+                        shutil.rmtree(os.path.join(host_listing_dir, dname), ignore_errors=True)
 
         finally:
             cfg.restore_all()

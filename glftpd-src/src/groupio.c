@@ -20,7 +20,23 @@ int __gr_changed;
 static int lock_pid;
 static char num_string[10];
 
+#define GR_GID_CACHE_SIZE 256
+struct gr_gid_cache_entry {
+    unsigned int gen;
+    gid_t gid;
+    struct gl_group *gr;
+};
+static struct gr_gid_cache_entry gr_gid_cache[GR_GID_CACHE_SIZE];
+static unsigned int gr_cache_gen = 1;
 
+static void gr_cache_invalidate(void)
+{
+    gr_cache_gen++;
+    if (gr_cache_gen == 0) {
+        memset(gr_gid_cache, 0, sizeof(gr_gid_cache));
+        gr_cache_gen = 1;
+    }
+}
 
 static struct gl_group *get_grp_gid(gid_t gid);
 
@@ -39,17 +55,31 @@ char *getgroup(gid_t gid)
 struct gl_group *get_grp_gid(gid_t gid)
 {
     register struct gr_file_entry *grf;
+    unsigned int idx;
+    struct gr_gid_cache_entry *ce;
 
     if (!isopen)
         if (!gr_open(O_RDONLY))
             return NULL;
 
+    idx = ((unsigned int) gid * 2654435761u) & (GR_GID_CACHE_SIZE - 1);
+    ce = &gr_gid_cache[idx];
+    if (ce->gen == gr_cache_gen && ce->gid == gid)
+        return ce->gr;
+
     for (grf = __grf_head; grf != 0; grf = grf->grf_next) {
         if (grf->grf_entry == 0)
             continue;
-        if (gid == (gid_t) grf->grf_entry->gr_gid)
+        if (gid == (gid_t) grf->grf_entry->gr_gid) {
+            ce->gen = gr_cache_gen;
+            ce->gid = gid;
+            ce->gr = grf->grf_entry;
             return (grf->grf_entry);
+        }
     }
+    ce->gen = gr_cache_gen;
+    ce->gid = gid;
+    ce->gr = NULL;
     return NULL;
 }
 
@@ -203,6 +233,7 @@ int gr_open(int mode)
     if ((grfp = fopen(grp_path, mode == O_RDONLY ? "r" : "r+")) == 0)
         goto fail;
 
+    gr_cache_invalidate();
     __grf_head = grf_tail = grf_cursor = 0;
     __gr_changed = 0;
 
@@ -261,6 +292,7 @@ int gr_close()
         return 0;
     }
     if (islocked && lock_pid != getpid()) {
+        gr_cache_invalidate();
         isopen = 0;
         islocked = 0;
         errno = EACCES;
@@ -299,6 +331,7 @@ int gr_close()
         if (fclose(bkfp))
             return 0;
 
+        gr_cache_invalidate();
         isopen = 0;
         (void) fclose(grfp);
 
@@ -358,6 +391,7 @@ int gr_close()
         free(grf);
     }
     grf_tail = 0;
+    gr_cache_invalidate();
     isopen = 0;
     return 1;
 }
@@ -386,6 +420,7 @@ int gr_update(struct gl_group *grent)
         }
         grf->grf_changed = 1;
         grf_cursor = grf;
+        gr_cache_invalidate();
         return __gr_changed = 1;
     }
     if (!(grf = (struct gr_file_entry *) malloc(sizeof *grf)))
@@ -405,6 +440,7 @@ int gr_update(struct gl_group *grent)
 
     grf_tail = grf;
 
+    gr_cache_invalidate();
     return __gr_changed = 1;
 }
 
@@ -435,6 +471,7 @@ int gr_remove(char *name)
         if (grf == grf_tail)
             grf_tail = ogrf;
 
+        gr_cache_invalidate();
         return __gr_changed = 1;
     }
     errno = ENOENT;

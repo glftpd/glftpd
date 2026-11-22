@@ -5060,7 +5060,7 @@ void add_pasv_to_active_addr(char *pasv, struct data_addr_actv *active_addr, str
             int tries = 0, ret_ai = 0;
             char tempbuf[INET6_ADDRSTRLEN] = "";
 
-            while ((ret_ai = getaddrinfo(pasv, NULL, &hints, &result) == EAI_AGAIN) && ++tries <= 1) {
+            while (((ret_ai = getaddrinfo(pasv, NULL, &hints, &result)) == EAI_AGAIN) && ++tries <= 1) {
                 sleep(3);
             }
 
@@ -5074,7 +5074,7 @@ void add_pasv_to_active_addr(char *pasv, struct data_addr_actv *active_addr, str
             for (rp = result; rp; rp = rp->ai_next) {
                 int ret_ni = 0;
                 tries = 0;
-                while ((ret_ni = getnameinfo(rp->ai_addr, rp->ai_addrlen, tempbuf, sizeof(tempbuf), NULL, 0, NI_NUMERICHOST) == EAI_AGAIN) && ++tries <= 1) {
+                while (((ret_ni = getnameinfo(rp->ai_addr, rp->ai_addrlen, tempbuf, sizeof(tempbuf), NULL, 0, NI_NUMERICHOST)) == EAI_AGAIN) && ++tries <= 1) {
                     sleep(3);
                 }
                 if (!ret_ni) {
@@ -5151,7 +5151,7 @@ void getpasvname(void)
             int tries = 0, ret_ai = 0, fresh = 1;
             char tempbuf[INET6_ADDRSTRLEN] = "";
 
-            while ((ret_ai = getaddrinfo(ARG0, NULL, &hints, &result) == EAI_AGAIN) && ++tries <= 1) {
+            while (((ret_ai = getaddrinfo(ARG0, NULL, &hints, &result)) == EAI_AGAIN) && ++tries <= 1) {
                 sleep(3);
             }
 
@@ -5261,7 +5261,7 @@ void getpasvname(void)
             int tries = 0, ret_ai = 0;
             char tempbuf[INET6_ADDRSTRLEN] = "";
 
-            while ((ret_ai = getaddrinfo(ARG0, NULL, &hints, &result) == EAI_AGAIN) && ++tries <= 1) {
+            while (((ret_ai = getaddrinfo(ARG0, NULL, &hints, &result)) == EAI_AGAIN) && ++tries <= 1) {
                 sleep(3);
             }
             if (ret_ai) {
@@ -5274,7 +5274,7 @@ void getpasvname(void)
             for (rp = result; rp; rp = rp->ai_next) {
                 int ret_ni = 0;
                 tries = 0;
-                while ((ret_ni = getnameinfo(rp->ai_addr, rp->ai_addrlen, tempbuf, sizeof(tempbuf), NULL, 0, NI_NUMERICHOST) == EAI_AGAIN)
+                while (((ret_ni = getnameinfo(rp->ai_addr, rp->ai_addrlen, tempbuf, sizeof(tempbuf), NULL, 0, NI_NUMERICHOST)) == EAI_AGAIN)
                        && ++tries <= 1) {
                     sleep(3);
                 }
@@ -5340,6 +5340,12 @@ int passive(int pasv_mode, unsigned int af)
         return 1;
     }
 
+    if (pasv_mode == CMD_MODE_EPSV && af == AF_UNSPEC &&
+        (ctrl_addr.ss_family == AF_INET || ctrl_addr.ss_family == AF_INET6)) {
+        af = ctrl_addr.ss_family;
+        chosen_af = af;
+    }
+
     /* We move to the next pasv_addr entry (round robbing) */
     start = pasv_addr;
     do {
@@ -5377,6 +5383,11 @@ int passive(int pasv_mode, unsigned int af)
 
     if (i) {
         /* no matching pasv_addr to bind found */
+        if (chosen_af != AF_UNSPEC && ctrl_addr.ss_family != chosen_af) {
+            stringreply(425, 31, 0);
+            /*reply(425, "No addresses found to listen on for the requested network protocol."); */
+            goto pasv_error;
+        }
         i = 0;
         strcpy(tobindip, ctrlip);
     }
@@ -6436,23 +6447,27 @@ int main(int argc, char **argv, char **envp)
     /* Check if connection is from a bouncer */
     entry = NULL;
     bfound = 0;
-    if (port_bouncer && getaclentry("bouncer_ip", &entry) && ARG0) {
-        struct addrinfo *result = NULL, *rp;
-        for (argct = 0; entry->arg[argct] && !bfound; ++argct) {
-            if (!(getaddrinfo(entry->arg[argct], NULL, &hints, &result))) {
-                for (rp = result; rp; rp = rp->ai_next) {
-                    char bip[INET6_ADDRSTRLEN] = "";
-                    if (!(getnormalizednameinfo(rp->ai_addr, rp->ai_addrlen, bip, sizeof(bip), NULL, 0, NI_NUMERICHOST)) && !strcmp(remoteip, bip)) {
-                        bfound = 1;
-                        break;
+    if (port_bouncer) {
+        while (!bfound && getaclentry("bouncer_ip", &entry)) {
+            if (!ARG0)
+                continue;
+            for (argct = 0; entry->arg[argct] && !bfound; ++argct) {
+                struct addrinfo *result = NULL, *rp;
+                if (!(getaddrinfo(entry->arg[argct], NULL, &hints, &result))) {
+                    for (rp = result; rp; rp = rp->ai_next) {
+                        char bip[INET6_ADDRSTRLEN] = "";
+                        if (!(getnormalizednameinfo(rp->ai_addr, rp->ai_addrlen, bip, sizeof(bip), NULL, 0, NI_NUMERICHOST)) && !strcmp(remoteip, bip)) {
+                            bfound = 1;
+                            break;
+                        }
                     }
+                } else {
+                    errorlog("Can't resolve '%s' from the bouncer_ip line", entry->arg[argct]);
                 }
-            } else {
-                errorlog("Can't resolve '%s' from the bouncer_ip line", entry->arg[argct]);
-            }
-            if (result)
-                freeaddrinfo(result);
-        }                       /* for */
+                if (result)
+                    freeaddrinfo(result);
+            }                       /* for */
+        }
     }
 
     if (!bfound && port_bouncer == 1) { /* If -b and connection not from bouncer */
@@ -6550,9 +6565,9 @@ int main(int argc, char **argv, char **envp)
     /* Verify IP */
     entry = NULL;
     if (getaclentry("valid_ip", &entry) && ARG0) {
-        struct addrinfo *result = NULL, *rp;
         bfound = 0;
         for (argct = 0; entry->arg[argct] && !bfound; ++argct) {
+            struct addrinfo *result = NULL, *rp;
             if (!(getaddrinfo(entry->arg[argct], NULL, &hints_num, &result))) {
                 for (rp = result; rp; rp = rp->ai_next) {
                     char bip[INET6_ADDRSTRLEN] = "";
@@ -6574,6 +6589,7 @@ int main(int argc, char **argv, char **envp)
         }
     }
 
+    tzset();
     getpasvname();              /* for IP MASQ */
     if (chroot(rootpath) < 0) {
         stringreply(530, 621, 0);
@@ -6581,6 +6597,8 @@ int main(int argc, char **argv, char **envp)
         errorlog("Chroot failed. Bad rootpath in glftpd.conf?");
         dologout(-1);
     }
+    if (access("/etc/localtime", R_OK) == 0)
+        tzset();
 
     entry = NULL;
     while (getaclentry("debuglog_enabled", &entry)) {

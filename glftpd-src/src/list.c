@@ -10,6 +10,7 @@
 #include <setjmp.h>
 #include <errno.h>
 #include <sys/stat.h>
+#include <fcntl.h>
 #include <dirent.h>
 #include <ctype.h>
 #include <stdarg.h>
@@ -68,6 +69,8 @@ void list(char *path, int nls)
         dirlist = onefile;
         simple = 1;
     }
+
+    static struct dir_acl_filter dir_filter = { 0 };
 
     ASSERT(transflag == TRANSFLAG_EMPTY);
 
@@ -140,44 +143,91 @@ void list(char *path, int nls)
             if ((dirp = opendir(file_home)) == NULL)
                 continue;
 
-            while ((dir = readdir(dirp)) != NULL) {
-                char nbuf[MAXPATHLEN];
-                /* skip . and .. */
-                if (dir->d_name[0] == '.' && (!(dir->d_name[1]) || (dir->d_name[1] == '.' && !(dir->d_name[2]))))
-                    continue;
+            {
+                int dfd = dirfd(dirp);
+                dir_acl_filter_free(&dir_filter);
+                dir_acl_filter_init(&dir_filter, file_home);
 
-                if (strlen(file_home) + strlen(dir->d_name) + 2 > MAXPATHLEN)
-                    continue;
+                if (dir_filter.fallback || dir_filter.priv_default || dir_filter.priv_count > 0) {
+                    while ((dir = readdir(dirp)) != NULL) {
+                        char nbuf[MAXPATHLEN];
+                        /* skip . and .. */
+                        if (dir->d_name[0] == '.' && (!(dir->d_name[1]) || (dir->d_name[1] == '.' && !(dir->d_name[2]))))
+                            continue;
 
-                attach(nbuf, file_home, dir->d_name);
-                if (!check_gpath(nbuf))
-                    continue;
-                if (!check_lfile(dir->d_name, nbuf))
-                    continue;
-
-                attach(nbuf, file, dir->d_name);
-
-                if (simple || (stat(nbuf, &st) == 0 && (st.st_mode & S_IFMT) == S_IFREG)) {
-                    if (ls_connected == 0) {
-                        transflag = TRANSFLAG_DIRLIST;
-                        int res = dataconn("file listing", (off_t) - 1, DATA_CONN_DIRECTION_DIRLIST, NULL, NULL);
-                        if (res == -1) {
-                            closedir(dirp);
-                            goto globfree;
+                        if (!dir_filter.fallback) {
+                            if (!dir_acl_filter_allow(&dir_filter, dir->d_name))
+                                continue;
+                        } else {
+                            if (strlen(file_home) + strlen(dir->d_name) + 2 > MAXPATHLEN)
+                                continue;
+                            attach(nbuf, file_home, dir->d_name);
+                            if (!check_gpath(nbuf))
+                                continue;
+                            if (!check_lfile(dir->d_name, nbuf))
+                                continue;
                         }
-                        ls_connected = 1;
-                        gl_activate_buffer(&data_conn, 1);
+
+                        if (!simple) {
+#ifdef DT_REG
+                            if (dir->d_type == DT_REG) {
+                                /* known regular file from dirent */
+                            } else if (dir->d_type == DT_UNKNOWN || dir->d_type == DT_LNK) {
+                                if (dfd >= 0) {
+                                    if (fstatat(dfd, dir->d_name, &st, 0) != 0 || !S_ISREG(st.st_mode))
+                                        continue;
+                                } else {
+                                    if (strlen(file) + strlen(dir->d_name) + 2 > MAXPATHLEN)
+                                        continue;
+                                    attach(nbuf, file, dir->d_name);
+                                    if (stat(nbuf, &st) != 0 || !S_ISREG(st.st_mode))
+                                        continue;
+                                }
+                            } else {
+                                continue;
+                            }
+#else
+                            if (dfd >= 0) {
+                                if (fstatat(dfd, dir->d_name, &st, 0) != 0 || !S_ISREG(st.st_mode))
+                                    continue;
+                            } else {
+                                if (strlen(file) + strlen(dir->d_name) + 2 > MAXPATHLEN)
+                                    continue;
+                                attach(nbuf, file, dir->d_name);
+                                if (stat(nbuf, &st) != 0 || !S_ISREG(st.st_mode))
+                                    continue;
+                            }
+#endif
+                        }
+
+                        if (strlen(file) + strlen(dir->d_name) + 2 > MAXPATHLEN)
+                            continue;
+                        attach(nbuf, file, dir->d_name);
+
+                        if (ls_connected == 0) {
+                            transflag = TRANSFLAG_DIRLIST;
+                            int res = dataconn("file listing", (off_t) - 1, DATA_CONN_DIRECTION_DIRLIST, NULL, NULL);
+                            if (res == -1) {
+                                dir_acl_filter_free(&dir_filter);
+                                closedir(dirp);
+                                dirp = NULL;
+                                goto globfree;
+                            }
+                            ls_connected = 1;
+                            gl_activate_buffer(&data_conn, 1);
+                        }
+                        char sname[MAXPATHLEN];
+                        const char *rawname = (nbuf[0] == '.' && nbuf[1] == '/') ? &nbuf[2] : nbuf;
+                        gl_trunc_strcpy(sname, rawname, sizeof(sname));
+                        for (int i = 0; sname[i]; i++) {
+                            if (iscntrl((unsigned char) sname[i]))
+                                sname[i] = '?';
+                        }
+                        gl_printf(&data_conn, "%s%s\n", sname, type == TYPE_A ? "\r" : "");
+                        byte_count += strlen(sname) + 1;
                     }
-                    char sname[MAXPATHLEN];
-                    const char *rawname = (nbuf[0] == '.' && nbuf[1] == '/') ? &nbuf[2] : nbuf;
-                    gl_trunc_strcpy(sname, rawname, sizeof(sname));
-                    for (int i = 0; sname[i]; i++) {
-                        if (iscntrl((unsigned char) sname[i]))
-                            sname[i] = '?';
-                    }
-                    gl_printf(&data_conn, "%s%s\n", sname, type == TYPE_A ? "\r" : "");
-                    byte_count += strlen(sname) + 1;
                 }
+                dir_acl_filter_free(&dir_filter);
             }
             (void) closedir(dirp);
             dirp = NULL;
@@ -197,6 +247,7 @@ void list(char *path, int nls)
     online[PID].bytes_txfer = online[PID].bytes_xfer = byte_count = 0;
   done:
     urgcatch_active = 0;
+    dir_acl_filter_free(&dir_filter);
 
     if (ls_connected) {
         gl_activate_buffer(&data_conn, 0);

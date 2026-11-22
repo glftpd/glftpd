@@ -1500,6 +1500,7 @@ void gl_activate_buffer(CONN *conn, int buffer_activate)
         conn->rbio = BIO_new(BIO_f_buffer());
         BIO_push(conn->rbio, create_conn_io_bio(conn, 1));
         conn->wbio = BIO_new(BIO_f_buffer());
+        (void) BIO_set_write_buffer_size(conn->wbio, 65536);
         BIO_push(conn->wbio, create_conn_io_bio(conn, 0));
         conn->buffering = 1;
     } else {

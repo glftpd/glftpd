@@ -164,6 +164,29 @@ int blkfree(char **av0);
 int change_flags(char *flags, char *new_flags);
 int check_dupe(char *file_to_check);
 int check_file(char *name, uint32_t filecrc, int interactive, enum ZIPCHECK_STATUS status);
+const char *expand_privpath_rule(const char *raw, char *buf, size_t bufsize);
+struct dir_priv_child {
+    char *name;
+    int allowed;
+};
+struct dir_hidden_rule {
+    struct aclmember *entry;
+    const char *sub_prefix;
+    size_t sub_len;
+};
+struct dir_acl_filter {
+    int fallback;
+    int priv_default;
+    struct dir_priv_child *priv_children;
+    size_t priv_count;
+    size_t priv_cap;
+    struct dir_hidden_rule *hidden_rules;
+    size_t hidden_count;
+    size_t hidden_cap;
+};
+void dir_acl_filter_init(struct dir_acl_filter *f, const char *dirname);
+void dir_acl_filter_free(struct dir_acl_filter *f);
+int dir_acl_filter_allow(const struct dir_acl_filter *f, const char *name);
 int check_gpath(const char *checkpath);
 int check_home(const char *dirpath);
 int check_ip(char *testip, int *dns_ip, long *maxcidrbits);

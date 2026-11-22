@@ -801,37 +801,87 @@ void groupinfo(int msgcode, char *args)
     return;
 }
 
+const char *expand_privpath_rule(const char *raw, char *buf, size_t bufsize)
+{
+    char tmp[MAXPATHLEN];
+    const char *src, *hit;
+    size_t out_len;
+
+    if (raw == NULL || buf == NULL || bufsize == 0)
+        return "";
+    if (strstr(raw, "[:") == NULL)
+        return raw;
+
+    out_len = 0;
+    src = raw;
+    if (strstr(src, "[:username:]") != NULL) {
+        size_t ulen = strlen(uf.name);
+        while ((hit = strstr(src, "[:username:]")) != NULL && out_len + 1 < sizeof(tmp)) {
+            size_t chunk = (size_t) (hit - src);
+            if (chunk > sizeof(tmp) - 1 - out_len)
+                chunk = sizeof(tmp) - 1 - out_len;
+            memcpy(tmp + out_len, src, chunk);
+            out_len += chunk;
+            if (ulen > 0 && out_len + 1 < sizeof(tmp)) {
+                size_t copy_u = ulen;
+                if (copy_u > sizeof(tmp) - 1 - out_len)
+                    copy_u = sizeof(tmp) - 1 - out_len;
+                memcpy(tmp + out_len, uf.name, copy_u);
+                out_len += copy_u;
+            }
+            src = hit + 12;
+        }
+        if (*src && out_len + 1 < sizeof(tmp)) {
+            size_t rem = strlen(src);
+            if (rem > sizeof(tmp) - 1 - out_len)
+                rem = sizeof(tmp) - 1 - out_len;
+            memcpy(tmp + out_len, src, rem);
+            out_len += rem;
+        }
+        tmp[out_len] = '\0';
+        src = tmp;
+    }
+
+    out_len = 0;
+    {
+        size_t glen = strlen(uf.group_user[0]);
+        while ((hit = strstr(src, "[:groupname:]")) != NULL && out_len + 1 < bufsize) {
+            size_t chunk = (size_t) (hit - src);
+            if (chunk > bufsize - 1 - out_len)
+                chunk = bufsize - 1 - out_len;
+            memcpy(buf + out_len, src, chunk);
+            out_len += chunk;
+            if (glen > 0 && out_len + 1 < bufsize) {
+                size_t copy_g = glen;
+                if (copy_g > bufsize - 1 - out_len)
+                    copy_g = bufsize - 1 - out_len;
+                memcpy(buf + out_len, uf.group_user[0], copy_g);
+                out_len += copy_g;
+            }
+            src = hit + 13;
+        }
+        if (*src && out_len + 1 < bufsize) {
+            size_t rem = strlen(src);
+            if (rem > bufsize - 1 - out_len)
+                rem = bufsize - 1 - out_len;
+            memcpy(buf + out_len, src, rem);
+            out_len += rem;
+        }
+        buf[out_len] = '\0';
+    }
+
+    return buf;
+}
+
 int check_gpath(const char *checkpath)
 {
     struct aclmember *entry = NULL;
-    char tempbuf[MAXPATHLEN], tempbuf2[MAXPATHLEN];
-    char *ptr, *ptr2;
+    char tempbuf[MAXPATHLEN];
 
     while (getaclentry("privpath", &entry) && ARG1) {
-
-        gl_trunc_strcpy(tempbuf, ARG0, sizeof(tempbuf));
-        memset(tempbuf2, 0, sizeof(tempbuf2));
-        ptr = tempbuf;
-        while ((ptr2 = strstr(ptr, "[:username:]"))) {
-            *ptr2 = '\0';
-            strncat(tempbuf2, ptr, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
-            strncat(tempbuf2, uf.name, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
-            ptr = ptr2 + 12;
-        }
-        strncat(tempbuf2, ptr, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
-
-        memset(tempbuf, 0, sizeof(tempbuf));
-        ptr = tempbuf2;
-        while ((ptr2 = strstr(ptr, "[:groupname:]"))) {
-            *ptr2 = '\0';
-            strncat(tempbuf, ptr, sizeof(tempbuf) - strlen(tempbuf) - 1);
-            strncat(tempbuf, uf.group_user[0], sizeof(tempbuf) - strlen(tempbuf) - 1);
-            ptr = ptr2 + 13;
-        }
-        strncat(tempbuf, ptr, sizeof(tempbuf) - strlen(tempbuf) - 1);
-
-        int len = strlen(tempbuf);
-        if (strncmp(tempbuf, checkpath, len) == 0) {
+        const char *rule = expand_privpath_rule(ARG0, tempbuf, sizeof(tempbuf));
+        size_t len = strlen(rule);
+        if (strncmp(rule, checkpath, len) == 0) {
             char c = checkpath[len];
             if (c == '/' || c == '\0')
                 return has_access("privpath", 1, 1, entry);

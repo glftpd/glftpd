@@ -29,6 +29,27 @@ static struct pw_file_entry *pwf_cursor;
 int __pw_changed;
 static int lock_pid;
 static char num_string[10];
+static struct pw_file_entry *pw_last_name_node = NULL;
+
+#define PW_UID_CACHE_SIZE 256
+struct pw_uid_cache_entry {
+    unsigned int gen;
+    uid_t uid;
+    struct passwd *pw;
+};
+static struct pw_uid_cache_entry pw_uid_cache[PW_UID_CACHE_SIZE];
+static unsigned int pw_cache_gen = 1;
+
+static void pw_cache_invalidate(void)
+{
+    pw_last_name_node = NULL;
+    pw_cache_gen++;
+    if (pw_cache_gen == 0) {
+        memset(pw_uid_cache, 0, sizeof(pw_uid_cache));
+        pw_cache_gen = 1;
+    }
+}
+
 struct passwd *get_pw_uid(uid_t uid);
 
 int total_users(void)
@@ -60,17 +81,31 @@ char *getuser(uid_t uid)
 struct passwd *get_pw_uid(uid_t uid)
 {
     register struct pw_file_entry *pwf;
+    unsigned int idx;
+    struct pw_uid_cache_entry *ce;
 
     if (!isopen)
         if (!pw_open(O_RDONLY))
             return NULL;
 
+    idx = ((unsigned int) uid * 2654435761u) & (PW_UID_CACHE_SIZE - 1);
+    ce = &pw_uid_cache[idx];
+    if (ce->gen == pw_cache_gen && ce->uid == uid)
+        return ce->pw;
+
     for (pwf = __pwf_head; pwf != 0; pwf = pwf->pwf_next) {
         if (pwf->pwf_entry == 0)
             continue;
-        if (uid == (uid_t) pwf->pwf_entry->pw_uid)
+        if (uid == (uid_t) pwf->pwf_entry->pw_uid) {
+            ce->gen = pw_cache_gen;
+            ce->uid = uid;
+            ce->pw = pwf->pwf_entry;
             return (pwf->pwf_entry);
+        }
     }
+    ce->gen = pw_cache_gen;
+    ce->uid = uid;
+    ce->pw = NULL;
     return NULL;
 }
 
@@ -122,6 +157,7 @@ void pw_free_all(void)
     }
     pwf_tail = 0;
     isopen = 0;
+    pw_cache_invalidate();
 }
 
 #define PWBUFSIZ 32
@@ -314,6 +350,7 @@ int pw_close()
         return 0;
     }
     if (islocked && lock_pid != getpid()) {
+        pw_cache_invalidate();
         isopen = 0;
         islocked = 0;
         errno = EACCES;
@@ -353,6 +390,7 @@ int pw_close()
         if (fclose(bkfp))
             return 0;
 
+        pw_cache_invalidate();
         isopen = 0;
         (void) fclose(pwfp);
 
@@ -395,6 +433,7 @@ int pw_close()
 
     pwfp = 0;
     pwf_tail = 0;
+    pw_cache_invalidate();
     isopen = 0;
     return 1;
 }
@@ -423,6 +462,7 @@ int pw_update(struct passwd *pwent)
         }
         pwf->pwf_changed = 1;
         pwf_cursor = pwf;
+        pw_cache_invalidate();
         return __pw_changed = 1;
     }
     pwf = (struct pw_file_entry *) malloc(sizeof *pwf);
@@ -443,6 +483,7 @@ int pw_update(struct passwd *pwent)
 
     pwf_tail = pwf;
 
+    pw_cache_invalidate();
     return __pw_changed = 1;
 }
 
@@ -473,6 +514,7 @@ int pw_remove(char *name)
         if (pwf == pwf_tail)
             pwf_tail = opwf;
 
+        pw_cache_invalidate();
         return __pw_changed = 1;
     }
     errno = ENOENT;
@@ -489,12 +531,18 @@ struct passwd *pw_locate(char *name)
             return 0;
         }
     }
+    if (pw_last_name_node && pw_last_name_node->pwf_entry &&
+        strcmp(name, pw_last_name_node->pwf_entry->pw_name) == 0) {
+        pwf_cursor = pw_last_name_node;
+        return pw_last_name_node->pwf_entry;
+    }
     for (pwf = __pwf_head; pwf != 0; pwf = pwf->pwf_next) {
         if (pwf->pwf_entry == 0)
             continue;
 
         if (strcmp(name, pwf->pwf_entry->pw_name) == 0) {
             pwf_cursor = pwf;
+            pw_last_name_node = pwf;
             return pwf->pwf_entry;
         }
     }

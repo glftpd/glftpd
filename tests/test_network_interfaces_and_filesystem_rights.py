@@ -219,6 +219,61 @@ def run_tests(host="127.0.0.1", port=2121):
 
                 c_pa.close()
 
+            # Test 3.2: Dual-stack non-local pasv_addr with bare EPSV over IPv4 (issue #111)
+            for run_idx in range(1, 7):
+                cfg.reset_to_original()
+                cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
+                cfg.set_directive("pasv_addr", "pasv_addr 2001:db8::1 1\npasv_addr 198.51.100.42 1")
+                time.sleep(0.05)
+
+                c_ds = GLClient(host, port)
+                if c_ds.connect():
+                    c_ds.read_reply()
+                    c_ds.login("glftpd", "any")
+                    data_ds, code_ds, resp_ds = c_ds.get_data("NLST /", use_epsv=True)
+                    suite.tests_run += 1
+                    if code_ds in (226, 250) and data_ds is not None:
+                        suite.tests_passed += 1
+                        suite.test_cases.append((f"Dual-stack non-local pasv_addr bare EPSV #{run_idx}", True, f"Code {code_ds}"))
+                    else:
+                        print(f"[FAIL] Dual-stack non-local pasv_addr bare EPSV #{run_idx}: {code_ds} ({resp_ds})")
+                        suite.failed_tests.append((f"Dual-stack non-local EPSV #{run_idx}", "EPSV + NLST /", "226/250", code_ds, resp_ds))
+                    c_ds.close()
+
+            # Test 3.3: Dual-stack local pasv_addr with bare EPSV over IPv4 (issue #111)
+            for run_idx in range(1, 7):
+                cfg.reset_to_original()
+                cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
+                cfg.set_directive("pasv_addr", "pasv_addr ::1\npasv_addr 127.0.0.1")
+                time.sleep(0.05)
+
+                c_dl = GLClient(host, port)
+                if c_dl.connect():
+                    c_dl.read_reply()
+                    c_dl.login("glftpd", "any")
+                    data_dl, code_dl, resp_dl = c_dl.get_data("NLST /", use_epsv=True)
+                    suite.tests_run += 1
+                    if code_dl in (226, 250) and data_dl is not None:
+                        suite.tests_passed += 1
+                        suite.test_cases.append((f"Dual-stack local pasv_addr bare EPSV #{run_idx}", True, f"Code {code_dl}"))
+                    else:
+                        print(f"[FAIL] Dual-stack local pasv_addr bare EPSV #{run_idx}: {code_dl} ({resp_dl})")
+                        suite.failed_tests.append((f"Dual-stack local EPSV #{run_idx}", "EPSV + NLST /", "226/250", code_dl, resp_dl))
+                    c_dl.close()
+
+            # Test 3.4: EPSV 2 on IPv4 control with only IPv6 non-local pasv_addr returns 425 (RFC 2428 bind AF guard)
+            cfg.reset_to_original()
+            cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
+            cfg.set_directive("pasv_addr", "pasv_addr 2001:db8::1 1")
+            time.sleep(0.05)
+
+            c_e2 = GLClient(host, port)
+            if c_e2.connect():
+                c_e2.read_reply()
+                c_e2.login("glftpd", "any")
+                suite.assert_cmd(c_e2, "EPSV 2", 425, None, "EPSV 2 on IPv4 control with only IPv6 non-local pasv_addr returns 425")
+                c_e2.close()
+
         # =========================================================================
         print("\n--- 4. Cross-Directory Relocation Rights (filemove, RNFR, RNTO) ---")
         # =========================================================================

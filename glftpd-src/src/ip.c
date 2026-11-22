@@ -218,11 +218,11 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
                     int tries = 0, ret_ai = 0;
                     char tempbuf[INET6_ADDRSTRLEN] = "";
 
-                    while ((ret_ai = getaddrinfo(host, NULL, &hints, &result) == EAI_AGAIN) && ++tries <= 1) {
+                    while (((ret_ai = getaddrinfo(host, NULL, &hints, &result)) == EAI_AGAIN) && ++tries <= 1) {
                         sleep(3);
                     }
 
-                    if (ret_ai) {
+                    if (ret_ai || result == NULL) {
                         continue;
                     }
                     ASSERT(result != NULL);
@@ -230,7 +230,7 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
                     for (rp = result; rp; rp = rp->ai_next) {
                         int ret_ni = 0;
                         tries = 0;
-                        while ((ret_ni = getnameinfo(rp->ai_addr, rp->ai_addrlen, tempbuf, sizeof(tempbuf), NULL, 0, NI_NUMERICHOST) == EAI_AGAIN)
+                        while (((ret_ni = getnameinfo(rp->ai_addr, rp->ai_addrlen, tempbuf, sizeof(tempbuf), NULL, 0, NI_NUMERICHOST)) == EAI_AGAIN)
                                && ++tries <= 1) {
                             sleep(3);
                         }

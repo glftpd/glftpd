@@ -2,6 +2,13 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.18 (2027-xx-xx):
+Change:	Optimized directory listing performance (LIST, STAT -l, NLST) by initializing timezone data
+	once around chroot(), using localtime_r() with direct formatting, directory-relative
+	fstatat()/readlinkat() lookups, 64KB BIO write buffering, per-directory privpath and
+	hidden_files pre-filtering, and O(1) passwd/group ID caches (issue #109).
+Fix:	Support multiple bouncer_ip configuration lines, match bare EPSV address family to the
+	control connection per RFC 2428 for dual-stack pasv_addr hostnames, and fix operator
+	precedence in getaddrinfo()/getnameinfo() EAI_AGAIN retry loops (issue #111).
 New:	Added "xdupe_file_check <0|1|2>" configuration option to control how files are filtered in X-DUPE reports.
 	Mode 0 (new default) reports any existing file matching xdupe filemasks (including 0-byte and incomplete).
 	Mode 1 reports incomplete files as dupes, but skips 0-byte files (legacy glFTPd behavior).
