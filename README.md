@@ -27,7 +27,7 @@ TLS/SSL support (powered by OpenSSL with Kernel TLS / kTLS) and `zlib-ng` compre
 
 ## System Requirements & Prerequisites
 
-To compile glFTPd and its pinned dependencies (`OpenSSL 4.1.0` and `zlib-ng 2.3.3`), you will need a C11 compiler (GCC or Clang), CMake (3.20+), Make (or optional Ninja for faster builds), Bison (or yacc/byacc), Perl, cURL, ncurses development headers, and Python 3 (for the automated test suite).
+To compile glFTPd and its pinned dependencies (`OpenSSL 4.1.1` and `zlib-ng 2.3.3`), you will need a C11 compiler (GCC or Clang), CMake (3.20+), Make (or optional Ninja for faster builds), Bison (or yacc/byacc), Perl, cURL, ncurses development headers, and Python 3 (for the automated test suite).
 
 ### Debian / Ubuntu
 ```bash
@@ -93,7 +93,7 @@ For active development or custom builds, build the bundled dependencies once and
 
 #### Step 1: Build Pinned Dependencies (`deps/build-deps.sh`)
 `deps/build-deps.sh` downloads, verifies SHA-256 digests against [`deps/versions.env`](deps/versions.env), and builds:
-- **OpenSSL `4.1.0`** (with `enable-ktls` and a statically linked `openssl` CLI binary), and
+- **OpenSSL `4.1.1`** (with `enable-ktls` and a statically linked `openssl` CLI binary), and
 - **zlib-ng `2.3.3`** (both static PIC and shared libraries),
 
 installing everything into `deps/install/` by default:
@@ -185,7 +185,7 @@ cmake --preset debug-asan && cmake --build --preset debug-asan --parallel
 
 # Custom dependency locations (e.g. system or /opt OpenSSL and zlib-ng)
 cmake -S . -B build/custom \
-  -DGL_OPENSSL_ROOT=/opt/openssl-4.1.0 \
+  -DGL_OPENSSL_ROOT=/opt/openssl-4.1.1 \
   -DGL_ZLIBNG_ROOT=/opt/zlib-ng-2.3.3
 cmake --build build/custom --parallel
 

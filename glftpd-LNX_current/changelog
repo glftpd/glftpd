@@ -26,7 +26,7 @@ Fix:	Fixed FreeBSD and POSIX shell script portability issues across distribution
 	- Fixed FreeBSD compatibility in installgl.sh, locate.sh, locate2.sh, and libcopy.sh.
 New:	Added "create.sh" executable wrapper script for "create_server_key.sh" to easily generate SSL/TLS
 	ECDSA and RSA certificates.
-Change:	Upgraded OpenSSL to 4.1.0 with kTLS and Quantum-Safe cryptography support.
+Change:	Upgraded OpenSSL to 4.1.1 with kTLS and Quantum-Safe cryptography support.
 Change:	Updated the dirlog shared memory cache for improved performance; default ipc_key_dirlog changed to ipc_key+3 (0x0000DEB0).
 Change:	Optimized upload and download data transfer paths (default 256KB download buffer, TLS upload read-ahead, reduced per-chunk overhead, and TCP_NODELAY on data sockets).
 
