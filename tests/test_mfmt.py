@@ -281,20 +281,33 @@ def run_tests(host="127.0.0.1", port=2121):
         suite.assert_cmd(ca, f"MFMT 20240101000000 {test_root}/priv/secret.txt", 553, None, "MFMT inside privpath rejected with 553")
 
         if has_site_fs:
-            # Symlink pointing to User A's own regular file must still be rejected
+            # In-home relative symlink pointing to User A's own regular file must be rejected with 550
             symlink_path = os.path.join(fs_root, "allowed", "link_to_own.txt")
             target_fs = os.path.join(fs_root, "allowed", "user_a_file.txt")
             if os.path.lexists(symlink_path):
                 os.unlink(symlink_path)
-            os.symlink(target_fs, symlink_path)
+            os.symlink("user_a_file.txt", symlink_path)
             suite.assert_cmd(
                 ca,
                 f"MFMT 20190101000000 {test_root}/allowed/link_to_own.txt",
                 550,
                 None,
-                "MFMT on symlink rejected with 550",
+                "MFMT on in-home symlink rejected with 550",
             )
             suite.assert_cmd(ca, f"MDTM {f_own}", 213, "20240229235959", "Symlink target mtime remains untouched")
+
+            # Out-of-home symlink must be rejected by path confinement with 553
+            escape_link = os.path.join(fs_root, "allowed", "link_escape.txt")
+            if os.path.lexists(escape_link):
+                os.unlink(escape_link)
+            os.symlink("/etc/passwd", escape_link)
+            suite.assert_cmd(
+                ca,
+                f"MFMT 20190101000000 {test_root}/allowed/link_escape.txt",
+                553,
+                None,
+                "MFMT on out-of-home symlink rejected with 553",
+            )
 
             # Active upload guard: file with mode 0755 and fresh mtime
             inprog_path = os.path.join(fs_root, "allowed", "in_progress.bin")
