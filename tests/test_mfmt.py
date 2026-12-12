@@ -369,8 +369,7 @@ def run_tests(host="127.0.0.1", port=2121):
             admin.send_cmd(f"SITE PURGE {u}")
         admin.close()
 
-    suite.print_summary()
-    return 0 if not suite.failed_tests else 1
+    return 0 if suite.summary() else 1
 
 
 if __name__ == "__main__":
