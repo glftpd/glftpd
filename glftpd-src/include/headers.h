@@ -259,6 +259,7 @@ int makedir(char *name);
 int match(char *s, char *p);
 int matchidentcidr(char *check, char *base, long maxcidrbits);
 int maxingroup(int grpid, char *whichgroup);
+int mfmtcmd(char *arg);
 int msg_waiting(int inbox);
 int nuke(int msg, char *args);
 int open_files(void);

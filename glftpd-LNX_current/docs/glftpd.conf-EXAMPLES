@@ -68,6 +68,12 @@ delete		*				=STAFF 1 A
 #(their stats and credits will be adjusted appropriately)
 deleteown	*				!8 *
 
+#Allow siteops and STAFF to change file modification times (MFMT) on any file,
+#and trusted users to change modification times on their own files.
+#Disabled by default; avoid granting in stats-counted sections to untrusted users.
+#filetime	*				=STAFF 1
+#filetimeown	/site/archive/*			=TRUSTED
+
 #Everyone can upload in /site/public, and everyone but anonymous users
 #can upload in other places
 upload		/site/public/*			*

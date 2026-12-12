@@ -1119,6 +1119,17 @@ download		/site/*			!-viewer *
 filemove		/site/incoming/*	=STAFF
 	Who can move files (rename to other directories) from where.
 
+filetime		/site/archive/*		1 =STAFF
+	Who can change the modification time (via MFMT) of regular files
+	owned by anyone where. Default is disabled; MFMT is only advertised
+	in FEAT when filetime or filetimeown is configured.
+
+filetimeown		/site/archive/*		=TRUSTED
+	Who can change the modification time (via MFMT) of their own regular
+	files where. Note: DELE and SITE NUKE use file mtime to determine
+	whether to deduct dayup/wkup/monthup stats, so avoid granting this
+	to untrusted users in stats-counted sections.
+
 hideinwho		/private/pre/directory*	!1 !=STAFF *
 	For who are users hidden (via the "hideuser" setting) from 'site who'
 	while in which paths.

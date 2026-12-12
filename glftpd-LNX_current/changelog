@@ -2,6 +2,10 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.18 (2027-xx-xx):
+New:	Added support for the MFMT command (draft-somers-ftp-mfxx-04) to modify the UTC
+	modification time of regular files, controlled by new default-deny path rights
+	"filetimeown" (files owned by the user) and "filetime" (any file). MFMT is
+	advertised in FEAT only when filetime or filetimeown is configured.
 Change:	Optimized directory listing performance (LIST, STAT -l, NLST) by initializing timezone data
 	once around chroot(), using localtime_r() with direct formatting, directory-relative
 	fstatat()/readlinkat() lookups, 64KB BIO write buffering, per-directory privpath and

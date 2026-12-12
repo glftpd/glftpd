@@ -4804,6 +4804,226 @@ int renamecmd(char *from, char *to)
     return 0;
 }
 
+/* Parse an RFC 3659 / draft-somers-ftp-mfxx time-val:
+ *   YYYYMMDDHHMMSS [ "." 1*DIGIT ]
+ * into a UTC struct timespec without relying on TZ or /etc/localtime.
+ * Returns 0 on success, -1 on syntax/calendar/range error. */
+static int parse_mfmt_time(const char *s, size_t len, struct timespec *out_ts)
+{
+    static const int mdays[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+    int year, month, day, hour, minute, second, max_day;
+    int is_leap;
+    long nsec = 0;
+    int64_t y, era, yoe, doy, doe, days, secs;
+    size_t i;
+
+    if (len < 14)
+        return -1;
+    for (i = 0; i < 14; i++) {
+        if (s[i] < '0' || s[i] > '9')
+            return -1;
+    }
+
+    if (len > 14) {
+        long scale = 100000000L;
+        if (s[14] != '.' || len < 16)
+            return -1;
+        for (i = 15; i < len; i++) {
+            if (s[i] < '0' || s[i] > '9')
+                return -1;
+            if (scale > 0) {
+                nsec += (long) (s[i] - '0') * scale;
+                scale /= 10;
+            }
+        }
+    }
+
+    year = (s[0] - '0') * 1000 + (s[1] - '0') * 100 + (s[2] - '0') * 10 + (s[3] - '0');
+    month = (s[4] - '0') * 10 + (s[5] - '0');
+    day = (s[6] - '0') * 10 + (s[7] - '0');
+    hour = (s[8] - '0') * 10 + (s[9] - '0');
+    minute = (s[10] - '0') * 10 + (s[11] - '0');
+    second = (s[12] - '0') * 10 + (s[13] - '0');
+
+    if (year < 1970 || year > 9999 || month < 1 || month > 12)
+        return -1;
+    is_leap = (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0));
+    max_day = mdays[month - 1] + (month == 2 && is_leap ? 1 : 0);
+    if (day < 1 || day > max_day || hour > 23 || minute > 59 || second > 59)
+        return -1;
+
+    /* Civil date (UTC) to days since 1970-01-01 (Howard Hinnant's algorithm). */
+    y = year - (month <= 2 ? 1 : 0);
+    era = (y >= 0 ? y : y - 399) / 400;
+    yoe = y - era * 400;
+    doy = (153 * (month + (month > 2 ? -3 : 9)) + 2) / 5 + day - 1;
+    doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    days = era * 146097 + doe - 719468;
+    secs = days * 86400LL + (int64_t) hour * 3600LL + (int64_t) minute * 60LL + (int64_t) second;
+
+    if (secs < 0 || (int64_t) (time_t) secs != secs)
+        return -1;
+
+    out_ts->tv_sec = (time_t) secs;
+    out_ts->tv_nsec = nsec;
+    return 0;
+}
+
+int mfmtcmd(char *arg)
+{
+    char *sp, *pathname, *base;
+    char fulldir[MAXPATHLEN], linkconf[MAXPATHLEN];
+    struct timespec mtime_ts, ts[2];
+    struct stat lst, st;
+    struct tm tm_out;
+    uid_t myuid = geteuid();
+    int can_any, can_own, is_owner;
+    int fd, rc, saved_errno = 0;
+
+    if (!arg) {
+        reply(501, "MFMT: Syntax error, expected MFMT YYYYMMDDHHMMSS <pathname>.");
+        return 1;
+    }
+
+    sp = strchr(arg, ' ');
+    if (!sp || sp == arg || sp[1] == '\0') {
+        reply(501, "MFMT: Syntax error, expected MFMT YYYYMMDDHHMMSS <pathname>.");
+        return 1;
+    }
+
+    pathname = sp + 1;
+    if (parse_mfmt_time(arg, (size_t) (sp - arg), &mtime_ts) < 0) {
+        reply(501, "MFMT: Invalid timestamp, expected UTC YYYYMMDDHHMMSS[.sss].");
+        return 1;
+    }
+
+    if (strlen(pathname) >= MAXPATHLEN) {
+        reply(501, "MFMT: Pathname too long.");
+        return 1;
+    }
+
+    gl_real_path(pathname, fulldir, 1);
+    del_confine_path(pathname, 1, linkconf);
+    if (!check_gpath(fulldir) || !check_home(fulldir) || !check_gpath(linkconf) || !check_home(linkconf)) {
+        stringreply(553, 512, 0, pathname);
+        /*reply(553, "%s: Private Path - Permission Denied.", pathname); */
+        return 1;
+    }
+
+    base = strrchr(fulldir, '/');
+    base = base ? base + 1 : fulldir;
+    if (check_noretrieve(base) == 0) {
+        stringreply(550, 164, 0, pathname);
+        return 1;
+    }
+    base = strrchr(linkconf, '/');
+    base = base ? base + 1 : linkconf;
+    if (check_noretrieve(base) == 0) {
+        stringreply(550, 164, 0, pathname);
+        return 1;
+    }
+
+    if (lstat(linkconf, &lst) == 0 && S_ISLNK(lst.st_mode)) {
+        stringreply(550, 165, 0, pathname);
+        /*reply(550, "%s: not a plain file.", pathname); */
+        return 1;
+    }
+
+    can_any = rights_check("filetime", fulldir, 1);
+    can_own = rights_check("filetimeown", fulldir, 1);
+    if (!can_any && !can_own) {
+        reply(550, "%s: Not allowed to change file time here.", pathname);
+        return 1;
+    }
+
+    /* Pin the target via O_NOFOLLOW to prevent symlink-swap TOCTOU races. */
+    fd = open(fulldir, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+    saved_errno = errno;
+    if (fd < 0 && saved_errno == EACCES && can_any) {
+        delay_signaling();
+        seteuid(0);
+        fd = open(fulldir, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+        saved_errno = errno;
+        seteuid(myuid);
+        enable_signaling();
+    }
+    if (fd < 0) {
+        if (saved_errno == ELOOP)
+            stringreply(550, 165, 0, pathname);
+        else {
+            errno = saved_errno;
+            perror_reply(550, pathname);
+        }
+        return 1;
+    }
+
+    if (fstat(fd, &st) < 0) {
+        saved_errno = errno;
+        close(fd);
+        errno = saved_errno;
+        perror_reply(550, pathname);
+        return 1;
+    }
+
+    if (!S_ISREG(st.st_mode)) {
+        close(fd);
+        stringreply(550, 165, 0, pathname);
+        /*reply(550, "%s: not a plain file.", pathname); */
+        return 1;
+    }
+
+    /* Protect active uploads whose liveness is tracked via mode + recent mtime. */
+    if (((st.st_mode & 0777) == 0755 || (st.st_mode & 0777) == 0600) && st.st_mtime > (time(NULL) - 30)) {
+        close(fd);
+        reply(550, "%s: Cannot change modification time while upload is in progress.", pathname);
+        return 1;
+    }
+
+    is_owner = (st.st_uid == myuid);
+    if (!(is_owner && can_own) && !can_any) {
+        close(fd);
+        reply(550, "%s: Not allowed to change file time here.", pathname);
+        return 1;
+    }
+
+    ts[0].tv_sec = 0;
+    ts[0].tv_nsec = UTIME_OMIT;
+    ts[1] = mtime_ts;
+
+    if (is_owner) {
+        rc = futimens(fd, ts);
+        saved_errno = errno;
+    } else {
+        delay_signaling();
+        seteuid(0);
+        rc = futimens(fd, ts);
+        saved_errno = errno;
+        seteuid(myuid);
+        enable_signaling();
+    }
+
+    if (rc < 0) {
+        close(fd);
+        errno = saved_errno;
+        perror_reply(550, pathname);
+        return 1;
+    }
+
+    if (fstat(fd, &st) < 0)
+        st.st_mtime = ts[1].tv_sec;
+    close(fd);
+
+    if (gmtime_r(&st.st_mtime, &tm_out) == NULL) {
+        perror_reply(550, pathname);
+        return 1;
+    }
+
+    reply(213, "Modify=%04d%02d%02d%02d%02d%02d; %s",
+          tm_out.tm_year + 1900, tm_out.tm_mon + 1, tm_out.tm_mday,
+          tm_out.tm_hour, tm_out.tm_min, tm_out.tm_sec, pathname);
+    return 0;
+}
+
 void dolog(struct sockaddr *sin, socklen_t salen)
 {
     char tempbuf[sizeof(remotehost)] = "";

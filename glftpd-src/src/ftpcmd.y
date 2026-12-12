@@ -103,7 +103,7 @@ APPE MLFL MAIL MSND MSOM MSAM
 MRSQ MRCP ALLO REST RNFR RNTO
 ABOR DELE CWD  LIST NLST SITE
 STAT HELP NOOP MKD  RMD  PWD
-CDUP STOU SMNT SYST SIZE MDTM
+CDUP STOU SMNT SYST SIZE MDTM MFMT
 IDNT FEAT EPRT EPSV CEPR
 
 AUTH	PBSZ	PROT	CPSV	SSCN
@@ -2511,6 +2511,31 @@ PORT check_login SP host_port CRLF
     }
 
     struct aclmember* entry = NULL;
+    {
+        int has_mfmt = 0;
+        while (getaclentry("filetime", &entry)) {
+            if (ARG0 && ARG1) {
+                has_mfmt = 1;
+                break;
+            }
+        }
+        if (!has_mfmt) {
+            entry = NULL;
+            while (getaclentry("filetimeown", &entry)) {
+                if (ARG0 && ARG1) {
+                    has_mfmt = 1;
+                    break;
+                }
+            }
+        }
+        if (has_mfmt) {
+            gl_puts(&ctrl_conn, " ");
+            gl_puts(&ctrl_conn, "MFMT");
+            gl_puts(&ctrl_conn, "\r\n");
+        }
+    }
+
+    entry = NULL;
     if (getaclentry("show_extension_utf8", &entry) && ARG0) {
         if (strcasecmp("yes", ARG0) == 0) {
             gl_puts(&ctrl_conn, " ");
@@ -2753,6 +2778,25 @@ PORT check_login SP host_port CRLF
     }
     if ($4 != NULL)
         free( $4);
+}
+/*
+* MFMT (draft-somers-ftp-mfxx-04): Modify Fact: Last Modified Time.
+* Syntax: MFMT <SP> YYYYMMDDHHMMSS[.sss...] <SP> <pathname> <CRLF>
+* Reply:  213 Modify=YYYYMMDDHHMMSS; <pathname>
+*/
+|  MFMT check_login SP STRING CRLF
+{
+    commandret = 1;
+    if ($2 && $4 != NULL)
+        commandret = mfmtcmd((char *) $4);
+    if ($4 != NULL)
+        free($4);
+}
+|  MFMT check_login CRLF
+{
+    commandret = 1;
+    if ($2)
+        reply(501, "MFMT: Syntax error, expected MFMT YYYYMMDDHHMMSS <pathname>.");
 }
 |  REST SP STRING CRLF
 {
@@ -3254,6 +3298,7 @@ struct tab cmdtab[] =
     { "STOU", STOU, STR1, 1,	"<sp> file-name" },
     { "SIZE", SIZE, OSTR, 1,	"<sp> path-name" },
     { "MDTM", MDTM, OSTR, 1,	"<sp> path-name" },
+    { "MFMT", MFMT, OSTR, 1,	"<sp> YYYYMMDDHHMMSS <sp> path-name" },
     { "AUTH", AUTH, STR1, 1,	"<sp> auth-type" },
     { "PBSZ", PBSZ, ARGS, 1,	"<sp> pbsz-size" },
     { "PROT", PROT, STR1, 1,	"<sp> prot-level" },
