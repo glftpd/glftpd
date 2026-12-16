@@ -1714,6 +1714,10 @@ int store(char *par_name, char *mode_ptr, int unique)
     }
 
     if (stat(storepath, &st) < 0) {     /* file does not exist */
+        if (restart_point > 0) {
+            reply(553, "Error: cannot resume non-existent file.");
+            return 1;
+        }
         open_flags = O_RDWR | O_CREAT | O_EXCL;
     } else {                    /* file exists */
         open_flags = O_RDWR;
@@ -1726,6 +1730,10 @@ int store(char *par_name, char *mode_ptr, int unique)
             if ((st.st_mode & 0777) != 0644) {
                 stringreply(553, 514, 0);
                 /*reply(553, "Error: file permissions incorrect for resuming/appending (not 644)."); */
+                return 1;
+            }
+            if (restart_point > (unsigned long long) st.st_size) {
+                reply(553, "Error: restart point exceeds file size.");
                 return 1;
             }
             resume = 1;
@@ -3138,7 +3146,15 @@ int dl_oldway(int filefd, char *buf, off_t blksize, const struct xfer_rate_limit
     alarm(data_timeout);
     while (1) {
         write_cnt = 0;
-        while ((cnt = read(filefd, buf, blksize)) > 0 && (write_cnt = gl_write(&data_conn, buf, cnt, errorBuffer, sizeof(errorBuffer))) == cnt) {
+        for (;;) {
+            do {
+                cnt = read(filefd, buf, blksize);
+            } while (cnt < 0 && errno == EINTR);
+            if (cnt <= 0)
+                break;
+            write_cnt = gl_write(&data_conn, buf, cnt, errorBuffer, sizeof(errorBuffer));
+            if (write_cnt != cnt)
+                break;
             race_sleep_us = 1000;
             uint64_t now_ms = gl_monotonic_ms();
             if (now_ms - last_alarm_ms >= 1000) {
@@ -3250,6 +3266,10 @@ int dl_mmap(char *mmap_buf, off_t blksize, off_t filesize, const struct xfer_rat
     alarm(timeout);
     if (cnt < 0) {
         reply(426, "Data Connection: %s", errorBuffer);
+        return -1;
+    }
+    if (byte_count < filesize) {
+        reply(426, "Data connection closed prematurely.");
         return -1;
     }
     return 0;                   /* Transfer Completed */
@@ -6011,7 +6031,7 @@ void read_config_cache(void)
             dologout(0);
         }
     }
-    {
+    if (transflag == TRANSFLAG_EMPTY) {
         size_t want_size = (size_t) ul_buffered_write_size * 1024 * 1024;
         if (want_size != ul_buffered_write_buf_size) {
             free(ul_buffered_write_buf);
@@ -6086,36 +6106,40 @@ void read_config_cache(void)
         sizeindex = i;
     }
 
-    entry = NULL;
-    if (getaclentry("upload_buffer", &entry) && ARG0) {
-        int kb = atoi(ARG0);
-        if (kb > 0)
-            ul_buffer_size = (off_t) kb * 1024;
+    if (transflag == TRANSFLAG_EMPTY || ul_buffer == NULL) {
+        entry = NULL;
+        if (getaclentry("upload_buffer", &entry) && ARG0) {
+            int kb = atoi(ARG0);
+            if (kb > 0)
+                ul_buffer_size = (off_t) kb * 1024;
+        }
+        ASSERT(ul_buffer_size > 0);
+        tls_set_data_read_buf_size((size_t) ul_buffer_size);
+        free(ul_buffer);
+        ul_buffer = (uint8_t *) malloc((size_t) ul_buffer_size);
+        if (ul_buffer == NULL) {
+            errorlog("Failed to allocate upload buffer.");
+            dologout(-1);
+        }
+        log_debug(DEBUGLEVEL_BASIC, "using ul_buffer with size %lld", (long long) ul_buffer_size);
     }
-    ASSERT(ul_buffer_size > 0);
-    tls_set_data_read_buf_size((size_t) ul_buffer_size);
-    free(ul_buffer);
-    ul_buffer = (uint8_t *) malloc((size_t) ul_buffer_size);
-    if (ul_buffer == NULL) {
-        errorlog("Failed to allocate upload buffer.");
-        dologout(-1);
-    }
-    log_debug(DEBUGLEVEL_BASIC, "using ul_buffer with size %lld", (long long) ul_buffer_size);
 
-    entry = NULL;
-    if (getaclentry("download_buffer", &entry) && ARG0) {
-        int kb = atoi(ARG0);
-        if (kb > 0)
-            dl_buffer_size = (off_t) kb * 1024;
+    if (transflag == TRANSFLAG_EMPTY || dl_buffer == NULL) {
+        entry = NULL;
+        if (getaclentry("download_buffer", &entry) && ARG0) {
+            int kb = atoi(ARG0);
+            if (kb > 0)
+                dl_buffer_size = (off_t) kb * 1024;
+        }
+        ASSERT(dl_buffer_size > 0);
+        free(dl_buffer);
+        dl_buffer = (char *) malloc((size_t) dl_buffer_size);
+        if (dl_buffer == NULL) {
+            errorlog("Failed to allocate download buffer.");
+            dologout(-1);
+        }
+        log_debug(DEBUGLEVEL_BASIC, "using dl_buffer with size %lld", (long long) dl_buffer_size);
     }
-    ASSERT(dl_buffer_size > 0);
-    free(dl_buffer);
-    dl_buffer = (char *) malloc((size_t) dl_buffer_size);
-    if (dl_buffer == NULL) {
-        errorlog("Failed to allocate download buffer.");
-        dologout(-1);
-    }
-    log_debug(DEBUGLEVEL_BASIC, "using dl_buffer with size %lld", (long long) dl_buffer_size);
 
     entry = NULL;
     if (getaclentry("ignore_recursive_dirlist", &entry) && ARG0) {

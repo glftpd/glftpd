@@ -895,7 +895,7 @@ def run_tests(host="127.0.0.1", port=2121):
         pattern = bytes((i * 131 + 17) & 0xFF for i in range(4096))
         big_payload = (pattern * 384) + b"TAIL_TEST_BYTES_12345"  # 1,572,885 bytes
         big_hash = xfer_sha256(big_payload)
-        created_files.extend(["/xfer_plain_big.bin", "/xfer_tls_big.bin", "/xfer_buffered.bin", "/xfer_speed.bin"])
+        created_files.extend(["/xfer_plain_big.bin", "/xfer_tls_big.bin", "/xfer_tls_small.bin", "/xfer_tls_empty.bin", "/xfer_buffered.bin", "/xfer_speed.bin"])
 
         # 10.1 Plain multi-chunk STOR + dl_sendfile RETR + REST + EPSV
         cfg.reset_to_original()
@@ -978,6 +978,21 @@ def run_tests(host="127.0.0.1", port=2121):
                 ok_td = dl_td is not None and len(dl_td) == len(big_payload) and xfer_sha256(dl_td) == big_hash
                 record_xfer_check("TLS PROT P RETR (1.5 MiB)", ok_td,
                                   f"len={len(dl_td) if dl_td is not None else 0}, code={c_td}", r_td)
+
+                # Small TLS file (< 256 KB ul_buffer) + 0-byte TLS file regression checks
+                small_tls = big_payload[:50000]
+                small_tls_hash = xfer_sha256(small_tls)
+                ok_tsm, c_tsm, r_tsm = xfer_store(c_xt, "/xfer_tls_small.bin", small_tls, use_tls=True)
+                dl_tsm, c_dsm, r_dsm = xfer_retr(c_xt, "/xfer_tls_small.bin", use_tls=True) if ok_tsm else (None, None, "")
+                ok_sm = ok_tsm and dl_tsm is not None and len(dl_tsm) == len(small_tls) and xfer_sha256(dl_tsm) == small_tls_hash
+                record_xfer_check("TLS PROT P small STOR + RETR (50 KB < 256 KB buffer)", ok_sm,
+                                  f"stor={c_tsm}, retr_len={len(dl_tsm) if dl_tsm is not None else 0}, code={c_dsm}", r_dsm or r_tsm)
+
+                ok_te, c_te, r_te = xfer_store(c_xt, "/xfer_tls_empty.bin", b"", use_tls=True)
+                dl_te, c_de, r_de = xfer_retr(c_xt, "/xfer_tls_empty.bin", use_tls=True) if ok_te else (None, None, "")
+                ok_em = ok_te and dl_te == b"" and c_de in (226, 250)
+                record_xfer_check("TLS PROT P 0-byte STOR + RETR", ok_em,
+                                  f"stor={c_te}, retr_len={len(dl_te) if dl_te is not None else None}, code={c_de}", r_de or r_te)
             else:
                 record_xfer_check("TLS PROT P data test", False, f"AUTH={c_auth}", "TLS control setup failed")
             c_xt.close()

@@ -1229,6 +1229,7 @@ ssize_t gl_read(CONN *conn, void *buf, size_t count, char *errorBuffer, size_t e
 
         // SSL_read will return max one SSL record (16kb) so we can loop until we fill our buffer or run out of data
         while (total_read < count) {
+            errno = 0;
             ssize_t c = SSL_read(conn->ssl, buf + total_read, count - total_read);
             int read_errno = errno;
 
@@ -1243,7 +1244,9 @@ ssize_t gl_read(CONN *conn, void *buf, size_t count, char *errorBuffer, size_t e
 
                 case SSL_ERROR_WANT_WRITE:
                 case SSL_ERROR_WANT_READ:
-                    ASSERT(0);
+                    if (read_errno == EINTR)
+                        continue;
+                    handle_ssl_error(err, conn_desc, 0, read_errno, errorBuffer, errorBufferSize);
                     return -1;
 
                 case SSL_ERROR_SYSCALL:
@@ -1303,36 +1306,36 @@ ssize_t gl_write(CONN *conn, const void *buf, size_t count, char *errorBuffer, s
     if (conn && conn->ssl) {
         ERR_clear_error();
         const char *conn_desc = conn == &ctrl_conn ? "gl_write(ctrl)" : "gl_write(data)";
-        ssize_t c = SSL_write(conn->ssl, buf, count);
-        int write_errno = errno;
-        if (c <= 0) {
+        ssize_t c;
+        for (;;) {
+            errno = 0;
+            c = SSL_write(conn->ssl, buf, count);
+            int write_errno = errno;
+            if (c > 0)
+                return c;
             int err = SSL_get_error(conn->ssl, c);
             switch (err) {
             case SSL_ERROR_ZERO_RETURN:
                 /* Clean shutdown did happen, shutdown our side too */
                 SSL_shutdown(conn->ssl);
                 conn->skip_shutdown = 1;
-                c = 0;
-                break;
+                return 0;
             case SSL_ERROR_WANT_READ:
-                ASSERT(0);
-                break;
             case SSL_ERROR_WANT_WRITE:
-                ASSERT(0);
-                break;
+                if (write_errno == EINTR)
+                    continue;
+                handle_ssl_error(err, conn_desc, 0, write_errno, errorBuffer, errorBufferSize);
+                return -1;
             case SSL_ERROR_SYSCALL:
             case SSL_ERROR_SSL:
                 handle_ssl_error(err, conn_desc, 0, write_errno, errorBuffer, errorBufferSize);
                 conn->skip_shutdown = 1;
-                c = -1;
-                break;
+                return -1;
             default:
                 handle_ssl_error(err, conn_desc, 1, write_errno, errorBuffer, errorBufferSize);
-                c = -1;
-                break;
+                return -1;
             }
         }
-        return c;
     } else {
         const unsigned char *p = (const unsigned char *) buf;
         size_t total = 0;

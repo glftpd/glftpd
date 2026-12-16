@@ -2,6 +2,10 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.18 (2027-xx-xx):
+Fix:	Hardened data transfer edge cases: cleared stale errno before SSL_read()/SSL_write() and
+	retried EINTR on TLS/disk I/O, rejected STOR resumes on non-existent files or past-EOF
+	offsets, detected premature close in dl_mmap(), and avoided reallocating active transfer
+	buffers on SIGHUP config reload.
 New:	Added support for the MFMT command (draft-somers-ftp-mfxx-04) to modify the UTC
 	modification time of regular files, controlled by new default-deny path rights
 	"filetimeown" (files owned by the user) and "filetime" (any file). MFMT is

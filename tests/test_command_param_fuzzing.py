@@ -296,6 +296,25 @@ def run_tests(host="127.0.0.1", port=2121):
                dl_eof == b"" and c_eof in (226, 250),
                "0 bytes + 226", f"code={c_eof}, len={len(dl_eof) if dl_eof is not None else None}", r_eof)
 
+        # REST > 0 on non-existent STOR target must be rejected with 553 (no sparse NUL-padded file)
+        admin.send_cmd("REST 1000")
+        c_rn, r_rn = admin.send_cmd("STOR /param_fuzz_nonexistent_rest.bin")
+        record("REST 1000 + STOR on non-existent file rejected with 553",
+               c_rn == 553, 553, c_rn, r_rn)
+        c_sz_rn, r_sz_rn = admin.send_cmd("SIZE /param_fuzz_nonexistent_rest.bin")
+        record("Rejected REST STOR did not create sparse file",
+               c_sz_rn == 550, 550, c_sz_rn, r_sz_rn)
+
+        # REST > filesize on existing STOR target must be rejected with 553 and preserve file
+        admin.send_cmd("REST 100000")
+        c_re, r_re = admin.send_cmd("STOR /param_fuzz_rest.bin")
+        record("REST 100000 (> filesize) + STOR rejected with 553",
+               c_re == 553, 553, c_re, r_re)
+        dl_intact, c_intact, r_intact = _download_bytes(admin, "/param_fuzz_rest.bin")
+        record("Existing file remains intact after rejected past-EOF REST STOR",
+               dl_intact == payload, f"len={len(payload)}",
+               f"code={c_intact}, len={len(dl_intact) if dl_intact is not None else None}", r_intact)
+
         # -----------------------------------------------------------------
         print("\n--- 3. Wraparound & Accept/Reject Matrix Across RFC Commands ---")
         # -----------------------------------------------------------------
