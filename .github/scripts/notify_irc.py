@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-IRC Notification Script for glFTPd CI/CD on EFnet (#gldev).
+IRC Notification Script for glFTPd CI/CD on EFnet (#glftpd).
 Connects to an EFnet server, joins the channel, posts commit and build status messages, and cleanly disconnects.
 """
 
@@ -51,7 +51,7 @@ def load_event_payload() -> dict:
     return {}
 
 def build_messages() -> list:
-    channel = os.environ.get("IRC_CHANNEL", "#gldev")
+    channel = os.environ.get("IRC_CHANNEL", "#glftpd")
     author = os.environ.get("COMMIT_AUTHOR", "")
     branch = os.environ.get("COMMIT_BRANCH", "")
     sha = os.environ.get("COMMIT_SHA", "")[:7]
@@ -85,7 +85,7 @@ def build_messages() -> list:
             commit_msg = "Build update"
 
     if not commit_url and sha:
-        repo = os.environ.get("GITHUB_REPOSITORY", "glftpd/sam-x")
+        repo = os.environ.get("GITHUB_REPOSITORY", "glftpd/glftpd")
         commit_url = f"https://github.com/{repo}/commit/{sha}"
 
     # Load GitHub webhook event payload to detect all commits in push
@@ -195,8 +195,11 @@ def send_irc_notification(host: str, port: int, use_ssl: bool, channel: str, key
         sock.sendall(f"USER {nick} 0 * :glFTPd CI Bot\r\n".encode("utf-8"))
 
         registered = False
+        registered_at = 0.0
         joined = False
         sent = False
+        join_failed = False
+        send_failed = False
         buffer = ""
         start_time = time.time()
 
@@ -209,9 +212,10 @@ def send_irc_notification(host: str, port: int, use_ssl: bool, channel: str, key
                 buffer += data.decode("utf-8", errors="replace")
             except socket.timeout:
                 if registered and not sent:
-                    # Timeout while waiting after register/join: attempt sending anyway
-                    break
-                continue
+                    # Timeout while waiting for JOIN: attempt sending anyway
+                    joined = True
+                else:
+                    continue
 
             lines = buffer.split("\r\n")
             buffer = lines.pop()
@@ -220,7 +224,6 @@ def send_irc_notification(host: str, port: int, use_ssl: bool, channel: str, key
                 line = line.strip()
                 if not line:
                     continue
-                # print(f">> {line}")
 
                 if line.startswith("PING"):
                     pong_arg = line.split("PING ", 1)[1]
@@ -233,6 +236,7 @@ def send_irc_notification(host: str, port: int, use_ssl: bool, channel: str, key
                     # 001 = RPL_WELCOME
                     if cmd == "001":
                         registered = True
+                        registered_at = time.time()
                         print(f"Registered on {host}. Joining {channel}...")
                         join_cmd = f"JOIN {channel} {key}\r\n" if key else f"JOIN {channel}\r\n"
                         sock.sendall(join_cmd.encode("utf-8"))
@@ -243,24 +247,50 @@ def send_irc_notification(host: str, port: int, use_ssl: bool, channel: str, key
                         sock.sendall(f"NICK {nick}\r\n".encode("utf-8"))
 
                     # 366 = RPL_ENDOFNAMES (successfully joined channel)
-                    elif cmd == "366" or (registered and f"JOIN :{channel}" in line):
+                    elif cmd == "366" or (registered and f"JOIN :{channel}" in line) or (registered and f"JOIN {channel}" in line):
                         joined = True
+
+                    # Channel join errors: full, invite-only, banned, bad key, need regged nick
+                    elif cmd in ("471", "473", "474", "475", "477"):
+                        print(f"Failed to join {channel} on {host}: {line}")
+                        join_failed = True
+                        break
+
+                    # 404 = ERR_CANNOTSENDTOCHAN (e.g. +m moderated, +c no colors, +n)
+                    elif cmd == "404":
+                        print(f"Cannot send to {channel} on {host}: {line}")
+                        send_failed = True
 
                 # If server closing link / k-line
                 if "ERROR :Closing Link" in line:
                     print(f"Server closed link: {line}")
+                    join_failed = True
                     break
 
-            if registered and not sent:
-                # If joined or 3 seconds passed after welcome, send messages
+            if join_failed:
+                break
+
+            if registered and not sent and (joined or (time.time() - registered_at >= 5.0)):
                 time.sleep(1.0)
                 for msg in messages:
                     print(f"Sending to {channel}: {msg}")
                     sock.sendall(f"PRIVMSG {channel} :{msg}\r\n".encode("utf-8"))
                     time.sleep(0.5)
 
+                # Brief drain to detect immediate 404 ERR_CANNOTSENDTOCHAN errors
+                sock.settimeout(1.5)
+                try:
+                    drain = sock.recv(4096).decode("utf-8", errors="replace")
+                    for dline in drain.split("\r\n"):
+                        dparts = dline.split()
+                        if len(dparts) >= 2 and dparts[1] == "404":
+                            print(f"Cannot send to {channel} on {host}: {dline}")
+                            send_failed = True
+                except socket.timeout:
+                    pass
+
                 sock.sendall(b"QUIT :Done\r\n")
-                sent = True
+                sent = not send_failed
                 time.sleep(0.5)
                 break
 
@@ -275,7 +305,7 @@ def send_irc_notification(host: str, port: int, use_ssl: bool, channel: str, key
         return False
 
 def main():
-    channel = os.environ.get("IRC_CHANNEL", "#gldev")
+    channel = os.environ.get("IRC_CHANNEL", "#glftpd")
     channel_key = os.environ.get("IRC_CHANNEL_KEY", "")
     messages = build_messages()
 

@@ -1,5 +1,8 @@
 name: Build Linux and FreeBSD Binaries
 
+permissions:
+  contents: read
+
 on:
   push:
   pull_request:
@@ -653,7 +656,6 @@ jobs:
       contents: write
     outputs:
       release_url: ${{ steps.publish.outputs.release_url }}
-      public_release_url: ${{ steps.publish-public.outputs.public_release_url }}
 
     steps:
       - name: Checkout repository
@@ -680,10 +682,6 @@ jobs:
           mkdir -p release-assets
           mv "${{ needs.build-linux.outputs.release_name }}.tgz" release-assets/
           mv "${{ needs.build-freebsd.outputs.release_name }}.tgz" release-assets/
-          echo "Staging changelog.txt, UPGRADING.txt, and glftpd.docs.txt for release..."
-          cp -p glftpd-LNX_current/changelog release-assets/changelog.txt
-          cp -p glftpd-LNX_current/UPGRADING release-assets/UPGRADING.txt
-          cp -p glftpd-LNX_current/docs/glftpd.docs release-assets/glftpd.docs.txt
 
       - name: Publish Release
         id: publish
@@ -701,6 +699,15 @@ jobs:
             PRERELEASE_FLAG="--latest"
           fi
 
+          REPO_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          RELEASE_NOTES=$(printf '%s\n' \
+            "Automated release binaries for Linux x64 (Debian Stable) and FreeBSD x64 (FreeBSD 15), built reproducibly and verified by CI." \
+            "" \
+            "### Documentation" \
+            "- [Changelog](${REPO_URL}/blob/${TAG_NAME}/glftpd-LNX_current/changelog)" \
+            "- [Upgrading Guide](${REPO_URL}/blob/${TAG_NAME}/glftpd-LNX_current/UPGRADING)" \
+            "- [Full Documentation (glftpd.docs)](${REPO_URL}/blob/${TAG_NAME}/glftpd-LNX_current/docs/glftpd.docs)")
+
           if gh release view "$TAG_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release $TAG_NAME already exists, uploading assets..."
             gh release upload "$TAG_NAME" release-assets/* --repo "$GITHUB_REPOSITORY" --clobber
@@ -711,63 +718,16 @@ jobs:
               --target "$GITHUB_SHA" \
               --title "$RELEASE_TITLE" \
               $PRERELEASE_FLAG \
+              --notes "$RELEASE_NOTES" \
               --generate-notes
           fi
 
-          RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG_NAME}"
+          RELEASE_URL="${REPO_URL}/releases/tag/${TAG_NAME}"
           echo "release_url=${RELEASE_URL}" >> "$GITHUB_OUTPUT"
           echo "Release published successfully: ${RELEASE_URL}"
 
-      - name: Publish Release Binaries to public repository (glftpd/glftpd)
-        id: publish-public
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
-          TAG_NAME: ${{ needs.build-linux.outputs.tag_name }}
-          RELEASE_TITLE: ${{ needs.build-linux.outputs.release_title }}
-          IS_PRERELEASE: ${{ needs.build-linux.outputs.is_prerelease }}
-        run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "PUBLIC_REPO_TOKEN secret not configured, skipping public release publish."
-            exit 0
-          fi
-
-          PRERELEASE_FLAG="--prerelease"
-          if [ "$IS_PRERELEASE" = "false" ]; then
-            PRERELEASE_FLAG="--latest"
-          fi
-
-          echo "Publishing release binaries to public repository glftpd/glftpd..."
-          if gh release view "$TAG_NAME" --repo "glftpd/glftpd" >/dev/null 2>&1; then
-            echo "Release $TAG_NAME already exists in glftpd/glftpd, uploading assets..."
-            gh release upload "$TAG_NAME" release-assets/* --repo "glftpd/glftpd" --clobber || true
-          else
-            echo "Pushing empty release commit to glftpd/glftpd master to ensure chronological ordering..."
-            git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/glftpd/glftpd.git" /tmp/public_repo
-            cd /tmp/public_repo
-            git config user.name "glftpd"
-            git config user.email "glftpd@users.noreply.github.com"
-            git commit --allow-empty -m "Release ${TAG_NAME}: ${RELEASE_TITLE}"
-            git push origin master
-            NEW_TARGET=$(git rev-parse HEAD)
-            cd "$GITHUB_WORKSPACE"
-            rm -rf /tmp/public_repo
-
-            echo "Creating new release $TAG_NAME in glftpd/glftpd (target: $NEW_TARGET)..."
-            gh release create "$TAG_NAME" release-assets/* \
-              --repo "glftpd/glftpd" \
-              --target "$NEW_TARGET" \
-              --title "$RELEASE_TITLE" \
-              $PRERELEASE_FLAG \
-              --notes "Automated release binaries for Linux and FreeBSD x64 built and verified by CI, including changelog, UPGRADING notes, and documentation."
-          fi
-
-          PUBLIC_RELEASE_URL="https://github.com/glftpd/glftpd/releases/tag/${TAG_NAME}"
-          echo "public_release_url=${PUBLIC_RELEASE_URL}" >> "$GITHUB_OUTPUT"
-          echo "Public release published successfully: ${PUBLIC_RELEASE_URL}"
-
   notify-irc:
-    name: Notify IRC (#gldev on EFnet)
+    name: Notify IRC (#glftpd on EFnet)
     needs: [build-linux, build-freebsd, release]
     if: always() && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
@@ -779,7 +739,7 @@ jobs:
 
       - name: Send IRC notification
         env:
-          IRC_CHANNEL: "#gldev"
+          IRC_CHANNEL: "#glftpd"
           IRC_CHANNEL_KEY: ${{ secrets.IRC_CHANNEL_KEY }}
           COMMIT_AUTHOR: ${{ github.actor }}
           COMMIT_BRANCH: ${{ github.ref_name }}
@@ -790,7 +750,7 @@ jobs:
           LINUX_STATUS: ${{ needs.build-linux.result }}
           FREEBSD_STATUS: ${{ needs.build-freebsd.result }}
           RELEASE_STATUS: ${{ needs.release.result }}
-          RELEASE_URL: ${{ needs.release.outputs.public_release_url || needs.release.outputs.release_url }}
+          RELEASE_URL: ${{ needs.release.outputs.release_url }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           chmod +x .github/scripts/notify_irc.py
