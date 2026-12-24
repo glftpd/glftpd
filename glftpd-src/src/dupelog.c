@@ -40,7 +40,12 @@ void dupelog(char *logdir)
     gl_auto_check_sprintf(dupelog, sizeof(dupelog), "%s/logs/dupelog", datapath);
     delay_signaling();
     seteuid(0);
-    fdes = fopen(dupelog, "a");
+    {
+        int dfd = open(dupelog, O_CREAT | O_WRONLY | O_APPEND, 0644);
+        fdes = (dfd >= 0) ? fdopen(dfd, "a") : NULL;
+        if (dfd >= 0 && fdes == NULL)
+            close(dfd);
+    }
 /* added if (fdes) cuz it might crash..?? wout it ...
    it crashed for someone if dupelog didn't exist and i can't see
    any other problems in here */

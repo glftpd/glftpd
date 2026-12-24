@@ -179,6 +179,15 @@ void groupfile_parseval(struct GROUPRECORD lvalue)
     }
 }
 
+static int valid_groupfile_name(const char *groupname)
+{
+    if (!groupname || groupname[0] == '\0' || groupname[0] == '.')
+        return 0;
+    if (strchr(groupname, '/') != NULL || strchr(groupname, ':') != NULL)
+        return 0;
+    return 1;
+}
+
 int load_groupfile(char *groupname)
 {                               /* returns: 1 on failure, 0 on success */
     char *ptr, *aclptr;
@@ -188,6 +197,9 @@ int load_groupfile(char *groupname)
     struct stat finfo;
     char fname_buff[MAXPATHLEN + 1];
     struct GROUPRECORD record;
+
+    if (!valid_groupfile_name(groupname))
+        return 1;
 
     clear_gf_struct();
     gl_auto_check_strcpy(gf.name, groupname, sizeof(gf.name));
@@ -270,6 +282,9 @@ void unlock_groupfile(char *groupname)
 {
     char lockfilename[MAXPATHLEN];
 
+    if (!valid_groupfile_name(groupname))
+        return;
+
     gl_auto_sprintf(lockfilename, "%s/groups/%s.lock", datapath, groupname);
     gl_unlock_file(lockfilename);
 }
@@ -278,7 +293,7 @@ int lock_groupfile(char *groupname)
 {
     char lockfilename[MAXPATHLEN];
 
-    if (!isgroupfile(groupname))
+    if (!valid_groupfile_name(groupname) || !isgroupfile(groupname))
         return 1;               /* failure */
 
     gl_auto_sprintf(lockfilename, "%s/groups/%s.lock", datapath, groupname);

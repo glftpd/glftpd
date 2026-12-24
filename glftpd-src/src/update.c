@@ -219,7 +219,13 @@ int write_dirlog(void)
     gl_auto_check_sprintf(lock_buf, sizeof(lock_buf), "%s.lock", work_buf);
     if (stat(work_buf, &st) < 0)
         error++;
-    if ((file = fopen(lock_buf, "w+b")) == NULL) {
+    {
+        int lfd = open(lock_buf, O_CREAT | O_RDWR | O_TRUNC, 0644);
+        file = (lfd >= 0) ? fdopen(lfd, "w+b") : NULL;
+        if (lfd >= 0 && file == NULL)
+            close(lfd);
+    }
+    if (file == NULL) {
         return 1;
     }
 
@@ -243,8 +249,9 @@ int write_dirlog(void)
     free(dirlog_array);
 
     fflush(file);
+    if (!error)
+        fchmod(fileno(file), (mode_t) st.st_mode);
     fclose(file);
-    chmod(lock_buf, (mode_t) st.st_mode);
     if (error) {
         unlink(lock_buf);
         return 1;

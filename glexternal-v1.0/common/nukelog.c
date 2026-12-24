@@ -46,7 +46,12 @@ void nukelog_update(char *nuker, char *nukee, int mult, float bytes, char *nuked
 
 
     snprintf(dirlog, MAXPATHLEN, "%s%s/logs/nukelog", rootpath, datapath);
-    fpout = fopen(dirlog, "ab");
+    {
+	int nfd = open(dirlog, O_CREAT | O_WRONLY | O_APPEND, 0644);
+	fpout = (nfd >= 0) ? fdopen(nfd, "ab") : NULL;
+	if (nfd >= 0 && fpout == NULL)
+	    close(nfd);
+    }
     if (fpout == NULL) {
 	goto end;
     }

@@ -425,7 +425,12 @@ static void dirlog_reset_damaged(const char *dirlogpath, FILE *file)
     rename(dirlogpath, dirlogpath_damaged);
     if (file)
         fclose(file);
-    newf = fopen(dirlogpath, "ab+");
+    {
+        int nfd = open(dirlogpath, O_CREAT | O_RDWR | O_APPEND, 0644);
+        newf = (nfd >= 0) ? fdopen(nfd, "ab+") : NULL;
+        if (nfd >= 0 && newf == NULL)
+            close(nfd);
+    }
     if (newf)
         fclose(newf);
 }
@@ -588,7 +593,12 @@ void logdir(char *logdir)
     if (fpout == NULL) {
         //not found, add to end; fopen("ab") may report ftell()==0 before write, so stat EOF explicitly
         gl_auto_check_sprintf(dirlogpath, sizeof(dirlogpath), "%s/logs/dirlog", datapath);
-        fpout = fopen(dirlogpath, "ab");
+        {
+            int nfd = open(dirlogpath, O_CREAT | O_WRONLY | O_APPEND, 0644);
+            fpout = (nfd >= 0) ? fdopen(nfd, "ab") : NULL;
+            if (nfd >= 0 && fpout == NULL)
+                close(nfd);
+        }
         if (fpout != NULL) {
             struct stat st;
             off_t append_pos = (fstat(fileno(fpout), &st) == 0) ? st.st_size : -1;

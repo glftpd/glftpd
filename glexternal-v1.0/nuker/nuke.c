@@ -14,7 +14,26 @@
 /*#include <sys/fcntl.h> */
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <sys/wait.h>
 #include <ctype.h>
+
+static void run_botscript(const char *script, const char *action, const char *target)
+{
+    pid_t pid = fork();
+    if (pid == 0) {
+	char *argv[4];
+	argv[0] = (char *) script;
+	argv[1] = (char *) action;
+	argv[2] = (char *) target;
+	argv[3] = NULL;
+	execv(script, argv);
+	_exit(127);
+    } else if (pid > 0) {
+	int status = 0;
+	while (waitpid(pid, &status, 0) < 0 && errno == EINTR)
+	    ;
+    }
+}
 
 extern struct passwd *getpwuid(uid_t uid);
 extern time_t weekstart(void);
@@ -203,9 +222,7 @@ void nuke_empty_dir(char *dirname, char *message, int del)
     printf("-------------------------------------------------------------------------\n");
     entry = NULL;
     if (stat(botscript, &st) == 0) {
-	int n = snprintf(filebuf, sizeof(filebuf), "\'%s\' NUKE \'%s\'", botscript, dirname);
-	if (n > 0 && (size_t)n < sizeof(filebuf))
-	    system(filebuf);
+	run_botscript(botscript, "NUKE", dirname);
     }
 }
 
@@ -614,13 +631,7 @@ int output_result(void)
     }
     printf("-------------------------------------------------------------------------\n");
     if (stat(botscript, &st) == 0) {
-	int n;
-	if (nuke_flag == 1)
-	    n = snprintf(filebuf, sizeof(filebuf), "\'%s\' NUKE \'%s\'", botscript, namebuf);
-	else
-	    n = snprintf(filebuf, sizeof(filebuf), "\'%s\' UNNUKE \'%s\'", botscript, namebuf /*nukedir */ );
-	if (n > 0 && (size_t)n < sizeof(filebuf))
-	    system(filebuf);
+	run_botscript(botscript, (nuke_flag == 1) ? "NUKE" : "UNNUKE", namebuf);
     }
     return 0;
 }
@@ -1001,9 +1012,7 @@ void unnuke(int msgcode, char *args)
 	    printf("-------------------------------------------------------------------------\n");
 	    entry = NULL;
 	    if (stat(botscript, &st) == 0) {
-		int n = snprintf(filebuf, sizeof(filebuf), "\'%s\' UNNUKE \'%s\'", botscript, namebuf);
-		if (n > 0 && (size_t)n < sizeof(filebuf))
-		    system(filebuf);
+		run_botscript(botscript, "UNNUKE", namebuf);
 	    }
     } else {
         update_nukees();

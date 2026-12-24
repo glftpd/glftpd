@@ -5,6 +5,7 @@
 
 #include <errno.h>
 #include <stdio.h>
+#include <fcntl.h>
 #include <string.h>
 #include <sys/file.h>
 #include <sys/stat.h>
@@ -82,7 +83,13 @@ void add_lastonline(void)
     /* go to root, write the new info's to the file */
     delay_signaling();
     seteuid(0);
-    if ((file = fopen(lastonlogpath, "ab")) == NULL)
+    {
+        int lfd = open(lastonlogpath, O_CREAT | O_WRONLY | O_APPEND, 0644);
+        file = (lfd >= 0) ? fdopen(lfd, "ab") : NULL;
+        if (lfd >= 0 && file == NULL)
+            close(lfd);
+    }
+    if (file == NULL)
         goto end;
     fwrite(&log, sizeof(struct lastonlog), 1, file);
     fflush(file);

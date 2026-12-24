@@ -114,7 +114,12 @@ int request_filled(char *arg)
     delay_signaling();
     seteuid(0);
     reqlockfd = req_lock(ARG0);         /* serialize the whole queue-file cycle */
-    fpout = fopen(tempfile, "w");
+    {
+        int tfd = open(tempfile, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        fpout = (tfd >= 0) ? fdopen(tfd, "w") : NULL;
+        if (tfd >= 0 && fpout == NULL)
+            close(tfd);
+    }
     if (fpout == NULL) {
         stringreply(200, 153, 0, tempfile);
         /*reply(200, "!HSystem error - can't create %s! !0", tempfile); */
@@ -244,7 +249,12 @@ int add_request(char *requestmade)
     seteuid(0);
     reqlockfd = req_lock(ARG0);         /* serialize the whole queue-file cycle */
     snprintf(tempfile, sizeof(tempfile), "%s.%u.temp", ARG0, getpid());
-    fpout = fopen(tempfile, "w");
+    {
+        int tfd = open(tempfile, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        fpout = (tfd >= 0) ? fdopen(tfd, "w") : NULL;
+        if (tfd >= 0 && fpout == NULL)
+            close(tfd);
+    }
     if (fpout == NULL) {
         stringreply(200, 158, 0, tempfile);
         /*reply(200, "!RRequest not added -- can't create file %s.!0", tempfile); */

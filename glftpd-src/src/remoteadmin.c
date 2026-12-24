@@ -492,7 +492,12 @@ int deluser(int msgcode, char *args)
 /*   chown( sysbuff, (uid_t)99, (gid_t)99 ); */
 
     snprintf(sysbuff, sizeof(sysbuff), "%s/byefiles/%s.bye", datapath, username);
-    byefile = fopen(sysbuff, "w");
+    {
+        int bfd = open(sysbuff, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+        byefile = (bfd >= 0) ? fdopen(bfd, "w") : NULL;
+        if (bfd >= 0 && byefile == NULL)
+            close(bfd);
+    }
     if (byefile) {
         snprintf(sysbuff, sizeof(sysbuff), "%%!%s/byefiles/default.bye\n", datapath);
         fputs(sysbuff, byefile);

@@ -178,7 +178,13 @@ int add_dupe(char *filename_to_add)
 */
 
     /* append the dupe entry to the dupefile */
-    if ((file = fopen(dupefile, "ab")) == NULL) {
+    {
+        int dfd = open(dupefile, O_CREAT | O_WRONLY | O_APPEND, 0644);
+        file = (dfd >= 0) ? fdopen(dfd, "ab") : NULL;
+        if (dfd >= 0 && file == NULL)
+            close(dfd);
+    }
+    if (file == NULL) {
         seteuid(oldid);
         enable_signaling();
         return 0;
@@ -216,7 +222,12 @@ int add_dupe(char *filename_to_add)
         oldfile = fopen(dupefile, "rb");
         if (oldfile == NULL)
             goto jumpout;
-        newfile = fopen(newfilename, "wb");
+        {
+            int nfd = open(newfilename, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+            newfile = (nfd >= 0) ? fdopen(nfd, "wb") : NULL;
+            if (nfd >= 0 && newfile == NULL)
+                close(nfd);
+        }
         if (newfile == NULL) {
             fclose(oldfile);
             goto jumpout;
@@ -248,12 +259,13 @@ int add_dupe(char *filename_to_add)
 
         unlock_dupefile(oldfile);       /* release lock */
 
+        if (fstat(fileno(oldfile), &st) == 0) {
+            fchmod(fileno(newfile), st.st_mode);        //inherit mode from old dupefile
+        }
+
         fclose(oldfile);
         fclose(newfile);
 
-        if (stat(dupefile, &st) != 0) {
-            chmod(newfilename, st.st_mode);     //inherit mode from old dupefile  
-        }
         unlink(backupfile);
         rename(dupefile, backupfile);
         unlink(dupefile);

@@ -24,8 +24,8 @@ void log_wtmp(char *line, ...)
     mode_t oldmask;
 
     snprintf(work_buff, MAXPATHLEN, "%s%s/logs/glftpd.log", rootpath, datapath);
-    oldmask = umask(0000);
-    fdes = open(work_buff, O_CREAT | O_WRONLY | O_APPEND, 0666);
+    oldmask = umask(0022);
+    fdes = open(work_buff, O_CREAT | O_WRONLY | O_APPEND, 0644);
     umask(oldmask);
 
     if (fdes < 0)

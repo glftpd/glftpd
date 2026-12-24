@@ -377,8 +377,8 @@ int pw_close()
         }
         umask(mask);
         fstat(fileno(pwfp), &sb);
-        (void) chmod(backup, sb.st_mode);
-        (void) chown(backup, sb.st_uid, sb.st_gid);
+        (void) fchmod(fileno(bkfp), sb.st_mode);
+        (void) fchown(fileno(bkfp), sb.st_uid, sb.st_gid);
 
         rewind(pwfp);
         while ((c = getc(pwfp)) != EOF) {
@@ -400,9 +400,9 @@ int pw_close()
             return 0;
         }
         umask(mask);
-        if (chown(newfile, (uid_t) 0, (gid_t) 0) ||
+        if (fchown(fileno(pwfp), (uid_t) 0, (gid_t) 0) ||
             /*chmod (newfile, 0444)) */
-            chmod(newfile, sb.st_mode))
+            fchmod(fileno(pwfp), sb.st_mode))
             return 0;
 
         for (pwf = __pwf_head; errors == 0 && pwf; pwf = pwf->pwf_next) {

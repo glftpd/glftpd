@@ -210,9 +210,9 @@ time_t weekstart(void)
     snprintf(daybuf, sizeof(daybuf), "%.3s", ctime_r(&midnight, cbuf) ? cbuf : "");	/* Get day of week as string */
 
     if (!euro)			/* Get days since Sunday */
-	for (offset = 0; strcmp(days[offset], daybuf) && offset < 7; offset++);
+	for (offset = 0; offset < 7 && strcmp(days[offset], daybuf); offset++);
     else
-	for (offset = 0; strcmp(edays[offset], daybuf) && offset < 7; offset++);
+	for (offset = 0; offset < 7 && strcmp(edays[offset], daybuf); offset++);
 
     return (midnight - (offset * 86400));
 }
@@ -398,7 +398,7 @@ int update_user(struct UF user)
 
     file_buff = (char *) alloca(fsize);
     if (file_buff == NULL) {
-	errorlog("Couldn't allocate %d bytes while updating userfile %s", fsize, user.name);
+	errorlog("Couldn't allocate %ld bytes while updating userfile %s", (long) fsize, user.name);
 	unlock_userfile(user.name);
 	return 1;
     }
@@ -1138,7 +1138,10 @@ int lock_userfile(char *username)
 
     /* now, let's lock it ourselves */
     for (i = 0; i < 5; i++) {	/* loop here, in case someone locked it again */
-	lockfile = fopen(lockfilename, "wt");
+	int lfd = open(lockfilename, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+	lockfile = (lfd >= 0) ? fdopen(lfd, "w") : NULL;
+	if (lfd >= 0 && lockfile == NULL)
+	    close(lfd);
 	if (lockfile != NULL)
 	    break;
 	sleep(1);

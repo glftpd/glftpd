@@ -103,10 +103,7 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
         char filename[MAXPATHLEN];
         int exitcode = 1;       /* 1 means ip is good */
         FILE *ipfile;
-        struct stat st;
         gl_auto_check_strcpy(filename, ug.ip->host + 1, sizeof(filename));
-        if (stat(filename, &st) < 0)    /* bad filename */
-            goto breakout;
         ipfile = fopen(filename, "r");
         if (!ipfile)
             goto breakout;      /* can't open file */

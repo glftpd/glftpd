@@ -289,9 +289,9 @@ time_t weekstart(void)
     snprintf(daybuf, sizeof(daybuf), "%.3s", ctime_r(&midnight, cbuf) ? cbuf : "");     /* Get day of week as string */
 
     if (!euro)                  /* Get days since Sunday */
-        for (offset = 0; strcmp(days[offset], daybuf) && offset < 7; offset++);
+        for (offset = 0; offset < 7 && strcmp(days[offset], daybuf); offset++);
     else
-        for (offset = 0; strcmp(edays[offset], daybuf) && offset < 7; offset++);
+        for (offset = 0; offset < 7 && strcmp(edays[offset], daybuf); offset++);
 
     return (midnight - (offset * 86400));
 }

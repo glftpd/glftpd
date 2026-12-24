@@ -81,7 +81,7 @@ int update_groupfile(struct GF group)
 
     file_buff = (char *) alloca(fsize);
     if (file_buff == NULL) {
-	report_error("Couldn't allocate %d bytes while updating groupfile %s", fsize, group.name);
+	report_error("Couldn't allocate %ld bytes while updating groupfile %s", (long) fsize, group.name);
 	unlock_groupfile(group.name);
 	return 1;
     }
@@ -323,7 +323,10 @@ int lock_groupfile(char *groupname)
 
     /* now, let's lock it ourselves */
     for (i = 0; i < 5; i++) {	/* loop here, in case someone locked it again */
-	lockfile = fopen(lockfilename, "wt");
+	int lfd = open(lockfilename, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+	lockfile = (lfd >= 0) ? fdopen(lfd, "w") : NULL;
+	if (lfd >= 0 && lockfile == NULL)
+	    close(lfd);
 	if (lockfile != NULL)
 	    break;
 	sleep(1);

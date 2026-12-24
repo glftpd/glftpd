@@ -1235,7 +1235,7 @@ int send_msg(int msgcode, char *msgstr, int send_reply)
         empty_file = 1;
     delay_signaling();
     seteuid(0);
-    fdes = open(work_buff, O_CREAT | O_WRONLY | O_APPEND, 0666);
+    fdes = open(work_buff, O_CREAT | O_WRONLY | O_APPEND, 0644);
     if (fdes < 0) {
         if (send_reply == 1)
             stringreply(msgcode, 455, 0, strerror(errno));

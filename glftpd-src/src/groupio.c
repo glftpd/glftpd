@@ -318,8 +318,8 @@ int gr_close()
         }
         umask(mask);
         fstat(fileno(grfp), &sb);
-        (void) chmod(backup, sb.st_mode);
-        (void) chown(backup, sb.st_uid, sb.st_gid);
+        (void) fchmod(fileno(bkfp), sb.st_mode);
+        (void) fchown(fileno(bkfp), sb.st_uid, sb.st_gid);
 
         rewind(grfp);
         while ((c = getc(grfp)) != EOF) {
@@ -341,9 +341,9 @@ int gr_close()
             return 0;
         }
         umask(mask);
-        if (chown(newfile, (uid_t) 0, (gid_t) 0) ||
+        if (fchown(fileno(grfp), (uid_t) 0, (gid_t) 0) ||
             /*chmod (newfile, 0444)) */
-            chmod(newfile, sb.st_mode))
+            fchmod(fileno(grfp), sb.st_mode))
             return 0;
 
 

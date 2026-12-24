@@ -1,6 +1,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <fcntl.h>
+#include <unistd.h>
 
 struct glstringrec {
     int stringnum;
@@ -38,7 +40,13 @@ int main(int argc, char *argv[])
     else
 	outputfname = "glstrings.bin";
 
-    if ((outputf = fopen(outputfname, "wb")) == NULL) {
+    {
+	int ofd = open(outputfname, O_CREAT | O_WRONLY | O_TRUNC, 0644);
+	outputf = (ofd >= 0) ? fdopen(ofd, "wb") : NULL;
+	if (ofd >= 0 && outputf == NULL)
+	    close(ofd);
+    }
+    if (outputf == NULL) {
 	printf("Unable to create output file %s\n", outputfname);
 	return 0;
     }

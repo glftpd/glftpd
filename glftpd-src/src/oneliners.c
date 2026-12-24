@@ -3,6 +3,7 @@
 #include <extensions.h>
 #include <errno.h>
 #include <stdio.h>
+#include <fcntl.h>
 #include <string.h>
 #include <sys/file.h>
 #include <sys/stat.h>
@@ -108,7 +109,13 @@ int add_oneliner(char *oneliner)
     /* go to root, write the new info's to the file */
     delay_signaling();
     seteuid(0);
-    if ((file = fopen(onelinerpath, "ab")) == NULL)
+    {
+        int ofd = open(onelinerpath, O_CREAT | O_WRONLY | O_APPEND, 0644);
+        file = (ofd >= 0) ? fdopen(ofd, "ab") : NULL;
+        if (ofd >= 0 && file == NULL)
+            close(ofd);
+    }
+    if (file == NULL)
         goto end;
     fwrite(&onel, sizeof(struct oneliner), 1, file);
     fflush(file);

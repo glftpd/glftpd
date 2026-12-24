@@ -1511,7 +1511,7 @@ int show_group_equal(int msgcode, char *fname)
     int found = 0, ct, cnt;
 
     memset(group, '\0', sizeof(group));
-    for (ct = 0; fname[ct] != ' ' && ct < (int) sizeof(group); ct++) {
+    for (ct = 0; ct < (int) sizeof(group) - 1 && fname[ct] != '\0' && fname[ct] != ' '; ct++) {
         group[ct] = fname[ct];
     }
 
@@ -1593,22 +1593,23 @@ int show_log(int msgcode, char *args, char *logname)
     nowtime = time(NULL);
     gl_auto_check_sprintf(logpath, sizeof(logpath), "%s/logs/%s", datapath, logname);
 
-    if (stat(logpath, &st) != 0) {
-        stringreply(msgcode, 154, 0, logname);
-        /*reply(msgcode, "!HSystem error - can't open %s for reading! !0", logname); */
-        return 0;
-    }
-
-    if (st.st_size == 0) {
-        stringreply(msgcode, 310, 0, logname);
-        /*reply(msgcode, "%s is an empty file.", logname); */
-        return 0;
-    }
-
     infile = fopen(logpath, "r");
     if (!infile) {
         stringreply(msgcode, 154, 0, logname);
         /*reply(msgcode, "!HSystem error - can't open %s for reading! !0", logname); */
+        return 0;
+    }
+
+    if (fstat(fileno(infile), &st) != 0) {
+        fclose(infile);
+        stringreply(msgcode, 154, 0, logname);
+        return 0;
+    }
+
+    if (st.st_size == 0) {
+        fclose(infile);
+        stringreply(msgcode, 310, 0, logname);
+        /*reply(msgcode, "%s is an empty file.", logname); */
         return 0;
     }
 
