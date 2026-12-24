@@ -6,9 +6,9 @@ Security fixes are maintained on the active development branch (`master`) and th
 
 | Version | Supported |
 | ------- | --------- |
-| `master` (2.18 dev) | Yes |
-| `2.17a` (latest stable) | Yes |
-| `< 2.17` | No |
+| `master` (2.19 dev) | Yes |
+| `v2.18` (2.18, latest stable) | Yes |
+| `< 2.18` | No |
 
 ## Reporting a Vulnerability
 
