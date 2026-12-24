@@ -4,6 +4,14 @@
 
 TLS/SSL support (powered by OpenSSL with Kernel TLS / kTLS) and `zlib-ng` compression (`MODE Z` / CRC32) are always enabled.
 
+### Quick Links
+- **[Releases & Prebuilt Binaries](https://github.com/glftpd/glftpd/releases)** — Automated Linux x64 and FreeBSD x64 builds
+- **[Changelog](glftpd-LNX_current/changelog)** — Detailed version history and changes
+- **[Upgrading Guide](glftpd-LNX_current/UPGRADING)** — Version-by-version upgrade instructions
+- **[Full Documentation](glftpd-LNX_current/docs/glftpd.docs)** — Complete reference manual and configuration guide
+- **[FAQ](glftpd-LNX_current/docs/glftpd.faq)** — Frequently Asked Questions
+- **IRC:** `#glftpd` on EFnet
+
 ---
 
 ## Table of Contents
@@ -261,7 +269,15 @@ python3 tests/test_injection_defense.py
 ## Documentation & Help
 
 For additional documentation, please consult:
+- [`changelog`](glftpd-LNX_current/changelog) — Release history and recent changes.
+- [`UPGRADING`](glftpd-LNX_current/UPGRADING) — Upgrade instructions across versions.
 - [`glftpd.docs`](glftpd-LNX_current/docs/glftpd.docs) — Complete reference manual and configuration guide.
 - [`glftpd.faq`](glftpd-LNX_current/docs/glftpd.faq) — Frequently Asked Questions.
 - [`README.gl_spy`](glftpd-LNX_current/docs/README.gl_spy) — `gl_spy` user manual and keybindings.
 - IRC: `#glftpd` on EFnet.
+
+---
+
+## License
+
+glFTPd is licensed under the [GNU General Public License v3.0 or later (GPL-3.0-or-later)](LICENSE). Third-party files retain their original compatible copyright notices and licenses.

@@ -101,8 +101,8 @@ else
 fi
 trap 'rm -rf "${BUILD_DIR:-}"' EXIT INT TERM HUP
 
-GIT_BRANCH="${GIT_BRANCH:-$(git -c "safe.directory=${ROOT_DIR}" rev-parse --abbrev-ref HEAD 2>/dev/null | tr '/' '-' | tr ' ' '_')}"
-GIT_COMMIT="${GIT_COMMIT:-$(git -c "safe.directory=${ROOT_DIR}" rev-parse --short HEAD 2>/dev/null)}"
+GIT_BRANCH="${GIT_BRANCH:-$( (git -c "safe.directory=${ROOT_DIR}" rev-parse --abbrev-ref HEAD 2>/dev/null || true) | tr '/' '-' | tr ' ' '_')}"
+GIT_COMMIT="${GIT_COMMIT:-$(git -c "safe.directory=${ROOT_DIR}" rev-parse --short HEAD 2>/dev/null || true)}"
 SOURCE_DATE_EPOCH="${SOURCE_DATE_EPOCH:-$(git -c "safe.directory=${ROOT_DIR}" log -1 --format=%ct 2>/dev/null || echo 0)}"
 export SOURCE_DATE_EPOCH
 
