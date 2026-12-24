@@ -2,6 +2,8 @@
 
 **glFTPd** is a high-performance, feature-rich, and secure FTP daemon designed for Linux, FreeBSD, and POSIX-compatible Unix systems. It offers an advanced permission system, virtual filesystem abstraction, integrated dupe checking, bandwidth quotas, scripting triggers, site commands, and real-time shared-memory tracking.
 
+The full glFTPd source code is now publicly available on GitHub at **https://github.com/glftpd/glftpd** under the [GNU GPL v3.0](LICENSE) license.
+
 TLS/SSL support (powered by OpenSSL with Kernel TLS / kTLS) and `zlib-ng` compression (`MODE Z` / CRC32) are always enabled.
 
 ### Quick Links

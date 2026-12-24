@@ -1,7 +1,13 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-glFTPd v2.18 (2027-xx-xx):
+glFTPd v2.18 (2026-12-24):
+New:	glFTPd source code is now publicly available under the GNU GPL v3.0 license at
+	https://github.com/glftpd/glftpd (alongside automated CI builds, releases, and issue tracking).
+Fix:	Hardened security across the daemon and external utilities: replaced dynamic cookie format
+	strings in readme.c with a type-safe formatter, fixed IPv6 normalization bounds checks,
+	replaced shell invocation in nuker with direct execv(), fixed TOCTOU/file-mode/unbounded-write
+	issues, and migrated time calls to reentrant APIs.
 Fix:	Hardened data transfer edge cases: cleared stale errno before SSL_read()/SSL_write() and
 	retried EINTR on TLS/disk I/O, rejected STOR resumes on non-existent files or past-EOF
 	offsets, detected premature close in dl_mmap(), and avoided reallocating active transfer
