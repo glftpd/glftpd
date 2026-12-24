@@ -13,13 +13,13 @@ int comparedir(char *wildcard, char *filename, int csens)
     while (*ptr)
 	ptr++;
     if (*(ptr - 1) != '/') {
-	ptr = (char *) malloc(strlen(filename) + 2);
+	size_t flen = strlen(filename);
+	ptr = (char *) malloc(flen + 2);
 	if (!ptr)
 	    return 0;
-	strcpy(ptr, filename);
-	compare_result = strlen(ptr);	/* temporary use of compare_result */
-	ptr[compare_result] = '/';
-	ptr[compare_result + 1] = '\0';
+	memcpy(ptr, filename, flen);
+	ptr[flen] = '/';
+	ptr[flen + 1] = '\0';
     } else
 	ptr = filename;
     compare_result = compare(wildcard, ptr, csens);

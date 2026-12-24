@@ -1054,9 +1054,14 @@ static char *make_link_path(const char *path, const char *linkname)
         return (char *) strdup(linkname);
 
     bufsiz = linkbuf - path + 1;
-    linkbuf = malloc(bufsiz + strlen(linkname) + 1);
-    memcpy(linkbuf, path, bufsiz);
-    strcpy(linkbuf + bufsiz, linkname);
+    {
+        size_t llen = strlen(linkname) + 1;
+        linkbuf = malloc(bufsiz + llen);
+        if (!linkbuf)
+            return NULL;
+        memcpy(linkbuf, path, bufsiz);
+        memcpy(linkbuf + bufsiz, linkname, llen);
+    }
     return linkbuf;
 }
 #endif

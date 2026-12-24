@@ -290,7 +290,6 @@ int update_user(struct UF user)
     struct stat st;
     struct aclmember *entry;
     int fdes = -1;		/* File descriptor */
-    char work_buff[BUFSIZ];	/* Work buffer */
     char userfile[MAXPATHLEN], userlock[MAXPATHLEN + 16];
     char *CREDITS, *RATIO, *ALLUP, *ALLDN, *WKUP, *WKDN;
     char *DAYUP, *DAYDN, *MONTHUP, *MONTHDN, *NUKE, *file_buff, *p;
@@ -373,6 +372,7 @@ int update_user(struct UF user)
 	return 1;
     }
     strcpy(NUKE, "NUKE ");
+    const size_t linebuff_sz = LINEBUFF;
 
 #undef LINEBUFF
 
@@ -408,103 +408,80 @@ int update_user(struct UF user)
      * General information fields:
      */
 
-    len = snprintf(file_buff, (size_t) fsize, "USER %s\n", (user.custom[0] != '\0') ? user.custom : user.name);
-    if (len > 0 && len < fsize)
-	file_buff += len;
-    len = sprintf(file_buff, "GENERAL %d,%lu %d %lu %lu\n", user.wkly_sec, user.weekly_allotment, user.idle_time, user.traffic_down, user.traffic_up);
-    file_buff += len;
-    len = sprintf(file_buff, "LOGINS %d %d %d %d\n", user.num_logins, user.num_logins_ip, user.max_downloads, user.max_uploads);
-    file_buff += len;
-    len = sprintf(file_buff, "TIMEFRAME %d %d\n", user.inhour, user.outhour);
-    file_buff += len;
-    len = sprintf(file_buff, "FLAGS %.100s\n", user.flags);
-    file_buff += len;
-    len = sprintf(file_buff, "TAGLINE %.64s\n", user.tagline);
-    file_buff += len;
-    len = sprintf(file_buff, "DIR %.64s\n", user.startup_dir);
-    file_buff += len;
-    len = sprintf(file_buff, "ADDED %ld %s\n", user.added_on, user.added_by);
-    file_buff += len;
-    len = sprintf(file_buff, "EXPIRES %ld\n", user.expires_on);
-    file_buff += len;
+    {
+	size_t rem = (size_t) fsize;
+#define EMIT_BUFF(fmt, ...) do { \
+    len = snprintf(file_buff, rem, fmt, __VA_ARGS__); \
+    if (len > 0 && (size_t) len < rem) { file_buff += len; rem -= (size_t) len; } \
+} while (0)
+#define APPEND_LINE(dst, fmt, ...) do { \
+    size_t _cur = strlen(dst); \
+    if (_cur < linebuff_sz - 1) \
+	snprintf((dst) + _cur, linebuff_sz - _cur, fmt, __VA_ARGS__); \
+} while (0)
+	EMIT_BUFF("USER %s\n", (user.custom[0] != '\0') ? user.custom : user.name);
+	EMIT_BUFF("GENERAL %d,%lu %d %lu %lu\n", user.wkly_sec, user.weekly_allotment, user.idle_time, user.traffic_down, user.traffic_up);
+	EMIT_BUFF("LOGINS %d %d %d %d\n", user.num_logins, user.num_logins_ip, user.max_downloads, user.max_uploads);
+	EMIT_BUFF("TIMEFRAME %d %d\n", user.inhour, user.outhour);
+	EMIT_BUFF("FLAGS %.100s\n", user.flags);
+	EMIT_BUFF("TAGLINE %.64s\n", user.tagline);
+	EMIT_BUFF("DIR %.64s\n", user.startup_dir);
+	EMIT_BUFF("ADDED %ld %s\n", user.added_on, user.added_by);
+	EMIT_BUFF("EXPIRES %ld\n", user.expires_on);
 
-    /*
-     * Xfer information fields:
-     */
-    ct = 0;
-    entry = NULL;
-    while (ct < 10 && getaclentry("stat_section", &entry) && ARG1 != NULL) {
-	sprintf(work_buff, "%lld ", user.statsection[ct].credits);
-	strcat(CREDITS, work_buff);
-	sprintf(work_buff, "%d ", user.statsection[ct].ratio);
-	strcat(RATIO, work_buff);
-	sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up, user.statsection[ct].bytes_up, user.statsection[ct].seconds_up);
-	strcat(ALLUP, work_buff);
-	sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down, user.statsection[ct].bytes_down, user.statsection[ct].seconds_down);
-	strcat(ALLDN, work_buff);
-	sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up_wk, user.statsection[ct].bytes_up_wk, user.statsection[ct].seconds_up_wk);
-	strcat(WKUP, work_buff);
-	sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down_wk, user.statsection[ct].bytes_down_wk, user.statsection[ct].seconds_down_wk);
-	strcat(WKDN, work_buff);
-	sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up_day, user.statsection[ct].bytes_up_day, user.statsection[ct].seconds_up_day);
-	strcat(DAYUP, work_buff);
-	sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down_day, user.statsection[ct].bytes_down_day, user.statsection[ct].seconds_down_day);
-	strcat(DAYDN, work_buff);
-	sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_up_month, user.statsection[ct].bytes_up_month, user.statsection[ct].seconds_up_month);
-	strcat(MONTHUP, work_buff);
-	sprintf(work_buff, "%u %llu %lu ", user.statsection[ct].files_down_month, user.statsection[ct].bytes_down_month,
-		user.statsection[ct].seconds_down_month);
-	strcat(MONTHDN, work_buff);
-	sprintf(work_buff, "%lu %u %llu ", user.statsection[ct].last_nuked, user.statsection[ct].times_nuked, user.statsection[ct].bytes_nuked);
-	strcat(NUKE, work_buff);
-	ct++;
-    }
-    len = sprintf(file_buff, "%s\n", CREDITS);
-    file_buff += len;
-    len = sprintf(file_buff, "%s\n", RATIO);
-    file_buff += len;
-    len = sprintf(file_buff, "%s\n", ALLUP);
-    file_buff += len;
-    len = sprintf(file_buff, "%s\n", ALLDN);
-    file_buff += len;
-    len = sprintf(file_buff, "%s\n", WKUP);
-    file_buff += len;
-    len = sprintf(file_buff, "%s\n", WKDN);
-    file_buff += len;
-    len = sprintf(file_buff, "%s\n", DAYUP);
-    file_buff += len;
-    len = sprintf(file_buff, "%s\n", DAYDN);
-    file_buff += len;
-    len = sprintf(file_buff, "%s\n", MONTHUP);
-    file_buff += len;
-    len = sprintf(file_buff, "%s\n", MONTHDN);
-    file_buff += len;
-    len = sprintf(file_buff, "%s\n", NUKE);
-    file_buff += len;
-    len = sprintf(file_buff, "TIME %d %ld %d %ld\n", user.login_times, user.last_on, user.time_limit, user.time_on_today);
-    file_buff += len;
-    /*
-     * GROUPS:
-     */
-    for (ct = 0; ct < 10 && user.group_user[ct][0] != '\0'; ct++) {
-	len = sprintf(file_buff, "GROUP %.15s %d\n", user.group_user[ct], ug.group_admin[ct]);
-	file_buff += len;
-    }
-    for (ct = 0; ct < 10 && user.group_priv[ct][0] != '\0'; ct++) {
-	len = sprintf(file_buff, "PRIVATE %.100s\n", user.group_priv[ct]);
-	file_buff += len;
-    }
-    ip_ptr = user.ip;
-    while (ip_ptr != NULL) {
-	if (ip_ptr->host[0] != '\0') {	/* Skip empty entries */
-	    if (ip_ptr->is_dns) {
-		len = sprintf(file_buff, "DNS %s\n", ip_ptr->host);
-	    } else {
-		len = sprintf(file_buff, "IP %s\n", ip_ptr->host);
-	    }
-	    file_buff += len;
+	/*
+	 * Xfer information fields:
+	 */
+	ct = 0;
+	entry = NULL;
+	while (ct < 10 && getaclentry("stat_section", &entry) && ARG1 != NULL) {
+	    APPEND_LINE(CREDITS, "%lld ", user.statsection[ct].credits);
+	    APPEND_LINE(RATIO, "%d ", user.statsection[ct].ratio);
+	    APPEND_LINE(ALLUP, "%u %llu %lu ", user.statsection[ct].files_up, user.statsection[ct].bytes_up, user.statsection[ct].seconds_up);
+	    APPEND_LINE(ALLDN, "%u %llu %lu ", user.statsection[ct].files_down, user.statsection[ct].bytes_down, user.statsection[ct].seconds_down);
+	    APPEND_LINE(WKUP, "%u %llu %lu ", user.statsection[ct].files_up_wk, user.statsection[ct].bytes_up_wk, user.statsection[ct].seconds_up_wk);
+	    APPEND_LINE(WKDN, "%u %llu %lu ", user.statsection[ct].files_down_wk, user.statsection[ct].bytes_down_wk, user.statsection[ct].seconds_down_wk);
+	    APPEND_LINE(DAYUP, "%u %llu %lu ", user.statsection[ct].files_up_day, user.statsection[ct].bytes_up_day, user.statsection[ct].seconds_up_day);
+	    APPEND_LINE(DAYDN, "%u %llu %lu ", user.statsection[ct].files_down_day, user.statsection[ct].bytes_down_day, user.statsection[ct].seconds_down_day);
+	    APPEND_LINE(MONTHUP, "%u %llu %lu ", user.statsection[ct].files_up_month, user.statsection[ct].bytes_up_month, user.statsection[ct].seconds_up_month);
+	    APPEND_LINE(MONTHDN, "%u %llu %lu ", user.statsection[ct].files_down_month, user.statsection[ct].bytes_down_month, user.statsection[ct].seconds_down_month);
+	    APPEND_LINE(NUKE, "%lu %u %llu ", user.statsection[ct].last_nuked, user.statsection[ct].times_nuked, user.statsection[ct].bytes_nuked);
+	    ct++;
 	}
-	ip_ptr = ip_ptr->next;
+	EMIT_BUFF("%s\n", CREDITS);
+	EMIT_BUFF("%s\n", RATIO);
+	EMIT_BUFF("%s\n", ALLUP);
+	EMIT_BUFF("%s\n", ALLDN);
+	EMIT_BUFF("%s\n", WKUP);
+	EMIT_BUFF("%s\n", WKDN);
+	EMIT_BUFF("%s\n", DAYUP);
+	EMIT_BUFF("%s\n", DAYDN);
+	EMIT_BUFF("%s\n", MONTHUP);
+	EMIT_BUFF("%s\n", MONTHDN);
+	EMIT_BUFF("%s\n", NUKE);
+	EMIT_BUFF("TIME %d %ld %d %ld\n", user.login_times, user.last_on, user.time_limit, user.time_on_today);
+	/*
+	 * GROUPS:
+	 */
+	for (ct = 0; ct < 10 && user.group_user[ct][0] != '\0'; ct++) {
+	    EMIT_BUFF("GROUP %.15s %d\n", user.group_user[ct], ug.group_admin[ct]);
+	}
+	for (ct = 0; ct < 10 && user.group_priv[ct][0] != '\0'; ct++) {
+	    EMIT_BUFF("PRIVATE %.100s\n", user.group_priv[ct]);
+	}
+	ip_ptr = user.ip;
+	while (ip_ptr != NULL) {
+	    if (ip_ptr->host[0] != '\0') {	/* Skip empty entries */
+		if (ip_ptr->is_dns) {
+		    EMIT_BUFF("DNS %s\n", ip_ptr->host);
+		} else {
+		    EMIT_BUFF("IP %s\n", ip_ptr->host);
+		}
+	    }
+	    ip_ptr = ip_ptr->next;
+	}
+#undef APPEND_LINE
+#undef EMIT_BUFF
     }
     seteuid(0);
     fdes = open(userlock, O_CREAT | O_WRONLY | O_TRUNC, 0644);
@@ -1093,7 +1070,7 @@ void wait_for_unlock(char *username)
     int retry_delay = 200000;	/* in microseconds */
     char locktext[50];		/* lockfiles may contain status messages */
 
-    sprintf(lockfilename, "%s%s/users/%s.lock", rootpath, datapath, username);
+    snprintf(lockfilename, sizeof(lockfilename), "%s%s/users/%s.lock", rootpath, datapath, username);
 
     while (times_tried < max_tries) {
 	times_tried++;
@@ -1134,7 +1111,7 @@ void unlock_userfile(char *username)
        because the lockfiles get created by user root who's
        the only one with write access in the users-dir. */
 
-    sprintf(lockfilename, "%s%s/users/%s.lock", rootpath, datapath, username);
+    snprintf(lockfilename, sizeof(lockfilename), "%s%s/users/%s.lock", rootpath, datapath, username);
 
     seteuid(0);
 
@@ -1154,7 +1131,7 @@ int lock_userfile(char *username)
     if (invaliduser(username, 0))
 	return 1;		/* failure */
 
-    sprintf(lockfilename, "%s%s/users/%s.lock", rootpath, datapath, username);
+    snprintf(lockfilename, sizeof(lockfilename), "%s%s/users/%s.lock", rootpath, datapath, username);
 
     wait_for_unlock(username);
     seteuid(0);

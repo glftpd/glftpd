@@ -1110,12 +1110,13 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                         entry = NULL;
                         getaclentry("stat_section", &entry);
                         while (ct < 10 && getaclentry("stat_section", &entry) && ARG1) {
-                            if (ARG2 && strcasecmp("yes", ARG2)) {
-                                strcat(tempbuf, " -");
-                            } else {
-                                char cred[40];  /* creds are long long, 64bit on those archs supported which gives a number of about 20 digits which is over a zebibyte of credits */
-                                sprintf(cred, " %.1f%s", calc_display_val_signed(uf.statsection[ct].credits, sizeindex), sizeunits[sizeindex]);
-                                strcat(tempbuf, cred);
+                            size_t tlen = strlen(tempbuf);
+                            if (tlen < sizeof(tempbuf) - 1) {
+                                if (ARG2 && strcasecmp("yes", ARG2)) {
+                                    snprintf(tempbuf + tlen, sizeof(tempbuf) - tlen, " -");
+                                } else {
+                                    snprintf(tempbuf + tlen, sizeof(tempbuf) - tlen, " %.1f%s", calc_display_val_signed(uf.statsection[ct].credits, sizeindex), sizeunits[sizeindex]);
+                                }
                             }
                             ++ct;
                         }

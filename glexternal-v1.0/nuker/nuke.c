@@ -1202,17 +1202,22 @@ char *nuke_cookie_fmt(char *inbuf, char *outbuf)
     int x = 0;
     struct aclmember *entry = NULL;
 
-    strcpy(outbuf, inbuf);
-    inptr = strrchr(inbuf, '/') + 1;
-    outptr = strrchr(outbuf, '/') + 1;
+    snprintf(outbuf, MAXPATHLEN, "%s", inbuf);
+    inptr = strrchr(inbuf, '/');
+    outptr = strrchr(outbuf, '/');
+    if (!inptr || !outptr)
+	return outbuf;
+    inptr++;
+    outptr++;
     if (getaclentry("nukedir_style", &entry) && ARG0) {
-	while (ARG0[x] != '\0') {
+	char *outend = outbuf + MAXPATHLEN - 1;
+	while (ARG0[x] != '\0' && outptr < outend) {
 	    if (ARG0[x] != '%')
 		*outptr++ = ARG0[x];
 	    else {
 		switch (ARG0[++x]) {
 		case 'N':
-		    while (*inptr)
+		    while (*inptr && outptr < outend)
 			*outptr++ = *inptr++;
 		    break;
 		case '%':
@@ -1220,7 +1225,8 @@ char *nuke_cookie_fmt(char *inbuf, char *outbuf)
 		    break;
 		default:
 		    *outptr++ = '%';
-		    *outptr++ = '?';
+		    if (outptr < outend)
+			*outptr++ = '?';
 		    break;
 		}
 	    }

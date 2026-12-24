@@ -594,8 +594,12 @@ void list_user_groups(int msgcode, int sysop)
             shown = 0;
         }
 
-        sprintf(namebuf, " *%-15.15s ", ug.group_priv[ct]);
-        strcat(outbuf, namebuf);
+        snprintf(namebuf, sizeof(namebuf), " *%-15.15s ", ug.group_priv[ct]);
+        {
+            size_t olen = strlen(outbuf);
+            if (olen < sizeof(outbuf) - 1)
+                snprintf(outbuf + olen, sizeof(outbuf) - olen, "%s", namebuf);
+        }
     }
     if (outbuf[0] != '\0')
         lreply(msgcode, "%s", outbuf);
@@ -760,13 +764,13 @@ void groupinfo(int msgcode, char *args)
             else if (isgadmin(&ug, whichgrp))
                 uname[0] = '+';
 
-            strcpy(cc.cookie_temp1, uname);
+            gl_auto_check_strcpy(cc.cookie_temp1, uname, sizeof(cc.cookie_temp1));
             sprintf(cc.cookie_temp2, "%d", ug.statsection[SECTION].files_up);
             sprintf(cc.cookie_temp3, "%f", calc_display_val(ug.statsection[SECTION].bytes_up, sizeindex));
             sprintf(cc.cookie_temp4, "%d", ug.statsection[SECTION].files_down);
             sprintf(cc.cookie_temp5, "%f", calc_display_val(ug.statsection[SECTION].bytes_down, sizeindex));
-            strcpy(cc.cookie_temp6, tempbuf);
-            strcpy(cc.cookie_temp7, tagline);
+            gl_auto_check_strcpy(cc.cookie_temp6, tempbuf, sizeof(cc.cookie_temp6));
+            gl_auto_check_strcpy(cc.cookie_temp7, tagline, sizeof(cc.cookie_temp7));
             if (ug.wkly_sec == SECTION)
                 sprintf(cc.cookie_temp8, "%f", calc_display_val(ug.weekly_allotment, sizeindex));
             else
