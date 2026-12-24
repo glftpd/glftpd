@@ -23,8 +23,14 @@ void dupelog(char *logdir)
     uid_t oldid = geteuid();
 
     timenow += zonecorr;
-    ptr = (struct tm *) localtime(&timenow);
-    strftime(frame_buf, 64, "%m%d%y", ptr);
+    {
+        struct tm tm_buf;
+        ptr = localtime_r(&timenow, &tm_buf);
+        if (ptr)
+            strftime(frame_buf, 64, "%m%d%y", ptr);
+        else
+            snprintf(frame_buf, sizeof(frame_buf), "000000");
+    }
 
     if (strrchr(logdir, '/') != (char *) NULL)
         snprintf(dnbuff, sizeof(dnbuff), "%s %s\n", frame_buf, strrchr(logdir, '/') + 1);
@@ -261,8 +267,12 @@ void sitedupe(int msgcode, char *dupename)
                 list = list->next;
             }
             list->next = NULL;
-            list->word = (char *) malloc((strlen(dupebuff) + 1) * sizeof(char));
-            strcpy(list->word, dupebuff);
+            {
+                size_t dlen = strlen(dupebuff) + 1;
+                list->word = (char *) malloc(dlen);
+                if (list->word)
+                    memcpy(list->word, dupebuff, dlen);
+            }
             if (listed == max) {
                 list = list_head;
                 list_head = list->next;

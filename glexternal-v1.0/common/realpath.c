@@ -22,7 +22,7 @@ char *real_path(const char *pathname, char *result)
 	return (NULL);
     }
 
-    strncpy(curpath, pathname, sizeof(curpath));
+    snprintf(curpath, sizeof(curpath), "%s", pathname);
 
     if (*pathname != '/') {
 	if (!getcwd(workpath, MAXPATHLEN)) {
@@ -68,23 +68,29 @@ char *real_path(const char *pathname, char *result)
 	else
 	    *ptr = '\0';
 
-	strcpy(namebuf, workpath);
+	snprintf(namebuf, sizeof(namebuf), "%s", workpath);
 	for (last = namebuf; *last; last++)
 	    continue;
-	if ((last == namebuf) || (*--last != '/'))
-	    strcat(namebuf, "/");
-	strcat(namebuf, where);
+	if ((last == namebuf) || (*--last != '/')) {
+	    size_t nlen = strlen(namebuf);
+	    if (nlen < sizeof(namebuf) - 1)
+		snprintf(namebuf + nlen, sizeof(namebuf) - nlen, "/%s", where);
+	} else {
+	    size_t nlen = strlen(namebuf);
+	    if (nlen < sizeof(namebuf) - 1)
+		snprintf(namebuf + nlen, sizeof(namebuf) - nlen, "%s", where);
+	}
 
 	where = ++ptr;
 	if (lstat(namebuf, &sbuf) == -1) {
-	    strcpy(result, namebuf);
+	    snprintf(result, MAXPATHLEN, "%s", namebuf);
 	    return (NULL);
 	}
 	/* was IFLNK */
 	if ((sbuf.st_mode & S_IFMT) == S_IFLNK) {
-	    len = readlink(namebuf, linkpath, MAXPATHLEN);
-	    if (len == 0) {
-		strcpy(result, namebuf);
+	    len = readlink(namebuf, linkpath, sizeof(linkpath) - 1);
+	    if (len <= 0) {
+		snprintf(result, MAXPATHLEN, "%s", namebuf);
 		return (NULL);
 	    }
 	    *(linkpath + len) = '\0';	/* readlink doesn't null-terminate
@@ -92,22 +98,23 @@ char *real_path(const char *pathname, char *result)
 	    if (*linkpath == '/')
 		*workpath = '\0';
 	    if (*where) {
-		strcat(linkpath, "/");
-		strcat(linkpath, where);
+		size_t llen = strlen(linkpath);
+		if (llen < sizeof(linkpath) - 1)
+		    snprintf(linkpath + llen, sizeof(linkpath) - llen, "/%s", where);
 	    }
-	    strcpy(curpath, linkpath);
+	    snprintf(curpath, sizeof(curpath), "%s", linkpath);
 	    goto loop;
 	}
 	if ((sbuf.st_mode & S_IFDIR) == S_IFDIR) {
-	    strcpy(workpath, namebuf);
+	    snprintf(workpath, sizeof(workpath), "%s", namebuf);
 	    continue;
 	}
 	if (*where) {
-	    strcpy(result, namebuf);
+	    snprintf(result, MAXPATHLEN, "%s", namebuf);
 	    return (NULL);	/* path/notadir/morepath */
 	} else
-	    strcpy(workpath, namebuf);
+	    snprintf(workpath, sizeof(workpath), "%s", namebuf);
     }
-    strcpy(result, workpath);
+    snprintf(result, MAXPATHLEN, "%s", workpath);
     return (result);
 }

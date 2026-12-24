@@ -564,10 +564,14 @@ void list_user_groups(int msgcode, int sysop)
             shown = 0;
         }
         if (ug.group_admin[ct])
-            sprintf(namebuf, " @%-15.15s ", ug.group_user[ct]);
+            snprintf(namebuf, sizeof(namebuf), " @%-15.15s ", ug.group_user[ct]);
         else
-            sprintf(namebuf, " %-15.15s ", ug.group_user[ct]);
-        strcat(outbuf, namebuf);
+            snprintf(namebuf, sizeof(namebuf), " %-15.15s ", ug.group_user[ct]);
+        {
+            size_t olen = strlen(outbuf);
+            if (olen < sizeof(outbuf) - 1)
+                snprintf(outbuf + olen, sizeof(outbuf) - olen, "%s", namebuf);
+        }
     }
     if (outbuf[0] != '\0')
         lreply(msgcode, "%s", outbuf);
@@ -653,7 +657,7 @@ int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int ch
     while (grf != NULL) {
         if (!check_case) {
             if (!strcasecmp(whichgrp, grf->grf_entry->gr_name)) {
-                strcpy(whichgrp, grf->grf_entry->gr_name);
+                memcpy(whichgrp, grf->grf_entry->gr_name, strlen(whichgrp) + 1);
                 /* replace group name in case capitalization differed */
                 return 1;
             }
@@ -675,7 +679,7 @@ int isgroup(char *whichgrp, char check_private, char check_priv_restrict, int ch
     while (getaclentry("privgroup", &entry) && ARG0) {
         if (!check_case) {
             if (!strcasecmp(whichgrp, ARG0)) {
-                strcpy(whichgrp, ARG0);
+                memcpy(whichgrp, ARG0, strlen(whichgrp) + 1);
                 return 2;
             }
         } else {
@@ -750,7 +754,7 @@ void groupinfo(int msgcode, char *args)
             else
                 gl_auto_check_strcpy(tagline, ug.tagline, sizeof(tagline));
 
-            sprintf(uname, " %s", ug.name);
+            snprintf(uname, sizeof(uname), " %s", ug.name);
             if (has_type(ug.flags, _SITEOP_))
                 uname[0] = '*';
             else if (isgadmin(&ug, whichgrp))
@@ -1050,7 +1054,7 @@ int first_gadmin_group(char *groupname)
 
     for (ct = 0; ct < 10 && uf.group_user[(int) ct][0] != '\0'; ct++) {
         if (uf.group_admin[(int) ct] == 1) {
-            strcpy(groupname, uf.group_user[(int) ct]); /* replace groupname with the first gadmin group */
+            snprintf(groupname, sizeof(uf.group_user[0]), "%s", uf.group_user[(int) ct]);       /* replace groupname with the first gadmin group */
             return 1;           /* found the first match */
         }
     }

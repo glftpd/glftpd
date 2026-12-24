@@ -163,7 +163,7 @@ void show_bytes(int msgcode, int maxlines)
                     } else if (uploader[ct].names[0] == '\0') {
                         uploader[ct].bytes = (unsigned long) st.st_size;
                         tot_percent += (unsigned long) st.st_size;
-                        strcpy(uploader[ct].names, user);
+                        gl_auto_check_strcpy(uploader[ct].names, user, sizeof(uploader[ct].names));
                         count = st.st_gid % 100;
                         count = st.st_gid - count;
                         gl_auto_check_strcpy(uploader[ct].group, (char *) getgroup(count), sizeof(uploader[ct].group));
@@ -194,9 +194,9 @@ void show_bytes(int msgcode, int maxlines)
             cc.cookie_count++;
             commafmt(numbuf, 64, uploader[ct].bytes);
             sprintf(cc.cookie_temp3, "%lu", uploader[ct].bytes);
-            strcpy(cc.cookie_temp4, uploader[ct].names);
-            strcpy(cc.cookie_temp8, uploader[ct].group);
-            strcpy(cc.cookie_temp6, numbuf);
+            gl_auto_check_strcpy(cc.cookie_temp4, uploader[ct].names, sizeof(cc.cookie_temp4));
+            gl_auto_check_strcpy(cc.cookie_temp8, uploader[ct].group, sizeof(cc.cookie_temp8));
+            gl_auto_check_strcpy(cc.cookie_temp6, numbuf, sizeof(cc.cookie_temp6));
             sprintf(cc.cookie_temp7, "%d", uploader[ct].files);
             cookiefmt(msgcode, COOKIE, line, sizeof(line), NULL);
             lreply(msgcode, "%s", line);
@@ -237,14 +237,17 @@ int list_deleted_users(int msgcode)
         /* TODO: fix truncation and use dynamic cols */
         /* usernames are truncated to 11 chars + 1 space, we have 60-3 = 57 chars free for cols,
          * 57 / 12 = 4 cols */
+        {
+            size_t slen = strlen(sendstr);
+            if (slen < sizeof(sendstr) - 1)
+                snprintf(sendstr + slen, sizeof(sendstr) - slen, "%s", tempbuf);
+        }
         if (on_item < 4) {
-            strcat(sendstr, tempbuf);
             on_item++;
         } else {
-            strcat(sendstr, tempbuf);
             lreply(msgcode, "%s", sendstr);
             memset(sendstr, '\0', sizeof(sendstr));
-            strcpy(sendstr, "|!B!5 ");
+            gl_auto_check_strcpy(sendstr, "|!B!5 ", sizeof(sendstr));
             on_item = 1;
         }
     }
@@ -526,11 +529,14 @@ int userlist(int msgcode)
         if (!has_access_ug("hideuser", 1, 0, NULL) || has_type(uf.flags, _SITEOP_)) {
             numusers++;
             sprintf(tempbuf, "%-11.11s ", ug.name);
+            {
+                size_t slen = strlen(sendstr);
+                if (slen < sizeof(sendstr) - 1)
+                    snprintf(sendstr + slen, sizeof(sendstr) - slen, "%s", tempbuf);
+            }
             if (on_item < 6) {
-                strcat(sendstr, tempbuf);
                 on_item++;
             } else {
-                strcat(sendstr, tempbuf);
                 stringreply(msgcode, 438, 1, sendstr);
                 /*lreply(msgcode, "!5!H%s!0", sendstr); */
                 memset(sendstr, '\0', sizeof(sendstr));
@@ -1268,7 +1274,8 @@ int send_msg(int msgcode, char *msgstr, int send_reply)
     }
 
     if (!append) {
-        snprintf(work_buff, sizeof(work_buff), "!HFrom: !C%.23s !H(!C%.24s!H)!0\n", (send_reply == 2) ? "glFtpD" : uf.name, ctime(&curtime));
+        char cbuf[32];
+        snprintf(work_buff, sizeof(work_buff), "!HFrom: !C%.23s !H(!C%.24s!H)!0\n", (send_reply == 2) ? "glFtpD" : uf.name, ctime_r(&curtime, cbuf) ? cbuf : "");
         write(fdes, work_buff, strlen(work_buff));
 
         bzero(work_buff, sizeof(work_buff));
@@ -1420,7 +1427,10 @@ void seen_user(int msgcode, char *user)
             return;
         }
     }
-    snprintf(tempbuf, 255, "%s", ctime(&ug.last_on));
+    {
+        char cbuf[32];
+        snprintf(tempbuf, sizeof(tempbuf), "%s", ctime_r(&ug.last_on, cbuf) ? cbuf : "");
+    }
     trim(tempbuf);
     stringreply(msgcode, 466, 0, user, tempbuf);
     /*reply(msgcode, "I last saw %.23s on %s", user, tempbuf); */
@@ -1592,7 +1602,7 @@ int sitewipe(int msgcode, char *name)
         }
     }
 
-    strcpy(tempbuff, namebuff); /* tempbuff will become parent directory */
+    gl_auto_check_strcpy(tempbuff, namebuff, sizeof(tempbuff)); /* tempbuff will become parent directory */
     tmpptr = strrchr(tempbuff, '/');
     if (tmpptr == NULL) {       /* no parent directory?? */
         stringreply(msgcode, 470, 0);

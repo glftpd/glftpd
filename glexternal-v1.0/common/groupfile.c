@@ -233,7 +233,7 @@ int load_groupfile(char *groupname)
 		trim(gf.groupinfo);
 		continue;
 	    }
-	    strcpy(record.keyword, ptr);
+	    snprintf(record.keyword, sizeof(record.keyword), "%s", ptr);
 	    cnt = 0;
 	    while ((ptr = strtok(NULL, " \t\r\n")) != NULL) {
 		if (cnt > MAX_GARGS)	/*MAX ARGS allowed in LINE */

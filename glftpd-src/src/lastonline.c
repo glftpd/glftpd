@@ -166,14 +166,22 @@ int show_lastonline(int msgcode, char *args)
             continue;
         {
             time_t tmp = log.logon;
-            ptr = (struct tm *) localtime(&tmp);
+            struct tm tm_buf;
+            ptr = localtime_r(&tmp, &tm_buf);
+            if (ptr)
+                strftime(timeon, 10, "%H:%M", ptr);
+            else
+                snprintf(timeon, sizeof(timeon), "--:--");
         }
-        strftime(timeon, 10, "%H:%M", ptr);
         {
             time_t tmp = log.logoff;
-            ptr = (struct tm *) localtime(&tmp);
+            struct tm tm_buf;
+            ptr = localtime_r(&tmp, &tm_buf);
+            if (ptr)
+                strftime(timeoff, 10, "%H:%M", ptr);
+            else
+                snprintf(timeoff, sizeof(timeoff), "--:--");
         }
-        strftime(timeoff, 10, "%H:%M", ptr);
 
         gl_auto_strcpy(cc.cookie_temp1, log.uname);
         gl_auto_strcpy(cc.cookie_temp2, log.gname);

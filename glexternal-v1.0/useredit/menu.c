@@ -494,7 +494,10 @@ void display_userdata(void)
 	//mvwprintw(mainmenu,14, 15, "Group Leech Slots:  %d", ug.gadmin_leech); FIXME
 	mvwprintw(mainmenu, 15, 15, "Time Limit:  %d min.", ug.time_limit);
 	mvwprintw(mainmenu, 16, 15, "Logins:  %d", ug.login_times);
-	mvwprintw(mainmenu, 17, 15, "Last On:  %-45.45s", trim(ctime(&ug.last_on)));
+	{
+	    char cbuf[32];
+	    mvwprintw(mainmenu, 17, 15, "Last On:  %-45.45s", ctime_r(&ug.last_on, cbuf) ? trim(cbuf) : "Unknown");
+	}
 
 	/* IDENT INFO */
 	mvwhline(mainmenu, max_y - 7, 14, 0, 65);
@@ -574,7 +577,10 @@ void display_userdata(void)
 	mvwprintw(mainmenu, 20, 15, "Times Nuked: %d", ug.statsection[win].times_nuked);
 	commafmt(numbuff, 64, ug.statsection[win].bytes_nuked);
 	mvwprintw(mainmenu, 21, 15, "Bytes Nuked: %-s", numbuff);
-	mvwprintw(mainmenu, 22, 15, "Last Nuked:  %-s", trim(ctime(&ug.statsection[win].last_nuked)));
+	{
+	    char cbuf[32];
+	    mvwprintw(mainmenu, 22, 15, "Last Nuked:  %-s", ctime_r(&ug.statsection[win].last_nuked, cbuf) ? trim(cbuf) : "Unknown");
+	}
 
 	if (!strcasecmp(ARG2, "yes")) {
 	    commafmt(numbuff, 64, ug.statsection[win].credits);

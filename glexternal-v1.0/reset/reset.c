@@ -106,12 +106,15 @@ int main(int argc, char **argv, char **envp)
 void reset_stats(void)
 {
     struct aclmember *entry;
+    struct tm tm_buf;
     struct tm *timebuf;
     time_t curtime;
     register int cnt = 0;
 
     time(&curtime);
-    timebuf = localtime(&curtime);
+    timebuf = localtime_r(&curtime, &tm_buf);
+    if (!timebuf)
+	return;
 
     entry = NULL;
     while (getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {

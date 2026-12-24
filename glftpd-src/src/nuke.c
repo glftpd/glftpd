@@ -98,9 +98,9 @@ void nuke_empty_dir(char *dirname, char *message, int del)
     /* get the name of the nukee */
     stat(namebuf, &st);
     if ((p = get_pw_uid(st.st_uid)) == NULL)
-        strcpy(nukee, ":UNKNOWN:");
+        gl_auto_check_strcpy(nukee, ":UNKNOWN:", sizeof(nukee));
     else
-        strcpy(nukee, p->pw_name);
+        gl_auto_check_strcpy(nukee, p->pw_name, sizeof(nukee));
 
     if (del || rename(dirname, workbuf) != 0) {
         /*delete the dir an all in it */
@@ -505,7 +505,7 @@ void add_file_info(struct stat *st)
     if (nuke_queue == NULL)     /* GL-52: malloc NULL-check (both branches above) */
         return;
     nuke_queue->next = NULL;
-    strcpy(nuke_queue->nukee, temp_name);
+    gl_auto_check_strcpy(nuke_queue->nukee, temp_name, sizeof(nuke_queue->nukee));
     nuke_queue->bytes = (unsigned long long) st->st_size;
     nuke_queue->files = 1;
     if (st->st_mtime >= daystart())
@@ -1024,9 +1024,9 @@ int unnuke(int msgc, char *args)
         /* get the name of the nukee */
         stat(namebuf, &st);
         if ((p = get_pw_uid(st.st_uid)) == NULL)
-            strcpy(nukee, ":UNKNOWN:");
+            gl_auto_check_strcpy(nukee, ":UNKNOWN:", sizeof(nukee));
         else
-            strcpy(nukee, p->pw_name);
+            gl_auto_check_strcpy(nukee, p->pw_name, sizeof(nukee));
 
         /* update the user_nuke stats */
         if (p && !lockload_userfile(nukee)) {
@@ -1276,17 +1276,22 @@ char *nuke_cookie_fmt(char *inbuf, char *outbuf)
     int x = 0;
     struct aclmember *entry = NULL;
 
-    strcpy(outbuf, inbuf);
-    inptr = strrchr(inbuf, '/') + 1;
-    outptr = strrchr(outbuf, '/') + 1;
+    gl_trunc_strcpy(outbuf, inbuf, MAXPATHLEN);
+    inptr = strrchr(inbuf, '/');
+    outptr = strrchr(outbuf, '/');
+    if (!inptr || !outptr)
+        return outbuf;
+    inptr++;
+    outptr++;
     if (getaclentry("nukedir_style", &entry) && ARG0) {
-        while (ARG0[x] != '\0') {
+        char *outend = outbuf + MAXPATHLEN - 1;
+        while (ARG0[x] != '\0' && outptr < outend) {
             if (ARG0[x] != '%')
                 *outptr++ = ARG0[x];
             else {
                 switch (ARG0[++x]) {
                 case 'N':
-                    while (*inptr)
+                    while (*inptr && outptr < outend)
                         *outptr++ = *inptr++;
                     break;
                 case '%':
@@ -1294,7 +1299,8 @@ char *nuke_cookie_fmt(char *inbuf, char *outbuf)
                     break;
                 default:
                     *outptr++ = '%';
-                    *outptr++ = '?';
+                    if (outptr < outend)
+                        *outptr++ = '?';
                     break;
                 }
             }

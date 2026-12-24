@@ -36,7 +36,10 @@ void log_wtmp(char *line, ...)
     vsnprintf(work_buff, sizeof work_buff, line, argp);
     va_end(argp);
     bzero(frame_buf, sizeof(frame_buf));
-    snprintf(frame_buf, sizeof(frame_buf), "%s", ctime(&timenow));
+    {
+	char cbuf[32];
+	snprintf(frame_buf, sizeof(frame_buf), "%s", ctime_r(&timenow, cbuf) ? cbuf : "");
+    }
     trim(frame_buf);
     snprintf(work_buff2, sizeof(work_buff2), "%s %s\n", frame_buf, work_buff);
     write(fdes, work_buff2, strlen(work_buff2));

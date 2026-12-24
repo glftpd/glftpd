@@ -130,7 +130,7 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
 
             if (inputline[0] == '!') {  /* banned ip */
                 exitcode = -1;  /* a match returns denial */
-                strcpy(inputline, inputline + 1);
+                memmove(inputline, inputline + 1, strlen(inputline + 1) + 1);
             } else {
                 exitcode = 1;
             }
@@ -827,19 +827,20 @@ char *normalize_ipv6_addr(char *addr, char *result, unsigned int ressize)
             }
 
             /* fill leading zeroes */
-            if (halfbytes < 4 && pos + 4 - halfbytes < ressize) {
+            if (halfbytes < 4 && pos < ressize && (unsigned int) (4 - halfbytes) < ressize - pos) {
                 /* point to return to */
-                int oripos = pos + 4 - halfbytes;
+                unsigned int pad = (unsigned int) (4 - halfbytes);
+                unsigned int oripos = pos + pad;
 
                 /* move already copied part of field */
-                while (pos && result[pos - 1] != ':' && result[pos - 1] != '@') {
-                    /* (4 - halfbytes) - 1 as pos has already moved one char */
-                    result[pos + 3 - halfbytes] = result[pos - 1];
+                while (pos > 0 && result[pos - 1] != ':' && result[pos - 1] != '@') {
+                    if (pos - 1 + pad < ressize)
+                        result[pos - 1 + pad] = result[pos - 1];
                     --pos;
                 }
 
                 /* add zeroes */
-                while (halfbytes < 4) {
+                while (halfbytes < 4 && pos < ressize) {
                     result[pos++] = '0';
                     ++halfbytes;
                 }
@@ -857,15 +858,16 @@ char *normalize_ipv6_addr(char *addr, char *result, unsigned int ressize)
                 for (int i = 1; addr[i]; ++i)
                     delims += (addr[i] == ':') ? 1 : 0;
 
-                if (pos + ((7 - delims) * 5) < ressize) {
+                if (delims <= 7 && ((7 - delims) * 5) < ressize - pos) {
                     /* expand */
-                    while (delims < 7) {
+                    while (delims < 7 && pos + 5 <= ressize) {
                         halfbytes = 0;
-                        while (halfbytes < 4) {
+                        while (halfbytes < 4 && pos < ressize) {
                             result[pos++] = '0';
                             ++halfbytes;
                         }
-                        result[pos++] = ':';
+                        if (pos < ressize)
+                            result[pos++] = ':';
                         ++delims;
                     }
                 } else
@@ -873,9 +875,9 @@ char *normalize_ipv6_addr(char *addr, char *result, unsigned int ressize)
                 ++addr;
 
                 /* special case :: at end */
-                if (!(*addr) && pos + 4 < ressize) {
+                if (!(*addr) && pos < ressize && 4 < ressize - pos) {
                     halfbytes = 0;
-                    while (halfbytes < 4) {
+                    while (halfbytes < 4 && pos < ressize) {
                         result[pos++] = '0';
                         ++halfbytes;
                     }

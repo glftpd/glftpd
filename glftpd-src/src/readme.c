@@ -20,7 +20,7 @@
 #include "headers.h"
 
 struct cookie_struct cc;
-char lldhmbuf[40];
+char lldhmbuf[64];
 
 int show_message(int msgcode, char *msgname);
 void exec_cookie(int msgcode, char *filename);
@@ -35,6 +35,8 @@ void ll_hms_format(time_t dirtime)
     int minutes = 0;
 
     difftime = timenow - dirtime;
+    if (difftime < 0)
+        difftime = 0;
 
     while (difftime >= (time_t) 86400) {
         difftime -= (time_t) 86400;
@@ -52,12 +54,12 @@ void ll_hms_format(time_t dirtime)
     }
 
     if (days != 0)
-        sprintf(lldhmbuf, "%d day%s, %d hour%s, %d minute%s", days, (days == 1) ? "" : "s", hours % 24, (hours == 1) ? "" : "s", minutes % 60,
-                (minutes == 1) ? "" : "s");
+        snprintf(lldhmbuf, sizeof(lldhmbuf), "%d day%s, %d hour%s, %d minute%s", days, (days == 1) ? "" : "s", hours % 24, (hours == 1) ? "" : "s", minutes % 60,
+                 (minutes == 1) ? "" : "s");
     else if (hours != 0)
-        sprintf(lldhmbuf, "%d hour%s, %d minute%s", hours, (hours == 1) ? "" : "s", minutes, (minutes == 1) ? "" : "s");
+        snprintf(lldhmbuf, sizeof(lldhmbuf), "%d hour%s, %d minute%s", hours, (hours == 1) ? "" : "s", minutes, (minutes == 1) ? "" : "s");
     else
-        sprintf(lldhmbuf, "%d minute%s", minutes, (minutes == 1) ? "" : "s");
+        snprintf(lldhmbuf, sizeof(lldhmbuf), "%d minute%s", minutes, (minutes == 1) ? "" : "s");
 }
 
 /* Will always return at least KiB */
@@ -93,43 +95,313 @@ float calc_display_val_signed(signed long long kbytes, unsigned int index)
         return (float) kbytes;
 }
 
-/* GL-37: sanitize a template-supplied printf format so it cannot be used as a
- * format-string attack. Keep at most ONE conversion, from a safe whitelist, with
- * a bounded field width; drop %n, any extra conversions, unknown/oversized ones.
- * Literal text and %% are preserved. Combined with the snprintf() output bounding
- * below, this removes the arbitrary-write, memory-disclosure and overflow. */
-static void cf_sanitize_format(char *fmt)
+/*
+ * Type-safe cookie format engine.
+ * Parses a template-supplied printf-like format specification (%[flags][width][.prec][len]conv)
+ * into structured fields and formats values using only compile-time constant format strings.
+ * Prevents format-string injection, type-mismatch crashes (e.g. %s with an int cookie),
+ * and unbounded field-width/precision expansion.
+ */
+struct cf_fmt_spec {
+    char prefix[256];
+    char suffix[256];
+    int has_conv;
+    int left;
+    int plus;
+    int space;
+    int zero;
+    int alt;
+    int width;
+    int has_prec;
+    int prec;
+    char conv;
+};
+
+static void cf_parse_format(const char *fmt, struct cf_fmt_spec *sp)
 {
-    char safe[255];
-    size_t oi = 0;
-    int have_conv = 0;
-    char *p = fmt;
-    while (*p && oi < sizeof(safe) - 1) {
-        if (*p != '%') { safe[oi++] = *p++; continue; }
-        if (p[1] == '%') {                      /* literal %% */
-            if (oi < sizeof(safe) - 2) { safe[oi++] = '%'; safe[oi++] = '%'; }
+    size_t pi = 0, si = 0;
+    const char *p = fmt;
+
+    memset(sp, 0, sizeof(*sp));
+    while (*p) {
+        if (*p != '%') {
+            if (!sp->has_conv) {
+                if (pi < sizeof(sp->prefix) - 1)
+                    sp->prefix[pi++] = *p;
+            } else {
+                if (si < sizeof(sp->suffix) - 1)
+                    sp->suffix[si++] = *p;
+            }
+            p++;
+            continue;
+        }
+        if (p[1] == '%') {
+            if (!sp->has_conv) {
+                if (pi < sizeof(sp->prefix) - 1)
+                    sp->prefix[pi++] = '%';
+            } else {
+                if (si < sizeof(sp->suffix) - 1)
+                    sp->suffix[si++] = '%';
+            }
             p += 2;
             continue;
         }
-        char *q = p + 1;                        /* parse %[flags][width][.prec][len]conv */
-        while (*q && strchr("-+ #0", *q)) q++;
+        const char *q = p + 1;
+        int left = 0, plus = 0, space = 0, zero = 0, alt = 0;
+        while (*q && strchr("-+ #0", *q)) {
+            if (*q == '-') left = 1;
+            else if (*q == '+') plus = 1;
+            else if (*q == ' ') space = 1;
+            else if (*q == '0') zero = 1;
+            else if (*q == '#') alt = 1;
+            q++;
+        }
         long width = 0;
-        while (*q >= '0' && *q <= '9') { width = width * 10 + (*q - '0'); q++; }
-        if (*q == '.') { q++; while (*q >= '0' && *q <= '9') q++; }
-        while (*q && strchr("hlLjztq", *q)) q++;
+        while (*q >= '0' && *q <= '9') {
+            if (width <= 256)
+                width = width * 10 + (*q - '0');
+            q++;
+        }
+        int has_prec = 0;
+        long prec = 0;
+        if (*q == '.') {
+            has_prec = 1;
+            q++;
+            while (*q >= '0' && *q <= '9') {
+                if (prec <= 256)
+                    prec = prec * 10 + (*q - '0');
+                q++;
+            }
+        }
+        while (*q && strchr("hlLjztq", *q))
+            q++;
         char conv = *q;
-        if (!have_conv && conv && strchr("diouxXeEfFgGaAcs", conv) && width <= 256) {
-            char *r;
-            for (r = p; r <= q && oi < sizeof(safe) - 1; r++) safe[oi++] = *r;
-            have_conv = 1;
+        if (!sp->has_conv && conv && strchr("diouxXeEfFgGaAcs", conv)) {
+            sp->has_conv = 1;
+            sp->left = left;
+            sp->plus = plus;
+            sp->space = space;
+            sp->zero = zero && !left;
+            sp->alt = alt;
+            sp->width = (width > 256) ? 256 : (int) width;
+            sp->has_prec = has_prec;
+            sp->prec = (prec > 256) ? 256 : (int) prec;
+            sp->conv = conv;
             p = q + 1;
         } else {
-            p = conv ? q + 1 : p + 1;           /* drop %n / extra / oversized / junk */
+            p = conv ? q + 1 : p + 1;
         }
     }
-    safe[oi] = '\0';
-    memcpy(fmt, safe, oi + 1);
+    sp->prefix[pi] = '\0';
+    sp->suffix[si] = '\0';
 }
+
+static void cf_emit_padded(char *out, size_t rem, const struct cf_fmt_spec *sp,
+                           const char *sign_prefix, const char *body, int allow_zero_pad)
+{
+    char valbuf[640];
+    size_t slen = strlen(sign_prefix);
+    size_t blen = strlen(body);
+    size_t total = slen + blen;
+    int pad = (sp->width > (int) total) ? (sp->width - (int) total) : 0;
+    size_t pos = 0;
+
+    if (rem == 0)
+        return;
+
+    if (!sp->left && !(allow_zero_pad && sp->zero)) {
+        while (pad-- > 0 && pos < sizeof(valbuf) - 1)
+            valbuf[pos++] = ' ';
+    }
+    for (size_t i = 0; i < slen && pos < sizeof(valbuf) - 1; i++)
+        valbuf[pos++] = sign_prefix[i];
+    if (!sp->left && allow_zero_pad && sp->zero) {
+        while (pad-- > 0 && pos < sizeof(valbuf) - 1)
+            valbuf[pos++] = '0';
+    }
+    for (size_t i = 0; i < blen && pos < sizeof(valbuf) - 1; i++)
+        valbuf[pos++] = body[i];
+    if (sp->left) {
+        while (pad-- > 0 && pos < sizeof(valbuf) - 1)
+            valbuf[pos++] = ' ';
+    }
+    valbuf[pos] = '\0';
+    snprintf(out, rem, "%s%s%s", sp->prefix, valbuf, sp->suffix);
+}
+
+static void cf_fmt_str(char *out, size_t rem, const char *fmt, const char *val)
+{
+    struct cf_fmt_spec sp;
+    char valbuf[512];
+
+    if (rem == 0)
+        return;
+    cf_parse_format(fmt, &sp);
+    if (!sp.has_conv) {
+        snprintf(out, rem, "%s%s", sp.prefix, sp.suffix);
+        return;
+    }
+    if (!val)
+        val = "";
+    if (sp.has_prec)
+        snprintf(valbuf, sizeof(valbuf), sp.left ? "%-*.*s" : "%*.*s", sp.width, sp.prec, val);
+    else
+        snprintf(valbuf, sizeof(valbuf), sp.left ? "%-*s" : "%*s", sp.width, val);
+    snprintf(out, rem, "%s%s%s", sp.prefix, valbuf, sp.suffix);
+}
+
+static void cf_fmt_ustr(char *out, size_t rem, const char *fmt, const unsigned char *val)
+{
+    cf_fmt_str(out, rem, fmt, (const char *) val);
+}
+
+static void cf_fmt_uint(char *out, size_t rem, const char *fmt, unsigned long long val)
+{
+    struct cf_fmt_spec sp;
+    char body[320];
+    const char *sign = "";
+
+    if (rem == 0)
+        return;
+    cf_parse_format(fmt, &sp);
+    if (!sp.has_conv) {
+        snprintf(out, rem, "%s%s", sp.prefix, sp.suffix);
+        return;
+    }
+    int prec = sp.has_prec ? sp.prec : 1;
+    switch (sp.conv) {
+    case 'x':
+        if (sp.alt && val != 0) sign = "0x";
+        snprintf(body, sizeof(body), "%.*llx", prec, val);
+        break;
+    case 'X':
+        if (sp.alt && val != 0) sign = "0X";
+        snprintf(body, sizeof(body), "%.*llX", prec, val);
+        break;
+    case 'o':
+        if (sp.alt && val != 0) sign = "0";
+        snprintf(body, sizeof(body), "%.*llo", prec, val);
+        break;
+    default:
+        snprintf(body, sizeof(body), "%.*llu", prec, val);
+        break;
+    }
+    cf_emit_padded(out, rem, &sp, sign, body, !sp.has_prec);
+}
+
+static void cf_fmt_int(char *out, size_t rem, const char *fmt, long long val)
+{
+    struct cf_fmt_spec sp;
+    char body[320];
+    const char *sign = "";
+    unsigned long long uval;
+
+    if (rem == 0)
+        return;
+    cf_parse_format(fmt, &sp);
+    if (!sp.has_conv) {
+        snprintf(out, rem, "%s%s", sp.prefix, sp.suffix);
+        return;
+    }
+    if (sp.conv == 'u' || sp.conv == 'x' || sp.conv == 'X' || sp.conv == 'o') {
+        cf_fmt_uint(out, rem, fmt, (unsigned long long) val);
+        return;
+    }
+    if (val < 0) {
+        sign = "-";
+        uval = (unsigned long long) (-(val + 1)) + 1ULL;
+    } else {
+        if (sp.plus) sign = "+";
+        else if (sp.space) sign = " ";
+        uval = (unsigned long long) val;
+    }
+    int prec = sp.has_prec ? sp.prec : 1;
+    snprintf(body, sizeof(body), "%.*llu", prec, uval);
+    cf_emit_padded(out, rem, &sp, sign, body, !sp.has_prec);
+}
+
+static void cf_fmt_char(char *out, size_t rem, const char *fmt, char val)
+{
+    struct cf_fmt_spec sp;
+    char s[2];
+
+    if (rem == 0)
+        return;
+    cf_parse_format(fmt, &sp);
+    if (sp.has_conv && strchr("diouxX", sp.conv)) {
+        cf_fmt_int(out, rem, fmt, (long long) val);
+        return;
+    }
+    s[0] = val;
+    s[1] = '\0';
+    cf_fmt_str(out, rem, fmt, s);
+}
+
+static void cf_fmt_dbl(char *out, size_t rem, const char *fmt, double val)
+{
+    struct cf_fmt_spec sp;
+    char body[512];
+    const char *sign = "";
+    int prec;
+
+    if (rem == 0)
+        return;
+    cf_parse_format(fmt, &sp);
+    if (!sp.has_conv) {
+        snprintf(out, rem, "%s%s", sp.prefix, sp.suffix);
+        return;
+    }
+    prec = sp.has_prec ? sp.prec : 6;
+    if (val < 0.0) {
+        sign = "-";
+        val = -val;
+    } else if (sp.plus) {
+        sign = "+";
+    } else if (sp.space) {
+        sign = " ";
+    }
+    switch (sp.conv) {
+    case 'e':
+        snprintf(body, sizeof(body), sp.alt ? "%#.*e" : "%.*e", prec, val);
+        break;
+    case 'E':
+        snprintf(body, sizeof(body), sp.alt ? "%#.*E" : "%.*E", prec, val);
+        break;
+    case 'g':
+        snprintf(body, sizeof(body), sp.alt ? "%#.*g" : "%.*g", prec, val);
+        break;
+    case 'G':
+        snprintf(body, sizeof(body), sp.alt ? "%#.*G" : "%.*G", prec, val);
+        break;
+    case 'F':
+        snprintf(body, sizeof(body), sp.alt ? "%#.*F" : "%.*F", prec, val);
+        break;
+    default:
+        snprintf(body, sizeof(body), sp.alt ? "%#.*f" : "%.*f", prec, val);
+        break;
+    }
+    cf_emit_padded(out, rem, &sp, sign, body, 1);
+}
+
+#define CF_SNPRINTF(out, rem, fmt, val) _Generic((val), \
+    char *:                cf_fmt_str,  \
+    const char *:          cf_fmt_str,  \
+    unsigned char *:       cf_fmt_ustr, \
+    const unsigned char *: cf_fmt_ustr, \
+    float:                 cf_fmt_dbl,  \
+    double:                cf_fmt_dbl,  \
+    char:                  cf_fmt_char, \
+    signed char:           cf_fmt_int,  \
+    unsigned char:         cf_fmt_uint, \
+    short:                 cf_fmt_int,  \
+    unsigned short:        cf_fmt_uint, \
+    int:                   cf_fmt_int,  \
+    unsigned int:          cf_fmt_uint, \
+    long:                  cf_fmt_int,  \
+    unsigned long:         cf_fmt_uint, \
+    long long:             cf_fmt_int,  \
+    unsigned long long:    cf_fmt_uint  \
+)((out), (rem), (fmt), (val))
 
 /* GL-37 output-bounding helpers (rely on outptr/outend locals in cookiefmt) */
 #define OUTREM ((size_t)(outend - outptr))
@@ -227,45 +499,44 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                         format[ct++] = *inptr;
                     inptr++;
                 }
-                cf_sanitize_format(format);     /* GL-37 */
 
                 switch (*++inptr) {
                 case 'c':      /* Count */
-                    snprintf(outptr, OUTREM, format, cc.cookie_count);
+                    CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_count);
                     break;
 
                 case 'A':      /* Last rate */
-                    snprintf(outptr, OUTREM, format, calc_display_val((unsigned long long) calc_time(PID), speedindex));
+                    CF_SNPRINTF(outptr, OUTREM, format, calc_display_val((unsigned long long) calc_time(PID), speedindex));
                     break;
 
                 case 'V':      /* %V: Speed unit to display */
-                    snprintf(outptr, OUTREM, format, speedunits[speedindex]);
+                    CF_SNPRINTF(outptr, OUTREM, format, speedunits[speedindex]);
                     break;
 
                 case 'Y':      /* %Y: Size unit to display */
-                    snprintf(outptr, OUTREM, format, sizeunits[sizeindex]);
+                    CF_SNPRINTF(outptr, OUTREM, format, sizeunits[sizeindex]);
                     break;
 
                 case 'E':      /* %E: Email address */
                     entry = NULL;
                     if (getaclentry("email", &entry) && ARG0)
-                        snprintf(outptr, OUTREM, format, ARG0);
+                        CF_SNPRINTF(outptr, OUTREM, format, ARG0);
                     break;
                 case 'P':      /* %P: SSL status */
                     if (tls_on_data)
-                        snprintf(outptr, OUTREM, format, "ctrl&data");
+                        CF_SNPRINTF(outptr, OUTREM, format, "ctrl&data");
                     else if (tls_on_ctrl)
-                        snprintf(outptr, OUTREM, format, "ctrl");
+                        CF_SNPRINTF(outptr, OUTREM, format, "ctrl");
                     else
-                        snprintf(outptr, OUTREM, format, "none");
+                        CF_SNPRINTF(outptr, OUTREM, format, "none");
                     break;
 
                 case 'F':      /* Free Space in CWD in MiB */
-                    snprintf(outptr, OUTREM, format, (float) free_space);
+                    CF_SNPRINTF(outptr, OUTREM, format, (float) free_space);
                     break;
 
                 case 'X':      /* Free Space in CWD in GiB */
-                    snprintf(outptr, OUTREM, format, (float) free_space_gib);
+                    CF_SNPRINTF(outptr, OUTREM, format, (float) free_space_gib);
                     break;
 
                 case 'M':      /* %M: Max # of users allowed online */
@@ -274,97 +545,101 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                         int mu = atoi(ARG0);
                         if (ARG1)
                             mu += atoi(ARG1);
-                        snprintf(outptr, OUTREM, format, mu);
+                        CF_SNPRINTF(outptr, OUTREM, format, mu);
                     } else
-                        snprintf(outptr, OUTREM, format, max_users);
+                        CF_SNPRINTF(outptr, OUTREM, format, max_users);
                     break;
 
                 case 'B':      /* %B: Number of users currently logged in */
                     switch (*++inptr) {
                     case 'o':  /* show total users loggedin (excl. hidden ones) */
-                        snprintf(outptr, OUTREM, format, users_online(1));
+                        CF_SNPRINTF(outptr, OUTREM, format, users_online(1));
                         break;
                     default:   /* show total users loggedin (incl. hidden ones) */
-                        snprintf(outptr, OUTREM, format, users_online(0));
+                        CF_SNPRINTF(outptr, OUTREM, format, users_online(0));
                         break;
                     }
                     break;
 
                 case 'T':      /* %T: Current time/date */
-                    snprintf(outptr, OUTREM, format, trim(ctime(&curtime)));
+                    {
+                        char cbuf[32];
+                        CF_SNPRINTF(outptr, OUTREM, format, ctime_r(&curtime, cbuf) ? trim(cbuf) : "n/a");
+                    }
                     break;
 
                 case 'D':      /* %D: Date/time current file was last modified */
-                    if (st)
-                        snprintf(outptr, OUTREM, format, trim(ctime(&(st->st_mtime))));
-                    else
-                        snprintf(outptr, OUTREM, format, "n/a");
+                    if (st) {
+                        char cbuf[32];
+                        CF_SNPRINTF(outptr, OUTREM, format, ctime_r(&(st->st_mtime), cbuf) ? trim(cbuf) : "n/a");
+                    } else
+                        CF_SNPRINTF(outptr, OUTREM, format, "n/a");
                     break;
 
                 case 'R':      /* %R: Remotehost */
-                    snprintf(outptr, OUTREM, format, remotehost);
+                    CF_SNPRINTF(outptr, OUTREM, format, remotehost);
                     break;
 
                 case 'H':      /* %H: Hostname */
-                    snprintf(outptr, OUTREM, format, hostname);
+                    CF_SNPRINTF(outptr, OUTREM, format, hostname);
                     break;
 
                 case 'S':      /* SiteName long */
                     entry = NULL;
                     if (getaclentry("sitename_long", &entry) && ARG0)
-                        snprintf(outptr, OUTREM, format, ARG0);
+                        CF_SNPRINTF(outptr, OUTREM, format, ARG0);
                     else
-                        snprintf(outptr, OUTREM, format, "SITE");
+                        CF_SNPRINTF(outptr, OUTREM, format, "SITE");
                     break;
 
                 case 's':      /* SiteName short */
                     entry = NULL;
                     if (getaclentry("sitename_short", &entry) && ARG0)
-                        snprintf(outptr, OUTREM, format, ARG0);
+                        CF_SNPRINTF(outptr, OUTREM, format, ARG0);
                     else
-                        snprintf(outptr, OUTREM, format, "SITE");
+                        CF_SNPRINTF(outptr, OUTREM, format, "SITE");
                     break;
 
                 case 'a':      /* section name from SECTION */
                     get_sect_name_from_num(SECTION, tempbuf);
-                    snprintf(outptr, OUTREM, format, tempbuf);
+                    CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                     break;
 
                 case 'b':      /* section name from pwd */
                     get_sect_name(currentdir, tempbuf);
-                    snprintf(outptr, OUTREM, format, tempbuf);
+                    CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                     break;
 
                 case 'd':      /* Current Dir stripped */
                     if (strrchr(currentdir, '/') != NULL) {
                         gl_auto_check_strcpy(tempbuf, strrchr(currentdir, '/') + 1, sizeof(tempbuf));
-                        snprintf(outptr, OUTREM, format, tempbuf);
+                        CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                     } else
-                        snprintf(outptr, OUTREM, format, online[PID].currentdir);
+                        CF_SNPRINTF(outptr, OUTREM, format, online[PID].currentdir);
                     break;
 
                 case 'o':      /* Oneliners */
                     switch (*++inptr) {
                     case 'u':  /* username */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp1);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp1);
                         break;
                     case 'g':  /* Primary groupname */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp2);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp2);
                         break;
                     case 't':  /* Tagline */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp3);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp3);
                         break;
                     case 'D':  /* day */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp4);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp4);
                         break;
                     case 'M':  /* month */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp5);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp5);
                         break;
                     case 'Y':  /* year */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp6);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp6);
                         break;
                     case 'm':  /* message */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp7);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp7);
                         break;
                     default:
                         PUTC('%');
@@ -377,28 +652,28 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                 case 'Z':      /* show_totals */
                     switch (*++inptr) {
                     case 'u':  /* uploader */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp4);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp4);
                         break;
                     case 'g':  /* group */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp8);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp8);
                         break;
                     case 'b':  /* bytes */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp6);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp6);
                         break;
                     case 'f':  /* files */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp7);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp7);
                         break;
                     case 'p':  /* percentage */
-                        snprintf(outptr, OUTREM, format, (float) (atof(cc.cookie_temp3) / atof(cc.cookie_temp5) * 100));
+                        CF_SNPRINTF(outptr, OUTREM, format, (float) (atof(cc.cookie_temp3) / atof(cc.cookie_temp5) * 100));
                         break;
                     case 'P':  /* Total percent */
-                        snprintf(outptr, OUTREM, format, (float) (atof(cc.cookie_temp9) / atof(cc.cookie_temp5) * 100));
+                        CF_SNPRINTF(outptr, OUTREM, format, (float) (atof(cc.cookie_temp9) / atof(cc.cookie_temp5) * 100));
                         break;
                     case 'B':  /* total bytes */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp1);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp1);
                         break;
                     case 'F':  /* total files */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp2);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp2);
                         break;
                     default:
                         PUTC('%');
@@ -411,29 +686,29 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                 case 'G':      /* Process STATs cookies */
                     switch (*++inptr) {
                     case 'f':  /* files */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp1);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp1);
                         break;
                     case 'b':  /* bytes */
                     case 'N':  /* times nuked */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp6);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp6);
                         break;
                     case 's':  /* speed */
                     case 'n':  /* nuketop bytes nuked */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp7);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp7);
                         break;
                     case 'd':  /* group description */
                     case 't':  /* tagline */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp3);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp3);
                         break;
                     case 'm':  /* group members */
                     case 'u':  /* User */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp4);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp4);
                         break;
                     case 'g':  /* Group */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp5);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp5);
                         break;
                     case 'p':  /* procental of total */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp8);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp8);
                         break;
                     default:
                         PUTC('%');
@@ -446,25 +721,25 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                 case 'K':      /* Process SITE NUKE/UNNUKE cookies */
                     switch (*++inptr) {
                     case 'D':  /*dirname unstripped */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp2);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp2);
                         break;
                     case 'd':  /* dirname */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp1);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp1);
                         break;
                     case 'a':  /* age */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp6);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp6);
                         break;
                     case 'r':  /* reason */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp5);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp5);
                         break;
                     case 'n':  /* nukee */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp4);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp4);
                         break;
                     case 'N':  /* nuker */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp7);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp7);
                         break;
                     case 's':  /* Multiplier and size */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp3);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp3);
                         break;
                     default:
                         PUTC('%');
@@ -478,30 +753,30 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                 case 'L':      /* Lastonline cookies */
                     switch (*++inptr) {
                     case 'u':  /* Username */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp1);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp1);
                         break;
                     case 'g':  /* Groupname */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp2);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp2);
                         break;
                     case 't':  /* Tagline */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp3);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp3);
                         break;
                     case 'i':  /* Login time */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp4);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp4);
                         break;
                     case 'o':  /* Logout time */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp5);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp5);
                         break;
                     case 'U':  /* Bytes uploaded */
                         hrsize(cc.cookie_temp6, 1);
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp6);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp6);
                         break;
                     case 'D':  /* Bytes downloaded */
                         hrsize(cc.cookie_temp7, 1);
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp7);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp7);
                         break;
                     case 's':  /* Stats (what the user did) */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp8);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp8);
                         break;
                     default:
                         PUTC('%');
@@ -515,19 +790,19 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                 case 'N':      /* Process SITE NEW cookies */
                     switch (*++inptr) {
                     case 'D':  /* dirname unstripped */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp1);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp1);
                         break;
                     case 'd':  /* dirname stripped */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp2);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp2);
                         break;
                     case 'm':  /* maker */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp4);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp4);
                         break;
                     case 'a':  /* age */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp5);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp5);
                         break;
                     case 's':  /* files an size */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp3);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp3);
                         break;
                     default:
                         PUTC('%');
@@ -540,49 +815,49 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                 case 'W':      /* Process Who Cookies */
                     switch (*++inptr) {
                     case 'a':  /* Action */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp2);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp2);
                         break;
                     case 'd':  /* CWD */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp1);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp1);
                         break;
                     case 'g':  /* group */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp7);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp7);
                         break;
                     case 'h':  /* remote host */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp3);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp3);
                         break;
                     case 'i':  /* idle time */
                         hms_format(online_idle);
                         trim(dhmbuf);
-                        snprintf(outptr, OUTREM, format, dhmbuf);
+                        CF_SNPRINTF(outptr, OUTREM, format, dhmbuf);
                         break;
                     case 'I':  /* time last xfer */
                         hms_format(online_xfer);
                         trim(dhmbuf);
-                        snprintf(outptr, OUTREM, format, dhmbuf);
+                        CF_SNPRINTF(outptr, OUTREM, format, dhmbuf);
                         break;
                     case 'o':  /* time online */
                         hms_format(online_login);
                         trim(dhmbuf);
-                        snprintf(outptr, OUTREM, format, dhmbuf);
+                        CF_SNPRINTF(outptr, OUTREM, format, dhmbuf);
                         break;
                     case 'p':  /* Pid */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp6);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp6);
                         break;
                     case 's':  /* SSL? */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp10);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp10);
                         break;
                     case 't':  /* tagline */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp4);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp4);
                         break;
                     case 'u':  /* username */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp5);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp5);
                         break;
                     case 'x':  /* total upload speed */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp8);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp8);
                         break;
                     case 'y':  /* total download speed */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp9);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp9);
                         break;
                     default:
                         PUTC('%');
@@ -596,63 +871,70 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                     switch (*++inptr) {
                     case '!':  /* The users expire date */
                         if (uf.expires_on == 0)
-                            snprintf(outptr, OUTREM, format, "Never");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Never");
                         else {
-                            strftime(tempbuf, MAXPATHLEN, "%Y-%m-%d", localtime(&uf.expires_on));
-                            snprintf(outptr, OUTREM, format, tempbuf);
+                            struct tm tm_buf;
+                            if (localtime_r(&uf.expires_on, &tm_buf) != NULL)
+                                strftime(tempbuf, MAXPATHLEN, "%Y-%m-%d", &tm_buf);
+                            else
+                                snprintf(tempbuf, sizeof(tempbuf), "Invalid");
+                            CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                         }
                         break;
                     case '@':  /* Individual max idle time */
                         if (uf.idle_time == -1)
-                            snprintf(outptr, OUTREM, format, "Disabled");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Disabled");
                         else {
                             sprintf(tempbuf, "%d", uf.idle_time);
-                            snprintf(outptr, OUTREM, format, tempbuf);
+                            CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                         }
                         break;
 
                     case '#':  /*  Max # of simultaneous logins for user from same IP */
                         if (uf.num_logins_ip == 0)
-                            snprintf(outptr, OUTREM, format, "Unlimited");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Unlimited");
                         else {
                             sprintf(tempbuf, "%d", uf.num_logins_ip);
-                            snprintf(outptr, OUTREM, format, tempbuf);
+                            CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                         }
                         break;
 
                     case '$':  /* User's comment */
-                        snprintf(outptr, OUTREM, format, uf.custom);
+                        CF_SNPRINTF(outptr, OUTREM, format, uf.custom);
                         break;
 
                     case '-':  /* User who added this user */
-                        snprintf(outptr, OUTREM, format, uf.added_by);
+                        CF_SNPRINTF(outptr, OUTREM, format, uf.added_by);
                         break;
 
                     case '^':  /*  Max # of simultaneous uploads for user */
                         if (uf.max_uploads == -1)
-                            snprintf(outptr, OUTREM, format, "Unlimited");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Unlimited");
                         else {
                             sprintf(tempbuf, "%d", uf.max_uploads);
-                            snprintf(outptr, OUTREM, format, tempbuf);
+                            CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                         }
                         break;
 
                     case '*':  /*  Max # of simultaneous downloads for user */
                         if (uf.max_downloads == -1)
-                            snprintf(outptr, OUTREM, format, "Unlimited");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Unlimited");
                         else {
                             sprintf(tempbuf, "%d", uf.max_downloads);
-                            snprintf(outptr, OUTREM, format, tempbuf);
+                            CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                         }
                         break;
                     case '&':  /* Max upload speed, in bytes so index + 1 */
                         tmpvar = calc_display_val(uf.traffic_up, speedindex + 1);
                         if (uf.traffic_up > 0 && tmpvar < 0.1)
                             tmpvar = 0.1;
-                        snprintf(outptr, OUTREM, format, tmpvar);
+                        CF_SNPRINTF(outptr, OUTREM, format, tmpvar);
                         break;
                     case '+':  /* last time we saw the user */
-                        snprintf(outptr, OUTREM, format, trim(ctime(&uf.last_on)));
+                        {
+                            char cbuf[32];
+                            CF_SNPRINTF(outptr, OUTREM, format, ctime_r(&uf.last_on, cbuf) ? trim(cbuf) : "n/a");
+                        }
                         break;
                     case '=':  /* List of ratios for all stat_sections, seperated by space, "-" if same as default,
                                  * "1:X" or "Unlimited" if 0 */
@@ -677,7 +959,7 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                                 strcat(tempbuf, " Unlimited");
                             ++ct;
                         }
-                        snprintf(outptr, OUTREM, format, tempbuf);
+                        CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                         break;
 
                     case '0':
@@ -693,130 +975,130 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                         ct = get_user_ip(inptr, tempbuf);
                         if (ct > 0)
                             inptr += ct;
-                        snprintf(outptr, OUTREM, format, tempbuf);
-                        /* snprintf(outptr, OUTREM, format, uf.ip[*inptr - 48]); */
+                        CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
+                        /* CF_SNPRINTF(outptr, OUTREM, format, uf.ip[*inptr - 48]); */
                         break;
                     case 'A':  /* # of files uploaded today */
-                        snprintf(outptr, OUTREM, format, uf.statsection[SECTION].files_up_day);
+                        CF_SNPRINTF(outptr, OUTREM, format, uf.statsection[SECTION].files_up_day);
                         break;
                     case 'B':  /* # of bytes uploadd today */
-                        snprintf(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_up_day, sizeindex));
+                        CF_SNPRINTF(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_up_day, sizeindex));
                         break;
                     case 'C':  /* Created Dated */
                         if ((p = (struct passwd *) pw_locate(uf.name)) == NULL)
-                            snprintf(outptr, OUTREM, format, "UNKNOWN");
+                            CF_SNPRINTF(outptr, OUTREM, format, "UNKNOWN");
                         else
-                            snprintf(outptr, OUTREM, format, p->pw_gecos);
+                            CF_SNPRINTF(outptr, OUTREM, format, p->pw_gecos);
                         break;
 
                     case 'D':  /* Avg k/sec (downloads only) */
                         if (!uf.statsection[SECTION].seconds_down)
-                            snprintf(outptr, OUTREM, format, 0.0);
+                            CF_SNPRINTF(outptr, OUTREM, format, 0.0);
                         else
-                            snprintf(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_down, speedindex) / uf.statsection[SECTION].seconds_down);
+                            CF_SNPRINTF(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_down, speedindex) / uf.statsection[SECTION].seconds_down);
                         break;
 
                     case 'E':  /* Timeframe */
                         sprintf(tempbuf, "%02d:00-%02d:00", uf.inhour, uf.outhour);
-                        snprintf(outptr, OUTREM, format, tempbuf);
+                        CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                         break;
 
                     case 'F':  /* # of files uploaded this call */
-                        snprintf(outptr, OUTREM, format, ul_this_call);
+                        CF_SNPRINTF(outptr, OUTREM, format, ul_this_call);
                         break;
 
                     case 'G':  /* # of bytes uploaded */
-                        snprintf(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_up, sizeindex));
+                        CF_SNPRINTF(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_up, sizeindex));
                         break;
 
                     case 'H':  /* # of bytes uploaded this call, in bytes so sizeindex + 1 */
-                        snprintf(outptr, OUTREM, format, calc_display_val(ulbytes_this_call, sizeindex + 1));
+                        CF_SNPRINTF(outptr, OUTREM, format, calc_display_val(ulbytes_this_call, sizeindex + 1));
                         break;
 
                     case 'I':  /*  # of files downloaded this week */
-                        snprintf(outptr, OUTREM, format, uf.statsection[SECTION].files_down_wk);
+                        CF_SNPRINTF(outptr, OUTREM, format, uf.statsection[SECTION].files_down_wk);
                         break;
 
                     case 'J':  /* # of bytes downloaded */
-                        snprintf(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_down, sizeindex));
+                        CF_SNPRINTF(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_down, sizeindex));
                         break;
 
                     case 'K':  /*  # of bytes downloaded this call, in bytes so sizeindex + 1 */
-                        snprintf(outptr, OUTREM, format, calc_display_val(dlbytes_this_call, sizeindex + 1));
+                        CF_SNPRINTF(outptr, OUTREM, format, calc_display_val(dlbytes_this_call, sizeindex + 1));
                         break;
 
                     case 'L':  /* Total number of times logged in */
-                        snprintf(outptr, OUTREM, format, uf.login_times);
+                        CF_SNPRINTF(outptr, OUTREM, format, uf.login_times);
                         break;
 
                     case 'M':  /*  Max # of simultaneous logins for user */
                         if (uf.num_logins == 0)
-                            snprintf(outptr, OUTREM, format, "Unlimited");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Unlimited");
                         else {
                             sprintf(tempbuf, "%d", uf.num_logins);
-                            snprintf(outptr, OUTREM, format, tempbuf);
+                            CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                         }
                         break;
 
                     case 'N':  /* # of files downloaded today */
-                        snprintf(outptr, OUTREM, format, uf.statsection[SECTION].files_down_day);
+                        CF_SNPRINTF(outptr, OUTREM, format, uf.statsection[SECTION].files_down_day);
                         break;
 
                     case 'O':  /* Times Nuked */
-                        snprintf(outptr, OUTREM, format, uf.statsection[SECTION].times_nuked);
+                        CF_SNPRINTF(outptr, OUTREM, format, uf.statsection[SECTION].times_nuked);
                         break;
 
                     case 'P':  /* # of bytes downloaded today */
-                        snprintf(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_down_day, sizeindex));
+                        CF_SNPRINTF(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_down_day, sizeindex));
                         break;
 
                     case 'Q':  /* Avg K/sec (uploads month) */
                         if (!uf.statsection[SECTION].seconds_up_month)
-                            snprintf(outptr, OUTREM, format, 0.0);
+                            CF_SNPRINTF(outptr, OUTREM, format, 0.0);
                         else
-                            snprintf(outptr, OUTREM, format,
+                            CF_SNPRINTF(outptr, OUTREM, format,
                                     calc_display_val(uf.statsection[SECTION].bytes_up_month, speedindex) / uf.statsection[SECTION].seconds_up_month);
                         break;
 
                     case 'R':  /* Avg k/sec (overall) */
                         if (!uf.statsection[SECTION].seconds_up && !uf.statsection[SECTION].seconds_down)
-                            snprintf(outptr, OUTREM, format, 0.0);
+                            CF_SNPRINTF(outptr, OUTREM, format, 0.0);
                         else
-                            snprintf(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_up + uf.statsection[SECTION].bytes_down, speedindex)
+                            CF_SNPRINTF(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_up + uf.statsection[SECTION].bytes_down, speedindex)
                                     / (uf.statsection[SECTION].seconds_up + uf.statsection[SECTION].seconds_down));
                         break;
 
                     case 'S':  /* Avg K/sec (download day ) */
                         if (!uf.statsection[SECTION].seconds_down_day)
-                            snprintf(outptr, OUTREM, format, 0.0);
+                            CF_SNPRINTF(outptr, OUTREM, format, 0.0);
                         else
-                            snprintf(outptr, OUTREM, format,
+                            CF_SNPRINTF(outptr, OUTREM, format,
                                     calc_display_val(uf.statsection[SECTION].bytes_down_day, speedindex) / uf.statsection[SECTION].seconds_down_day);
                         break;
 
                     case 'T':  /*  Last time/date online for user */
                         ll_hms_format(uf.last_on);
                         trim(lldhmbuf);
-                        snprintf(outptr, OUTREM, format, lldhmbuf);
+                        CF_SNPRINTF(outptr, OUTREM, format, lldhmbuf);
                         break;
 
                     case 'U':  /* Avg k/sec (uploads only) */
                         if (!uf.statsection[SECTION].seconds_up)
-                            snprintf(outptr, OUTREM, format, 0.0);
+                            CF_SNPRINTF(outptr, OUTREM, format, 0.0);
                         else
-                            snprintf(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_up, speedindex) / uf.statsection[SECTION].seconds_up);
+                            CF_SNPRINTF(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_up, speedindex) / uf.statsection[SECTION].seconds_up);
                         break;
 
                     case 'V':  /* Avg K/sec (download week) */
                         if (!uf.statsection[SECTION].seconds_down_wk)
-                            snprintf(outptr, OUTREM, format, 0.0);
+                            CF_SNPRINTF(outptr, OUTREM, format, 0.0);
                         else
-                            snprintf(outptr, OUTREM, format,
+                            CF_SNPRINTF(outptr, OUTREM, format,
                                     calc_display_val(uf.statsection[SECTION].bytes_down_wk, speedindex) / uf.statsection[SECTION].seconds_down_wk);
                         break;
 
                     case 'W':  /* Weekly Allotment */
-                        snprintf(outptr, OUTREM, format, calc_display_val(uf.weekly_allotment, sizeindex));
+                        CF_SNPRINTF(outptr, OUTREM, format, calc_display_val(uf.weekly_allotment, sizeindex));
                         break;
 
                     case 'X':  /* List of credits for all stat_sections, seperated by space, "-" if same as default */
@@ -837,105 +1119,109 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                             }
                             ++ct;
                         }
-                        snprintf(outptr, OUTREM, format, tempbuf);
+                        CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                         break;
 
                     case 'Y':  /* PRIVATE GROUPS */
-                        memset(tempbuf, '\0', sizeof(tempbuf));
-                        for (ct = 0; ct < 10; ct++)
-                            if (uf.group_priv[ct][0] != '\0') {
-                                strcat(tempbuf, " ");
-                                strcat(tempbuf, uf.group_priv[ct]);
-                            }
-                        snprintf(outptr, OUTREM, format, tempbuf);
+                        {
+                            size_t tlen = 0;
+                            tempbuf[0] = '\0';
+                            for (ct = 0; ct < 10; ct++)
+                                if (uf.group_priv[ct][0] != '\0' && tlen < sizeof(tempbuf) - 1) {
+                                    int w = snprintf(tempbuf + tlen, sizeof(tempbuf) - tlen, " %s", uf.group_priv[ct]);
+                                    if (w > 0)
+                                        tlen += ((size_t) w < sizeof(tempbuf) - tlen) ? (size_t) w : (sizeof(tempbuf) - 1 - tlen);
+                                }
+                            CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
+                        }
                         break;
 
                     case 'Z':  /* Current user's FLAGS */
-                        snprintf(outptr, OUTREM, format, uf.flags);
+                        CF_SNPRINTF(outptr, OUTREM, format, uf.flags);
                         break;
 
                     case 'a':  /* # of files uploaded this month */
-                        snprintf(outptr, OUTREM, format, uf.statsection[SECTION].files_up_month);
+                        CF_SNPRINTF(outptr, OUTREM, format, uf.statsection[SECTION].files_up_month);
                         break;
 
                     case 'b':  /* # of bytes uploaded this month */
-                        snprintf(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_up_month, sizeindex));
+                        CF_SNPRINTF(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_up_month, sizeindex));
                         break;
 
                     case 'c':  /* Amount of credit */
-                        snprintf(outptr, OUTREM, format, calc_display_val_signed(uf.statsection[CSECTION].credits, sizeindex));
+                        CF_SNPRINTF(outptr, OUTREM, format, calc_display_val_signed(uf.statsection[CSECTION].credits, sizeindex));
                         break;
 
                     case 'd':  /* are messages waiting? */
                         if (msg_waiting(1))
-                            snprintf(outptr, OUTREM, format, "Y");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Y");
                         else
-                            snprintf(outptr, OUTREM, format, "N");
+                            CF_SNPRINTF(outptr, OUTREM, format, "N");
                         break;
 
                     case 'e':  /* Time online today */
                         pid_hms_format((time_t) (time(NULL) - uf.time_on_today + zonecorr));
                         trim(hmsbuf);
-                        snprintf(outptr, OUTREM, format, hmsbuf);
+                        CF_SNPRINTF(outptr, OUTREM, format, hmsbuf);
                         break;
 
                     case 'f':  /* # of files uploaded */
-                        snprintf(outptr, OUTREM, format, uf.statsection[SECTION].files_up);
+                        CF_SNPRINTF(outptr, OUTREM, format, uf.statsection[SECTION].files_up);
                         break;
 
                     case 'g':  /* # of files uploaded this week */
-                        snprintf(outptr, OUTREM, format, uf.statsection[SECTION].files_up_wk);
+                        CF_SNPRINTF(outptr, OUTREM, format, uf.statsection[SECTION].files_up_wk);
                         break;
 
                     case 'h':  /*  # of bytes uploaded this week */
-                        snprintf(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_up_wk, sizeindex));
+                        CF_SNPRINTF(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_up_wk, sizeindex));
                         break;
 
                     case 'i':  /* # of files downloaded */
-                        snprintf(outptr, OUTREM, format, uf.statsection[SECTION].files_down);
+                        CF_SNPRINTF(outptr, OUTREM, format, uf.statsection[SECTION].files_down);
                         break;
 
                     case 'j':  /* # of files downloaded this call */
-                        snprintf(outptr, OUTREM, format, dl_this_call);
+                        CF_SNPRINTF(outptr, OUTREM, format, dl_this_call);
                         break;
 
                     case 'k':  /* # of bytes downloaded this week */
-                        snprintf(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_down_wk, sizeindex));
+                        CF_SNPRINTF(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_down_wk, sizeindex));
                         break;
 
                     case 'l':  /* Last nuked */
                         if (!uf.statsection[SECTION].last_nuked)
-                            snprintf(outptr, OUTREM, format, "---");
+                            CF_SNPRINTF(outptr, OUTREM, format, "---");
                         else {
                             ll_hms_format(uf.statsection[SECTION].last_nuked);
                             trim(lldhmbuf);
-                            snprintf(outptr, OUTREM, format, lldhmbuf);
+                            CF_SNPRINTF(outptr, OUTREM, format, lldhmbuf);
                         }
                         break;
 
                     case 'm':  /* Number of times current user is logged in */
-                        snprintf(outptr, OUTREM, format, howmanytimes(uf.name));
+                        CF_SNPRINTF(outptr, OUTREM, format, howmanytimes(uf.name));
                         break;
 
                     case 'n':  /* # of files downloaded this month */
-                        snprintf(outptr, OUTREM, format, uf.statsection[SECTION].files_down_month);
+                        CF_SNPRINTF(outptr, OUTREM, format, uf.statsection[SECTION].files_down_month);
                         break;
 
                     case 'o':  /* Time online this call */
                         pid_hms_format(logintime);
                         trim(hmsbuf);
-                        snprintf(outptr, OUTREM, format, hmsbuf);
+                        CF_SNPRINTF(outptr, OUTREM, format, hmsbuf);
                         break;
 
                     case 'p':  /* # of bytes downloaded this month */
-                        snprintf(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_down_month, sizeindex));
+                        CF_SNPRINTF(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_down_month, sizeindex));
                         break;
 
                     case 'q':  /* Avg k/sec (uploads week) */
                         if (!uf.statsection[SECTION].seconds_up_wk)
-                            snprintf(outptr, OUTREM, format, 0.0);
+                            CF_SNPRINTF(outptr, OUTREM, format, 0.0);
                         else
-                            snprintf(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_up_wk, speedindex) / uf.statsection[SECTION].seconds_up_wk);
+                            CF_SNPRINTF(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_up_wk, speedindex) / uf.statsection[SECTION].seconds_up_wk);
                         break;
 
                     case 'r':  /* Ratio (in format 1:x or "unlimited") */
@@ -965,68 +1251,71 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                                 /* if -1 we still show Unlimited as error msg is same as download-perm and don't want to give a hint to creditloss */
                                 sprintf(tempbuf, "UL: 1:%d | DL: Unlimited", ulratio);
                             }
-                            snprintf(outptr, OUTREM, format, tempbuf);
+                            CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
 
                             /* ulratio == 0: (s)ratio = 0 and/or creditcheck = 0 */
                         } else if (dlratio > 0) {
                             /* creditcheck = 0, possibly creditloss */
                             sprintf(tempbuf, "UL: Unlimited | DL: 1:%d", dlratio);
-                            snprintf(outptr, OUTREM, format, tempbuf);
+                            CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                         } else {
                             /* creditcheck = 0 and/or (s)ratio = 0; creditloss = 0 or > 0 with (s)ratio = 0 */
-                            snprintf(outptr, OUTREM, format, "UL&DL: Unlimited");
+                            CF_SNPRINTF(outptr, OUTREM, format, "UL&DL: Unlimited");
                         }
                         break;
 
                     case 's':  /* Avg K/sec (uploads today) */
                         if (!uf.statsection[SECTION].seconds_up_day)
-                            snprintf(outptr, OUTREM, format, 0.0);
+                            CF_SNPRINTF(outptr, OUTREM, format, 0.0);
                         else
-                            snprintf(outptr, OUTREM, format,
+                            CF_SNPRINTF(outptr, OUTREM, format,
                                     calc_display_val(uf.statsection[SECTION].bytes_up_day, speedindex) / uf.statsection[SECTION].seconds_up_day);
                         break;
 
                     case 't':  /* User's tagline */
-                        snprintf(outptr, OUTREM, format, uf.tagline);
+                        CF_SNPRINTF(outptr, OUTREM, format, uf.tagline);
                         break;
 
                     case 'u':  /* Username */
-                        snprintf(outptr, OUTREM, format, uf.name);
+                        CF_SNPRINTF(outptr, OUTREM, format, uf.name);
                         break;
 
                     case 'v':  /* Avg K/sec (download month) */
                         if (!uf.statsection[SECTION].seconds_down_month)
-                            snprintf(outptr, OUTREM, format, 0.0);
+                            CF_SNPRINTF(outptr, OUTREM, format, 0.0);
                         else
-                            snprintf(outptr, OUTREM, format,
+                            CF_SNPRINTF(outptr, OUTREM, format,
                                     calc_display_val(uf.statsection[SECTION].bytes_down_month, speedindex) / uf.statsection[SECTION].seconds_down_month);
                         break;
 
                     case 'w':  /* Time limit in minutes */
-                        snprintf(outptr, OUTREM, format, uf.time_limit);
+                        CF_SNPRINTF(outptr, OUTREM, format, uf.time_limit);
                         break;
 
                     case 'x':  /* Bytes nuked, multiply by 1024 as it's stored in MiB */
-                        snprintf(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_nuked << 10, sizeindex));
+                        CF_SNPRINTF(outptr, OUTREM, format, calc_display_val(uf.statsection[SECTION].bytes_nuked << 10, sizeindex));
                         break;
 
                     case 'y':  /* GROUPS */
-                        memset(tempbuf, '\0', sizeof(tempbuf));
-                        for (ct = 0; ct < 10; ct++)
-                            if (uf.group_user[ct][0] != '\0') {
-                                strcat(tempbuf, " ");
-                                if (uf.group_admin[ct] == 1)
-                                    strcat(tempbuf, "*");
-                                strcat(tempbuf, uf.group_user[ct]);
-                            }
-                        snprintf(outptr, OUTREM, format, tempbuf);
+                        {
+                            size_t tlen = 0;
+                            tempbuf[0] = '\0';
+                            for (ct = 0; ct < 10; ct++)
+                                if (uf.group_user[ct][0] != '\0' && tlen < sizeof(tempbuf) - 1) {
+                                    int w = snprintf(tempbuf + tlen, sizeof(tempbuf) - tlen, " %s%s",
+                                                     (uf.group_admin[ct] == 1) ? "*" : "", uf.group_user[ct]);
+                                    if (w > 0)
+                                        tlen += ((size_t) w < sizeof(tempbuf) - tlen) ? (size_t) w : (sizeof(tempbuf) - 1 - tlen);
+                                }
+                            CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
+                        }
                         break;
 
                     case 'z':  /* Max download speed, in bytes so index + 1 */
                         tmpvar = calc_display_val(uf.traffic_down, speedindex + 1);
                         if (uf.traffic_down > 0 && tmpvar < 0.1)
                             tmpvar = 0.1;
-                        snprintf(outptr, OUTREM, format, tmpvar);
+                        CF_SNPRINTF(outptr, OUTREM, format, tmpvar);
                         break;
                     default:
                         PUTC('%');
@@ -1041,72 +1330,72 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                         strcpy(tempbuf, "*");
                     else
                         strcpy(tempbuf, " ");
-                    snprintf(outptr, OUTREM, format, tempbuf);
+                    CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                     break;
 
                 case 'g':      /* Processes ginfo cookies */
                     switch (*++inptr) {
                     case 'a':  /* Users ratio */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp6);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp6);
                         break;
                     case 'b':  /* Users bytes up */
-                        snprintf(outptr, OUTREM, format, atof(cc.cookie_temp3));
+                        CF_SNPRINTF(outptr, OUTREM, format, atof(cc.cookie_temp3));
                         break;
                     case 'c':  /* Users bytes down */
-                        snprintf(outptr, OUTREM, format, atof(cc.cookie_temp5));
+                        CF_SNPRINTF(outptr, OUTREM, format, atof(cc.cookie_temp5));
                         break;
                     case 'k':  /* Number of users in the group */
-                        snprintf(outptr, OUTREM, format, atoi(cc.cookie_temp5));
+                        CF_SNPRINTF(outptr, OUTREM, format, atoi(cc.cookie_temp5));
                         break;
                     case 'l':  /* Number of leech users in the group */
-                        snprintf(outptr, OUTREM, format, atoi(cc.cookie_temp6));
+                        CF_SNPRINTF(outptr, OUTREM, format, atoi(cc.cookie_temp6));
                         break;
                     case 'x':  /* Group files up */
-                        snprintf(outptr, OUTREM, format, atoi(cc.cookie_temp3));
+                        CF_SNPRINTF(outptr, OUTREM, format, atoi(cc.cookie_temp3));
                         break;
                     case 'y':  /* Group files down */
                     case 'g':  /* Users files down */
-                        snprintf(outptr, OUTREM, format, atoi(cc.cookie_temp4));
+                        CF_SNPRINTF(outptr, OUTREM, format, atoi(cc.cookie_temp4));
                         break;
                     case 'f':  /* Users files up */
-                        snprintf(outptr, OUTREM, format, atoi(cc.cookie_temp2));
+                        CF_SNPRINTF(outptr, OUTREM, format, atoi(cc.cookie_temp2));
                         break;
                     case 'm':  /* Group megs up */
-                        snprintf(outptr, OUTREM, format, atof(cc.cookie_temp1));
+                        CF_SNPRINTF(outptr, OUTREM, format, atof(cc.cookie_temp1));
                         break;
                     case 'n':  /* Group megs down */
-                        snprintf(outptr, OUTREM, format, atof(cc.cookie_temp2));
+                        CF_SNPRINTF(outptr, OUTREM, format, atof(cc.cookie_temp2));
                         break;
                     case 'u':  /* Username and denote for gadmin/siteop */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp1);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp1);
                         break;
                     case 't':  /* Users tagline */
-                        snprintf(outptr, OUTREM, format, cc.cookie_temp7);
+                        CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp7);
                         break;
                     case 'W':  /* Users allotment */
-                        snprintf(outptr, OUTREM, format, atof(cc.cookie_temp8));
+                        CF_SNPRINTF(outptr, OUTREM, format, atof(cc.cookie_temp8));
                         break;
                     case 'h':  /* free slots */
                         if (atoi(cc.cookie_temp8) == -1)
-                            snprintf(outptr, OUTREM, format, "Unlimited");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Unlimited");
                         else
-                            snprintf(outptr, OUTREM, format, cc.cookie_temp8);
+                            CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp8);
                         break;
                     case 'i':  /* free leech slots */
                         if (atoi(cc.cookie_temp9) == -2)
-                            snprintf(outptr, OUTREM, format, "Disabled");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Disabled");
                         else if (atoi(cc.cookie_temp9) == -1)
-                            snprintf(outptr, OUTREM, format, "Unlimited");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Unlimited");
                         else
-                            snprintf(outptr, OUTREM, format, cc.cookie_temp9);
+                            CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp9);
                         break;
                     case 'j':  /* free allotment slots */
                         if (atoi(cc.cookie_temp10) == -2)
-                            snprintf(outptr, OUTREM, format, "Disabled");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Disabled");
                         else if (atoi(cc.cookie_temp10) == -1)
-                            snprintf(outptr, OUTREM, format, "Unlimited");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Unlimited");
                         else
-                            snprintf(outptr, OUTREM, format, cc.cookie_temp10);
+                            CF_SNPRINTF(outptr, OUTREM, format, cc.cookie_temp10);
                         break;
                     default:
                         PUTC('%');
@@ -1119,57 +1408,57 @@ void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct st
                 case 'C':      /* Processes group info cookies */
                     switch (*++inptr) {
                     case 'g':  /* groupname */
-                        snprintf(outptr, OUTREM, format, gf.name);
+                        CF_SNPRINTF(outptr, OUTREM, format, gf.name);
                         break;
                     case 'c':  /* group comments */
-                        snprintf(outptr, OUTREM, format, gf.custom);
+                        CF_SNPRINTF(outptr, OUTREM, format, gf.custom);
                         break;
                     case 'S':  /* number of free slots */
                         if (gf.slots == -1)
-                            snprintf(outptr, OUTREM, format, "Unlimited");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Unlimited");
                         else {
                             sprintf(tempbuf, "%d", gf.slots);
-                            snprintf(outptr, OUTREM, format, tempbuf);
+                            CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                         }
                         break;
                     case 'l':  /* number of free leech slots */
                         if (gf.leech_slots == -2)
-                            snprintf(outptr, OUTREM, format, "Disabled");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Disabled");
                         else if (gf.leech_slots == -1)
-                            snprintf(outptr, OUTREM, format, "Unlimited");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Unlimited");
                         else {
                             sprintf(tempbuf, "%d", gf.leech_slots);
-                            snprintf(outptr, OUTREM, format, tempbuf);
+                            CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                         }
                         break;
                     case 'a':  /* number of free allot slots */
                         if (gf.allot_slots == -2)
-                            snprintf(outptr, OUTREM, format, "Disabled");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Disabled");
                         else if (gf.allot_slots == -1)
-                            snprintf(outptr, OUTREM, format, "Unlimited");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Unlimited");
                         else {
                             sprintf(tempbuf, "%d", gf.allot_slots);
-                            snprintf(outptr, OUTREM, format, tempbuf);
+                            CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                         }
                         break;
                     case 'w':  /* max allot amount */
                         if (gf.allot_amount == 0)
-                            snprintf(outptr, OUTREM, format, "Unlimited");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Unlimited");
                         else {
                             sprintf(tempbuf, "%f", calc_display_val(gf.allot_amount, sizeindex));
-                            snprintf(outptr, OUTREM, format, tempbuf);
+                            CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                         }
                         break;
                     case 's':  /* max simultaneous logins */
                         if (gf.max_login == 0)
-                            snprintf(outptr, OUTREM, format, "Unlimited");
+                            CF_SNPRINTF(outptr, OUTREM, format, "Unlimited");
                         else {
                             sprintf(tempbuf, "%d", gf.max_login);
-                            snprintf(outptr, OUTREM, format, tempbuf);
+                            CF_SNPRINTF(outptr, OUTREM, format, tempbuf);
                         }
                         break;
                     case 'i':  /* group info */
-                        snprintf(outptr, OUTREM, format, gf.groupinfo);
+                        CF_SNPRINTF(outptr, OUTREM, format, gf.groupinfo);
                         break;
 
 
@@ -1330,7 +1619,7 @@ int show_log(int msgcode, char *args, char *logname)
             lreply_noflush(msgcode, "%s", linebuf);
             continue;
         }
-        strcpy(tmpbuf, linebuf);
+        gl_auto_check_strcpy(tmpbuf, linebuf, sizeof(tmpbuf));
         log_month = strtok(tmpbuf, " ");
         log_month = strtok(NULL, " ");
         log_day = strtok(NULL, " ");

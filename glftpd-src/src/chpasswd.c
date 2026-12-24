@@ -69,8 +69,14 @@ int pw_adduser(int msgcode, char *username, char *pass)
 
     gl_auto_check_strcpy(user_name, username, sizeof(user_name));
 
-    ptr = localtime(&timenow);
-    strftime(comment, 10, "%m-%d-%y", ptr);
+    {
+        struct tm tm_buf;
+        ptr = localtime_r(&timenow, &tm_buf);
+        if (ptr)
+            strftime(comment, 10, "%m-%d-%y", ptr);
+        else
+            snprintf(comment, sizeof(comment), "01-01-70");
+    }
     gl_auto_sprintf(user_comment, "%.10s", comment);
 
     pw_encrypt(pass, user_auth, NULL);

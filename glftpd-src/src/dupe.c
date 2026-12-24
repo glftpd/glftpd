@@ -236,8 +236,8 @@ int add_dupe(char *filename_to_add)
             for (i = 0; i < have_read; i++) {
                 if (inbuf[i].timeup > timenfo) {
                     outbuf[must_write].timeup = inbuf[i].timeup;
-                    strcpy(outbuf[must_write].uploader, inbuf[i].uploader);
-                    strcpy(outbuf[must_write].filename, inbuf[i].filename);
+                    gl_trunc_strcpy(outbuf[must_write].uploader, inbuf[i].uploader, sizeof(outbuf[must_write].uploader));
+                    gl_trunc_strcpy(outbuf[must_write].filename, inbuf[i].filename, sizeof(outbuf[must_write].filename));
                     must_write++;
                 }
             }
@@ -548,9 +548,13 @@ void sitefdupe(int msgcode, char *args)
             list->next = NULL;
             {
                 time_t tmp = log.timeup;
-                tmptr = localtime(&tmp);
+                struct tm tm_buf;
+                tmptr = localtime_r(&tmp, &tm_buf);
+                if (tmptr)
+                    strftime(frame_buf, 64, "%m%d%y", tmptr);
+                else
+                    snprintf(frame_buf, sizeof(frame_buf), "000000");
             }
-            strftime(frame_buf, 64, "%m%d%y", tmptr);
             snprintf(tempbuf, sizeof(tempbuf), "%s %s", frame_buf, log.filename);
             gl_auto_check_strcpy(list->word, tempbuf, sizeof(list->word));
             listed++;
@@ -857,7 +861,7 @@ void show_xdupe(char *fullname, int replymode)
         return;
     }
 
-    strcpy(mydirname, fullname);
+    memcpy(mydirname, fullname, strlen(fullname) + 1);
 
     /* Strip filename from given string */
     filename = strrchr(mydirname, '/');

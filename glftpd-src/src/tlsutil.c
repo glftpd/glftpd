@@ -374,8 +374,7 @@ static void check_file_tls(char **file)
             return;
         free(*file);
         if (p) {
-            *file = malloc(strlen(p) + 1);
-            strcpy(*file, p);
+            *file = strdup(p);
         } else
             *file = NULL;
     }

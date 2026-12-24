@@ -21,7 +21,7 @@
 #include "headers.h"
 
 
-char hmsbuf[20];
+char hmsbuf[32];
 time_t online_login;
 time_t online_idle;
 time_t online_xfer;
@@ -519,12 +519,13 @@ void display_time(void)
     time_t utctime = time(NULL) + zonecorr;
     time_t temptime;
     time_t difftime;
+    char cbuf[32];
 
     stringreply(200, 289, 1);
     /*lreply(200, "!D!5+------------------------------------------------------------+!0"); */
-    stringreply(200, 290, 1, trim(ctime(&utctime)));
+    stringreply(200, 290, 1, ctime_r(&utctime, cbuf) ? trim(cbuf) : "Unknown");
     /*lreply(200, "!D!5|!G!5Current time: %-46s!D!5|!0", trim(ctime(&utctime))); */
-    stringreply(200, 291, 1, trim(ctime(&logintime)));
+    stringreply(200, 291, 1, ctime_r(&logintime, cbuf) ? trim(cbuf) : "Unknown");
     /*lreply(200, "!D!5|!G!5Logged on at: %-46s!D!5|!0", trim(ctime(&logintime))); */
     (void) hms_format(logintime);
     stringreply(200, 292, 1, trim(dhmbuf));
@@ -552,6 +553,8 @@ void pid_hms_format(time_t testtime)
     int hours = 0;
     int minutes = 0;
     difftime = timenow - testtime;
+    if (difftime < 0)
+        difftime = 0;
     while (difftime >= (time_t) 3600) {
         difftime -= (time_t) 3600;
         hours++;
@@ -561,9 +564,9 @@ void pid_hms_format(time_t testtime)
         minutes++;
     }
     if (hours != 0)
-        sprintf(hmsbuf, "%02d:%02d:%02d", hours, minutes % 60, (int) difftime);
+        snprintf(hmsbuf, sizeof(hmsbuf), "%02d:%02d:%02d", hours, minutes % 60, (int) difftime);
     else
-        sprintf(hmsbuf, "   %02d:%02d", minutes, (int) difftime);
+        snprintf(hmsbuf, sizeof(hmsbuf), "   %02d:%02d", minutes, (int) difftime);
 }
 
 void resolve_global_rate(const char *path, int direction, struct xfer_rate_limit *out)

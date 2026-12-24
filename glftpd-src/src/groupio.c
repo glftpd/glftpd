@@ -490,7 +490,7 @@ struct gl_group *gr_locate(char *name)
         if (grf->grf_entry == 0)
             continue;
         if (strcasecmp(name, grf->grf_entry->gr_name) == 0) {
-            strcpy(name, grf->grf_entry->gr_name);
+            memcpy(name, grf->grf_entry->gr_name, strlen(name) + 1);
             grf_cursor = grf;
             return grf->grf_entry;
         }

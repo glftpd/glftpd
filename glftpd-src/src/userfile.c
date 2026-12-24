@@ -26,6 +26,7 @@ void load_environ(int complete);
 
 int in_timeframe(short int inh, short int outh)
 {
+    char cdatebuf[32];
     char *cdate;
     time_t tmptime;
     short int nowhour, inhour, outhour;
@@ -37,7 +38,9 @@ int in_timeframe(short int inh, short int outh)
     if (outhour == inhour)
         return 1;
     tmptime = time(NULL) + zonecorr;
-    cdate = ctime(&tmptime);
+    cdate = ctime_r(&tmptime, cdatebuf);
+    if (!cdate)
+        return 0;
     strtok(cdate, " ");
     strtok(NULL, " ");
     strtok(NULL, " ");
@@ -240,31 +243,33 @@ int invaliduser(char *checkname, int hideuser)
 
 time_t monthstart(void)
 {
-    struct tm *timebuf;         /* "struct tm" time buffer */
+    struct tm timebuf;          /* "struct tm" time buffer */
     time_t curtime;             /* Current time */
     time_t midnight;            /* Time at midnight */
 
     time(&curtime);             /* Get current time */
     curtime += zonecorr;
 
-    timebuf = localtime(&curtime);      /* Fill tm struct */
+    if (localtime_r(&curtime, &timebuf) == NULL)
+        return 0;
 
-    timebuf->tm_mday = 1;
-    timebuf->tm_hour = 0;       /* Set tm struct to midnight */
-    timebuf->tm_min = 0;
-    timebuf->tm_sec = 0;
+    timebuf.tm_mday = 1;
+    timebuf.tm_hour = 0;        /* Set tm struct to midnight */
+    timebuf.tm_min = 0;
+    timebuf.tm_sec = 0;
 
-    midnight = mktime(timebuf); /* Get time_t from tm struct */
+    midnight = mktime(&timebuf);        /* Get time_t from tm struct */
     return (midnight);
 }
 
 time_t weekstart(void)
 {
-    struct tm *timebuf;         /* "struct tm" time buffer */
+    struct tm timebuf;          /* "struct tm" time buffer */
     time_t curtime;             /* Current time */
     time_t midnight;            /* Time at midnight */
     int offset;                 /* # of days since sunday */
     char daybuf[4];             /* Day of week expressed as a string */
+    char cbuf[32];
     char *days[7] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
     char *edays[7] = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
 
@@ -272,15 +277,16 @@ time_t weekstart(void)
     time(&curtime);             /* Get current time */
     curtime += zonecorr;
 
-    timebuf = localtime(&curtime);      /* Fill tm struct */
+    if (localtime_r(&curtime, &timebuf) == NULL)
+        return 0;
 
-    timebuf->tm_hour = 0;       /*set tm struct to midnight */
-    timebuf->tm_min = 0;
-    timebuf->tm_sec = 0;
+    timebuf.tm_hour = 0;        /*set tm struct to midnight */
+    timebuf.tm_min = 0;
+    timebuf.tm_sec = 0;
 
-    midnight = mktime(timebuf); /* Get time_t from tm struct */
+    midnight = mktime(&timebuf);        /* Get time_t from tm struct */
 
-    sprintf(daybuf, "%.3s", ctime(&midnight));  /* Get day of week as string */
+    snprintf(daybuf, sizeof(daybuf), "%.3s", ctime_r(&midnight, cbuf) ? cbuf : "");     /* Get day of week as string */
 
     if (!euro)                  /* Get days since Sunday */
         for (offset = 0; strcmp(days[offset], daybuf) && offset < 7; offset++);
@@ -293,7 +299,7 @@ time_t weekstart(void)
 
 time_t daystart(void)
 {
-    struct tm *timebuf;         /* "struct tm" time buffer */
+    struct tm timebuf;          /* "struct tm" time buffer */
     time_t curtime;             /* Current time */
     time_t midnight;            /* Time at midnight */
 
@@ -302,13 +308,14 @@ time_t daystart(void)
     time(&curtime);             /* Get current time */
     curtime += zonecorr;
 
-    timebuf = localtime(&curtime);      /* Fill tm struct */
+    if (localtime_r(&curtime, &timebuf) == NULL)
+        return 0;
 
-    timebuf->tm_hour = 0;       /* Set tm struct to midnight */
-    timebuf->tm_min = 0;
-    timebuf->tm_sec = 0;
+    timebuf.tm_hour = 0;        /* Set tm struct to midnight */
+    timebuf.tm_min = 0;
+    timebuf.tm_sec = 0;
 
-    midnight = mktime(timebuf); /* Get time_t from tm struct */
+    midnight = mktime(&timebuf);        /* Get time_t from tm struct */
 
     return (midnight);
 }
@@ -504,24 +511,27 @@ int update_user(struct UF *user)
      * General information fields:
      */
 
-    len = sprintf(file_buff, "USER %s\n", (user->custom[0] != '\0') ? user->custom : user->name);
-    file_buff += len;
-    len = sprintf(file_buff, "GENERAL %d,%lu %d %lu %lu\n", user->wkly_sec, user->weekly_allotment, user->idle_time, user->traffic_down, user->traffic_up);
-    file_buff += len;
-    len = sprintf(file_buff, "LOGINS %d %d %d %d\n", user->num_logins, user->num_logins_ip, user->max_downloads, user->max_uploads);
-    file_buff += len;
-    len = sprintf(file_buff, "TIMEFRAME %d %d\n", user->inhour, user->outhour);
-    file_buff += len;
-    len = sprintf(file_buff, "FLAGS %.100s\n", user->flags);
-    file_buff += len;
-    len = sprintf(file_buff, "TAGLINE %.64s\n", user->tagline);
-    file_buff += len;
-    len = sprintf(file_buff, "DIR %.64s\n", user->startup_dir);
-    file_buff += len;
-    len = sprintf(file_buff, "ADDED %ld %s\n", (long int) user->added_on, user->added_by);
-    file_buff += len;
-    len = sprintf(file_buff, "EXPIRES %ld\n", (long int) user->expires_on);
-    file_buff += len;
+    {
+        size_t rem = (size_t) fsize;
+        len = snprintf(file_buff, rem, "USER %s\n", (user->custom[0] != '\0') ? user->custom : user->name);
+        if (len > 0 && (size_t) len < rem) { file_buff += len; rem -= (size_t) len; }
+        len = snprintf(file_buff, rem, "GENERAL %d,%lu %d %lu %lu\n", user->wkly_sec, user->weekly_allotment, user->idle_time, user->traffic_down, user->traffic_up);
+        if (len > 0 && (size_t) len < rem) { file_buff += len; rem -= (size_t) len; }
+        len = snprintf(file_buff, rem, "LOGINS %d %d %d %d\n", user->num_logins, user->num_logins_ip, user->max_downloads, user->max_uploads);
+        if (len > 0 && (size_t) len < rem) { file_buff += len; rem -= (size_t) len; }
+        len = snprintf(file_buff, rem, "TIMEFRAME %d %d\n", user->inhour, user->outhour);
+        if (len > 0 && (size_t) len < rem) { file_buff += len; rem -= (size_t) len; }
+        len = snprintf(file_buff, rem, "FLAGS %.100s\n", user->flags);
+        if (len > 0 && (size_t) len < rem) { file_buff += len; rem -= (size_t) len; }
+        len = snprintf(file_buff, rem, "TAGLINE %.64s\n", user->tagline);
+        if (len > 0 && (size_t) len < rem) { file_buff += len; rem -= (size_t) len; }
+        len = snprintf(file_buff, rem, "DIR %.64s\n", user->startup_dir);
+        if (len > 0 && (size_t) len < rem) { file_buff += len; rem -= (size_t) len; }
+        len = snprintf(file_buff, rem, "ADDED %ld %s\n", (long int) user->added_on, user->added_by);
+        if (len > 0 && (size_t) len < rem) { file_buff += len; rem -= (size_t) len; }
+        len = snprintf(file_buff, rem, "EXPIRES %ld\n", (long int) user->expires_on);
+        if (len > 0 && (size_t) len < rem) { file_buff += len; }
+    }
 
     /*
      * Xfer information fields:
@@ -529,8 +539,11 @@ int update_user(struct UF *user)
     ct = 0;
     entry = NULL;
     while (ct < 10 && getaclentry("stat_section", &entry) && ARG1 != NULL) {
-        sprintf(work_buff, "%lld ", user->statsection[ct].credits);
-        strcat(CREDITS, work_buff);
+        size_t cur;
+        snprintf(work_buff, sizeof(work_buff), "%lld ", user->statsection[ct].credits);
+        cur = strlen(CREDITS);
+        if (cur < sizeof(CREDITS) - 1)
+            snprintf(CREDITS + cur, sizeof(CREDITS) - cur, "%s", work_buff);
         sprintf(work_buff, "%d ", user->statsection[ct].ratio);
         strcat(RATIO, work_buff);
         sprintf(work_buff, "%u %llu %lu ", user->statsection[ct].files_up, user->statsection[ct].bytes_up, (long int) user->statsection[ct].seconds_up);
@@ -969,10 +982,11 @@ void userfile_parseval(struct USERRECORD lvalue)
         if (lvalue.arg[3] && ug.last_on) {
             char datethen[30];
             char datenow[30];
+            char cbuf1[32], cbuf2[32];
             time_t timenow = time(NULL) + zonecorr;
 
-            sprintf(datethen, "%-24.24s", ctime(&ug.last_on));
-            sprintf(datenow, "%-24.24s", ctime(&timenow));
+            snprintf(datethen, sizeof(datethen), "%-24.24s", ctime_r(&ug.last_on, cbuf1) ? cbuf1 : "");
+            snprintf(datenow, sizeof(datenow), "%-24.24s", ctime_r(&timenow, cbuf2) ? cbuf2 : "");
             if (!memcmp(datenow, datethen, 10))
                 ug.time_on_today = atol(lvalue.arg[3]);
             else

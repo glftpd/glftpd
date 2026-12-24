@@ -44,7 +44,7 @@ int main(int argc, char *argv[])
 		    while ((tokptr2 = strstr(tokptr, "\\r\\n"))) {
 			tokptr2[0] = '\\';
 			tokptr2[1] = '\n';
-			strcpy(tokptr2 + 2, tokptr2 + 4);
+			memmove(tokptr2 + 2, tokptr2 + 4, strlen(tokptr2 + 4) + 1);
 		    }
 		    printf("%s\n", tokptr);
 		}

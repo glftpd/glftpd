@@ -57,17 +57,18 @@ int main(int argc, char *argv[])
 	    len = 0;
 	} else if (oneline[0] == '\n' || oneline[0] == '#') {	/* comment */
 	    continue;
-	} else if ((onelen = strlen(oneline)) && oneline[onelen - 2] == '\\') {	/* multi-line line */
+	} else if ((onelen = strlen(oneline)) >= 2 && oneline[onelen - 2] == '\\') {	/* multi-line line */
+	    size_t curlen = strlen(text);
 	    oneline[onelen - 2] = '\0';
 	    len = len + onelen + 4;	/* extra 4 for \r and \n */
-	    if (len < sizeof(text)) {
-		strcat(text, oneline);
-		strcat(text, "\\r\\n");
+	    if (curlen < sizeof(text) - 1 && len < (int) sizeof(text)) {
+		snprintf(text + curlen, sizeof(text) - curlen, "%s\\r\\n", oneline);
 	    }
 	} else {
+	    size_t curlen = strlen(text);
 	    len += onelen;
-	    if (len < sizeof(text)) {
-		strcat(text, oneline);
+	    if (curlen < sizeof(text) - 1 && len < (int) sizeof(text)) {
+		snprintf(text + curlen, sizeof(text) - curlen, "%s", oneline);
 		rec.numlines++;
 	    }
 	}			/* else */

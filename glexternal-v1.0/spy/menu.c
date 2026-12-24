@@ -780,13 +780,21 @@ void mvparse(int track_pid)
 
     /* Bottom footer stats */
     wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
-    sprintf(str_totalspeed, "Total Up: %7.1f M/s", upload_speed);
+    snprintf(str_totalspeed, sizeof(str_totalspeed), "Total Up: %7.1f M/s", upload_speed);
     mvwprintw(mainmenu, max_y - YLINES + 4, 2, "%s", str_totalspeed);
 
-    length = sprintf(str_totalspeed, "Total Down: %7.1f M/s", download_speed);
+    length = snprintf(str_totalspeed, sizeof(str_totalspeed), "Total Down: %7.1f M/s", download_speed);
+    if (length < 0)
+        length = 0;
+    else if ((size_t) length >= sizeof(str_totalspeed))
+        length = (int) sizeof(str_totalspeed) - 1;
     mvwprintw(mainmenu, max_y - YLINES + 4, ((max_x / 2) - (length / 2) - 3), "%s", str_totalspeed);
 
-    length = sprintf(str_totalspeed, "Total Bandwidth: %7.1f M/s", total_speed);
+    length = snprintf(str_totalspeed, sizeof(str_totalspeed), "Total Bandwidth: %7.1f M/s", total_speed);
+    if (length < 0)
+        length = 0;
+    else if ((size_t) length >= sizeof(str_totalspeed))
+        length = (int) sizeof(str_totalspeed) - 1;
     mvwprintw(mainmenu, max_y - YLINES + 4, (max_x - length - 2), "%s", str_totalspeed);
     wattroff(mainmenu, COLOR_PAIR(STYLE_NORMAL));
 
@@ -921,8 +929,11 @@ void display_userinfo(void)
     mvwprintw(infowin, 4, 3, "CWD: %-51.51s", online[currentuser].currentdir);
     mvwprintw(infowin, 5, 3, "RHost: %-49.49s", online[currentuser].host);
     tm = (time_t) online[currentuser].login_time;
-    ct = ctime(&tm);
-    mvwprintw(infowin, 6, 3, "Login: %-49.49s", ct ? trim(ct) : "Unknown");
+    {
+        char cbuf[32];
+        ct = ctime_r(&tm, cbuf);
+        mvwprintw(infowin, 6, 3, "Login: %-49.49s", ct ? trim(ct) : "Unknown");
+    }
     update_ssl(online[currentuser].ssl_flag);
     mvwprintw(infowin, 7, 3, "SSL: %s", ssl_status);
     hms_format(online[currentuser].login_time);
@@ -1000,12 +1011,14 @@ void erase_middlebox(void)
 void display_time(void)
 {
     time_t timebuff;
-    struct tm *ptr;
+    struct tm tm_buf;
     char currtime[10];
 
     timebuff = time(NULL);
-    ptr = (struct tm *) localtime(&timebuff);
-    strftime(currtime, 10, "%H:%M:%S", ptr);
+    if (localtime_r(&timebuff, &tm_buf) != NULL)
+        strftime(currtime, sizeof(currtime), "%H:%M:%S", &tm_buf);
+    else
+        snprintf(currtime, sizeof(currtime), "--:--:--");
 
     wattron(mainmenu, COLOR_PAIR(STYLE_NORMAL));
     mvwprintw(mainmenu, 1, max_x - 10, "%s", currtime);

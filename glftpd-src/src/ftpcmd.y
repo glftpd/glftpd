@@ -1432,9 +1432,7 @@ USER SP username CRLF
         /*reply(200, "Password too long: max %d chars", MAX_PASS_SIZ); */
         else
         {
-            strcpy(tempbuf, uf.name);
-            strcat(tempbuf, " ");
-            strncat(tempbuf, $6, sizeof(tempbuf) - strlen(tempbuf) - 2);
+            snprintf(tempbuf, sizeof(tempbuf), "%s %s", uf.name, $6);
             if (userpass(200, 0, tempbuf) == 0)
                 stringreply(200, 7, 0);
             /*reply(200, "!HCommand Successful.!0"); */
@@ -2761,8 +2759,8 @@ PORT check_login SP host_port CRLF
         }
         else
         {
-            register struct tm *t;
-            t = gmtime(&stbuf.st_mtime);
+            struct tm tm_buf;
+            struct tm *t = gmtime_r(&stbuf.st_mtime, &tm_buf);
             if (t == NULL)
             {
                 perror_reply(550, (char *) $4);
@@ -3849,7 +3847,7 @@ int yylex()
                                 state = CMD;
                                 return (CRLF);
                             }
-                            strcpy(cp, ARG2);
+                            snprintf(cp, sizeof(cbuf) - (size_t) (cp - cbuf), "%s", ARG2);
                             upper(cp);
                             break;
                         }
@@ -4211,7 +4209,7 @@ void tagline(char *five)
     {
         gl_auto_check_strcpy(uf.tagline, five, sizeof(uf.tagline));
         update_user(&uf);
-        strcpy(online[PID].tagline, uf.tagline);
+        gl_auto_check_strcpy(online[PID].tagline, uf.tagline, sizeof(online[PID].tagline));
         stringreply(200, 235, 0, uf.tagline);
         /*reply(200, "!GNew Tagline: !D%s!0", uf.tagline); */
         if (logging)

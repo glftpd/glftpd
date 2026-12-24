@@ -123,9 +123,9 @@ void nuke_empty_dir(char *dirname, char *message, int del)
     /* get the name of the nukee */
     stat(namebuf, &st);
     if ((p = getpwuid(st.st_uid)) == NULL)
-	strcpy(nukee, ":UNKNOWN:");
+	snprintf(nukee, sizeof(nukee), ":UNKNOWN:");
     else
-	strcpy(nukee, p->pw_name);
+	snprintf(nukee, sizeof(nukee), "%s", p->pw_name);
 
    if (del || rename(dirname, workbuf) != 0) {
     /*delete the dir an all in it */
@@ -530,7 +530,7 @@ void add_file_info(struct stat *st)
 	nuke_queue = nuke_queue->next;
     }
     nuke_queue->next = NULL;
-    strcpy(nuke_queue->nukee, temp_name);
+    snprintf(nuke_queue->nukee, sizeof(nuke_queue->nukee), "%s", temp_name);
     nuke_queue->bytes = (unsigned long long) st->st_size;
     nuke_queue->files = 1;
     if (st->st_mtime >= daystart())
@@ -962,9 +962,9 @@ void unnuke(int msgcode, char *args)
             /* get the name of the nukee */
             stat(namebuf, &st);
             if ((p = getpwuid(st.st_uid)) == NULL)
-                strcpy(nukee, ":UNKNOWN:");
+                snprintf(nukee, sizeof(nukee), ":UNKNOWN:");
             else
-                strcpy(nukee, p->pw_name);
+                snprintf(nukee, sizeof(nukee), "%s", p->pw_name);
 
             /* update the user_nuke stats */
             if (p && !lockload_userfile(nukee)) {

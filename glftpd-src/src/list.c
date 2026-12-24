@@ -328,12 +328,12 @@ char *restrict_home(char *file, char *dest)
             /* we have to be careful not to allow /blah if homedir is /bl,
                we just allow /bl/....  */
             (*(workbuf + len) == '/')) {
-            strcpy(dest, workbuf);
+            gl_trunc_strcpy(dest, workbuf, MAXPATHLEN);
             return (dest);
         }
     }
     /* if all else fails, return the homedir */
-    strcpy(dest, home);
+    gl_trunc_strcpy(dest, home, MAXPATHLEN);
     return (dest);
 }
 

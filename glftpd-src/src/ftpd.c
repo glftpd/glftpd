@@ -812,14 +812,15 @@ char *sgetsave(char *s)
 {
     char *news;
 
-    news = (char *) malloc((unsigned) strlen(s) + 1);
+    size_t slen = strlen(s) + 1;
+    news = (char *) malloc(slen);
 
     if (news == NULL) {
         perror_reply(421, "Local resource failure: malloc");
         dologout(1);
         /* NOTREACHED */
     }
-    (void) strcpy(news, s);
+    memcpy(news, s, slen);
     return (news);
 }
 
@@ -1480,7 +1481,7 @@ int retrieve(char *name)
     }
     if (byte_count > 0) {       /* byte_count == 0 on send error */
         if (log_outbound_xfers) {
-            strcpy(xferbuf, receivepath);
+            gl_auto_check_strcpy(xferbuf, receivepath, sizeof(xferbuf));
             for (int loop = 0; xferbuf[loop]; loop++)
                 if (isspace(xferbuf[loop]) || iscntrl(xferbuf[loop]))
                     xferbuf[loop] = '?';
@@ -4092,7 +4093,7 @@ int delcmd(char *name)
         return 1;
     }
 
-    strcpy(tempbuff, namebuff);
+    gl_auto_check_strcpy(tempbuff, namebuff, sizeof(tempbuff));
     actname = strrchr(tempbuff, '/');
     *actname = '\0';
     dirlog_update(tempbuff, st.st_size, 1);
@@ -4426,7 +4427,14 @@ void change_file_name(char *filetype, char *name)
 
     if (atoi(ARG0))             /* capitalize first letter */
         work[0] = toupper(work[0]);
-    strcpy(ptr2, work);         /* work is always <= ptr2's length */
+    {
+        size_t wlen = strlen(work);
+        size_t plen = strlen(ptr2);
+        if (wlen > plen)
+            wlen = plen;
+        memcpy(ptr2, work, wlen);
+        ptr2[wlen] = '\0';
+    }
 }
 
 int makedir(char *name)
@@ -5063,7 +5071,8 @@ void dolog(struct sockaddr *sin, socklen_t salen)
     glsetproctitle("%s", proctitle);
     if (debug) {
         time_t t = time(NULL) + zonecorr;
-        syslog(LOG_INFO, "connection from %s at %s", remotehost, ctime(&t));
+        char cbuf[32];
+        syslog(LOG_INFO, "connection from %s at %s", remotehost, ctime_r(&t, cbuf) ? cbuf : "unknown");
     }
 }
 
@@ -5122,20 +5131,24 @@ void dologout(int status)
         if (lockload_userfile(uf.name)) {
             unlock_userfile(uf.name);
         } else {
-            gl_auto_sprintf(fname, "%-24.24s", ctime(&logintime));
-            gl_auto_sprintf(datenow, "%-24.24s", ctime(&timenow));
+            char cbuf1[32], cbuf2[32];
+            struct tm tm_buf;
+            gl_auto_sprintf(fname, "%-24.24s", ctime_r(&logintime, cbuf1) ? cbuf1 : "");
+            gl_auto_sprintf(datenow, "%-24.24s", ctime_r(&timenow, cbuf2) ? cbuf2 : "");
 
             if (!memcmp(fname, datenow, 10))
                 uf.time_on_today += (timenow - logintime);
             /*else
                uf.time_on_today = (timenow - logintime); */
             else {
-                timebuf = localtime(&timenow);  /* Fill tm struct */
-                timebuf->tm_hour = 0;   /*set tm struct to midnight */
-                timebuf->tm_min = 0;
-                timebuf->tm_sec = 0;
-                midnight = mktime(timebuf);     /* Get time_t from tm struct */
-                uf.time_on_today = (timenow - midnight);
+                timebuf = localtime_r(&timenow, &tm_buf);       /* Fill tm struct */
+                if (timebuf) {
+                    timebuf->tm_hour = 0;       /*set tm struct to midnight */
+                    timebuf->tm_min = 0;
+                    timebuf->tm_sec = 0;
+                    midnight = mktime(timebuf); /* Get time_t from tm struct */
+                    uf.time_on_today = (timenow - midnight);
+                }
             }
 
             update_user(&uf);

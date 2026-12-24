@@ -101,14 +101,17 @@ int update_groupfile(struct GF group)
      * General information fields:
      */
 
-    len = sprintf(file_buff, "GROUP %s\n", (group.custom[0] != '\0') ? group.custom : group.name);
-    file_buff += len;
-    len = sprintf(file_buff, "SLOTS %d %d %d %lu\n", group.slots, group.leech_slots, group.allot_slots, group.allot_amount);
-    file_buff += len;
-    len = sprintf(file_buff, "GROUPNFO %s\n", group.groupinfo);
-    file_buff += len;
-    len = sprintf(file_buff, "SIMULT %d\n", group.max_login);
-    file_buff += len;
+    {
+        size_t rem = (size_t) fsize;
+        len = snprintf(file_buff, rem, "GROUP %s\n", (group.custom[0] != '\0') ? group.custom : group.name);
+        if (len > 0 && (size_t) len < rem) { file_buff += len; rem -= (size_t) len; }
+        len = snprintf(file_buff, rem, "SLOTS %d %d %d %lu\n", group.slots, group.leech_slots, group.allot_slots, group.allot_amount);
+        if (len > 0 && (size_t) len < rem) { file_buff += len; rem -= (size_t) len; }
+        len = snprintf(file_buff, rem, "GROUPNFO %s\n", group.groupinfo);
+        if (len > 0 && (size_t) len < rem) { file_buff += len; rem -= (size_t) len; }
+        len = snprintf(file_buff, rem, "SIMULT %d\n", group.max_login);
+        if (len > 0 && (size_t) len < rem) { file_buff += len; }
+    }
 
     delay_signaling();
     seteuid(0);
