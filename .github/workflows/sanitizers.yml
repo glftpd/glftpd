@@ -1,0 +1,121 @@
+name: ASan + UBSan Test Suite
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+
+jobs:
+  sanitizers-linux:
+    name: Linux x64 ASan + UBSan (Debian Stable)
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:stable
+
+    steps:
+      - name: Install system build dependencies
+        run: |
+          apt-get update
+          apt-get install -y git build-essential cmake ninja-build libncurses-dev bison flex curl tar gzip ca-certificates zstd python3 socat procps file
+
+      - name: Configure safe directory for git
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Restore Linux dependencies cache
+        uses: actions/cache/restore@v5
+        id: cache-deps
+        with:
+          path: deps/install
+          key: debian-deps-${{ hashFiles('deps/versions.env', 'deps/build-deps.sh') }}
+
+      - name: Build pinned dependencies on cache miss
+        if: steps.cache-deps.outputs.cache-hit != 'true'
+        run: |
+          chmod +x deps/build-deps.sh
+          ./deps/build-deps.sh
+
+      - name: Save Linux dependencies cache
+        uses: actions/cache/save@v5
+        if: steps.cache-deps.outputs.cache-hit != 'true'
+        with:
+          path: deps/install
+          key: debian-deps-${{ hashFiles('deps/versions.env', 'deps/build-deps.sh') }}
+
+      - name: Build glFTPd with ASan + UBSan
+        run: |
+          set -e
+          cmake --preset debug-asan -G Ninja \
+            -DGL_DEPS_PREFIX="$(pwd)/deps/install"
+          cmake --build --preset debug-asan -j"$(nproc)"
+          rm -rf /glftpd
+          cmake --install build/debug-asan --prefix /glftpd
+
+      - name: Run glFTPd Security Test Suite under ASan + UBSan
+        run: |
+          set -e
+
+          mkdir -p /glftpd/site /glftpd/dev /glftpd/etc /glftpd/ftp-data/users /glftpd/ftp-data/logs /glftpd/tmp/san-logs /tmp/san-logs
+          chmod 777 /glftpd/site /glftpd/ftp-data/logs
+          chmod 1777 /glftpd/tmp /glftpd/tmp/san-logs /tmp/san-logs
+
+          cp -a /dev/null /dev/zero /dev/urandom /glftpd/dev/ 2>/dev/null || true
+          chmod 666 /glftpd/dev/* 2>/dev/null || true
+
+          cp /glftpd/glftpd.conf /glftpd/etc/glftpd.conf 2>/dev/null || true
+          echo 'glftpd:*:0:0:0:/site:/bin/false' > /glftpd/etc/passwd
+
+          openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:secp384r1 -days 365 -nodes \
+            -keyout /tmp/cert.key -out /tmp/cert.crt -subj "/CN=glftpd-test"
+          cat /tmp/cert.key /tmp/cert.crt > /glftpd/ftpd-ecdsa.pem
+          chmod 600 /glftpd/ftpd-ecdsa.pem
+          rm -f /tmp/cert.key /tmp/cert.crt
+
+          # Route sanitizer logs to files on both host /tmp and chroot /glftpd/tmp
+          # so sanitizer output does not pollute fd 2 (wired to the FTP control socket).
+          export ASAN_OPTIONS="detect_leaks=0:halt_on_error=1:abort_on_error=1:print_stacktrace=1:log_path=/tmp/san-logs/asan"
+          export UBSAN_OPTIONS="halt_on_error=1:abort_on_error=1:print_stacktrace=1:log_path=/tmp/san-logs/ubsan"
+
+          echo "Starting glFTPd Python inetd super-server on port 2121 (ASan + UBSan)..."
+          python3 tests/glftpd_server.py 127.0.0.1 2121 > /tmp/server.log 2>&1 &
+          SERVER_PID=$!
+          sleep 1
+
+          TEST_RESULT=0
+          python3 tests/run_all_tests.py 127.0.0.1 2121 || TEST_RESULT=$?
+
+          kill ${SERVER_PID} 2>/dev/null || true
+          pkill -f glftpd 2>/dev/null || true
+
+          SAN_FOUND=0
+          for f in /tmp/san-logs/* /glftpd/tmp/san-logs/*; do
+            if [ -f "$f" ]; then
+              SAN_FOUND=1
+              echo "=== SANITIZER REPORT: $f ==="
+              cat "$f"
+            fi
+          done
+
+          if [ $TEST_RESULT -ne 0 ] || [ $SAN_FOUND -ne 0 ]; then
+            echo "--- SERVER LOG ---"
+            cat /tmp/server.log || true
+            if [ -f /glftpd/ftp-data/logs/error.log ]; then
+              echo "--- GLFTPD ERROR LOG ---"
+              cat /glftpd/ftp-data/logs/error.log || true
+            fi
+          fi
+
+          if [ $SAN_FOUND -ne 0 ]; then
+            echo "Error: AddressSanitizer / UndefinedBehaviorSanitizer detected runtime errors!"
+            exit 1
+          fi
+
+          exit $TEST_RESULT

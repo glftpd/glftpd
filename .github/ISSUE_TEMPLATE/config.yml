@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a Security Vulnerability (Private)
+    url: https://github.com/glftpd/glftpd/security/advisories/new
+    about: Privately disclose security issues directly to the glFTPd maintainers.
+  - name: Documentation & FAQ
+    url: https://github.com/glftpd/glftpd/blob/master/glftpd-LNX_current/docs/glftpd.docs
+    about: Check glftpd.docs, glftpd.faq, or ask in #glftpd on EFnet for general configuration help.

@@ -1,0 +1,50 @@
+name: Bug Report
+description: Report a crash, protocol bug, build failure, or unexpected behavior in glFTPd
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! For **security vulnerabilities**, please use [Private Vulnerability Reporting](https://github.com/glftpd/glftpd/security/advisories/new) instead of a public issue.
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear and concise summary of what went wrong.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: glFTPd Version / Commit
+      description: Output of `SITE VERS` or the release tag / commit SHA.
+      placeholder: e.g. glFTPd 2.18 dev [master] (e5157e6) or 2.17a
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating System & Architecture
+      placeholder: e.g. Debian 13 x86_64, FreeBSD 15.2 amd64
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      description: Exact FTP commands, scripts, or setup steps to trigger the bug.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. Actual Behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Config Snippet / Logs
+      description: Relevant `glftpd.conf` lines, `error.log`, or compiler output (sanitize sensitive paths/IPs).
+      render: text
