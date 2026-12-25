@@ -10,8 +10,10 @@
 
 #include <string.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <syslog.h>
 #include "gl_pwd.h"
+#include <sys/ioctl.h>
 #include <sys/time.h>
 #include <sys/types.h>
 #include <sys/socket.h>
@@ -1236,11 +1238,17 @@ ssize_t gl_read(CONN *conn, void *buf, size_t count, char *errorBuffer, size_t e
         ERR_clear_error();
         const char *conn_desc = conn == &ctrl_conn ? "gl_read(ctrl)" : "gl_read(data)";
         size_t total_read = 0;
+        int fd = SSL_get_rfd(conn->ssl);
+        int orig_flags = -1;
+        int nonblock_active = 0;
+        ssize_t ret = -1;
 
-        // SSL_read will return max one SSL record (16kb) so we can loop until we fill our buffer or run out of data
+        /* First SSL_read() blocks until at least one TLS record arrives (POSIX read semantics).
+         * Subsequent iterations drain any additional complete TLS records already buffered in
+         * OpenSSL's read_ahead buffer or the kernel socket without blocking on a partial record. */
         while (total_read < count) {
             errno = 0;
-            ssize_t c = SSL_read(conn->ssl, buf + total_read, count - total_read);
+            ssize_t c = SSL_read(conn->ssl, (char *) buf + total_read, count - total_read);
             int read_errno = errno;
 
             if (c <= 0) {
@@ -1248,52 +1256,90 @@ ssize_t gl_read(CONN *conn, void *buf, size_t count, char *errorBuffer, size_t e
                 switch (err) {
                 case SSL_ERROR_ZERO_RETURN:
                     /* Clean shutdown did happen, shutdown our side too */
+                    if (nonblock_active && fd >= 0 && orig_flags >= 0) {
+                        (void) fcntl(fd, F_SETFL, orig_flags);
+                        nonblock_active = 0;
+                    }
                     SSL_shutdown(conn->ssl);
                     conn->skip_shutdown = 1;
-                    return total_read;
+                    ret = (ssize_t) total_read;
+                    goto out;
 
                 case SSL_ERROR_WANT_WRITE:
                 case SSL_ERROR_WANT_READ:
+                    if (nonblock_active) {
+                        /* Only a partial TLS record (or no data) remains; return already-decrypted
+                         * bytes immediately so slow/dl_incomplete uploads never stall. */
+                        ret = (ssize_t) total_read;
+                        goto out;
+                    }
                     if (read_errno == EINTR)
                         continue;
                     handle_ssl_error(err, conn_desc, 0, read_errno, errorBuffer, errorBufferSize);
-                    return -1;
+                    ret = -1;
+                    goto out;
 
                 case SSL_ERROR_SYSCALL:
                     // workaround for https://github.com/openssl/openssl/issues/25254
                     if ((!ERR_peek_error()) && (read_errno == 0)) {
-                        // if (BIO_eof(SSL_get_rbio(conn->ssl))) {
                         /* 99.9% of cases this will mean the peer having closed the connection
                          * without following the standard of sending a close-notify */
                         conn->skip_shutdown = 1;
-                        return total_read;
-                        //}
+                        ret = (ssize_t) total_read;
+                        goto out;
+                    }
+                    if (nonblock_active && (read_errno == EAGAIN || read_errno == EWOULDBLOCK)) {
+                        ret = (ssize_t) total_read;
+                        goto out;
                     }
                     handle_ssl_error(err, conn_desc, 0, read_errno, errorBuffer, errorBufferSize);
                     conn->skip_shutdown = 1;
-                    return -1;
+                    ret = -1;
+                    goto out;
 
                 case SSL_ERROR_SSL:
                     handle_ssl_error(err, conn_desc, 0, read_errno, errorBuffer, errorBufferSize);
                     conn->skip_shutdown = 1;
-                    return -1;
+                    ret = -1;
+                    goto out;
 
                 default:
                     handle_ssl_error(err, conn_desc, 1, read_errno, errorBuffer, errorBufferSize);
-                    return -1;
+                    ret = -1;
+                    goto out;
                 }
             }
 
-            total_read += c;
+            total_read += (size_t) c;
+            if (total_read >= count)
+                break;
 
-            /* removed as also with normal read we dont really do this
-               // Break early if SSL_pending says there's no more data
-               if (SSL_has_pending(conn->ssl) == 0)
-               break;
-             */
+            /* Fast path: already-decrypted bytes waiting in OpenSSL never block */
+            if (SSL_pending(conn->ssl) > 0)
+                continue;
+
+            if (!nonblock_active) {
+                int has_more = SSL_has_pending(conn->ssl);
+                if (!has_more && fd >= 0) {
+                    int avail = 0;
+                    if (ioctl(fd, FIONREAD, &avail) == 0 && avail > 0)
+                        has_more = 1;
+                }
+                if (!has_more || fd < 0)
+                    break;
+                orig_flags = fcntl(fd, F_GETFL, 0);
+                if (orig_flags < 0 || fcntl(fd, F_SETFL, orig_flags | O_NONBLOCK) < 0)
+                    break;
+                nonblock_active = 1;
+            }
         }
 
-        return total_read;
+        ret = (ssize_t) total_read;
+      out:
+        if (nonblock_active && fd >= 0 && orig_flags >= 0) {
+            (void) fcntl(fd, F_SETFL, orig_flags);
+        }
+        return ret;
     } else {
         ssize_t res;
         do {

@@ -3620,6 +3620,7 @@ int yylex()
 
                 //read next command from the client
                 /* beginning of processing of a new command here (probably) */
+                process_pending_reload();
                 int getline_res = gl_getline( cbuf, sizeof( cbuf ) - 1 );
                 if (getline_res == 0 )
                 {
@@ -3631,6 +3632,7 @@ int yylex()
                     //connection error
                     dologout( 0 );
                 }
+                process_pending_reload();
 
                 idlecommand = 0;
                 entry = NULL;

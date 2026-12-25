@@ -1414,6 +1414,98 @@ def run_tests(host="127.0.0.1", port=2121):
                     pass
             c_fin.close()
 
+        # 10.8 S13: TLS gl_read() must flush short/trickling uploads (< 256 KB ul_buffer) without stalling
+        created_files.append("/tls_trickle_s13.bin")
+        cfg.reset_to_original()
+        append_config_lines(cfg, ["deny_fxp_loopback no *", "nodupecheck /site/*", "ul_buffered_force 0"])
+        time.sleep(0.2)
+        c_s13 = GLClient(host, port, timeout=15)
+        ds_s13 = None
+        try:
+            if c_s13.connect():
+                c_s13.read_reply()
+                c_a13, _ = c_s13.send_cmd("AUTH TLS")
+                if c_a13 == 234 and c_s13.start_tls():
+                    ok_l13, c_l13, r_l13 = c_s13.login(inc_user, inc_pass)
+                    c_s13.send_cmd("PBSZ 0")
+                    c_s13.send_cmd("PROT P")
+                    c_s13.send_cmd("TYPE I")
+                    ds_s13, _, _ = c_s13.open_pasv_data() if ok_l13 else (None, c_l13, r_l13)
+                    c_150_13, r_150_13 = c_s13.send_cmd("STOR /tls_trickle_s13.bin") if ds_s13 else (None, "PASV failed")
+                    if ds_s13 and c_150_13 in (125, 150):
+                        ctx13 = ssl.create_default_context()
+                        ctx13.check_hostname = False
+                        ctx13.verify_mode = ssl.CERT_NONE
+                        ds_s13 = ctx13.wrap_socket(ds_s13)
+                        part1_s13 = pattern * 4  # 16 KiB << 256 KiB ul_buffer_size
+                        part2_s13 = (pattern * 8) + b"S13_TRICKLE_TAIL"
+                        full_s13 = part1_s13 + part2_s13
+
+                        ds_s13.sendall(part1_s13)
+                        flushed_early = wait_for_file_size("/tls_trickle_s13.bin", len(part1_s13), timeout_s=3.0)
+                        record_xfer_check(
+                            "S13: TLS upload flushes 16 KiB (< 256 KiB buffer) to disk immediately without stalling",
+                            flushed_early,
+                            f"flushed_early={flushed_early}",
+                            "16 KiB TLS chunk stalled in gl_read() buffer" if not flushed_early else "",
+                        )
+
+                        ds_s13.sendall(part2_s13)
+                        ds_s13.close()
+                        ds_s13 = None
+                        c_fin13, r_fin13 = c_s13.read_reply()
+                        dl_s13, c_dl13, r_dl13 = xfer_retr(c_s13, "/tls_trickle_s13.bin", use_tls=True) if c_fin13 == 226 else (None, None, "")
+                        ok_s13_full = (c_fin13 == 226 and dl_s13 is not None and dl_s13 == full_s13)
+                        record_xfer_check(
+                            "S13: multi-burst TLS trickle STOR + RETR matches exact SHA-256",
+                            ok_s13_full,
+                            f"stor={c_fin13}, retr_len={len(dl_s13) if dl_s13 is not None else 0}/{len(full_s13)}, code={c_dl13}",
+                            r_dl13 or r_fin13 if not ok_s13_full else "",
+                        )
+                    else:
+                        record_xfer_check("S13: TLS trickle upload", False, f"STOR={c_150_13}", r_150_13)
+                else:
+                    record_xfer_check("S13: TLS trickle upload", False, f"AUTH={c_a13}", "TLS control setup failed")
+        finally:
+            if ds_s13:
+                try:
+                    ds_s13.close()
+                except Exception:
+                    pass
+            c_s13.close()
+
+        # 10.9 S6 / P1 / P3: Deferred SIGHUP config reload via reload_pending
+        created_dirs.extend(["/hup_before_dir", "/hup_after_dir"])
+        cfg.reset_to_original()
+        append_config_lines(cfg, ["reload_config /etc/glftpd.conf", "free_space 0"])
+        time.sleep(0.2)
+        c_hup = GLClient(host, port, timeout=10)
+        try:
+            if c_hup.connect():
+                c_hup.read_reply()
+                ok_hup, _, _ = c_hup.login(inc_user, inc_pass)
+                if ok_hup:
+                    c_mk1, r_mk1 = c_hup.send_cmd("MKD /hup_before_dir")
+                    c_hup.send_cmd("RMD /hup_before_dir")
+                    cfg.set_directive("free_space", "free_space 999999999")
+                    time.sleep(0.1)
+                    import subprocess
+                    subprocess.run(["pkill", "-HUP", "-x", "glftpd"], check=False)
+                    time.sleep(0.15)
+                    c_noop, r_noop = c_hup.send_cmd("NOOP")
+                    c_mk2, r_mk2 = c_hup.send_cmd("MKD /hup_after_dir")
+                    ok_hup_reload = (c_mk1 == 257 and c_noop == 200 and c_mk2 == 553)
+                    record_xfer_check(
+                        "S6/P1/P3: Deferred SIGHUP reload applies updated config safely on next command",
+                        ok_hup_reload,
+                        f"MKD_before={c_mk1}, NOOP={c_noop}, MKD_after={c_mk2}",
+                        f"{r_mk1} | {r_noop} | {r_mk2}" if not ok_hup_reload else "",
+                    )
+                else:
+                    record_xfer_check("S6/P1/P3: Deferred SIGHUP reload", False, "login failed", "")
+        finally:
+            c_hup.close()
+
         cfg.reset_to_original()
 
     finally:

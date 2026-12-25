@@ -4,6 +4,7 @@
 #include <regex.h>
 #include <stdio.h>
 #include <errno.h>
+#include <stdint.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/file.h>
@@ -11,8 +12,17 @@
 #include <userfile.h>
 #include "headers.h"
 
+struct aclbuf_node {
+    char *buf;
+    struct aclbuf_node *next;
+};
+
+#define MAX_ACL_INCLUDE_DEPTH 16
+
 static struct aclmember *aclmembers = NULL;
 static struct aclmember *acltail = NULL;
+static struct aclbuf_node *aclbufs = NULL;
+static int acl_include_depth = 0;
 int readacl(char *aclpath);
 void cleanup_acl(void);
 int check_one_right(const char *thisargptr, int *access);
@@ -169,6 +179,13 @@ int readacl(char *aclpath)
     FILE *aclfile;
     struct stat finfo;
     char *aclbuf;
+    struct aclbuf_node *bnode;
+    int rc;
+
+    if (acl_include_depth >= MAX_ACL_INCLUDE_DEPTH) {
+        errorlog("config include depth limit (%d) exceeded at %s", MAX_ACL_INCLUDE_DEPTH, aclpath);
+        return (0);
+    }
 
     if ((aclfile = fopen(aclpath, "r")) == NULL) {
         errorlog("cannot open config file (%s) : %s", aclpath, strerror(errno));
@@ -179,11 +196,16 @@ int readacl(char *aclpath)
         (void) fclose(aclfile);
         return (0);
     }
+    if (finfo.st_size < 0 || (uintmax_t) finfo.st_size >= (uintmax_t) (SIZE_MAX - 1)) {
+        errorlog("config file size invalid (%s)", aclpath);
+        (void) fclose(aclfile);
+        return (0);
+    }
     if (finfo.st_size == 0) {
         aclbuf = (char *) calloc(1, 1);
     } else {
-        if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
-            errorlog("could not malloc aclbuf (%lu bytes)", finfo.st_size + 1);
+        if (!(aclbuf = (char *) malloc((size_t) finfo.st_size + 1))) {
+            errorlog("could not malloc aclbuf (%lu bytes)", (unsigned long) finfo.st_size + 1);
             (void) fclose(aclfile);
             return (0);
         }
@@ -197,12 +219,26 @@ int readacl(char *aclpath)
         *(aclbuf + finfo.st_size) = '\0';
     }
     (void) fclose(aclfile);
-    return (parseacl(aclbuf));
+
+    bnode = (struct aclbuf_node *) malloc(sizeof(*bnode));
+    if (bnode == NULL) {
+        free(aclbuf);
+        return (0);
+    }
+    bnode->buf = aclbuf;
+    bnode->next = aclbufs;
+    aclbufs = bnode;
+
+    acl_include_depth++;
+    rc = parseacl(aclbuf);
+    acl_include_depth--;
+    return rc;
 }
 
 void cleanup_acl(void)
 {
     struct aclmember *member;
+    struct aclbuf_node *bnode;
     member = aclmembers;
     while (member != NULL) {
         aclmembers = member->next;
@@ -212,6 +248,14 @@ void cleanup_acl(void)
     member = NULL;
     aclmembers = NULL;
     acltail = NULL;
+
+    bnode = aclbufs;
+    while (bnode != NULL) {
+        aclbufs = bnode->next;
+        free(bnode->buf);
+        free(bnode);
+        bnode = aclbufs;
+    }
 }
 
 int check_noretrieve(char *name)

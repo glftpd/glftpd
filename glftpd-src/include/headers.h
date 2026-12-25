@@ -336,6 +336,7 @@ void changegroupadmin(int msgcode, char *argus);
 void check_rate(char *path, unsigned long user_rate, int direction);
 void chpgroup(int msgcode, char *argus);
 void cleanup_acl(void);
+void process_pending_reload(void);
 void clear_pid(void);
 void colorformat(CONN * conn, const char *outbuf);
 void cookiefmt(int msgcode, char *inbuf, char *outbuf, size_t outsize, struct stat *st);

@@ -701,17 +701,23 @@ void randomsig(int sig)
     dologout(-1);
 }
 
+static volatile sig_atomic_t reload_pending = 0;
+
 void loadconfig(char *config_file)
 {
+    char path_copy[MAXPATHLEN];
+    const char *target = config_file ? config_file : "/etc/glftpd.conf";
+
+    /* Copy config_file before cleanup_acl() frees ACL backing buffers (config_file
+     * may point into an existing ACL entry such as reload_config ARG0). */
+    gl_auto_check_strcpy(path_copy, target, sizeof(path_copy));
     cleanup_acl();
 
-    if (!config_file)
-        config_file = "/etc/glftpd.conf";
-    if (!readacl(config_file)) {
+    if (!readacl(path_copy)) {
         if (strings_head != NULL) {
-            stringreply(530, 612, 0, config_file);
+            stringreply(530, 612, 0, path_copy);
         } else {
-            reply(530, "Error reading config file %s", config_file);
+            reply(530, "Error reading config file %s", path_copy);
         }
         errorlog("Error reading config file");
         dologout(0);
@@ -720,16 +726,21 @@ void loadconfig(char *config_file)
 
 void sigreloadconfig(int UNUSED(sig))
 {
+    /* Only set an async-signal-safe flag here; actual reload runs cleanly at
+     * command boundaries in process_pending_reload() so active ACL traversals
+     * and non-async-signal-safe library calls are never interrupted. */
+    reload_pending = 1;
+}
+
+void process_pending_reload(void)
+{
     struct aclmember *entry = NULL;
-    sigset_t mask_set;          /* used to set a signal masking set. */
-    sigset_t old_set;           /* used to store the old mask set.   */
 
-    log_debug(DEBUGLEVEL_SIGNAL, "sigreloadconfig handler");
+    if (!reload_pending)
+        return;
+    reload_pending = 0;
 
-    /* mask any further signals while we're inside the handler. */
-    sigfillset(&mask_set);
-    sigprocmask(SIG_SETMASK, &mask_set, &old_set);
-
+    log_debug(DEBUGLEVEL_SIGNAL, "processing deferred SIGHUP config reload");
 
     entry = NULL;
     if (!getaclentry("reload_config", &entry) || ARG0 == NULL)
@@ -6499,8 +6510,14 @@ int main(int argc, char **argv, char **envp)
     sigemptyset(&block_sigmask);
 #endif
 #ifdef SIGHUP
-//    (void) signal(SIGHUP, randomsig);
-    (void) signal(SIGHUP, sigreloadconfig);
+    {
+        struct sigaction sa_hup;
+        memset(&sa_hup, 0, sizeof(sa_hup));
+        sa_hup.sa_handler = sigreloadconfig;
+        sigemptyset(&sa_hup.sa_mask);
+        sa_hup.sa_flags = SA_RESTART;
+        (void) sigaction(SIGHUP, &sa_hup, NULL);
+    }
 #ifdef NEED_SIGFIX
     sigaddset(&block_sigmask, SIGHUP);
 #endif
