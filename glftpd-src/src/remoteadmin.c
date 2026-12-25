@@ -1196,19 +1196,19 @@ int ufchange(int msgcode, char *args, int quiet)
     /* check if user has axx to special fields first */
     gl_auto_check_strcpy(field, tokptr, sizeof(field));
     if (!strcmp(field, "flags")) {
-        if (!has_access("-changeflags", quiet, 0, NULL) && !has_access("-change", quiet, 0, NULL))
+        if (!has_access("-changeflags", quiet, 0, NULL))
             return 1;
     } else if (!strcmp(field, "ratio")) {
-        if (!has_access("-changeratio", quiet, 0, NULL) && !has_access("-change", quiet, 0, NULL))
+        if (!has_access("-changeratio", quiet, 0, NULL))
             return 1;
     } else if (!strcmp(field, "sratio")) {
-        if (!has_access("-changesratio", quiet, 0, NULL) && !has_access("-change", quiet, 0, NULL))
+        if (!has_access("-changesratio", quiet, 0, NULL))
             return 1;
     } else if (!strcmp(field, "homedir")) {
-        if (!has_access("-changehomedir", quiet, 0, NULL) && !has_access("-change", quiet, 0, NULL))
+        if (!has_access("-changehomedir", quiet, 0, NULL))
             return 1;
     } else if (!strcmp(field, "wkly_allotment")) {
-        if (!has_access("-changeallot", quiet, 0, NULL) && !has_access("-change", quiet, 0, NULL))
+        if (!has_access("-changeallot", quiet, 0, NULL))
             return 1;
     } else if (!has_access("-change", quiet, 0, NULL))
         return 1;
@@ -1328,6 +1328,12 @@ int ufchange(int msgcode, char *args, int quiet)
             if (!quiet)
                 stringreply(msgcode, 418, 0);
             /*reply(msgcode, "!DInvalid Access. !GCannot change flags for other SITEOPS.!0"); */
+            return 1;
+        }
+        if (strchr(value, '1') && !has_type(uf.flags, _SITEOP_)) {
+            unlock_userfile(user_name);
+            if (!quiet)
+                reply(msgcode, "!DInvalid Access. !GOnly a SITEOP can change flag '1'.!0");
             return 1;
         }
         if (strchr(value, '6')) {

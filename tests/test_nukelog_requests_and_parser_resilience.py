@@ -565,6 +565,112 @@ def run_tests(host="127.0.0.1", port=2121):
             cl_data.send_cmd("QUIT")
             cl_data.close()
 
+        # =====================================================================
+        print("\n--- 6. Request Queue >50 Bounds (S17), Malformed UNNUKE Marker (P21), Preserve-Mode NUKE (P22) ---")
+        # =====================================================================
+        # 6.1 S17: requests limit > 50 must not overflow stack in add_request() / request_filled()
+        if cfg.is_available and os.path.isdir(os.path.dirname(req_file)):
+            cfg.set_directive("requests", "requests /ftp-data/misc/requests 60")
+            with open(req_file, "w", encoding="utf-8") as f:
+                for idx in range(1, 56):
+                    f.write(f"glftpd                  1700000000              \n")
+                    f.write(f"preseeded_req_{idx:03d}\n")
+            c_req = make_client(host, port)
+            if c_req:
+                c_req.login("glftpd", "glftpd")
+                code_ar, resp_ar = c_req.send_cmd("SITE REQUEST over50_new_request_item")
+                suite.tests_run += 1
+                if code_ar == 200 and "request added" in (resp_ar or "").lower():
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("SITE REQUEST with >50 queue limit adds safely without stack overflow (S17)", True, "Code 200"))
+                    print("[PASS] SITE REQUEST with 55 pre-existing items (limit 60) succeeded safely.")
+                else:
+                    suite.failed_tests.append(("SITE REQUEST >50", "SITE REQUEST", "200 Request added", code_ar, resp_ar))
+                    print(f"[FAIL] SITE REQUEST >50 failed: {code_ar} - {resp_ar}")
+
+                code_rf, resp_rf = c_req.send_cmd("SITE REQFILLED 56")
+                suite.tests_run += 1
+                if code_rf == 200 and "thank you" in (resp_rf or "").lower():
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("SITE REQFILLED handles index >50 cleanly via streaming (S17)", True, "Code 200"))
+                    print("[PASS] SITE REQFILLED 56 succeeded cleanly.")
+                else:
+                    suite.failed_tests.append(("SITE REQFILLED 56", "SITE REQFILLED 56", "200 Thank You", code_rf, resp_rf))
+                    print(f"[FAIL] SITE REQFILLED 56 failed: {code_rf} - {resp_rf}")
+
+                c_req.send_cmd("QUIT")
+                c_req.close()
+            cfg.restore()
+
+        # 6.2 P21: SITE UNNUKE with malformed "NUKED " subdir lacking 'x' must not OOB-read/overflow
+        if cfg.is_available:
+            cfg.set_directive("nukedir_style", "nukedir_style [NUKED]-%N 2 50000")
+            p21_nuked = get_disk_path("[NUKED]-p40_malformed_marker")
+            p21_restored = get_disk_path("p40_malformed_marker")
+            os.makedirs(os.path.join(p21_nuked, "NUKED no_multiplier_marker_here"), exist_ok=True)
+            c_un21 = make_client(host, port)
+            if c_un21:
+                c_un21.login("glftpd", "glftpd")
+                code_u21, resp_u21 = c_un21.send_cmd("SITE UNNUKE /p40_malformed_marker malformed_marker_test")
+                suite.tests_run += 1
+                if code_u21 == 200 and os.path.isdir(p21_restored):
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("SITE UNNUKE handles malformed NUKED marker without 'x' safely (P21)", True, "Code 200"))
+                    print("[PASS] SITE UNNUKE handled malformed 'NUKED ' marker safely without OOB scan.")
+                else:
+                    suite.failed_tests.append(("SITE UNNUKE malformed marker", "SITE UNNUKE", "200 + restored", code_u21, resp_u21))
+                    print(f"[FAIL] SITE UNNUKE malformed marker failed: {code_u21} - {resp_u21}")
+                c_un21.send_cmd("QUIT")
+                c_un21.close()
+            shutil.rmtree(p21_nuked, ignore_errors=True)
+            shutil.rmtree(p21_restored, ignore_errors=True)
+
+            # 6.3 P22: Preserve-mode SITE NUKE must NOT delete data when rename() fails (ENAMETOOLONG)
+            long_dir_name = "p40_preserve_" + ("a" * 237)  # 250 chars; "[NUKED]-" + 250 = 258 > NAME_MAX (255)
+            p22_dir = get_disk_path(long_dir_name)
+            p22_file = os.path.join(p22_dir, "keepme.bin")
+            os.makedirs(p22_dir, exist_ok=True)
+            with open(p22_file, "wb") as f:
+                f.write(b"PRESERVE_ME" * 6000)  # ~66 KiB > 50000 size_limit -> hits nuke_style2()
+
+            c_nk22 = make_client(host, port)
+            if c_nk22:
+                c_nk22.login("glftpd", "glftpd")
+                code_n22, resp_n22 = c_nk22.send_cmd(f"SITE NUKE /{long_dir_name} 2 rename_fail_preserve_test")
+                suite.tests_run += 1
+                still_intact = os.path.isdir(p22_dir) and os.path.isfile(p22_file)
+                if code_n22 == 200 and still_intact:
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("Preserve-mode nuke_style2 keeps directory & files intact on rename() failure (P22)", True, "Preserved"))
+                    print("[PASS] Preserve-mode SITE NUKE aborted cleanly on ENAMETOOLONG without deleting data.")
+                else:
+                    suite.failed_tests.append(("Preserve-mode nuke_style2 rename fail", "SITE NUKE", "dir+file preserved", code_n22, resp_n22))
+                    print(f"[FAIL] Preserve-mode SITE NUKE deleted data or failed unexpectedly: intact={still_intact}, {code_n22} - {resp_n22}")
+                c_nk22.send_cmd("QUIT")
+                c_nk22.close()
+            shutil.rmtree(p22_dir, ignore_errors=True)
+
+            # Also verify style 3 (preserve empty dir) keeps empty dir intact when rename() fails
+            cfg.set_directive("nukedir_style", "nukedir_style [NUKED]-%N 3 50000")
+            os.makedirs(p22_dir, exist_ok=True)
+            c_nk22e = make_client(host, port)
+            if c_nk22e:
+                c_nk22e.login("glftpd", "glftpd")
+                code_n22e, resp_n22e = c_nk22e.send_cmd(f"SITE NUKE /{long_dir_name} 2 empty_preserve_test")
+                suite.tests_run += 1
+                empty_intact = os.path.isdir(p22_dir)
+                if code_n22e == 200 and empty_intact:
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("Preserve-mode nuke_empty_dir (style 3) keeps directory intact on rename() failure (P22)", True, "Preserved"))
+                    print("[PASS] Preserve-mode empty SITE NUKE (style 3) aborted cleanly without deleting dir.")
+                else:
+                    suite.failed_tests.append(("Preserve-mode nuke_empty_dir rename fail", "SITE NUKE", "dir preserved", code_n22e, resp_n22e))
+                    print(f"[FAIL] Preserve-mode empty SITE NUKE deleted dir: intact={empty_intact}, {code_n22e} - {resp_n22e}")
+                c_nk22e.send_cmd("QUIT")
+                c_nk22e.close()
+            shutil.rmtree(p22_dir, ignore_errors=True)
+            cfg.restore()
+
     finally:
         # Guaranteed cleanup of test entities and restored files
         print("\n[*] Cleaning up test resources...")

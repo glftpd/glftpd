@@ -58,7 +58,7 @@ static char namebuf[MAXPATHLEN];
   USAGE: SITE NUKE <directory> <#times> <message>
 ***************************************************************************/
 
-void nuke_empty_dir(char *dirname, char *message, int del)
+int nuke_empty_dir(char *dirname, char *message, int del)
 {
     struct aclmember *entry = NULL;
     unsigned long long amnt = 0;
@@ -87,7 +87,7 @@ void nuke_empty_dir(char *dirname, char *message, int del)
                 if (ct == 30000) {
                     stringreply(msgcode, 267, 1, workbuf);
                     /*lreply(msgcode, "!HThere already is a dir called %s, ABORTING!0", workbuf); */
-                    return;
+                    return -1;
                 }
                 rmdir(workbuf2);
                 gl_auto_check_strcpy(workbuf, workbuf2, sizeof(workbuf));
@@ -102,19 +102,24 @@ void nuke_empty_dir(char *dirname, char *message, int del)
     else
         gl_auto_check_strcpy(nukee, p->pw_name, sizeof(nukee));
 
-    if (del || rename(dirname, workbuf) != 0) {
-        /*delete the dir an all in it */
+    if (del) {
+        /*delete the dir and all in it */
         if (delete_files(dirname) != 0) {
             stringreply(msgcode, 262, 1);
             /*lreply(msgcode, "!HFAILED DELETING FILES!0"); */
-            return;
+            return -1;
         }
         if (rmdir(dirname) != 0) {      /* delete the nuked dir  */
             stringreply(msgcode, 263, 1);
             /*lreply(msgcode, "!HFAILED DELETING DIR!0"); */
-            return;
+            return -1;
         }
     } else {
+        if (rename(dirname, workbuf) != 0) {
+            lreply(msgcode, "!HFAILED RENAMING DIR (%s), ABORTING!0", strerror(errno));
+            errorlog("nuke_empty_dir: rename(%s, %s) failed: %s", dirname, workbuf, strerror(errno));
+            return -1;
+        }
         for (ct = 0; message[ct]; ct++) {
             if (iscntrl(message[ct]))
                 message[ct] = '_';
@@ -184,6 +189,7 @@ void nuke_empty_dir(char *dirname, char *message, int del)
     /*lreply(msgcode, "!E-------------------------------------------------------------------------!0"); */
     entry = NULL;
     botscript_exec("NUKE", dirname);
+    return 0;
 }
 
 /******************************
@@ -317,7 +323,7 @@ void nuke_style1(char *dirname, char *message)
 function: nuke_style2
 keep files and directories
 ****************************/
-void nuke_style2(char *dirname, char *message)
+int nuke_style2(char *dirname, char *message)
 {
     char workbuf[MAXPATHLEN], workbuf2[MAXPATHLEN], workbuf3[MAXPATHLEN];
     int ct;
@@ -338,55 +344,50 @@ void nuke_style2(char *dirname, char *message)
             if (ct == 30000) {
                 stringreply(msgcode, 267, 1, workbuf);
                 /*lreply(msgcode, "!HThere already is a dir called %s, ABORTING!0", workbuf); */
-                return;
+                free_nuke_queue();
+                return -1;
             }
             rmdir(workbuf2);
             gl_auto_check_strcpy(workbuf, workbuf2, sizeof(workbuf));
         }
     }
 
+    if (rename(dirname, workbuf) != 0) {
+        /* preserve mode must never delete data when rename fails */
+        lreply(msgcode, "!HFAILED RENAMING DIR (%s), ABORTING!0", strerror(errno));
+        errorlog("nuke_style2: rename(%s, %s) failed: %s", dirname, workbuf, strerror(errno));
+        free_nuke_queue();
+        return -1;
+    }
+
     /* get nuke info's update the user_nuke stats and credits */
     update_nukees();
 
-    if (rename(dirname, workbuf) != 0) {
-        /*delete the dir an all in it because we could not rename */
-        if (delete_files(dirname) != 0) {
-            stringreply(msgcode, 262, 1);
-            /*lreply(msgcode, "!HFAILED DELETING FILES!0"); */
-            return;
-        }
-        if (rmdir(dirname) != 0) {
-            stringreply(msgcode, 263, 1);
-            /*lreply(msgcode, "!HFAILED DELETING DIR!0"); */
-            return;
-        }
-    } else {
-        for (ct = 0; message[ct]; ct++) {
-            if (iscntrl(message[ct]))
+    for (ct = 0; message[ct]; ct++) {
+        if (iscntrl(message[ct]))
+            message[ct] = '_';
+        else
+            switch (message[ct]) {
+            case '*':
+            case ';':
+            case '>':
+            case '<':
+            case ']':
+            case '[':
+            case '/':
+            case '}':
+            case '{':
                 message[ct] = '_';
-            else
-                switch (message[ct]) {
-                case '*':
-                case ';':
-                case '>':
-                case '<':
-                case ']':
-                case '[':
-                case '/':
-                case '}':
-                case '{':
-                    message[ct] = '_';
-                default:
-                    break;
-                }
-        }
-
-        nukesubdir_cookie_fmt(workbuf3, uf.name, message);
-
-        gl_auto_check_sprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %dx %s", workbuf, multiplier, workbuf3);
-        mkdir(workbuf2, (mode_t) 0555);
-        chmod(workbuf, S_IROTH | S_IXOTH | S_IRGRP | S_IXGRP | S_IRUSR | S_IXUSR);
+            default:
+                break;
+            }
     }
+
+    nukesubdir_cookie_fmt(workbuf3, uf.name, message);
+
+    gl_auto_check_sprintf(workbuf2, sizeof(workbuf2), "%s/NUKED %dx %s", workbuf, multiplier, workbuf3);
+    mkdir(workbuf2, (mode_t) 0555);
+    chmod(workbuf, S_IROTH | S_IXOTH | S_IRGRP | S_IXGRP | S_IRUSR | S_IXUSR);
 
     /* change the dirlog */
     dirlog_edit(dirname, NULL, 1);
@@ -399,6 +400,7 @@ void nuke_style2(char *dirname, char *message)
 
     /* free the mem. space taken by the nuke_queue struct */
     free_nuke_queue();
+    return 0;
 }
 
 /*************************************************
@@ -809,9 +811,14 @@ int nuke(int msgc, char *args)
     if (get_total_dir_size(namebuf) <= size_limit) {
         /* The total nuke size was less than the min nuke_dir amount 
          * so we will do an empty nuke */
-        nuke_empty_dir(namebuf, message, (style == 3) ? 0 : 1);
+        int nrc = nuke_empty_dir(namebuf, message, (style == 3) ? 0 : 1);
+        free_nuke_queue();
         seteuid(oldid);
         enable_signaling();
+        if (nrc != 0) {
+            reply(msgcode, "!HNuke aborted.!0");
+            return 1;
+        }
         stringreply(msgcode, 7, 0);
         /*reply(msgcode, "!HCommand Successful.!0"); */
         return 0;
@@ -822,8 +829,14 @@ int nuke(int msgc, char *args)
         nuke_style0(namebuf, message);
     if (style == 1)             /* 1 = delete files, keep directories */
         nuke_style1(namebuf, message);
-    if (style == 2 || style == 3)       /* 2 = keep files and directories */
-        nuke_style2(namebuf, message);
+    if (style == 2 || style == 3) {     /* 2 = keep files and directories */
+        if (nuke_style2(namebuf, message) != 0) {
+            seteuid(oldid);
+            enable_signaling();
+            reply(msgcode, "!HNuke aborted.!0");
+            return 1;
+        }
+    }
 
     seteuid(oldid);
     enable_signaling();
@@ -1000,18 +1013,21 @@ int unnuke(int msgc, char *args)
     dirf = opendir(namebuf);
     while (dirf && (dn = readdir(dirf))) {      /* GL-52: guard NULL dirf; get multiplier from nukedir */
         gl_auto_check_sprintf(filebuf, sizeof(filebuf), "%s/%s", namebuf, dn->d_name);
-        stat(filebuf, &st);
+        if (lstat(filebuf, &st) != 0)
+            continue;
 
         if ((!S_ISLNK(st.st_mode)) && S_ISDIR(st.st_mode) && !strncmp(dn->d_name, "NUKED ", 6)) {
             ct = 0;
-            while (dn->d_name[ct + 6] != 'x') {
+            while (dn->d_name[ct + 6] != '\0' && dn->d_name[ct + 6] != 'x' && (size_t) ct < sizeof(workbuf) - 1) {
                 workbuf[ct] = dn->d_name[ct + 6];
                 ++ct;
             }
             workbuf[ct] = '\0';
-            multiplier = atoi(workbuf);
-            rmdir(filebuf);
-            break;
+            if (dn->d_name[ct + 6] == 'x' && ct > 0) {
+                multiplier = atoi(workbuf);
+                rmdir(filebuf);
+                break;
+            }
         }
     }
     if (dirf)                   /* GL-52: opendir may have failed */

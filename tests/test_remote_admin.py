@@ -154,6 +154,41 @@ def run_tests(host="127.0.0.1", port=2121):
 
     # Valid flag operations
     suite.assert_cmd(admin, "SITE CHANGE radminuser flags +7", 200, None, "SITE CHANGE adds valid flag +7")
+
+    # Rule 5 (S1): Flag 7 (USEREDIT, has -change but NOT -changeflags/-changehomedir)
+    # must NOT be able to self-promote to SITEOP (+1) or change homedir, while general -change fields still work.
+    ue_client = GLClient(host, port)
+    if ue_client.connect():
+        ue_client.read_reply()
+        ok_ue, c_ue, r_ue = ue_client.login("radminuser", "radminpass123")
+        if ok_ue:
+            suite.assert_cmd(ue_client, "SITE CHANGE radminuser flags +1", 200, "access",
+                             "Flag 7 USEREDIT denied SITE CHANGE flags +1 (-changeflags required)")
+            suite.assert_cmd(ue_client, "SITE CHANGE radminuser homedir /site", 200, "access",
+                             "Flag 7 USEREDIT denied SITE CHANGE homedir (-changehomedir required)")
+            suite.assert_cmd(ue_client, "SITE CHANGE radminuser tagline useredit_ok", 200, "command successful",
+                             "Flag 7 USEREDIT still permitted general SITE CHANGE tagline via -change")
+        else:
+            suite.tests_run += 1
+            suite.failed_tests.append(("USEREDIT login", "USER radminuser", 230, c_ue, r_ue))
+        ue_client.close()
+
+    # Verify radminuser did NOT gain flag 1
+    code_chk, resp_chk = admin.send_cmd("SITE USER radminuser")
+    suite.tests_run += 1
+    flags_line = ""
+    for ln in (resp_chk or "").splitlines():
+        if "flags:" in ln.lower():
+            flags_line = ln
+            break
+    if code_chk == 200 and "1" not in flags_line.split(":", 1)[-1]:
+        print(f"[PASS] Confirmed radminuser did not gain SITEOP flag 1: {flags_line.strip()}")
+        suite.tests_passed += 1
+        suite.test_cases.append(("USEREDIT self-promotion to flag 1 prevented", True, flags_line.strip()[:60]))
+    else:
+        print(f"[FAIL] radminuser flags check failed: {flags_line}")
+        suite.failed_tests.append(("USEREDIT self-promotion prevented", "SITE USER radminuser", "no flag 1", code_chk, flags_line))
+
     suite.assert_cmd(admin, "SITE CHANGE radminuser flags -7", 200, None, "SITE CHANGE removes flag -7")
 
     # -------------------------------------------------------------------------

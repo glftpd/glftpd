@@ -2,6 +2,19 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Fix:	Security and stability fixes across remote administration, ident, requests, nuking, and
+	cross-filesystem moves:
+	- Enforced dedicated SITE CHANGE permissions (-changeflags, -changeratio, -changesratio,
+	  -changehomedir, -changeallot) without falling back to -change, preventing flag 7 USEREDIT
+	  self-promotion to SITEOP, and restricted flag 1 changes to existing SITEOPs.
+	- Restored the previous SIGALRM handler before returning from rfc931() so pre-auth timeouts
+	  cannot siglongjmp() into a returned stack frame.
+	- Replaced the fixed requests[50] stack array in request.c with bounded dynamic/streaming
+	  queue handling to prevent root-euid stack overflows when the configured request limit >= 50.
+	- Bounded NUKED multiplier marker parsing in SITE UNNUKE (using lstat() and length/NUL checks)
+	  and prevented preserve-mode SITE NUKE (styles 2/3) from deleting data when rename() fails.
+	- Preserved symlink semantics in cross-filesystem glrename() using lstat()/O_NOFOLLOW/readlink()
+	  instead of dereferencing and deleting symlink targets, and rolled back partial copy failures.
 Fix:	Abort RETR with 426 instead of replying 226 when an incomplete (0755) file under
 	dl_incomplete 1 is removed during download (e.g. via post_check rejection or DELE),
 	across dl_sendfile(), dl_oldway(), and ASCII transfers (issue #113).

@@ -72,7 +72,8 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
     char *volatile result = "UNKNOWN";  /* XXX */
     char rmt_bindip[INET6_ADDRSTRLEN] = "", our_bindip[INET6_ADDRSTRLEN] = "";
     char rmt_bindport[6], our_bindport[6];
-    FILE *fp;
+    FILE *volatile fp = NULL;
+    struct addrinfo *volatile rmt_result = NULL;
 
 
     /*
@@ -89,20 +90,25 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
         && !getnameinfo(our_sin, our_len, our_bindip, sizeof(our_bindip), our_bindport, sizeof(our_bindport), NI_NUMERICHOST | NI_NUMERICSERV)) {
         struct addrinfo *our_result = NULL, *our_rp;
         if (!(getaddrinfo(our_bindip, ANY_PORT, &hints_num, &our_result))) {
+            void (*old_sigalrm)(int) = SIG_DFL;
 
             /* Set up a timer so we won't get stuck while waiting for the server. */
+            old_sigalrm = signal(SIGALRM, timeoutf);
             if (sigsetjmp(timebuf, 1) == 0) {
-                signal(SIGALRM, timeoutf);
                 alarm(itimeout);
 
                 for (our_rp = our_result; our_rp; our_rp = our_rp->ai_next) {
-                    struct addrinfo *rmt_result = NULL, *rmt_rp;
+                    struct addrinfo *rmt_rp;
 
                     if (!(fp = fsocket(our_rp->ai_family, our_rp->ai_socktype, our_rp->ai_protocol)))
                         continue;
 
-                    if (!(getaddrinfo(rmt_bindip, RFC931_PORT, &hints_num, &rmt_result))) {
-                        for (rmt_rp = rmt_result; rmt_rp; rmt_rp = rmt_rp->ai_next) {
+                    rmt_result = NULL;
+                    {
+                        struct addrinfo *tmp_rmt = NULL;
+                        if (!(getaddrinfo(rmt_bindip, RFC931_PORT, &hints_num, &tmp_rmt))) {
+                            rmt_result = tmp_rmt;
+                            for (rmt_rp = rmt_result; rmt_rp; rmt_rp = rmt_rp->ai_next) {
                             int fd = fileno(fp);
 
                             /*
@@ -155,17 +161,31 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
                                 }
                             }
                         }
-                        if (rmt_result)
+                        if (rmt_result) {
                             freeaddrinfo(rmt_result);
+                            rmt_result = NULL;
+                        }
                     }
 
                     fclose(fp);
+                    fp = NULL;
                 }
             }
-            alarm(timeout);
+            alarm(0);
+            signal(SIGALRM, old_sigalrm);
 
+            if (rmt_result) {
+                freeaddrinfo(rmt_result);
+                rmt_result = NULL;
+            }
+            if (fp) {
+                fclose(fp);
+                fp = NULL;
+            }
             if (our_result)
                 freeaddrinfo(our_result);
+
+            alarm(timeout);
         }
     }
 
