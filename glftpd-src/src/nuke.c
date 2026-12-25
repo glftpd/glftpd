@@ -116,8 +116,9 @@ int nuke_empty_dir(char *dirname, char *message, int del)
         }
     } else {
         if (rename(dirname, workbuf) != 0) {
-            lreply(msgcode, "!HFAILED RENAMING DIR (%s), ABORTING!0", strerror(errno));
-            errorlog("nuke_empty_dir: rename(%s, %s) failed: %s", dirname, workbuf, strerror(errno));
+            int saved_errno = errno;
+            lreply(msgcode, "!HFAILED RENAMING DIR (%s), ABORTING!0", strerror(saved_errno));
+            errorlog("nuke_empty_dir: rename(%s, %s) failed: %s", dirname, workbuf, strerror(saved_errno));
             return -1;
         }
         for (ct = 0; message[ct]; ct++) {
@@ -359,8 +360,9 @@ int nuke_style2(char *dirname, char *message)
 
     if (rename(dirname, workbuf) != 0) {
         /* preserve mode must never delete data when rename fails */
-        lreply(msgcode, "!HFAILED RENAMING DIR (%s), ABORTING!0", strerror(errno));
-        errorlog("nuke_style2: rename(%s, %s) failed: %s", dirname, workbuf, strerror(errno));
+        int saved_errno = errno;
+        lreply(msgcode, "!HFAILED RENAMING DIR (%s), ABORTING!0", strerror(saved_errno));
+        errorlog("nuke_style2: rename(%s, %s) failed: %s", dirname, workbuf, strerror(saved_errno));
         free_nuke_queue();
         return -1;
     }

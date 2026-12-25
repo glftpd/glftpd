@@ -349,7 +349,7 @@ def run_tests(host="127.0.0.1", port=2121):
             if os.path.exists(s9_ufile_disk):
                 with open(s9_ufile_disk, "r", encoding="utf-8", errors="ignore") as f:
                     ucontent = f.read()
-                ucontent = ucontent.replace("IP *@127.0.0.5", "IP @/ftp-data/misc/s9_iplist.txt")
+                ucontent = ucontent.replace("IP *@127.0.0.5", "IP !/ftp-data/misc/s9_iplist.txt")
                 with open(s9_ufile_disk, "w", encoding="utf-8") as f:
                     f.write(ucontent)
 
