@@ -99,16 +99,15 @@ char *rfc931(struct sockaddr *rmt_sin, socklen_t rmt_len, struct sockaddr *our_s
 
                 for (our_rp = our_result; our_rp; our_rp = our_rp->ai_next) {
                     struct addrinfo *rmt_rp;
+                    struct addrinfo *tmp_rmt = NULL;
 
                     if (!(fp = fsocket(our_rp->ai_family, our_rp->ai_socktype, our_rp->ai_protocol)))
                         continue;
 
                     rmt_result = NULL;
-                    {
-                        struct addrinfo *tmp_rmt = NULL;
-                        if (!(getaddrinfo(rmt_bindip, RFC931_PORT, &hints_num, &tmp_rmt))) {
-                            rmt_result = tmp_rmt;
-                            for (rmt_rp = rmt_result; rmt_rp; rmt_rp = rmt_rp->ai_next) {
+                    if (!(getaddrinfo(rmt_bindip, RFC931_PORT, &hints_num, &tmp_rmt))) {
+                        rmt_result = tmp_rmt;
+                        for (rmt_rp = rmt_result; rmt_rp; rmt_rp = rmt_rp->ai_next) {
                             int fd = fileno(fp);
 
                             /*
