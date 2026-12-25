@@ -1451,6 +1451,8 @@ def run_tests(host="127.0.0.1", port=2121):
                         )
 
                         ds_s13.sendall(part2_s13)
+                        raw_s13 = ds_s13.unwrap()
+                        raw_s13.close()
                         ds_s13.close()
                         ds_s13 = None
                         c_fin13, r_fin13 = c_s13.read_reply()
