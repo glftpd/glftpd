@@ -111,6 +111,10 @@ extern int zonecorr;
 extern long dlbytes_this_call;
 extern long ulbytes_this_call;
 extern off_t byte_count;
+#define URGCATCH_NONE 0
+#define URGCATCH_XFER 1
+#define URGCATCH_LIST 2
+
 extern volatile sig_atomic_t urgcatch_active;
 extern sigjmp_buf urgcatch_list;
 extern sigjmp_buf urgcatch;

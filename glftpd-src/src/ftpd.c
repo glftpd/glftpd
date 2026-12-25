@@ -646,14 +646,15 @@ void randomsig(int sig)
     // custom signal to abort users transfer from outside
     if (sig == SIGUSR1) {
         if (urgcatch_active) {
-            log_debug(DEBUGLEVEL_SIGNAL, "sigusr1 handler with urgcatch active");
-            urgcatch_active = 0;
+            sig_atomic_t target = urgcatch_active;
+            log_debug(DEBUGLEVEL_SIGNAL, "sigusr1 handler with urgcatch active (%d)", (int) target);
+            urgcatch_active = URGCATCH_NONE;
             ASSERT(transflag != TRANSFLAG_EMPTY);
             stringreply(452, 639, 0);
             /*reply(452, "Transfer terminated by external program."); */
             errorlog("WARNING : received signal SIGUSR1. Aborting transfer for user '%s'!", (pw ? pw->pw_name : "unknown"));
 
-            if (transflag == TRANSFLAG_DIRLIST) {
+            if (target == URGCATCH_LIST) {
                 siglongjmp(urgcatch_list, 1);
             } else {
                 siglongjmp(urgcatch, 1);
@@ -2664,10 +2665,11 @@ int dataconn_passive(char *name, enum DATA_CONN_DIRECTION data_direction, int *x
     ASSERT(data_conn_status == DATA_CONN_STATUS_PASV_LISTENING);
     ASSERT(data_pasv_fd != -1);
 
-    urgcatch_active = 1;
+    sig_atomic_t prev_urgcatch = urgcatch_active;
+    urgcatch_active = URGCATCH_XFER;
     init_toolong(data_conn_timeout);
     int s = accept(data_pasv_fd, (struct sockaddr *) &from, &fromlen);
-    urgcatch_active = 0;
+    urgcatch_active = prev_urgcatch;
     clean_toolong();
 
     // close pasv listening
@@ -2859,7 +2861,8 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
         return -1;
     }
 
-    urgcatch_active = 1;
+    sig_atomic_t prev_urgcatch = urgcatch_active;
+    urgcatch_active = URGCATCH_XFER;
     init_toolong(data_conn_timeout);
     while (connect(data_sock, (struct sockaddr *) &data_dest, dd_addrlen) < 0) {
         if (errno == EADDRINUSE || (errno == EINTR && retry < SWAITMAX)) {
@@ -2871,11 +2874,11 @@ int dataconn_active(char *name, enum DATA_CONN_DIRECTION data_direction, int *xf
         perror_reply(425, "Can't build data connection");
         close(data_sock);
         data_sock = -1;
-        urgcatch_active = 0;
+        urgcatch_active = prev_urgcatch;
         clean_toolong();
         return -1;
     }
-    urgcatch_active = 0;
+    urgcatch_active = prev_urgcatch;
     clean_toolong();
 
     gl_attach_data_conn(data_sock, data_direction);
@@ -5276,8 +5279,9 @@ void myoob(int sig)
             log_debug(DEBUGLEVEL_SIGNAL, "myoob peacefully returning");
             return;
         }
-        urgcatch_active = 0;
-        log_debug(DEBUGLEVEL_SIGNAL, "myoob processing ABOR");
+        sig_atomic_t target = urgcatch_active;
+        urgcatch_active = URGCATCH_NONE;
+        log_debug(DEBUGLEVEL_SIGNAL, "myoob processing ABOR (target=%d)", (int) target);
 
         stringreply(426, 565, 0);
         /*reply(426, "Transfer aborted. Data connection closed."); */
@@ -5286,7 +5290,7 @@ void myoob(int sig)
 
         // call corresponding ABOR code
         errno = old_errno;
-        if (transflag == TRANSFLAG_DIRLIST) {
+        if (target == URGCATCH_LIST) {
             siglongjmp(urgcatch_list, 1);
         } else {
             siglongjmp(urgcatch, 1);

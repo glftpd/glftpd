@@ -921,6 +921,81 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.failed_tests.append(("SITE WHO escape sanitation", "SITE WHO", "no harmful control characters", code_who, resp_who[:60]))
             print(f"[FAIL] SITE WHO contained harmful control characters or failed: {code_who}")
 
+        # =====================================================================
+        print("\n--- 6. Concurrent IPC Login/Logout Burst (P6) & LIST Data-Channel Integrity (P4) ---")
+        # =====================================================================
+        # P6: Concurrent connect/login/logout burst must not fail on IPC init/teardown races
+        admin.send_cmd(f"SITE CHANGE {u_sync} num_logins 10 10")
+        import threading
+        burst_errors = []
+        burst_ok = [0]
+        burst_lock = threading.Lock()
+
+        def ipc_worker(tid):
+            for rnd in range(3):
+                cl = make_client(host, port)
+                if not cl:
+                    with burst_lock:
+                        burst_errors.append(f"t{tid}r{rnd}: connect failed")
+                    continue
+                try:
+                    ok_b, cb, rb = cl.login(u_sync, p_pass)
+                    if not ok_b:
+                        with burst_lock:
+                            burst_errors.append(f"t{tid}r{rnd}: login={cb} {rb}")
+                        continue
+                    cn, rn = cl.send_cmd("NOOP")
+                    if cn != 200:
+                        with burst_lock:
+                            burst_errors.append(f"t{tid}r{rnd}: NOOP={cn} {rn}")
+                        continue
+                    cl.send_cmd("QUIT")
+                    with burst_lock:
+                        burst_ok[0] += 1
+                finally:
+                    cl.close()
+
+        threads = [threading.Thread(target=ipc_worker, args=(i,)) for i in range(5)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join(timeout=20)
+
+        suite.tests_run += 1
+        if burst_ok[0] == 15 and not burst_errors:
+            suite.tests_passed += 1
+            suite.test_cases.append(("Concurrent IPC login/logout burst (15 sessions) succeeded without SEM/SHM race (P6)", True, "15/15 OK"))
+            print("[PASS] Concurrent IPC login/logout burst: 15/15 sessions succeeded cleanly.")
+        else:
+            suite.failed_tests.append(("Concurrent IPC burst (P6)", "5x3 logins", "15/15", f"{burst_ok[0]}/15", "; ".join(burst_errors[:3])))
+            print(f"[FAIL] Concurrent IPC burst had errors: {burst_ok[0]}/15, {burst_errors[:3]}")
+
+        # P4: LIST and NLST complete cleanly with updated urgcatch_active target tracking
+        c_lst = make_client(host, port)
+        if c_lst:
+            ok_l, _, _ = c_lst.login(u_sync, p_pass)
+            if ok_l:
+                data_l, cl_code, cl_resp = c_lst.get_data("LIST")
+                suite.tests_run += 1
+                if cl_code == 226 and data_l is not None:
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("LIST completes cleanly with urgcatch target tracking (P4)", True, "Code 226"))
+                    print("[PASS] LIST completed cleanly with 226.")
+                else:
+                    suite.failed_tests.append(("LIST with P4 urgcatch", "LIST", 226, cl_code, cl_resp))
+                    print(f"[FAIL] LIST failed: {cl_code} - {cl_resp}")
+                # Follow-up ABOR outside transfer must cleanly return 225/226 without assert
+                c_ab, r_ab = c_lst.send_cmd("ABOR")
+                suite.tests_run += 1
+                if c_ab in (225, 226):
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("Post-LIST ABOR handled cleanly with urgcatch_active reset (P4)", True, f"Code {c_ab}"))
+                    print(f"[PASS] Post-LIST ABOR handled cleanly: {c_ab}")
+                else:
+                    suite.failed_tests.append(("Post-LIST ABOR", "ABOR", "225/226", c_ab, r_ab))
+            c_lst.send_cmd("QUIT")
+            c_lst.close()
+
     finally:
         # Guaranteed cleanup of test accounts, groups, and temporary files
         print("\n[*] Cleaning up test resources...")

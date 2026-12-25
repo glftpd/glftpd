@@ -16,6 +16,7 @@
 #include <stdarg.h>
 
 #include "tlsutil.h"
+#include "alarm.h"
 
 static char *onefile[] = { "", 0 };
 
@@ -75,11 +76,10 @@ void list(char *path, int nls)
     ASSERT(transflag == TRANSFLAG_EMPTY);
 
     if (sigsetjmp(urgcatch_list, 1)) {
+        try_clean_toolong();
         alarm(timeout);
         goto done;
     }
-
-    urgcatch_active = 1;
 
     if (!nls) {
         transflag = TRANSFLAG_DIRLIST;
@@ -87,6 +87,7 @@ void list(char *path, int nls)
         if (res == -1)
             goto globfree;
         ls_connected = 1;
+        urgcatch_active = URGCATCH_LIST;
         gl_activate_buffer(&data_conn, 1);
 
         while ((file = *dirlist++) != NULL)
@@ -106,6 +107,7 @@ void list(char *path, int nls)
                         if (res == -1)
                             goto globfree;
                         ls_connected = 1;
+                        urgcatch_active = URGCATCH_LIST;
                         gl_activate_buffer(&data_conn, 1);
                     }
                     ls(&data_conn, file, nls);
@@ -126,6 +128,7 @@ void list(char *path, int nls)
                     if (res == -1)
                         goto globfree;
                     ls_connected = 1;
+                    urgcatch_active = URGCATCH_LIST;
                     gl_activate_buffer(&data_conn, 1);
                 }
                 char sfile[MAXPATHLEN];
@@ -214,6 +217,7 @@ void list(char *path, int nls)
                                 goto globfree;
                             }
                             ls_connected = 1;
+                            urgcatch_active = URGCATCH_LIST;
                             gl_activate_buffer(&data_conn, 1);
                         }
                         char sname[MAXPATHLEN];
@@ -246,7 +250,7 @@ void list(char *path, int nls)
     show_stats(0);
     online[PID].bytes_txfer = online[PID].bytes_xfer = byte_count = 0;
   done:
-    urgcatch_active = 0;
+    urgcatch_active = URGCATCH_NONE;
     dir_acl_filter_free(&dir_filter);
 
     if (ls_connected) {
@@ -259,6 +263,7 @@ void list(char *path, int nls)
     if (dirp != NULL)
         (void) closedir(dirp);
   globfree:
+    urgcatch_active = URGCATCH_NONE;
     transflag = TRANSFLAG_EMPTY;
     if (sdirlist) {
         blkfree(sdirlist);

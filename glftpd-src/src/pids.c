@@ -73,64 +73,83 @@ static void print_val_sem()
 static void init_semlock(key_t key)
 {
     union semun arg;
-    memset(&arg, 0, sizeof(arg));
+    int attempt;
 
-    //first see if it already exists
-    semid = semget(key, 1, 0);
-    //log_debug("semid %d", semid);
-    if (semid == -1) {
-        //create it 
-        log_debug(DEBUGLEVEL_BASIC, "creating semid");
-        semid = semget(key, 1, IPC_CREAT | IPC_EXCL | 0644);
+    for (attempt = 0; attempt < 8; attempt++) {
+        memset(&arg, 0, sizeof(arg));
+
+        //first see if it already exists
+        semid = semget(key, 1, 0);
         if (semid == -1) {
-            errorlog("semget() failed");
-            stringreply(550, 604, 0);
-            /*reply(550, "Server Error: (SEMGET) Failed!"); */
-            dologout(0);
-        }
-        //and initialize it
-        arg.val = 1;
-        log_debug(DEBUGLEVEL_BASIC, "initializing semid");
-        if (semctl(semid, 0, SETVAL, arg) == -1) {
-            errorlog("semctl() failed");
-            stringreply(550, 603, 0);
-            /*reply(550, "Server Error: (SEMCTL) Failed!"); */
-            dologout(0);
-        }
-    } else {
-        //reusing existing semaphore
-        //to fix 2.01rc2 bug set the val to 1 if its bigger
-        int rv;
-        rv = semctl(semid, 0, GETVAL, arg);
-        if (rv == -1) {
-            errorlog("semctl() failed");
-            stringreply(550, 603, 0);
-            /*reply(550, "Server Error: (SEMCTL) Failed!"); */
-            dologout(0);
-        }
-        if (rv > 1) {
-            errorlog("fixing semop() value for glftpd 2.01rc2 bug, val was %d now is 1", rv);
+            //create it
+            log_debug(DEBUGLEVEL_BASIC, "creating semid");
+            semid = semget(key, 1, IPC_CREAT | IPC_EXCL | 0644);
+            if (semid == -1) {
+                if (errno == EEXIST)
+                    continue;   /* lost race with concurrent login; retry lookup */
+                errorlog("semget() failed: %s", strerror(errno));
+                stringreply(550, 604, 0);
+                /*reply(550, "Server Error: (SEMGET) Failed!"); */
+                dologout(0);
+            }
+            //and initialize it
             arg.val = 1;
+            log_debug(DEBUGLEVEL_BASIC, "initializing semid");
             if (semctl(semid, 0, SETVAL, arg) == -1) {
-                errorlog("semctl() failed");
+                if (errno == EIDRM || errno == EINVAL)
+                    continue;   /* removed concurrently by exiting last session */
+                errorlog("semctl() failed: %s", strerror(errno));
                 stringreply(550, 603, 0);
                 /*reply(550, "Server Error: (SEMCTL) Failed!"); */
                 dologout(0);
             }
+            print_val_sem();
+            return;
+        } else {
+            //reusing existing semaphore
+            //to fix 2.01rc2 bug set the val to 1 if its bigger
+            int rv;
+            rv = semctl(semid, 0, GETVAL, arg);
+            if (rv == -1) {
+                if (errno == EIDRM || errno == EINVAL)
+                    continue;   /* removed concurrently; loop and recreate */
+                errorlog("semctl() failed: %s", strerror(errno));
+                stringreply(550, 603, 0);
+                /*reply(550, "Server Error: (SEMCTL) Failed!"); */
+                dologout(0);
+            }
+            if (rv > 1) {
+                errorlog("fixing semop() value for glftpd 2.01rc2 bug, val was %d now is 1", rv);
+                arg.val = 1;
+                if (semctl(semid, 0, SETVAL, arg) == -1) {
+                    if (errno == EIDRM || errno == EINVAL)
+                        continue;
+                    errorlog("semctl() failed: %s", strerror(errno));
+                    stringreply(550, 603, 0);
+                    /*reply(550, "Server Error: (SEMCTL) Failed!"); */
+                    dologout(0);
+                }
+            }
+            print_val_sem();
+            return;
         }
     }
 
-    //done
-    print_val_sem();
+    errorlog("init_semlock() exceeded retry limit");
+    stringreply(550, 604, 0);
+    dologout(0);
 }
 
 
 //should be done when last instance of glftpd closes
-static void destroy_semlock()
+static void destroy_semlock(void)
 {
     union semun dummy;
     memset(&dummy, 0, sizeof(dummy));
-    semctl(semid, 0, IPC_RMID, dummy);
+    if (semid >= 0) {
+        (void) semctl(semid, 0, IPC_RMID, dummy);
+        semid = -1;
+    }
 }
 
 static int gl_locked = 0;
@@ -140,32 +159,44 @@ int is_glftpd_locked()
     return gl_locked;
 }
 
-//big glftpd lock,can be used to lock section of code where you only want one glftpd
-//process to get in the same moment
-void glftpd_lock()
+/* Attempt to acquire the global semaphore without logging out on EIDRM/EINVAL.
+ * Returns 0 on success, -1 with errno set on failure. */
+static int glftpd_lock_try(void)
 {
     struct sembuf sb = { 0, -1, SEM_UNDO };
 
     assert(!is_glftpd_locked());
+    if (semid < 0) {
+        errno = EINVAL;
+        return -1;
+    }
 
     log_debug(DEBUGLEVEL_BASIC, "locking glftpd");
     print_val_sem();
 
     while (1) {
-        int rv;
-        rv = semop(semid, &sb, 1);
+        int rv = semop(semid, &sb, 1);
         if (rv == -1) {
             if (errno == EINTR)
                 continue;
-            errorlog("semop() failed with errno %d", errno);
-            stringreply(550, 605, 0, errno);
-            /*reply(550, "Server Error: (SEMOP) Failed: %d!", errno); */
-            dologout(0);
-        } else {
-            break;
+            return -1;
         }
+        break;
     }
     gl_locked = 1;
+    return 0;
+}
+
+//big glftpd lock,can be used to lock section of code where you only want one glftpd
+//process to get in the same moment
+void glftpd_lock()
+{
+    if (glftpd_lock_try() != 0) {
+        errorlog("semop() failed with errno %d", errno);
+        stringreply(550, 605, 0, errno);
+        /*reply(550, "Server Error: (SEMOP) Failed: %d!", errno); */
+        dologout(0);
+    }
 }
 
 //unlock when done
@@ -226,9 +257,6 @@ int init_shm(void)
         if (ARG1 != NULL)
             max_users += atoi(ARG1);
     }
-    //init our semaphore, will use key from shm
-    init_semlock(key);
-
     strcpy(ptr.username, "-NEW-");
     strcpy(ptr.status, "Connecting...");
     ptr.ssl_flag = 0;
@@ -252,41 +280,70 @@ int init_shm(void)
         tmTO32(&ptr.txfer, &tmp);
     }
 
-    glftpd_lock();
+    /* Acquire semaphore and attach SHM with retry if an exiting last session
+     * concurrently removed the semaphore/SHM segments (P6). */
+    for (int ipc_try = 0; ipc_try < 8; ipc_try++) {
+        init_semlock(key);
+        if (glftpd_lock_try() != 0) {
+            if (errno == EIDRM || errno == EINVAL)
+                continue;
+            errorlog("semop() failed with errno %d", errno);
+            stringreply(550, 605, 0, errno);
+            dologout(0);
+        }
 
-    if ((shmid = shmget(key, (int) (sizeof(struct ONLINE) * max_users), IPC_CREAT | 0644)) == -1) {
-        glftpd_unlock();
-        stringreply(550, 285, 0);
-        /*reply(550, "Server Error: (SHMGET) Failed (check FAQ in docs for more info)"); */
-        assert(0);
-        dologout(0);
-    }
+        if ((shmid = shmget(key, (int) (sizeof(struct ONLINE) * max_users), IPC_CREAT | 0644)) == -1) {
+            glftpd_unlock();
+            stringreply(550, 285, 0);
+            /*reply(550, "Server Error: (SHMGET) Failed (check FAQ in docs for more info)"); */
+            assert(0);
+            dologout(0);
+        }
 #ifdef LINUX
-    shmctl(shmid, SHM_LOCK, NULL);
+        shmctl(shmid, SHM_LOCK, NULL);
 #endif
-    if ((online = (struct ONLINE *) shmat(shmid, NULL, 0)) == (struct ONLINE *) -1) {
-        glftpd_unlock();
-        stringreply(550, 286, 0);
-        /*reply(550, "Server Error: (SHMAT) Failed!"); */
-        assert(0);
-        dologout(0);
-    }
+        if ((online = (struct ONLINE *) shmat(shmid, NULL, 0)) == (struct ONLINE *) -1) {
+            int err = errno;
+            online = NULL;
+            glftpd_unlock();
+            if (err == EINVAL || err == EIDRM)
+                continue;
+            stringreply(550, 286, 0);
+            /*reply(550, "Server Error: (SHMAT) Failed!"); */
+            assert(0);
+            dologout(0);
+        }
 
-    if ((shmextid = shmget(key_ext, (int) (sizeof(struct ONLINE_EXT) * max_users), IPC_CREAT | 0644)) == -1) {
-        glftpd_unlock();
-        stringreply(550, 285, 0);
-        /*reply(550, "Server Error: (SHMGET) Failed (check FAQ in docs for more info)"); */
-        assert(0);
-        dologout(0);
-    }
+        if ((shmextid = shmget(key_ext, (int) (sizeof(struct ONLINE_EXT) * max_users), IPC_CREAT | 0644)) == -1) {
+            shmdt(online);
+            online = NULL;
+            glftpd_unlock();
+            stringreply(550, 285, 0);
+            /*reply(550, "Server Error: (SHMGET) Failed (check FAQ in docs for more info)"); */
+            assert(0);
+            dologout(0);
+        }
 #ifdef LINUX
-    shmctl(shmextid, SHM_LOCK, NULL);
+        shmctl(shmextid, SHM_LOCK, NULL);
 #endif
-    if ((online_ext = (struct ONLINE_EXT *) shmat(shmextid, NULL, 0)) == (struct ONLINE_EXT *) -1) {
-        glftpd_unlock();
-        stringreply(550, 286, 0);
-        /*reply(550, "Server Error: (SHMAT) Failed!"); */
-        assert(0);
+        if ((online_ext = (struct ONLINE_EXT *) shmat(shmextid, NULL, 0)) == (struct ONLINE_EXT *) -1) {
+            int err = errno;
+            online_ext = NULL;
+            shmdt(online);
+            online = NULL;
+            glftpd_unlock();
+            if (err == EINVAL || err == EIDRM)
+                continue;
+            stringreply(550, 286, 0);
+            /*reply(550, "Server Error: (SHMAT) Failed!"); */
+            assert(0);
+            dologout(0);
+        }
+        break;
+    }
+    if (!is_glftpd_locked() || online == NULL || online_ext == NULL) {
+        errorlog("init_shm() failed after IPC retries");
+        stringreply(550, 285, 0);
         dologout(0);
     }
     //init shm for dirlog_cache
@@ -343,34 +400,49 @@ int init_shm(void)
 void clear_pid(void)
 {
     struct shmid_ds ipcbuf;
+    int got_lock;
+    int removed_shm = 0;
 
     if (PID < 0)
         return;
-    glftpd_lock();
-    if (online[PID].procid == (int32_t) getpid()) {
+
+    got_lock = (glftpd_lock_try() == 0);
+    if (online != NULL && online[PID].procid == (int32_t) getpid()) {
         memset(&online[PID], 0, sizeof(struct ONLINE));
-        memset(&online_ext[PID], 0, sizeof(struct ONLINE_EXT));
+        if (online_ext != NULL)
+            memset(&online_ext[PID], 0, sizeof(struct ONLINE_EXT));
     }
-    glftpd_unlock();
-    if (shmctl(shmid, IPC_STAT, &ipcbuf) != -1) {
-        if (ipcbuf.shm_nattch == 1) {
-            int res;
-            res = shmctl(shmid, IPC_RMID, 0);
-            ASSERT(res != -1);
+
+    /* Check shm_nattch and mark segments for removal while still holding
+     * the semaphore so concurrent logins/logouts cannot race teardown (P6). */
+    if (got_lock) {
+        if (shmctl(shmid, IPC_STAT, &ipcbuf) != -1 && ipcbuf.shm_nattch == 1) {
+            if (shmctl(shmid, IPC_RMID, 0) != -1)
+                removed_shm = 1;
+        }
+        if (shmctl(shmextid, IPC_STAT, &ipcbuf) != -1 && ipcbuf.shm_nattch == 1) {
+            (void) shmctl(shmextid, IPC_RMID, 0);
+        }
+    }
+
+    if (online != NULL) {
+        shmdt(online);
+        online = NULL;
+    }
+    if (online_ext != NULL) {
+        shmdt(online_ext);
+        online_ext = NULL;
+    }
+    PID = -1;
+
+    if (got_lock) {
+        if (removed_shm) {
+            gl_locked = 0;
             destroy_semlock();
+        } else {
+            glftpd_unlock();
         }
     }
-    shmdt(online);
-
-    if (shmctl(shmextid, IPC_STAT, &ipcbuf) != -1) {
-        if (ipcbuf.shm_nattch == 1) {
-            int res;
-            res = shmctl(shmextid, IPC_RMID, 0);
-            ASSERT(res != -1);
-        }
-    }
-
-    shmdt(online_ext);
 }
 
 int users_online(int hide)

@@ -32,6 +32,11 @@ Fix:	Security and stability fixes across remote administration, ident, requests,
 	  and added an include recursion depth limit in acl.c.
 	- Updated TLS gl_read() to stop looping once SSL_has_pending() is 0, preventing slow or
 	  dl_incomplete TLS uploads from stalling until ul_buffer fills while preserving read_ahead batching.
+	- Fixed LIST/NLST abort state tracking by encoding the active jump target (URGCATCH_XFER vs
+	  URGCATCH_LIST) in urgcatch_active, preserving urgcatch_active across dataconn(), and cleaning
+	  toolong timers on urgcatch_list aborts.
+	- Eliminated SysV IPC startup/teardown races by retrying EEXIST/EIDRM/EINVAL in init_semlock()
+	  and init_shm(), and serializing shm_nattch/IPC_RMID teardown under the global semaphore lock.
 Fix:	Abort RETR with 426 instead of replying 226 when an incomplete (0755) file under
 	dl_incomplete 1 is removed during download (e.g. via post_check rejection or DELE),
 	across dl_sendfile(), dl_oldway(), and ASCII transfers (issue #113).
