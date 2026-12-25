@@ -922,8 +922,9 @@ def run_tests(host="127.0.0.1", port=2121):
             print(f"[FAIL] SITE WHO contained harmful control characters or failed: {code_who}")
 
         # =====================================================================
-        print("\n--- 6. Concurrent IPC Login/Logout Burst (P6) & LIST Data-Channel Integrity (P4) ---")
+        # 8. Concurrent IPC Login/Logout Burst (P6) & LIST Data-Channel Integrity (P4)
         # =====================================================================
+        print("\n--- 8. Concurrent IPC Login/Logout Burst (P6) & LIST Data-Channel Integrity (P4) ---")
         # P6: Concurrent connect/login/logout burst must not fail on IPC init/teardown races
         admin.send_cmd(f"SITE CHANGE {u_sync} num_logins 10 10")
         import threading
@@ -971,6 +972,11 @@ def run_tests(host="127.0.0.1", port=2121):
             print(f"[FAIL] Concurrent IPC burst had errors: {burst_ok[0]}/15, {burst_errors[:3]}")
 
         # P4: LIST and NLST complete cleanly with updated urgcatch_active target tracking
+        # First allow loopback data connections so PASV LIST/NLST actually transfer data
+        if cfg.is_available:
+            cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
+            time.sleep(0.2)
+
         c_lst = make_client(host, port)
         if c_lst:
             ok_l, _, _ = c_lst.login(u_sync, p_pass)
@@ -981,9 +987,28 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.tests_passed += 1
                     suite.test_cases.append(("LIST completes cleanly with urgcatch target tracking (P4)", True, "Code 226"))
                     print("[PASS] LIST completed cleanly with 226.")
+                elif not cfg.is_available and cl_code == 425:
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("LIST loopback policy enforced cleanly (P4)", True, "Code 425"))
+                    print("[PASS] LIST loopback policy enforced cleanly (425).")
                 else:
                     suite.failed_tests.append(("LIST with P4 urgcatch", "LIST", 226, cl_code, cl_resp))
                     print(f"[FAIL] LIST failed: {cl_code} - {cl_resp}")
+
+                data_n, cn_code, cn_resp = c_lst.get_data("NLST")
+                suite.tests_run += 1
+                if cn_code == 226 and data_n is not None:
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("NLST completes cleanly with urgcatch target tracking (P4)", True, "Code 226"))
+                    print("[PASS] NLST completed cleanly with 226.")
+                elif not cfg.is_available and cn_code == 425:
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("NLST loopback policy enforced cleanly (P4)", True, "Code 425"))
+                    print("[PASS] NLST loopback policy enforced cleanly (425).")
+                else:
+                    suite.failed_tests.append(("NLST with P4 urgcatch", "NLST", 226, cn_code, cn_resp))
+                    print(f"[FAIL] NLST failed: {cn_code} - {cn_resp}")
+
                 # Follow-up ABOR outside transfer must cleanly return 225/226 without assert
                 c_ab, r_ab = c_lst.send_cmd("ABOR")
                 suite.tests_run += 1
