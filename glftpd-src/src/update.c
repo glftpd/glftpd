@@ -1,6 +1,7 @@
 #include 	<config.h>
 #include 	<dirlog.h>
 #include "headers.h"
+#include "online.h"
 #include 	<sys/stat.h>
 #include	<string.h>
 #include 	<sys/file.h>
