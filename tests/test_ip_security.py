@@ -338,7 +338,7 @@ def run_tests(host="127.0.0.1", port=2121):
     print("\n--- 4. External IP Allowlist Unterminated Final Line (S9 / P29) ---")
     # -------------------------------------------------------------------------
     s9_user = "s9_iplist_usr"
-    s9_list_disk = "/glftpd/ftp-data/misc/s9_iplist.txt"
+    s9_list_disk = "/glftpd/ftp-data/misc/s9@iplist.txt"
     s9_ufile_disk = f"/glftpd/ftp-data/users/{s9_user}"
     if os.path.isdir("/glftpd/ftp-data/misc") and os.path.isdir("/glftpd/ftp-data/users"):
         admin.send_cmd(f"SITE DELUSER {s9_user}")
@@ -349,7 +349,7 @@ def run_tests(host="127.0.0.1", port=2121):
             if os.path.exists(s9_ufile_disk):
                 with open(s9_ufile_disk, "r", encoding="utf-8", errors="ignore") as f:
                     ucontent = f.read()
-                ucontent = ucontent.replace("IP *@127.0.0.5", "IP !/ftp-data/misc/s9_iplist.txt")
+                ucontent = ucontent.replace("IP *@127.0.0.5", "IP !/ftp-data/misc/s9@iplist.txt")
                 with open(s9_ufile_disk, "w", encoding="utf-8") as f:
                     f.write(ucontent)
 
