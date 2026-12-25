@@ -30,9 +30,8 @@ Fix:	Security and stability fixes across remote administration, ident, requests,
 	- Deferred SIGHUP config reloads via an async-signal-safe reload_pending flag processed at
 	  command boundaries (with SA_RESTART), freed superseded ACL backing buffers in cleanup_acl(),
 	  and added an include recursion depth limit in acl.c.
-	- Updated TLS gl_read() to block only for the first record and drain subsequent complete records
-	  non-blockingly when SSL_has_pending()/FIONREAD indicate queued data, preventing slow or
-	  dl_incomplete TLS uploads from stalling until ul_buffer fills while preserving high-speed batching.
+	- Updated TLS gl_read() to stop looping once SSL_has_pending() is 0, preventing slow or
+	  dl_incomplete TLS uploads from stalling until ul_buffer fills while preserving read_ahead batching.
 Fix:	Abort RETR with 426 instead of replying 226 when an incomplete (0755) file under
 	dl_incomplete 1 is removed during download (e.g. via post_check rejection or DELE),
 	across dl_sendfile(), dl_oldway(), and ASCII transfers (issue #113).
