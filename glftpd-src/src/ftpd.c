@@ -3044,6 +3044,13 @@ static int send_data_internal(FILE *instr, off_t blksize, off_t filesize, int is
             reply(426, "Data connection: EOF occured.");
             return (-1);
         }
+        {
+            struct stat st;
+            if (fstat(fileno(instr), &st) >= 0 && st.st_nlink == 0 && (st.st_mode & 0777) == 0755) {
+                reply(426, "Transfer aborted: incomplete file removed.");
+                return (-1);
+            }
+        }
         return 0;
     case TYPE_I:
     case TYPE_L:
@@ -3177,7 +3184,15 @@ int dl_oldway(int filefd, char *buf, off_t blksize, const struct xfer_rate_limit
             break;
         }
 
-        if (fstat(filefd, &st) >= 0 && st.st_nlink > 0) {
+        if (fstat(filefd, &st) >= 0) {
+            if (st.st_nlink == 0) {
+                if ((st.st_mode & 0777) == 0755) {
+                    alarm(timeout);
+                    reply(426, "Transfer aborted: incomplete file removed.");
+                    return -1;
+                }
+                break;
+            }
             //file still exists
             //see if it is still being uploaded
             if ((st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30))) {
@@ -3219,6 +3234,7 @@ int dl_oldway(int filefd, char *buf, off_t blksize, const struct xfer_rate_limit
 
     if (cnt != 0) {
         if (cnt < 0) {
+            alarm(timeout);
             perror_reply(551, "Error on input file");
             return -1;
         }
@@ -3346,7 +3362,15 @@ int dl_sendfile(int infd)
         if (cnt < 0) {
             break;
         }
-        if (fstat(infd, &st) >= 0 && st.st_nlink > 0) {
+        if (fstat(infd, &st) >= 0) {
+            if (st.st_nlink == 0) {
+                if ((st.st_mode & 0777) == 0755) {
+                    alarm(timeout);
+                    reply(426, "Transfer aborted: incomplete file removed.");
+                    return -1;
+                }
+                break;
+            }
             //file still exists
             //see if it is still being uploaded
             if ((st.st_mode & 0777) == 0755 && (st.st_mtime > (time(NULL) - 30))) {
@@ -3375,8 +3399,9 @@ int dl_sendfile(int infd)
                     break;
                 }
             }
-        } else
+        } else {
             break;
+        }
     }
     alarm(timeout);
     if (cnt < 0) {              /* An error occured */

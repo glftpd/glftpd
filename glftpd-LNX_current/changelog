@@ -2,6 +2,9 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Fix:	Abort RETR with 426 instead of replying 226 when an incomplete (0755) file under
+	dl_incomplete 1 is removed during download (e.g. via post_check rejection or DELE),
+	across dl_sendfile(), dl_oldway(), and ASCII transfers (issue #113).
 
 glFTPd v2.18 (2026-12-24):
 New:	glFTPd source code is now publicly available under the GNU GPL v3.0 license at

@@ -38,10 +38,13 @@ Covers:
 9. Advanced Idle Timeouts & Restart Point Validation:
    - 'SITE IDLE': query timeout, set timeout, reject out-of-range timeout values.
    - 'REST': validate numeric restart offsets and reject non-numeric/malformed markers.
-10. Optimized Data Transfer Paths:
+10. Optimized Data Transfer Paths & Incomplete-File Removal Handling:
    - Multi-chunk plain STOR/RETR via dl_sendfile() and REST offset slicing.
    - IPv4 EPSV RETR, dl_oldway() (256KB default buffer), dl_mmap(), TLS PROT P STOR/RETR,
      ul_buffered_force preallocation/flush, and speed_limit resolved rate checks.
+   - Concurrent RETR of incomplete (0755) uploads removed via DELE or post_check rejection
+     replies 426 (both dl_sendfile and dl_oldway), while normal completion and deleted
+     finished (0644) files continue to reply 226 with full payload integrity (issue #113).
 """
 
 import sys
@@ -1034,6 +1037,359 @@ def run_tests(host="127.0.0.1", port=2121):
             record_xfer_check("Resolved speed_limit STOR + RETR (300 KB)", ok_spd,
                               f"stor={c_ss}, retr_len={len(dl_sd) if dl_sd is not None else 0}, code={c_sd}", r_sd or r_ss)
             c_xs.close()
+
+        # 10.7 Incomplete file removal during concurrent RETR (issue #113)
+        inc_chunk = pattern * 16  # 64 KiB
+        created_files.extend([
+            "/inc_removed_sendfile.bin",
+            "/inc_removed_oldway.bin",
+            "/inc_removed_postcheck.bin",
+            "/inc_completes_ok.bin",
+            "/fin_deleted_during_retr.bin",
+        ])
+
+        def disk_path_for(remote_path):
+            rel = remote_path.lstrip("/")
+            if rel.startswith("site/"):
+                rel = rel[5:]
+            for site_base in ["/glftpd/site", "/site"]:
+                if os.path.isdir(site_base):
+                    return os.path.join(site_base, rel)
+            return None
+
+        def wait_for_file_size(remote_path, min_size, timeout_s=5.0):
+            dp = disk_path_for(remote_path)
+            deadline = time.time() + timeout_s
+            while time.time() < deadline:
+                if dp and os.path.exists(dp):
+                    try:
+                        if os.path.getsize(dp) >= min_size:
+                            return True
+                    except OSError:
+                        pass
+                time.sleep(0.02)
+            return False
+
+        def recv_exact(sock, nbytes, timeout_s=5.0):
+            buf = bytearray()
+            sock.settimeout(timeout_s)
+            while len(buf) < nbytes:
+                chunk = sock.recv(min(65536, nbytes - len(buf)))
+                if not chunk:
+                    break
+                buf.extend(chunk)
+            return bytes(buf)
+
+        def drain_sock(sock, timeout_s=5.0):
+            buf = bytearray()
+            sock.settimeout(timeout_s)
+            while True:
+                chunk = sock.recv(65536)
+                if not chunk:
+                    break
+                buf.extend(chunk)
+            return bytes(buf)
+
+        def run_incomplete_dele_case(label, remote_path, extra_cfg):
+            cfg.reset_to_original()
+            cfg.set_directive("dl_incomplete", "dl_incomplete 1")
+            append_config_lines(cfg, ["deny_fxp_loopback no *", "nodupecheck /site/*", "ul_buffered_force 0"] + extra_cfg)
+            time.sleep(0.2)
+
+            c_up = GLClient(host, port, timeout=10)
+            c_dn = GLClient(host, port, timeout=10)
+            ds_up = None
+            ds_dn = None
+            try:
+                if not c_up.connect():
+                    record_xfer_check(label, False, "uploader connect failed", "Could not connect uploader")
+                    return
+                c_up.read_reply()
+                c_up.login("glftpd", "any")
+                c_up.send_cmd("TYPE I")
+
+                ds_up, c_up_p, r_up_p = c_up.open_pasv_data()
+                if not ds_up:
+                    record_xfer_check(label, False, f"uploader PASV={c_up_p}", r_up_p)
+                    return
+                c_up_150, r_up_150 = c_up.send_cmd(f"STOR {remote_path}")
+                if c_up_150 not in (125, 150):
+                    record_xfer_check(label, False, f"STOR={c_up_150}", r_up_150)
+                    return
+                ds_up.sendall(inc_chunk)
+
+                if not wait_for_file_size(remote_path, len(inc_chunk)):
+                    record_xfer_check(label, False, "uploaded chunk not visible on disk", "Timed out waiting for STOR bytes")
+                    return
+
+                if not c_dn.connect():
+                    record_xfer_check(label, False, "downloader connect failed", "Could not connect downloader")
+                    return
+                c_dn.read_reply()
+                c_dn.login("glftpd", "any")
+                c_dn.send_cmd("TYPE I")
+
+                ds_dn, c_dn_p, r_dn_p = c_dn.open_pasv_data()
+                if not ds_dn:
+                    record_xfer_check(label, False, f"downloader PASV={c_dn_p}", r_dn_p)
+                    return
+                c_dn_150, r_dn_150 = c_dn.send_cmd(f"RETR {remote_path}")
+                if c_dn_150 not in (125, 150):
+                    record_xfer_check(label, False, f"RETR={c_dn_150}", r_dn_150)
+                    return
+
+                got_initial = recv_exact(ds_dn, len(inc_chunk))
+                time.sleep(0.05)
+
+                c_del, r_del = admin.send_cmd(f"DELE {remote_path}")
+                got_rest = drain_sock(ds_dn)
+                try:
+                    ds_dn.close()
+                except Exception:
+                    pass
+                ds_dn = None
+                c_dn_final, r_dn_final = c_dn.read_reply()
+
+                try:
+                    ds_up.close()
+                except Exception:
+                    pass
+                ds_up = None
+                c_up.read_reply()
+
+                ok_case = (c_del == 250 and len(got_initial) == len(inc_chunk) and c_dn_final == 426)
+                record_xfer_check(
+                    label,
+                    ok_case,
+                    f"DELE={c_del}, got={len(got_initial) + len(got_rest)}, RETR_final={c_dn_final}",
+                    r_dn_final if not ok_case else "",
+                )
+            finally:
+                for s in (ds_dn, ds_up):
+                    if s:
+                        try:
+                            s.close()
+                        except Exception:
+                            pass
+                c_dn.close()
+                c_up.close()
+
+        # 10.7a dl_sendfile: DELE during active 0755 upload must reply 426
+        run_incomplete_dele_case(
+            "Issue #113: dl_sendfile RETR replies 426 when incomplete file is DELEd",
+            "/inc_removed_sendfile.bin",
+            [],
+        )
+
+        # 10.7b dl_oldway: DELE during active 0755 upload must reply 426
+        run_incomplete_dele_case(
+            "Issue #113: dl_oldway RETR replies 426 when incomplete file is DELEd",
+            "/inc_removed_oldway.bin",
+            ["dl_sendfile 0", "mmap_amount 0"],
+        )
+
+        # 10.7c post_check rejection during concurrent RETR must reply 426
+        cfg.reset_to_original()
+        cfg.set_directive("dl_incomplete", "dl_incomplete 1")
+        append_config_lines(cfg, [
+            "deny_fxp_loopback no *",
+            "nodupecheck /site/*",
+            "ul_buffered_force 0",
+            "dl_sendfile 0",
+            "mmap_amount 0",
+            "post_check /bin/openssl *",
+        ])
+        time.sleep(0.2)
+        c_up_pc = GLClient(host, port, timeout=10)
+        c_dn_pc = GLClient(host, port, timeout=10)
+        ds_up_pc = None
+        ds_dn_pc = None
+        try:
+            if c_up_pc.connect() and c_dn_pc.connect():
+                c_up_pc.read_reply()
+                c_up_pc.login("glftpd", "any")
+                c_up_pc.send_cmd("TYPE I")
+
+                c_dn_pc.read_reply()
+                c_dn_pc.login("glftpd", "any")
+                c_dn_pc.send_cmd("TYPE I")
+
+                ds_up_pc, _, _ = c_up_pc.open_pasv_data()
+                c_u150, r_u150 = c_up_pc.send_cmd("STOR /inc_removed_postcheck.bin") if ds_up_pc else (None, "PASV failed")
+                if ds_up_pc and c_u150 in (125, 150):
+                    ds_up_pc.sendall(inc_chunk)
+                    if wait_for_file_size("/inc_removed_postcheck.bin", len(inc_chunk)):
+                        ds_dn_pc, _, _ = c_dn_pc.open_pasv_data()
+                        c_d150, r_d150 = c_dn_pc.send_cmd("RETR /inc_removed_postcheck.bin") if ds_dn_pc else (None, "PASV failed")
+                        if ds_dn_pc and c_d150 in (125, 150):
+                            got_pc_init = recv_exact(ds_dn_pc, len(inc_chunk))
+                            time.sleep(0.05)
+                            # Closing uploader triggers post_check (/bin/openssl fails on unknown subcmd) -> unlink while 0755
+                            ds_up_pc.close()
+                            ds_up_pc = None
+                            c_up_pc_final, _ = c_up_pc.read_reply()
+
+                            got_pc_rest = drain_sock(ds_dn_pc)
+                            ds_dn_pc.close()
+                            ds_dn_pc = None
+                            c_dn_pc_final, r_dn_pc_final = c_dn_pc.read_reply()
+
+                            dp_pc = disk_path_for("/inc_removed_postcheck.bin")
+                            removed_from_disk = (dp_pc is not None and not os.path.exists(dp_pc))
+                            ok_pc = (len(got_pc_init) == len(inc_chunk) and removed_from_disk and c_dn_pc_final == 426)
+                            record_xfer_check(
+                                "Issue #113: RETR replies 426 when post_check rejects & removes incomplete upload",
+                                ok_pc,
+                                f"STOR={c_up_pc_final}, removed={removed_from_disk}, got={len(got_pc_init) + len(got_pc_rest)}, RETR_final={c_dn_pc_final}",
+                                r_dn_pc_final if not ok_pc else "",
+                            )
+                        else:
+                            record_xfer_check("Issue #113: post_check rejection RETR", False, f"RETR={c_d150}", r_d150)
+                    else:
+                        record_xfer_check("Issue #113: post_check rejection RETR", False, "STOR chunk not on disk", "")
+                else:
+                    record_xfer_check("Issue #113: post_check rejection RETR", False, f"STOR={c_u150}", r_u150)
+            else:
+                record_xfer_check("Issue #113: post_check rejection RETR", False, "connect failed", "")
+        finally:
+            for s in (ds_dn_pc, ds_up_pc):
+                if s:
+                    try:
+                        s.close()
+                    except Exception:
+                        pass
+            c_dn_pc.close()
+            c_up_pc.close()
+
+        # 10.7d Positive control: incomplete 0755 upload completing cleanly during concurrent RETR -> 226 + full data
+        inc_part2 = (pattern * 16) + b"INCOMPLETE_TO_COMPLETE_TAIL"
+        inc_full = inc_chunk + inc_part2
+        inc_full_hash = xfer_sha256(inc_full)
+        cfg.reset_to_original()
+        cfg.set_directive("dl_incomplete", "dl_incomplete 1")
+        append_config_lines(cfg, [
+            "deny_fxp_loopback no *",
+            "nodupecheck /site/*",
+            "ul_buffered_force 0",
+            "dl_sendfile 0",
+            "mmap_amount 0",
+        ])
+        time.sleep(0.2)
+        c_up_ok = GLClient(host, port, timeout=10)
+        c_dn_ok = GLClient(host, port, timeout=10)
+        ds_up_ok = None
+        ds_dn_ok = None
+        try:
+            if c_up_ok.connect() and c_dn_ok.connect():
+                c_up_ok.read_reply()
+                c_up_ok.login("glftpd", "any")
+                c_up_ok.send_cmd("TYPE I")
+
+                c_dn_ok.read_reply()
+                c_dn_ok.login("glftpd", "any")
+                c_dn_ok.send_cmd("TYPE I")
+
+                ds_up_ok, _, _ = c_up_ok.open_pasv_data()
+                c_u150, r_u150 = c_up_ok.send_cmd("STOR /inc_completes_ok.bin") if ds_up_ok else (None, "PASV failed")
+                if ds_up_ok and c_u150 in (125, 150):
+                    ds_up_ok.sendall(inc_chunk)
+                    if wait_for_file_size("/inc_completes_ok.bin", len(inc_chunk)):
+                        ds_dn_ok, _, _ = c_dn_ok.open_pasv_data()
+                        c_d150, r_d150 = c_dn_ok.send_cmd("RETR /inc_completes_ok.bin") if ds_dn_ok else (None, "PASV failed")
+                        if ds_dn_ok and c_d150 in (125, 150):
+                            got_1 = recv_exact(ds_dn_ok, len(inc_chunk))
+                            time.sleep(0.05)
+                            ds_up_ok.sendall(inc_part2)
+                            ds_up_ok.close()
+                            ds_up_ok = None
+                            c_up_fin, _ = c_up_ok.read_reply()
+
+                            got_2 = drain_sock(ds_dn_ok)
+                            ds_dn_ok.close()
+                            ds_dn_ok = None
+                            c_dn_fin, r_dn_fin = c_dn_ok.read_reply()
+
+                            got_all = got_1 + got_2
+                            ok_done = (c_up_fin == 226 and c_dn_fin == 226 and len(got_all) == len(inc_full) and xfer_sha256(got_all) == inc_full_hash)
+                            record_xfer_check(
+                                "Issue #113 control: concurrent RETR of completing upload replies 226 with full payload",
+                                ok_done,
+                                f"STOR={c_up_fin}, RETR={c_dn_fin}, len={len(got_all)}/{len(inc_full)}",
+                                r_dn_fin if not ok_done else "",
+                            )
+                        else:
+                            record_xfer_check("Issue #113 control: completing upload RETR", False, f"RETR={c_d150}", r_d150)
+                    else:
+                        record_xfer_check("Issue #113 control: completing upload RETR", False, "STOR chunk not on disk", "")
+                else:
+                    record_xfer_check("Issue #113 control: completing upload RETR", False, f"STOR={c_u150}", r_u150)
+            else:
+                record_xfer_check("Issue #113 control: completing upload RETR", False, "connect failed", "")
+        finally:
+            for s in (ds_dn_ok, ds_up_ok):
+                if s:
+                    try:
+                        s.close()
+                    except Exception:
+                        pass
+            c_dn_ok.close()
+            c_up_ok.close()
+
+        # 10.7e Negative control: finished (0644) file DELEd mid-RETR must still complete with 226 and full payload
+        fin_payload = pattern * 96  # 384 KiB
+        fin_hash = xfer_sha256(fin_payload)
+        cfg.reset_to_original()
+        cfg.set_directive("dl_incomplete", "dl_incomplete 1")
+        append_config_lines(cfg, [
+            "deny_fxp_loopback no *",
+            "nodupecheck /site/*",
+            "dl_sendfile 0",
+            "mmap_amount 0",
+            "download_buffer 16",
+            "speed_limit /* 300000 0",
+        ])
+        time.sleep(0.2)
+        c_fin = GLClient(host, port, timeout=15)
+        ds_fin = None
+        try:
+            if c_fin.connect():
+                c_fin.read_reply()
+                c_fin.login("glftpd", "any")
+                c_fin.send_cmd("TYPE I")
+
+                ok_fs, c_fs, r_fs = xfer_store(c_fin, "/fin_deleted_during_retr.bin", fin_payload)
+                if ok_fs:
+                    ds_fin, _, _ = c_fin.open_pasv_data()
+                    c_f150, r_f150 = c_fin.send_cmd("RETR /fin_deleted_during_retr.bin") if ds_fin else (None, "PASV failed")
+                    if ds_fin and c_f150 in (125, 150):
+                        got_f1 = recv_exact(ds_fin, 16384, timeout_s=10.0)
+                        c_fdel, r_fdel = admin.send_cmd("DELE /fin_deleted_during_retr.bin")
+                        got_f2 = drain_sock(ds_fin, timeout_s=10.0)
+                        ds_fin.close()
+                        ds_fin = None
+                        c_ffin, r_ffin = c_fin.read_reply()
+
+                        got_fall = got_f1 + got_f2
+                        ok_fin = (c_fdel == 250 and c_ffin == 226 and len(got_fall) == len(fin_payload) and xfer_sha256(got_fall) == fin_hash)
+                        record_xfer_check(
+                            "Issue #113 control: finished (0644) file DELEd mid-RETR still replies 226 with full payload",
+                            ok_fin,
+                            f"DELE={c_fdel}, RETR={c_ffin}, len={len(got_fall)}/{len(fin_payload)}",
+                            r_ffin if not ok_fin else "",
+                        )
+                    else:
+                        record_xfer_check("Issue #113 control: finished file DELE mid-RETR", False, f"RETR={c_f150}", r_f150)
+                else:
+                    record_xfer_check("Issue #113 control: finished file DELE mid-RETR", False, f"STOR={c_fs}", r_fs)
+            else:
+                record_xfer_check("Issue #113 control: finished file DELE mid-RETR", False, "connect failed", "")
+        finally:
+            if ds_fin:
+                try:
+                    ds_fin.close()
+                except Exception:
+                    pass
+            c_fin.close()
 
         cfg.reset_to_original()
 
