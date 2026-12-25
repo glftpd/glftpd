@@ -606,14 +606,22 @@ int update_user(struct UF *user)
         if (unlink(userlock) != 0)
             errorlog("Unable to remove temp userfile %s: %d", userlock, errno);
         errorlog("Creation of userfile for %s failed.", userfile);
+        result++;
     } else {
         /* We use rename so the inode changes */
-        if (rename(userlock, userfile) != 0)
+        if (rename(userlock, userfile) != 0) {
             errorlog("Couldn't update userfile for %s, rename error is %d", userfile, errno);
-        if (chown(userfile, (uid_t) owner, (gid_t) group) != 0) /* Keep old owner and group info */
-            errorlog("Chown on userfile %s failed", userfile);
-        if (chmod(userfile, (mode_t) fmode) != 0)       /* Keep old permissions */
-            errorlog("Chmod on userfile %s failed", userfile);
+            result++;
+        } else {
+            if (chown(userfile, (uid_t) owner, (gid_t) group) != 0) { /* Keep old owner and group info */
+                errorlog("Chown on userfile %s failed", userfile);
+                result++;
+            }
+            if (chmod(userfile, (mode_t) fmode) != 0) {       /* Keep old permissions */
+                errorlog("Chmod on userfile %s failed", userfile);
+                result++;
+            }
+        }
     }
   end:
     unlock_userfile(user->name);

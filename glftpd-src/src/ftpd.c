@@ -911,6 +911,12 @@ int check_email(char *pass)
 {
     int at = 0, i;
 
+    if (pass == NULL || pass[0] == '\0' || pass[1] == '\0') {
+        stringreply(530, 502, 0);
+        /*reply(530, "That is not a valid email address."); */
+        return 1;
+    }
+
     for (i = 0; pass[i + 1]; ++i)
         if (pass[i] == '@')
             ++at;
@@ -2570,7 +2576,8 @@ int check_fxp(const char *name, int msgcode, struct sockaddr *remote, socklen_t 
         cmdf = glftpd_popen(ARG0, 4, direction_text, rip, strptr, pathname);
         if (!cmdf) {
             errorlog("Unable to execute pre_fxp_check script '%s'", ARG0);
-            return 0;
+            stringreply(550, 637, 0);
+            return 1;
         }
         while (fgets(responseline, sizeof responseline, cmdf)) {
             int len = strlen(responseline);

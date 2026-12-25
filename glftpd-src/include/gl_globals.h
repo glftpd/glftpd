@@ -113,6 +113,7 @@ struct ONLINE {
 struct ONLINE_EXT {
     int xfer_type;              /* The type of xfer (0=Undefined, 1=Passive, 2=Active) */
     char xfer_addr[INET6_ADDRSTRLEN];   /* Passive or Active IP Addr used by the xfer */
+    char remoteip[INET6_ADDRSTRLEN];    /* Lossless client IP for per-IP login accounting */
 };
 
 /* Restore default structure alignment for non-critical structures. */

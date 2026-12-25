@@ -735,7 +735,16 @@ int tls_init(void)
 void clean_ssl_shutdown(SSL *ssl)
 {
     int ret;
-    while (1) {                 // We only do unidirectional shutdown
+    int fd = SSL_get_fd(ssl);
+    if (fd >= 0) {
+        struct timeval tv;
+        tv.tv_sec = 2;
+        tv.tv_usec = 0;
+        (void) setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+        (void) setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+    }
+
+    for (int attempts = 0; attempts < 4; attempts++) {
         ret = SSL_shutdown(ssl);
         if (ret == 1)
             break;              // success
@@ -748,8 +757,10 @@ void clean_ssl_shutdown(SSL *ssl)
             case SSL_ERROR_WANT_WRITE:
             case SSL_ERROR_WANT_ASYNC:
             case SSL_ERROR_WANT_ASYNC_JOB:
-                // can this ever happen ? we dont use non-blocking connections !
                 errorlog("WANT error happened during SSL_shutdown with error code '%d'", newErr);
+                break;
+            default:
+                break;
             }
             ERR_clear_error();
             break;              // failed

@@ -73,6 +73,8 @@ int validip(char *host_name, char *host_ip, char *auth_user)
 
     gl_auto_check_sprintf(userpath, MAXPATHLEN, "%s/users", datapath);
     dirf = opendir(userpath);
+    if (dirf == NULL)
+        return 0;
     while ((dn = readdir(dirf))) {
         gl_auto_check_sprintf(userpath, sizeof(userpath), "%s/users/%s", datapath, dn->d_name);
         if (invaliduser(dn->d_name, 0))
@@ -116,7 +118,8 @@ int check_user_ip_list(char *host_name, char *host_ip, char *auth_user)
                 exitcode = 1;
                 continue;
             }
-            inputline[input_len - 1] = '\0';
+            while (input_len > 0 && (inputline[input_len - 1] == '\n' || inputline[input_len - 1] == '\r'))
+                inputline[--input_len] = '\0';
 
             if ((ipptr = strchr(inputline, '#')) != NULL)       /* comment */
                 *ipptr = '\0';

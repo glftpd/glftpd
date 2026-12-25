@@ -208,11 +208,13 @@ void nuke_style0(char *dirname, char *message)
     if (delete_files(dirname) != 0) {
         stringreply(msgcode, 262, 1);
         /*lreply(msgcode, "!HFAILED DELETING FILES!0"); */
+        free_nuke_queue();
         return;
     }
     if (rmdir(dirname) != 0) {  /* delete the nuked dir  */
         stringreply(msgcode, 263, 1);
         /*lreply(msgcode, "!HFAILED DELETING DIR!0"); */
+        free_nuke_queue();
         return;
     }
 
@@ -255,6 +257,7 @@ void nuke_style1(char *dirname, char *message)
             if (ct == 30000) {
                 stringreply(msgcode, 267, 1, workbuf);
                 /*lreply(msgcode, "!HThere already is a dir called %s, ABORTING!0", workbuf); */
+                free_nuke_queue();
                 return;
             }
             rmdir(workbuf2);
@@ -269,6 +272,7 @@ void nuke_style1(char *dirname, char *message)
     if (delete_files(dirname) != 0) {
         stringreply(msgcode, 262, 1);
         /*lreply(msgcode, "!HFAILED DELETING FILES!0"); */
+        free_nuke_queue();
         return;
     }
 
@@ -276,6 +280,7 @@ void nuke_style1(char *dirname, char *message)
         if (rmdir(dirname) != 0) {      /* delete the nuked dir because we could not rename */
             stringreply(msgcode, 263, 1);
             /*lreply(msgcode, "!HFAILED DELETING DIR!0"); */
+            free_nuke_queue();
             return;
         }
     } else {
@@ -498,10 +503,10 @@ void add_file_info(struct stat *st)
     /* Ok if we here, its a new user, allocate memory, set the new name and
        add that file to the bytes (which is zero) */
     if (nuke_queue_head == NULL) {
-        nuke_queue_head = (struct nuke_queue *) malloc(sizeof(struct nuke_queue));
+        nuke_queue_head = (struct nuke_queue *) calloc(1, sizeof(struct nuke_queue));
         nuke_queue = nuke_queue_head;
     } else {
-        nuke_queue->next = (struct nuke_queue *) malloc(sizeof(struct nuke_queue));
+        nuke_queue->next = (struct nuke_queue *) calloc(1, sizeof(struct nuke_queue));
         nuke_queue = nuke_queue->next;
     }
     if (nuke_queue == NULL)     /* GL-52: malloc NULL-check (both branches above) */
@@ -1059,7 +1064,8 @@ int unnuke(int msgc, char *args)
             }
 
             /* update stats */
-            ug.statsection[section].times_nuked--;
+            if (ug.statsection[section].times_nuked > 0)
+                ug.statsection[section].times_nuked--;
             if (ug.statsection[section].bytes_nuked <= (unsigned long long) (amnt / 1024U))
                 ug.statsection[section].bytes_nuked = 0;
             else
@@ -1147,7 +1153,12 @@ void update_nukees(void)
 
         if (nuke_flag == 1)
             ug.statsection[ct2].last_nuked = time(NULL);
-        ug.statsection[ct2].times_nuked += nuke_flag;
+        if (nuke_flag == -1) {
+            if (ug.statsection[ct2].times_nuked > 0)
+                ug.statsection[ct2].times_nuked--;
+        } else {
+            ug.statsection[ct2].times_nuked += (unsigned int) nuke_flag;
+        }
         if (nuke_flag == -1 && ug.statsection[ct2].bytes_nuked < (unsigned long long) (q_ptr->bytes / 1048576U))
             ug.statsection[ct2].bytes_nuked = 0;
         else

@@ -23,6 +23,7 @@ Verifies:
    - Hostname restriction enforcement (allow_hostnames = 0 vs 1).
 """
 
+import os
 import sys
 import time
 from gltest_common import GLClient, TestSuite
@@ -332,6 +333,67 @@ def run_tests(host="127.0.0.1", port=2121):
             print("[PASS] Configuration restored.")
     else:
         print("[SKIP] ConfigManager not directly writable, skipping secure_ip policy tests.")
+
+    # -------------------------------------------------------------------------
+    print("\n--- 4. External IP Allowlist Unterminated Final Line (S9 / P29) ---")
+    # -------------------------------------------------------------------------
+    s9_user = "s9_iplist_usr"
+    s9_list_disk = "/glftpd/ftp-data/misc/s9_iplist.txt"
+    s9_ufile_disk = f"/glftpd/ftp-data/users/{s9_user}"
+    if os.path.isdir("/glftpd/ftp-data/misc") and os.path.isdir("/glftpd/ftp-data/users"):
+        admin.send_cmd(f"SITE DELUSER {s9_user}")
+        admin.send_cmd(f"SITE PURGE {s9_user}")
+        admin.send_cmd(f"SITE ADDUSER {s9_user} s9pass123 *@127.0.0.5")
+        try:
+            # Point user's first IP line to external allowlist file
+            if os.path.exists(s9_ufile_disk):
+                with open(s9_ufile_disk, "r", encoding="utf-8", errors="ignore") as f:
+                    ucontent = f.read()
+                ucontent = ucontent.replace("IP *@127.0.0.5", "IP @/ftp-data/misc/s9_iplist.txt")
+                with open(s9_ufile_disk, "w", encoding="utf-8") as f:
+                    f.write(ucontent)
+
+                # Case 1: Unterminated "*@127.0.0.5" must NOT truncate to "*@127.0.0.*" and allow 127.0.0.1
+                with open(s9_list_disk, "wb") as f:
+                    f.write(b"*@127.0.0.5")
+                c_s9_deny = GLClient(host, port)
+                if c_s9_deny.connect():
+                    c_s9_deny.read_reply()
+                    ok_d, c_d, r_d = c_s9_deny.login(s9_user, "s9pass123")
+                    suite.tests_run += 1
+                    if not ok_d and c_d == 530:
+                        print("[PASS] Unterminated '*@127.0.0.5' did not broaden to wildcard (127.0.0.1 rejected).")
+                        suite.tests_passed += 1
+                        suite.test_cases.append(("Unterminated external IP line does not broaden to wildcard (S9)", True, "Code 530"))
+                    else:
+                        print(f"[FAIL] Unterminated '*@127.0.0.5' unexpectedly allowed login: ok={ok_d}, code={c_d}")
+                        suite.failed_tests.append(("S9 unterminated IP deny", "LOGIN", 530, c_d, r_d))
+                    c_s9_deny.close()
+
+                # Case 2: Unterminated "*@127.0.0.1" MUST still match 127.0.0.1
+                with open(s9_list_disk, "wb") as f:
+                    f.write(b"*@127.0.0.1")
+                c_s9_ok = GLClient(host, port)
+                if c_s9_ok.connect():
+                    c_s9_ok.read_reply()
+                    ok_a, c_a, r_a = c_s9_ok.login(s9_user, "s9pass123")
+                    suite.tests_run += 1
+                    if ok_a and c_a == 230:
+                        print("[PASS] Unterminated '*@127.0.0.1' matched exact IP and allowed login (230).")
+                        suite.tests_passed += 1
+                        suite.test_cases.append(("Unterminated exact external IP line matches accurately (S9)", True, "Code 230"))
+                    else:
+                        print(f"[FAIL] Unterminated '*@127.0.0.1' failed login: ok={ok_a}, code={c_a}, {r_a}")
+                        suite.failed_tests.append(("S9 unterminated IP allow", "LOGIN", 230, c_a, r_a))
+                    c_s9_ok.close()
+        finally:
+            try:
+                if os.path.exists(s9_list_disk):
+                    os.unlink(s9_list_disk)
+            except OSError:
+                pass
+            admin.send_cmd(f"SITE DELUSER {s9_user}")
+            admin.send_cmd(f"SITE PURGE {s9_user}")
 
     # Cleanup test user
     suite.assert_cmd(admin, "SITE DELUSER testipuser", 200, None, "Cleaned up test user")

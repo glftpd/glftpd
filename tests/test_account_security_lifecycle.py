@@ -424,6 +424,37 @@ def run_tests(host="127.0.0.1", port=2121):
             anon_client.send_cmd("QUIT")
             anon_client.close()
 
+        # 9.2 S8: Email-password ('@') account with empty PASS / "PASS -" must not OOB-read pass[1]
+        suite.assert_cmd(admin, f"SITE CHPASS {anon_user} @", 200, None, "Configured '@' email-only password for S8 check")
+        for label_s8, pass_cmd in (("Empty PASS on '@' account rejected safely (S8)", "PASS "),
+                                   ("PASS - on '@' account rejected safely (S8)", "PASS -")):
+            c_s8 = GLClient(host, port)
+            if c_s8.connect():
+                c_s8.read_reply()
+                c_s8.send_cmd(f"USER {anon_user}")
+                c_em, r_em = c_s8.send_cmd(pass_cmd)
+                suite.tests_run += 1
+                if c_em == 530:
+                    print(f"[PASS] {label_s8}: {c_em} - {(r_em or '').strip()[:60]}")
+                    suite.tests_passed += 1
+                    suite.test_cases.append((label_s8, True, f"Code {c_em}"))
+                else:
+                    print(f"[FAIL] {label_s8}: expected 530, got {c_em} ({r_em})")
+                    suite.failed_tests.append((label_s8, pass_cmd, 530, c_em, r_em))
+                c_s8.close()
+        c_s8_ok = GLClient(host, port)
+        if c_s8_ok.connect():
+            c_s8_ok.read_reply()
+            ok_em, c_em_ok, r_em_ok = c_s8_ok.login(anon_user, "user@example.com")
+            suite.tests_run += 1
+            if ok_em and c_em_ok == 230:
+                print("[PASS] Valid email PASS on '@' account still succeeds (230).")
+                suite.tests_passed += 1
+                suite.test_cases.append(("Valid email PASS on '@' account succeeds", True, "Code 230"))
+            else:
+                suite.failed_tests.append(("Valid email PASS", "PASS user@example.com", 230, c_em_ok, r_em_ok))
+            c_s8_ok.close()
+
     finally:
         # -------------------------------------------------------------------------
         print("\n--- 10. Test Environment Cleanup ---")

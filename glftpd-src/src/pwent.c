@@ -48,11 +48,21 @@ struct passwd *sgetpwent(char *buf)
     }
     pwd->pw_name = fields[0];
     pwd->pw_passwd = fields[1];
-    if (fields[2][0] == '\0' || ((pwd->pw_uid = strtol(fields[2], &ep, 10)) == 0 && *ep)) {
-        return 0;
-    }
-    if (fields[3][0] == '\0' || ((pwd->pw_gid = strtol(fields[3], &ep, 10)) == 0 && *ep)) {
-        return 0;
+    {
+        long parsed_uid, parsed_gid;
+        if (fields[2][0] == '\0')
+            return 0;
+        parsed_uid = strtol(fields[2], &ep, 10);
+        if (*ep != '\0' || parsed_uid < 0 || parsed_uid > 65535L)
+            return 0;
+        pwd->pw_uid = (ushort) parsed_uid;
+
+        if (fields[3][0] == '\0')
+            return 0;
+        parsed_gid = strtol(fields[3], &ep, 10);
+        if (*ep != '\0' || parsed_gid < 0 || parsed_gid > 65535L)
+            return 0;
+        pwd->pw_gid = (ushort) parsed_gid;
     }
     pwd->pw_gecos = fields[4];
     pwd->pw_dir = fields[5];
@@ -69,7 +79,9 @@ struct passwd *fgetpwent(FILE *fp)
     char buf[BUFSIZ];
 
     if (fgets(buf, BUFSIZ, fp) != (char *) 0) {
-        buf[strlen(buf) - 1] = '\0';
+        size_t len = strlen(buf);
+        while (len > 0 && (buf[len - 1] == '\n' || buf[len - 1] == '\r'))
+            buf[--len] = '\0';
         return (sgetpwent(buf));
     }
     return 0;

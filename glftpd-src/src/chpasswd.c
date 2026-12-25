@@ -5,6 +5,8 @@
 #include <flagdefs.h>
 
 #include <sys/types.h>
+#include <limits.h>
+#include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 #include <fcntl.h>
@@ -55,6 +57,7 @@ int pw_adduser(int msgcode, char *username, char *pass)
         goto bad;
     }
 
+    user_id = 100;
     for (pw_rewind(), pwd = (void *) pw_next(); pwd; pwd = (void *) pw_next()) {
         if (strcmp(username, pwd->pw_name) == 0) {
             stringreply(msgcode, 95, 1);
@@ -63,8 +66,16 @@ int pw_adduser(int msgcode, char *username, char *pass)
             pw_unlock();
             goto bad;
         }
-        if (pwd->pw_uid >= user_id)
+        if ((unsigned long) pwd->pw_uid >= (unsigned long) user_id) {
+            if ((unsigned long) pwd->pw_uid >= 65535UL) {
+                errorlog("UID space exhausted while adding user '%s' (max 65535).", username);
+                stringreply(msgcode, 96, 1);
+                pw_close();
+                pw_unlock();
+                goto bad;
+            }
             user_id = pwd->pw_uid + 1;
+        }
     }
 
     gl_auto_check_strcpy(user_name, username, sizeof(user_name));
@@ -79,7 +90,11 @@ int pw_adduser(int msgcode, char *username, char *pass)
     }
     gl_auto_sprintf(user_comment, "%.10s", comment);
 
-    pw_encrypt(pass, user_auth, NULL);
+    if (!pw_encrypt(pass, user_auth, NULL)) {
+        pw_close();
+        pw_unlock();
+        goto bad;
+    }
 
 /*	This did not make much sense to us (8-9-2004)
 	if (has_type(uf.flags, _GADMIN_)) 
@@ -193,6 +208,47 @@ static void homedir_canon(const char *in, char *out, size_t outsz)
     }
 }
 
+/* Resolve the longest existing prefix of an absolute canonical path via
+ * realpath() and append any remaining non-existent components, so symlinks
+ * inside min_homedir cannot redirect homedir outside min_homedir (S5). */
+static int homedir_resolve_existing(const char *canon, char *out, size_t outsz)
+{
+    char probe[MAXPATHLEN];
+    char resolved[PATH_MAX];
+    const char *tail = "";
+    char *slash;
+
+    if (canon == NULL || canon[0] != '/')
+        return 0;
+    gl_trunc_strcpy(probe, canon, sizeof(probe));
+
+    for (;;) {
+        if (realpath(probe, resolved) != NULL) {
+            int n;
+            if (tail[0] == '\0') {
+                n = snprintf(out, outsz, "%s", resolved);
+            } else if (strcmp(resolved, "/") == 0) {
+                n = snprintf(out, outsz, "/%s", tail);
+            } else {
+                n = snprintf(out, outsz, "%s/%s", resolved, tail);
+            }
+            return (n >= 0 && (size_t) n < outsz);
+        }
+        slash = strrchr(probe, '/');
+        if (slash == NULL)
+            return 0;
+        if (slash == probe) {
+            if (probe[1] == '\0')
+                return 0;
+            tail = canon + 1;
+            probe[1] = '\0';
+        } else {
+            tail = canon + (slash - probe) + 1;
+            *slash = '\0';
+        }
+    }
+}
+
 int homedir(int msgcode, int quiet, char *user, char *value)
 {
     struct passwd *p;
@@ -224,6 +280,20 @@ int homedir(int msgcode, int quiet, char *user, char *value)
                 stringreply(msgcode, 98, 0);
             /*reply(msgcode, "!GError: homedir outside of min_homedir, aborting!0"); */
             return 0;
+        }
+        {
+            char real_val[MAXPATHLEN], real_min[MAXPATHLEN];
+            if (homedir_resolve_existing(canon, real_val, sizeof(real_val)) &&
+                homedir_resolve_existing(minhome, real_min, sizeof(real_min))) {
+                size_t rmlen = strlen(real_min);
+                if (strncmp(real_min, real_val, rmlen) != 0 ||
+                    (strcmp(real_min, "/") != 0 && real_val[rmlen] != '/' && real_val[rmlen] != '\0')) {
+                    if (!quiet)
+                        stringreply(msgcode, 98, 0);
+                    /*reply(msgcode, "!GError: homedir outside of min_homedir, aborting!0"); */
+                    return 0;
+                }
+            }
         }
         /* store the checked form if "." or ".." was used, so the kernel
          * cannot resolve the stored path somewhere else via a symlink */
@@ -392,8 +462,11 @@ int userpass(int msgcode, int chpass, char *args)
     }
     if (has_type(uf.flags, _SITEOP_) && (pass[0] == '*' || pass[0] == '@') && !pass[1])
         gl_auto_check_strcpy(epasswd, pass, sizeof(epasswd));
-    else
-        pw_encrypt(pass, epasswd, NULL);
+    else if (!pw_encrypt(pass, epasswd, NULL)) {
+        pw_close();
+        pw_unlock();
+        goto bad;
+    }
     p->pw_passwd = strdup(epasswd);
     if (!pw_update(p)) {
         pw_close();

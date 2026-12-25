@@ -108,6 +108,7 @@ int open_files()
     }
     if (!gr_open(O_RDWR)) {
         errorlog("Unable to open group file");
+        (void) gr_unlock();
         return (1);
     }
 

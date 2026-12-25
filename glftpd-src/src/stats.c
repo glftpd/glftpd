@@ -339,6 +339,8 @@ int build_info(int build, char *group)
     uhead = NULL;
     uptr = NULL;
     dirf = opendir(userpath);
+    if (dirf == NULL)
+        return 0;
     while ((dn = readdir(dirf))) {
         gl_auto_check_sprintf(userpath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
         if (invaliduser(dn->d_name, 1))
@@ -605,6 +607,8 @@ void accum_stats(int method)
 
     gl_auto_check_sprintf(userpath, MAXPATHLEN, "%s/users", datapath);
     dirf = opendir(userpath);
+    if (dirf == NULL)
+        return;
     while ((dn = readdir(dirf))) {
         gl_auto_check_sprintf(userpath, MAXPATHLEN, "%s/users/%s", datapath, dn->d_name);
         if (invaliduser(dn->d_name, 1))

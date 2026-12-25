@@ -616,7 +616,8 @@ int run_pre_check(char *file_to_check)
         cmdf = glftpd_popen(ARG0, 2, strptr, pathname);
         if (!cmdf) {
             errorlog("Unable to execute pre_check script '%s'", ARG0);
-            return 0;
+            stringreply(553, 56, 0, strptr);
+            return 1;
         }
         while (fgets(work_buff, sizeof work_buff, cmdf)) {
             int len = strlen(work_buff);

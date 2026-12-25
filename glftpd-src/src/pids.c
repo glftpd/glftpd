@@ -242,6 +242,7 @@ int init_shm(void)
     ptr.bytes_txfer = 0;
     ptr_ext.xfer_type = 0;
     ptr_ext.xfer_addr[0] = 0;
+    gl_trunc_strcpy(ptr_ext.remoteip, remoteip, sizeof(ptr_ext.remoteip));
 
     {
         struct timeval tmp;
@@ -345,8 +346,12 @@ void clear_pid(void)
 
     if (PID < 0)
         return;
-    memset(&online[PID], 0, sizeof(struct ONLINE));
-    memset(&online_ext[PID], 0, sizeof(struct ONLINE_EXT));
+    glftpd_lock();
+    if (online[PID].procid == (int32_t) getpid()) {
+        memset(&online[PID], 0, sizeof(struct ONLINE));
+        memset(&online_ext[PID], 0, sizeof(struct ONLINE_EXT));
+    }
+    glftpd_unlock();
     if (shmctl(shmid, IPC_STAT, &ipcbuf) != -1) {
         if (ipcbuf.shm_nattch == 1) {
             int res;
@@ -475,9 +480,17 @@ int check_simul(char *name, int num)
     int i, count = 0;
 
     for (i = 0; i < max_users; i++) {
+        if (online[i].procid == 0)
+            continue;
         if (strcmp(name, online[i].username) == 0) {
-            if (strcmp(strrchr(online[i].host, '@') + 1, remotehost) == 0)
-                count++;
+            if (online_ext != NULL && online_ext[i].remoteip[0] != '\0' && remoteip[0] != '\0') {
+                if (strcmp(online_ext[i].remoteip, remoteip) == 0)
+                    count++;
+            } else {
+                const char *at = strrchr(online[i].host, '@');
+                if (at != NULL && strcmp(at + 1, remotehost) == 0)
+                    count++;
+            }
         }
     }
     if (count >= num)

@@ -128,14 +128,22 @@ int update_groupfile(struct GF group)
         if (unlink(grouplock) != 0)
             errorlog("Unable to remove temp groupfile %s: %d", grouplock, errno);
         errorlog("Creation of groupfile for %s failed.", groupfile);
+        result++;
     } else {
         /* We use rename so the inode changes */
-        if (rename(grouplock, groupfile) != 0)
+        if (rename(grouplock, groupfile) != 0) {
             errorlog("Couldn't update groupfile for %s, rename error is %d", groupfile, errno);
-        if (chown(groupfile, (uid_t) owner, (gid_t) groupid) != 0)      /* Keep old owner and group info */
-            errorlog("Chown on groupfile %s failed", groupfile);
-        if (chmod(groupfile, (mode_t) fmode) != 0)      /* Keep old permissions */
-            errorlog("Chmod on groupfile %s failed", groupfile);
+            result++;
+        } else {
+            if (chown(groupfile, (uid_t) owner, (gid_t) groupid) != 0) {      /* Keep old owner and group info */
+                errorlog("Chown on groupfile %s failed", groupfile);
+                result++;
+            }
+            if (chmod(groupfile, (mode_t) fmode) != 0) {      /* Keep old permissions */
+                errorlog("Chmod on groupfile %s failed", groupfile);
+                result++;
+            }
+        }
     }
   end:
     unlock_groupfile(group.name);

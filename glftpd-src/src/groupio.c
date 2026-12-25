@@ -156,23 +156,33 @@ int gr_lock()
     }
 
 
-    if ((fd = open(lock, O_RDWR)) == -1 || (len = read(fd, buf, GRBUFSIZ)) <= 0) {
+    if ((fd = open(lock, O_RDWR)) == -1) {
+        (void) unlink(file);
+        errno = EINVAL;
+        return 0;
+    }
+    if ((len = read(fd, buf, GRBUFSIZ - 1)) <= 0) {
+        (void) close(fd);
+        (void) unlink(file);
         errno = EINVAL;
         return 0;
     }
     buf[len] = '\0';
-    if ((pid = strtol(buf, NULL, 10)) == 0) {
+    if ((pid = strtol(buf, NULL, 10)) <= 0) {
+        (void) close(fd);
+        (void) unlink(file);
         errno = EINVAL;
         return 0;
     }
-    if (kill(pid, 0) == 0) {
+    if (kill(pid, 0) == 0 || errno != ESRCH) {
+        (void) close(fd);
+        (void) unlink(file);
         errno = EEXIST;
         return 0;
     }
+    (void) close(fd);
     if (unlink(lock)) {
-        (void) close(fd);
         (void) unlink(file);
-
         return 0;
     }
 

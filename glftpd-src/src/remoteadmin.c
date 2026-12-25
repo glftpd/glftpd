@@ -361,12 +361,15 @@ int adduser(int msgcode, char *grpname, char *args)
     delay_signaling();
     seteuid(0);
     close_files();
-    open_files();
-    if ((grp = gr_locate(ug.group_user[0])))
-        ch_usergrp(msgcode, (gid_t) grp->gr_gid, &ug);
-    else
-        ch_usergrp(msgcode, (gid_t) 100, &ug);
-    close_files();
+    if (open_files() == 0) {
+        if ((grp = gr_locate(ug.group_user[0])))
+            ch_usergrp(msgcode, (gid_t) grp->gr_gid, &ug);
+        else
+            ch_usergrp(msgcode, (gid_t) 100, &ug);
+        close_files();
+    } else {
+        errorlog("adduser: failed to open group file for '%s', keeping default passwd GID", newusername);
+    }
     seteuid(oldid);
     enable_signaling();
     load_groups();

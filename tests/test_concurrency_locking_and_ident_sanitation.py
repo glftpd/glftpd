@@ -448,9 +448,38 @@ def run_tests(host="127.0.0.1", port=2121):
 
             cfg.restore()
 
-        # 3.5 SITE CHANGE homedir canonicalization and min_homedir confinement (aadef48)
+        # 3.5 SITE CHANGE homedir canonicalization and min_homedir confinement (aadef48 + S5 symlink escape)
         suite.assert_cmd(admin, f"SITE CHANGE {u_wipe} homedir /site/../etc", 200, "outside of min_homedir", "SITE CHANGE homedir /site/../etc rejected by canonical min_homedir check (aadef48)")
         suite.assert_cmd(admin, f"SITE CHANGE {u_wipe} homedir /site2", 200, "outside of min_homedir", "SITE CHANGE homedir /site2 rejected by boundary check (aadef48)")
+
+        s5_link_disk = get_disk_path("s5_escape_link")
+        try:
+            if os.path.lexists(s5_link_disk):
+                os.unlink(s5_link_disk)
+            os.symlink("/etc", s5_link_disk)
+            suite.assert_cmd(admin, f"SITE CHANGE {u_wipe} homedir /site/s5_escape_link", 200, "outside of min_homedir",
+                             "SITE CHANGE homedir symlink escaping min_homedir rejected (S5)")
+            suite.assert_cmd(admin, f"SITE CHANGE {u_wipe} homedir /site/s5_escape_link/sub", 200, "outside of min_homedir",
+                             "SITE CHANGE homedir via symlink prefix escaping min_homedir rejected (S5)")
+        finally:
+            try:
+                if os.path.lexists(s5_link_disk):
+                    os.unlink(s5_link_disk)
+            except OSError:
+                pass
+
+        # 3.5b SITE UPDATE symlink cycle resilience (P18)
+        p18_dir_disk = get_disk_path("p18_update_cycle")
+        try:
+            os.makedirs(p18_dir_disk, exist_ok=True)
+            os.chmod(p18_dir_disk, 0o755)
+            p18_loop = os.path.join(p18_dir_disk, "loop")
+            if not os.path.lexists(p18_loop):
+                os.symlink("..", p18_loop)
+            suite.assert_cmd(admin, "SITE UPDATE p18_update_cycle", 200, "command successful",
+                             "SITE UPDATE handles cyclic directory symlink safely without infinite recursion (P18)")
+        finally:
+            shutil.rmtree(p18_dir_disk, ignore_errors=True)
 
         # 3.6 Authorized plain file wipe
         suite.assert_cmd(admin, "SITE WIPE /wipe_confine_target/test_file.txt", 200, "successfully removed", "SITE WIPE successfully removes permitted file")

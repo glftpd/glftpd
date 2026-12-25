@@ -206,17 +206,18 @@ void sitedupe(int msgcode, char *dupename)
     }
 
     list_head = NULL;
-    while (!feof(fp)) {
-        if ((fgets(dupebuff, MAXPATHLEN, fp) == NULL) || (feof(fp)))
-            break;
-        if (strlen(dupebuff) <= 7)
+    while (fgets(dupebuff, MAXPATHLEN, fp) != NULL) {
+        size_t dlen = strlen(dupebuff);
+        while (dlen > 0 && (dupebuff[dlen - 1] == '\n' || dupebuff[dlen - 1] == '\r'))
+            dupebuff[--dlen] = '\0';
+        if (dlen <= 6)
             continue;           /* short line in dupelog ? */
 
         {
-            int ct;
-            for (ct = 0; dupebuff[ct]; ++ct)
-                work_buff[ct] = tolower(dupebuff[ct]);
-            work_buff[ct - 1] = '\0';   /* remove EOL from the line */
+            size_t ct;
+            for (ct = 0; ct < dlen; ++ct)
+                work_buff[ct] = tolower((unsigned char) dupebuff[ct]);
+            work_buff[ct] = '\0';
         }
 
         ptr = work_buff;

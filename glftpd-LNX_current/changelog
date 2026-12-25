@@ -15,6 +15,18 @@ Fix:	Security and stability fixes across remote administration, ident, requests,
 	  and prevented preserve-mode SITE NUKE (styles 2/3) from deleting data when rename() fails.
 	- Preserved symlink semantics in cross-filesystem glrename() using lstat()/O_NOFOLLOW/readlink()
 	  instead of dereferencing and deleting symlink targets, and rolled back partial copy failures.
+	- Stripped only actual CR/LF line endings in external IP allowlists, passwd iteration, and
+	  dupelog search so unterminated final lines cannot broaden IP masks or drop/truncate records.
+	- Made pre_fxp_check and upload pre_check fail closed if script pipe/fork setup fails, and
+	  guarded check_email() against out-of-bounds reads on empty PASS / "PASS -" for '@' accounts.
+	- Hardened min_homedir validation against symlinks via realpath() prefix resolution, prevented
+	  16-bit UID/GID wraparound in passwd parsing/adduser, checked RAND_bytes()/PBKDF2 failures,
+	  propagated userfile/groupfile persistence errors, and avoided GID 100 fallback on group open error.
+	- Fixed pwio/groupio lockfile 1-byte buffer overflow and EPERM lock stealing, added missing
+	  opendir() NULL checks, locked and verified PID ownership in clear_pid(), stored lossless
+	  remoteip in ONLINE_EXT for per-IP login limits, and bounded SSL_CLEAN_SHUTDOWN=1 teardown.
+	- Fixed SITE UPDATE double closedir(), free_dirlog() leak, dirlog locking, and symlink-cycle
+	  recursion, plus nuke queue zero-initialization, cleanup on error paths, and times_nuked underflow.
 Fix:	Abort RETR with 426 instead of replying 226 when an incomplete (0755) file under
 	dl_incomplete 1 is removed during download (e.g. via post_check rejection or DELE),
 	across dl_sendfile(), dl_oldway(), and ASCII transfers (issue #113).

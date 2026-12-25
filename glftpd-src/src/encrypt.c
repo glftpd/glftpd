@@ -31,7 +31,8 @@ int pw_check(char *uname, char *clear, char *encryp)
             real_salt[i] = strtol(hexconvert, NULL, 16);
         }
 
-        pw_encrypt(clear, sha_digest, real_salt);       //generate using old salt
+        if (!pw_encrypt(clear, sha_digest, real_salt))  //generate using old salt
+            return 1;
         if (strcmp(encryp, sha_digest) != 0)
             return 1;
     } else {                    /* CRYPT */
@@ -52,10 +53,14 @@ int pw_encrypt(const char *pwd, char *digest, unsigned char *salt)
         if (RAND_bytes(salt, SHA_SALT_LEN) != 1) {
             stringreply(503, 602, 0);
             /*reply(503, "Error getting rand bytes while encrypting password."); */
+            return 0;
         }
     }
 
-    PKCS5_PBKDF2_HMAC_SHA1(pwd, strlen(pwd), salt, SHA_SALT_LEN, 100, mdlen, md);
+    if (PKCS5_PBKDF2_HMAC_SHA1(pwd, strlen(pwd), salt, SHA_SALT_LEN, 100, mdlen, md) != 1) {
+        errorlog("PKCS5_PBKDF2_HMAC_SHA1 failed while encrypting password.");
+        return 0;
+    }
 
     *digest = '$';
     digest++;
