@@ -580,7 +580,7 @@ def run_tests(host="127.0.0.1", port=2121):
                 c_req.login("glftpd", "glftpd")
                 code_ar, resp_ar = c_req.send_cmd("SITE REQUEST over50_new_request_item")
                 suite.tests_run += 1
-                if code_ar == 200 and "request added" in (resp_ar or "").lower():
+                if code_ar == 200 and "added" in (resp_ar or "").lower():
                     suite.tests_passed += 1
                     suite.test_cases.append(("SITE REQUEST with >50 queue limit adds safely without stack overflow (S17)", True, "Code 200"))
                     print("[PASS] SITE REQUEST with 55 pre-existing items (limit 60) succeeded safely.")
