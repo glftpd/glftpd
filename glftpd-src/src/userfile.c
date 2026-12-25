@@ -602,25 +602,33 @@ int update_user(struct UF *user)
 
     lseek(fdes, 0, L_SET);
     len = strlen(p);
-    if (write(fdes, p, len) != (ssize_t) len || close(fdes) != 0) {
+    if (write(fdes, p, len) != (ssize_t) len) {
+        (void) close(fdes);
         if (unlink(userlock) != 0)
             errorlog("Unable to remove temp userfile %s: %d", userlock, errno);
         errorlog("Creation of userfile for %s failed.", userfile);
         result++;
     } else {
-        /* We use rename so the inode changes */
-        if (rename(userlock, userfile) != 0) {
-            errorlog("Couldn't update userfile for %s, rename error is %d", userfile, errno);
+        /* Set owner/mode on the open fd before rename so the replacement is
+         * atomic and avoids path-based TOCTOU on userfile. */
+        if (fchown(fdes, (uid_t) owner, (gid_t) group) != 0) { /* Keep old owner and group info */
+            errorlog("Chown on userfile %s failed", userfile);
             result++;
-        } else {
-            if (chown(userfile, (uid_t) owner, (gid_t) group) != 0) { /* Keep old owner and group info */
-                errorlog("Chown on userfile %s failed", userfile);
-                result++;
-            }
-            if (chmod(userfile, (mode_t) fmode) != 0) {       /* Keep old permissions */
-                errorlog("Chmod on userfile %s failed", userfile);
-                result++;
-            }
+        }
+        if (fchmod(fdes, (mode_t) (fmode & 07777)) != 0) {     /* Keep old permissions */
+            errorlog("Chmod on userfile %s failed", userfile);
+            result++;
+        }
+        if (close(fdes) != 0) {
+            if (unlink(userlock) != 0)
+                errorlog("Unable to remove temp userfile %s: %d", userlock, errno);
+            errorlog("Creation of userfile for %s failed.", userfile);
+            result++;
+        } else if (rename(userlock, userfile) != 0) {
+            /* We use rename so the inode changes */
+            errorlog("Couldn't update userfile for %s, rename error is %d", userfile, errno);
+            (void) unlink(userlock);
+            result++;
         }
     }
   end:

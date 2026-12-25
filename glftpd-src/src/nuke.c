@@ -10,10 +10,11 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <string.h>
+#include <fcntl.h>
 #include <sys/file.h>
-/*#include <sys/fcntl.h> */
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <unistd.h>
 #include <ctype.h>
 
 
@@ -865,7 +866,6 @@ int unnuke(int msgc, char *args)
     unsigned long long size_limit = 50000;
     struct aclmember *entry = NULL;
     uid_t oldid = geteuid();
-    char filebuf[MAXPATHLEN];
 
     numnukees = 0;
     nukefiles = 0;
@@ -1019,20 +1019,20 @@ int unnuke(int msgc, char *args)
 
     dirf = opendir(namebuf);
     while (dirf && (dn = readdir(dirf))) {      /* GL-52: guard NULL dirf; get multiplier from nukedir */
-        gl_auto_check_sprintf(filebuf, sizeof(filebuf), "%s/%s", namebuf, dn->d_name);
-        if (lstat(filebuf, &st) != 0)
+        if (strncmp(dn->d_name, "NUKED ", 6) != 0)
             continue;
-
-        if ((!S_ISLNK(st.st_mode)) && S_ISDIR(st.st_mode) && !strncmp(dn->d_name, "NUKED ", 6)) {
-            ct = 0;
-            while (dn->d_name[ct + 6] != '\0' && dn->d_name[ct + 6] != 'x' && (size_t) ct < sizeof(workbuf) - 1) {
-                workbuf[ct] = dn->d_name[ct + 6];
-                ++ct;
-            }
-            workbuf[ct] = '\0';
-            if (dn->d_name[ct + 6] == 'x' && ct > 0) {
+        ct = 0;
+        while (dn->d_name[ct + 6] != '\0' && dn->d_name[ct + 6] != 'x' && (size_t) ct < sizeof(workbuf) - 1) {
+            workbuf[ct] = dn->d_name[ct + 6];
+            ++ct;
+        }
+        workbuf[ct] = '\0';
+        if (dn->d_name[ct + 6] == 'x' && ct > 0) {
+            /* unlinkat(AT_REMOVEDIR) never follows symlinks and only acts on
+             * directories, eliminating the lstat->rmdir TOCTOU window. */
+            if (unlinkat(dirfd(dirf), dn->d_name, AT_REMOVEDIR) == 0 ||
+                errno == ENOTEMPTY || errno == EEXIST) {
                 multiplier = atoi(workbuf);
-                rmdir(filebuf);
                 break;
             }
         }

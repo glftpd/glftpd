@@ -28,22 +28,15 @@ ssize_t glsendfile(int out_fd, int in_fd, off_t * offset, size_t count);
 #define COPY_BUFSIZE 128*1024
 static char copy_buf[COPY_BUFSIZE];
 
-int filecopy(char *source, char *dest, struct stat *st)
+static int filecopy_fd(int in_fd, const char *dest, const struct stat *st)
 {
     int retval = 0;
-    int in_fd, out_fd;
+    int out_fd;
     uid_t oldid = geteuid();
-
-    in_fd = open(source, O_RDONLY | O_NOFOLLOW);
-    if (in_fd < 0) {
-        perror_reply(550, "filecopy, read failed");
-        return 0;
-    }
 
     out_fd = open(dest, O_CREAT | O_EXCL | O_WRONLY | O_NOFOLLOW, st->st_mode);
     if (out_fd < 0) {
         perror_reply(550, "filecopy, write failed");
-        close(in_fd);
         return 0;
     }
 #if defined(HAVE_SENDFILE) && !defined(BSD)
@@ -93,10 +86,23 @@ int filecopy(char *source, char *dest, struct stat *st)
     retval = 1;
   end:
     (void) close(out_fd);
-    (void) close(in_fd);
     if (!retval)
         (void) unlink(dest);
 
+    return retval;
+}
+
+int filecopy(char *source, char *dest, struct stat *st)
+{
+    int in_fd, retval;
+
+    in_fd = open(source, O_RDONLY | O_NOFOLLOW);
+    if (in_fd < 0) {
+        perror_reply(550, "filecopy, read failed");
+        return 0;
+    }
+    retval = filecopy_fd(in_fd, dest, st);
+    (void) close(in_fd);
     return retval;
 }
 
@@ -204,28 +210,35 @@ int glrename(char *source, char *dest)
     char filebuf[MAXPATHLEN];
     char destbuf[MAXPATHLEN];
     uid_t oldid = geteuid();
+    int src_fd;
 
-    if (lstat(source, &st) != 0) {
-        /* lstat failed, exit with error */
+    /* Open source with O_NOFOLLOW first and inspect via fstat() so there is no
+     * lstat->open TOCTOU window. O_NONBLOCK prevents blocking on a FIFO before
+     * fstat() rejects unsupported file types. */
+    src_fd = open(source, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+    if (src_fd < 0) {
+        if (errno == ELOOP || errno == EMLINK) {
+            if (lstat(source, &st) != 0) {
+                perror_reply(550, "glrename, stat failed");
+                return 0;
+            }
+            return linkcopy_and_unlink(source, dest, &st);
+        }
         perror_reply(550, "glrename, stat failed");
         return 0;
     }
 
-    if (S_ISLNK(st.st_mode)) {
-        return linkcopy_and_unlink(source, dest, &st);
+    if (fstat(src_fd, &st) != 0) {
+        (void) close(src_fd);
+        perror_reply(550, "glrename, stat failed");
+        return 0;
     }
 
     /* Test if the destination is a dir, if so .. make it if it does not exist */
 
     if (S_ISDIR(st.st_mode)) {
-        int src_dfd;
-
         /* The source is a dir */
-        if (lstat(dest, &dest_st) < 0) {
-            if (mkdir(dest, st.st_mode) < 0) {
-                perror_reply(550, "glrename, failed creating the new dir");
-                return 0;
-            }
+        if (mkdir(dest, st.st_mode) == 0) {
             delay_signaling();
             seteuid(0);
             {
@@ -241,19 +254,22 @@ int glrename(char *source, char *dest)
             /*lreply(550, "CHOWN on dest dir failed!! (%s)", strerror(errno)); */
             seteuid(oldid);
             enable_signaling();
-        } else {
-            if (!S_ISDIR(dest_st.st_mode)) {
+        } else if (errno == EEXIST) {
+            if (lstat(dest, &dest_st) < 0 || !S_ISDIR(dest_st.st_mode)) {
+                (void) close(src_fd);
                 stringreply(550, 608, 0, dest);
                 /*reply(550, "The destination %s already exists but isn't a directory.", destbuf); */
                 return 0;
             }
+        } else {
+            (void) close(src_fd);
+            perror_reply(550, "glrename, failed creating the new dir");
+            return 0;
         }
 
-        src_dfd = open(source, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
-        if (src_dfd < 0 || (dp = fdopendir(src_dfd)) == NULL) {
+        if ((dp = fdopendir(src_fd)) == NULL) {
             int saved_errno = errno;
-            if (src_dfd >= 0)
-                close(src_dfd);
+            (void) close(src_fd);
             stringreply(550, 609, 0, "opendir", source, strerror(saved_errno));
             /*reply(550, "Error with %s(%s) : %s", "opendir", source, strerror(errno)); */
             errorlog("opendir(%s): %s", source, strerror(saved_errno));
@@ -320,8 +336,10 @@ int glrename(char *source, char *dest)
         seteuid(oldid);
         enable_signaling();
     } else if (S_ISREG(st.st_mode)) {
-        /* The source is a regular file, do a single copy */
-        if (filecopy(source, dest, &st) == 0)
+        /* The source is a regular file, do a single copy using the already-open fd */
+        int ok = filecopy_fd(src_fd, dest, &st);
+        (void) close(src_fd);
+        if (ok == 0)
             return 0;
         if (unlink(source) < 0) {
             stringreply(550, 609, 0, "unlink", source, strerror(errno));
@@ -329,6 +347,7 @@ int glrename(char *source, char *dest)
             return 0;
         }
     } else {
+        (void) close(src_fd);
         reply(550, "glrename: unsupported file type.");
         return 0;
     }

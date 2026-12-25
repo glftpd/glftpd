@@ -124,25 +124,33 @@ int update_groupfile(struct GF group)
 
     lseek(fdes, 0, L_SET);
     len = strlen(p);
-    if (write(fdes, p, len) != (ssize_t) len || close(fdes) != 0) {
+    if (write(fdes, p, len) != (ssize_t) len) {
+        (void) close(fdes);
         if (unlink(grouplock) != 0)
             errorlog("Unable to remove temp groupfile %s: %d", grouplock, errno);
         errorlog("Creation of groupfile for %s failed.", groupfile);
         result++;
     } else {
-        /* We use rename so the inode changes */
-        if (rename(grouplock, groupfile) != 0) {
-            errorlog("Couldn't update groupfile for %s, rename error is %d", groupfile, errno);
+        /* Set owner/mode on the open fd before rename so the replacement is
+         * atomic and avoids path-based TOCTOU on groupfile. */
+        if (fchown(fdes, (uid_t) owner, (gid_t) groupid) != 0) {      /* Keep old owner and group info */
+            errorlog("Chown on groupfile %s failed", groupfile);
             result++;
-        } else {
-            if (chown(groupfile, (uid_t) owner, (gid_t) groupid) != 0) {      /* Keep old owner and group info */
-                errorlog("Chown on groupfile %s failed", groupfile);
-                result++;
-            }
-            if (chmod(groupfile, (mode_t) fmode) != 0) {      /* Keep old permissions */
-                errorlog("Chmod on groupfile %s failed", groupfile);
-                result++;
-            }
+        }
+        if (fchmod(fdes, (mode_t) (fmode & 07777)) != 0) {            /* Keep old permissions */
+            errorlog("Chmod on groupfile %s failed", groupfile);
+            result++;
+        }
+        if (close(fdes) != 0) {
+            if (unlink(grouplock) != 0)
+                errorlog("Unable to remove temp groupfile %s: %d", grouplock, errno);
+            errorlog("Creation of groupfile for %s failed.", groupfile);
+            result++;
+        } else if (rename(grouplock, groupfile) != 0) {
+            /* We use rename so the inode changes */
+            errorlog("Couldn't update groupfile for %s, rename error is %d", groupfile, errno);
+            (void) unlink(grouplock);
+            result++;
         }
     }
   end:

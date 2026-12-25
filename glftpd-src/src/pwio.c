@@ -163,7 +163,7 @@ void pw_free_all(void)
 #define PWBUFSIZ 32
 int pw_lock()
 {
-    int fd;
+    int fd, lockfd;
     int pid;
     int len;
     char *file, *lock;
@@ -198,26 +198,28 @@ int pw_lock()
         (void) unlink(file);
         return 0;
     }
-    close(fd);
 
     if (link(file, lock) == 0) {
-        if (stat(file, &sb) != 0)
+        if (fstat(fd, &sb) != 0 || sb.st_nlink != 2) {
+            (void) close(fd);
+            (void) unlink(file);
             return 0;
+        }
 
-        if (sb.st_nlink != 2)
-            return 0;
-
+        (void) close(fd);
         (void) unlink(file);
         islocked = 1;
         return 1;
     }
 
-    if ((fd = open(lock, O_RDWR)) == -1) {
+    if ((lockfd = open(lock, O_RDONLY)) == -1) {
+        (void) close(fd);
         (void) unlink(file);
         errno = EINVAL;
         return 0;
     }
-    if ((len = read(fd, buf, PWBUFSIZ - 1)) <= 0) {
+    if ((len = read(lockfd, buf, PWBUFSIZ - 1)) <= 0) {
+        (void) close(lockfd);
         (void) close(fd);
         (void) unlink(file);
         errno = EINVAL;
@@ -225,34 +227,39 @@ int pw_lock()
     }
     buf[len] = '\0';
     if ((pid = strtol(buf, NULL, 10)) <= 0) {
+        (void) close(lockfd);
         (void) close(fd);
         (void) unlink(file);
         errno = EINVAL;
         return 0;
     }
     if (kill(pid, 0) == 0 || errno != ESRCH) {
+        (void) close(lockfd);
         (void) close(fd);
         (void) unlink(file);
         errno = EEXIST;
         return 0;
     }
-    (void) close(fd);
+    (void) close(lockfd);
     if (unlink(lock)) {
+        (void) close(fd);
         (void) unlink(file);
         return 0;
     }
 
     if (link(file, lock) == 0) {
-        if (stat(file, &sb) != 0)
+        if (fstat(fd, &sb) != 0 || sb.st_nlink != 2) {
+            (void) close(fd);
+            (void) unlink(file);
             return 0;
+        }
 
-        if (sb.st_nlink != 2)
-            return 0;
-
+        (void) close(fd);
         (void) unlink(file);
         islocked = 1;
         return 1;
     }
+    (void) close(fd);
     (void) unlink(file);
     return 0;
 }
