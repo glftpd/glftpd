@@ -463,6 +463,14 @@ tls_ktls <0|1|2>
 	enables SSL_OP_ENABLE_KTLS. Value 2 also enables
 	SSL_OP_ENABLE_KTLS_TX_ZEROCOPY_SENDFILE.
 
+tls_ignore_unexpected_eof <0|1>
+	Setting this to 1 enables SSL_OP_IGNORE_UNEXPECTED_EOF in OpenSSL,
+	allowing connections from older or buggy TLS clients that close the
+	TCP socket without sending a TLS close_notify alert (avoiding
+	"unexpected eof while reading" 426 errors). Note that enabling this
+	disables OpenSSL's TLS truncation detection on missing close_notify.
+	Default 0.
+
 tls_ops <stringlist>
 	The options that you set here are used to change the protocol behaviour
 	of the SSL library. See "man SSL_CTX_set_options" and the openssl/ssl.h

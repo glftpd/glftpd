@@ -297,6 +297,11 @@ int tls_set_config(void)
     if (ktls >= 2) {
         sslops = sslops | SSL_OP_ENABLE_KTLS_TX_ZEROCOPY_SENDFILE;
     }
+#ifdef SSL_OP_IGNORE_UNEXPECTED_EOF
+    if (get_from_acl_numeric("TLS_IGNORE_UNEXPECTED_EOF", 0)) {
+        sslops = sslops | SSL_OP_IGNORE_UNEXPECTED_EOF;
+    }
+#endif
 
     if (!read_tls_protocol(&tls_min_protocol, "TLS_MIN_PROTOCOL")) {
         return 1;

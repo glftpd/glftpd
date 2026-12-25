@@ -2,6 +2,9 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+New:	Added TLS_IGNORE_UNEXPECTED_EOF <0|1> config option (default 0) to enable OpenSSL's
+	SSL_OP_IGNORE_UNEXPECTED_EOF for compatibility with older/buggy TLS clients that close
+	data connections without sending a TLS close_notify alert (issue #114).
 Fix:	Security and stability fixes across remote administration, ident, requests, nuking, and
 	cross-filesystem moves:
 	- Enforced dedicated SITE CHANGE permissions (-changeflags, -changeratio, -changesratio,

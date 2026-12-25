@@ -1508,6 +1508,77 @@ def run_tests(host="127.0.0.1", port=2121):
         finally:
             c_hup.close()
 
+        # 10.10 Issue #114: TLS_IGNORE_UNEXPECTED_EOF config option (0=426 on missing close_notify, 1=226)
+        created_files.extend(["/tls_unclean_eof_strict.bin", "/tls_unclean_eof_ignored.bin"])
+
+        def run_unclean_tls_eof_case(ignore_eof_val, remote_file):
+            cfg.reset_to_original()
+            lines = ["deny_fxp_loopback no *", "nodupecheck /site/*", "ul_buffered_force 0"]
+            if ignore_eof_val:
+                lines.append("TLS_IGNORE_UNEXPECTED_EOF 1")
+            append_config_lines(cfg, lines)
+            time.sleep(0.2)
+            payload = (pattern * 4) + b"ISSUE114_NO_CLOSE_NOTIFY"
+            c_eof = GLClient(host, port, timeout=15)
+            ds_eof = None
+            try:
+                if not c_eof.connect():
+                    return None, "connect failed", None
+                c_eof.read_reply()
+                c_at, r_at = c_eof.send_cmd("AUTH TLS")
+                if c_at != 234 or not c_eof.start_tls():
+                    return c_at, f"AUTH TLS failed: {r_at}", None
+                ok_le, c_le, r_le = c_eof.login(inc_user, inc_pass)
+                if not ok_le:
+                    return c_le, f"login failed: {r_le}", None
+                c_eof.send_cmd("PBSZ 0")
+                c_eof.send_cmd("PROT P")
+                c_eof.send_cmd("TYPE I")
+                ds_eof, c_pe, r_pe = c_eof.open_pasv_data()
+                if not ds_eof:
+                    return c_pe, f"PASV failed: {r_pe}", None
+                c_150e, r_150e = c_eof.send_cmd(f"STOR {remote_file}")
+                if c_150e not in (125, 150):
+                    return c_150e, f"STOR failed: {r_150e}", None
+                ctx_e = ssl.create_default_context()
+                ctx_e.check_hostname = False
+                ctx_e.verify_mode = ssl.CERT_NONE
+                ds_eof = ctx_e.wrap_socket(ds_eof)
+                ds_eof.sendall(payload)
+                # Close TLS data socket WITHOUT unwrap() to simulate a client sending TCP FIN without close_notify
+                ds_eof.close()
+                ds_eof = None
+                c_fin, r_fin = c_eof.read_reply()
+                dl_data = None
+                if c_fin == 226:
+                    dl_data, _, _ = xfer_retr(c_eof, remote_file, use_tls=True)
+                return c_fin, r_fin, (dl_data == payload)
+            finally:
+                if ds_eof:
+                    try:
+                        ds_eof.close()
+                    except Exception:
+                        pass
+                c_eof.close()
+
+        c_strict, r_strict, _ = run_unclean_tls_eof_case(0, "/tls_unclean_eof_strict.bin")
+        ok_strict = (c_strict == 426 and "unexpected eof" in (r_strict or "").lower())
+        record_xfer_check(
+            "Issue #114: Default TLS_IGNORE_UNEXPECTED_EOF=0 rejects missing close_notify with 426",
+            ok_strict,
+            f"code={c_strict}",
+            r_strict if not ok_strict else "",
+        )
+
+        c_ign, r_ign, matched_ign = run_unclean_tls_eof_case(1, "/tls_unclean_eof_ignored.bin")
+        ok_ign = (c_ign == 226 and matched_ign is True)
+        record_xfer_check(
+            "Issue #114: TLS_IGNORE_UNEXPECTED_EOF=1 accepts missing close_notify with 226 and intact data",
+            ok_ign,
+            f"code={c_ign}, data_match={matched_ign}",
+            r_ign if not ok_ign else "",
+        )
+
         cfg.reset_to_original()
 
     finally:
