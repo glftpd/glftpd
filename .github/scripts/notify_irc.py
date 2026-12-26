@@ -304,7 +304,31 @@ def send_irc_notification(host: str, port: int, use_ssl: bool, channel: str, key
             pass
         return False
 
+ALLOWED_REPOSITORY = "glftpd/glftpd"
+
+def should_skip_announcement() -> tuple:
+    """Return (should_skip, reason) to prevent forks from announcing to #glftpd."""
+    repo = os.environ.get("GITHUB_REPOSITORY", "").strip()
+    if repo and repo.lower() != ALLOWED_REPOSITORY.lower():
+        return True, f"GITHUB_REPOSITORY is '{repo}' (expected '{ALLOWED_REPOSITORY}')"
+
+    event_data = load_event_payload()
+    repo_info = event_data.get("repository") or {}
+    if repo_info.get("fork") is True:
+        return True, "repository is marked as a fork in GitHub event payload"
+
+    event_repo = (repo_info.get("full_name") or "").strip()
+    if event_repo and event_repo.lower() != ALLOWED_REPOSITORY.lower():
+        return True, f"event repository is '{event_repo}' (expected '{ALLOWED_REPOSITORY}')"
+
+    return False, ""
+
 def main():
+    skip, reason = should_skip_announcement()
+    if skip:
+        print(f"Skipping IRC notification: {reason}.")
+        sys.exit(0)
+
     channel = os.environ.get("IRC_CHANNEL", "#glftpd")
     channel_key = os.environ.get("IRC_CHANNEL_KEY", "")
     messages = build_messages()
