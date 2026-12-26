@@ -2,6 +2,9 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Change:	Widened the username column in SITE GINFO templates (ftp-data/text/ginfo.{head,body,foot})
+	from 10 to 17 characters (up to 16-char usernames plus siteop/gadmin prefix) in a 75-char
+	template layout so rendered replies stay within 80 wire columns including "200- " (issue #94).
 New:	Added TLS_IGNORE_UNEXPECTED_EOF <0|1> config option (default 0) to enable OpenSSL's
 	SSL_OP_IGNORE_UNEXPECTED_EOF for compatibility with older/buggy TLS clients that close
 	data connections without sending a TLS close_notify alert (issue #114).

@@ -32,6 +32,7 @@ Covers:
    - Deleting or querying non-existent groups.
 """
 
+import re
 import sys
 import time
 from gltest_common import GLClient, TestSuite
@@ -63,7 +64,7 @@ def run_tests(host="127.0.0.1", port=2121):
     # Pre-clean test groups and users if lingering
     for g in ["lfcgrp", "lfcgrp2", "lfcgrp_ren", "bad:grp"]:
         client.send_cmd(f"SITE GRPDEL {g}")
-    for u in ["lfcuser"]:
+    for u in ["lfcuser", "longusername16ch"]:
         client.send_cmd(f"SITE DELUSER {u}")
         client.send_cmd(f"SITE PURGE {u}")
 
@@ -97,6 +98,24 @@ def run_tests(host="127.0.0.1", port=2121):
     # Add user directly to group
     suite.assert_cmd(client, "SITE GADDUSER lfcgrp lfcuser lfcpass123 *@127.0.0.1", 200, None, "Add user lfcuser directly to lfcgrp")
     suite.assert_cmd(client, "SITE GINFO lfcgrp", 200, "lfcuser", "SITE GINFO confirms lfcuser is in member list")
+
+    # Issue #94: Verify long usernames (up to 16 chars) are not truncated in SITE GINFO and wire lines (incl. "200- ") stay <= 80 cols
+    suite.assert_cmd(client, "SITE GADDUSER lfcgrp longusername16ch lfcpass123 *@127.0.0.1", 200, None, "Add 16-char user longusername16ch to lfcgrp (Issue #94)")
+    code_gi94, resp_gi94 = client.send_cmd("SITE GINFO lfcgrp")
+    suite.tests_run += 1
+    ansi_re = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+    wire_lines_94 = [ansi_re.sub("", raw_line) for raw_line in resp_gi94.splitlines() if raw_line]
+    max_len_94 = max((len(l) for l in wire_lines_94), default=0)
+    ok_gi94 = (code_gi94 == 200 and "longusername16ch" in resp_gi94 and max_len_94 <= 80)
+    if ok_gi94:
+        print(f"[PASS] Issue #94: SITE GINFO displays full 16-char username within 80 wire cols (max_len={max_len_94})")
+        suite.tests_passed += 1
+        suite.test_cases.append(("SITE GINFO full 16-char username within 80 wire cols (Issue #94)", True, f"max_len={max_len_94}"))
+    else:
+        print(f"[FAIL] Issue #94: SITE GINFO long username check failed (code={code_gi94}, max_len={max_len_94})")
+        suite.failed_tests.append(("SITE GINFO 16-char username (Issue #94)", "SITE GINFO lfcgrp", "200 + longusername16ch + <=80 wire cols", f"code={code_gi94}, max_len={max_len_94}", resp_gi94))
+    suite.assert_cmd(client, "SITE DELUSER longusername16ch", 200, None, "Mark longusername16ch deleted")
+    suite.assert_cmd(client, "SITE PURGE longusername16ch", 200, None, "Purge longusername16ch")
 
     # Group administrator promotion and demotion
     suite.assert_cmd(client, "SITE CHGADMIN lfcuser lfcgrp", 200, None, "Promote lfcuser to gadmin (toggles flag 2)")

@@ -14,6 +14,14 @@ README: Do the steps in this file to upgrade your glftpd. If you're upgrading
         use: cp -f glftpd /glftpd/bin
 
 --------------------------------------------------------------------------------
+2.18->2.19:
+REQUIRED:
+* Replace binaries and glstrings.bin
+RECOMMENDED:
+* Replace ftp-data/text/ginfo.{head,body,foot} if you want the widened 75-char
+  (80-column wire with "200- ") SITE GINFO layout (displays up to 16-character
+  usernames plus status prefix).
+
 2.17->2.18:
 REQUIRED:
 * Replace binaries and glstrings.bin
