@@ -1,0 +1,223 @@
+Third-Party Notices and Historical Upstream Licenses
+====================================================
+
+glFTPd is licensed under the GNU General Public License v3.0 or later
+(see LICENSE).
+
+This file preserves the copyright notices, license terms, and disclaimers
+for historical upstream code and third-party components incorporated into
+or distributed with glFTPd (in both source and binary form).
+
+------------------------------------------------------------------------
+1. BSD ftpd (The Regents of the University of California)
+------------------------------------------------------------------------
+Applies to core FTP daemon code derived from 4.3/4.4BSD ftpd via wu-ftpd
+(including portions of ftpd.c, ftpcmd.y, glob.c, popen.c, and include/ftp.h).
+
+Copyright (c) 1983, 1985, 1988, 1989, 1990, 1992, 1993, 1994
+    The Regents of the University of California.  All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+3. All advertising materials mentioning features or use of this software
+   must display the following acknowledgement:
+     This product includes software developed by the University of
+     California, Berkeley and its contributors.
+4. Neither the name of the University nor the names of its contributors
+   may be used to endorse or promote products derived from this software
+   without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE REGENTS AND CONTRIBUTORS ``AS IS'' AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED.  IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+
+Note: On July 22, 1999, the Director of the Office of Technology Licensing,
+University of California, Berkeley, formally rescinded Clause 3 (the
+advertising clause) retroactively for all software bearing the Regents of
+the University of California copyright notice, effectively converting the
+UC Berkeley license to the 3-clause BSD license.
+
+------------------------------------------------------------------------
+2. WU-FTPD (Washington University in Saint Louis, v2.4 / 2.4.2-academ)
+------------------------------------------------------------------------
+glFTPd was historically derived from wu-ftpd (circa v2.4 / 2.4.2-academ,
+1996-1997), including portions of acl.c, include/extensions.h, sigfix.c
+(with contributions by Dave Kinchlea and Stan Barber), and wu-ftpd
+modifications to core ftpd files.
+
+Copyright (c) 1993, 1994 Washington University in Saint Louis.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+3. All advertising materials mentioning features or use of this software
+   must display the following acknowledgement:
+     This product includes software developed by Washington University in
+     Saint Louis and its contributors.
+4. Neither the name of the University nor the names of its contributors
+   may be used to endorse or promote products derived from this software
+   without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY WASHINGTON UNIVERSITY AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL WASHINGTON
+UNIVERSITY OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,
+BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS
+OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND
+ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR
+TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE
+USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------
+3. TLS / X.509 Support (Peter 'Luna' Runestig)
+------------------------------------------------------------------------
+Applies to glftpd-src/include/tlsutil.h and glftpd-src/src/x509_to_user.c.
+
+Copyright (c) 1999, 2000 Peter 'Luna' Runestig <peter@runestig.com>
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modifi-
+cation, are permitted provided that the following conditions are met:
+
+   o Redistributions of source code must retain the above copyright notice,
+     this list of conditions and the following disclaimer.
+
+   o Redistributions in binary form must reproduce the above copyright no-
+     tice, this list of conditions and the following disclaimer in the do-
+     cumentation and/or other materials provided with the distribution.
+
+   o The names of the contributors may not be used to endorse or promote
+     products derived from this software without specific prior written
+     permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED
+TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR
+PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE REGENTS OR CONTRIBUTORS BE LI-
+ABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUEN-
+TIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEV-
+ER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABI-
+LITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF
+THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------
+4. RFC 931 / IDENT & Signal Handling (Wietse Venema)
+------------------------------------------------------------------------
+Applies to glftpd-src/src/rfc931.c and glftpd-src/src/sigfix.c (original
+author Wietse Venema, with modifications by Dave Kinchlea and Stan Barber).
+
+Copyright 1995 by Wietse Venema. All rights reserved. Some individual
+files may be covered by other copyrights.
+
+This material was originally written and compiled by Wietse Venema at
+Eindhoven University of Technology, The Netherlands, in 1990, 1991,
+1992, 1993, 1994 and 1995.
+
+Redistribution and use in source and binary forms are permitted
+provided that this entire copyright notice is duplicated in all such
+copies.
+
+This software is provided "as is" and without any expressed or implied
+warranties, including, without limitation, the implied warranties of
+merchantability and fitness for a particular purpose.
+
+------------------------------------------------------------------------
+5. Shadow Password Suite (Julianne Frances Haugh)
+------------------------------------------------------------------------
+Applies to glftpd-src/src/pwent.c, pwio.c, grent.c, and groupio.c
+(derived from the Shadow password suite, per glftpd-src/CONTRIBUTORS).
+
+Copyright (c) 1989 - 1994, Julianne Frances Haugh
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+3. The name of the copyright holders or contributors may not be used to
+   endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+PARTICULAR PURPOSE ARE DISCLAIMED.  IN NO EVENT SHALL THE COPYRIGHT
+HOLDERS OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+------------------------------------------------------------------------
+6. GNU fileutils / Color-ls (Free Software Foundation, Inc.)
+------------------------------------------------------------------------
+Applies to glftpd-src/src/filemode.c and portions of glftpd-src/src/ls.c.
+
+Copyright (C) 1985, 1990, 1993 Free Software Foundation, Inc.
+
+Licensed under the GNU General Public License, version 2 or later
+(distributed here under GNU GPL v3.0 or later; see LICENSE).
+
+------------------------------------------------------------------------
+7. Linked / Bundled Dependencies (Binary Distributions)
+------------------------------------------------------------------------
+
+* OpenSSL (https://www.openssl.org/)
+  Copyright (c) 1998-2026 The OpenSSL Project Authors. All rights reserved.
+  Licensed under the Apache License, Version 2.0 (the "License"); you may
+  not use this file except in compliance with the License. You may obtain
+  a copy of the License at:
+      https://www.apache.org/licenses/LICENSE-2.0
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+
+* zlib-ng (https://github.com/zlib-ng/zlib-ng)
+  Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler
+  and zlib-ng contributors.
+
+  This software is provided 'as-is', without any express or implied
+  warranty. In no event will the authors be held liable for any damages
+  arising from the use of this software.
+
+  Permission is granted to anyone to use this software for any purpose,
+  including commercial applications, and to alter it and redistribute it
+  freely, subject to the following restrictions:
+
+  1. The origin of this software must not be misrepresented; you must not
+     claim that you wrote the original software. If you use this software
+     in a product, an acknowledgment in the product documentation would be
+     appreciated but is not required.
+  2. Altered source versions must be plainly marked as such, and must not be
+     misrepresented as being the original software.
+  3. This notice may not be removed or altered from any source
+     distribution.

@@ -28,7 +28,7 @@
 
 * Who created glftpd? Is it free?
 
-- Glftpd started as a wu-ftpd/bftpd clone.  Greyline did a lot of work on it, and then passed it on to Usurper, who in his turn passed it on to Bloody_A, who is currently enhancing/fixing it.  It is free, although the source code is not available to the general public yet.  It will be sometime in the future.
+- Glftpd started as a wu-ftpd/bftpd clone.  Greyline did a lot of work on it, and then passed it on to Usurper, who in his turn passed it on to Bloody_A, who is currently enhancing/fixing it.  It is free and open-source under the GNU GPL v3.0 or later (see LICENSE and THIRD_PARTY_NOTICES); the source code is available at https://github.com/glftpd/glftpd.
 
 * What does glftpd mean?
 

@@ -282,4 +282,4 @@ For additional documentation, please consult:
 
 ## License
 
-glFTPd is licensed under the [GNU General Public License v3.0 or later (GPL-3.0-or-later)](LICENSE). Third-party files retain their original compatible copyright notices and licenses.
+glFTPd is licensed under the [GNU General Public License v3.0 or later (GPL-3.0-or-later)](LICENSE). Third-party and historical upstream components retain their original copyright notices and licenses; see [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES).
