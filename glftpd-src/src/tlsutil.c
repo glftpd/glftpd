@@ -953,7 +953,11 @@ int tls_accept_data(char *errorBuffer, size_t bufferSize)
         log_debug(DEBUGLEVEL_SSL, "%s", errorBuffer);
         return 2;
     }
-    if (data_conn_direction == DATA_CONN_DIRECTION_UPLOAD) {
+    /* Do not enlarge OpenSSL's read buffer when kTLS is enabled: kTLS RX can
+     * coalesce multiple decrypted records into one recvmsg() up to the buffer
+     * size, overflowing the 16-bit record length (>= 65536) in OpenSSL's
+     * ktls_read_record() and triggering SSL_R_WRONG_VERSION_NUMBER (issue #115). */
+    if (data_conn_direction == DATA_CONN_DIRECTION_UPLOAD && !(SSL_get_options(data_conn.ssl) & SSL_OP_ENABLE_KTLS)) {
         SSL_set_default_read_buffer_len(data_conn.ssl, tls_data_read_buf_size);
     }
 
@@ -1024,7 +1028,11 @@ int tls_connect_data(char *errorBuffer, size_t bufferSize)
         log_debug(DEBUGLEVEL_SSL, "%s", errorBuffer);
         return 2;
     }
-    if (data_conn_direction == DATA_CONN_DIRECTION_UPLOAD) {
+    /* Do not enlarge OpenSSL's read buffer when kTLS is enabled: kTLS RX can
+     * coalesce multiple decrypted records into one recvmsg() up to the buffer
+     * size, overflowing the 16-bit record length (>= 65536) in OpenSSL's
+     * ktls_read_record() and triggering SSL_R_WRONG_VERSION_NUMBER (issue #115). */
+    if (data_conn_direction == DATA_CONN_DIRECTION_UPLOAD && !(SSL_get_options(data_conn.ssl) & SSL_OP_ENABLE_KTLS)) {
         SSL_set_default_read_buffer_len(data_conn.ssl, tls_data_read_buf_size);
     }
     /* try to reuse the session we cached for this peer.

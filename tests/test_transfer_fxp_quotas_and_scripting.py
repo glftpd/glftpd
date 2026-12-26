@@ -1579,6 +1579,75 @@ def run_tests(host="127.0.0.1", port=2121):
             r_ign if not ok_ign else "",
         )
 
+        # 10.11 Issue #115: TLS upload with TLS_KTLS enabled and upload_buffer 256 (default > 64 KiB)
+        # Without the fix, kTLS RX coalesces >= 64 KiB into recvmsg() and wraps OpenSSL's 16-bit
+        # ktls_read_record() length field, aborting with 426 "wrong version number".
+        created_files.extend(["/tls_ktls_upload_256k.bin"])
+        cfg.reset_to_original()
+        append_config_lines(cfg, ["deny_fxp_loopback no *", "nodupecheck /site/*", "upload_buffer 256", "TLS_KTLS 1"])
+        time.sleep(0.2)
+        ktls_payload = (pattern * 1024) + b"ISSUE115_KTLS_END"  # ~4 MiB
+        c_ktls = GLClient(host, port, timeout=30)
+        ds_ktls = None
+        try:
+            if c_ktls.connect():
+                c_ktls.read_reply()
+                c_ak, r_ak = c_ktls.send_cmd("AUTH TLS")
+                if c_ak == 234 and c_ktls.start_tls():
+                    ok_lk, c_lk, r_lk = c_ktls.login(inc_user, inc_pass)
+                    if ok_lk:
+                        c_ktls.send_cmd("PBSZ 0")
+                        c_ktls.send_cmd("PROT P")
+                        c_ktls.send_cmd("TYPE I")
+                        ds_ktls, c_pk, r_pk = c_ktls.open_pasv_data()
+                        if ds_ktls:
+                            c_150k, r_150k = c_ktls.send_cmd("STOR /tls_ktls_upload_256k.bin")
+                            if c_150k in (125, 150):
+                                ctx_k = ssl.create_default_context()
+                                ctx_k.check_hostname = False
+                                ctx_k.verify_mode = ssl.CERT_NONE
+                                ds_ktls = ctx_k.wrap_socket(ds_ktls)
+                                send_err = ""
+                                try:
+                                    ds_ktls.sendall(ktls_payload)
+                                    raw_k = ds_ktls.unwrap()
+                                    raw_k.close()
+                                except Exception as exc:
+                                    send_err = str(exc)
+                                try:
+                                    ds_ktls.close()
+                                except Exception:
+                                    pass
+                                ds_ktls = None
+                                c_fink, r_fink = c_ktls.read_reply()
+                                dl_k = None
+                                if c_fink == 226:
+                                    dl_k, _, _ = xfer_retr(c_ktls, "/tls_ktls_upload_256k.bin", use_tls=True)
+                                ok_ktls = (c_fink == 226 and dl_k == ktls_payload)
+                                record_xfer_check(
+                                    "Issue #115: TLS_KTLS=1 upload with upload_buffer=256 completes with 226 and intact payload",
+                                    ok_ktls,
+                                    f"code={c_fink}, len={len(dl_k) if dl_k is not None else 0}/{len(ktls_payload)}",
+                                    (r_fink or send_err) if not ok_ktls else "",
+                                )
+                            else:
+                                record_xfer_check("Issue #115: TLS_KTLS=1 upload", False, f"STOR={c_150k}", r_150k)
+                        else:
+                            record_xfer_check("Issue #115: TLS_KTLS=1 upload", False, f"PASV={c_pk}", r_pk)
+                    else:
+                        record_xfer_check("Issue #115: TLS_KTLS=1 upload", False, f"login={c_lk}", r_lk)
+                else:
+                    record_xfer_check("Issue #115: TLS_KTLS=1 upload", False, f"AUTH={c_ak}", r_ak)
+            else:
+                record_xfer_check("Issue #115: TLS_KTLS=1 upload", False, "connect failed", "")
+        finally:
+            if ds_ktls:
+                try:
+                    ds_ktls.close()
+                except Exception:
+                    pass
+            c_ktls.close()
+
         cfg.reset_to_original()
 
     finally:
