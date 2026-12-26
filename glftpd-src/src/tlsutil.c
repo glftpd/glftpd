@@ -953,7 +953,12 @@ int tls_accept_data(char *errorBuffer, size_t bufferSize)
         log_debug(DEBUGLEVEL_SSL, "%s", errorBuffer);
         return 2;
     }
-    if (data_conn_direction == DATA_CONN_DIRECTION_UPLOAD) {
+    /* Skip custom read buffer size when kTLS is enabled: with kTLS RX, OpenSSL's
+     * ktls_read_record() passes the full read buffer to recvmsg() and packs the
+     * returned length into a 16-bit TLS record length field, which overflows at
+     * >= 65536 bytes and triggers "wrong version number" errors (GitHub #115). */
+    if (data_conn_direction == DATA_CONN_DIRECTION_UPLOAD
+        && !(SSL_get_options(data_conn.ssl) & SSL_OP_ENABLE_KTLS)) {
         SSL_set_default_read_buffer_len(data_conn.ssl, tls_data_read_buf_size);
     }
 
@@ -1024,7 +1029,12 @@ int tls_connect_data(char *errorBuffer, size_t bufferSize)
         log_debug(DEBUGLEVEL_SSL, "%s", errorBuffer);
         return 2;
     }
-    if (data_conn_direction == DATA_CONN_DIRECTION_UPLOAD) {
+    /* Skip custom read buffer size when kTLS is enabled: with kTLS RX, OpenSSL's
+     * ktls_read_record() passes the full read buffer to recvmsg() and packs the
+     * returned length into a 16-bit TLS record length field, which overflows at
+     * >= 65536 bytes and triggers "wrong version number" errors (GitHub #115). */
+    if (data_conn_direction == DATA_CONN_DIRECTION_UPLOAD
+        && !(SSL_get_options(data_conn.ssl) & SSL_OP_ENABLE_KTLS)) {
         SSL_set_default_read_buffer_len(data_conn.ssl, tls_data_read_buf_size);
     }
     /* try to reuse the session we cached for this peer.
