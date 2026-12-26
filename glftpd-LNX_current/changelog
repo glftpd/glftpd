@@ -2,6 +2,9 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Fix:	Skip SSL_set_default_read_buffer_len() on TLS uploads when SSL_OP_ENABLE_KTLS is set
+	(TLS_KTLS 1 or 2), preventing OpenSSL ktls_read_record() 16-bit record length wraparound
+	and "wrong version number" 426 errors on uploads with upload_buffer > 64 KB (issue #115).
 New:	Added TLS_IGNORE_UNEXPECTED_EOF <0|1> config option (default 0) to enable OpenSSL's
 	SSL_OP_IGNORE_UNEXPECTED_EOF for compatibility with older/buggy TLS clients that close
 	data connections without sending a TLS close_notify alert (issue #114).
