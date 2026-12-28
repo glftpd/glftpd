@@ -181,6 +181,54 @@ def run_tests(host="127.0.0.1", port=2121):
     suite.assert_cmd(client, "SITE DUPE -from 010125 -to 123126 test_release", 200, None, "Search directory dupe with date range")
     suite.assert_cmd(client, "SITE DUPE release test 2026", 200, None, "Multi-keyword conjunction dupe search")
 
+    # Regression checks for sitedupe() bounds, date filtering, and O(1) -max sliding window
+    dl_dirs = ["/dupelog_case_Alpha_01", "/dupelog_case_Alpha_02"]
+    try:
+        for d in dl_dirs:
+            client.send_cmd(f"MKD {d}")
+
+        for label, cmd, expect_sub in [
+            ("SITE DUPE -to short arg rejected safely (no OOB)", "SITE DUPE -to 1 dupelog_case", "mmddyy"),
+            ("SITE DUPE -from short arg rejected safely", "SITE DUPE -from 123 dupelog_case", "mmddyy"),
+            ("SITE DUPE -max 0 rejected cleanly", "SITE DUPE -max 0 dupelog_case", "smaller than 1"),
+            ("SITE DUPE -max non-numeric rejected cleanly", "SITE DUPE -max abc dupelog_case", "incorrect -max"),
+        ]:
+            c_d, r_d = client.send_cmd(cmd)
+            r_plain = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", r_d)
+            suite.tests_run += 1
+            if c_d == 200 and expect_sub in r_plain.lower():
+                print(f"[PASS] {label}")
+                suite.tests_passed += 1
+                suite.test_cases.append((label, True, expect_sub))
+            else:
+                print(f"[FAIL] {label}: expected '{expect_sub}', got {c_d}: {r_plain}")
+                suite.failed_tests.append((label, cmd, expect_sub, c_d, r_plain))
+
+        c_m1, r_m1 = client.send_cmd("SITE DUPE -max 1 DUPELOG_CASE alpha")
+        r_m1_plain = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", r_m1)
+        suite.tests_run += 1
+        if c_m1 == 200 and "dupelog_case_Alpha_02" in r_m1_plain and "dupelog_case_Alpha_01" not in r_m1_plain:
+            print("[PASS] SITE DUPE -max 1 returns newest case-insensitive multi-word match")
+            suite.tests_passed += 1
+            suite.test_cases.append(("SITE DUPE -max 1 sliding window", True, "Returned Alpha_02 only"))
+        else:
+            print(f"[FAIL] SITE DUPE -max 1 mismatch: {c_m1}: {r_m1_plain}")
+            suite.failed_tests.append(("SITE DUPE -max 1", "SITE DUPE -max 1 DUPELOG_CASE alpha", "Alpha_02 only", c_m1, r_m1_plain))
+
+        c_dt, r_dt = client.send_cmd("SITE DUPE -to 010120 dupelog_case")
+        r_dt_plain = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", r_dt)
+        suite.tests_run += 1
+        if c_dt == 200 and "dupelog_case_Alpha_01" not in r_dt_plain and "dupelog_case_Alpha_02" not in r_dt_plain:
+            print("[PASS] SITE DUPE -to 010120 filters out newer entries cleanly")
+            suite.tests_passed += 1
+            suite.test_cases.append(("SITE DUPE -to date filter", True, "Filtered out newer dirs"))
+        else:
+            print(f"[FAIL] SITE DUPE -to 010120 leaked newer entries: {c_dt}: {r_dt_plain}")
+            suite.failed_tests.append(("SITE DUPE -to date filter", "SITE DUPE -to 010120 dupelog_case", "no matches", c_dt, r_dt_plain))
+    finally:
+        for d in dl_dirs:
+            client.send_cmd(f"RMD {d}")
+
     # -------------------------------------------------------------------------
     print("\n--- 3. X-DUPE Protocol Extension ---")
     # -------------------------------------------------------------------------

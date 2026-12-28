@@ -2,6 +2,11 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Fix:	Fixed out-of-bounds read/write on short SITE DUPE -to arguments, date-filter operator
+	precedence, early-return search list memory leaks, unchecked malloc/NULL lreply paths,
+	and signed-char ctype UB in dupelog.c; optimized sitedupe() with zero-copy case-insensitive
+	matching, O(1) tail-appended result windowing, 16 KiB stdio buffering, and non-mutating
+	MMDDYY date parsing.
 Change:	Optimized SITE SEARCH (slocate()) and hms_format() in newfive.c with DIRLOG_SCAN_CHUNK
 	buffered reads, one-time search-term pre-parsing, zero-copy ASCII case-insensitive matching
 	before privpath/home checks, O(1) integer division in hms_format(), and NULL guards after
