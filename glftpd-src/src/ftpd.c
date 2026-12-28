@@ -56,6 +56,8 @@
 #include <errno.h>
 #include <ctype.h>
 #include <string.h>
+#include <strings.h>
+#include <limits.h>
 
 #include "tlsutil.h"
 
@@ -6040,6 +6042,57 @@ void test_crc32(void)
 }
 #endif
 
+/*
+ * Parse "free_space <value> [unit]".
+ * Without a unit the value is taken as before. With KB/MB/GB (binary units) it is
+ * converted to the scale used by get_free_space(): bytes / (1000 * 1024).
+ * Returns 1 on success, 0 if the value is invalid.
+ */
+static int parse_freespace_setting(const char *value, const char *unit, int *out)
+{
+    char *end = NULL;
+    double val, to_mib, threshold;
+
+    if (!value || !*value)
+        return 0;
+
+    errno = 0;
+    val = strtod(value, &end);
+    /* the range check also rejects nan and inf */
+    if (errno != 0 || end == value || !(val >= 0.0 && val <= 1e15))
+        return 0;
+
+    /* "100 GB": the unit is the second argument */
+    if (*end == '\0' && unit && isalpha((unsigned char) *unit))
+        end = (char *) unit;
+
+    if (*end == '\0') {
+        if (val > (double) INT_MAX)
+            return 0;
+        *out = (int) val;
+        return 1;
+    }
+
+    if (!strcasecmp(end, "K") || !strcasecmp(end, "KB") || !strcasecmp(end, "KIB"))
+        to_mib = 1.0 / 1024.0;
+    else if (!strcasecmp(end, "M") || !strcasecmp(end, "MB") || !strcasecmp(end, "MIB"))
+        to_mib = 1.0;
+    else if (!strcasecmp(end, "G") || !strcasecmp(end, "GB") || !strcasecmp(end, "GIB"))
+        to_mib = 1024.0;
+    else
+        return 0;
+
+    threshold = val * to_mib * (1024.0 / 1000.0);
+    if (threshold >= (double) INT_MAX) {
+        *out = INT_MAX;
+    } else {
+        *out = (int) threshold;
+        if ((double) *out < threshold)
+            (*out)++;           /* round up, so small values do not become 0 */
+    }
+    return 1;
+}
+
 void read_config_cache(void)
 {
     struct aclmember *entry = NULL;
@@ -6128,8 +6181,10 @@ void read_config_cache(void)
     }
 
     entry = NULL;
-    if (getaclentry("free_space", &entry) && ARG0 != NULL)
-        min_freespace = atoi(ARG0);
+    if (getaclentry("free_space", &entry) && ARG0 != NULL) {
+        if (!parse_freespace_setting(ARG0, ARG1, &min_freespace))
+            errorlog("Invalid free_space value '%s %s', keeping %d", ARG0, ARG1 ? ARG1 : "", min_freespace);
+    }
 
     entry = NULL;
     if (getaclentry("use_dir_size", &entry) && ARG0 != NULL) {
