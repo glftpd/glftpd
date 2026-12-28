@@ -18,6 +18,7 @@ Verifies:
 - Hidden file patterns (hidden_files).
 - Anti-bounce & SSRF policy toggles (deny_fxp_loopback, deny_fxp_private, fxp_min_port).
 - X-DUPE file check policy modes and boundary validation (xdupe_file_check 0, 1, 2).
+- Free space threshold units and validation (free_space KB/MB/GB/TB and invalid values).
 - Configuration parser resilience (comments, tabs, whitespace).
 """
 
@@ -462,6 +463,65 @@ def run_tests(host="127.0.0.1", port=2121):
                 print(f"[FAIL] Expected invalid xdupe_file_check 99 to trigger logout, but login succeeded: {c_inv}")
                 suite.failed_tests.append(("xdupe_file_check boundary", "login", "rejected/421", c_inv, r_inv))
             c_xd_inv.close()
+
+        print("\n--- 18. Free Space Units & Validation (free_space) ---")
+        # High unit thresholds must block MKD with 553 out of disk space
+        for fs_val in ("1000TB", "1000 TB", "999999GB"):
+            cfg.reset_to_original()
+            cfg.set_directive("free_space", f"free_space {fs_val}")
+            time.sleep(0.2)
+            c_fs = GLClient(host, port)
+            if c_fs.connect():
+                c_fs.read_reply()
+                c_fs.login("glftpd", "any")
+                suite.assert_cmd(c_fs, "MKD /fs_unit_block_dir", 553, "out of disk space",
+                                 f"free_space {fs_val} enforces disk space limit")
+                c_fs.close()
+
+        # Small unit and fractional thresholds must allow MKD cleanly
+        for fs_val in ("1KB", "0.5MB", "0.5", "1 KiB"):
+            cfg.reset_to_original()
+            cfg.set_directive("free_space", f"free_space {fs_val}")
+            time.sleep(0.2)
+            c_fs = GLClient(host, port)
+            if c_fs.connect():
+                c_fs.read_reply()
+                c_fs.login("glftpd", "any")
+                suite.assert_cmd(c_fs, "MKD /fs_unit_ok_dir", 257, "created",
+                                 f"free_space {fs_val} parsed cleanly and allows MKD")
+                suite.assert_cmd(c_fs, "RMD /fs_unit_ok_dir", 250, None,
+                                 f"Clean up test dir for free_space {fs_val}")
+                c_fs.close()
+
+        # Invalid values must be logged to error.log and fall back to default (10)
+        errlog_path = "/glftpd/ftp-data/logs/error.log"
+        for bad_val in ("abc", "-1", "5PB", "100 %", "100 50", "100GB 50", "100 GB extra"):
+            err_off = os.path.getsize(errlog_path) if os.path.isfile(errlog_path) else 0
+            cfg.reset_to_original()
+            cfg.set_directive("free_space", f"free_space {bad_val}")
+            time.sleep(0.2)
+            c_fs = GLClient(host, port)
+            if c_fs.connect():
+                c_fs.read_reply()
+                c_fs.login("glftpd", "any")
+                suite.assert_cmd(c_fs, "MKD /fs_unit_ok_dir", 257, "created",
+                                 f"Invalid free_space '{bad_val}' falls back safely and allows MKD")
+                suite.assert_cmd(c_fs, "RMD /fs_unit_ok_dir", 250, None,
+                                 f"Clean up test dir for invalid free_space '{bad_val}'")
+                c_fs.close()
+            if os.path.isfile(errlog_path):
+                with open(errlog_path, "r", encoding="utf-8", errors="replace") as ef:
+                    ef.seek(err_off)
+                    added_err = ef.read()
+                suite.tests_run += 1
+                if "Invalid free_space value" in added_err:
+                    print(f"[PASS] Invalid free_space '{bad_val}' logged to error.log")
+                    suite.tests_passed += 1
+                    suite.test_cases.append((f"Invalid free_space '{bad_val}' logged", True, "error.log entry found"))
+                else:
+                    print(f"[FAIL] Invalid free_space '{bad_val}' was not logged to error.log: {added_err!r}")
+                    suite.failed_tests.append((f"Invalid free_space '{bad_val}' log", f"free_space {bad_val}",
+                                               "Invalid free_space value in error.log", "missing", added_err))
 
     finally:
         print("\n[*] Restoring original glftpd configuration files...")

@@ -3,9 +3,30 @@
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
 New:	free_space accepts an optional unit (KB, MB, GB or TB), e.g. "free_space 100GB" or
-	"free_space 100 GB". Whole numbers without a unit work as before, decimals are
-	rounded up. Invalid values are now
-	logged to error.log instead of being silently read as 0.
+	"free_space 100 GB". Whole numbers without a unit work as before, decimals are rounded up,
+	and invalid values are now logged to error.log instead of being silently read as 0.
+Fix:	Fixed out-of-bounds read/write on short SITE DUPE -to arguments, date-filter operator
+	precedence, early-return search list memory leaks, unchecked malloc/NULL lreply paths,
+	and signed-char ctype UB in dupelog.c; optimized sitedupe() with zero-copy case-insensitive
+	matching, O(1) tail-appended result windowing, 16 KiB stdio buffering, and non-mutating
+	MMDDYY date parsing.
+Change:	Optimized SITE SEARCH (slocate()) and hms_format() in newfive.c with DIRLOG_SCAN_CHUNK
+	buffered reads, one-time search-term pre-parsing, zero-copy ASCII case-insensitive matching
+	before privpath/home checks, O(1) integer division in hms_format(), and NULL guards after
+	pw_locate() in strip_homedir()/show_newx().
+Change:	Optimized dupechk() in dupe.c with stat-validated tail caching, an O(1) in-memory FNV-1a
+	hash index, incremental add_dupe() cache updates, and same-tick cross-process undupe
+	verification; fixed 1 MiB compression buffer leaks in add_dupe(), FILE* leaks in dupechk()
+	and sitefdupe(), and unsafe tolower() casts in sitefdupe().
+Change:	Optimized glstrings loading and stringreply() lookup in strings.c with a single-read
+	contiguous arena loader and a 1024-entry O(1) direct index table, and fixed the permanent
+	FILE* descriptor leak and uninitialized tail next pointer in read_stringfile().
+Change:	Indexed parsed ACL directives in acl.c by a 256-bucket case-insensitive FNV-1a keyword
+	hash table so getaclentry() runs in O(1) average time while preserving exact config and
+	include order, and added missing entry = NULL resets before keyword switches in ftpd.c.
+Change:	Optimized colorformat() (glftpd-src/src/color.c) from O(N^2) per-byte strlen() scanning
+	to a single-pass O(N) strchr/memcpy loop with a static ANSI lookup table, a zero-copy
+	fast path for lines without '!', and strict buffer bounds on '!!' / unknown '!x' escapes.
 Change:	Widened the username column in SITE GINFO templates (ftp-data/text/ginfo.{head,body,foot})
 	from 10 to 17 characters (up to 16-char usernames plus siteop/gadmin prefix) in a 75-char
 	template layout so rendered replies stay within 80 wire columns including "200- " (issue #94).

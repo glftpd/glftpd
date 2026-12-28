@@ -3,6 +3,7 @@
 #include <extensions.h>
 #include <dirlog.h>
 #include <stdio.h>
+#include <limits.h>
 #include <sys/time.h>
 #include <time.h>
 #include <string.h>
@@ -30,22 +31,19 @@ void hms_format(time_t dirtime)
 
     difftime = timenow - dirtime;
 
-    while (difftime >= (time_t) 86400) {
-        difftime -= (time_t) 86400;
-        days++;
+    if (difftime > 0) {
+        time_t d = difftime / 86400;
+        days = (d > INT_MAX) ? INT_MAX : (int) d;
+        difftime %= 86400;
+        hours = (int) (difftime / 3600);
+        difftime %= 3600;
+        minutes = (int) (difftime / 60);
+        seconds = (int) (difftime % 60);
+    } else if (difftime < INT_MIN) {
+        seconds = INT_MIN;
+    } else {
+        seconds = (int) difftime;
     }
-
-    while (difftime >= (time_t) 3600) {
-        difftime -= (time_t) 3600;
-        hours++;
-    }
-
-    while (difftime >= (time_t) 60) {
-        difftime -= (time_t) 60;
-        minutes++;
-    }
-
-    seconds = (int) difftime;
 
     if (days != 0)
         gl_auto_sprintf(dhmbuf, "%2dd %2dh", days, hours);
@@ -94,74 +92,143 @@ int cwdx(char *UNUSED(reqdir), char *numtimes)
     return 1;
 }
 
+#define SLOCATE_FAST_TERMS 64
+
+static inline unsigned char slocate_ascii_tolower(unsigned char c)
+{
+    return (c >= 'A' && c <= 'Z') ? (unsigned char) (c + ('a' - 'A')) : c;
+}
+
+/* Zero-copy ASCII case-insensitive substring check; needle_lower must be lowercased. */
+static int slocate_contains_ci(const char *haystack, const char *needle_lower, size_t needle_len)
+{
+    unsigned char first_lo, first_hi;
+    const unsigned char *p;
+
+    if (needle_len == 0)
+        return 1;
+
+    first_lo = (unsigned char) needle_lower[0];
+    first_hi = (first_lo >= 'a' && first_lo <= 'z') ? (unsigned char) (first_lo - ('a' - 'A')) : first_lo;
+
+    for (p = (const unsigned char *) haystack; *p != '\0'; p++) {
+        if (*p == first_lo || *p == first_hi) {
+            size_t i = 1;
+            while (i < needle_len && p[i] != '\0' &&
+                   slocate_ascii_tolower(p[i]) == (unsigned char) needle_lower[i]) {
+                i++;
+            }
+            if (i == needle_len)
+                return 1;
+            if (p[i] == '\0')
+                return 0;
+        }
+    }
+    return 0;
+}
+
 void slocate(int msgcode, char *string)
 {
     int shown = 0;
-    int ct;
-    char actname[MAXPATHLEN], strname[MAXPATHLEN];
-    char tempbuf3[BUFSIZ], *ptr;
-    struct dirlog npath;
+    char terms_buf[MAXPATHLEN + 2];
+    const char *terms[SLOCATE_FAST_TERMS];
+    size_t term_lens[SLOCATE_FAST_TERMS];
+    size_t nterms = 0;
+    const char *extra_terms = NULL;
+    char tempbuf3[BUFSIZ];
+    struct dirlog chunk_buf[DIRLOG_SCAN_CHUNK];
     char dirlog[MAXPATHLEN];
     FILE *file;
+    size_t nread;
 
     gl_auto_check_sprintf(dirlog, sizeof(dirlog), "%s/logs/dirlog", datapath);
     if ((file = fopen(dirlog, "rb")) == NULL)
         return;
-    fseek(file, 0L, SEEK_SET);
 
     stringreply(msgcode, 259, 1, string);
     /*lreply(msgcode, "!A(Values displayed after dir names are Files/Megs/Age)!0
        !HDoing case-insensitive search for '!C%s!H':!0", string ); */
 
-    gl_auto_check_strcpy(strname, string, sizeof(strname));
-    for (ct = 0; strname[ct]; ++ct)
-        strname[ct] = tolower(strname[ct]);
+    /* Pre-parse and lowercase search terms once before scanning dirlog.
+     * Pack tokens NUL-separated in terms_buf (terminated by an extra '\0')
+     * so even queries with >SLOCATE_FAST_TERMS tokens never truncate. */
+    {
+        const unsigned char *src = (const unsigned char *) (string ? string : "");
+        char *dst = terms_buf;
+        char *dst_end = terms_buf + MAXPATHLEN;
 
-    while (1) {
-        if (fread(&npath, sizeof(struct dirlog), 1, file) < 1)
-            break;
-        if (feof(file))
-            break;
-        if (check_dirlog_struct(&npath) != 0) {
-            errorlog("logs/dirlog seems damaged; skipping malformed record in slocate()");
-            continue;
+        while (*src != '\0' && dst < dst_end) {
+            while (*src == ' ')
+                src++;
+            if (*src == '\0')
+                break;
+
+            char *tok_start = dst;
+            while (*src != '\0' && *src != ' ' && dst < dst_end)
+                *dst++ = (char) slocate_ascii_tolower(*src++);
+            *dst++ = '\0';
+
+            if (nterms < SLOCATE_FAST_TERMS) {
+                terms[nterms] = tok_start;
+                term_lens[nterms] = (size_t) (dst - tok_start - 1);
+                nterms++;
+            } else if (extra_terms == NULL) {
+                extra_terms = tok_start;
+            }
         }
-        if (!check_gpath(npath.dirname) || !check_home(npath.dirname))
-            continue;
-        if (npath.status == 3)
-            continue;
+        *dst = '\0';
+    }
 
-        gl_auto_check_strcpy(strname, string, sizeof(strname));
-        for (ct = 0; strname[ct]; ++ct)
-            strname[ct] = tolower(strname[ct]);
-        gl_auto_check_strcpy(actname, npath.dirname, sizeof(actname));
-        for (ct = 0; actname[ct]; ++ct)
-            actname[ct] = tolower(actname[ct]);
+    while ((nread = fread(chunk_buf, sizeof(struct dirlog), DIRLOG_SCAN_CHUNK, file)) > 0) {
+        size_t idx;
 
-        ptr = strtok(strname, " ");
-        ct = 0;
-        while (ptr != NULL) {
-            if (strstr(actname, ptr) == NULL)
-                ct++;
-            ptr = strtok(NULL, " ");
+        for (idx = 0; idx < nread; idx++) {
+            struct dirlog *npath = &chunk_buf[idx];
+            size_t t;
+            int matched = 1;
+
+            if (check_dirlog_struct(npath) != 0) {
+                errorlog("logs/dirlog seems damaged; skipping malformed record in slocate()");
+                continue;
+            }
+            if (npath->status == 3)
+                continue;
+
+            for (t = 0; t < nterms; t++) {
+                if (!slocate_contains_ci(npath->dirname, terms[t], term_lens[t])) {
+                    matched = 0;
+                    break;
+                }
+            }
+            if (matched && extra_terms != NULL) {
+                const char *et;
+                for (et = extra_terms; *et != '\0'; et += strlen(et) + 1) {
+                    if (!slocate_contains_ci(npath->dirname, et, strlen(et))) {
+                        matched = 0;
+                        break;
+                    }
+                }
+            }
+            if (!matched)
+                continue;
+
+            if (!check_home(npath->dirname) || !check_gpath(npath->dirname))
+                continue;
+
+            hms_format(npath->uptime);
+
+            if (npath->status == 1)
+                gl_auto_strcpy(tempbuf3, "!f*NUKED*");
+            else if (npath->files == 0)
+                gl_auto_strcpy(tempbuf3, "!b=Empty=");
+            else {
+                trim(dhmbuf);
+                gl_auto_sprintf(tempbuf3, "!C(!E%dF!C/!E%.1fM!C/!E%s!C)", npath->files, (double) (npath->bytes / 1024000.0L), dhmbuf);
+            }
+            shown++;
+            stringreply(msgcode, 260, 1, strip_homedir(npath->dirname), tempbuf3);
+            /*lreply(msgcode, "!H%s %s!0", strip_homedir(npath->dirname), tempbuf3); */
         }
-
-        if (ct)
-            continue;
-
-        hms_format(npath.uptime);
-
-        if (npath.status == 1)
-            gl_auto_strcpy(tempbuf3, "!f*NUKED*");
-        else if (npath.files == 0)
-            gl_auto_strcpy(tempbuf3, "!b=Empty=");
-        else {
-            trim(dhmbuf);
-            gl_auto_sprintf(tempbuf3, "!C(!E%dF!C/!E%.1fM!C/!E%s!C)", npath.files, (double) (npath.bytes / 1024000.0L), dhmbuf);
-        }
-        shown++;
-        stringreply(msgcode, 260, 1, strip_homedir(npath.dirname), tempbuf3);
-        /*lreply(msgcode, "!H%s %s!0", strip_homedir(npath.dirname), tempbuf3); */
     }
     fclose(file);
     stringreply(msgcode, 261, 0, shown, shown > 1 ? "ies" : "y");
@@ -176,6 +243,8 @@ char *strip_homedir(char *path)
 
     thedir = path;
     p = (struct passwd *) pw_locate(uf.name);
+    if (p == NULL || p->pw_dir == NULL)
+        return thedir;
     len = strlen(p->pw_dir);
     if ((len > 1 || *p->pw_dir != '/') &&
         strncmp(p->pw_dir, thedir, len) == 0 &&
@@ -208,7 +277,7 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
             direct = reqdir;
     } else {
         p = (struct passwd *) pw_locate(uf.name);
-        direct = p->pw_dir;
+        direct = (p != NULL && p->pw_dir != NULL) ? p->pw_dir : "/";
     }
     direct_len = strlen(direct);
     howmany = atoi(numtimes);
@@ -233,11 +302,11 @@ void show_newx(int msgcode, char *reqdir, char *numtimes)
         if ((npath.status == 3) || (npath.status == 1)) {
             continue;
         }
-        if (check_gpath(npath.dirname) == 0)
-            continue;
         if (strncasecmp(npath.dirname, direct, direct_len) != 0) {
             continue;
         }
+        if (check_gpath(npath.dirname) == 0)
+            continue;
         if (npath.bytes > 1073741824)   /* if more than a gig */
             gl_auto_sprintf(tempbuf, "%3.3fG", (double) (npath.bytes / 1073741824.0L));
         else

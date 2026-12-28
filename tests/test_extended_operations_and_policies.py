@@ -491,8 +491,54 @@ def run_tests(host="127.0.0.1", port=2121):
         # Test 5.1: SITE COLOR toggle and status
         suite.assert_cmd(admin, "SITE COLOR on", 200, "Color Mode On", "SITE COLOR on enables ANSI color mode")
         suite.assert_cmd(admin, "SITE COLOR show", 200, "Color Mode On", "SITE COLOR show confirms Color Mode On")
+
+        # Test 5.1b: colorformat() ANSI expansion, !! escaping, unknown !x, trailing !, and bounded expansion
+        c_col1, r_col1 = admin.send_cmd("CWD /site/colortest_!aRed!0_!!bang_!qkeep_end!")
+        suite.tests_run += 1
+        ok_col1 = (
+            c_col1 == 550
+            and "\x1b[30mRed\x1b[0m" in r_col1
+            and "_!bang_" in r_col1
+            and "_!qkeep_end!" in r_col1
+        )
+        if ok_col1:
+            print("[PASS] colorformat() expands ANSI codes, unescapes !!, and preserves unknown/trailing !")
+            suite.tests_passed += 1
+            suite.test_cases.append(("colorformat ANSI expansion and escaping (on)", True, "Verified"))
+        else:
+            print(f"[FAIL] colorformat() on check failed: code={c_col1}, resp={r_col1!r}")
+            suite.failed_tests.append(("colorformat ANSI on", "CWD color cookies", "550 + ANSI + !bang + !qkeep_end!", f"code={c_col1}", r_col1))
+
+        # Bounded expansion test: repeated !K (4.5x expansion) followed by !! stays within BUFSIZ without crash
+        c_col_ovf, r_col_ovf = admin.send_cmd("CWD " + ("!K" * 230) + ("!!" * 200))
+        c_col_noop, r_col_noop = admin.send_cmd("NOOP")
+        suite.tests_run += 1
+        ok_col_ovf = (c_col_ovf == 550 and c_col_noop == 200)
+        if ok_col_ovf:
+            print("[PASS] colorformat() handles heavy !K + !! expansion within buffer bounds")
+            suite.tests_passed += 1
+            suite.test_cases.append(("colorformat bounded expansion stress", True, "550 + NOOP 200"))
+        else:
+            print(f"[FAIL] colorformat() bounded expansion check failed: cwd={c_col_ovf}, noop={c_col_noop}")
+            suite.failed_tests.append(("colorformat bounded expansion", "CWD !K*230 + !!*200", "550 + NOOP 200", f"cwd={c_col_ovf}, noop={c_col_noop}", f"{r_col_ovf} | {r_col_noop}"))
+
         suite.assert_cmd(admin, "SITE COLOR off", 200, "Color Mode Off", "SITE COLOR off disables ANSI color mode")
         suite.assert_cmd(admin, "SITE COLOR show", 200, "Color Mode Off", "SITE COLOR show confirms Color Mode Off")
+
+        c_col0, r_col0 = admin.send_cmd("CWD /site/colortest_!aRed!0_!!bang_!qkeep_end!")
+        suite.tests_run += 1
+        ok_col0 = (
+            c_col0 == 550
+            and "\x1b[" not in r_col0
+            and "colortest_Red_!bang_!qkeep_end!" in r_col0
+        )
+        if ok_col0:
+            print("[PASS] colorformat() strips color cookies cleanly when color mode is off")
+            suite.tests_passed += 1
+            suite.test_cases.append(("colorformat cookie stripping (off)", True, "Verified"))
+        else:
+            print(f"[FAIL] colorformat() off check failed: code={c_col0}, resp={r_col0!r}")
+            suite.failed_tests.append(("colorformat ANSI off", "CWD color cookies", "550 + stripped cookies", f"code={c_col0}", r_col0))
 
         # Test 5.2: SITE GINFO queries
         suite.assert_cmd(admin, "SITE GINFO NoGroup", 200, None, "SITE GINFO for default NoGroup succeeds")

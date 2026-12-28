@@ -2615,6 +2615,7 @@ int check_fxp(const char *name, int msgcode, struct sockaddr *remote, socklen_t 
         break;
     }
 
+    entry = NULL;
     while (getaclentry("allow_fxp", &entry) && ARG3) {  /* 3 yes/no and 1+ permission args */
         if (has_access("allow_fxp", 1, 3, entry)) {
             found = 1;
@@ -5557,6 +5558,7 @@ void getpasvname(void)
     memset(active_addr->name, '\0', sizeof(active_addr->name));
     active_addr->af = AF_UNSPEC;
 
+    entry = NULL;
     while (getaclentry("active_addr", &entry) && ARG0) {
         if (!is_ip(ARG0)) {
             struct addrinfo *result = NULL, *rp;
@@ -6185,7 +6187,8 @@ void read_config_cache(void)
     if (getaclentry("free_space", &entry) && ARG0 != NULL) {
         /* at most two arguments: value and unit */
         if ((ARG1 != NULL && ARG2 != NULL) || !parse_freespace_setting(ARG0, ARG1, &min_freespace))
-            errorlog("Invalid free_space value '%s %s%s', keeping %d", ARG0, ARG1 ? ARG1 : "",
+            errorlog("Invalid free_space value '%s%s%s%s', keeping %d", ARG0,
+                     ARG1 ? " " : "", ARG1 ? ARG1 : "",
                      ARG1 && ARG2 ? " ..." : "", min_freespace);
     }
 
@@ -6920,6 +6923,7 @@ int main(int argc, char **argv, char **envp)
     }
 
     cnt = 0;
+    entry = NULL;
     while (getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {
         cnt++;
     }
