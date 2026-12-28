@@ -2,6 +2,7 @@
 #define EXTENSIONS_H
 
 #define _GNU_SOURCE
+#include <stdint.h>
 #include <stdio.h>
 
 #define LOG_IN  0
@@ -46,6 +47,8 @@
 
 struct aclmember {
     struct aclmember *next;
+    struct aclmember *hnext;
+    uint32_t kw_hash;
     char keyword[MAXKWLEN];
     char *arg[MAXARGS];
 };

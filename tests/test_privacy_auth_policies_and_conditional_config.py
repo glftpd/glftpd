@@ -25,6 +25,10 @@ Verifies:
    - Blocking download of sensitive files matching pattern (.credentials, *.key -> 553 'marked unretrievable').
 9. System File Policy & Nuke Threshold Constraints (empty_nuke, ignore_type):
    - Verification of stable daemon operation under empty_nuke and ignore_type directives.
+10. ACL Hash Index Consistency (case-insensitive lookup, multi-rule ordering, include chaining):
+   - Uppercase/mixed-case directive lookup matches identically to lowercase keywords.
+   - Repeated directives preserve first-match-wins configuration order across main and included files.
+   - Multi-rule iteration visits all entries across main and included files regardless of keyword case.
 """
 
 import sys
@@ -513,6 +517,103 @@ def run_tests(host="127.0.0.1", port=2121):
                 suite.assert_cmd(c_pol, "NOOP", 200, None, "Daemon operates stably under empty_nuke and ignore_type directives")
                 suite.assert_cmd(c_pol, "STAT", 211, None, "STAT command succeeds under file policy configuration")
                 c_pol.close()
+
+        # =========================================================================
+        print("\n--- 10. ACL Hash Index Consistency (Case Folding, Ordering & Include Chaining) ---")
+        # =========================================================================
+        inc_files_10 = []
+        try:
+            for inc_dir in ["/etc", "/glftpd/etc"]:
+                try:
+                    os.makedirs(inc_dir, exist_ok=True)
+                    fp = os.path.join(inc_dir, "acl_hash_include_test.conf")
+                    with open(fp, "w", encoding="utf-8") as f:
+                        f.write(
+                            "LOGIN_PROMPT SECOND_ACL_ORDER_SRV\n"
+                            "NoReTrIeVe acl_idx_inc.dat\n"
+                        )
+                    os.chmod(fp, 0o666)
+                    inc_files_10.append(fp)
+                except Exception:
+                    pass
+
+            if target_incoming:
+                for fname in ("acl_idx_main.dat", "acl_idx_inc.dat"):
+                    fp = os.path.join(target_incoming, fname)
+                    try:
+                        with open(fp, "w", encoding="utf-8") as f:
+                            f.write("acl_hash_test_payload")
+                        os.chmod(fp, 0o666)
+                        ret_files.append(fp)
+                    except Exception:
+                        pass
+
+            if cfg.is_available:
+                # Test 10.1: Case-insensitive keyword lookup (uppercase LOGIN_PROMPT)
+                cfg.reset_to_original()
+                cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
+                append_config_lines(cfg, ["LOGIN_PROMPT CASE_FOLD_ACL_BANNER"])
+                time.sleep(0.2)
+
+                c_ci = GLClient(host, port)
+                if c_ci.connect():
+                    code_ci, resp_ci = c_ci.read_reply()
+                    suite.tests_run += 1
+                    if code_ci == 220 and "CASE_FOLD_ACL_BANNER" in resp_ci:
+                        print(f"[PASS] Uppercase LOGIN_PROMPT matched case-insensitively: {resp_ci.strip()[:60]}")
+                        suite.tests_passed += 1
+                        suite.test_cases.append(("ACL hash case-insensitive lookup", True, "CASE_FOLD_ACL_BANNER in banner"))
+                    else:
+                        print(f"[FAIL] Expected CASE_FOLD_ACL_BANNER banner, got {code_ci}: {resp_ci}")
+                        suite.failed_tests.append(("ACL hash case-insensitive lookup", "banner", "CASE_FOLD_ACL_BANNER", code_ci, resp_ci))
+                    c_ci.close()
+
+                # Test 10.2 & 10.3: First-match-wins ordering and multi-rule iteration across main + include
+                if inc_files_10:
+                    cfg.reset_to_original()
+                    cfg.set_directive("deny_fxp_loopback", "deny_fxp_loopback no *")
+                    append_config_lines(cfg, [
+                        "login_prompt FIRST_ACL_ORDER_SRV",
+                        "noretrieve acl_idx_main.dat",
+                        f"include {inc_files_10[0]}",
+                    ])
+                    time.sleep(0.2)
+
+                    c_ord = GLClient(host, port)
+                    if c_ord.connect():
+                        code_ord, resp_ord = c_ord.read_reply()
+                        suite.tests_run += 1
+                        if code_ord == 220 and "FIRST_ACL_ORDER_SRV" in resp_ord and "SECOND_ACL_ORDER_SRV" not in resp_ord:
+                            print(f"[PASS] First-match-wins directive order preserved across include: {resp_ord.strip()[:60]}")
+                            suite.tests_passed += 1
+                            suite.test_cases.append(("ACL hash preserves directive order", True, "FIRST_ACL_ORDER_SRV won"))
+                        else:
+                            print(f"[FAIL] Expected FIRST_ACL_ORDER_SRV (not SECOND), got {code_ord}: {resp_ord}")
+                            suite.failed_tests.append(("ACL hash directive order", "banner", "FIRST_ACL_ORDER_SRV", code_ord, resp_ord))
+
+                        ok_ord, _, _ = c_ord.login("glftpd", "any")
+                        if ok_ord and target_incoming:
+                            for label, path_arg in [
+                                ("main config noretrieve", "/site/incoming/acl_idx_main.dat"),
+                                ("included mixed-case NoReTrIeVe", "/site/incoming/acl_idx_inc.dat"),
+                            ]:
+                                c_nr_x, r_nr_x = c_ord.send_cmd(f"RETR {path_arg}")
+                                suite.tests_run += 1
+                                if c_nr_x == 553 and "unretrievable" in r_nr_x.lower():
+                                    print(f"[PASS] Multi-rule {label} enforced (553): {r_nr_x.strip()}")
+                                    suite.tests_passed += 1
+                                    suite.test_cases.append((f"ACL hash {label}", True, r_nr_x.strip()[:40]))
+                                else:
+                                    print(f"[FAIL] Expected 553 unretrievable for {label}, got {c_nr_x}: {r_nr_x}")
+                                    suite.failed_tests.append((f"ACL hash {label}", f"RETR {path_arg}", 553, c_nr_x, r_nr_x))
+                        c_ord.close()
+        finally:
+            for fp in inc_files_10:
+                if os.path.isfile(fp):
+                    try:
+                        os.unlink(fp)
+                    except Exception:
+                        pass
 
     finally:
         print("\n--- Cleaning up test artifacts and restoring configuration ---")

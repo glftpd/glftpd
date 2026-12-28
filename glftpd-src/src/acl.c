@@ -18,25 +18,56 @@ struct aclbuf_node {
 };
 
 #define MAX_ACL_INCLUDE_DEPTH 16
+#define ACL_HASH_BUCKETS 256
+_Static_assert((ACL_HASH_BUCKETS & (ACL_HASH_BUCKETS - 1)) == 0,
+               "ACL_HASH_BUCKETS must be a power of two");
 
 static struct aclmember *aclmembers = NULL;
 static struct aclmember *acltail = NULL;
+static struct aclmember *acl_buckets[ACL_HASH_BUCKETS];
+static struct aclmember *acl_bucket_tails[ACL_HASH_BUCKETS];
 static struct aclbuf_node *aclbufs = NULL;
 static int acl_include_depth = 0;
 int readacl(char *aclpath);
 void cleanup_acl(void);
 int check_one_right(const char *thisargptr, int *access);
 
+/* Case-insensitive 32-bit FNV-1a hash for ACL keywords (ASCII folding). */
+static uint32_t acl_hash_keyword(const char *s)
+{
+    uint32_t h = 2166136261u;
+    unsigned char c;
+
+    while ((c = (unsigned char) *s++) != '\0') {
+        if (c >= 'A' && c <= 'Z')
+            c = (unsigned char) (c + ('a' - 'A'));
+        h ^= c;
+        h *= 16777619u;
+    }
+    return h;
+}
 
 struct aclmember *getaclentry(const char *keyword, struct aclmember **next)
 {
-    do {
-        if (!*next) {
-            *next = aclmembers;
-        } else
-            *next = (*next)->next;
-    } while ((*next && strcasecmp((*next)->keyword, keyword)));
-    return (*next);
+    uint32_t h = acl_hash_keyword(keyword);
+    struct aclmember *cur;
+
+    if (!*next || (*next)->kw_hash != h || strcasecmp((*next)->keyword, keyword) != 0) {
+        cur = acl_buckets[h & (ACL_HASH_BUCKETS - 1)];
+    } else {
+        cur = (*next)->hnext;
+    }
+
+    while (cur != NULL) {
+        if (cur->kw_hash == h && strcasecmp(cur->keyword, keyword) == 0) {
+            *next = cur;
+            return cur;
+        }
+        cur = cur->hnext;
+    }
+
+    *next = NULL;
+    return NULL;
 }
 
 static struct aclmember *parseline(char *keyword)
@@ -47,6 +78,8 @@ static struct aclmember *parseline(char *keyword)
     char *findspc;
 
     member = (struct aclmember *) calloc(1, sizeof(struct aclmember));
+    if (member == NULL)
+        return NULL;
     ASSERT(sizeof(member->keyword) == MAXKWLEN);
     ASSERT(strlen(keyword) + 1 <= MAXKWLEN);
     gl_auto_check_strcpy(member->keyword, keyword, sizeof(member->keyword));
@@ -162,11 +195,26 @@ static int parseacl(char *aclbuf)
                     return 0;
                 }
                 member = parseline(ptr);
+                if (member == NULL) {
+                    errorlog("could not allocate aclmember");
+                    return 0;
+                }
+                member->kw_hash = acl_hash_keyword(member->keyword);
                 if (acltail)
                     acltail->next = member;
                 acltail = member;
                 if (!aclmembers)
                     aclmembers = member;
+
+                {
+                    uint32_t bucket = member->kw_hash & (ACL_HASH_BUCKETS - 1);
+
+                    if (acl_bucket_tails[bucket])
+                        acl_bucket_tails[bucket]->hnext = member;
+                    else
+                        acl_buckets[bucket] = member;
+                    acl_bucket_tails[bucket] = member;
+                }
             }
         }
     }
@@ -248,6 +296,8 @@ void cleanup_acl(void)
     member = NULL;
     aclmembers = NULL;
     acltail = NULL;
+    memset(acl_buckets, 0, sizeof(acl_buckets));
+    memset(acl_bucket_tails, 0, sizeof(acl_bucket_tails));
 
     bnode = aclbufs;
     while (bnode != NULL) {
