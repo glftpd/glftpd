@@ -40,10 +40,10 @@ static int filecopy_fd(int in_fd, const char *dest, const struct stat *st)
         return 0;
     }
 #if defined(HAVE_SENDFILE) && !defined(BSD)
-    int res;
+    ssize_t res;
     res = glsendfile(out_fd, in_fd, (off_t *) 0, (size_t) st->st_size);
     if ((res >= 0) && (res != st->st_size)) {
-        stringreply(550, 606, 0, res, st->st_size);
+        stringreply(550, 606, 0, (long long) res, (long long) st->st_size);
         /*reply(550, "filecopy with sendfile failed, written %lld, size should be %lld", res, st->st_size); */
         goto end;
     }
@@ -115,10 +115,16 @@ int glcopy(char *source, char *dest)
     struct stat st, dest_st;
     char filebuf[MAXPATHLEN];
     char destbuf[MAXPATHLEN];
+    int src_fd;
 
-    if (stat(source, &st) != 0) {
-        /* Stat failed, exit with error */
-        errorlog("glcopy() stat(%s): %s", source, strerror(errno));
+    src_fd = open(source, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+    if (src_fd < 0) {
+        errorlog("glcopy() open(%s): %s", source, strerror(errno));
+        return 0;
+    }
+    if (fstat(src_fd, &st) != 0) {
+        errorlog("glcopy() fstat(%s): %s", source, strerror(errno));
+        (void) close(src_fd);
         return 0;
     }
 
@@ -126,41 +132,78 @@ int glcopy(char *source, char *dest)
 
     if (S_ISDIR(st.st_mode)) {
         /* The source is a dir */
-        if (stat(dest, &dest_st) < 0) {
-            if (mkdir(dest, st.st_mode) < 0) {
-                errorlog("mkdir(%s): %s", destbuf, strerror(errno));
+        if (mkdir(dest, st.st_mode) == 0) {
+            int dfd = open(dest, O_DIRECTORY | O_NOFOLLOW);
+            if (dfd >= 0) {
+                if (fchown(dfd, st.st_uid, st.st_gid) != 0)
+                    errorlog("fchown(%s): %s", dest, strerror(errno));
+                (void) close(dfd);
+            }
+        } else if (errno == EEXIST) {
+            if (lstat(dest, &dest_st) < 0 || !S_ISDIR(dest_st.st_mode)) {
+                (void) close(src_fd);
+                errorlog("%s already exists but isn't a directory", dest);
                 return 0;
             }
-            chown(destbuf, st.st_uid, st.st_gid);
-        } else if (!S_ISDIR(dest_st.st_mode)) {
-            errorlog("%s already exists but isn't a directory", destbuf);
+        } else {
+            (void) close(src_fd);
+            errorlog("mkdir(%s): %s", dest, strerror(errno));
             return 0;
         }
 
-        if ((dp = opendir(source)) == NULL)
+        if ((dp = fdopendir(src_fd)) == NULL) {
+            (void) close(src_fd);
             return 0;
+        }
         while ((dir = readdir(dp))) {
+            int flen, dlen, child_fd;
+
             //strncmp was here, this caused skipping .files
             if (strcmp(dir->d_name, ".") == 0 || strcmp(dir->d_name, "..") == 0)
                 continue;
-            snprintf(filebuf, MAXPATHLEN, "%s/%s", source, dir->d_name);
-            if (stat(filebuf, &st) != 0)        /* this should not happen, but quit with error if it does */
+            flen = snprintf(filebuf, sizeof(filebuf), "%s/%s", source, dir->d_name);
+            dlen = snprintf(destbuf, sizeof(destbuf), "%s/%s", dest, dir->d_name);
+            if (flen < 0 || (size_t) flen >= sizeof(filebuf) || dlen < 0 || (size_t) dlen >= sizeof(destbuf)) {
+                closedir(dp);
                 return 0;
+            }
+            child_fd = open(filebuf, O_RDONLY | O_NOFOLLOW | O_NONBLOCK);
+            if (child_fd < 0 || fstat(child_fd, &st) != 0) {
+                if (child_fd >= 0)
+                    (void) close(child_fd);
+                closedir(dp);
+                return 0;
+            }
             if (S_ISDIR(st.st_mode)) {  /* We have a subdir, run glcopy() for the subdir now */
-                snprintf(destbuf, MAXPATHLEN, "%s/%s", dest, dir->d_name);
-                glcopy(filebuf, destbuf);
-            } else {
-                // 1-level recursion less
-                snprintf(destbuf, MAXPATHLEN, "%s/%s", dest, dir->d_name);
-                snprintf(filebuf, MAXPATHLEN, "%s/%s", source, dir->d_name);
-                if (filecopy(filebuf, destbuf, &st) == 0)
+                (void) close(child_fd);
+                if (glcopy(filebuf, destbuf) == 0) {
+                    closedir(dp);
                     return 0;
+                }
+            } else if (S_ISREG(st.st_mode)) {
+                // 1-level recursion less
+                int ok = filecopy_fd(child_fd, destbuf, &st);
+                (void) close(child_fd);
+                if (ok == 0) {
+                    closedir(dp);
+                    return 0;
+                }
+            } else {
+                (void) close(child_fd);
+                closedir(dp);
+                return 0;
             }
         }
-    } else {
+        closedir(dp);
+    } else if (S_ISREG(st.st_mode)) {
         /* The source is a file, do a single copy */
-        if (filecopy(source, dest, &st) == 0)
+        int ok = filecopy_fd(src_fd, dest, &st);
+        (void) close(src_fd);
+        if (ok == 0)
             return 0;
+    } else {
+        (void) close(src_fd);
+        return 0;
     }
 
     return 1;

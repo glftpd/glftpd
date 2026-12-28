@@ -2,6 +2,13 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Fix:	Fixed reverse-scan cursor bug in nukelog_edit() (glftpd-src/src/nukelog.c and
+	glexternal-v1.0/common/nukelog.c) where fwrite() left the file offset unrewound on a match,
+	skipping earlier matching records; replaced stat() after fopen() and unsigned-negated fseek()
+	offsets with fstat() and explicit fseeko() record indexing across nukelog.c; closed leaked
+	DIR* handle in purge_users() (SITE PURGE *); and fixed uninitialized destbuf usage, leaked
+	DIR* handle, ignored recursive errors, TOCTOU patterns, and sendfile error format casts in
+	copy.c.
 New:	free_space accepts an optional unit (KB, MB, GB or TB), e.g. "free_space 100GB" or
 	"free_space 100 GB". Whole numbers without a unit work as before, decimals are rounded up,
 	and invalid values are now logged to error.log instead of being silently read as 0.

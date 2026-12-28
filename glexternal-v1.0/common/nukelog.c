@@ -7,8 +7,18 @@
 #include <sys/file.h>
 /*#include <sys/fcntl.h> */
 #include <sys/stat.h>
+#include <sys/types.h>
 
 #include <util.h>
+
+static void nukelog_sanitize(struct nukelog *n)
+{
+    n->nuker[sizeof(n->nuker) - 1] = '\0';
+    n->unnuker[sizeof(n->unnuker) - 1] = '\0';
+    n->nukee[sizeof(n->nukee) - 1] = '\0';
+    n->reason[sizeof(n->reason) - 1] = '\0';
+    n->dirname[sizeof(n->dirname) - 1] = '\0';
+}
 
 /****************************************************************************
    NUKELOG_UPDATE
@@ -23,24 +33,18 @@ void nukelog_update(char *nuker, char *nukee, int mult, float bytes, char *nuked
     oldmask = umask(0000);
 
     /* Clear out structure */
-    nukelog.status = 0;
-    nukelog.nuketime = (time_t) 0;
-    bzero(nukelog.dirname, sizeof(nukelog.dirname));
-    bzero(nukelog.reason, sizeof(nukelog.reason));
-    bzero(nukelog.nuker, sizeof(nukelog.nuker));
-    bzero(nukelog.unnuker, sizeof(nukelog.unnuker));
-    bzero(nukelog.nukee, sizeof(nukelog.nukee));
-    nukelog.bytes = 0;
-    nukelog.mult = 0;
-    memset(nukelog.dummy, 0, 8);
-
+    memset(&nukelog, 0, sizeof(nukelog));
 
     /* File structure */
     nukelog.nuketime = time(NULL);
-    strncpy(nukelog.dirname, nukedir, sizeof(nukelog.dirname));
-    strncpy(nukelog.reason, reason, sizeof(nukelog.reason));
-    strncpy(nukelog.nuker, nuker, sizeof(nukelog.nuker));
-    strncpy(nukelog.nukee, nukee, sizeof(nukelog.nukee));
+    strncpy(nukelog.dirname, nukedir, sizeof(nukelog.dirname) - 1);
+    nukelog.dirname[sizeof(nukelog.dirname) - 1] = '\0';
+    strncpy(nukelog.reason, reason, sizeof(nukelog.reason) - 1);
+    nukelog.reason[sizeof(nukelog.reason) - 1] = '\0';
+    strncpy(nukelog.nuker, nuker, sizeof(nukelog.nuker) - 1);
+    nukelog.nuker[sizeof(nukelog.nuker) - 1] = '\0';
+    strncpy(nukelog.nukee, nukee, sizeof(nukelog.nukee) - 1);
+    nukelog.nukee[sizeof(nukelog.nukee) - 1] = '\0';
     nukelog.bytes = bytes;
     nukelog.mult = mult;
 
@@ -72,9 +76,14 @@ void nukelog_edit(char *dirpath, char *unnuker, char *reason)
     FILE *file;
     struct stat st;
     struct nukelog nukelog;
-    long pos;
+    off_t rec_size = (off_t) sizeof(struct nukelog);
+    off_t pos;
     mode_t oldmask;
     char nukelogpath[MAXPATHLEN];
+    char dirpath_trunc[sizeof(nukelog.dirname)];
+
+    strncpy(dirpath_trunc, dirpath, sizeof(dirpath_trunc) - 1);
+    dirpath_trunc[sizeof(dirpath_trunc) - 1] = '\0';
 
     snprintf(nukelogpath, MAXPATHLEN, "%s%s/logs/nukelog", rootpath, datapath);
 
@@ -83,24 +92,31 @@ void nukelog_edit(char *dirpath, char *unnuker, char *reason)
     if (file == NULL) {
 	goto end;
     }
-    stat(nukelogpath, &st);
-    pos = (st.st_size / sizeof(struct nukelog));
-    fseek(file, 0L, SEEK_END);
-    for (; pos; pos--) {
-	fseek(file, -(sizeof(struct nukelog)), SEEK_CUR);
+    if (fstat(fileno(file), &st) != 0) {
+	fclose(file);
+	goto end;
+    }
+    pos = (st.st_size > 0) ? (st.st_size / rec_size) : 0;
+    for (; pos > 0; pos--) {
+	off_t off = (pos - 1) * rec_size;
+	if (fseeko(file, off, SEEK_SET) != 0)
+	    break;
 	if (fread(&nukelog, sizeof(struct nukelog), 1, file) < 1)
 	    break;
-	fseek(file, -(sizeof(struct nukelog)), SEEK_CUR);
-	if (strcmp(nukelog.dirname, dirpath) != 0)
+	nukelog_sanitize(&nukelog);
+	if (nukelog.status != 0 || strcmp(nukelog.dirname, dirpath_trunc) != 0)
 	    continue;
-	else {
-	    nukelog.status = 1;
-	    strncpy(nukelog.unnuker, unnuker, sizeof(nukelog.unnuker));
-	    strncpy(nukelog.reason, reason, sizeof(nukelog.reason));
-	    nukelog.nuketime = time(NULL);
-	    fwrite(&nukelog, sizeof(struct nukelog), 1, file);
-	    fflush(file);
-	}
+	nukelog.status = 1;
+	strncpy(nukelog.unnuker, unnuker, sizeof(nukelog.unnuker) - 1);
+	nukelog.unnuker[sizeof(nukelog.unnuker) - 1] = '\0';
+	strncpy(nukelog.reason, reason, sizeof(nukelog.reason) - 1);
+	nukelog.reason[sizeof(nukelog.reason) - 1] = '\0';
+	nukelog.nuketime = time(NULL);
+	if (fseeko(file, off, SEEK_SET) != 0)
+	    break;
+	if (fwrite(&nukelog, sizeof(struct nukelog), 1, file) < 1)
+	    break;
+	fflush(file);
     }
     fclose(file);
   end:

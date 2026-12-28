@@ -300,6 +300,14 @@ def run_tests(host="127.0.0.1", port=2121):
     # Age-based purge query (e.g. 30 days)
     suite.assert_cmd(admin, "SITE PURGE 30", 200, None, "SITE PURGE 30 executes age-based purge query")
 
+    # Wildcard purge (exercises opendir/closedir path in purge_users)
+    admin.send_cmd("SITE DELUSER radmin_star_usr")
+    admin.send_cmd("SITE PURGE radmin_star_usr")
+    suite.assert_cmd(admin, "SITE ADDUSER radmin_star_usr StarPass123 *@127.0.0.1", 200, None, "SITE ADDUSER creates temp user for wildcard purge")
+    suite.assert_cmd(admin, "SITE DELUSER radmin_star_usr", 200, None, "SITE DELUSER marks temp user deleted")
+    suite.assert_cmd(admin, "SITE PURGE *", 200, "radmin_star_usr", "SITE PURGE * purges deleted user without leaking DIR*")
+    suite.assert_cmd(admin, "SITE USER radmin_star_usr", 200, "not exist", "SITE USER confirms radmin_star_usr was purged")
+
     # -------------------------------------------------------------------------
     print("\n--- 6. Group Attribute Modifications (SITE GRPCHANGE) ---")
     # -------------------------------------------------------------------------
