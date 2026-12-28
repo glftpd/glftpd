@@ -2,6 +2,9 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Change:	Optimized glstrings loading and stringreply() lookup in strings.c with a single-read
+	contiguous arena loader and a 1024-entry O(1) direct index table, and fixed the permanent
+	FILE* descriptor leak and uninitialized tail next pointer in read_stringfile().
 Change:	Indexed parsed ACL directives in acl.c by a 256-bucket case-insensitive FNV-1a keyword
 	hash table so getaclentry() runs in O(1) average time while preserving exact config and
 	include order, and added missing entry = NULL resets before keyword switches in ftpd.c.
