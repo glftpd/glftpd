@@ -2,8 +2,9 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
-New:	free_space accepts an optional unit (KB, MB or GB), e.g. "free_space 100GB" or
-	"free_space 100 GB". Values without a unit work as before. Invalid values are now
+New:	free_space accepts an optional unit (KB, MB, GB or TB), e.g. "free_space 100GB" or
+	"free_space 100 GB". Whole numbers without a unit work as before, decimals are
+	rounded up. Invalid values are now
 	logged to error.log instead of being silently read as 0.
 Change:	Widened the username column in SITE GINFO templates (ftp-data/text/ginfo.{head,body,foot})
 	from 10 to 17 characters (up to 16-char usernames plus siteop/gadmin prefix) in a 75-char

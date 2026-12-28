@@ -6044,7 +6044,7 @@ void test_crc32(void)
 
 /*
  * Parse "free_space <value> [unit]".
- * Without a unit the value is taken as before. With KB/MB/GB (binary units) it is
+ * Without a unit the value is taken as before. With KB/MB/GB/TB (binary units) it is
  * converted to the scale used by get_free_space(): bytes / (1000 * 1024).
  * Returns 1 on success, 0 if the value is invalid.
  */
@@ -6062,27 +6062,28 @@ static int parse_freespace_setting(const char *value, const char *unit, int *out
     if (errno != 0 || end == value || !(val >= 0.0 && val <= 1e15))
         return 0;
 
-    /* "100 GB": the unit is the second argument */
-    if (*end == '\0' && unit && isalpha((unsigned char) *unit))
-        end = (char *) unit;
-
-    if (*end == '\0') {
-        if (val > (double) INT_MAX)
+    /* "100 GB": the unit is the second argument. It must not follow "100GB". */
+    if (unit && *unit) {
+        if (*end != '\0')
             return 0;
-        *out = (int) val;
-        return 1;
+        end = (char *) unit;
     }
 
-    if (!strcasecmp(end, "K") || !strcasecmp(end, "KB") || !strcasecmp(end, "KIB"))
+    if (*end == '\0') {
+        to_mib = 0.0;           /* no unit: value is already in internal scale */
+    } else if (!strcasecmp(end, "K") || !strcasecmp(end, "KB") || !strcasecmp(end, "KIB")) {
         to_mib = 1.0 / 1024.0;
-    else if (!strcasecmp(end, "M") || !strcasecmp(end, "MB") || !strcasecmp(end, "MIB"))
+    } else if (!strcasecmp(end, "M") || !strcasecmp(end, "MB") || !strcasecmp(end, "MIB")) {
         to_mib = 1.0;
-    else if (!strcasecmp(end, "G") || !strcasecmp(end, "GB") || !strcasecmp(end, "GIB"))
+    } else if (!strcasecmp(end, "G") || !strcasecmp(end, "GB") || !strcasecmp(end, "GIB")) {
         to_mib = 1024.0;
-    else
+    } else if (!strcasecmp(end, "T") || !strcasecmp(end, "TB") || !strcasecmp(end, "TIB")) {
+        to_mib = 1024.0 * 1024.0;
+    } else {
         return 0;
+    }
 
-    threshold = val * to_mib * (1024.0 / 1000.0);
+    threshold = to_mib > 0.0 ? val * to_mib * (1024.0 / 1000.0) : val;
     if (threshold >= (double) INT_MAX) {
         *out = INT_MAX;
     } else {
@@ -6182,8 +6183,10 @@ void read_config_cache(void)
 
     entry = NULL;
     if (getaclentry("free_space", &entry) && ARG0 != NULL) {
-        if (!parse_freespace_setting(ARG0, ARG1, &min_freespace))
-            errorlog("Invalid free_space value '%s %s', keeping %d", ARG0, ARG1 ? ARG1 : "", min_freespace);
+        /* at most two arguments: value and unit */
+        if ((ARG1 != NULL && ARG2 != NULL) || !parse_freespace_setting(ARG0, ARG1, &min_freespace))
+            errorlog("Invalid free_space value '%s %s%s', keeping %d", ARG0, ARG1 ? ARG1 : "",
+                     ARG1 && ARG2 ? " ..." : "", min_freespace);
     }
 
     entry = NULL;
