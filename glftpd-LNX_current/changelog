@@ -2,6 +2,9 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Change:	Indexed parsed ACL directives in acl.c by a 256-bucket case-insensitive FNV-1a keyword
+	hash table so getaclentry() runs in O(1) average time while preserving exact config and
+	include order, and added missing entry = NULL resets before keyword switches in ftpd.c.
 Change:	Optimized colorformat() (glftpd-src/src/color.c) from O(N^2) per-byte strlen() scanning
 	to a single-pass O(N) strchr/memcpy loop with a static ANSI lookup table, a zero-copy
 	fast path for lines without '!', and strict buffer bounds on '!!' / unknown '!x' escapes.

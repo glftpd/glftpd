@@ -2613,6 +2613,7 @@ int check_fxp(const char *name, int msgcode, struct sockaddr *remote, socklen_t 
         break;
     }
 
+    entry = NULL;
     while (getaclentry("allow_fxp", &entry) && ARG3) {  /* 3 yes/no and 1+ permission args */
         if (has_access("allow_fxp", 1, 3, entry)) {
             found = 1;
@@ -5555,6 +5556,7 @@ void getpasvname(void)
     memset(active_addr->name, '\0', sizeof(active_addr->name));
     active_addr->af = AF_UNSPEC;
 
+    entry = NULL;
     while (getaclentry("active_addr", &entry) && ARG0) {
         if (!is_ip(ARG0)) {
             struct addrinfo *result = NULL, *rp;
@@ -6862,6 +6864,7 @@ int main(int argc, char **argv, char **envp)
     }
 
     cnt = 0;
+    entry = NULL;
     while (getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {
         cnt++;
     }
