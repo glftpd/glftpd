@@ -29,6 +29,7 @@ Verifies:
 
 import sys
 import os
+import re
 import time
 import shutil
 import struct
@@ -293,6 +294,58 @@ def run_tests(host="127.0.0.1", port=2121):
                 else:
                     suite.failed_tests.append(("SITE UNNUKE sanitize", "SITE UNNUKE /p40_nuke_dir", 200, code_un, resp_un))
                     print(f"[FAIL] SITE UNNUKE unexpected reply: {code_un} - {resp_un}")
+
+                # 2.6 Multi-record SITE UNNUKE updates ALL matching status=0 nukelog entries
+                # File must exceed default nukedir_style empty-nuke threshold (50000 bytes)
+                # so style=2 preserves NUKED-<dir> for SITE UNNUKE.
+                multi_nuke_dir = get_disk_path("p40_multi_nuke_dir")
+                os.makedirs(multi_nuke_dir, exist_ok=True)
+                with open(os.path.join(multi_nuke_dir, "sample.bin"), "wb") as f:
+                    f.write(b"1" * 102400)
+
+                before_len = os.path.getsize(nukelog_path) if os.path.exists(nukelog_path) else 0
+                code_mn, resp_mn = admin.send_cmd("SITE NUKE /p40_multi_nuke_dir 2 Multi record nuke test")
+                with open(nukelog_path, "rb") as f:
+                    after_data = f.read()
+                rec_size = len(after_data) - before_len
+
+                if code_mn == 200 and rec_size >= 370:
+                    # Append a second status=0 record for the same dir (simulating multi-nukee nuke)
+                    second_rec = bytearray(after_data[before_len:before_len + rec_size])
+                    second_rec[32:44] = b"p40_nukee2\x00\x00"
+                    with open(nukelog_path, "ab") as f:
+                        f.write(bytes(second_rec))
+
+                    code_mun, resp_mun = admin.send_cmd("SITE UNNUKE /p40_multi_nuke_dir Unnuke all matching records")
+                    with open(nukelog_path, "rb") as f:
+                        post_data = f.read()
+                    st1 = struct.unpack_from("<H", post_data, before_len)[0]
+                    st2 = struct.unpack_from("<H", post_data, before_len + rec_size)[0]
+                    suite.tests_run += 1
+                    if code_mun == 200 and st1 == 1 and st2 == 1:
+                        suite.tests_passed += 1
+                        suite.test_cases.append(("SITE UNNUKE updates all matching nukelog records (not just the last)", True, f"st1={st1}, st2={st2}"))
+                        print(f"[PASS] SITE UNNUKE updated both matching nukelog records: st1={st1}, st2={st2}")
+                    else:
+                        suite.failed_tests.append(("SITE UNNUKE multi-record", "SITE UNNUKE /p40_multi_nuke_dir", "200, st1=1, st2=1", f"{code_mun}, st1={st1}, st2={st2}", resp_mun))
+                        print(f"[FAIL] SITE UNNUKE multi-record failed: code={code_mun}, st1={st1}, st2={st2}")
+
+                    code_nk2, resp_nk2 = admin.send_cmd("SITE NUKES 20")
+                    plain_nk2 = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", resp_nk2)
+                    code_unk2, resp_unk2 = admin.send_cmd("SITE UNNUKES 20")
+                    plain_unk2 = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", resp_unk2)
+                    suite.tests_run += 1
+                    if code_nk2 == 200 and code_unk2 == 200 and "p40_multi_nuke_dir" not in plain_nk2 and "p40_multi_nuke_dir" in plain_unk2:
+                        suite.tests_passed += 1
+                        suite.test_cases.append(("SITE NUKES/UNNUKES reflect all unnuked records cleanly", True, "Absent from NUKES, present in UNNUKES"))
+                        print("[PASS] SITE NUKES/UNNUKES reflect multi-record unnuke cleanly")
+                    else:
+                        suite.failed_tests.append(("SITE NUKES/UNNUKES multi-record", "SITE NUKES / UNNUKES", "absent in NUKES, present in UNNUKES", f"nk={code_nk2}, unk={code_unk2}", plain_nk2 + "\n---\n" + plain_unk2))
+                        print(f"[FAIL] SITE NUKES/UNNUKES mismatch after multi-record unnuke")
+                else:
+                    suite.tests_run += 1
+                    suite.failed_tests.append(("SITE NUKE multi-record setup", "SITE NUKE /p40_multi_nuke_dir", "200 with rec_size >= 370", f"{code_mn}, rec_size={rec_size}", resp_mn))
+                    print(f"[FAIL] Multi-record nuke setup failed: code={code_mn}, rec_size={rec_size}")
 
             except Exception as e:
                 print(f"[WARN] Error injecting unterminated nukelog record: {e}")
@@ -678,12 +731,16 @@ def run_tests(host="127.0.0.1", port=2121):
             admin.send_cmd(f"SITE DELUSER {u_p40}")
             admin.send_cmd(f"SITE GRPDEL {g_p40}")
             admin.send_cmd("SITE WIPE -r /p40_nuke_dir")
+            admin.send_cmd("SITE WIPE -r /p40_multi_nuke_dir")
+            admin.send_cmd("SITE WIPE -r /NUKED-p40_multi_nuke_dir")
             admin.send_cmd("SITE WIPE -r /p40_dir with spaces")
         except Exception:
             pass
 
         for p in [
             get_disk_path("p40_nuke_dir"),
+            get_disk_path("p40_multi_nuke_dir"),
+            get_disk_path("NUKED-p40_multi_nuke_dir"),
             get_disk_path("p40_dir with spaces"),
             get_ftp_data_path(f"users/{u_p40}"),
             get_ftp_data_path(f"groups/{g_p40}")

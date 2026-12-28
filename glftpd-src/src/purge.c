@@ -75,6 +75,7 @@ void purge_users(int msgcode, char *username)
                 }
             }
         }
+        closedir(dirf);
         stringreply(msgcode, 303, 0, numusers);
         /*reply(msgcode, " \n!HCommand successful.  (!C%d!H Users Purged)!0", numusers); */
         goto end;
