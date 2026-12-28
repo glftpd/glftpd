@@ -2,6 +2,10 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Change:	Optimized dupechk() in dupe.c with stat-validated tail caching, an O(1) in-memory FNV-1a
+	hash index, incremental add_dupe() cache updates, and same-tick cross-process undupe
+	verification; fixed 1 MiB compression buffer leaks in add_dupe(), FILE* leaks in dupechk()
+	and sitefdupe(), and unsafe tolower() casts in sitefdupe().
 Change:	Optimized glstrings loading and stringreply() lookup in strings.c with a single-read
 	contiguous arena loader and a 1024-entry O(1) direct index table, and fixed the permanent
 	FILE* descriptor leak and uninitialized tail next pointer in read_stringfile().
