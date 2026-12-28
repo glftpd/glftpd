@@ -1667,9 +1667,20 @@ dl_sendfile <#>
 	Note: This system is not available on all operating systems, confirmed
 	to support this are Linux, FreeBSD, Solaris and AIX.
 
-free_space <#>
-	This will prevent people from uploading if your free space on current
-	drive is smaller than the given size in MB. The default size is 10 MB.
+free_space <#> [KB|MB|GB|TB]
+	This will prevent people from uploading or creating directories if the
+	free space on the target drive is smaller than the given size. It does
+	not delete anything. The default is 10.
+
+	A unit can be appended (100GB) or given as a second argument (100 GB).
+	Units are binary (1 GB = 1024 MB) and not case sensitive; K, M, G, T,
+	KiB, MiB, GiB and TiB are accepted too. The internal granularity is 1024000 bytes
+	and fractions of it are rounded up.
+
+	Without a unit the value counts in steps of 1024000 bytes (about 1 MB),
+	as in earlier versions. Decimals are rounded up. Any other or additional
+	argument makes the setting invalid, which is logged to error.log.
+
 	Without this, if there is for example only 1 MB of free space and
 	someone is uploading files of 3 MB, all of them would fail the test and
 	be deleted, resulting in a big waste of bandwidth.

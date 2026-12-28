@@ -2,6 +2,9 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+New:	free_space accepts an optional unit (KB, MB, GB or TB), e.g. "free_space 100GB" or
+	"free_space 100 GB". Whole numbers without a unit work as before, decimals are rounded up,
+	and invalid values are now logged to error.log instead of being silently read as 0.
 Fix:	Fixed out-of-bounds read/write on short SITE DUPE -to arguments, date-filter operator
 	precedence, early-return search list memory leaks, unchecked malloc/NULL lreply paths,
 	and signed-char ctype UB in dupelog.c; optimized sitedupe() with zero-copy case-insensitive
