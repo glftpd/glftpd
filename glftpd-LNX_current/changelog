@@ -2,6 +2,10 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Change:	Optimized SITE SEARCH (slocate()) and hms_format() in newfive.c with DIRLOG_SCAN_CHUNK
+	buffered reads, one-time search-term pre-parsing, zero-copy ASCII case-insensitive matching
+	before privpath/home checks, O(1) integer division in hms_format(), and NULL guards after
+	pw_locate() in strip_homedir()/show_newx().
 Change:	Optimized dupechk() in dupe.c with stat-validated tail caching, an O(1) in-memory FNV-1a
 	hash index, incremental add_dupe() cache updates, and same-tick cross-process undupe
 	verification; fixed 1 MiB compression buffer leaks in add_dupe(), FILE* leaks in dupechk()

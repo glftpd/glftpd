@@ -30,6 +30,7 @@ Covers:
    - Recursive and non-recursive wipe error safety (SITE WIPE, SITE WIPE -r).
 """
 
+import re
 import sys
 import time
 from gltest_common import GLClient, TestSuite
@@ -205,12 +206,36 @@ def run_tests(host="127.0.0.1", port=2121):
     print("\n--- 4. Directory Catalog Indexing & Real-Time Search ---")
     # -------------------------------------------------------------------------
     suite.assert_cmd(client, "MKD /catalog_engine_test", 257, None, "Create directory for catalog indexing")
+    suite.assert_cmd(client, "MKD /catalog_engine_MultiWord_2026", 257, None, "Create multi-word mixed-case directory for SITE SEARCH")
     suite.assert_cmd(client, "SITE UPDATE /catalog_engine_test", 200, None, "Update directory catalog via SITE UPDATE")
+    suite.assert_cmd(client, "SITE UPDATE /catalog_engine_MultiWord_2026", 200, None, "Index multi-word directory via SITE UPDATE")
     suite.assert_cmd(client, "SITE UPDATE -v /catalog_engine_test", 200, None, "Verbose directory catalog update (SITE UPDATE -v)")
-    suite.assert_cmd(client, "SITE SEARCH catalog_engine", 200, None, "Query catalog via SITE SEARCH")
+    suite.assert_cmd(client, "SITE SEARCH catalog_engine", 200, "catalog_engine_test", "Query catalog via SITE SEARCH")
+    suite.assert_cmd(client, "SITE SEARCH CATALOG multiword 2026", 200, "catalog_engine_MultiWord_2026", "Multi-term case-insensitive SITE SEARCH matches mixed-case dir")
+    code_sm, resp_sm = client.send_cmd("SITE SEARCH catalog_engine nonexistent_xyz_999")
+    resp_sm_plain = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", resp_sm)
+    suite.tests_run += 1
+    if code_sm == 200 and "catalog_engine_test" not in resp_sm_plain and "0 director" in resp_sm_plain.lower():
+        print("[PASS] Non-matching multi-term SITE SEARCH returns 0 directories")
+        suite.tests_passed += 1
+        suite.test_cases.append(("Non-matching multi-term SITE SEARCH", True, "0 directories found"))
+    else:
+        print(f"[FAIL] Expected 0 directories for non-matching SITE SEARCH, got {code_sm}: {resp_sm}")
+        suite.failed_tests.append(("Non-matching SITE SEARCH", "SITE SEARCH catalog_engine nonexistent_xyz_999", "0 directories", code_sm, resp_sm))
     suite.assert_cmd(client, "SITE NEW", 200, None, "SITE NEW displays recent directory additions")
     suite.assert_cmd(client, "SITE NEW . 5", 200, None, "SITE NEW . 5 displays current tree newest directories")
+    suite.assert_cmd(client, "RMD /catalog_engine_MultiWord_2026", 250, None, "Clean up multi-word catalog test directory")
     suite.assert_cmd(client, "RMD /catalog_engine_test", 250, None, "Clean up catalog test directory")
+    code_sd, resp_sd = client.send_cmd("SITE SEARCH catalog_engine_MultiWord_2026")
+    resp_sd_plain = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", resp_sd)
+    suite.tests_run += 1
+    if code_sd == 200 and "/catalog_engine_MultiWord_2026" not in resp_sd_plain and "0 director" in resp_sd_plain.lower():
+        print("[PASS] Deleted directory omitted from SITE SEARCH results")
+        suite.tests_passed += 1
+        suite.test_cases.append(("Deleted directory omitted from SITE SEARCH", True, "Not in results"))
+    else:
+        print(f"[FAIL] Deleted directory still appeared in SITE SEARCH: {code_sd}: {resp_sd}")
+        suite.failed_tests.append(("Deleted dir omitted from SITE SEARCH", "SITE SEARCH catalog_engine_MultiWord_2026", "not present", code_sd, resp_sd))
 
     # -------------------------------------------------------------------------
     print("\n--- 5. Release Nuking, Unnuking & Audit Flow ---")
