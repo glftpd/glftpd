@@ -1,9 +1,15 @@
 #include <config.h>
+#include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
+#include <sys/stat.h>
 
 #include "headers.h"
+
+#define STRING_INDEX_SIZE 1024
+#define MAX_STRINGFILE_SIZE (16 * 1024 * 1024)
 
 struct glstringrec {
     int stringnum;
@@ -24,89 +30,163 @@ struct stringnode {
 
 struct stringnode *strings_head = NULL;
 struct stringnode *strings_tail = NULL;
+static struct stringnode *strings_by_num[STRING_INDEX_SIZE];
+static struct stringnode *strings_nodes_pool = NULL;
+static struct textnode *strings_extra_pool = NULL;
+static char *strings_text_pool = NULL;
 
 int read_stringfile(char *filename)
 {
     struct glstringrec rec;
-    struct stringnode *tempnode;
-    struct textnode *textnodeptr;
+    struct stat st;
     FILE *stringfile;
-    char text[20481], *tokptr;
-    int cnt;
+    char *filebuf = NULL;
+    struct stringnode *nodes_pool = NULL, *head = NULL, *tail = NULL;
+    struct textnode *extra_pool = NULL;
+    char *text_pool = NULL;
+    size_t file_size, pos, num_records = 0, num_extra_nodes = 0, total_text_bytes = 0;
+    size_t rec_idx = 0, extra_idx = 0, text_off = 0;
 
     if ((stringfile = fopen(filename, "rb")) == NULL)
         return 1;
 
-    while (fread(&rec, sizeof(rec), 1, stringfile) == 1) {
+    if (fstat(fileno(stringfile), &st) != 0 || st.st_size < 0 ||
+        (uintmax_t) st.st_size > (uintmax_t) MAX_STRINGFILE_SIZE) {
+        fclose(stringfile);
+        return 1;
+    }
+
+    file_size = (size_t) st.st_size;
+    if (file_size == 0) {
+        fclose(stringfile);
+        return 0;
+    }
+
+    filebuf = (char *) malloc(file_size);
+    if (filebuf == NULL) {
+        errorlog("malloc failed\n");
+        fclose(stringfile);
+        return 1;
+    }
+
+    if (fread(filebuf, 1, file_size, stringfile) != file_size) {
+        errorlog("error reading glstrings file");
+        free(filebuf);
+        fclose(stringfile);
+        return 1;
+    }
+    fclose(stringfile);
+
+    /* Pass 1: validate all records and compute exact arena sizes before allocating. */
+    pos = 0;
+    while (file_size - pos >= sizeof(rec)) {
+        memcpy(&rec, filebuf + pos, sizeof(rec));
+        pos += sizeof(rec);
         if (rec.stringnum < 1 || rec.stringnum > 20000 ||       /* sanity checks */
             rec.numlines < 1 || rec.numlines > 50 || rec.textlength < 1 || rec.textlength > 20480) {
             errorlog("glstrings record #%d corrupted", rec.stringnum);
+            free(filebuf);
             return 1;
         }
-
-        tempnode = (struct stringnode *) malloc(sizeof(struct stringnode));
-        if (tempnode == NULL) {
-            errorlog("malloc failed\n");
-            return 1;
-        }
-        tempnode->stringnum = rec.stringnum;
-        if (fread(text, rec.textlength, 1, stringfile) != 1) {
+        if ((size_t) rec.textlength > file_size - pos) {
             errorlog("glstrings record #%d corrupted", rec.stringnum);
+            free(filebuf);
             return 1;
         }
-        text[rec.textlength] = '\0';
-        tokptr = strtok(text, "\n");    /* split it into individual lines */
-        textnodeptr = &(tempnode->textn);
-        textnodeptr->text = NULL;
-        textnodeptr->next = NULL;
+        pos += (size_t) rec.textlength;
+        num_records++;
+        num_extra_nodes += (size_t) (rec.numlines - 1);
+        total_text_bytes += (size_t) rec.textlength + 1;
+    }
+
+    if (num_records == 0) {
+        free(filebuf);
+        return 0;
+    }
+
+    nodes_pool = (struct stringnode *) calloc(num_records, sizeof(struct stringnode));
+    if (num_extra_nodes > 0)
+        extra_pool = (struct textnode *) calloc(num_extra_nodes, sizeof(struct textnode));
+    text_pool = (char *) malloc(total_text_bytes);
+    if (nodes_pool == NULL || (num_extra_nodes > 0 && extra_pool == NULL) || text_pool == NULL) {
+        errorlog("malloc failed\n");
+        free(nodes_pool);
+        free(extra_pool);
+        free(text_pool);
+        free(filebuf);
+        return 1;
+    }
+
+    /* Pass 2: populate contiguous pools and build linked list + O(1) index. */
+    pos = 0;
+    while (rec_idx < num_records) {
+        struct stringnode *tempnode = &nodes_pool[rec_idx++];
+        struct textnode *textnodeptr = &(tempnode->textn);
+        char *rec_text = text_pool + text_off;
+        char *saveptr = NULL, *tokptr;
+        int cnt;
+
+        memcpy(&rec, filebuf + pos, sizeof(rec));
+        pos += sizeof(rec);
+        memcpy(rec_text, filebuf + pos, (size_t) rec.textlength);
+        rec_text[rec.textlength] = '\0';
+        pos += (size_t) rec.textlength;
+        text_off += (size_t) rec.textlength + 1;
+
+        tempnode->stringnum = rec.stringnum;
+        tokptr = strtok_r(rec_text, "\n", &saveptr);    /* split it into individual lines */
         for (cnt = 0; cnt < rec.numlines; cnt++) {
+            char *esc;
+
             if (tokptr == NULL) {
                 errorlog("glstrings missing text: corrupted record #%d", rec.stringnum);
+                free(nodes_pool);
+                free(extra_pool);
+                free(text_pool);
+                free(filebuf);
                 return 1;
             }
-            if (textnodeptr->text == NULL) {
-                textnodeptr->text = strdup(tokptr);     /* fill the textnode */
-                if (textnodeptr->text == NULL) {
-                    errorlog("strdup failed");
-                    return 1;
-                }
-            } else if (textnodeptr->next == NULL) {
-                /* this is last textnode in list, and text is filled, so we
-                   create a new textnode and link it at the end */
-                textnodeptr->next = (struct textnode *) malloc(sizeof(struct textnode));
-                if (textnodeptr->next == NULL) {
-                    errorlog("malloc failed");
-                    return 1;
-                }
+            if (cnt > 0) {
+                textnodeptr->next = &extra_pool[extra_idx++];
                 textnodeptr = textnodeptr->next;
-                textnodeptr->text = strdup(tokptr);
-                if (textnodeptr->text == NULL) {
-                    errorlog("strdup failed");
-                    return 1;
-                }
-                textnodeptr->next = NULL;
-            } else {            /* text is full, so we skip to next textnode */
-                textnodeptr = textnodeptr->next;
-                cnt--;          /* this will take us back to the beginning of this if */
-                continue;
             }
-            while ((tokptr = strstr(textnodeptr->text, "\\r\\n"))) {
-                tokptr[0] = '\x1e';
-                memmove(tokptr + 1, tokptr + 4, strlen(tokptr + 4) + 1);
+            textnodeptr->text = tokptr;
+            while ((esc = strstr(textnodeptr->text, "\\r\\n")) != NULL) {
+                esc[0] = '\x1e';
+                memmove(esc + 1, esc + 4, strlen(esc + 4) + 1);
             }
-            while ((tokptr = strstr(textnodeptr->text, "\r\n"))) {
-                tokptr[0] = '\x1e';
-                memmove(tokptr + 1, tokptr + 2, strlen(tokptr + 2) + 1);
+            while ((esc = strstr(textnodeptr->text, "\r\n")) != NULL) {
+                esc[0] = '\x1e';
+                memmove(esc + 1, esc + 2, strlen(esc + 2) + 1);
             }
-            tokptr = strtok(NULL, "\n");
-        }                       /* for */
-        if (strings_head == NULL)       /* first node */
-            strings_head = strings_tail = tempnode;
-        else {
-            strings_tail->next = tempnode;
-            strings_tail = strings_tail->next;
+            tokptr = strtok_r(NULL, "\n", &saveptr);
         }
-    }                           /* while */
+
+        if (head == NULL)       /* first node */
+            head = tail = tempnode;
+        else {
+            tail->next = tempnode;
+            tail = tempnode;
+        }
+    }
+
+    free(filebuf);
+    free(strings_nodes_pool);
+    free(strings_extra_pool);
+    free(strings_text_pool);
+    strings_nodes_pool = nodes_pool;
+    strings_extra_pool = extra_pool;
+    strings_text_pool = text_pool;
+    strings_head = head;
+    strings_tail = tail;
+
+    memset(strings_by_num, 0, sizeof(strings_by_num));
+    for (head = strings_head; head != NULL; head = head->next) {
+        if (head->stringnum > 0 && head->stringnum < STRING_INDEX_SIZE &&
+            strings_by_num[head->stringnum] == NULL)
+            strings_by_num[head->stringnum] = head;
+    }
+
     return 0;
 }
 
@@ -141,47 +221,51 @@ void stringreply(int msgcode, int stringnum, char lreply_only, ...)
     else
         replyfunc = &reply;
 
-    list1 = strings_head;
-    while (list1) {
-        if (list1->stringnum == stringnum) {    /* found it */
-            list2 = &(list1->textn);
-            while (list2) {
-                if (list2->next == NULL) {      /* last line of text */
-                    if (strncmp(list2->text, "%file:/", 7) == 0) {      /* display file */
-                        if (show_message(msgcode, list2->text + 6) < 1) {       /* unsuccessful */
-                            replyfunc(msgcode, "Invalid file %s", list2->text + 6);
-                        } else if (lreply_only == 0) {  /* successfully shown file */
-                            reply(msgcode, " ");        /* finish the replies */
-                        }
-                    } else {    /* not a file, so we print the string */
-                        va_start(argp, lreply_only);    /* process variable arguments */
-                        vsnprintf(outbuf, sizeof(outbuf), list2->text, argp);
-                        va_end(argp);
-                        if (strchr(outbuf, '\x1e') != NULL)
-                            emit_stringreply_lines(msgcode, replyfunc, outbuf);
-                        else
-                            replyfunc(msgcode, "%s", outbuf);
+    if (stringnum > 0 && stringnum < STRING_INDEX_SIZE) {
+        list1 = strings_by_num[stringnum];
+    } else {
+        list1 = strings_head;
+        while (list1 != NULL && list1->stringnum != stringnum)
+            list1 = list1->next;
+    }
+
+    if (list1 != NULL) {
+        list2 = &(list1->textn);
+        while (list2) {
+            if (list2->next == NULL) {      /* last line of text */
+                if (strncmp(list2->text, "%file:/", 7) == 0) {      /* display file */
+                    if (show_message(msgcode, list2->text + 6) < 1) {       /* unsuccessful */
+                        replyfunc(msgcode, "Invalid file %s", list2->text + 6);
+                    } else if (lreply_only == 0) {  /* successfully shown file */
+                        reply(msgcode, " ");        /* finish the replies */
                     }
-                    return;
+                } else {    /* not a file, so we print the string */
+                    va_start(argp, lreply_only);    /* process variable arguments */
+                    vsnprintf(outbuf, sizeof(outbuf), list2->text, argp);
+                    va_end(argp);
+                    if (strchr(outbuf, '\x1e') != NULL)
+                        emit_stringreply_lines(msgcode, replyfunc, outbuf);
+                    else
+                        replyfunc(msgcode, "%s", outbuf);
                 }
-                /* if we're here, this node isn't last, so we show it and move down */
-                if (strncmp(list2->text, "%file:/", 7) == 0) {  /* display file */
-                    if (show_message(msgcode, list2->text + 6) < 1)
-                        lreply(msgcode, "Invalid file %s", list2->text + 6);
-                } else {
-                    if (strchr(list2->text, '\x1e') != NULL) {
-                        char tmp[BUFSIZ];
-                        gl_trunc_strcpy(tmp, list2->text, sizeof(tmp));
-                        emit_stringreply_lines(msgcode, lreply, tmp);
-                    } else {
-                        lreply(msgcode, "%s", list2->text);
-                    }
-                }
-                list2 = list2->next;
+                return;
             }
-            return;             /* should never get here, but what the hell */
+            /* if we're here, this node isn't last, so we show it and move down */
+            if (strncmp(list2->text, "%file:/", 7) == 0) {  /* display file */
+                if (show_message(msgcode, list2->text + 6) < 1)
+                    lreply(msgcode, "Invalid file %s", list2->text + 6);
+            } else {
+                if (strchr(list2->text, '\x1e') != NULL) {
+                    char tmp[BUFSIZ];
+                    gl_trunc_strcpy(tmp, list2->text, sizeof(tmp));
+                    emit_stringreply_lines(msgcode, lreply, tmp);
+                } else {
+                    lreply(msgcode, "%s", list2->text);
+                }
+            }
+            list2 = list2->next;
         }
-        list1 = list1->next;    /* wrong stringnum, move down the list */
+        return;             /* should never get here, but what the hell */
     }
     replyfunc(msgcode, "No such string (number %d) found!", stringnum);
 }
