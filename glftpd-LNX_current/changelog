@@ -2,6 +2,11 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Fix:	Hardened glexternal reset and dirlog_edit(): bounded stat_section[] and wkly_sec
+	indexing against ug.statsection[10], fixed -e operator precedence with explicit reset
+	switches, and closed the leaked DIR* handle in glexternal-v1.0/reset/reset.c; replaced
+	stat() after fopen() and unsigned-negated fseek() offsets with fstat() and aligned
+	fseeko() record indexing with NUL termination in glexternal-v1.0/common/dirlog.c.
 Fix:	Hardened lastonline.c and oneliners.c: zero-initialized binary log structs before fwrite()
 	to prevent writing uninitialized stack bytes to laston.log and oneliners.log, added NUL
 	sanitization after fread(), replaced unsigned-negated fseek() / unchecked startpos math
