@@ -2,6 +2,12 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Fix:	Hardened lastonline.c and oneliners.c: zero-initialized binary log structs before fwrite()
+	to prevent writing uninitialized stack bytes to laston.log and oneliners.log, added NUL
+	sanitization after fread(), replaced unsigned-negated fseek() / unchecked startpos math
+	with fstat() + aligned fseeko() record indexing, fixed NULL cookie dereference in
+	show_oneliners() when onel.body is missing, guarded oversized SITE LASTON args, and fixed
+	the off-by-one truncation check and %u format argument cast in add_oneliner().
 Fix:	Fixed reverse-scan cursor bug in nukelog_edit() (glftpd-src/src/nukelog.c and
 	glexternal-v1.0/common/nukelog.c) where fwrite() left the file offset unrewound on a match,
 	skipping earlier matching records; replaced stat() after fopen() and unsigned-negated fseek()
