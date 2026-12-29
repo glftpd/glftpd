@@ -1217,8 +1217,9 @@ int copy_user(struct UF *dst, struct UF *src)
  * no PID in it (not written by glftpd). If a live holder keeps it past the
  * wait, locking fails instead of the old forced unlock that lost updates.
  */
-#define LOCK_TRIES      20
-#define LOCK_DELAY      200000  /* in microseconds */
+#define LOCK_DELAY_INIT_US      1000    /* 1 ms initial retry for short contention */
+#define LOCK_DELAY_MAX_US       200000  /* 200 ms cap (matches prior fixed delay) */
+#define LOCK_TIMEOUT_US         4000000 /* 4.0 s total wait (matches prior 20 * 200 ms) */
 
 /* PID stored in the lockfile, 0 if it has none, -1 if the file is gone */
 static pid_t lockfile_owner(const char *path)
@@ -1267,18 +1268,30 @@ static int lockfile_claim(const char *path, int timed_out)
 int gl_lock_file(const char *path)
 {
     uid_t oldid = geteuid();
-    int tries, rv;
+    unsigned int delay_us = LOCK_DELAY_INIT_US;
+    unsigned int waited_us = 0;
+    int rv;
 
-    for (tries = 0;; tries++) {
+    for (;;) {
+        int timed_out = (waited_us >= LOCK_TIMEOUT_US);
         /* the lock dirs are writable by root only */
         delay_signaling();
         seteuid(0);
-        rv = lockfile_claim(path, tries == LOCK_TRIES);
+        rv = lockfile_claim(path, timed_out);
         seteuid(oldid);
         enable_signaling();
-        if (rv == 0 || tries == LOCK_TRIES)
+        if (rv == 0 || timed_out)
             break;
-        usleep(LOCK_DELAY);
+        unsigned int sleep_us = delay_us;
+        if (sleep_us > LOCK_TIMEOUT_US - waited_us)
+            sleep_us = LOCK_TIMEOUT_US - waited_us;
+        usleep(sleep_us);
+        waited_us += sleep_us;
+        if (delay_us < LOCK_DELAY_MAX_US) {
+            delay_us *= 2;
+            if (delay_us > LOCK_DELAY_MAX_US)
+                delay_us = LOCK_DELAY_MAX_US;
+        }
     }
     if (rv)
         errorlog(" --> WARNING: %s is held by pid %d, giving up <--- ", path, (int) lockfile_owner(path));
@@ -1327,5 +1340,9 @@ int lockload_userfile(char *username)
     /* lock_userfile() already does invaliduser() */
     if (lock_userfile(username))
         return 1;               /* couldn't lock */
-    return load_userfile(username);     /* wow, now that's a surprise =) */
+    if (load_userfile(username)) {
+        unlock_userfile(username);
+        return 1;
+    }
+    return 0;
 }

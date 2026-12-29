@@ -366,6 +366,29 @@ def run_tests(host="127.0.0.1", port=2121):
 
             # After lock removal, operations succeed immediately
             suite.assert_cmd(admin, f"SITE CHANGE {u_lock} tagline UnlockedCleanly", 200, None, "SITE CHANGE succeeds after live lock released")
+
+            # 2.3 Brief contended lock: holder releases after 25ms, backoff acquires cleanly
+            import threading as _lock_threading
+            try:
+                with open(lock_path, "w") as f:
+                    f.write(f"{live_pid}\n")
+                def _release_soon(p):
+                    time.sleep(0.025)
+                    try:
+                        os.unlink(p)
+                    except OSError:
+                        pass
+                t_rel = _lock_threading.Thread(target=_release_soon, args=(lock_path,), daemon=True)
+                t_rel.start()
+                suite.assert_cmd(admin, f"SITE CHANGE {u_lock} tagline BackoffAcquired", 200, None, "SITE CHANGE acquires briefly contended lock via backoff")
+                t_rel.join(timeout=2.0)
+                suite.assert_cmd(admin, f"SITE USER {u_lock}", 200, "BackoffAcquired", "Verified userfile updated after contended lock backoff")
+            finally:
+                try:
+                    if os.path.exists(lock_path):
+                        os.unlink(lock_path)
+                except OSError:
+                    pass
         else:
             print("[INFO] ftp-data/users directory not directly writable by test process; skipping raw filesystem lock manipulation.")
 
