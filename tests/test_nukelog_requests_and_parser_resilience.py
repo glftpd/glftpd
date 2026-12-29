@@ -496,6 +496,21 @@ def run_tests(host="127.0.0.1", port=2121):
                     suite.failed_tests.append(("Groupfile parser resilience", f"SITE GINFO {g_p40}", 200, code_g40, resp_g40))
                     print(f"[FAIL] SITE GINFO unexpected reply: {code_g40} - {resp_g40}")
 
+                # 4.2b Groupfile without a trailing newline: pre-fix load_groupfile()
+                # unconditionally incremented aclptr past the terminating NUL into heap OOB.
+                with open(groupfile_path, "w", encoding="utf-8") as f:
+                    f.write("GROUP no_trailing_nl\nSLOTS -1 0 0 0\nSIMULT 5")
+
+                code_g40b, resp_g40b = admin.send_cmd(f"SITE GRP {g_p40}")
+                suite.tests_run += 1
+                if code_g40b == 200 and "no_trailing_nl" in resp_g40b and "5" in resp_g40b:
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("load_groupfile handles file without trailing newline without heap OOB", True, "Parsed cleanly"))
+                    print(f"[PASS] SITE GRP parsed groupfile without trailing newline cleanly: {code_g40b}")
+                else:
+                    suite.failed_tests.append(("Groupfile no-trailing-newline resilience", f"SITE GRP {g_p40}", "200 with no_trailing_nl and SIMULT 5", f"{code_g40b}", resp_g40b))
+                    print(f"[FAIL] SITE GRP no-trailing-newline unexpected reply: {code_g40b} - {resp_g40b}")
+
             except Exception as e:
                 print(f"[WARN] Error updating groupfile: {e}")
         else:

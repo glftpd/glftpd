@@ -2,6 +2,12 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Fix:	Fixed heap buffer over-read/over-write in load_groupfile() (glftpd-src/src/groupfile.c)
+	when a groupfile lacks a trailing newline, signed char length truncation in isgroupfile(),
+	and lock leaks on load failure in lockload_groupfile(); fixed matching small-file alloca()
+	stack overflow, valueless GROUP/GROUPNFO over-read, off-by-one arg[MAX_GARGS] OOB write,
+	and FD/TOCTOU issues in glexternal-v1.0/common/groupfile.c; added calloc() NULL check and
+	size_t allocation cast in cookie.c.
 Fix:	Allowed valid 0-length vsnprintf() output (res >= 0 instead of res > 0) in
 	gl_sprintf_internal() and gl_trunc_sprintf_internal(), guarded dest_size/destlen
 	underflow in gl_trunc_strcat() (glsecurity.h), and replaced the stray "\%s"
