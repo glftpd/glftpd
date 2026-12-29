@@ -9,6 +9,7 @@
 #include <string.h>
 #include <sys/file.h>
 #include <sys/stat.h>
+#include <sys/types.h>
 
 
 
@@ -16,6 +17,14 @@ int connection_lost = 0;
 int connection_timeout = 0;
 int connection_adduser = 0;
 int connection_nuked = 0;
+
+static void lastonlog_sanitize(struct lastonlog *l)
+{
+    l->uname[sizeof(l->uname) - 1] = '\0';
+    l->gname[sizeof(l->gname) - 1] = '\0';
+    l->tagline[sizeof(l->tagline) - 1] = '\0';
+    l->stats[sizeof(l->stats) - 1] = '\0';
+}
 
 
 void add_lastonline(void)
@@ -70,6 +79,7 @@ void add_lastonline(void)
        strcat(workbuff, "-"); */
 
     /* fill the log struct */
+    memset(&log, 0, sizeof(log));
     gl_auto_check_strcpy(log.uname, uf.name, sizeof(log.uname));
     gl_auto_check_strcpy(log.gname, uf.group_user[0], sizeof(log.gname));
     gl_auto_check_strcpy(log.tagline, uf.tagline, sizeof(log.tagline));
@@ -107,6 +117,9 @@ int show_lastonline(int msgcode, char *args)
     struct aclmember *entry = NULL;
     struct aclcookie *cookie = NULL;
     struct lastonlog log;
+    struct stat st;
+    off_t rec_size = (off_t) sizeof(struct lastonlog);
+    off_t pos;
     struct tm *ptr;
     char lastonlogpath[MAXPATHLEN];
     char timeon[20], timeoff[20];
@@ -119,7 +132,7 @@ int show_lastonline(int msgcode, char *args)
         return 0;
     }
 
-    gl_auto_check_strcpy(tmpargs, args, sizeof(tmpargs));
+    gl_trunc_strcpy(tmpargs, args ? args : "", sizeof(tmpargs));
     tmpptr = strtok(tmpargs, " ");
     while (tmpptr != NULL) {
         if (!show_num && is_numeric(tmpptr))
@@ -152,17 +165,19 @@ int show_lastonline(int msgcode, char *args)
         /*lreply(msgcode, "!GLastOnline Not Available!0"); */
         return 0;
     }
-    /* Go to the end of the file */
-    fseek(file, 0L, SEEK_END);
-    while (shown <= show_num) {
+    if (fstat(fileno(file), &st) != 0) {
+        fclose(file);
+        return 0;
+    }
+    pos = (st.st_size > 0) ? (st.st_size / rec_size) : 0;
+    for (; pos > 0 && shown <= show_num; pos--) {
         char message[BUFSIZ];
 
-        if (fseek(file, -(sizeof(struct lastonlog)), SEEK_CUR) != 0)
+        if (fseeko(file, (pos - 1) * rec_size, SEEK_SET) != 0)
             break;
         if (fread(&log, sizeof(struct lastonlog), 1, file) < 1)
             break;
-        else
-            fseek(file, -(sizeof(struct lastonlog)), SEEK_CUR);
+        lastonlog_sanitize(&log);
 
         /* match diff options if needed */
         if (uname != NULL && strcmp(log.uname, uname))

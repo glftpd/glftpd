@@ -7,9 +7,18 @@
 #include <string.h>
 #include <sys/file.h>
 #include <sys/stat.h>
+#include <sys/types.h>
 #include <time.h>
 
 #include "headers.h"
+
+static void oneliner_sanitize(struct oneliner *o)
+{
+    o->uname[sizeof(o->uname) - 1] = '\0';
+    o->gname[sizeof(o->gname) - 1] = '\0';
+    o->tagline[sizeof(o->tagline) - 1] = '\0';
+    o->message[sizeof(o->message) - 1] = '\0';
+}
 
 int show_oneliners(int msgcode)
 {
@@ -17,15 +26,25 @@ int show_oneliners(int msgcode)
     struct aclmember *entry = NULL;
     struct aclcookie *cookie = NULL;
     struct oneliner onel;
+    struct stat st;
     struct tm *tmptr;
     char onelinerpath[MAXPATHLEN], tempbuf[BUFSIZ];
-    long startpos;
+    off_t rec_size = (off_t) sizeof(struct oneliner);
+    off_t total_recs, start_rec, i;
+    int max_show;
 
     /* No oneliners entry in the conf */
-    if (!getaclentry("oneliners", &entry) || !ARG0 || !atoi(ARG0)) {
+    if (!getaclentry("oneliners", &entry) || !ARG0 || (max_show = atoi(ARG0)) <= 0) {
         stringreply(msgcode, 573, 1);
         /*reply(200, "Oneliners are turned off, sorry."); */
         return 0;
+    }
+
+    /* Check if we have the cookie in the mem, if not read it */
+    if (!(getacookie("onel.body", &cookie) && COOKIE[0])) {
+        readcookies("onel.body");
+        if (!(getacookie("onel.body", &cookie) && COOKIE[0]))
+            return 0;
     }
 
     gl_auto_check_sprintf(onelinerpath, sizeof(onelinerpath), "%s/logs/oneliners.log", datapath);
@@ -33,26 +52,23 @@ int show_oneliners(int msgcode)
     if ((file = fopen(onelinerpath, "rb")) == NULL)
         return (0);
 
-    fseek(file, 0L, SEEK_END);
-    startpos = ftell(file);
-    startpos -= (sizeof(struct oneliner) * atoi(ARG0));
-    if (startpos < 0) {
-        /* There arent enough entries to go back that far */
-        rewind(file);
-    } else
-        fseek(file, startpos, SEEK_SET);
-
-    /* Check if we have the cookie in the mem, if not read it */
-    if (!(getacookie("onel.body", &cookie) && COOKIE[0])) {
-        readcookies("onel.body");
-        getacookie("onel.body", &cookie);
+    if (fstat(fileno(file), &st) != 0) {
+        fclose(file);
+        return 0;
+    }
+    total_recs = (st.st_size > 0) ? (st.st_size / rec_size) : 0;
+    start_rec = (total_recs > (off_t) max_show) ? (total_recs - (off_t) max_show) : 0;
+    if (start_rec > 0 && fseeko(file, start_rec * rec_size, SEEK_SET) != 0) {
+        fclose(file);
+        return 0;
     }
 
     cc.cookie_count = 0;
-    while (!feof(file)) {
+    for (i = start_rec; i < total_recs; i++) {
         if (fread(&onel, sizeof(struct oneliner), 1, file) < 1) {
             break;
         }
+        oneliner_sanitize(&onel);
 
         {
             time_t tmp = onel.timestamp;
@@ -91,7 +107,7 @@ int add_oneliner(char *oneliner)
     uid_t oldid = geteuid();
 
     /* No oneliners entry in the conf */
-    if (!getaclentry("oneliners", &entry) || !ARG0) {
+    if (!getaclentry("oneliners", &entry) || !ARG0 || atoi(ARG0) <= 0) {
         stringreply(200, 573, 0);
         /*reply(200, "Oneliners are turned off, sorry."); */
         return 1;
@@ -100,6 +116,7 @@ int add_oneliner(char *oneliner)
     gl_auto_check_sprintf(onelinerpath, sizeof(onelinerpath), "%s/logs/oneliners.log", datapath);
 
     /* fill the onel struct */
+    memset(&onel, 0, sizeof(onel));
     gl_auto_check_strcpy(onel.uname, uf.name, sizeof(onel.uname));
     gl_auto_check_strcpy(onel.gname, uf.group_user[0], sizeof(onel.gname));
     gl_auto_check_strcpy(onel.tagline, uf.tagline, sizeof(onel.tagline));
@@ -121,8 +138,8 @@ int add_oneliner(char *oneliner)
     fflush(file);
     fclose(file);
 
-    if (strlen(oneliner) > sizeof(onel.message)) {
-        stringreply(200, 576, 0, sizeof(onel.message));
+    if (strlen(oneliner) >= sizeof(onel.message)) {
+        stringreply(200, 576, 0, (unsigned int) (sizeof(onel.message) - 1));
         /*reply(200, "!HYour oneliner was too long! Only the first %u characters were added.!0", siz); */
     } else {
         stringreply(200, 577, 0);
