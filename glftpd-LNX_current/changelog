@@ -2,6 +2,12 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Change:	Optimized ACL hot paths in acl.c: cached compiled path-filter regex_t entries in
+	fn_check() (freed on cleanup_acl()) and checked group membership directly without
+	copy_user(); added zero-copy fast path and single-pass [:username:]/[:groupname:]
+	expansion in rights_check() (eliminating 8 KiB memset per rule); removed copy_user()
+	allocations in rights_check_ug()/has_access_ug() and redundant buffer copies in
+	check_one_right()/has_access_user(); guarded NULL entry in get_sect_name_from_num().
 Fix:	Fixed valueless TAGLINE/USER heap over-read, off-by-one record.arg[MAX_ARGS] OOB write,
 	small-file alloca() buffer size, FD leak/TOCTOU in update_user(), malloc()/NUL checks,
 	signed char length truncation, and lock leak in glexternal-v1.0/common/userfile.c;

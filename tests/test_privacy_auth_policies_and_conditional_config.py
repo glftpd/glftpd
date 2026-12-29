@@ -607,6 +607,42 @@ def run_tests(host="127.0.0.1", port=2121):
                                     print(f"[FAIL] Expected 553 unretrievable for {label}, got {c_nr_x}: {r_nr_x}")
                                     suite.failed_tests.append((f"ACL hash {label}", f"RETR {path_arg}", 553, c_nr_x, r_nr_x))
                         c_ord.close()
+
+                # Test 10.4: rights_check() [:username:] token expansion + cached path-filter regexes
+                cfg.reset_to_original()
+                cfg.set_directive("makedir", "makedir /site/incoming/[:username:]_deny* !*\nmakedir /incoming/[:username:]_deny* !*\nmakedir * *")
+                time.sleep(0.2)
+
+                c_acl = GLClient(host, port)
+                if c_acl.connect():
+                    c_acl.read_reply()
+                    ok_acl, _, _ = c_acl.login("glftpd", "any")
+                    if ok_acl and target_incoming:
+                        # Ensure /incoming exists relative to FTP root (/site) and clean leftovers
+                        c_acl.send_cmd("MKD /incoming")
+                        for dname in ("pf_cache_ok_1", "pf_cache_ok_2", "glftpd_deny_test"):
+                            c_acl.send_cmd(f"RMD /incoming/{dname}")
+
+                        # [:username:] token expansion blocks glftpd_deny_test with 550 (permission denied, not missing parent)
+                        c_tok, r_tok = c_acl.send_cmd("MKD /incoming/glftpd_deny_test")
+                        suite.tests_run += 1
+                        if c_tok == 550 and "not allowed" in (r_tok or "").lower():
+                            print(f"[PASS] rights_check() [:username:] expansion denied matching path (550): {r_tok.strip()}")
+                            suite.tests_passed += 1
+                            suite.test_cases.append(("rights_check [:username:] expansion", True, "550 not allowed"))
+                        else:
+                            print(f"[FAIL] Expected 550 Not allowed for [:username:]_deny rule, got {c_tok}: {r_tok}")
+                            suite.failed_tests.append(("rights_check [:username:] expansion", "MKD /incoming/glftpd_deny_test", "550 Not allowed", c_tok, r_tok))
+                            c_acl.send_cmd("RMD /incoming/glftpd_deny_test")
+
+                        # Repeated path-filter checks exercise compiled regex_t cache (allow, allow, deny-regex, accept-regex fail)
+                        suite.assert_cmd(c_acl, "MKD /incoming/pf_cache_ok_1", 257, None, "path-filter initial compile allows valid dir")
+                        suite.assert_cmd(c_acl, "MKD /incoming/pf_cache_ok_2", 257, None, "path-filter cache hit allows valid dir")
+                        suite.assert_cmd(c_acl, "MKD /incoming/-pf_cache_deny", 553, None, "path-filter cached deny regex rejects leading dash")
+                        suite.assert_cmd(c_acl, "MKD /incoming/pf_bad!char", 553, None, "path-filter cached accept regex rejects disallowed char")
+                        c_acl.send_cmd("RMD /incoming/pf_cache_ok_1")
+                        c_acl.send_cmd("RMD /incoming/pf_cache_ok_2")
+                    c_acl.close()
         finally:
             for fp in inc_files_10:
                 if os.path.isfile(fp):
