@@ -2,6 +2,11 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Fix:	Guarded missing/empty stats body cookie templates across all 17 site_stats() and
+	print_nuke() paths against NULL pointer dereferences, added malloc() checks in
+	build_info()/accum_stats(), and truncated oversized SITE stats args in stats.c;
+	fixed empty-string OOB read in comparedir() and signed-char tolower() UB in compare()
+	in glob.c.
 Fix:	Hardened glexternal reset and dirlog_edit(): bounded stat_section[] and wkly_sec
 	indexing against ug.statsection[10], fixed -e operator precedence with explicit reset
 	switches, and closed the leaked DIR* handle in glexternal-v1.0/reset/reset.c; replaced

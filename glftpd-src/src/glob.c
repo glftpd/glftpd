@@ -685,11 +685,8 @@ int comparedir(char *wildcard, char *filename, int csens)
 {
     char *ptr;
     int compare_result;
-    ptr = filename;
-    while (*ptr)
-        ptr++;
-    if (*(ptr - 1) != '/') {
-        size_t flen = strlen(filename);
+    size_t flen = strlen(filename);
+    if (flen == 0 || filename[flen - 1] != '/') {
         ptr = (char *) malloc(flen + 2);
         if (!ptr)
             return 0;
@@ -772,7 +769,7 @@ int compare(const char *wildcard, const char *filename, int csens)
                 if (*wc != *name)
                     return 0;
             } else {
-                if (tolower((char) *wc) != tolower((char) *name))
+                if (tolower(*wc) != tolower(*name))
                     return 0;
             }
         }
