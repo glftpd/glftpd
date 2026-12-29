@@ -2,6 +2,24 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+New:	Added optional post-quantum TLS certificate support using OpenSSL 4.1.1.
+	MLDSA_CERT_FILE/MLDSA_KEY_FILE and SLHDSA_CERT_FILE/SLHDSA_KEY_FILE are
+	disabled (commented out) by default in glftpd.conf and can be optionally
+	enabled alongside the classical ECDSA CERT_FILE/KEY_FILE; when enabled,
+	OpenSSL selects the best mutually supported certificate based on the
+	client's signature algorithms and falls back to CERT_FILE for classical
+	and TLS 1.2-only peers. TLS_GROUPS is available as an optional group
+	override (CURVES_LIST remains an alias; setting both is an error), while
+	the default keeps OpenSSL's group preferences, including ML-KEM PQ hybrid
+	key exchange automatically with ECDSA when supported by the client.
+New:	create_server_key.sh now supports the ML-DSA-87 and SLH-DSA-SHA2-256s
+	post-quantum certificate profiles in addition to ECDSA (default) and RSA,
+	plus type "all" to generate all missing supported certificates with
+	overwrite confirmation, and prefers bundled bin/openssl when present.
+New:	installgl.sh now prefers the bundled OpenSSL 4.1.1 binary, generates and
+	configures ftpd-ecdsa.pem (CERT_FILE) by default via create_server_key.sh,
+	and prompts with a clear explanation whether to also generate and enable
+	optional post-quantum certificates (ML-DSA-87 and/or SLH-DSA-SHA2-256s).
 Fix:	Fixed heap buffer over-read/over-write in load_groupfile() (glftpd-src/src/groupfile.c)
 	when a groupfile lacks a trailing newline, signed char length truncation in isgroupfile(),
 	and lock leaks on load failure in lockload_groupfile(); fixed matching small-file alloca()

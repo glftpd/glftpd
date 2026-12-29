@@ -48,6 +48,7 @@ import test_group_lifecycle
 import test_quotas_limits
 import test_dupe_search_engine
 import test_tls_ssl
+import test_tls_pqc
 import test_security_defenses
 import test_rfc_compliance
 import test_acl_permissions
@@ -88,6 +89,7 @@ CATEGORIES = [
             ("Command Injection & File Protection Defense", test_injection_defense.run_tests),
             ("Protocol Security, Telnet Negotiation & Parameter Boundaries", test_protocol_security.run_tests),
             ("TLS / SSL Encryption & RFC 4217 Security Negotiation", test_tls_ssl.run_tests),
+            ("Opt-in Post-Quantum TLS (ML-KEM / ML-DSA / SLH-DSA)", test_tls_pqc.run_tests),
             ("Advanced Security Defenses & CVE Hardening", test_security_defenses.run_tests),
             ("IP Masking, CIDR & Secure IP Enforcement", test_ip_security.run_tests),
             ("Symlink Containment, Path Traversal Escapes & Globbing Defenses", test_symlink_traversal_glob.run_tests),

@@ -21,6 +21,25 @@ RECOMMENDED:
 * Replace ftp-data/text/ginfo.{head,body,foot} if you want the widened 75-char
   (80-column wire with "200- ") SITE GINFO layout (displays up to 16-character
   usernames plus status prefix).
+* Post-quantum TLS support is available with the bundled OpenSSL 4.1.1. OpenSSL
+  defaults already negotiate ML-KEM hybrid key exchange when the client supports
+  it (even with a standard ECDSA CERT_FILE) and fall back to classical groups
+  otherwise. TLS_GROUPS (or the legacy CURVES_LIST alias) can override the group
+  list; configure only one of them. Keep a classical group in any override if
+  TLS 1.2-only peers/FXP are used, since ML-KEM groups require TLS 1.3.
+* Optional post-quantum certificates (disabled by default in glftpd.conf):
+  keep CERT_FILE/KEY_FILE (ECDSA recommended) as the classical certificate and
+  optionally enable MLDSA_CERT_FILE/MLDSA_KEY_FILE and/or
+  SLHDSA_CERT_FILE/SLHDSA_KEY_FILE. When enabled, OpenSSL automatically selects
+  the PQ certificate for PQ-capable TLS 1.3 clients (OpenSSL 3.5+/4.x) and falls
+  back to CERT_FILE for classical and TLS 1.2-only peers. Note that clients
+  which pin/save server certificate fingerprints will see a new fingerprint once
+  they support PQ signatures, and SLH-DSA-SHA2-256s has much larger/slower
+  signatures than ML-DSA-87. Generate certs with create_server_key.sh using
+  ml-dsa-87 or slh-dsa-sha2-256s (default with only <info> remains ecdsa; pass
+  "all" to generate all missing supported types with overwrite prompts). On
+  fresh installs, installgl.sh configures ECDSA by default and prompts whether
+  to also generate and enable optional ML-DSA-87 / SLH-DSA-SHA2-256s certs.
 
 2.17->2.18:
 REQUIRED:

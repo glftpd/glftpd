@@ -4,7 +4,7 @@
 
 The full glFTPd source code is now publicly available on GitHub at **https://github.com/glftpd/glftpd** under the [GNU GPL v3.0](LICENSE) license.
 
-TLS/SSL support (powered by OpenSSL with Kernel TLS / kTLS) and `zlib-ng` compression (`MODE Z` / CRC32) are always enabled.
+TLS/SSL support (powered by OpenSSL with Kernel TLS / kTLS, plus optional post-quantum ML-DSA/SLH-DSA certificates and ML-KEM key exchange) and `zlib-ng` compression (`MODE Z` / CRC32) are always enabled.
 
 ### Quick Links
 - **[Releases & Prebuilt Binaries](https://github.com/glftpd/glftpd/releases)** — Automated Linux x64 and FreeBSD x64 builds
