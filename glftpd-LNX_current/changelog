@@ -2,6 +2,10 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Change:	Replaced fixed 200ms retry sleep in gl_lock_file() (userfile.c) with bounded
+	exponential backoff (1ms -> 200ms cap, preserving the 4.0s total timeout) to eliminate
+	200ms lock-contention stalls across concurrent multi-slot sessions of the same user,
+	and released the userfile lock in lockload_userfile() when load_userfile() fails.
 Change:	Optimized ACL hot paths in acl.c: cached compiled path-filter regex_t entries in
 	fn_check() (freed on cleanup_acl()) and checked group membership directly without
 	copy_user(); added zero-copy fast path and single-pass [:username:]/[:groupname:]
