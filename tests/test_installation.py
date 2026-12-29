@@ -247,6 +247,49 @@ def run_tests(host="127.0.0.1", port=2121):
             suite.failed_tests.append((desc, "create_server_key.sh", "Usage before openssl check", "incorrect order", ""))
             print("  [FAIL] create_server_key.sh fails openssl check before showing usage")
 
+    # Verify installer covers bundled OpenSSL and post-quantum certificate setup
+    install_path = os.path.join(dist_dir, "installgl.sh")
+    if os.path.isfile(install_path):
+        suite.tests_run += 1
+        with open(install_path, "r", encoding="utf-8", errors="replace") as f:
+            install_code = f.read()
+        required_install_tokens = [
+            "bin/openssl",
+            "create_server_key.sh",
+            "MLDSA_CERT_FILE",
+            "SLHDSA_CERT_FILE",
+            "CERT_FILE",
+        ]
+        missing_tokens = [t for t in required_install_tokens if t not in install_code]
+        desc = "installgl.sh covers bundled OpenSSL and PQC certificate setup"
+        if not missing_tokens:
+            suite.tests_passed += 1
+            suite.test_cases.append((desc, True, "Bundled OpenSSL + PQC setup references found"))
+            print("  [PASS] installgl.sh covers bundled OpenSSL and PQC certificate setup")
+        else:
+            suite.test_cases.append((desc, False, f"Missing: {', '.join(missing_tokens)}"))
+            suite.failed_tests.append((desc, "installgl.sh", "bundled OpenSSL + PQC setup", "missing", ", ".join(missing_tokens)))
+            print(f"  [FAIL] installgl.sh missing PQC setup references: {missing_tokens}")
+
+    # Verify prebuilt glftpd.conf documents PQC options using combined PEM certs
+    conf_path = os.path.join(dist_dir, "glftpd.conf")
+    if os.path.isfile(conf_path):
+        suite.tests_run += 1
+        with open(conf_path, "r", encoding="utf-8", errors="replace") as f:
+            conf_code = f.read()
+        has_pqc_docs = all(t in conf_code for t in ("MLDSA_CERT_FILE", "SLHDSA_CERT_FILE", "TLS_GROUPS"))
+        has_bad_key_example = "MLDSA_KEY_FILE" in conf_code or "SLHDSA_KEY_FILE" in conf_code
+        desc = "glftpd.conf PQC examples use combined PEM files"
+        if has_pqc_docs and not has_bad_key_example:
+            suite.tests_passed += 1
+            suite.test_cases.append((desc, True, "PQC cert/group examples present without mismatched .key files"))
+            print("  [PASS] glftpd.conf PQC examples use combined PEM files")
+        else:
+            detail = f"pqc_docs={has_pqc_docs}, mismatched_key_example={has_bad_key_example}"
+            suite.test_cases.append((desc, False, detail))
+            suite.failed_tests.append((desc, "glftpd.conf", "PQC examples use combined PEM", "incorrect examples", detail))
+            print(f"  [FAIL] glftpd.conf PQC examples incorrect: {detail}")
+
     # Verify libcopy.sh includes gunzip and unrar in needed_bins (FreeBSD zipscript support)
     libcopy_path = os.path.join(dist_dir, "libcopy.sh")
     if os.path.isfile(libcopy_path):
