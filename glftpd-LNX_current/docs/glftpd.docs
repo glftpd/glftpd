@@ -232,14 +232,14 @@ glFTPD Docs
    do with inetd. For changes in "glftpd.conf" to take effect, you need to
    relogin.
 
-11. The installer creates all supported certificates (ECDSA, RSA and, with
-   the bundled OpenSSL 4.1.1+, ML-DSA-87 and SLH-DSA-SHA2-256s) and
-   configures them in "glftpd.conf". OpenSSL then negotiates post-quantum
-   certificates and ML-KEM key exchange automatically when the client
-   supports them, falling back to the classical CERT_FILE otherwise.
-   Certificates can also be created or updated manually with
-   create_server_key.sh; point to them in "glftpd.conf", see further below
-   for more related options.
+11. The installer creates an ECDSA (secp384r1) certificate (ftpd-ecdsa.pem)
+   and configures CERT_FILE in "glftpd.conf" by default. With the bundled
+   OpenSSL 4.1.1+, ML-KEM hybrid post-quantum key exchange is already
+   negotiated automatically for TLS 1.3 clients; the installer also prompts
+   whether to optionally generate and enable post-quantum ML-DSA-87 and/or
+   SLH-DSA-SHA2-256s certificates alongside CERT_FILE. Certificates can also
+   be created or updated manually with create_server_key.sh; see further
+   below for more related options.
 
 12. Login to your newly created site with Login/Pass = glftpd/glftpd.
    Initially only logins from localhost are possible as this default account is
@@ -486,9 +486,10 @@ tls_groups <string>
 	Full hybrid/pure ML-KEM plus classical fallback (P-384/P-521 preferred,
 	works with TLS 1.2):
 	  TLS_GROUPS SecP384r1MLKEM1024:MLKEM1024:secp384r1:secp521r1:X25519:secp256r1
-	X25519:secp256r1 is a legacy last-resort fallback only. Remove it from
-	production configs once TLS 1.2-only peers/FXP servers are migrated;
-	current guidance deprecates 256-bit curves such as P-256 and X25519.
+	Keep classical groups such as X25519:secp256r1 in custom TLS_GROUPS
+	lists if you need compatibility with classical/TLS 1.2 peers or FXP
+	servers; omit them only if your policy requires P-384/P-521 or
+	CNSA 2.0-style suites.
 	List available groups with:
 	  openssl list -tls-groups -tls1_3
 	Note: ML-KEM is a key-exchange/KEM algorithm and cannot be used as a
@@ -556,21 +557,23 @@ POST-QUANTUM TLS (ML-KEM, ML-DSA, SLH-DSA):
 	   classical group in tls_groups when TLS 1.2-only peers or FXP
 	   servers are still used.
 
-	2. ML-DSA / SLH-DSA certificates:
-	   Generate certificates with "create_server_key.sh" (or "create.sh"):
+	2. ML-DSA / SLH-DSA certificates (optional, disabled by default):
+	   Generate certificates with "create_server_key.sh":
 	     ./create_server_key.sh ml-dsa-87 servername
 	     ./create_server_key.sh slh-dsa-sha2-256s servername
-	   Running it with only the server info (or with type "all") checks
-	   every supported certificate type and creates the missing ones
-	   (ftpd-ecdsa.pem, ftpd-rsa.pem, ftpd-ml-dsa-87.pem and
-	   ftpd-slh-dsa-sha2-256s.pem). Existing .pem files are kept unless
-	   you confirm the overwrite prompt.
+	   Running it with only <info> creates ftpd-ecdsa.pem (the default).
+	   Running it with type "all" checks every supported certificate type
+	   and creates the missing ones (ftpd-ecdsa.pem, ftpd-rsa.pem,
+	   ftpd-ml-dsa-87.pem and ftpd-slh-dsa-sha2-256s.pem). Existing .pem
+	   files are kept unless you confirm the overwrite prompt.
 	   Configure mldsa_cert_file/mldsa_key_file and/or
 	   slhdsa_cert_file/slhdsa_key_file in addition to the classical
 	   cert_file/key_file. OpenSSL automatically selects the best mutually
 	   supported certificate type based on the client's advertised
 	   signature algorithms and falls back to cert_file for classical
 	   clients and TLS 1.2-only peers (including FXP data connections).
+	   Note that clients which pin/save server certificate fingerprints
+	   will see a new fingerprint once they support PQ signatures.
 
 	   The supported highest-security post-quantum certificate profiles
 	   (NIST category 5) are ML-DSA-87 and SLH-DSA-SHA2-256s. SLH-DSA

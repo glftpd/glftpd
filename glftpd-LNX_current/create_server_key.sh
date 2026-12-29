@@ -5,12 +5,13 @@ eccurve=secp384r1
 
 echo "create_server_key.sh v1.2 by Slask&HoE"
 if [ -z "$1" ] || [ "$1" = "-h" ] || [ "$1" = "--help" ] ; then
-	echo "Usage: $0 [type] [info]"
+	echo "Usage: $0 [type] <info>"
 	echo "info - can be any word, and it should inform the client"
 	echo "       about the server he is logging in (for example servername)"
-	echo "type - rsa, ecdsa, ml-dsa-87, slh-dsa-sha2-256s, or all"
-	echo "       If only [info] is given, all supported types are processed."
-	echo "       Missing keys are created; existing keys prompt before overwrite."
+	echo "type - ecdsa (default), rsa, ml-dsa-87, slh-dsa-sha2-256s, or all"
+	echo "       If only <info> is given, an ECDSA (secp384r1) cert is created."
+	echo "       Type 'all' creates all missing supported types."
+	echo "       Existing keys prompt before overwrite."
 	echo "Supported post-quantum certificate profiles: ml-dsa-87 and slh-dsa-sha2-256s"
 	echo "certificate is for $days days and is self-signed"
 	echo "Note: ML-KEM is a TLS key-exchange group, not a certificate algorithm."
@@ -27,6 +28,10 @@ elif [ -n "$OPENSSLDIR" ] && [ -f "$OPENSSLDIR/openssl.exe" ]; then
  opensslbin="$OPENSSLDIR/openssl.exe"
 elif [ -n "$OPENSSLDIR" ] && [ -f "$OPENSSLDIR/bin/openssl.exe" ]; then
  opensslbin="$OPENSSLDIR/bin/openssl.exe"
+elif [ -x "./bin/openssl" ]; then
+ opensslbin="./bin/openssl"
+elif [ -x "/glftpd/bin/openssl" ]; then
+ opensslbin="/glftpd/bin/openssl"
 fi
 
 if [ -z "$opensslbin" ]; then
@@ -52,7 +57,7 @@ if [ -z "$opensslbin" ]; then
 fi
 
 if [ -z "$2" ] ; then
-	type="all"
+	type="ecdsa"
 	servbase="$1"
 else
 	type="$1"

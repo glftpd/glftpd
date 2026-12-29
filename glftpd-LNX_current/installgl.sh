@@ -1139,6 +1139,8 @@ proc_createcert() {
 
   servbase=$tlsname
   pqc_available=0
+  want_mldsa=0
+  want_slhdsa=0
 
   keygen_script="$jaildir$glroot/create_server_key.sh"
   if [ ! -f "$keygen_script" ]; then
@@ -1148,33 +1150,80 @@ proc_createcert() {
   if [ ! -f "$keygen_script" ]; then
     echo "Error: create_server_key.sh not found. You need to read README.TLS and do this manually."
     TLSERROR=TRUE
-  elif tls_openssl_has_pqc "$opensslbin"; then
-    pqc_available=1
-    echo "Creating all missing certificate types (ECDSA, RSA, ML-DSA-87, SLH-DSA-SHA2-256s)."
+  else
+    echo "Creating classical ECDSA (secp384r1) certificate (ftpd-ecdsa.pem)."
     echo "Existing certificate files are only overwritten after confirmation."
     (
-      cd "$tls" && OPENSSLBIN="$opensslbin" sh "$keygen_script" "$servbase"
+      cd "$tls" && OPENSSLBIN="$opensslbin" sh "$keygen_script" ecdsa "$servbase"
     ) || {
-      echo "Error: certificate generation failed. You need to read README.TLS and do this manually."
+      echo "Error: ECDSA certificate generation failed. You need to read README.TLS and do this manually."
       TLSERROR=TRUE
     }
-  else
-    echo "OpenSSL does not support post-quantum certificates (ML-DSA/SLH-DSA);"
-    echo "creating classical ECDSA and RSA certificates only."
-    (
-      cd "$tls" && OPENSSLBIN="$opensslbin" sh "$keygen_script" ecdsa "$servbase"
-    ) || TLSERROR=TRUE
-    if [ "$TLSERROR" != "TRUE" ]; then
+  fi
+
+  if [ "$TLSERROR" != "TRUE" ] && tls_openssl_has_pqc "$opensslbin"; then
+    pqc_available=1
+    echo ""
+    echo "Optional post-quantum TLS certificates (OpenSSL 4.1.1+):"
+    echo "  Note: Post-quantum ML-KEM hybrid key exchange is already enabled"
+    echo "  automatically with your ECDSA certificate for TLS 1.3 clients."
+    echo "  You can optionally also generate and enable post-quantum certificates"
+    echo "  (ML-DSA-87 and/or SLH-DSA-SHA2-256s) alongside ECDSA:"
+    echo "    - Classical and TLS 1.2 clients keep using ftpd-ecdsa.pem."
+    echo "    - PQ-capable TLS 1.3 clients (OpenSSL 3.5+/4.x) will negotiate the"
+    echo "      PQ certificate instead (clients pinning certs will see a new fingerprint)."
+    echo "    - SLH-DSA-SHA2-256s has much larger/slower signatures than ML-DSA-87."
+    echo ""
+    echo "Choose optional post-quantum certificates to generate and enable:"
+    echo "  [1] None - ECDSA only (default, recommended for now)"
+    echo "  [2] ML-DSA-87 (recommended if enabling PQ certificates)"
+    echo "  [3] ML-DSA-87 + SLH-DSA-SHA2-256s"
+    echo -n "Select [1]: "
+    pqc_choice=""
+    read pqc_choice || pqc_choice=""
+    case "$pqc_choice" in
+      2)
+        want_mldsa=1
+        ;;
+      3)
+        want_mldsa=1
+        want_slhdsa=1
+        ;;
+      *)
+        want_mldsa=0
+        want_slhdsa=0
+        ;;
+    esac
+
+    if [ "$want_mldsa" -eq 1 ]; then
+      echo ""
+      echo "Creating post-quantum ML-DSA-87 certificate (ftpd-ml-dsa-87.pem)..."
       (
-        cd "$tls" && OPENSSLBIN="$opensslbin" sh "$keygen_script" rsa "$servbase"
-      ) || TLSERROR=TRUE
+        cd "$tls" && OPENSSLBIN="$opensslbin" sh "$keygen_script" ml-dsa-87 "$servbase"
+      ) || {
+        echo "Error: ML-DSA-87 certificate generation failed. You need to read README.TLS and do this manually."
+        TLSERROR=TRUE
+      }
+    fi
+    if [ "$TLSERROR" != "TRUE" ] && [ "$want_slhdsa" -eq 1 ]; then
+      echo ""
+      echo "Creating post-quantum SLH-DSA-SHA2-256s certificate (ftpd-slh-dsa-sha2-256s.pem)..."
+      (
+        cd "$tls" && OPENSSLBIN="$opensslbin" sh "$keygen_script" slh-dsa-sha2-256s "$servbase"
+      ) || {
+        echo "Error: SLH-DSA-SHA2-256s certificate generation failed. You need to read README.TLS and do this manually."
+        TLSERROR=TRUE
+      }
     fi
   fi
 
   if [ "$TLSERROR" != "TRUE" ]; then
     required_certs="ftpd-ecdsa.pem"
-    if [ "$pqc_available" -eq 1 ]; then
-      required_certs="$required_certs ftpd-ml-dsa-87.pem ftpd-slh-dsa-sha2-256s.pem"
+    if [ "$want_mldsa" -eq 1 ]; then
+      required_certs="$required_certs ftpd-ml-dsa-87.pem"
+    fi
+    if [ "$want_slhdsa" -eq 1 ]; then
+      required_certs="$required_certs ftpd-slh-dsa-sha2-256s.pem"
     fi
     for base in $required_certs; do
       if [ ! -f "$tls/$base" ]; then
@@ -1186,10 +1235,10 @@ proc_createcert() {
 
   if [ "$TLSERROR" != "TRUE" ]; then
     chmod 600 "$tls/ftpd-ecdsa.pem"
-    if [ -f "$tls/ftpd-ml-dsa-87.pem" ]; then
+    if [ "$want_mldsa" -eq 1 ] && [ -f "$tls/ftpd-ml-dsa-87.pem" ]; then
       chmod 600 "$tls/ftpd-ml-dsa-87.pem"
     fi
-    if [ -f "$tls/ftpd-slh-dsa-sha2-256s.pem" ]; then
+    if [ "$want_slhdsa" -eq 1 ] && [ -f "$tls/ftpd-slh-dsa-sha2-256s.pem" ]; then
       chmod 600 "$tls/ftpd-slh-dsa-sha2-256s.pem"
     fi
     echo "Certificate files are ready in $tls . . . Done"
@@ -1200,20 +1249,34 @@ proc_createcert() {
       echo "# Location of TLS certificate" >>$confdir/${servicename}.conf
       echo "CERT_FILE $tls/ftpd-ecdsa.pem" >>$confdir/${servicename}.conf
     fi
-    if [ -f "$tls/ftpd-ml-dsa-87.pem" ] && ! grep -Eq '^[[:space:]]*MLDSA_CERT_FILE[[:space:]]' "$confdir/${servicename}.conf"; then
-      echo "# Location of post-quantum ML-DSA-87 TLS certificate" >> "$confdir/${servicename}.conf"
-      echo "MLDSA_CERT_FILE $tls/ftpd-ml-dsa-87.pem" >> "$confdir/${servicename}.conf"
+    if [ "$want_mldsa" -eq 1 ] && [ -f "$tls/ftpd-ml-dsa-87.pem" ] && ! grep -Eq '^[[:space:]]*MLDSA_CERT_FILE[[:space:]]' "$confdir/${servicename}.conf"; then
+      if grep -q '^#MLDSA_CERT_FILE /glftpd/ftpd-ml-dsa-87.pem' "$confdir/${servicename}.conf"; then
+        sed "s|^#MLDSA_CERT_FILE /glftpd/ftpd-ml-dsa-87.pem|MLDSA_CERT_FILE $tls/ftpd-ml-dsa-87.pem|" "$confdir/${servicename}.conf" > "$confdir/${servicename}.conf.tmp" && mv "$confdir/${servicename}.conf.tmp" "$confdir/${servicename}.conf"
+      else
+        echo "# Location of post-quantum ML-DSA-87 TLS certificate" >> "$confdir/${servicename}.conf"
+        echo "MLDSA_CERT_FILE $tls/ftpd-ml-dsa-87.pem" >> "$confdir/${servicename}.conf"
+      fi
     fi
-    if [ -f "$tls/ftpd-slh-dsa-sha2-256s.pem" ] && ! grep -Eq '^[[:space:]]*SLHDSA_CERT_FILE[[:space:]]' "$confdir/${servicename}.conf"; then
-      echo "# Location of post-quantum SLH-DSA-SHA2-256s TLS certificate" >> "$confdir/${servicename}.conf"
-      echo "SLHDSA_CERT_FILE $tls/ftpd-slh-dsa-sha2-256s.pem" >> "$confdir/${servicename}.conf"
+    if [ "$want_slhdsa" -eq 1 ] && [ -f "$tls/ftpd-slh-dsa-sha2-256s.pem" ] && ! grep -Eq '^[[:space:]]*SLHDSA_CERT_FILE[[:space:]]' "$confdir/${servicename}.conf"; then
+      if grep -q '^#SLHDSA_CERT_FILE /glftpd/ftpd-slh-dsa-sha2-256s.pem' "$confdir/${servicename}.conf"; then
+        sed "s|^#SLHDSA_CERT_FILE /glftpd/ftpd-slh-dsa-sha2-256s.pem|SLHDSA_CERT_FILE $tls/ftpd-slh-dsa-sha2-256s.pem|" "$confdir/${servicename}.conf" > "$confdir/${servicename}.conf.tmp" && mv "$confdir/${servicename}.conf.tmp" "$confdir/${servicename}.conf"
+      else
+        echo "# Location of post-quantum SLH-DSA-SHA2-256s TLS certificate" >> "$confdir/${servicename}.conf"
+        echo "SLHDSA_CERT_FILE $tls/ftpd-slh-dsa-sha2-256s.pem" >> "$confdir/${servicename}.conf"
+      fi
     fi
 
-    if [ "$pqc_available" -eq 1 ]; then
+    if [ "$want_mldsa" -eq 1 ] || [ "$want_slhdsa" -eq 1 ]; then
       echo ""
-      echo "Post-quantum certificates configured. OpenSSL negotiates PQ key exchange"
-      echo "and certificates automatically when supported by the client, and falls"
-      echo "back to the classical CERT_FILE and groups otherwise (including TLS 1.2-only peers)."
+      echo "Optional post-quantum certificates enabled alongside CERT_FILE (ECDSA)."
+      echo "OpenSSL negotiates PQ key exchange and PQ certificates automatically when"
+      echo "supported by the client, and falls back to CERT_FILE otherwise (including TLS 1.2)."
+    elif [ "$pqc_available" -eq 1 ]; then
+      echo ""
+      echo "Configured ECDSA certificate (CERT_FILE). OpenSSL 4.1.1 still negotiates"
+      echo "post-quantum ML-KEM hybrid key exchange automatically for TLS 1.3 clients."
+      echo "You can generate and enable MLDSA_CERT_FILE / SLHDSA_CERT_FILE later using"
+      echo "create_server_key.sh and uncommenting them in $confdir/${servicename}.conf."
     else
       echo "Post-quantum certificates unavailable with this OpenSSL; classical CERT_FILE is used."
     fi
