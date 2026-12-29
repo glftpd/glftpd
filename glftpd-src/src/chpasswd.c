@@ -429,7 +429,7 @@ int userpass(int msgcode, int chpass, char *args)
         }
     }                           /* else */
 
-    if (load_userfile(user)) {
+    if (invaliduser(user, 0) || load_userfile(user)) {
         stringreply(msgcode, 370, 1, user);
         /*lreply(msgcode, "!HError loading userfile for %s!0", user); */
         return 1;

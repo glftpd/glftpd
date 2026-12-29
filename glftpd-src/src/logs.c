@@ -65,7 +65,8 @@ void genlog(const char *logname, const char *logtype, short withpid, int priorit
     /* open, write and close again without intermediate steps */
     delay_signaling();
     seteuid(0);
-    if ((fdes = open_and_lock(logpath, O_CREAT | O_WRONLY | O_APPEND, 0666)) >= 0) {
+    if ((fdes = open_and_lock(logpath, O_CREAT | O_WRONLY | O_APPEND, 0640)) >= 0) {
+        (void) fchmod(fdes, 0640);
         write(fdes, logbuf, len);
         unlock_and_close(fdes);
     }

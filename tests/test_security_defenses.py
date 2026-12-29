@@ -257,6 +257,29 @@ def run_tests(host="127.0.0.1", port=2121):
     suite.assert_cmd(admin, "SITE WHO", 200, None, "SITE WHO returns online list safely")
     suite.assert_cmd(admin, "SITE SWHO", 200, None, "SITE SWHO returns short online list safely")
 
+    # -------------------------------------------------------------------------
+    print("\n--- 8. Whitespace/Whitespace-Only Argument & EPSV Family Regressions ---")
+    # -------------------------------------------------------------------------
+    # Regression: SITE USERS with whitespace-only argument must not null-deref
+    suite.assert_cmd(admin, "SITE USERS  ", 200, None, "SITE USERS whitespace-only argument handled safely")
+    suite.assert_cmd(admin, "NOOP", 200, "noop", "Session remains responsive after SITE USERS whitespace argument")
+
+    # Regression: EPSV with mismatched address family must return a clean error
+    code_epsv, resp_epsv = admin.send_cmd("EPSV 2")
+    suite.tests_run += 1
+    if code_epsv in (229, 425, 522):
+        print(f"[PASS] EPSV 2 handled cleanly: {code_epsv} - {resp_epsv.strip()[:60]}")
+        suite.tests_passed += 1
+        suite.test_cases.append(("EPSV 2 address-family mismatch", True, f"Code {code_epsv}"))
+    else:
+        print(f"[FAIL] EPSV 2 unexpected reply: {code_epsv} - {resp_epsv}")
+        suite.failed_tests.append(("EPSV 2 address-family mismatch", "EPSV 2", "425", code_epsv, resp_epsv))
+    suite.assert_cmd(admin, "NOOP", 200, "noop", "Session remains responsive after EPSV 2")
+
+    # Regression: SITE CHPASS path traversal username must be rejected safely
+    suite.assert_cmd(admin, "SITE CHPASS ../../../../etc/passwd newpass", 200, None, "SITE CHPASS traversal username rejected safely")
+    suite.assert_cmd(admin, "NOOP", 200, "noop", "Session remains responsive after SITE CHPASS traversal username")
+
     suite.assert_cmd(admin, "QUIT", 221, "goodbye", "QUIT closes security defenses session")
     admin.close()
 

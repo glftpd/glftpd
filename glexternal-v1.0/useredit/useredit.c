@@ -77,16 +77,16 @@ int fill_user_struct(void)
 	dn = readdir(dirf);
 	if (!dn)
 	    break;
-	sprintf(path, "%s%s/users/%s", rootpath, datapath, dn->d_name);
+	snprintf(path, sizeof(path), "%s%s/users/%s", rootpath, datapath, dn->d_name);
 	stat(path, &st);
 	if (!S_ISREG(st.st_mode))
+	    continue;
+	if (strncasecmp("default.", dn->d_name, 8) == 0)
 	    continue;
 	users = (struct USERDATA *) malloc(sizeof(struct USERDATA));
 	if (!users)
 	    break;
-	if (strncasecmp("default.", dn->d_name, 8) == 0)
-	    continue;
-	strncpy(users->username, dn->d_name, sizeof(users->username));
+	snprintf(users->username, sizeof(users->username), "%s", dn->d_name);
 	(void) userstore(users, &first, &last);
     }
     closedir(dirf);

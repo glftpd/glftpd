@@ -5634,6 +5634,7 @@ int passive(int pasv_mode, unsigned int af)
     unsigned int chosen_af = af;
 
     uid_t oldid = geteuid();
+    int pasv_fd = -1;
 
     gl_close_data();
     usedefault = MODE_PASSIVE;
@@ -5700,8 +5701,6 @@ int passive(int pasv_mode, unsigned int af)
     if (!i && !j) {
         pasv_addr = report;
     }
-
-    int pasv_fd = -1;
 
     if (j == 1) {
         /* no matching pasv_addr to report found */
@@ -6967,6 +6966,10 @@ int main(int argc, char **argv, char **envp)
         stringreply(530, 621, 0);
         /*reply(530, "Chroot failed. Bad rootpath in glftpd.conf?"); */
         errorlog("Chroot failed. Bad rootpath in glftpd.conf?");
+        dologout(-1);
+    }
+    if (chdir("/") < 0) {
+        errorlog("chdir(\"/\") after chroot failed: %s", strerror(errno));
         dologout(-1);
     }
     if (access("/etc/localtime", R_OK) == 0)

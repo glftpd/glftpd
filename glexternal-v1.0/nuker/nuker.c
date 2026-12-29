@@ -61,8 +61,8 @@ int main(int argc, char **argv, char **envp)
 		    nuke_option = 1;
 		    --optind;
 		    while (optind < argc) {
-			strncat(nuke_msg, argv[optind++], sizeof(nuke_msg) - 1);
-			strcat(nuke_msg, " ");
+			strncat(nuke_msg, argv[optind++], sizeof(nuke_msg) - strlen(nuke_msg) - 1);
+			strncat(nuke_msg, " ", sizeof(nuke_msg) - strlen(nuke_msg) - 1);
 		    }
 		}
 		break;
@@ -74,8 +74,8 @@ int main(int argc, char **argv, char **envp)
 		    nuke_option = 2;
 		    --optind;
 		    while (optind < argc) {
-			strncat(nuke_msg, argv[optind++], sizeof(nuke_msg) - 1);
-			strcat(nuke_msg, " ");
+			strncat(nuke_msg, argv[optind++], sizeof(nuke_msg) - strlen(nuke_msg) - 1);
+			strncat(nuke_msg, " ", sizeof(nuke_msg) - strlen(nuke_msg) - 1);
 		    }
 		}
 		break;

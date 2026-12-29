@@ -2,6 +2,21 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Fix:	Redacted passwords and password-changing commands from debug/allinput logging, and
+	created log files with mode 0640 instead of inheriting the session umask;
+	initialized pasv_fd before error goto paths in passive(); fixed SITE USERS crash on a
+	whitespace-only argument; validated usernames before load_userfile() in SITE EMULATE,
+	SITE CHPASS and load_userfile() itself; added chdir("/") after chroot(); upgraded new
+	password hashes to PBKDF2-HMAC-SHA256 (100000 rounds, versioned '!' marker while keeping
+	legacy '$' hash verification); fixed glexternal nuker/unnuke brace termination, nukedir
+	directory scan bounds, and nuke_msg concatenation overflows; bounded glexternal ACL
+	include recursion; guarded empty-array sorting in glexternal stats; and fixed unterminated
+	username copying and a default.user leak in glexternal useredit.
+Fix:	Fixed valueless TAGLINE/USER heap over-read, off-by-one record.arg[MAX_ARGS] OOB write,
+	small-file alloca() buffer size, FD leak/TOCTOU in update_user(), malloc()/NUL checks,
+	signed char length truncation, and lock leak in glexternal-v1.0/common/userfile.c;
+	bounded -s section against ug.statsection[10] in glexternal-v1.0/stats/stats.c; and
+	added calloc() NULL check and size_t allocation guards in glexternal-v1.0/common/acl.c.
 Fix:	Fixed heap buffer over-read/over-write in load_groupfile() (glftpd-src/src/groupfile.c)
 	when a groupfile lacks a trailing newline, signed char length truncation in isgroupfile(),
 	and lock leaks on load failure in lockload_groupfile(); fixed matching small-file alloca()

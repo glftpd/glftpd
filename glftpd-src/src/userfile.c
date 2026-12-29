@@ -1056,6 +1056,11 @@ int load_userfile(char *username)
     struct USERRECORD record;
 
     ASSERT(username != ug.name);        // if this happens we will clear up the data of username parameter too
+    if (username == NULL || username[0] == '\0' || username[0] == '.' ||
+        strchr(username, '/') != NULL || strchr(username, ':') != NULL || strchr(username, '!') != NULL) {
+        errorlog("Err: refusing to load userfile with invalid username.");
+        return 1;
+    }
 
     clear_user_struct(&ug);
     gl_auto_check_strcpy(ug.name, username, sizeof(ug.name));

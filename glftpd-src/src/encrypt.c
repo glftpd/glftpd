@@ -7,22 +7,64 @@
 #include <time.h>
 
 #include <openssl/ssl.h>
+#include <openssl/evp.h>
+
+#define PW_KDF_LEGACY_ITERATIONS 100
+#define PW_KDF_ITERATIONS 100000
 
 void pw_autoconvert(char *uname, char *sha_digest);
+
+/* Hash with the given salt. legacy uses PBKDF2-HMAC-SHA1 (100 rounds, '$'
+ * marker); new hashes use PBKDF2-HMAC-SHA256 (100000 rounds, '!' marker).
+ * Both fit the same fixed password field length. */
+static int pw_hash_with_salt(const char *pwd, char *digest,
+                             const unsigned char *salt, int legacy)
+{
+    unsigned char md[SHA_DIGEST_LENGTH];
+    int mdlen = SHA_DIGEST_LENGTH, i;
+
+    if (legacy) {
+        if (PKCS5_PBKDF2_HMAC_SHA1(pwd, strlen(pwd), salt, SHA_SALT_LEN,
+                                   PW_KDF_LEGACY_ITERATIONS, mdlen, md) != 1) {
+            errorlog("PKCS5_PBKDF2_HMAC_SHA1 failed while encrypting password.");
+            return 0;
+        }
+    } else {
+        if (PKCS5_PBKDF2_HMAC(pwd, strlen(pwd), salt, SHA_SALT_LEN,
+                              PW_KDF_ITERATIONS, EVP_sha256(), mdlen, md) != 1) {
+            errorlog("PKCS5_PBKDF2_HMAC failed while encrypting password.");
+            return 0;
+        }
+    }
+
+    *digest++ = legacy ? '$' : '!';
+    for (i = 0; i < SHA_SALT_LEN; i++) {
+        sprintf(digest, "%02x", salt[i]);
+        digest += 2;
+    }
+    *digest++ = '$';
+    for (i = 0; i < mdlen; i++) {
+        sprintf(digest, "%02x", md[i]);
+        digest += 2;
+    }
+    *digest = '\0';
+    return 1;
+}
 
 /* Return 0 on OK, 1 on BAD */
 int pw_check(char *uname, char *clear, char *encryp)
 {
     char sha_digest[SHA_HEX_DIGEST];
-    char *salt;
+    const char *salt;
     unsigned char real_salt[SHA_SALT_LEN];
     char hexconvert[3];
     int i;
 
     bzero(hexconvert, sizeof(hexconvert));
-    if (strlen(encryp) == SHA_HEX_DIGEST - 1) {
-        salt = encryp;
-        salt++;
+    if (strlen(encryp) == SHA_HEX_DIGEST - 1 &&
+        (encryp[0] == '$' || encryp[0] == '!')) {
+        int legacy = (encryp[0] == '$');
+        salt = encryp + 1;
         for (i = 0; i < SHA_SALT_LEN; i++) {
             hexconvert[0] = *salt;
             salt++;
@@ -31,7 +73,7 @@ int pw_check(char *uname, char *clear, char *encryp)
             real_salt[i] = strtol(hexconvert, NULL, 16);
         }
 
-        if (!pw_encrypt(clear, sha_digest, real_salt))  //generate using old salt
+        if (!pw_hash_with_salt(clear, sha_digest, real_salt, legacy))
             return 1;
         if (strcmp(encryp, sha_digest) != 0)
             return 1;
@@ -44,8 +86,6 @@ int pw_check(char *uname, char *clear, char *encryp)
 
 int pw_encrypt(const char *pwd, char *digest, unsigned char *salt)
 {
-    unsigned char md[SHA_DIGEST_LENGTH];
-    int mdlen = SHA_DIGEST_LENGTH, i;
     unsigned char newsalt[SHA_SALT_LEN + 1];
 
     if (salt == NULL) {
@@ -55,28 +95,11 @@ int pw_encrypt(const char *pwd, char *digest, unsigned char *salt)
             /*reply(503, "Error getting rand bytes while encrypting password."); */
             return 0;
         }
+        return pw_hash_with_salt(pwd, digest, salt, 0);
     }
 
-    if (PKCS5_PBKDF2_HMAC_SHA1(pwd, strlen(pwd), salt, SHA_SALT_LEN, 100, mdlen, md) != 1) {
-        errorlog("PKCS5_PBKDF2_HMAC_SHA1 failed while encrypting password.");
-        return 0;
-    }
-
-    *digest = '$';
-    digest++;
-    for (i = 0; i < SHA_SALT_LEN; i++) {
-        sprintf(digest, "%02x", salt[i]);
-        digest += 2;
-    }
-    *digest = '$';
-    digest++;
-    for (i = 0; i < mdlen; i++) {
-        sprintf(digest, "%02x", md[i]);
-        digest += 2;
-    }
-    //fix the last /0 !!!
-    *digest = '\0';
-    return 1;
+    /* Compatibility path for callers passing an existing salt. */
+    return pw_hash_with_salt(pwd, digest, salt, 1);
 }
 
 void pw_autoconvert(char *uname, char *sha_digest)

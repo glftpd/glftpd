@@ -102,7 +102,8 @@ int get_ratio(struct UF user, char *path, int section)
     struct UF uftemp;
     int uftempused = 0;
 
-    if (user.statsection[section].ratio != -1)
+    if (section >= 0 && section < (int) (sizeof(user.statsection) / sizeof(user.statsection[0]))
+	&& user.statsection[section].ratio != -1)
 	ratio = user.statsection[section].ratio;
     else
 	ratio = user.statsection[0].ratio;	/* default ratio */
@@ -137,7 +138,7 @@ int invaliduser(char *checkname, int hideuser)
     struct stat st;
     char userpath[MAXPATHLEN];
     char *dot, *errdot;
-    char len;
+    size_t len;
 
     len = strlen(checkname);
     if (len > 4 && strncasecmp(".lock", checkname + len - 5, 5) == 0)
@@ -296,7 +297,7 @@ int update_user(struct UF user)
     char result = 0;
     uid_t oldid = geteuid(), owner = (uid_t) 0;
     gid_t group = (gid_t) 0;
-    off_t fsize = (off_t) 4096;
+    off_t fsize = (off_t) 8192;
     mode_t fmode;
 
     /* Don't update userfile if user is flagged ANONYMOUS */
@@ -387,6 +388,8 @@ int update_user(struct UF user)
 	    return 1;
 	}
 	fsize = st.st_size * 4;
+	if (fsize < 8192)
+	    fsize = 8192;
 	owner = st.st_uid;
 	group = st.st_gid;
 	fmode = st.st_mode;
@@ -493,18 +496,32 @@ int update_user(struct UF user)
 
     lseek(fdes, 0, L_SET);
     len = strlen(p);
-    if (write(fdes, p, len) != len || close(fdes) != 0) {
+    if (write(fdes, p, len) != (ssize_t) len) {
+	(void) close(fdes);
 	if (unlink(userlock) != 0)
 	    errorlog("Unable to remove temp userfile %s: %d", userlock, errno);
 	errorlog("Creation of userfile for %s failed.", userfile);
+	result++;
     } else {
-	/* We use rename so the inode changes */
-	if (rename(userlock, userfile) != 0)
-	    errorlog("Couldn't update userfile for %s, rename error is %d", userfile, errno);
-	if (chown(userfile, (uid_t) owner, (gid_t) group) != 0)	/* Keep old owner and group info */
+	if (fchown(fdes, (uid_t) owner, (gid_t) group) != 0) {	/* Keep old owner and group info */
 	    errorlog("Chown on userfile %s failed", userfile);
-	if (chmod(userfile, (mode_t) fmode) != 0)	/* Keep old permissions */
+	    result++;
+	}
+	if (fchmod(fdes, (mode_t) (fmode & 07777)) != 0) {	/* Keep old permissions */
 	    errorlog("Chmod on userfile %s failed", userfile);
+	    result++;
+	}
+	if (close(fdes) != 0) {
+	    if (unlink(userlock) != 0)
+		errorlog("Unable to remove temp userfile %s: %d", userlock, errno);
+	    errorlog("Creation of userfile for %s failed.", userfile);
+	    result++;
+	} else if (rename(userlock, userfile) != 0) {
+	    /* We use rename so the inode changes */
+	    errorlog("Couldn't update userfile for %s, rename error is %d", userfile, errno);
+	    (void) unlink(userlock);
+	    result++;
+	}
     }
   end:
     /*
@@ -538,20 +555,20 @@ int copy_user(struct UF *dst, struct UF *src)
 	dst->ip = NULL;
 	while (ip_ptr != NULL) {
 	    if (ip_ptr->host[0] != '\0') {	/* Skip empty entries */
+		struct IPS *node = (struct IPS *) malloc(sizeof(struct IPS));
+		if (!node)
+		    break;
+		node->is_dns = ip_ptr->is_dns;
+		snprintf(node->host, sizeof(node->host), "%s", ip_ptr->host);
+		node->next = NULL;
 		if (dst->ip == NULL) {
-		    dst->ip = (struct IPS *) malloc(sizeof(struct IPS));
-		    ip_ptr2 = dst->ip;
+		    dst->ip = node;
 		} else {
 		    ip_ptr2 = dst->ip;
 		    while (ip_ptr2->next != NULL)
 			ip_ptr2 = ip_ptr2->next;
-		    ip_ptr2->next = (struct IPS *) malloc(sizeof(struct IPS));
-		    ip_ptr2 = ip_ptr2->next;
+		    ip_ptr2->next = node;
 		}
-		ip_ptr2->is_dns = ip_ptr->is_dns;
-		strncpy(ip_ptr2->host, ip_ptr->host, sizeof(ip_ptr2->host));
-		ip_ptr2->host[sizeof(ip_ptr2->host) - 1] = '\0';
-		ip_ptr2->next = NULL;
 	    }
 	    ip_ptr = ip_ptr->next;
 	}
@@ -675,7 +692,7 @@ void userfile_parseval(struct USERRECORD lvalue)
 	return;
     }
     if (strcmp(lvalue.keyword, "DIR") == 0) {
-	strncpy(ug.startup_dir, lvalue.arg[0], sizeof(ug.startup_dir));
+	snprintf(ug.startup_dir, sizeof(ug.startup_dir), "%s", lvalue.arg[0]);
 	trim(ug.startup_dir);
 	return;
     }
@@ -683,7 +700,7 @@ void userfile_parseval(struct USERRECORD lvalue)
     if (strcmp(lvalue.keyword, "ADDED") == 0) {
 	ug.added_on = atol(lvalue.arg[0]);
 	if (lvalue.arg[1]) {
-	    strncpy(ug.added_by, lvalue.arg[1], sizeof(ug.added_by));
+	    snprintf(ug.added_by, sizeof(ug.added_by), "%s", lvalue.arg[1]);
 	    trim(ug.added_by);
 	}
 	return;
@@ -695,7 +712,7 @@ void userfile_parseval(struct USERRECORD lvalue)
     }
 
     if (strcmp(lvalue.keyword, "FLAGS") == 0) {
-	strncpy(ug.flags, lvalue.arg[0], sizeof(ug.flags));
+	snprintf(ug.flags, sizeof(ug.flags), "%s", lvalue.arg[0]);
 	trim(ug.flags);
 	return;
     }
@@ -916,25 +933,21 @@ void userfile_parseval(struct USERRECORD lvalue)
     }
 
     if (strcmp(lvalue.keyword, "IP") == 0 || strcmp(lvalue.keyword, "DNS") == 0) {
+	struct IPS *node = (struct IPS *) malloc(sizeof(struct IPS));
+	if (!node)
+	    return;
+	node->is_dns = (strcmp(lvalue.keyword, "DNS") == 0) ? 1 : 0;
+	snprintf(node->host, sizeof(node->host), "%s", lvalue.arg[0]);
+	node->next = NULL;
+	trim(node->host);
 	if (ug.ip == NULL) {
-	    ug.ip = (struct IPS *) malloc(sizeof(struct IPS));
-	    ip_ptr = ug.ip;
+	    ug.ip = node;
 	} else {
 	    ip_ptr = ug.ip;
 	    while (ip_ptr->next != NULL)
 		ip_ptr = ip_ptr->next;
-	    ip_ptr->next = (struct IPS *) malloc(sizeof(struct IPS));
-	    ip_ptr = ip_ptr->next;
+	    ip_ptr->next = node;
 	}
-
-	ip_ptr->is_dns = 0;
-	if (strcmp(lvalue.keyword, "DNS") == 0) {
-	    ip_ptr->is_dns = 1;
-	}
-
-	strncpy(ip_ptr->host, lvalue.arg[0], sizeof(ip_ptr->host));
-	ip_ptr->next = NULL;
-	trim(ip_ptr->host);
 	return;
     }
     // this is for default.group files 
@@ -942,13 +955,13 @@ void userfile_parseval(struct USERRECORD lvalue)
 	char *tmpptr;
 	if ((tmpptr = strstr(lvalue.arg[0], "$gluser"))) {
 	    *tmpptr++ = '\0';
-	    strncpy(defhomedir, lvalue.arg[0], sizeof(defhomedir));	// copy 1st part 
+	    snprintf(defhomedir, sizeof(defhomedir), "%s", lvalue.arg[0]);	// copy 1st part
 	    strncat(defhomedir, newusername, sizeof(defhomedir) - strlen(defhomedir) - 1);	// append username 
 	    tmpptr = strchr(tmpptr, '/');	// check if there are more directories 
 	    if (tmpptr)		// if so 
 		strncat(defhomedir, tmpptr, sizeof(defhomedir) - strlen(defhomedir) - 1);	// append them 
 	} else
-	    strncpy(defhomedir, lvalue.arg[0], sizeof(defhomedir));
+	    snprintf(defhomedir, sizeof(defhomedir), "%s", lvalue.arg[0]);
 	trim(defhomedir);
 	return;
     }
@@ -967,16 +980,21 @@ int load_userfile(char *username)
 
     if (username == ug.name)
 	return 0;		/* no need to load again */
+    if (username == NULL || username[0] == '\0' || username[0] == '.' ||
+	strchr(username, '/') != NULL || strchr(username, ':') != NULL || strchr(username, '!') != NULL) {
+	errorlog("Err: refusing to load userfile with invalid username.");
+	return 1;
+    }
 
     clear_user_struct(&ug);
-    strncpy(ug.name, username, sizeof(ug.name));
+    snprintf(ug.name, sizeof(ug.name), "%s", username);
 
     snprintf(fname_buff, sizeof(fname_buff), "%s%s/users/%s", rootpath, datapath, ug.name);
     if ((userfile = fopen(fname_buff, "r")) == NULL) {
 	errorlog("Err: Userfile for %s could not be opened. (%s,rootpath=%s,datapath=%s)\n", ug.name, fname_buff, rootpath, datapath);
 	return 1;
     }
-    if (fstat(fileno(userfile), &finfo) != 0) {
+    if (fstat(fileno(userfile), &finfo) != 0 || finfo.st_size < 0) {
 	errorlog("Err: Userfile for %s is bad.", ug.name);
 	fclose(userfile);
 	return 1;
@@ -984,7 +1002,7 @@ int load_userfile(char *username)
     if (finfo.st_size == 0) {
 	aclbuf = (char *) calloc(1, 1);
     } else {
-	if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
+	if (!(aclbuf = (char *) malloc((size_t) finfo.st_size + 1))) {
 	    (void) fclose(userfile);
 	    return 1;
 	}
@@ -1021,20 +1039,21 @@ int load_userfile(char *username)
 	ptr = strtok(line, " \t\r\n");
 	if (ptr) {
 	    if (strcmp(ptr, "TAGLINE") == 0) {
-		strncpy(ug.tagline, line + 8, sizeof(ug.tagline));
+		char *val = strtok(NULL, "");
+		snprintf(ug.tagline, sizeof(ug.tagline), "%s", val ? val : "");
 		trim(ug.tagline);
 		continue;
 	    }
 	    if (strcmp(ptr, "USER") == 0) {
-		strncpy(ug.custom, line + 5, sizeof(ug.custom));
+		char *val = strtok(NULL, "");
+		snprintf(ug.custom, sizeof(ug.custom), "%s", val ? val : "");
 		trim(ug.custom);
 		continue;
 	    }
-	    strncpy(record.keyword, ptr, sizeof(record.keyword));
-	    record.keyword[sizeof(record.keyword) - 1] = '\0';
+	    snprintf(record.keyword, sizeof(record.keyword), "%s", ptr);
 	    cnt = 0;
 	    while ((ptr = strtok(NULL, " \t\r\n")) != NULL) {
-		if (cnt > MAX_ARGS)	/*MAX ARGS allowed in LINE */
+		if (cnt >= MAX_ARGS)	/* MAX ARGS allowed in LINE */
 		    break;
 		record.arg[cnt++] = ptr;
 	    }
@@ -1168,5 +1187,9 @@ int lockload_userfile(char *username)
     /* lock_userfile() already does invaliduser() */
     if (lock_userfile(username))	/* calls wait_for_unlock first itself */
 	return 1;		/* couldn't lock */
-    return load_userfile(username);	/* wow, now that's a surprise =) */
+    if (load_userfile(username)) {
+	unlock_userfile(username);
+	return 1;
+    }
+    return 0;
 }

@@ -283,7 +283,9 @@ void list_detail(int msgcode, char *args)
 
     memset(sendstr, '\0', sizeof(sendstr));
     gl_trunc_strcpy(args2, args, sizeof(args2));
-    if ((tokptr = strtok(args2, " ")) != NULL) {
+    if ((tokptr = strtok(args2, " ")) == NULL)
+        tokptr = "ALL";
+    {
         if (tokptr[0] == '=') {
             groupname = tokptr + 1;
             if (!isgroup(groupname, 1, 1, 0)) {
@@ -300,7 +302,7 @@ void list_detail(int msgcode, char *args)
     }
 
     len = strlen(tokptr);
-    if (tokptr[len - 1] == '*')
+    if (len > 0 && tokptr[len - 1] == '*')
         namematch = len - 1;    /* how many characters to compare */
     stringreply(msgcode, 578, 1);
     /*lreply(msgcode, "!GD!getailed !GU!gser !GL!gisting...!0"); */

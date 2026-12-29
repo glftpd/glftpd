@@ -432,7 +432,7 @@ USER SP username CRLF
     {
         if (emulator || has_access("-emulate", 1, 0, NULL))
         {
-            if (load_userfile($6) != 0)
+            if (invaliduser($6, 0) || load_userfile($6) != 0)
                 stringreply(200, 370, 0, $6);
             /*reply(200, "!HError loading userfile for %s!0", $6); */
             else
@@ -3411,6 +3411,25 @@ struct tab *lookup(register struct tab *p, char *cmd)
 
 #include <arpa/telnet.h>
 
+static int log_command_matches(const char *s, const char *prefix)
+{
+    size_t len = strlen(prefix);
+    if (strncasecmp(s, prefix, len) != 0)
+        return 0;
+    return s[len] == '\0' || s[len] == ' ' || s[len] == '\t' || s[len] == '\r' || s[len] == '\n';
+}
+
+static const char *log_command_redacted(const char *s)
+{
+    if (log_command_matches(s, "PASS") ||
+        log_command_matches(s, "SITE PASSWD") ||
+        log_command_matches(s, "SITE CHPASS") ||
+        log_command_matches(s, "SITE ADDUSER") ||
+        log_command_matches(s, "SITE GADDUSER"))
+        return "<redacted>";
+    return s;
+}
+
 /*
 * gl_getline - a hacked up version of fgets to ignore TELNET escape codes.
 */
@@ -3418,7 +3437,6 @@ int gl_getline(char *s, int n)
 {
     register int c;
     register char *cs;
-    char *passtext = "PASS password\r\n";
 
     cs = s;
 
@@ -3478,13 +3496,8 @@ int gl_getline(char *s, int n)
     *cs++ = '\0';
 
     if (debug)
-    {
-        if (strncasecmp(passtext, s, 5) == 0)
-            errorlog("command: %s", passtext);
-        else
-            errorlog("command: %s", s);
-    }
-    log_debug(DEBUGLEVEL_ALLINPUT, "read line %s", s);
+        errorlog("command: %s", log_command_redacted(s));
+    log_debug(DEBUGLEVEL_ALLINPUT, "read line %s", log_command_redacted(s));
     return 1;
 }
 

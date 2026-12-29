@@ -146,7 +146,7 @@ static void print_groupstat(char *title, int which)
  ##  Group          Group Description                  # Files          Size  M#\n\
 --------------------------------------------------------------------------------\n", title);
     index = (display_order == 1) ? 1 : num_groups;
-    for (p = groups, last = groups + num_groups, i = 0; p != last && i < display_num; p++) {
+    for (p = groups, last = groups ? groups + num_groups : groups, i = 0; p != last && i < display_num; p++) {
 	groupstat *g = (*p);
 	xferstat *xs = NULL;
 	switch (which) {
@@ -183,7 +183,7 @@ static void print_user_nukes()
  ##  Username                 Tagline                        # Nuked  Total Size\n\
 --------------------------------------------------------------------------------\n");
 
-    for (p = users, last = users + num_users, i = 0; p != last && i < display_num; p++) {
+    for (p = users, last = users ? users + num_users : users, i = 0; p != last && i < display_num; p++) {
 	userstat *u = (*p);
 	i++;
 	printf("[%02d] %-24.24s %-30.30s %7d %8.0f%s\n", i, u->username, u->tagline, u->nukes, calc_display_val(u->bytes_nuked << 10, sizeindex), sizeunits[sizeindex]);
@@ -199,7 +199,7 @@ static void print_userstat(char *title, int which)
  ##  Username                 Tagline               # Files        Size    %s\n\
 --------------------------------------------------------------------------------\n", title, speedunits[speedindex]);
     index = (display_order == 1) ? 1 : num_users;
-    for (p = users, last = users + num_users, i = 0; p != last && i < display_num; p++) {
+    for (p = users, last = users ? users + num_users : users, i = 0; p != last && i < display_num; p++) {
 	userstat *u = (*p);
 	xferstat *xs = NULL;
 	switch (which) {
@@ -394,6 +394,8 @@ static void users_sort_r(const userstat ** left, const userstat ** right)
 
 static inline void users_sort()
 {
+    if (users == NULL || num_users < 2)
+	return;
     users_sort_r((const userstat **) users, (const userstat **) users + num_users - 1);
 }
 
@@ -446,6 +448,8 @@ static void groups_sort_r(const groupstat ** left, const groupstat ** right)
 
 static void groups_sort()
 {
+    if (groups == NULL || num_groups < 2)
+	return;
     groups_sort_r((const groupstat **) groups, (const groupstat **) groups + num_groups - 1);
 }
 
@@ -730,8 +734,12 @@ int main(int argc, char **argv)
 	    break;
 	case 's':
 	    section = atoi(optarg);
-	    //      if (section > 0)
-	    //      section = section * 3;
+	    if (section < 0 || section >= (int) (sizeof(ug.statsection) / sizeof(ug.statsection[0]))) {
+		fprintf(stderr, "Invalid section %d (valid range: 0-%zu)\n",
+			section, (sizeof(ug.statsection) / sizeof(ug.statsection[0])) - 1);
+		end = 1;
+		break;
+	    }
 	    match = 1;
 	    break;
 	case 'o':

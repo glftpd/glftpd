@@ -696,13 +696,17 @@ void nuke(int msg, char *args)
     /* Get dir to nuke & count bytes */
     if ((tokptr = strchr(args, '{')) != NULL) {
 	tokptr++;
-	for (ct = 0; ct < MAXPATHLEN; ct++) {
-	    if (tokptr[ct] == '}')
+	for (ct = 0; ct < MAXPATHLEN - 1; ct++) {
+	    if (tokptr[ct] == '}' || tokptr[ct] == '\0')
 		break;
 	    args++;
 	    nukedir[ct] = tokptr[ct];
 	}
-	nukedir[ct + 1] = '\0';
+	nukedir[ct] = '\0';
+	if (nukedir[0] == '\0') {
+	    printf("Directory not specified.\n");
+	    return;
+	}
 	tokptr = strtok(args, " ");
     } else {
 	tokptr = strtok(args, " ");
@@ -830,13 +834,17 @@ void unnuke(int msgcode, char *args)
     /* Get dir to unnuke */
     if ((tokptr = strchr(args, '{')) != NULL) {
 	tokptr++;
-	for (ct = 0; ct < MAXPATHLEN; ct++) {
-	    if (tokptr[ct] == '}')
+	for (ct = 0; ct < MAXPATHLEN - 1; ct++) {
+	    if (tokptr[ct] == '}' || tokptr[ct] == '\0')
 		break;
 	    args++;
 	    nukedir[ct] = tokptr[ct];
 	}
-	nukedir[ct + 1] = '\0';
+	nukedir[ct] = '\0';
+	if (nukedir[0] == '\0') {
+	    printf("Directory not specified.\n");
+	    return;
+	}
 	tokptr = strtok(args, " ");
     } else {
 	tokptr = strtok(args, " ");
@@ -947,24 +955,27 @@ void unnuke(int msgcode, char *args)
     dirlog_edit(namebuf, NULL, 2);
 
     dirf = opendir(namebuf);
-    while ((dn = readdir(dirf))) {	/* Get multiplier from nukedir */
+    while (dirf && (dn = readdir(dirf))) {	/* Get multiplier from nukedir */
 	snprintf(filebuf, sizeof(filebuf), "%s/%s", namebuf, dn->d_name);
 	stat(filebuf, &st);
 
 	if ((!S_ISLNK(st.st_mode)) && S_ISDIR(st.st_mode) && !strncmp(dn->d_name, "NUKED ", 6)) {
 	    ct = 0;
-	    while (dn->d_name[ct + 6] != 'x') {
+	    while (dn->d_name[ct + 6] != '\0' && dn->d_name[ct + 6] != 'x' && (size_t) ct < sizeof(workbuf) - 1) {
 		workbuf[ct] = dn->d_name[ct + 6];
 		++ct;
 	    }
 	    workbuf[ct] = '\0';
-	    multiplier = atoi(workbuf);
-	    if (rmdir(filebuf) == -1)
+	    if (dn->d_name[ct + 6] == 'x' && ct > 0) {
+		multiplier = atoi(workbuf);
+		if (rmdir(filebuf) == 0 || errno == ENOTEMPTY || errno == EEXIST)
+		    break;
 		printf("Error %d: %s (%s)\n", errno, strerror(errno), filebuf);
-	    break;
+	    }
 	}
     }
-    closedir(dirf);
+    if (dirf)
+	closedir(dirf);
 
     if (get_total_dir_size(namebuf) <= size_limit) {
            unsigned long long amnt = 0, nuke_credits = 0;
