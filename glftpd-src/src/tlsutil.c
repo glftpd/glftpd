@@ -642,36 +642,28 @@ static int tls_normalize_cert_pair(char **cert, char **key, const char *label)
         return 0;
 
     {
-        char *resolved = file_fullpath(*cert);
-        if (!resolved) {
-            errorlog("%s certificate file not found: %s", label, *cert);
+        char *orig = strdup(*cert);
+        check_file_tls(cert);
+        if (!*cert) {
+            errorlog("%s certificate file not found: %s", label, orig ? orig : "(unknown)");
+            free(orig);
             return 1;
         }
-        if (resolved != *cert) {
-            char *copy = strdup(resolved);
-            if (!copy)
-                return 1;
-            free(*cert);
-            *cert = copy;
-        }
+        free(orig);
     }
     if (!*key) {
         *key = strdup(*cert);
         return *key != NULL ? 0 : 1;
     }
     {
-        char *resolved = file_fullpath(*key);
-        if (!resolved) {
-            errorlog("%s key file not found: %s", label, *key);
+        char *orig = strdup(*key);
+        check_file_tls(key);
+        if (!*key) {
+            errorlog("%s key file not found: %s", label, orig ? orig : "(unknown)");
+            free(orig);
             return 1;
         }
-        if (resolved != *key) {
-            char *copy = strdup(resolved);
-            if (!copy)
-                return 1;
-            free(*key);
-            *key = copy;
-        }
+        free(orig);
     }
     return 0;
 }
