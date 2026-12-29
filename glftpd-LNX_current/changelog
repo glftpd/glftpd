@@ -2,6 +2,11 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Fix:	Allowed valid 0-length vsnprintf() output (res >= 0 instead of res > 0) in
+	gl_sprintf_internal() and gl_trunc_sprintf_internal(), guarded dest_size/destlen
+	underflow in gl_trunc_strcat() (glsecurity.h), and replaced the stray "\%s"
+	gl_trunc_sprintf() in pids.c (SITE SWHO) with gl_trunc_strcpy() to prevent assertion
+	crashes when a concurrent SHM slot has an empty status string.
 Fix:	Guarded missing/empty stats body cookie templates across all 17 site_stats() and
 	print_nuke() paths against NULL pointer dereferences, added malloc() checks in
 	build_info()/accum_stats(), and truncated oversized SITE stats args in stats.c;
