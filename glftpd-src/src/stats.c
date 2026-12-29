@@ -122,7 +122,8 @@ int print_nuke(void)
     cc.cookie_count = 0;
     if (!(getacookie("nuketop.body", &cookie) && COOKIE[0])) {
         readcookies("nuketop.body");
-        getacookie("nuketop.body", &cookie);
+        if (!(getacookie("nuketop.body", &cookie) && COOKIE[0]))
+            return 0;
     }
 
     while (1) {
@@ -349,15 +350,17 @@ int build_info(int build, char *group)
             continue;
         if (group != NULL && !isingroup(group))
             continue;
-        if (uptr == NULL) {
-            uptr = (struct unode *) malloc(sizeof(struct unode));
-        } else {
-            uptr->next = (struct unode *) malloc(sizeof(struct unode));
-            uptr = uptr->next;
+        {
+            struct unode *node = (struct unode *) malloc(sizeof(struct unode));
+            if (node == NULL)
+                break;
+            clear_user(node);
+            if (uptr == NULL)
+                uhead = node;
+            else
+                uptr->next = node;
+            uptr = node;
         }
-        if (!uhead)
-            uhead = uptr;
-        clear_user(uptr);
         switch (build) {
         case 1:
             uf_into_user();
@@ -592,14 +595,15 @@ void accum_stats(int method)
     ghead = NULL;
     gptr = NULL;
     while (grf) {
-        if (gptr) {
-            gptr->next = (struct gnode *) malloc(sizeof(struct gnode));
-            gptr = gptr->next;
-        } else
-            gptr = (struct gnode *) malloc(sizeof(struct gnode));
-        clear_group(gptr);
-        if (ghead == NULL)
-            ghead = gptr;
+        struct gnode *node = (struct gnode *) malloc(sizeof(struct gnode));
+        if (node == NULL)
+            break;
+        clear_group(node);
+        if (gptr == NULL)
+            ghead = node;
+        else
+            gptr->next = node;
+        gptr = node;
         gl_auto_check_strcpy(gptr->group.name, grf->grf_entry->gr_name, sizeof(gptr->group.name));
         gl_auto_check_strcpy(gptr->group.passwd, grf->grf_entry->gr_passwd, sizeof(gptr->group.passwd));
         grf = grf->grf_next;
@@ -620,6 +624,19 @@ void accum_stats(int method)
     closedir(dirf);
 }
 
+static int load_stats_cookie(char *name)
+{
+    struct aclcookie *cookie = NULL;
+
+    if (!(getacookie(name, &cookie) && COOKIE[0])) {
+        readcookies(name);
+        if (!(getacookie(name, &cookie) && COOKIE[0]))
+            return 0;
+    }
+    gl_trunc_strcpy(statsline, COOKIE, sizeof(statsline));
+    return 1;
+}
+
 void site_stats(int code, int stat, char *args)
 {
     struct aclmember *entry = NULL;
@@ -628,13 +645,12 @@ void site_stats(int code, int stat, char *args)
     int cnt = 0;
     struct unode *utmp;
     struct gnode *gtmp;
-    struct aclcookie *cookie = NULL;
 
     msgcode = code;
     num_users = 0;
 
     keyword[0] = '\0';
-    gl_auto_check_strcpy(tmpargs, args, sizeof(tmpargs));
+    gl_trunc_strcpy(tmpargs, args ? args : "", sizeof(tmpargs));
 
     display_num = 0;
     num = strtok(tmpargs, " ");
@@ -696,14 +712,11 @@ void site_stats(int code, int stat, char *args)
         build_info(2, grpname);
         if (uhead != NULL)
             qs_list_up();
-        if (!(getacookie("wkup.body", &cookie) && COOKIE[0])) {
-            readcookies("wkup.body");
-            getacookie("wkup.body", &cookie);
+        if (load_stats_cookie("wkup.body")) {
+            show_text(msgcode, "%swkup.head", keyword);
+            print_up();
+            show_text(msgcode, "%swkup.foot", keyword);
         }
-        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
-        show_text(msgcode, "%swkup.head", keyword);
-        print_up();
-        show_text(msgcode, "%swkup.foot", keyword);
         break;
 
         /* week down user */
@@ -711,14 +724,11 @@ void site_stats(int code, int stat, char *args)
         build_info(2, grpname);
         if (uhead != NULL)
             qs_list_down();
-        if (!(getacookie("wkdn.body", &cookie) && COOKIE[0])) {
-            readcookies("wkdn.body");
-            getacookie("wkdn.body", &cookie);
+        if (load_stats_cookie("wkdn.body")) {
+            show_text(msgcode, "%swkdn.head", keyword);
+            print_down();
+            show_text(msgcode, "%swkdn.foot", keyword);
         }
-        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
-        show_text(msgcode, "%swkdn.head", keyword);
-        print_down();
-        show_text(msgcode, "%swkdn.foot", keyword);
         break;
 
         /* day up user */
@@ -726,14 +736,11 @@ void site_stats(int code, int stat, char *args)
         build_info(3, grpname);
         if (uhead != NULL)
             qs_list_up();
-        if (!(getacookie("dayup.body", &cookie) && COOKIE[0])) {
-            readcookies("dayup.body");
-            getacookie("dayup.body", &cookie);
+        if (load_stats_cookie("dayup.body")) {
+            show_text(msgcode, "%sdayup.head", keyword);
+            print_up();
+            show_text(msgcode, "%sdayup.foot", keyword);
         }
-        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
-        show_text(msgcode, "%sdayup.head", keyword);
-        print_up();
-        show_text(msgcode, "%sdayup.foot", keyword);
         break;
 
         /* day down user */
@@ -741,14 +748,11 @@ void site_stats(int code, int stat, char *args)
         build_info(3, grpname);
         if (uhead != NULL)
             qs_list_down();
-        if (!(getacookie("daydn.body", &cookie) && COOKIE[0])) {
-            readcookies("daydn.body");
-            getacookie("daydn.body", &cookie);
+        if (load_stats_cookie("daydn.body")) {
+            show_text(msgcode, "%sdaydn.head", keyword);
+            print_down();
+            show_text(msgcode, "%sdaydn.foot", keyword);
         }
-        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
-        show_text(msgcode, "%sdaydn.head", keyword);
-        print_down();
-        show_text(msgcode, "%sdaydn.foot", keyword);
         break;
 
         /* month up user */
@@ -756,14 +760,11 @@ void site_stats(int code, int stat, char *args)
         build_info(4, grpname);
         if (uhead != NULL)
             qs_list_up();
-        if (!(getacookie("monthup.body", &cookie) && COOKIE[0])) {
-            readcookies("monthup.body");
-            getacookie("monthup.body", &cookie);
+        if (load_stats_cookie("monthup.body")) {
+            show_text(msgcode, "%smonthup.head", keyword);
+            print_up();
+            show_text(msgcode, "%smonthup.foot", keyword);
         }
-        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
-        show_text(msgcode, "%smonthup.head", keyword);
-        print_up();
-        show_text(msgcode, "%smonthup.foot", keyword);
         break;
 
         /* month down user */
@@ -771,14 +772,11 @@ void site_stats(int code, int stat, char *args)
         build_info(4, grpname);
         if (uhead != NULL)
             qs_list_down();
-        if (!(getacookie("monthdn.body", &cookie) && COOKIE[0])) {
-            readcookies("monthdn.body");
-            getacookie("monthdn.body", &cookie);
+        if (load_stats_cookie("monthdn.body")) {
+            show_text(msgcode, "%smonthdn.head", keyword);
+            print_down();
+            show_text(msgcode, "%smonthdn.foot", keyword);
         }
-        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
-        show_text(msgcode, "%smonthdn.head", keyword);
-        print_down();
-        show_text(msgcode, "%smonthdn.foot", keyword);
         break;
 
         /* alltime up user */
@@ -786,14 +784,11 @@ void site_stats(int code, int stat, char *args)
         build_info(1, grpname);
         if (uhead != NULL)
             qs_list_up();
-        if (!(getacookie("alup.body", &cookie) && COOKIE[0])) {
-            readcookies("alup.body");
-            getacookie("alup.body", &cookie);
+        if (load_stats_cookie("alup.body")) {
+            show_text(msgcode, "%salup.head", keyword);
+            print_up();
+            show_text(msgcode, "%salup.foot", keyword);
         }
-        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
-        show_text(msgcode, "%salup.head", keyword);
-        print_up();
-        show_text(msgcode, "%salup.foot", keyword);
         break;
 
         /* alltime down user */
@@ -801,14 +796,11 @@ void site_stats(int code, int stat, char *args)
         build_info(1, grpname);
         if (uhead != NULL)
             qs_list_down();
-        if (!(getacookie("aldn.body", &cookie) && COOKIE[0])) {
-            readcookies("aldn.body");
-            getacookie("aldn.body", &cookie);
+        if (load_stats_cookie("aldn.body")) {
+            show_text(msgcode, "%saldn.head", keyword);
+            print_down();
+            show_text(msgcode, "%saldn.foot", keyword);
         }
-        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
-        show_text(msgcode, "%saldn.head", keyword);
-        print_down();
-        show_text(msgcode, "%saldn.foot", keyword);
         break;
 
         /* NUKE top */
@@ -826,14 +818,11 @@ void site_stats(int code, int stat, char *args)
         accum_stats(1);
         if (ghead != NULL)
             qs_list_gup();
-        if (!(getacookie("gpal.body", &cookie) && COOKIE[0])) {
-            readcookies("gpal.body");
-            getacookie("gpal.body", &cookie);
+        if (load_stats_cookie("gpal.body")) {
+            show_text(msgcode, "%sgpal.head", keyword);
+            output_grouptops();
+            show_text(msgcode, "%sgpal.foot", keyword);
         }
-        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
-        show_text(msgcode, "%sgpal.head", keyword);
-        output_grouptops();
-        show_text(msgcode, "%sgpal.foot", keyword);
         break;
 
         /* week up group */
@@ -841,14 +830,11 @@ void site_stats(int code, int stat, char *args)
         accum_stats(2);
         if (ghead != NULL)
             qs_list_gup();
-        if (!(getacookie("gpwk.body", &cookie) && COOKIE[0])) {
-            readcookies("gpwk.body");
-            getacookie("gpwk.body", &cookie);
+        if (load_stats_cookie("gpwk.body")) {
+            show_text(msgcode, "%sgpwk.head", keyword);
+            output_grouptops();
+            show_text(msgcode, "%sgpwk.foot", keyword);
         }
-        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
-        show_text(msgcode, "%sgpwk.head", keyword);
-        output_grouptops();
-        show_text(msgcode, "%sgpwk.foot", keyword);
         break;
 
         /* week down group */
@@ -856,14 +842,11 @@ void site_stats(int code, int stat, char *args)
         accum_stats(2);
         if (ghead != NULL)
             qs_list_gdn();
-        if (!(getacookie("gpwd.body", &cookie) && COOKIE[0])) {
-            readcookies("gpwd.body");
-            getacookie("gpwd.body", &cookie);
+        if (load_stats_cookie("gpwd.body")) {
+            show_text(msgcode, "%sgpwd.head", keyword);
+            output_groupdown();
+            show_text(msgcode, "%sgpwd.foot", keyword);
         }
-        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
-        show_text(msgcode, "%sgpwd.head", keyword);
-        output_groupdown();
-        show_text(msgcode, "%sgpwd.foot", keyword);
         break;
 
         /* all down group */
@@ -871,14 +854,11 @@ void site_stats(int code, int stat, char *args)
         accum_stats(1);
         if (ghead != NULL)
             qs_list_gdn();
-        if (!(getacookie("gpad.body", &cookie) && COOKIE[0])) {
-            readcookies("gpad.body");
-            getacookie("gpad.body", &cookie);
+        if (load_stats_cookie("gpad.body")) {
+            show_text(msgcode, "%sgpad.head", keyword);
+            output_groupdown();
+            show_text(msgcode, "%sgpad.foot", keyword);
         }
-        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
-        show_text(msgcode, "%sgpad.head", keyword);
-        output_groupdown();
-        show_text(msgcode, "%sgpad.foot", keyword);
         break;
 
         /* month up group */
@@ -886,14 +866,11 @@ void site_stats(int code, int stat, char *args)
         accum_stats(3);
         if (ghead != NULL)
             qs_list_gup();
-        if (!(getacookie("gpmu.body", &cookie) && COOKIE[0])) {
-            readcookies("gpmu.body");
-            getacookie("gpmu.body", &cookie);
+        if (load_stats_cookie("gpmu.body")) {
+            show_text(msgcode, "%sgpmu.head", keyword);
+            output_grouptops();
+            show_text(msgcode, "%sgpmu.foot", keyword);
         }
-        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
-        show_text(msgcode, "%sgpmu.head", keyword);
-        output_grouptops();
-        show_text(msgcode, "%sgpmu.foot", keyword);
         break;
 
         /* month down group */
@@ -901,14 +878,11 @@ void site_stats(int code, int stat, char *args)
         accum_stats(3);
         if (ghead != NULL)
             qs_list_gdn();
-        if (!(getacookie("gpmd.body", &cookie) && COOKIE[0])) {
-            readcookies("gpmd.body");
-            getacookie("gpmd.body", &cookie);
+        if (load_stats_cookie("gpmd.body")) {
+            show_text(msgcode, "%sgpmd.head", keyword);
+            output_groupdown();
+            show_text(msgcode, "%sgpmd.foot", keyword);
         }
-        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
-        show_text(msgcode, "%sgpmd.head", keyword);
-        output_groupdown();
-        show_text(msgcode, "%sgpmd.foot", keyword);
         break;
 
         /* day up group */
@@ -916,14 +890,11 @@ void site_stats(int code, int stat, char *args)
         accum_stats(4);
         if (ghead != NULL)
             qs_list_gup();
-        if (!(getacookie("gpdu.body", &cookie) && COOKIE[0])) {
-            readcookies("gpdu.body");
-            getacookie("gpdu.body", &cookie);
+        if (load_stats_cookie("gpdu.body")) {
+            show_text(msgcode, "%sgpdu.head", keyword);
+            output_grouptops();
+            show_text(msgcode, "%sgpdu.foot", keyword);
         }
-        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
-        show_text(msgcode, "%sgpdu.head", keyword);
-        output_grouptops();
-        show_text(msgcode, "%sgpdu.foot", keyword);
         break;
 
         /* day down group */
@@ -931,14 +902,11 @@ void site_stats(int code, int stat, char *args)
         accum_stats(4);
         if (ghead != NULL)
             qs_list_gdn();
-        if (!(getacookie("gpdd.body", &cookie) && COOKIE[0])) {
-            readcookies("gpdd.body");
-            getacookie("gpdd.body", &cookie);
+        if (load_stats_cookie("gpdd.body")) {
+            show_text(msgcode, "%sgpdd.head", keyword);
+            output_groupdown();
+            show_text(msgcode, "%sgpdd.foot", keyword);
         }
-        gl_auto_check_strcpy(statsline, COOKIE, sizeof(statsline));
-        show_text(msgcode, "%sgpdd.head", keyword);
-        output_groupdown();
-        show_text(msgcode, "%sgpdd.foot", keyword);
         break;
 
     }

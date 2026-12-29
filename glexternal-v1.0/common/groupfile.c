@@ -30,7 +30,7 @@ int isgroupfile(char *checkname)
 {
     struct stat st;
     char grouppath[MAXPATHLEN];
-    char len;
+    size_t len;
 
     len = strlen(checkname);
     if (len > 4 && strncasecmp(".lock", checkname + len - 5, 5) == 0)
@@ -70,6 +70,8 @@ int update_groupfile(struct GF group)
 	    return 1;
 	}
 	fsize = st.st_size * 2;
+	if (fsize < 4096)
+	    fsize = 4096;
 	owner = st.st_uid;
 	groupid = st.st_gid;
 	fmode = st.st_mode;
@@ -91,14 +93,17 @@ int update_groupfile(struct GF group)
      * General information fields:
      */
 
-    len = sprintf(file_buff, "GROUP %s\n", (group.custom[0] != '\0') ? group.custom : group.name);
-    file_buff += len;
-    len = sprintf(file_buff, "SLOTS %d %d %d %lu\n", group.slots, group.leech_slots, group.allot_slots, group.allot_amount);
-    file_buff += len;
-    len = sprintf(file_buff, "GROUPNFO %s\n", group.groupinfo);
-    file_buff += len;
-    len = sprintf(file_buff, "SIMULT %d\n", group.max_login);
-    file_buff += len;
+    {
+	size_t rem = (size_t) fsize;
+	len = snprintf(file_buff, rem, "GROUP %s\n", (group.custom[0] != '\0') ? group.custom : group.name);
+	if (len > 0 && (size_t) len < rem) { file_buff += len; rem -= (size_t) len; }
+	len = snprintf(file_buff, rem, "SLOTS %d %d %d %lu\n", group.slots, group.leech_slots, group.allot_slots, group.allot_amount);
+	if (len > 0 && (size_t) len < rem) { file_buff += len; rem -= (size_t) len; }
+	len = snprintf(file_buff, rem, "GROUPNFO %s\n", group.groupinfo);
+	if (len > 0 && (size_t) len < rem) { file_buff += len; rem -= (size_t) len; }
+	len = snprintf(file_buff, rem, "SIMULT %d\n", group.max_login);
+	if (len > 0 && (size_t) len < rem) { file_buff += len; }
+    }
 
     seteuid(0);
     fdes = open(grouplock, O_CREAT | O_WRONLY | O_TRUNC, 0644);
@@ -110,18 +115,32 @@ int update_groupfile(struct GF group)
 
     lseek(fdes, 0, L_SET);
     len = strlen(p);
-    if (write(fdes, p, len) != len || close(fdes) != 0) {
+    if (write(fdes, p, len) != (ssize_t) len) {
+	(void) close(fdes);
 	if (unlink(grouplock) != 0)
 	    report_error("Unable to remove temp groupfile %s: %d", grouplock, errno);
 	report_error("Creation of groupfile for %s failed.", groupfile);
+	result++;
     } else {
-	/* We use rename so the inode changes */
-	if (rename(grouplock, groupfile) != 0)
-	    report_error("Couldn't update groupfile for %s, rename error is %d", groupfile, errno);
-	if (chown(groupfile, (uid_t) owner, (gid_t) groupid) != 0)	/* Keep old owner and group info */
+	if (fchown(fdes, (uid_t) owner, (gid_t) groupid) != 0) {	/* Keep old owner and group info */
 	    report_error("Chown on groupfile %s failed", groupfile);
-	if (chmod(groupfile, (mode_t) fmode) != 0)	/* Keep old permissions */
+	    result++;
+	}
+	if (fchmod(fdes, (mode_t) (fmode & 07777)) != 0) {	/* Keep old permissions */
 	    report_error("Chmod on groupfile %s failed", groupfile);
+	    result++;
+	}
+	if (close(fdes) != 0) {
+	    if (unlink(grouplock) != 0)
+		report_error("Unable to remove temp groupfile %s: %d", grouplock, errno);
+	    report_error("Creation of groupfile for %s failed.", groupfile);
+	    result++;
+	} else if (rename(grouplock, groupfile) != 0) {
+	    /* We use rename so the inode changes */
+	    report_error("Couldn't update groupfile for %s, rename error is %d", groupfile, errno);
+	    (void) unlink(grouplock);
+	    result++;
+	}
     }
   end:
     unlock_groupfile(group.name);
@@ -175,14 +194,14 @@ int load_groupfile(char *groupname)
     struct GROUPRECORD record;
 
     clear_gf_struct();
-    strncpy(gf.name, groupname, sizeof(gf.name));
+    snprintf(gf.name, sizeof(gf.name), "%s", groupname);
 
     snprintf(fname_buff, sizeof(fname_buff), "%s%s/groups/%s", rootpath, datapath, gf.name);
     if ((groupfile = fopen(fname_buff, "r")) == NULL) {
 	report_error("Err: Groupfile for %s could not be opened.", gf.name);
 	return 1;
     }
-    if (fstat(fileno(groupfile), &finfo) != 0) {
+    if (fstat(fileno(groupfile), &finfo) != 0 || finfo.st_size < 0) {
 	report_error("Err: Groupfile for %s is bad.", gf.name);
 	fclose(groupfile);
 	return 1;
@@ -190,7 +209,7 @@ int load_groupfile(char *groupname)
     if (finfo.st_size == 0) {
 	aclbuf = (char *) calloc(1, 1);
     } else {
-	if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
+	if (!(aclbuf = (char *) malloc((size_t) finfo.st_size + 1))) {
 	    (void) fclose(groupfile);
 	    return 1;
 	}
@@ -224,19 +243,21 @@ int load_groupfile(char *groupname)
 	ptr = strtok(line, " \t\r\n");
 	if (ptr) {
 	    if (strcmp(ptr, "GROUP") == 0) {
-		strncpy(gf.custom, line + 6, sizeof(gf.custom));
+		char *val = strtok(NULL, "");
+		snprintf(gf.custom, sizeof(gf.custom), "%s", val ? val : "");
 		trim(gf.custom);
 		continue;
 	    }
 	    if (strcmp(ptr, "GROUPNFO") == 0) {
-		strncpy(gf.groupinfo, line + 9, sizeof(gf.groupinfo));
+		char *val = strtok(NULL, "");
+		snprintf(gf.groupinfo, sizeof(gf.groupinfo), "%s", val ? val : "");
 		trim(gf.groupinfo);
 		continue;
 	    }
 	    snprintf(record.keyword, sizeof(record.keyword), "%s", ptr);
 	    cnt = 0;
 	    while ((ptr = strtok(NULL, " \t\r\n")) != NULL) {
-		if (cnt > MAX_GARGS)	/*MAX ARGS allowed in LINE */
+		if (cnt >= MAX_GARGS)	/* MAX ARGS allowed in LINE */
 		    break;
 		record.arg[cnt++] = ptr;
 	    }
@@ -347,5 +368,9 @@ int lockload_groupfile(char *groupname)
 {
     if (lock_groupfile(groupname))	/* calls wait_for_gunlock first itself */
 	return 1;		/* couldn't lock */
-    return load_groupfile(groupname);	/* wow, now that's a surprise =) */
+    if (load_groupfile(groupname)) {
+	unlock_groupfile(groupname);
+	return 1;
+    }
+    return 0;
 }

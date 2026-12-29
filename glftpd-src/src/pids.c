@@ -839,7 +839,7 @@ void who(int msgcode, int mode)
             continue;
         if (!me && !showhidden && !invaliduser(online[i].username, 0) && !load_userfile(online[i].username) && has_access_ug("hideuser", 1, 0, NULL))
             ++hidden;
-        gl_trunc_sprintf(actionbuf, 18, "\%s", online[i].status);
+        gl_trunc_strcpy(actionbuf, online[i].status, 18);
         trim(actionbuf);
 
         if ((!hidden) || (me)) {

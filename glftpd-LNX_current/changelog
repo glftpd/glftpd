@@ -2,6 +2,33 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Fix:	Fixed heap buffer over-read/over-write in load_groupfile() (glftpd-src/src/groupfile.c)
+	when a groupfile lacks a trailing newline, signed char length truncation in isgroupfile(),
+	and lock leaks on load failure in lockload_groupfile(); fixed matching small-file alloca()
+	stack overflow, valueless GROUP/GROUPNFO over-read, off-by-one arg[MAX_GARGS] OOB write,
+	and FD/TOCTOU issues in glexternal-v1.0/common/groupfile.c; added calloc() NULL check and
+	size_t allocation cast in cookie.c.
+Fix:	Allowed valid 0-length vsnprintf() output (res >= 0 instead of res > 0) in
+	gl_sprintf_internal() and gl_trunc_sprintf_internal(), guarded dest_size/destlen
+	underflow in gl_trunc_strcat() (glsecurity.h), and replaced the stray "\%s"
+	gl_trunc_sprintf() in pids.c (SITE SWHO) with gl_trunc_strcpy() to prevent assertion
+	crashes when a concurrent SHM slot has an empty status string.
+Fix:	Guarded missing/empty stats body cookie templates across all 17 site_stats() and
+	print_nuke() paths against NULL pointer dereferences, added malloc() checks in
+	build_info()/accum_stats(), and truncated oversized SITE stats args in stats.c;
+	fixed empty-string OOB read in comparedir() and signed-char tolower() UB in compare()
+	in glob.c.
+Fix:	Hardened glexternal reset and dirlog_edit(): bounded stat_section[] and wkly_sec
+	indexing against ug.statsection[10], fixed -e operator precedence with explicit reset
+	switches, and closed the leaked DIR* handle in glexternal-v1.0/reset/reset.c; replaced
+	stat() after fopen() and unsigned-negated fseek() offsets with fstat() and aligned
+	fseeko() record indexing with NUL termination in glexternal-v1.0/common/dirlog.c.
+Fix:	Hardened lastonline.c and oneliners.c: zero-initialized binary log structs before fwrite()
+	to prevent writing uninitialized stack bytes to laston.log and oneliners.log, added NUL
+	sanitization after fread(), replaced unsigned-negated fseek() / unchecked startpos math
+	with fstat() + aligned fseeko() record indexing, fixed NULL cookie dereference in
+	show_oneliners() when onel.body is missing, guarded oversized SITE LASTON args, and fixed
+	the off-by-one truncation check and %u format argument cast in add_oneliner().
 Fix:	Fixed reverse-scan cursor bug in nukelog_edit() (glftpd-src/src/nukelog.c and
 	glexternal-v1.0/common/nukelog.c) where fwrite() left the file offset unrewound on a match,
 	skipping earlier matching records; replaced stat() after fopen() and unsigned-negated fseek()

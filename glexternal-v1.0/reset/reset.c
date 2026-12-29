@@ -99,6 +99,7 @@ int main(int argc, char **argv, char **envp)
 	if (update_user(ug))
 	    printf("Failed to update userfile for (%s)\n", ug.name);
     }
+    closedir(dirf);
     exit(0);
 }
 
@@ -117,7 +118,8 @@ void reset_stats(void)
 	return;
 
     entry = NULL;
-    while (getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {
+    while (cnt < (int) (sizeof(ug.statsection) / sizeof(ug.statsection[0])) &&
+           getaclentry("stat_section", &entry) && ARG0 && ARG1 != NULL) {
 	if (a_reset) {
 	    ug.statsection[cnt].files_up = 0;
 	    ug.statsection[cnt].files_down = 0;
@@ -134,7 +136,7 @@ void reset_stats(void)
 	    ug.statsection[cnt].bytes_up_month = 0L;
 	    ug.statsection[cnt].bytes_down_month = 0L;
 	}
-	if (w_reset || (!switches && (!euro && timebuf->tm_wday == 0)) || (euro && timebuf->tm_wday == 1)) {
+	if (w_reset || (!switches && ((!euro && timebuf->tm_wday == 0) || (euro && timebuf->tm_wday == 1)))) {
 	    /* if -w was used or no switches and it's a new week */
 	    ug.statsection[cnt].files_up_wk = 0;
 	    ug.statsection[cnt].files_down_wk = 0;
@@ -142,8 +144,11 @@ void reset_stats(void)
 	    ug.statsection[cnt].seconds_down_wk = (time_t) 0;
 	    ug.statsection[cnt].bytes_up_wk = 0L;
 	    ug.statsection[cnt].bytes_down_wk = 0L;
-	    if (ug.weekly_allotment && ug.statsection[ug.wkly_sec].credits < (long) ug.weekly_allotment)
-		ug.statsection[ug.wkly_sec].credits = ug.weekly_allotment;
+	    if (ug.weekly_allotment &&
+		ug.wkly_sec >= 0 &&
+		ug.wkly_sec < (int) (sizeof(ug.statsection) / sizeof(ug.statsection[0])) &&
+		ug.statsection[ug.wkly_sec].credits < (long long) ug.weekly_allotment)
+		ug.statsection[ug.wkly_sec].credits = (long long) ug.weekly_allotment;
 	}
 
 	if (d_reset || !switches) {	/* if no switches were used or -d was */

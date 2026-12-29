@@ -26,7 +26,7 @@ static inline void gl_sprintf_internal(const char *file, unsigned int line, char
     va_start(list, format);
     int res = vsnprintf(dest, dest_size, format, list);
     va_end(list);
-    ASSERT_LINE(file, line, res > 0);
+    ASSERT_LINE(file, line, res >= 0);
     ASSERT_LINE(file, line, (size_t) res + 1 <= dest_size);
 }
 
@@ -36,7 +36,7 @@ static inline void gl_trunc_sprintf_internal(const char *file, unsigned int line
     va_start(list, format);
     int res = vsnprintf(dest, dest_size, format, list);
     va_end(list);
-    ASSERT_LINE(file, line, res > 0);
+    ASSERT_LINE(file, line, res >= 0);
 }
 
 //asserts on memory alloc error
@@ -130,7 +130,7 @@ static inline void gl_strcat_internal(const char *file, unsigned int line, char 
 
 static inline void gl_trunc_strcat(char *dest, const char *src, size_t dest_size)
 {
-    if (src == NULL) {          /* GL-33 / sec-4.2 */
+    if (src == NULL || dest_size == 0) {          /* GL-33 / sec-4.2 */
         return;
     }
     size_t srclen = strlen(src);
@@ -138,7 +138,10 @@ static inline void gl_trunc_strcat(char *dest, const char *src, size_t dest_size
         return;
     }
     size_t destlen = strlen(dest);
-    if (srclen + destlen + 1 > dest_size) {
+    if (destlen >= dest_size - 1) {
+        return;
+    }
+    if (srclen > dest_size - destlen - 1) {
         memcpy(dest + destlen, src, dest_size - destlen - 1);
         dest[dest_size - 1] = '\0';
     } else {

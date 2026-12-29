@@ -56,6 +56,7 @@ Verifies:
 
 import sys
 import os
+import struct
 import time
 from gltest_common import GLClient, TestSuite
 from test_config_opts import ConfigManager
@@ -557,6 +558,17 @@ def run_tests(host="127.0.0.1", port=2121):
             cfg.set_directive("lastonline", "lastonline 0 10")
             time.sleep(0.2)
 
+            laston_log = None
+            for cand in [
+                "/glftpd/ftp-data/logs/laston.log",
+                os.path.join(os.path.dirname(os.path.abspath(__file__)), "../ftp-data/logs/laston.log"),
+            ]:
+                if os.path.isdir(os.path.dirname(cand)) and os.access(os.path.dirname(cand), os.W_OK):
+                    laston_log = cand
+                    break
+
+            before_lo_size = os.path.getsize(laston_log) if (laston_log and os.path.isfile(laston_log)) else 0
+
             # Perform a login and logout session with user_a to record history
             rec_c = GLClient(host, port)
             rec_c.connect()
@@ -565,12 +577,57 @@ def run_tests(host="127.0.0.1", port=2121):
             rec_c.send_cmd("PWD")
             rec_c.send_cmd("QUIT")
             rec_c.close()
-            time.sleep(0.1)
+            time.sleep(0.15)
 
             # Query lastonline log
             suite.assert_cmd(admin, "SITE LASTON", 200, None, "SITE LASTON with active configuration succeeds")
             suite.assert_cmd(admin, "SITE LASTON 5", 200, None, "SITE LASTON with numeric limit succeeds")
             suite.assert_cmd(admin, f"SITE LASTON -{user_a}", 200, None, f"SITE LASTON filtered by -{user_a} succeeds")
+
+            # Test 6.3: Zero-initialized laston.log records + corrupt/trailing-byte resilience
+            if laston_log and os.path.isfile(laston_log):
+                with open(laston_log, "rb") as f:
+                    lo_backup = f.read()
+                try:
+                    added = lo_backup[before_lo_size:]
+                    if len(added) >= 136:
+                        rec = added[-136:]
+                        uname_f = rec[0:24]
+                        gname_f = rec[24:48]
+                        tagline_f = rec[48:112]
+                        stats_f = rec[128:134]
+                        tail_pad = rec[134:136]
+                        zero_ok = (
+                            0 in uname_f and uname_f[uname_f.index(0):] == b"\x00" * (24 - uname_f.index(0)) and
+                            0 in gname_f and gname_f[gname_f.index(0):] == b"\x00" * (24 - gname_f.index(0)) and
+                            0 in tagline_f and tagline_f[tagline_f.index(0):] == b"\x00" * (64 - tagline_f.index(0)) and
+                            0 in stats_f and stats_f[stats_f.index(0):] == b"\x00" * (6 - stats_f.index(0)) and
+                            tail_pad == b"\x00\x00"
+                        )
+                        suite.tests_run += 1
+                        if zero_ok:
+                            suite.tests_passed += 1
+                            suite.test_cases.append(("add_lastonline() zero-fills unused record & padding bytes", True, "All tail/padding bytes zero"))
+                            print("[PASS] add_lastonline() zero-fills unused record & padding bytes")
+                        else:
+                            suite.failed_tests.append(("laston.log zero-fill", "add_lastonline", "all zero tail/pad", repr(rec), "uninitialized bytes found"))
+                            print("[FAIL] add_lastonline() left non-zero padding/tail bytes in laston.log")
+
+                    # Inject an unterminated 136-byte lastonlog record + 11 trailing garbage bytes
+                    corrupt_lo = bytearray(136)
+                    corrupt_lo[0:24] = b"U" * 24
+                    corrupt_lo[24:48] = b"G" * 24
+                    corrupt_lo[48:112] = b"T" * 64
+                    now_ts = int(time.time())
+                    corrupt_lo[112:128] = struct.pack("<iiII", now_ts, now_ts, 0, 0)
+                    corrupt_lo[128:134] = b"U" * 6
+                    with open(laston_log, "ab") as f:
+                        f.write(bytes(corrupt_lo) + b"TRAILING123")
+
+                    suite.assert_cmd(admin, "SITE LASTON 5", 200, None, "SITE LASTON handles unterminated record and trailing bytes safely")
+                finally:
+                    with open(laston_log, "wb") as f:
+                        f.write(lo_backup)
 
     finally:
         print("\n--- Cleaning up test artifacts and restoring configuration ---")

@@ -32,7 +32,7 @@ int isgroupfile(char *checkname)
     struct stat st;
     char grouppath[MAXPATHLEN];
     char *dot, *errdot;
-    char len;
+    size_t len;
 
     len = strlen(checkname);
     if (len > 4 && strncasecmp(".lock", checkname + len - 5, 5) == 0)
@@ -225,7 +225,7 @@ int load_groupfile(char *groupname)
         errorlog("Err: Groupfile for %s could not be opened.", gf.name);
         return 1;
     }
-    if (fstat(fileno(groupfile), &finfo) != 0) {
+    if (fstat(fileno(groupfile), &finfo) != 0 || finfo.st_size < 0) {
         errorlog("Err: Groupfile for %s is bad.", gf.name);
         fclose(groupfile);
         return 1;
@@ -233,7 +233,7 @@ int load_groupfile(char *groupname)
     if (finfo.st_size == 0) {
         aclbuf = (char *) calloc(1, 1);
     } else {
-        if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
+        if (!(aclbuf = (char *) malloc((size_t) finfo.st_size + 1))) {
             (void) fclose(groupfile);
             return 1;
         }
@@ -255,7 +255,8 @@ int load_groupfile(char *groupname)
         line = aclptr;
         while (*aclptr && *aclptr != '\n')
             aclptr++;
-        *aclptr++ = (char) 0;
+        if (*aclptr != '\0')
+            *aclptr++ = (char) 0;
 
         if ((ptr = strchr(line, '#')) != NULL)
             *ptr = '\0';
@@ -320,5 +321,9 @@ int lockload_groupfile(char *groupname)
 {
     if (lock_groupfile(groupname))
         return 1;               /* couldn't lock */
-    return load_groupfile(groupname);   /* wow, now that's a surprise =) */
+    if (load_groupfile(groupname)) {
+        unlock_groupfile(groupname);
+        return 1;
+    }
+    return 0;
 }

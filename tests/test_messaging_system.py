@@ -24,6 +24,9 @@ Covers:
    - Long message payloads.
 """
 
+import os
+import re
+import struct
 import sys
 import time
 from gltest_common import GLClient, TestSuite
@@ -119,9 +122,69 @@ def run_tests(host="127.0.0.1", port=2121):
     print("\n--- 4. Oneliners & User Taglines ---")
     # -------------------------------------------------------------------------
     suite.assert_cmd(admin2, "SITE ONEL", 200, None, "SITE ONEL displays current oneliners")
+    onel_log = None
+    for cand in [
+        "/glftpd/ftp-data/logs/oneliners.log",
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "../ftp-data/logs/oneliners.log"),
+    ]:
+        if os.path.isdir(os.path.dirname(cand)) and os.access(os.path.dirname(cand), os.W_OK):
+            onel_log = cand
+            break
+    before_onel_size = os.path.getsize(onel_log) if (onel_log and os.path.isfile(onel_log)) else 0
+
     onel_text = f"Automated test oneliner {int(time.time())}"
     suite.assert_cmd(admin2, f"SITE ONEL {onel_text}", 200, None, "SITE ONEL posts a new oneliner")
     suite.assert_cmd(admin2, "SITE ONEL", 200, onel_text, "SITE ONEL verifies newly posted oneliner appears")
+
+    # 100-char boundary (sizeof(onel.message) == 100): must report truncation to 99 chars
+    code_tr, resp_tr = admin2.send_cmd("SITE ONEL " + ("M" * 100))
+    plain_tr = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", resp_tr)
+    suite.tests_run += 1
+    if code_tr == 200 and "99" in plain_tr:
+        suite.tests_passed += 1
+        suite.test_cases.append(("SITE ONEL 100-char payload reports 99-char truncation accurately", True, "Code 200 with 99"))
+        print("[PASS] SITE ONEL 100-char payload reported 99-char truncation")
+    else:
+        suite.failed_tests.append(("SITE ONEL 100-char truncation", "SITE ONEL M*100", "200 with '99'", code_tr, plain_tr))
+        print(f"[FAIL] SITE ONEL 100-char truncation unexpected reply: {code_tr} - {plain_tr}")
+
+    if onel_log and os.path.isfile(onel_log):
+        with open(onel_log, "rb") as f:
+            onel_backup = f.read()
+        try:
+            added = onel_backup[before_onel_size:]
+            if len(added) >= 216:
+                rec = added[0:216]
+                u_f, g_f, t_f, m_f = rec[0:24], rec[24:48], rec[48:112], rec[116:216]
+                zero_ok = (
+                    0 in u_f and u_f[u_f.index(0):] == b"\x00" * (24 - u_f.index(0)) and
+                    0 in g_f and g_f[g_f.index(0):] == b"\x00" * (24 - g_f.index(0)) and
+                    0 in t_f and t_f[t_f.index(0):] == b"\x00" * (64 - t_f.index(0)) and
+                    0 in m_f and m_f[m_f.index(0):] == b"\x00" * (100 - m_f.index(0))
+                )
+                suite.tests_run += 1
+                if zero_ok:
+                    suite.tests_passed += 1
+                    suite.test_cases.append(("add_oneliner() zero-fills unused record bytes", True, "All tail bytes zero"))
+                    print("[PASS] add_oneliner() zero-fills unused record bytes")
+                else:
+                    suite.failed_tests.append(("oneliners.log zero-fill", "add_oneliner", "all zero tail bytes", repr(rec[:64]), "uninitialized bytes found"))
+                    print("[FAIL] add_oneliner() left non-zero tail bytes in oneliners.log")
+
+            # Inject an unterminated 216-byte oneliner record + 9 trailing garbage bytes
+            corrupt_onel = bytearray(216)
+            corrupt_onel[0:24] = b"A" * 24
+            corrupt_onel[24:48] = b"B" * 24
+            corrupt_onel[48:112] = b"C" * 64
+            corrupt_onel[112:116] = struct.pack("<i", int(time.time()))
+            corrupt_onel[116:216] = b"D" * 100
+            with open(onel_log, "ab") as f:
+                f.write(bytes(corrupt_onel) + b"TAIL_JUNK")
+
+            suite.assert_cmd(admin2, "SITE ONEL", 200, None, "SITE ONEL handles unterminated record and trailing bytes safely")
+        finally:
+            with open(onel_log, "wb") as f:
+                f.write(onel_backup)
     suite.assert_cmd(admin2, "SITE TAGLINE", 200, None, "SITE TAGLINE queries current tagline")
     suite.assert_cmd(admin2, "SITE TAGLINE Verified Security System Test Tagline", 200, None, "SITE TAGLINE sets new tagline")
     suite.assert_cmd(admin2, "SITE TAGLINE", 200, "Security System", "SITE TAGLINE confirms updated tagline content")
