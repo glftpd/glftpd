@@ -57,6 +57,8 @@ static int parsecookie(char *aclbuf)
 
         if (line[0] != '\0') {
             member = (struct aclcookie *) calloc(1, sizeof(struct aclcookie));
+            if (!member)
+                return (0);
             gl_auto_check_strcpy(member->keyword, acl_keyword, sizeof(member->keyword));
             gl_auto_check_strcpy(member->arg, line, sizeof(member->arg));
             if (acltail)
@@ -88,8 +90,8 @@ int readcookies(char *aclpath)
     gl_auto_check_sprintf(buf, sizeof(buf), "%s/text/%s", datapath, aclpath);   /* keyword = filename */
     if ((aclfile = fopen(buf, "r")) != NULL) {
         if (fstat(fileno(aclfile), &finfo) == 0) {
-            if (finfo.st_size != 0) {
-                if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
+            if (finfo.st_size > 0) {
+                if (!(aclbuf = (char *) malloc((size_t) finfo.st_size + 1))) {
                     (void) fclose(aclfile);
                     return (0);
                 }
