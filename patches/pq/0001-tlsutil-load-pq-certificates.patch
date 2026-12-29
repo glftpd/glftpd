@@ -1,0 +1,277 @@
+diff --git a/glftpd-src/src/tlsutil.c b/glftpd-src/src/tlsutil.c
+index 839234f..94b202f 100644
+--- a/glftpd-src/src/tlsutil.c
++++ b/glftpd-src/src/tlsutil.c
+@@ -24,6 +24,7 @@
+ #include <openssl/err.h>
+ #include <openssl/rand.h>
+ #include <openssl/engine.h>
++#include <openssl/objects.h>
+ 
+ #ifdef SSLTRACE
+ #include <openssl/trace.h>
+@@ -64,8 +65,8 @@ int x509_to_user(X509 * peer_cert, char *userid, int len);
+ static void gl_close(CONN * conn, int close_sock);
+ 
+ int sslops = DEFAULTOPS;
+-char *curves_list = NULL;
+-int curves_manual = 0;
++char *tls_groups_list = NULL;
++int tls_groups_manual = 0;
+ 
+ int force_clean_shutdown = 0;
+ int ftps = 0;
+@@ -176,6 +177,10 @@ int tls_min_protocol = TLS1_2_VERSION, tls_max_protocol = 0;
+ 
+ char *tls_cert_file = NULL;
+ char *tls_key_file = NULL;
++char *tls_ml_dsa_cert_file = NULL;
++char *tls_ml_dsa_key_file = NULL;
++char *tls_slh_dsa_cert_file = NULL;
++char *tls_slh_dsa_key_file = NULL;
+ 
+ char *tls_cipher_ctrl_list = NULL;
+ char *tls_cipher_dir_list = NULL;
+@@ -277,6 +282,10 @@ int tls_set_config(void)
+     }
+ 
+     tls_key_file = gl_strdup(get_from_acl("KEY_FILE", NULL));
++    tls_ml_dsa_cert_file = gl_strdup(get_from_acl("MLDSA_CERT_FILE", NULL));
++    tls_ml_dsa_key_file = gl_strdup(get_from_acl("MLDSA_KEY_FILE", NULL));
++    tls_slh_dsa_cert_file = gl_strdup(get_from_acl("SLHDSA_CERT_FILE", NULL));
++    tls_slh_dsa_key_file = gl_strdup(get_from_acl("SLHDSA_KEY_FILE", NULL));
+ 
+     tls_cipher_dir_list = gl_strdup(get_from_acl("CIPHERS_FOR_DIR", DEFAULTCIPHERDIRLIST));
+     tls_cipher_data_list = gl_strdup(get_from_acl("CIPHERS_FOR_DATA", DEFAULTCIPHERDATALIST));
+@@ -311,10 +320,20 @@ int tls_set_config(void)
+         return 1;
+     }
+ 
+-    char *curves = gl_strdup(get_from_acl("CURVES_LIST", NULL));
+-    if (curves != NULL) {
+-        curves_list = curves;
+-        curves_manual = 1;
++    {
++        const char *groups = get_from_acl("TLS_GROUPS", NULL);
++        const char *legacy_curves = get_from_acl("CURVES_LIST", NULL);
++
++        if (groups != NULL && legacy_curves != NULL) {
++            errorlog("Both TLS_GROUPS and CURVES_LIST are configured; use only TLS_GROUPS");
++            return 1;
++        }
++        if (groups == NULL)
++            groups = legacy_curves;
++        if (groups != NULL) {
++            tls_groups_list = gl_strdup(groups);
++            tls_groups_manual = 1;
++        }
+     }
+     return 0;
+ }
+@@ -586,6 +605,77 @@ static size_t ssl_trace_cb(const char *buf, size_t cnt, int category, int cmd, v
+ }
+ #endif
+ 
++static int tls_ctx_load_cert_pair(SSL_CTX *ctx, const char *label, const char *cert_file, const char *key_file)
++{
++    if (!cert_file)
++        return 0;
++    if (!key_file)
++        key_file = cert_file;
++
++    if (SSL_CTX_use_certificate_chain_file(ctx, cert_file) <= 0) {
++        errorlog("Failed to load %s certificate (%s): %s", label, cert_file, (char *) ERR_error_string(ERR_get_error(), NULL));
++        ERR_clear_error();
++        return 3;
++    }
++    if (SSL_CTX_use_PrivateKey_file(ctx, key_file, SSL_FILETYPE_PEM) <= 0) {
++        errorlog("Failed to load %s private key (%s): %s", label, key_file, (char *) ERR_error_string(ERR_get_error(), NULL));
++        ERR_clear_error();
++        return 4;
++    }
++    if (SSL_CTX_check_private_key(ctx) <= 0) {
++        errorlog("%s certificate (%s) and private key (%s) do not match: %s", label, cert_file, key_file,
++                 (char *) ERR_error_string(ERR_get_error(), NULL));
++        ERR_clear_error();
++        return 5;
++    }
++    log_debug(DEBUGLEVEL_SSL, "Loaded %s TLS certificate %s (key %s)", label, cert_file, key_file);
++    return 0;
++}
++
++static int tls_normalize_cert_pair(char **cert, char **key, const char *label)
++{
++    if (*key && !*cert) {
++        errorlog("%s key configured without a certificate", label);
++        return 1;
++    }
++    if (!*cert)
++        return 0;
++
++    {
++        char *resolved = file_fullpath(*cert);
++        if (!resolved) {
++            errorlog("%s certificate file not found: %s", label, *cert);
++            return 1;
++        }
++        if (resolved != *cert) {
++            char *copy = strdup(resolved);
++            if (!copy)
++                return 1;
++            free(*cert);
++            *cert = copy;
++        }
++    }
++    if (!*key) {
++        *key = strdup(*cert);
++        return *key != NULL ? 0 : 1;
++    }
++    {
++        char *resolved = file_fullpath(*key);
++        if (!resolved) {
++            errorlog("%s key file not found: %s", label, *key);
++            return 1;
++        }
++        if (resolved != *key) {
++            char *copy = strdup(resolved);
++            if (!copy)
++                return 1;
++            free(*key);
++            *key = copy;
++        }
++    }
++    return 0;
++}
++
+ int tls_init_ctx(const char *id, SSL_CTX **ssl_ctx_res, char *tls_cipher_list, char *tls13_cipher_suites)
+ {
+     int err;
+@@ -611,32 +701,51 @@ int tls_init_ctx(const char *id, SSL_CTX **ssl_ctx_res, char *tls_cipher_list, c
+     /* set up session caching  */
+     SSL_CTX_set_session_cache_mode(ssl_ctx, SSL_SESS_CACHE_BOTH);
+     SSL_CTX_set_session_id_context(ssl_ctx, (unsigned char *) id, strlen(id));
+-    if (tls_cert_file) {
+-        err = SSL_CTX_use_certificate_chain_file(ssl_ctx, tls_cert_file);
+-        if (err <= 0) {
+-            errorlog("SSL_CTX_use_certificate_file(%s) %s", tls_cert_file, (char *) ERR_error_string(ERR_get_error(), NULL));
+-            return 3;
+-        }
+-    }
+ 
+-    if (tls_key_file) {
+-        err = SSL_CTX_use_PrivateKey_file(ssl_ctx, tls_key_file, X509_FILETYPE_PEM);
+-        if (err <= 0) {
+-            errorlog("SSL_CTX_use_PrivateKey_file(%s) %s", tls_key_file, (char *) ERR_error_string(ERR_get_error(), NULL));
+-            return 4;
+-        }
++    /* OpenSSL 4.x supports multiple certificate/key types per SSL_CTX and
++     * automatically selects the best mutually supported certificate based on
++     * the client's signature_algorithms extension. */
++    err = tls_ctx_load_cert_pair(ssl_ctx, "primary", tls_cert_file, tls_key_file);
++    if (err != 0) {
++        SSL_CTX_free(ssl_ctx);
++        return err;
++    }
++    err = tls_ctx_load_cert_pair(ssl_ctx, "ML-DSA", tls_ml_dsa_cert_file, tls_ml_dsa_key_file);
++    if (err != 0) {
++        SSL_CTX_free(ssl_ctx);
++        return err;
++    }
++    err = tls_ctx_load_cert_pair(ssl_ctx, "SLH-DSA", tls_slh_dsa_cert_file, tls_slh_dsa_key_file);
++    if (err != 0) {
++        SSL_CTX_free(ssl_ctx);
++        return err;
+     }
+ 
+     SSL_CTX_set_dh_auto(ssl_ctx, 1);
+-    if (curves_manual != 0) {
+-        ASSERT(SSL_CTX_set1_curves_list(ssl_ctx, curves_list));
++    if (tls_groups_manual != 0) {
++        if (SSL_CTX_set1_groups_list(ssl_ctx, tls_groups_list) <= 0) {
++            errorlog("Invalid TLS_GROUPS/TLS group list '%s': %s", tls_groups_list, (char *) ERR_error_string(ERR_get_error(), NULL));
++            ERR_clear_error();
++            SSL_CTX_free(ssl_ctx);
++            return 6;
++        }
+     }
+ 
+     ASSERT(tls_cipher_list);
+-    ASSERT(SSL_CTX_set_cipher_list(ssl_ctx, tls_cipher_list));
++    if (SSL_CTX_set_cipher_list(ssl_ctx, tls_cipher_list) <= 0) {
++        errorlog("Invalid TLS cipher list '%s': %s", tls_cipher_list, (char *) ERR_error_string(ERR_get_error(), NULL));
++        ERR_clear_error();
++        SSL_CTX_free(ssl_ctx);
++        return 7;
++    }
+ 
+     if (tls13_cipher_suites) {
+-        ASSERT(SSL_CTX_set_ciphersuites(ssl_ctx, tls13_cipher_suites));
++        if (SSL_CTX_set_ciphersuites(ssl_ctx, tls13_cipher_suites) <= 0) {
++            errorlog("Invalid TLS1.3 cipher suites '%s': %s", tls13_cipher_suites, (char *) ERR_error_string(ERR_get_error(), NULL));
++            ERR_clear_error();
++            SSL_CTX_free(ssl_ctx);
++            return 8;
++        }
+     }
+     (*ssl_ctx_res) = ssl_ctx;
+     return 0;
+@@ -699,7 +808,16 @@ int tls_init(void)
+ 
+     if (!tls_key_file)
+         tls_key_file = strdup(tls_cert_file);
++    if (tls_normalize_cert_pair(&tls_ml_dsa_cert_file, &tls_ml_dsa_key_file, "ML-DSA") != 0 ||
++        tls_normalize_cert_pair(&tls_slh_dsa_cert_file, &tls_slh_dsa_key_file, "SLH-DSA") != 0) {
++        return 5;
++    }
+     log_debug(DEBUGLEVEL_SSL, "TLS using cert file %s and key file %s", tls_cert_file, tls_key_file);
++    log_debug(DEBUGLEVEL_SSL, "TLS groups %s", tls_groups_manual ? tls_groups_list : "(OpenSSL default)");
++    if (tls_ml_dsa_cert_file)
++        log_debug(DEBUGLEVEL_SSL, "TLS ML-DSA certificate %s (key %s)", tls_ml_dsa_cert_file, tls_ml_dsa_key_file);
++    if (tls_slh_dsa_cert_file)
++        log_debug(DEBUGLEVEL_SSL, "TLS SLH-DSA certificate %s (key %s)", tls_slh_dsa_cert_file, tls_slh_dsa_key_file);
+     log_debug(DEBUGLEVEL_SSL, "TLS1.0-1.2 ciphers %s dirlist ciphers %s data ciphers %s", tls_cipher_ctrl_list, tls_cipher_dir_list, tls_cipher_data_list);
+     log_debug(DEBUGLEVEL_SSL, "TLS1.3 ciphers %s dirlist ciphers %s data ciphers %s", tls13_cipher_ctrl_suites, tls13_cipher_dir_suites,
+               tls13_cipher_data_suites);
+@@ -817,6 +935,15 @@ void tls_dump_info(SSL *ssl, char *type)
+     const char *group_name = SSL_get0_group_name(ssl);
+     log_debug(DEBUGLEVEL_SSL, "%s TLS connection using Key Exchange group %s", type, group_name ? group_name : "(unknown)");
+ 
++    {
++        X509 *local_cert = SSL_get_certificate(ssl);
++        if (local_cert != NULL) {
++            const char *cert_sig = OBJ_nid2sn(X509_get_signature_nid(local_cert));
++            log_debug(DEBUGLEVEL_SSL, "%s TLS connection using server certificate signature %s", type,
++                      cert_sig ? cert_sig : "(unknown)");
++        }
++    }
++
+     {
+         const char *sig_name;
+         int signature_res = SSL_get0_signature_name(ssl, &sig_name);
+@@ -1141,6 +1268,26 @@ void tls_cleanup(void)
+         free(tls_cert_file);
+         tls_cert_file = NULL;
+     }
++    if (tls_ml_dsa_key_file) {
++        free(tls_ml_dsa_key_file);
++        tls_ml_dsa_key_file = NULL;
++    }
++    if (tls_ml_dsa_cert_file) {
++        free(tls_ml_dsa_cert_file);
++        tls_ml_dsa_cert_file = NULL;
++    }
++    if (tls_slh_dsa_key_file) {
++        free(tls_slh_dsa_key_file);
++        tls_slh_dsa_key_file = NULL;
++    }
++    if (tls_slh_dsa_cert_file) {
++        free(tls_slh_dsa_cert_file);
++        tls_slh_dsa_cert_file = NULL;
++    }
++    if (tls_groups_list) {
++        free(tls_groups_list);
++        tls_groups_list = NULL;
++    }
+     if (tls_cipher_ctrl_list) {
+         free(tls_cipher_ctrl_list);
+         tls_cipher_ctrl_list = NULL;
