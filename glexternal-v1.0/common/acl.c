@@ -55,7 +55,9 @@ static struct aclmember *parseline(char *keyword)
     char *findspc;
 
     member = (struct aclmember *) calloc(1, sizeof(struct aclmember));
-    strncpy(member->keyword, keyword, MAXKWLEN);
+    if (!member)
+	return NULL;
+    snprintf(member->keyword, MAXKWLEN, "%s", keyword);
     cnt = 0;
     while ((ptr = strtok(NULL, " \t\r\n")) != NULL) {
 	if (cnt >= MAXARGS) {
@@ -136,6 +138,8 @@ static int parseacl(char *aclbuf)
 		    return 0;
 		}
 		member = parseline(ptr);
+		if (!member)
+		    return 0;
 		if (acltail)
 		    acltail->next = member;
 		acltail = member;
@@ -164,7 +168,7 @@ int readacl(char *aclpath)
 	fprintf(stderr, "cannot open config file: %s\n", strerror(errno));
 	_exit(0);
     }
-    if (fstat(fileno(aclfile), &finfo) != 0) {
+    if (fstat(fileno(aclfile), &finfo) != 0 || finfo.st_size < 0) {
 	fprintf(stderr, "cannot fstat config file: %s\n", strerror(errno));
 	(void) fclose(aclfile);
 	_exit(0);
@@ -172,13 +176,14 @@ int readacl(char *aclpath)
     if (finfo.st_size == 0) {
 	aclbuf = (char *) calloc(1, 1);
     } else {
-	if (!(aclbuf = (char *) malloc((unsigned) finfo.st_size + 1))) {
+	if (!(aclbuf = (char *) malloc((size_t) finfo.st_size + 1))) {
 	    fprintf(stderr, "could not malloc aclbuf (%" PRIdMAX " bytes)", (intmax_t) finfo.st_size + 1);
 	    (void) fclose(aclfile);
 	    _exit(0);
 	}
 	if (!fread(aclbuf, (size_t) finfo.st_size, 1, aclfile)) {
 	    fprintf(stderr, "error reading config file: %s\n", strerror(errno));
+	    free(aclbuf);
 	    aclbuf = NULL;
 	    (void) fclose(aclfile);
 	    _exit(0);
