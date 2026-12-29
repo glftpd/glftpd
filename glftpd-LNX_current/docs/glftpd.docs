@@ -1162,7 +1162,8 @@ valid_ip <IP> [IP ...]
 
 show_extension_utf8 <yes/no>
 	If set to yes (no is the default), will make the FEAT command return
-	UTF8 flag to tell the ftp client that the server supports UTF8.
+	UTF8 flag to tell the ftp client that the server supports UTF8, and
+	enables RFC 2640 OPTS UTF8 ON / OPTS UTF8 OFF negotiation.
 	Please only enable this if your system and filesystem does support
 	UTF8 and you really want to support unicode characters in
 	directories and filenames. Remember you might need to modify
