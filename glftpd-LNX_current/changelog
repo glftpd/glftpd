@@ -78,6 +78,24 @@ Fix:	Security and stability fixes across remote administration, ident, requests,
 Fix:	Abort RETR with 426 instead of replying 226 when an incomplete (0755) file under
 	dl_incomplete 1 is removed during download (e.g. via post_check rejection or DELE),
 	across dl_sendfile(), dl_oldway(), and ASCII transfers (issue #113).
+New:	Added post-quantum TLS certificate support using OpenSSL 4.1.1.
+	MLDSA_CERT_FILE/MLDSA_KEY_FILE and SLHDSA_CERT_FILE/SLHDSA_KEY_FILE
+	are loaded alongside the classical CERT_FILE/KEY_FILE; OpenSSL selects
+	the best mutually supported certificate based on the client's
+	signature algorithms and falls back to CERT_FILE for classical and
+	TLS 1.2-only clients/servers. TLS_GROUPS is available as an optional
+	group override (CURVES_LIST remains an alias; setting both is an error),
+	while the default keeps OpenSSL's group preferences, including PQ
+	hybrid key exchange when supported by the client.
+New:	create_server_key.sh now supports the ML-DSA-87 and
+	SLH-DSA-SHA2-256s post-quantum certificate profiles in addition to
+	RSA and ECDSA. Running it with only <info> (or type "all") creates
+	every supported certificate that does not exist yet and prompts
+	before overwriting existing files.
+New:	installgl.sh now prefers the bundled OpenSSL 4.1.1 binary,
+	generates all missing certificate types through create_server_key.sh,
+	and configures MLDSA_CERT_FILE/SLHDSA_CERT_FILE alongside CERT_FILE.
+	Fixed the commented PQC examples in glftpd.conf to use combined PEM files.
 
 glFTPd v2.18 (2026-12-24):
 New:	glFTPd source code is now publicly available under the GNU GPL v3.0 license at
