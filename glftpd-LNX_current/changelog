@@ -2,6 +2,11 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Fix:	Fixed valueless TAGLINE/USER heap over-read, off-by-one record.arg[MAX_ARGS] OOB write,
+	small-file alloca() buffer size, FD leak/TOCTOU in update_user(), malloc()/NUL checks,
+	signed char length truncation, and lock leak in glexternal-v1.0/common/userfile.c;
+	bounded -s section against ug.statsection[10] in glexternal-v1.0/stats/stats.c; and
+	added calloc() NULL check and size_t allocation guards in glexternal-v1.0/common/acl.c.
 New:	Added optional post-quantum TLS certificate support using OpenSSL 4.1.1.
 	MLDSA_CERT_FILE/MLDSA_KEY_FILE and SLHDSA_CERT_FILE/SLHDSA_KEY_FILE are
 	disabled (commented out) by default in glftpd.conf and can be optionally

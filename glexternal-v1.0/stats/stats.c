@@ -730,8 +730,12 @@ int main(int argc, char **argv)
 	    break;
 	case 's':
 	    section = atoi(optarg);
-	    //      if (section > 0)
-	    //      section = section * 3;
+	    if (section < 0 || section >= (int) (sizeof(ug.statsection) / sizeof(ug.statsection[0]))) {
+		fprintf(stderr, "Invalid section %d (valid range: 0-%zu)\n",
+			section, (sizeof(ug.statsection) / sizeof(ug.statsection[0])) - 1);
+		end = 1;
+		break;
+	    }
 	    match = 1;
 	    break;
 	case 'o':
