@@ -28,9 +28,55 @@ static struct aclmember *acl_buckets[ACL_HASH_BUCKETS];
 static struct aclmember *acl_bucket_tails[ACL_HASH_BUCKETS];
 static struct aclbuf_node *aclbufs = NULL;
 static int acl_include_depth = 0;
+#ifndef HAVE_RE_EXEC
+struct path_filter_cache {
+    const struct aclmember *entry;
+    regex_t accept_re;
+    int deny_count;
+    regex_t *deny_re;
+    unsigned char *deny_valid;
+    struct path_filter_cache *next;
+};
+static struct path_filter_cache *pf_cache_head = NULL;
+#endif
 int readacl(char *aclpath);
 void cleanup_acl(void);
 int check_one_right(const char *thisargptr, int *access);
+static int has_access_user_struct(struct UF *u, char *command, int quiet, int argstart, struct aclmember *altentry);
+
+#ifndef HAVE_RE_EXEC
+static void cleanup_path_filter_cache(void)
+{
+    struct path_filter_cache *pf = pf_cache_head;
+
+    while (pf != NULL) {
+        struct path_filter_cache *next = pf->next;
+        regfree(&pf->accept_re);
+        for (int i = 0; i < pf->deny_count; i++) {
+            if (pf->deny_valid[i])
+                regfree(&pf->deny_re[i]);
+        }
+        free(pf->deny_re);
+        free(pf->deny_valid);
+        free(pf);
+        pf = next;
+    }
+    pf_cache_head = NULL;
+}
+#endif
+
+static int user_in_group(const struct UF *u, const char *whichgrp)
+{
+    for (int i = 0; i < 10 && u->group_user[i][0] != '\0'; i++) {
+        if (strcmp(whichgrp, u->group_user[i]) == 0)
+            return 1;
+    }
+    for (int i = 0; i < 10 && u->group_priv[i][0] != '\0'; i++) {
+        if (strcmp(whichgrp, u->group_priv[i]) == 0)
+            return 1;
+    }
+    return 0;
+}
 
 /* Case-insensitive 32-bit FNV-1a hash for ACL keywords (ASCII folding). */
 static uint32_t acl_hash_keyword(const char *s)
@@ -287,6 +333,9 @@ void cleanup_acl(void)
 {
     struct aclmember *member;
     struct aclbuf_node *bnode;
+#ifndef HAVE_RE_EXEC
+    cleanup_path_filter_cache();
+#endif
     member = aclmembers;
     while (member != NULL) {
         aclmembers = member->next;
@@ -326,10 +375,9 @@ int fn_check(char *name)
 {
     struct aclmember *entry = NULL;
 
-    copy_user(&ug, &uf);        /* so isingroup works */
     while (getaclentry("path-filter", &entry) && ARG0 != NULL) {
 /*	    if (compare(ARG0, uf.group_user[i], 0) && ARG1 && ARG2) { */
-        if (ARG1 && ARG2 && (strcmp(ARG0, "*") == 0 || isingroup(ARG0))) {
+        if (ARG1 && ARG2 && (strcmp(ARG0, "*") == 0 || user_in_group(&uf, ARG0))) {
             int j;
             char *path;
 
@@ -339,7 +387,7 @@ int fn_check(char *name)
 #define ERRBUFSIZE 256
             int sp;
             char errbuf[ERRBUFSIZE];
-            regex_t reg;
+            struct path_filter_cache *pf;
 #endif
 
             if ((path = strrchr(name, '/')))
@@ -371,34 +419,94 @@ int fn_check(char *name)
                 }
             }
 #else
-            if ((sp = regcomp(&reg, ARG2, REG_NOSUB | REG_EXTENDED)) != 0) {
-                regerror(sp, &reg, errbuf, ERRBUFSIZE);
-                reply(553, "%s", errbuf);
-                return 0;
+            for (pf = pf_cache_head; pf != NULL; pf = pf->next) {
+                if (pf->entry == entry)
+                    break;
             }
-            if ((regexec(&reg, path, 0, NULL, 0)) != 0) {
-                regfree(&reg);
-                show_message(553, ARG1);
-                stringreply(553, 50, 0, name);
-                /*reply(553, "%s: path-filter denied permission. (Filename accept)", name); */
-                return 0;
+            if (pf == NULL) {
+                int deny_count = 0;
+                for (j = 3; j < MAXARGS && entry->arg[j]; ++j)
+                    deny_count++;
+                pf = (struct path_filter_cache *) calloc(1, sizeof(*pf));
+                if (pf != NULL && deny_count > 0) {
+                    pf->deny_re = (regex_t *) calloc((size_t) deny_count, sizeof(regex_t));
+                    pf->deny_valid = (unsigned char *) calloc((size_t) deny_count, sizeof(unsigned char));
+                    if (pf->deny_re == NULL || pf->deny_valid == NULL) {
+                        free(pf->deny_re);
+                        free(pf->deny_valid);
+                        free(pf);
+                        pf = NULL;
+                    }
+                }
+                if (pf != NULL) {
+                    if ((sp = regcomp(&pf->accept_re, ARG2, REG_NOSUB | REG_EXTENDED)) != 0) {
+                        regerror(sp, &pf->accept_re, errbuf, ERRBUFSIZE);
+                        free(pf->deny_re);
+                        free(pf->deny_valid);
+                        free(pf);
+                        reply(553, "%s", errbuf);
+                        return 0;
+                    }
+                    pf->entry = entry;
+                    pf->deny_count = deny_count;
+                    pf->next = pf_cache_head;
+                    pf_cache_head = pf;
+                }
             }
-            regfree(&reg);
 
-            for (j = 3; j < MAXARGS && entry->arg[j]; ++j) {
-                if ((sp = regcomp(&reg, entry->arg[j], REG_NOSUB | REG_EXTENDED)) != 0) {
+            if (pf != NULL) {
+                if (regexec(&pf->accept_re, path, 0, NULL, 0) != 0) {
+                    show_message(553, ARG1);
+                    stringreply(553, 50, 0, name);
+                    /*reply(553, "%s: path-filter denied permission. (Filename accept)", name); */
+                    return 0;
+                }
+                for (int k = 0; k < pf->deny_count; ++k) {
+                    if (!pf->deny_valid[k]) {
+                        if ((sp = regcomp(&pf->deny_re[k], entry->arg[3 + k], REG_NOSUB | REG_EXTENDED)) != 0) {
+                            regerror(sp, &pf->deny_re[k], errbuf, ERRBUFSIZE);
+                            reply(553, "%s", errbuf);
+                            return 0;
+                        }
+                        pf->deny_valid[k] = 1;
+                    }
+                    if (regexec(&pf->deny_re[k], path, 0, NULL, 0) == 0) {
+                        show_message(553, ARG1);
+                        stringreply(553, 51, 0, name);
+                        /*reply(553, "%s: path-filter denied permission. (Filename deny)", name); */
+                        return 0;
+                    }
+                }
+            } else {
+                /* OOM fallback: compile on stack without caching */
+                regex_t reg;
+                if ((sp = regcomp(&reg, ARG2, REG_NOSUB | REG_EXTENDED)) != 0) {
                     regerror(sp, &reg, errbuf, ERRBUFSIZE);
                     reply(553, "%s", errbuf);
                     return 0;
                 }
-                if ((regexec(&reg, path, 0, NULL, 0)) == 0) {
+                if ((regexec(&reg, path, 0, NULL, 0)) != 0) {
                     regfree(&reg);
                     show_message(553, ARG1);
-                    stringreply(553, 51, 0, name);
-                    /*reply(553, "%s: path-filter denied permission. (Filename deny)", name); */
+                    stringreply(553, 50, 0, name);
                     return 0;
                 }
                 regfree(&reg);
+
+                for (j = 3; j < MAXARGS && entry->arg[j]; ++j) {
+                    if ((sp = regcomp(&reg, entry->arg[j], REG_NOSUB | REG_EXTENDED)) != 0) {
+                        regerror(sp, &reg, errbuf, ERRBUFSIZE);
+                        reply(553, "%s", errbuf);
+                        return 0;
+                    }
+                    if ((regexec(&reg, path, 0, NULL, 0)) == 0) {
+                        regfree(&reg);
+                        show_message(553, ARG1);
+                        stringreply(553, 51, 0, name);
+                        return 0;
+                    }
+                    regfree(&reg);
+                }
             }
 #endif
             return 1;           /* allow */
@@ -407,14 +515,48 @@ int fn_check(char *name)
     return 1;                   /* allow if no group match */
 }
 
+static void acl_expand_tokens(const char *src, const struct UF *u, char *dst, size_t dst_size)
+{
+    size_t out = 0;
+    const char *p = src;
+
+    if (dst_size == 0)
+        return;
+    while (*p != '\0' && out < dst_size - 1) {
+        if (p[0] == '[' && p[1] == ':') {
+            const char *rep = NULL;
+            size_t skip = 0;
+            if (strncmp(p, "[:username:]", 12) == 0) {
+                rep = u->name;
+                skip = 12;
+            } else if (strncmp(p, "[:groupname:]", 13) == 0) {
+                rep = u->group_user[0];
+                skip = 13;
+            }
+            if (rep != NULL) {
+                size_t rlen = strlen(rep);
+                size_t avail = dst_size - 1 - out;
+                if (rlen > avail)
+                    rlen = avail;
+                memcpy(dst + out, rep, rlen);
+                out += rlen;
+                p += skip;
+                continue;
+            }
+        }
+        dst[out++] = *p++;
+    }
+    dst[out] = '\0';
+}
+
 /* strip == 2 means we add a / to the end; if 1, we remove everything
    that follows the last / */
-int rights_check(char *right, char *name, int strip)
+static int rights_check_user(struct UF *u, char *right, char *name, int strip)
 {
     struct aclmember *entry = NULL;
     /* fullname can have sizeof(name)==MAXPATHLEN + 1 extra for extra / */
-    char fullname[MAXPATHLEN + 1], tempbuf[MAXPATHLEN], tempbuf2[MAXPATHLEN];
-    char *ptr, *ptr2;
+    char fullname[MAXPATHLEN + 1], tempbuf[MAXPATHLEN];
+    char *ptr;
 
     /* compare() needs the trailing '/' */
     if (strip == 2)             /* add a / at the end */
@@ -426,52 +568,30 @@ int rights_check(char *right, char *name, int strip)
             *++ptr = '\0';
     }
     while (getaclentry(right, &entry) && ARG0 && ARG1) {
-
-        gl_auto_check_strcpy(tempbuf, ARG0, sizeof(tempbuf));
-        memset(tempbuf2, 0, sizeof(tempbuf2));
-        ptr = tempbuf;
-        while ((ptr2 = strstr(ptr, "[:username:]"))) {
-            *ptr2 = '\0';
-            strncat(tempbuf2, ptr, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
-            strncat(tempbuf2, uf.name, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
-            ptr = ptr2 + 12;
+        const char *pattern = ARG0;
+        if (strstr(ARG0, "[:") != NULL) {
+            acl_expand_tokens(ARG0, u, tempbuf, sizeof(tempbuf));
+            pattern = tempbuf;
         }
-        strncat(tempbuf2, ptr, sizeof(tempbuf2) - strlen(tempbuf2) - 1);
-
-        memset(tempbuf, 0, sizeof(tempbuf));
-        ptr = tempbuf2;
-        while ((ptr2 = strstr(ptr, "[:groupname:]"))) {
-            *ptr2 = '\0';
-            strncat(tempbuf, ptr, sizeof(tempbuf) - strlen(tempbuf) - 1);
-            strncat(tempbuf, uf.group_user[0], sizeof(tempbuf) - strlen(tempbuf) - 1);
-            ptr = ptr2 + 13;
-        }
-        strncat(tempbuf, ptr, sizeof(tempbuf) - strlen(tempbuf) - 1);
-
-        if (ARG1 && compare(tempbuf, fullname, 1)) {    /* only compare valid lines */
-            return has_access(right, 1, 1, entry);
+        if (compare(pattern, fullname, 1)) {    /* only compare valid lines */
+            return has_access_user_struct(u, right, 1, 1, entry);
         }
     }
     return 0;                   /* access denied by default */
 }
 
+int rights_check(char *right, char *name, int strip)
+{
+    return rights_check_user(&uf, right, name, strip);
+}
+
 /* rights_check for the ug-user
    strip == 2 means we add a / to the end; if 1, we remove everything
-   that follows the last / 
+   that follows the last /
  */
 int rights_check_ug(char *right, char *name, int strip)
 {
-    struct UF uftemp;
-    int result;
-
-    init_user(&uftemp);
-    copy_user(&uftemp, &uf);    /* rights_check only works on yourself */
-    copy_user(&uf, &ug);        /* so we become that user for a second */
-    result = rights_check(right, name, strip);
-    copy_user(&uf, &uftemp);    /* now we become ourself again */
-    clear_user_struct(&uftemp);
-
-    return result;
+    return rights_check_user(&ug, right, name, strip);
 }
 
 int get_section(char *cwd)
@@ -547,63 +667,42 @@ void get_sect_name_from_num(int section, char *name)
 
     while (getaclentry("stat_section", &entry) && ARG1 && cnt != section)
         ++cnt;
-    strcpy(name, ARG0);
+    if (entry != NULL && ARG0 != NULL)
+        strcpy(name, ARG0);
+    else
+        strcpy(name, "DEFAULT");
 }
 
 int has_access_user(char *command, char *name)
 {
-    struct aclmember *entry;
-    char argname[25], thisarg[30], *thisargptr;
-    int argct, access = 1;
+    struct aclmember *entry = NULL;
+    int argct;
 
-    entry = NULL;
     if (!getaclentry(command, &entry)) {
         return 0;
     }
     for (argct = 0; entry->arg[argct] != NULL; argct++) {
-        thisargptr = thisarg;
-        gl_auto_check_strcpy(thisarg, entry->arg[argct], sizeof(thisarg));
-        access = 1;
+        const char *thisargptr = entry->arg[argct];
+        int access = 1;
         if (thisargptr[0] == '!') {     /* negate the result */
             access = 0;
             thisargptr++;       /* skip the '!' */
         }
 
         if (thisargptr[0] == '-') {     /* if it's a user name */
-            memset(argname, '\0', sizeof(argname));
-            gl_auto_check_strcpy(argname, thisargptr + 1, sizeof(argname));
-            if (!strcmp(name, argname)) {
+            if (!strcmp(name, thisargptr + 1)) {
                 return access;
             }
-        } else {
-            if (thisargptr[0] == '*') {
-                return access;
-            }
-        }                       /* else */
+        } else if (thisargptr[0] == '*') {
+            return access;
+        }
     }                           /* for */
     return 0;
 }
 
 
-/* returns 1 if user loaded as ug has access, 0 if not */
-int has_access_ug(char *command, int quiet, int argstart, struct aclmember *altentry)
+static int check_one_right_user(struct UF *u, const char *thisargptr, int *access)
 {
-    struct UF uftemp;
-    int result;
-
-    init_user(&uftemp);
-    copy_user(&uftemp, &uf);    /* has_access only works on yourself */
-    copy_user(&uf, &ug);        /* so we become that user for a second */
-    result = has_access(command, quiet, argstart, altentry);
-    copy_user(&uf, &uftemp);    /* now we become ourself again */
-    clear_user_struct(&uftemp);
-
-    return result;
-}
-
-int check_one_right(const char *thisargptr, int *access)
-{
-    char argname[25];
     int i;
 
     *access = 1;
@@ -613,29 +712,30 @@ int check_one_right(const char *thisargptr, int *access)
     }
 
     if (thisargptr[0] == '=') { /* if it's a group name */
-        memset(argname, '\0', sizeof(argname));
-        gl_auto_check_strcpy(argname, thisargptr + 1, sizeof(argname));
+        const char *gname = thisargptr + 1;
         for (i = 0; i < 10; i++) {
-            if (!strcmp(uf.group_user[i], argname) || !strcmp(uf.group_priv[i], argname)) {
+            if (!strcmp(u->group_user[i], gname) || !strcmp(u->group_priv[i], gname)) {
                 return 1;
             }
         }
     } else if (thisargptr[0] == '-') {  /* if it's a user name */
-        memset(argname, '\0', sizeof(argname));
-        gl_auto_check_strcpy(argname, thisargptr + 1, sizeof(argname));
-        if (!strcmp(uf.name, argname)) {
+        if (!strcmp(u->name, thisargptr + 1)) {
             return 1;
         }
     } else {
-        if (thisargptr[0] == '*' || has_type(uf.flags, flag_type(thisargptr[0]))) {
+        if (thisargptr[0] == '*' || has_type(u->flags, flag_type(thisargptr[0]))) {
             return 1;
         }
     }
     return 0;
 }
 
-/* returns 1 if user has access, 0 if not */
-int has_access(char *command, int quiet, int argstart, struct aclmember *altentry)
+int check_one_right(const char *thisargptr, int *access)
+{
+    return check_one_right_user(&uf, thisargptr, access);
+}
+
+static int has_access_user_struct(struct UF *u, char *command, int quiet, int argstart, struct aclmember *altentry)
 {
     struct aclmember *entry;
     int argct;
@@ -649,7 +749,7 @@ int has_access(char *command, int quiet, int argstart, struct aclmember *altentr
     for (argct = argstart; entry->arg[argct] != NULL; argct++) {
         const char *thisarg = entry->arg[argct];
         int access = 1;
-        int validated = check_one_right(thisarg, &access);
+        int validated = check_one_right_user(u, thisarg, &access);
         if (validated != 0) {
             if (!access && !quiet) {
                 nareply(command);
@@ -660,4 +760,16 @@ int has_access(char *command, int quiet, int argstart, struct aclmember *altentr
     if (!quiet)
         nareply(command);
     return 0;
+}
+
+/* returns 1 if user loaded as ug has access, 0 if not */
+int has_access_ug(char *command, int quiet, int argstart, struct aclmember *altentry)
+{
+    return has_access_user_struct(&ug, command, quiet, argstart, altentry);
+}
+
+/* returns 1 if user has access, 0 if not */
+int has_access(char *command, int quiet, int argstart, struct aclmember *altentry)
+{
+    return has_access_user_struct(&uf, command, quiet, argstart, altentry);
 }
