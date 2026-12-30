@@ -99,7 +99,7 @@ def run_tests(host="127.0.0.1", port=2121):
     # -------------------------------------------------------------------------
     print("\n--- 2. RFC 2389 Options Negotiation (OPTS) ---")
     # -------------------------------------------------------------------------
-    # RFC 2389 Options Negotiation (OPTS) - glFTPd returns 500/502 (unsupported)
+    # RFC 2389 / RFC 2640 Options Negotiation (OPTS UTF8 ON/OFF: 200 when show_extension_utf8 yes, 502 when no)
     code_o1, resp_o1 = client.send_cmd("OPTS UTF8 ON")
     suite.tests_run += 1
     if code_o1 in (200, 500, 502):

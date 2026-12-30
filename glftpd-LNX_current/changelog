@@ -2,6 +2,9 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+New:	Added RFC 2389 / RFC 2640 OPTS command support for OPTS UTF8 ON and OPTS UTF8 OFF
+	when show_extension_utf8 is enabled (returns 502 when disabled, 501 for unknown or
+	malformed options).
 Change:	Replaced fixed 200ms retry sleep in gl_lock_file() (userfile.c) with bounded
 	exponential backoff (1ms -> 200ms cap, preserving the 4.0s total timeout) to eliminate
 	200ms lock-contention stalls across concurrent multi-slot sessions of the same user,

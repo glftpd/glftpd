@@ -481,6 +481,13 @@ def run_tests(host="127.0.0.1", port=2121):
                 else:
                     print(f"[FAIL] Expected UTF8 in FEAT response, got {code_f1}: {resp_f1}")
                     suite.failed_tests.append(("FEAT UTF8 yes", "FEAT", "UTF8", code_f1, resp_f1))
+
+                suite.assert_cmd(c_f1, "OPTS UTF8 ON", 200, "on", "OPTS UTF8 ON accepted when show_extension_utf8 yes")
+                suite.assert_cmd(c_f1, "OPTS utf8 on", 200, "on", "OPTS utf8 on accepted case-insensitively")
+                suite.assert_cmd(c_f1, "OPTS UTF8 OFF", 200, "off", "OPTS UTF8 OFF accepted when show_extension_utf8 yes")
+                suite.assert_cmd(c_f1, "OPTS UTF8 INVALID", 501, None, "OPTS UTF8 invalid arg rejected with 501")
+                suite.assert_cmd(c_f1, "OPTS UNKNOWN_EXT", 501, None, "OPTS unrecognized extension rejected with 501")
+                suite.assert_cmd(c_f1, "OPTS", 501, None, "OPTS without arguments rejected with 501")
                 c_f1.close()
 
             # Test 7.2: show_extension_utf8 no suppresses UTF8 in FEAT
@@ -503,6 +510,9 @@ def run_tests(host="127.0.0.1", port=2121):
                 else:
                     print(f"[FAIL] Expected UTF8 to be absent in FEAT, got {code_f2}: {resp_f2}")
                     suite.failed_tests.append(("FEAT UTF8 no", "FEAT", "No UTF8", code_f2, resp_f2))
+
+                suite.assert_cmd(c_f2, "OPTS UTF8 ON", 502, None, "OPTS UTF8 ON rejected with 502 when show_extension_utf8 no")
+                suite.assert_cmd(c_f2, "OPTS UTF8 OFF", 502, None, "OPTS UTF8 OFF rejected with 502 when show_extension_utf8 no")
                 c_f2.close()
 
         # =========================================================================

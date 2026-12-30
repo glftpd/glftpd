@@ -89,6 +89,70 @@ static char * copy(char *s);
         return (int) v;
     }
 
+    static void optscmd(const char *args)
+    {
+        const char *p = args;
+        const char *cmd_start, *val_start;
+        size_t cmd_len, val_len;
+        struct aclmember *entry = NULL;
+        int utf8_enabled = 0;
+
+        commandret = 1;
+        if (p == NULL) {
+            reply(501, "OPTS: Syntax error, expected OPTS <command> [parameters].");
+            return;
+        }
+        while (*p == ' ' || *p == '\t')
+            p++;
+        cmd_start = p;
+        while (*p && *p != ' ' && *p != '\t')
+            p++;
+        cmd_len = (size_t) (p - cmd_start);
+        if (cmd_len == 0) {
+            reply(501, "OPTS: Syntax error, expected OPTS <command> [parameters].");
+            return;
+        }
+
+        if (cmd_len == 4 && strncasecmp(cmd_start, "UTF8", 4) == 0) {
+            if (getaclentry("show_extension_utf8", &entry) && ARG0 &&
+                strcasecmp("yes", ARG0) == 0)
+                utf8_enabled = 1;
+
+            if (!utf8_enabled) {
+                reply(502, "UTF8 option is not enabled.");
+                return;
+            }
+
+            while (*p == ' ' || *p == '\t')
+                p++;
+            val_start = p;
+            while (*p && *p != ' ' && *p != '\t')
+                p++;
+            val_len = (size_t) (p - val_start);
+            while (*p == ' ' || *p == '\t')
+                p++;
+
+            if (val_len == 0 || *p != '\0') {
+                reply(501, "OPTS UTF8: Expected ON or OFF.");
+                return;
+            }
+            if (val_len == 2 && strncasecmp(val_start, "ON", 2) == 0) {
+                reply(200, "UTF8 set to on.");
+                commandret = 0;
+                return;
+            }
+            if (val_len == 3 && strncasecmp(val_start, "OFF", 3) == 0) {
+                reply(200, "UTF8 set to off.");
+                commandret = 0;
+                return;
+            }
+            reply(501, "OPTS UTF8: Expected ON or OFF.");
+            return;
+        }
+
+        reply(501, "OPTS: Option not understood.");
+    }
+
     %}
 
 %token
@@ -104,7 +168,7 @@ MRSQ MRCP ALLO REST RNFR RNTO
 ABOR DELE CWD  LIST NLST SITE
 STAT HELP NOOP MKD  RMD  PWD
 CDUP STOU SMNT SYST SIZE MDTM MFMT
-IDNT FEAT EPRT EPSV CEPR
+IDNT FEAT OPTS EPRT EPSV CEPR
 
 AUTH	PBSZ	PROT	CPSV	SSCN
 
@@ -2556,6 +2620,17 @@ PORT check_login SP host_port CRLF
     stringreply(211, 630, 0);
     /*reply(211, "End"); */
 }
+|  OPTS CRLF
+{
+    commandret = 1;
+    reply(501, "OPTS: Syntax error, expected OPTS <command> [parameters].");
+}
+|  OPTS SP STRING CRLF
+{
+    optscmd((const char *) $3);
+    if ($3 != NULL)
+        free($3);
+}
 |	HELP check_login CRLF
 {
     if ($2)
@@ -3275,6 +3350,7 @@ struct tab cmdtab[] =
     { "RNTO", RNTO, STR1, 1,	"<sp> file-name" },
     { "ABOR", ABOR, ARGS, 1,	"(abort operation)" },
     { "FEAT", FEAT, ARGS, 1,	"(list features)" },
+    { "OPTS", OPTS, OSTR, 1,	"<sp> command [ <sp> parameters ]" },
     { "DELE", DELE, STR1, 1,	"<sp> file-name" },
     { "CWD",  CWD,  OSTR, 1,	"[ <sp> directory-name ]" },
     { "XCWD", CWD,  OSTR, 1,	"[ <sp> directory-name ]" },
