@@ -217,8 +217,8 @@ def run_tests(host="127.0.0.1", port=2121):
             rc, out = sclient(openssl_bin, host, port, groups="X25519:secp384r1", tls13=True, timeout=10)
             p384_line = next(
                 (l.strip() for l in out.splitlines()
-                 if "Server Temp Key:" in l or "Negotiated TLS1.3 group:" in l),
-                " | ".join(l.strip() for l in out.splitlines() if l.strip())[:200]
+                 if "temp key:" in l.lower() or "negotiated tls1.3 group:" in l.lower()),
+                " | ".join(l.strip() for l in out.splitlines() if l.strip())[:240]
             )
             check(suite, "Default config prefers P-384 over X25519 for classical TLS 1.3 client",
                   "CONNECTION ESTABLISHED" in out and (
