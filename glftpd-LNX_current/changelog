@@ -2,6 +2,12 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Change:	Aligned TLS defaults and upgrade guidance with the Dec 2026 USG/NSA/NIST PQC advisory:
+	bumped RSA key size in create_server_key.sh from 2048 to 4096 bits, set the default
+	TLS_GROUPS preference in tlsutil.c to prefer ML-KEM hybrids and P-384/P-521 ahead of
+	256-bit curves (SecP384r1MLKEM1024:X25519MLKEM768:MLKEM1024/secp384r1:secp521r1/X25519:secp256r1),
+	defaulted fresh installgl.sh installs to ECDSA P-384 + ML-DSA-87 (with prompts for
+	SLH-DSA or ECDSA-only), and updated UPGRADING/glftpd.conf/docs with migration steps.
 New:	Added RFC 2389 / RFC 2640 OPTS command support for OPTS UTF8 ON and OPTS UTF8 OFF
 	when show_extension_utf8 is enabled (returns 502 when disabled, 501 for unknown or
 	malformed options).

@@ -1,5 +1,5 @@
 #!/bin/sh
-keysize=2048
+keysize=4096
 days=9000
 eccurve=secp384r1
 

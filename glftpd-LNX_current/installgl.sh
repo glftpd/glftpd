@@ -1174,23 +1174,24 @@ proc_createcert() {
     echo "      PQ certificate instead (clients pinning certs will see a new fingerprint)."
     echo "    - SLH-DSA-SHA2-256s has much larger/slower signatures than ML-DSA-87."
     echo ""
-    echo "Choose optional post-quantum certificates to generate and enable:"
-    echo "  [1] None - ECDSA only (default, recommended for now)"
-    echo "  [2] ML-DSA-87 (recommended if enabling PQ certificates)"
-    echo "  [3] ML-DSA-87 + SLH-DSA-SHA2-256s"
+    echo "Choose post-quantum certificate setup (alongside ECDSA P-384):"
+    echo "  [1] ML-DSA-87 + ECDSA (default, recommended per Dec 2026 PQC guidance)"
+    echo "  [2] ML-DSA-87 + SLH-DSA-SHA2-256s + ECDSA"
+    echo "  [3] ECDSA (P-384) only"
     echo -n "Select [1]: "
     pqc_choice=""
     read pqc_choice || pqc_choice=""
     case "$pqc_choice" in
       2)
         want_mldsa=1
-        ;;
-      3)
-        want_mldsa=1
         want_slhdsa=1
         ;;
-      *)
+      3)
         want_mldsa=0
+        want_slhdsa=0
+        ;;
+      *)
+        want_mldsa=1
         want_slhdsa=0
         ;;
     esac

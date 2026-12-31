@@ -54,6 +54,11 @@
 #define DEFAULTCIPHERDATALIST13   DEFAULTCIPHERLIST13
 #define DEFAULTCIPHERDIRLIST13    DEFAULTCIPHERLIST13
 
+/* Prefer ML-KEM post-quantum hybrids (tier 1) and P-384/P-521 (tier 2) ahead
+ * of 256-bit curves (tier 3, kept only for legacy classical/TLS 1.2 fallback). */
+#define DEFAULTTLSGROUPS          "SecP384r1MLKEM1024:X25519MLKEM768:MLKEM1024/secp384r1:secp521r1/X25519:secp256r1"
+#define DEFAULTTLSGROUPS_FALLBACK "secp384r1:secp521r1:X25519:secp256r1"
+
 // disable all compression due to CRIME attack
 #define DEFAULTOPS SSL_OP_NO_COMPRESSION | SSL_OP_CIPHER_SERVER_PREFERENCE | SSL_OP_PRIORITIZE_CHACHA  | SSL_OP_SINGLE_ECDH_USE
 
@@ -721,6 +726,13 @@ int tls_init_ctx(const char *id, SSL_CTX **ssl_ctx_res, char *tls_cipher_list, c
             SSL_CTX_free(ssl_ctx);
             return 6;
         }
+    } else {
+        if (SSL_CTX_set1_groups_list(ssl_ctx, DEFAULTTLSGROUPS) <= 0) {
+            ERR_clear_error();
+            if (SSL_CTX_set1_groups_list(ssl_ctx, DEFAULTTLSGROUPS_FALLBACK) <= 0) {
+                ERR_clear_error();
+            }
+        }
     }
 
     ASSERT(tls_cipher_list);
@@ -805,7 +817,7 @@ int tls_init(void)
         return 5;
     }
     log_debug(DEBUGLEVEL_SSL, "TLS using cert file %s and key file %s", tls_cert_file, tls_key_file);
-    log_debug(DEBUGLEVEL_SSL, "TLS groups %s", tls_groups_manual ? tls_groups_list : "(OpenSSL default)");
+    log_debug(DEBUGLEVEL_SSL, "TLS groups %s", tls_groups_manual ? tls_groups_list : DEFAULTTLSGROUPS);
     if (tls_ml_dsa_cert_file)
         log_debug(DEBUGLEVEL_SSL, "TLS ML-DSA certificate %s (key %s)", tls_ml_dsa_cert_file, tls_ml_dsa_key_file);
     if (tls_slh_dsa_cert_file)

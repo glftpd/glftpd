@@ -207,10 +207,21 @@ def run_tests(host="127.0.0.1", port=2121):
             print("[SKIP] Existing test config already has PQC/TLS group directives active.")
         else:
             time.sleep(0.2)
+            rc, out = sclient(openssl_bin, host, port, tls13=True, timeout=10)
+            check(suite, "Default config negotiates ML-KEM hybrid for PQ TLS 1.3 client",
+                  "CONNECTION ESTABLISHED" in out and (
+                      "Negotiated TLS1.3 group: SecP384r1MLKEM1024" in out or
+                      "Negotiated TLS1.3 group: X25519MLKEM768" in out
+                  ),
+                  "default TLS_GROUPS negotiates PQ ML-KEM hybrid group")
+            rc, out = sclient(openssl_bin, host, port, groups="X25519:secp384r1", tls13=True, timeout=10)
+            check(suite, "Default config prefers secp384r1 over X25519 for classical TLS 1.3 client",
+                  "CONNECTION ESTABLISHED" in out and "Negotiated TLS1.3 group: secp384r1" in out,
+                  "default TLS_GROUPS upgrades classical client from X25519 to P-384")
             rc, out = sclient(openssl_bin, host, port, groups="X25519MLKEM768", tls13=True, timeout=10)
-            check(suite, "Default config negotiates hybrid ML-KEM group",
+            check(suite, "Default config negotiates hybrid X25519MLKEM768 group",
                   "CONNECTION ESTABLISHED" in out and "Negotiated TLS1.3 group: X25519MLKEM768" in out,
-                  "OpenSSL default group negotiated with PQ-capable client")
+                  "default TLS_GROUPS negotiates X25519MLKEM768 with compatible PQ client")
             rc, out = sclient(openssl_bin, host, port, groups="X25519", tls13=True, timeout=10)
             check(suite, "Default config accepts classical X25519 client",
                   "CONNECTION ESTABLISHED" in out and "Peer certificate: CN=glftpd-test" in out,
@@ -448,6 +459,15 @@ def run_tests(host="127.0.0.1", port=2121):
                 check(suite, f"Generated certificate is {label}",
                       rc == 0 and label in out,
                       f"{os.path.basename(fn)} contains {label}")
+            proc_rsa = subprocess.run(["sh", script, "rsa", "rsa4096-test"], cwd=tmpdir, env=env,
+                                      input="", capture_output=True, text=True, timeout=60)
+            rsa_pem = os.path.join(tmpdir, "ftpd-rsa.pem")
+            rsa_ok = False
+            if proc_rsa.returncode == 0 and os.path.isfile(rsa_pem):
+                rc_rsa, out_rsa = run_openssl([openssl_bin, "x509", "-in", rsa_pem, "-noout", "-text"], timeout=10)
+                rsa_ok = (rc_rsa == 0 and "4096 bit" in out_rsa)
+            check(suite, "create_server_key.sh rsa generates 4096-bit RSA key",
+                  rsa_ok, "ftpd-rsa.pem uses 4096-bit RSA key")
 
         print("\n--- PQC suite summary ---")
     except Exception as exc:
