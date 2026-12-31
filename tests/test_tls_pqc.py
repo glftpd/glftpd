@@ -215,9 +215,13 @@ def run_tests(host="127.0.0.1", port=2121):
                   ),
                   "default TLS_GROUPS negotiates PQ ML-KEM hybrid group")
             rc, out = sclient(openssl_bin, host, port, groups="X25519:secp384r1", tls13=True, timeout=10)
-            check(suite, "Default config prefers secp384r1 over X25519 for classical TLS 1.3 client",
-                  "CONNECTION ESTABLISHED" in out and "Negotiated TLS1.3 group: secp384r1" in out,
-                  "default TLS_GROUPS upgrades classical client from X25519 to P-384")
+            p384_line = next((l.strip() for l in out.splitlines() if "Negotiated TLS1.3 group:" in l), out.strip()[:120])
+            check(suite, "Default config prefers P-384 over X25519 for classical TLS 1.3 client",
+                  "CONNECTION ESTABLISHED" in out and (
+                      "Negotiated TLS1.3 group: P-384" in out or
+                      "Negotiated TLS1.3 group: secp384r1" in out
+                  ),
+                  f"default TLS_GROUPS upgrades classical client from X25519 to P-384 ({p384_line})")
             rc, out = sclient(openssl_bin, host, port, groups="X25519MLKEM768", tls13=True, timeout=10)
             check(suite, "Default config negotiates hybrid X25519MLKEM768 group",
                   "CONNECTION ESTABLISHED" in out and "Negotiated TLS1.3 group: X25519MLKEM768" in out,
