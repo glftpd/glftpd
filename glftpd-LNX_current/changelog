@@ -2,6 +2,14 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+New:	Added opt-in JSON output (-j / --json) to glexternal utilities stats and gl_spy
+	via a zero-dependency RFC 8259 serializer (glexternal-v1.0/common/json_out.c):
+	stats -j emits structured user/group/nuke rankings with exact counters, and
+	gl_spy -j emits a single non-interactive shared-memory snapshot without ncurses
+	(returning an empty users list when no SHM segment is present).
+Fix:	Fixed NULL dereference in glexternal-v1.0/stats/stats.c users_sort_r()/groups_sort_r()
+	when zero users or groups match filters, guaranteed NUL-termination and OOM checks in
+	user_new()/group_new(), and fixed shmdt(0) -> shmdt(online) in glexternal-v1.0/spy/spy.c.
 Fix:	Rejected known certificate types passed without an <info> argument in
 	create_server_key.sh (e.g. "./create_server_key.sh ml-dsa-87") with a usage error
 	instead of silently falling back to creating ftpd-ecdsa.pem with the type as CN.

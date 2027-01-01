@@ -8,6 +8,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <getopt.h>
 #include <errno.h>
 #include <dirent.h>
 
@@ -17,6 +18,7 @@
 #include <groupfile.h>
 #include <acl.h>
 #include <extensions.h>
+#include <json_out.h>
 
 char version[] = "glFTPd Stats (v2.3)";
 
@@ -64,6 +66,7 @@ groupstat **groups = NULL;
 int section = 0;
 enum direction_e direction = BOTH;
 int display_num = 10, display_order = 1, print_zero_bytes = 1, onlygroups = 0;
+static int json_output = 0;
 
 static int (*grp_compare) (const groupstat *, const groupstat *);
 static int (*usr_compare) (const userstat *, const userstat *);
@@ -78,7 +81,16 @@ static struct stringlist *exclude_users, *exclude_groups, *only_groups;
 static void stringlist_pushfront(struct stringlist **l, const char *s)
 {
     struct stringlist *n = malloc(sizeof(struct stringlist));
+    if (!n) {
+	fprintf(stderr, "Out of memory\n");
+	exit(1);
+    }
     n->string = strdup(s);
+    if (!n->string) {
+	free(n);
+	fprintf(stderr, "Out of memory\n");
+	exit(1);
+    }
     n->next = *l;
     *l = n;
 }
@@ -135,6 +147,140 @@ static char *direction_name(enum direction_e d)
 	return "Both";
     }
     return NULL;
+}
+
+static const char *direction_json_name(enum direction_e d)
+{
+    switch (d) {
+    case UPLOAD:
+	return "up";
+    case DOWNLOAD:
+	return "down";
+    case BOTH:
+	return "both";
+    }
+    return "both";
+}
+
+static void print_groupstat_json(const char *key, int which, int *report_count)
+{
+    groupstat **p, **last;
+    int i, index, printed = 0;
+
+    if ((*report_count)++ > 0)
+	fputs(",\n", stdout);
+    printf("    \"%s\": [", key);
+
+    index = (display_order == 1) ? 1 : (int) num_groups;
+    for (p = groups, last = groups + num_groups, i = 0; p != last && i < display_num; p++) {
+	groupstat *g = (*p);
+	xferstat *xs = NULL;
+	switch (which) {
+	case GRP_DAY_STATS:
+	    xs = &g->day;
+	    break;
+	case GRP_WEEK_STATS:
+	    xs = &g->week;
+	    break;
+	case GRP_MONTH_STATS:
+	    xs = &g->month;
+	    break;
+	case GRP_ALL_STATS:
+	    xs = &g->all;
+	    break;
+	default:
+	    fatal("get_xferstat(): unknown type\n");
+	}
+	if (xs->bytes > 0 || print_zero_bytes) {
+	    fputs(printed++ > 0 ? ",\n" : "\n", stdout);
+	    printf("      {\"rank\": %d, \"group\": ", index);
+	    json_print_string(stdout, g->groupname);
+	    fputs(", \"description\": ", stdout);
+	    json_print_string(stdout, g->groupinfo);
+	    printf(", \"members\": %u, \"files\": %u, \"kib\": %llu, \"seconds\": %lld, \"speed_kib_s\": ",
+		   g->members, xs->files, xs->bytes, (long long) xs->seconds);
+	    if (xs->seconds <= 0)
+		fputs("null", stdout);
+	    else
+		json_print_double(stdout, (xs->bytes > 0) ? ((double) xs->bytes / (double) xs->seconds) : 0.0, 1);
+	    fputc('}', stdout);
+	    index += display_order;
+	    i++;
+	}
+    }
+    fputs(printed > 0 ? "\n    ]" : "]", stdout);
+}
+
+static void print_user_nukes_json(int *report_count)
+{
+    userstat **p, **last;
+    int i, printed = 0;
+
+    if ((*report_count)++ > 0)
+	fputs(",\n", stdout);
+    fputs("    \"nukes\": [", stdout);
+
+    for (p = users, last = users + num_users, i = 0; p != last && i < display_num; p++) {
+	userstat *u = (*p);
+	i++;
+	fputs(printed++ > 0 ? ",\n" : "\n", stdout);
+	printf("      {\"rank\": %d, \"username\": ", i);
+	json_print_string(stdout, u->username);
+	fputs(", \"tagline\": ", stdout);
+	json_print_string(stdout, u->tagline);
+	printf(", \"nukes\": %u, \"mib_nuked\": %llu, \"kib_nuked\": %llu}",
+	       u->nukes, u->bytes_nuked, u->bytes_nuked * 1024ULL);
+    }
+    fputs(printed > 0 ? "\n    ]" : "]", stdout);
+}
+
+static void print_userstat_json(const char *key, int which, int *report_count)
+{
+    userstat **p, **last;
+    int i, index, printed = 0;
+
+    if ((*report_count)++ > 0)
+	fputs(",\n", stdout);
+    printf("    \"%s\": [", key);
+
+    index = (display_order == 1) ? 1 : (int) num_users;
+    for (p = users, last = users + num_users, i = 0; p != last && i < display_num; p++) {
+	userstat *u = (*p);
+	xferstat *xs = NULL;
+	switch (which) {
+	case DAY_STATS:
+	    xs = &u->day;
+	    break;
+	case WEEK_STATS:
+	    xs = &u->week;
+	    break;
+	case MONTH_STATS:
+	    xs = &u->month;
+	    break;
+	case ALL_STATS:
+	    xs = &u->all;
+	    break;
+	default:
+	    fatal("get_xferstat(): unknown type\n");
+	}
+	if (xs->bytes > 0 || print_zero_bytes) {
+	    fputs(printed++ > 0 ? ",\n" : "\n", stdout);
+	    printf("      {\"rank\": %d, \"username\": ", index);
+	    json_print_string(stdout, u->username);
+	    fputs(", \"tagline\": ", stdout);
+	    json_print_string(stdout, u->tagline);
+	    printf(", \"files\": %u, \"kib\": %llu, \"seconds\": %lld, \"speed_kib_s\": ",
+		   xs->files, xs->bytes, (long long) xs->seconds);
+	    if (xs->seconds <= 0)
+		fputs("null", stdout);
+	    else
+		json_print_double(stdout, (xs->bytes > 0) ? ((double) xs->bytes / (double) xs->seconds) : 0.0, 1);
+	    fputc('}', stdout);
+	    i++;
+	    index += display_order;
+	}
+    }
+    fputs(printed > 0 ? "\n    ]" : "]", stdout);
 }
 
 static void print_groupstat(char *title, int which)
@@ -256,7 +402,8 @@ Options:  -u [Uploads only]\n\
 	  -g <group> [exclude group from stats]\n\
 	  -o <group> [only show group in stats]\n\
 	  -0 [omit users/groups with zero bytes]\n\
-	  -h Shows this help screen.\n\
+	  -j, --json [output results as JSON]\n\
+	  -h, --help [shows this help screen]\n\
 	Multiple -e, -g, and -o options can be used and mixed\n\
 \n\
 Sample:  stats -r /etc/glftpd.conf -u -w\n\
@@ -355,13 +502,13 @@ static void users_sort_r(const userstat **left,const userstat **right)
 static void users_sort_r(const userstat ** left, const userstat ** right)
 {
     const userstat *v, **i, **j, **p, **q, **k;
+    if (right <= left)
+	return;
     i = left - 1;
     j = right;
     p = left - 1;
     q = right;
     v = *right;
-    if (right <= left)
-	return;
     for (;;) {
 	while (usr_compare(*(++i), v) < 0);
 	while (usr_compare(v, *(--j)) < 0)
@@ -392,9 +539,10 @@ static void users_sort_r(const userstat ** left, const userstat ** right)
 
 }
 
-static inline void users_sort()
+static inline void users_sort(void)
 {
-    users_sort_r((const userstat **) users, (const userstat **) users + num_users - 1);
+    if (num_users > 1)
+	users_sort_r((const userstat **) users, (const userstat **) users + num_users - 1);
 }
 
 static inline void group_swap(const groupstat ** x, const groupstat ** y)
@@ -408,13 +556,13 @@ static inline void group_swap(const groupstat ** x, const groupstat ** y)
 static void groups_sort_r(const groupstat ** left, const groupstat ** right)
 {
     const groupstat *v, **i, **j, **p, **q, **k;
+    if (right <= left)
+	return;
     i = left - 1;
     j = right;
     p = left - 1;
     q = right;
     v = *right;
-    if (right <= left)
-	return;
     for (;;) {
 	while (grp_compare(*(++i), v) < 0);
 	while (grp_compare(v, *(--j)) < 0)
@@ -444,19 +592,28 @@ static void groups_sort_r(const groupstat ** left, const groupstat ** right)
     groups_sort_r(i, right);
 }
 
-static void groups_sort()
+static void groups_sort(void)
 {
-    groups_sort_r((const groupstat **) groups, (const groupstat **) groups + num_groups - 1);
+    if (num_groups > 1)
+	groups_sort_r((const groupstat **) groups, (const groupstat **) groups + num_groups - 1);
 }
 
 static userstat *user_new(char *name, char *tagline)
 {
     userstat *n = (userstat *) calloc(1, sizeof(userstat));
-    strncpy(n->username, name, 24);
-    strncpy(n->tagline, tagline, 64);
+    if (!n)
+	fatal("Out of memory\n");
+    snprintf(n->username, sizeof(n->username), "%s", name);
+    snprintf(n->tagline, sizeof(n->tagline), "%s", tagline);
     if (num_users == alloc_users) {
-	alloc_users = (alloc_users == 0) ? 16 : (alloc_users * 2);
-	users = (userstat **) realloc(users, alloc_users * sizeof(userstat *));
+	unsigned int next_alloc = (alloc_users == 0) ? 16 : (alloc_users * 2);
+	userstat **tmp = (userstat **) realloc(users, next_alloc * sizeof(userstat *));
+	if (!tmp) {
+	    free(n);
+	    fatal("Out of memory\n");
+	}
+	users = tmp;
+	alloc_users = next_alloc;
     }
     users[num_users++] = n;
     return n;
@@ -464,7 +621,7 @@ static userstat *user_new(char *name, char *tagline)
 
 static groupstat *group_get(char *name)
 {
-    int i;
+    unsigned int i;
     for (i = 0; i < num_groups; i++)
 	if (strcmp(groups[i]->groupname, name) == 0)
 	    return groups[i];
@@ -475,15 +632,43 @@ static groupstat *group_new(const char *name)
 {
     groupstat *n;
     if (num_groups == alloc_groups) {
-	alloc_groups = (alloc_groups == 0) ? 16 : (alloc_groups * 2);
-	groups = (groupstat **) realloc(groups, alloc_groups * sizeof(groupstat *));
+	unsigned int next_alloc = (alloc_groups == 0) ? 16 : (alloc_groups * 2);
+	groupstat **tmp = (groupstat **) realloc(groups, next_alloc * sizeof(groupstat *));
+	if (!tmp)
+	    fatal("Out of memory\n");
+	groups = tmp;
+	alloc_groups = next_alloc;
     }
     load_groupfile((char *) name);
     n = (groupstat *) calloc(1, sizeof(groupstat));
-    strncpy(n->groupname, name, 15);
-    strncpy(n->groupinfo, gf.groupinfo, 20);
+    if (!n)
+	fatal("Out of memory\n");
+    snprintf(n->groupname, sizeof(n->groupname), "%s", name);
+    snprintf(n->groupinfo, sizeof(n->groupinfo), "%s", gf.groupinfo);
     groups[num_groups++] = n;
     return n;
+}
+
+static void cleanup_stats(void)
+{
+    unsigned int i;
+    for (i = 0; i < num_users; i++)
+	free(users[i]);
+    free(users);
+    users = NULL;
+    num_users = 0;
+    alloc_users = 0;
+
+    for (i = 0; i < num_groups; i++)
+	free(groups[i]);
+    free(groups);
+    groups = NULL;
+    num_groups = 0;
+    alloc_groups = 0;
+
+    stringlist_free(&exclude_users);
+    stringlist_free(&exclude_groups);
+    stringlist_free(&only_groups);
 }
 
 static inline void xferstat_set(xferstat * xs, unsigned long long bytes_up, unsigned long long bytes_down, time_t seconds_up,
@@ -656,13 +841,20 @@ int main(int argc, char **argv)
 {
     int c;
     int end = 0;
+    int exit_code = 0;
     int match = 0;
+    int report_count = 0;
     char title[1024];
     extern char *optarg;
+    static const struct option long_opts[] = {
+	{"json", no_argument, NULL, 'j'},
+	{"help", no_argument, NULL, 'h'},
+	{NULL, 0, NULL, 0}
+    };
 
     int which = 0;
 
-    while ((c = getopt(argc, argv, ":r:x:s:e:g:o:0wtmaAWnNTMuUdDhH?")) != -1) {
+    while ((c = getopt_long(argc, argv, ":r:x:s:e:g:o:0jwtmaAWnNTMuUdDhH?", long_opts, NULL)) != -1) {
 	switch (c) {
 	case 'e':
 	    stringlist_pushfront(&exclude_users, optarg);
@@ -673,8 +865,11 @@ int main(int argc, char **argv)
 	case '0':
 	    print_zero_bytes = 0;
 	    break;
+	case 'j':
+	    json_output = 1;
+	    break;
 	case 'r':
-	    config_file = strdup(optarg);
+	    config_file = optarg;
 	    match = 1;
 	    break;
 	case 'x':
@@ -733,6 +928,7 @@ int main(int argc, char **argv)
 	    if (section < 0 || section >= (int) (sizeof(ug.statsection) / sizeof(ug.statsection[0]))) {
 		fprintf(stderr, "Invalid section %d (valid range: 0-%zu)\n",
 			section, (sizeof(ug.statsection) / sizeof(ug.statsection[0])) - 1);
+		exit_code = 1;
 		end = 1;
 		break;
 	    }
@@ -743,7 +939,11 @@ int main(int argc, char **argv)
 	    onlygroups = 1;
 	    break;
 	case ':':
-	    printf("You forgot an argument to an option\n");
+	    fprintf(stderr, "You forgot an argument to an option\n");
+	    usage();
+	    exit_code = 1;
+	    end = 1;
+	    break;
 	case 'h':
 	case 'H':
 	case '?':
@@ -754,11 +954,14 @@ int main(int argc, char **argv)
 	}
     }
 
-    if (end)
-	return 0;
+    if (end) {
+	cleanup_stats();
+	return exit_code;
+    }
 
     if (argc < 2 || !match) {
 	usage();
+	cleanup_stats();
 	return 0;
     }
 
@@ -768,66 +971,116 @@ int main(int argc, char **argv)
     if (display_num < 1)
 	display_num = 10;
 
-    if (build_info(which) != 0)
-	return 0;
+    if (build_info(which) != 0) {
+	cleanup_stats();
+	return 1;
+    }
+
+    if (json_output) {
+	printf("{\n  \"section\": %d,\n  \"direction\": \"%s\",\n  \"limit\": %d,\n  \"omit_zero\": %s,\n  \"reports\": {",
+	       section, direction_json_name(direction), display_num, print_zero_bytes ? "false" : "true");
+	if (which)
+	    fputc('\n', stdout);
+    }
 
     if (which & DAY_STATS) {
-	snprintf(title, 1024, "Today's Top (%s)", direction_name(direction));
 	usr_compare = userstat_compare_bytes_day_asc;
 	users_sort();
-	print_userstat(title, DAY_STATS);
+	if (json_output) {
+	    print_userstat_json("day", DAY_STATS, &report_count);
+	} else {
+	    snprintf(title, sizeof(title), "Today's Top (%s)", direction_name(direction));
+	    print_userstat(title, DAY_STATS);
+	}
     }
     if (which & WEEK_STATS) {
-	snprintf(title, 1024, "Week Top (%s)", direction_name(direction));
 	usr_compare = userstat_compare_bytes_week_asc;
 	users_sort();
-	print_userstat(title, WEEK_STATS);
+	if (json_output) {
+	    print_userstat_json("week", WEEK_STATS, &report_count);
+	} else {
+	    snprintf(title, sizeof(title), "Week Top (%s)", direction_name(direction));
+	    print_userstat(title, WEEK_STATS);
+	}
     }
     if (which & MONTH_STATS) {
-	snprintf(title, 1024, "Month Top (%s)", direction_name(direction));
 	usr_compare = userstat_compare_bytes_month_asc;
 	users_sort();
-	print_userstat(title, MONTH_STATS);
+	if (json_output) {
+	    print_userstat_json("month", MONTH_STATS, &report_count);
+	} else {
+	    snprintf(title, sizeof(title), "Month Top (%s)", direction_name(direction));
+	    print_userstat(title, MONTH_STATS);
+	}
     }
     if (which & ALL_STATS) {
-	snprintf(title, 1024, "All Time Top (%s)", direction_name(direction));
 	usr_compare = userstat_compare_bytes_all_asc;
 	users_sort();
-	print_userstat(title, ALL_STATS);
+	if (json_output) {
+	    print_userstat_json("all", ALL_STATS, &report_count);
+	} else {
+	    snprintf(title, sizeof(title), "All Time Top (%s)", direction_name(direction));
+	    print_userstat(title, ALL_STATS);
+	}
     }
 
     if (which & GRP_DAY_STATS) {
-	snprintf(title, 1024, "Group Today Top (%s)", direction_name(direction));
 	grp_compare = groupstat_compare_bytes_day_asc;
 	groups_sort();
-	print_groupstat(title, GRP_DAY_STATS);
+	if (json_output) {
+	    print_groupstat_json("group_day", GRP_DAY_STATS, &report_count);
+	} else {
+	    snprintf(title, sizeof(title), "Group Today Top (%s)", direction_name(direction));
+	    print_groupstat(title, GRP_DAY_STATS);
+	}
     }
     if (which & GRP_WEEK_STATS) {
-	snprintf(title, 1024, "Group Week Top (%s)", direction_name(direction));
 	grp_compare = groupstat_compare_bytes_week_asc;
 	groups_sort();
-	print_groupstat(title, GRP_WEEK_STATS);
+	if (json_output) {
+	    print_groupstat_json("group_week", GRP_WEEK_STATS, &report_count);
+	} else {
+	    snprintf(title, sizeof(title), "Group Week Top (%s)", direction_name(direction));
+	    print_groupstat(title, GRP_WEEK_STATS);
+	}
     }
     if (which & GRP_MONTH_STATS) {
-	snprintf(title, 1024, "Group Month Top (%s)", direction_name(direction));
 	grp_compare = groupstat_compare_bytes_month_asc;
 	groups_sort();
-	print_groupstat(title, GRP_MONTH_STATS);
+	if (json_output) {
+	    print_groupstat_json("group_month", GRP_MONTH_STATS, &report_count);
+	} else {
+	    snprintf(title, sizeof(title), "Group Month Top (%s)", direction_name(direction));
+	    print_groupstat(title, GRP_MONTH_STATS);
+	}
     }
     if (which & GRP_ALL_STATS) {
-	snprintf(title, 1024, "Group All Time Top (%s)", direction_name(direction));
 	grp_compare = groupstat_compare_bytes_all_asc;
 	groups_sort();
-	print_groupstat(title, GRP_ALL_STATS);
+	if (json_output) {
+	    print_groupstat_json("group_all", GRP_ALL_STATS, &report_count);
+	} else {
+	    snprintf(title, sizeof(title), "Group All Time Top (%s)", direction_name(direction));
+	    print_groupstat(title, GRP_ALL_STATS);
+	}
     }
 
     if (which & NUKE_STATS) {
 	usr_compare = userstat_nukes;
 	users_sort();
-	print_user_nukes();
+	if (json_output)
+	    print_user_nukes_json(&report_count);
+	else
+	    print_user_nukes();
     }
 
-    stringlist_free(&exclude_users);
-    stringlist_free(&exclude_groups);
+    if (json_output) {
+	if (report_count > 0)
+	    fputs("\n  }\n}\n", stdout);
+	else
+	    fputs("}\n}\n", stdout);
+    }
+
+    cleanup_stats();
     return 0;
 }

@@ -7,6 +7,7 @@ add_library(glexternal_common STATIC
     common/dirlog.c
     common/flags.c
     common/groupfile.c
+    common/json_out.c
     common/logwtmp.c
     common/nukelog.c
     common/pwent.c
