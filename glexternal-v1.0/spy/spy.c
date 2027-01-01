@@ -3,7 +3,9 @@
 #include <dirent.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <getopt.h>
 #include <string.h>
+#include <strings.h>
 #include <stdio.h>
 #include <errno.h>
 #include <time.h>
@@ -18,6 +20,7 @@
 
 #include <util.h>
 #include <acl.h>
+#include <json_out.h>
 
 char *version = "v2.18";
 
@@ -27,14 +30,15 @@ char ssl_status[15];
 void quit(int exit_status);
 void init_shmem(void);
 double calc_time(int pid);
-struct ONLINE *online;
+struct ONLINE *online = NULL;
 extern int delay;
  
 extern void init_scr(void);
 extern void mainMenu(void);
 struct aclmember *getaclentry(char *keyword, struct aclmember **next);
 
-static int shmid;
+static int shmid = -1;
+static int run_json_snapshot(void);
 /**************************************************************************
 	MAIN() FUNCTION
 ***************************************************************************/
@@ -42,15 +46,22 @@ int main(int argc, char **argv)
 {
     extern char *optarg;
     int c;
-    while ((c = getopt(argc, argv, ":r:t:s:ehH?")) != -1) {
+    int json_mode = 0;
+    static const struct option long_opts[] = {
+        {"json", no_argument, NULL, 'j'},
+        {"help", no_argument, NULL, 'h'},
+        {NULL, 0, NULL, 0}
+    };
+
+    while ((c = getopt_long(argc, argv, ":r:t:s:ejhH?", long_opts, NULL)) != -1) {
         switch (c) {
         case 'r':
-            config_file = strdup(optarg);
+            config_file = optarg;
             break;
         case 't': {
             int del = atoi(optarg);
             if ((del < 1) || (del > 32)) {
-                puts("Incorrect refresh rate!");
+                fprintf(stderr, "Incorrect refresh rate!\n");
                 exit(1);
             }
             delay = (33 - del)*100000;
@@ -77,6 +88,9 @@ int main(int argc, char **argv)
         case 'e':
             hide_empty = 0;
             break;
+        case 'j':
+            json_mode = 1;
+            break;
         case 'h':
         case 'H':
         case '?':
@@ -86,7 +100,8 @@ int main(int argc, char **argv)
             printf("        -r /etc/glftpd.conf  {use alternate config file}\n");
             printf("        -t refresh rate 1-32\n");
             printf("        -s <mode>            initial sort (u=user, g=group, p=pid, a=activity, s=speed, i=idle, 0=slot)\n");
-            printf("        -e                   show empty slots (default: hide empty slots)\n\n");
+            printf("        -e                   show empty slots (default: hide empty slots)\n");
+            printf("        -j, --json           output a single non-interactive JSON snapshot and exit\n\n");
             printf("Help:   ESC or 'Q' to quit.\n");
             printf("        ENTER to display detailed information on user.\n");
             printf("        's' / 'S' to cycle sort mode forward / backward.\n");
@@ -103,6 +118,10 @@ int main(int argc, char **argv)
     }
 
     sysconfig();
+    if (json_mode) {
+        tzset();
+        return run_json_snapshot();
+    }
     init_shmem();
     tzset();
     mainMenu();
@@ -150,11 +169,15 @@ void quit(int exit_status)
     struct shmid_ds ipcbuf;
 
     cleanup_menu();
-    shmctl(shmid, IPC_STAT, &ipcbuf);
-    if (ipcbuf.shm_nattch <= 1) {
-	shmctl(shmid, IPC_RMID, 0);
+    if (shmid >= 0) {
+	if (shmctl(shmid, IPC_STAT, &ipcbuf) == 0 && ipcbuf.shm_nattch <= 1) {
+	    shmctl(shmid, IPC_RMID, 0);
+	}
     }
-    shmdt(0);
+    if (online != NULL && online != (struct ONLINE *) -1) {
+	shmdt(online);
+	online = NULL;
+    }
     exit(exit_status);
 }
 
@@ -343,4 +366,369 @@ char *get_group_name(gid_t gid, char *buf, size_t buflen)
 
     snprintf(buf, buflen, "%u", (unsigned int) gid);
     return buf;
+}
+
+/*-------------------------------------------------------------------------*/
+/* Non-interactive JSON snapshot mode (-j / --json)                        */
+/*-------------------------------------------------------------------------*/
+static const struct ONLINE *json_snap = NULL;
+static struct timeval json_tv_now;
+static time_t json_now = 0;
+
+static double snap_calc_speed(const struct ONLINE *u)
+{
+    double delta, rate;
+
+    if (u->bytes_xfer < 1 || u->tstart.tv_sec == 0)
+        return 0.0;
+    if (json_tv_now.tv_sec < u->tstart.tv_sec)
+        return 0.0;
+    delta = ((json_tv_now.tv_sec * 10.0) + (json_tv_now.tv_usec / 100000.0)) -
+            ((u->tstart.tv_sec * 10.0) + (u->tstart.tv_usec / 100000.0));
+    delta = delta / 10.0;
+    if (delta <= 0.0001)
+        delta = 0.0001;
+    rate = (u->bytes_xfer / (1024.0 * 1024.0)) / delta;
+    if (rate < 0.0)
+        rate = 0.0;
+    return rate;
+}
+
+static int snap_is_upload(const struct ONLINE *u)
+{
+    return ((!strncasecmp(u->status, "STOR", 4) || !strncasecmp(u->status, "APPE", 4)) &&
+            u->bytes_xfer != 0);
+}
+
+static int snap_is_download(const struct ONLINE *u)
+{
+    return (!strncasecmp(u->status, "RETR", 4) && u->bytes_xfer != 0);
+}
+
+static int snap_activity_rank(const struct ONLINE *u)
+{
+    if (u->procid == 0 || u->username[0] == '\0')
+        return 5;
+    if (snap_is_upload(u))
+        return 1;
+    if (snap_is_download(u))
+        return 2;
+    if ((json_now - (time_t) u->tstart.tv_sec) <= 5)
+        return 3;
+    return 4;
+}
+
+static int json_user_cmp(const void *p1, const void *p2)
+{
+    int i1 = *(const int *) p1;
+    int i2 = *(const int *) p2;
+    const struct ONLINE *u1 = &json_snap[i1];
+    const struct ONLINE *u2 = &json_snap[i2];
+    int cmp = 0;
+
+    switch (sort_mode) {
+    case SORT_USERNAME:
+        cmp = strcasecmp(u1->username, u2->username);
+        break;
+
+    case SORT_GROUP: {
+        char g1[32], g2[32];
+        if (u1->procid != 0 && u1->username[0] != '\0')
+            get_group_name((gid_t) u1->groupid, g1, sizeof(g1));
+        else
+            g1[0] = '\0';
+        if (u2->procid != 0 && u2->username[0] != '\0')
+            get_group_name((gid_t) u2->groupid, g2, sizeof(g2));
+        else
+            g2[0] = '\0';
+        cmp = strcasecmp(g1, g2);
+        if (cmp == 0)
+            cmp = strcasecmp(u1->username, u2->username);
+        break;
+    }
+
+    case SORT_PID:
+        if (u1->procid != u2->procid)
+            cmp = (u1->procid < u2->procid) ? -1 : 1;
+        break;
+
+    case SORT_ACTIVITY: {
+        int r1 = snap_activity_rank(u1);
+        int r2 = snap_activity_rank(u2);
+        if (r1 != r2) {
+            cmp = r1 - r2;
+        } else {
+            if (r1 == 1 || r1 == 2) {
+                double s1 = snap_calc_speed(u1);
+                double s2 = snap_calc_speed(u2);
+                if (s1 != s2)
+                    cmp = (s1 > s2) ? -1 : 1;
+            } else if (r1 == 4) {
+                if (u1->tstart.tv_sec != u2->tstart.tv_sec)
+                    cmp = (u1->tstart.tv_sec > u2->tstart.tv_sec) ? -1 : 1;
+            }
+            if (cmp == 0)
+                cmp = strcasecmp(u1->username, u2->username);
+        }
+        break;
+    }
+
+    case SORT_SPEED: {
+        double s1 = snap_calc_speed(u1);
+        double s2 = snap_calc_speed(u2);
+        if (s1 != s2)
+            cmp = (s1 > s2) ? -1 : 1;
+        else
+            cmp = strcasecmp(u1->username, u2->username);
+        break;
+    }
+
+    case SORT_IDLE_TIME:
+        if (u1->tstart.tv_sec != u2->tstart.tv_sec)
+            cmp = (u1->tstart.tv_sec > u2->tstart.tv_sec) ? -1 : 1;
+        else
+            cmp = strcasecmp(u1->username, u2->username);
+        break;
+
+    case SORT_DEFAULT:
+    default:
+        cmp = i1 - i2;
+        break;
+    }
+
+    if (cmp == 0)
+        cmp = i1 - i2;
+
+    return cmp;
+}
+
+static const char *ssl_flag_name(int ssl_flag)
+{
+    switch (ssl_flag) {
+    case 0:
+        return "none";
+    case 1:
+        return "control";
+    case 2:
+        return "both";
+    default:
+        return "unknown";
+    }
+}
+
+static void extract_clean_status(const struct ONLINE *u, char *buf, size_t buflen)
+{
+    size_t len;
+
+    snprintf(buf, buflen, "%.*s", (int) (sizeof(u->status) - 1), u->status);
+    len = strlen(buf);
+    while (len > 0 && (buf[len - 1] == '\r' || buf[len - 1] == '\n'))
+        buf[--len] = '\0';
+}
+
+static const char *extract_xfer_filename(const char *clean_status)
+{
+    const char *p;
+    const char *slash;
+
+    if (strlen(clean_status) <= 4)
+        return NULL;
+    p = clean_status + 4;
+    while (*p == ' ' || *p == '\t')
+        p++;
+    if (*p == '\0')
+        return NULL;
+    slash = strrchr(p, '/');
+    if (slash != NULL && slash[1] != '\0')
+        return slash + 1;
+    return p;
+}
+
+static int run_json_snapshot(void)
+{
+    struct aclmember *entry;
+    key_t key;
+    int sid;
+    struct shmid_ds ipcbuf;
+    struct ONLINE *shm_ptr = NULL;
+    struct ONLINE *snap = NULL;
+    int *indices = NULL;
+    int effective_slots = 0;
+    int num_displayed = 0;
+    int num_online = 0;
+    unsigned int uploads = 0, downloads = 0;
+    double up_speed = 0.0, dn_speed = 0.0, tot_speed = 0.0;
+    int i;
+
+    entry = NULL;
+    if (getaclentry("ipc_key", &entry) && ARG0)
+        key = (key_t) strtoul(ARG0, NULL, 16);
+    else
+        key = (key_t) 0x0000DEAD;
+
+    entry = NULL;
+    if (getaclentry("max_users", &entry) == NULL || ARG0 == NULL || (max_users = atoi(ARG0)) < 1) {
+        fprintf(stderr, "Max Users currently disabled!\n");
+        return 1;
+    }
+    if (ARG1 != NULL)
+        max_users += atoi(ARG1);
+
+    sid = shmget(key, 0, 0);
+    if (sid == -1) {
+        if (errno != ENOENT) {
+            fprintf(stderr, "Error: (SHMGET) Failed: %s\n", strerror(errno));
+            return 1;
+        }
+    } else {
+        size_t shm_slots;
+        if (shmctl(sid, IPC_STAT, &ipcbuf) != 0) {
+            fprintf(stderr, "Error: (IPC_STAT) Failed: %s\n", strerror(errno));
+            return 1;
+        }
+        shm_slots = ipcbuf.shm_segsz / sizeof(struct ONLINE);
+        effective_slots = (shm_slots < (size_t) max_users) ? (int) shm_slots : max_users;
+
+        shm_ptr = (struct ONLINE *) shmat(sid, NULL, SHM_RDONLY);
+        if (shm_ptr == (struct ONLINE *) -1) {
+            fprintf(stderr, "Error: (SHMAT) Failed: %s\n", strerror(errno));
+            return 1;
+        }
+
+        if (effective_slots > 0) {
+            snap = (struct ONLINE *) calloc((size_t) effective_slots, sizeof(struct ONLINE));
+            if (!snap) {
+                shmdt(shm_ptr);
+                fprintf(stderr, "Out of memory\n");
+                return 1;
+            }
+            memcpy(snap, shm_ptr, (size_t) effective_slots * sizeof(struct ONLINE));
+        }
+        shmdt(shm_ptr);
+    }
+
+    gettimeofday(&json_tv_now, NULL);
+    json_now = json_tv_now.tv_sec;
+
+    if (effective_slots > 0) {
+        indices = (int *) malloc((size_t) effective_slots * sizeof(int));
+        if (!indices) {
+            free(snap);
+            fprintf(stderr, "Out of memory\n");
+            return 1;
+        }
+    }
+
+    for (i = 0; i < effective_slots; i++) {
+        snap[i].tagline[sizeof(snap[i].tagline) - 1] = '\0';
+        snap[i].username[sizeof(snap[i].username) - 1] = '\0';
+        snap[i].status[sizeof(snap[i].status) - 1] = '\0';
+        snap[i].host[sizeof(snap[i].host) - 1] = '\0';
+        snap[i].currentdir[sizeof(snap[i].currentdir) - 1] = '\0';
+
+        if (snap[i].procid != 0 && snap[i].username[0] != '\0') {
+            num_online++;
+            if (snap_is_upload(&snap[i])) {
+                double sp = snap_calc_speed(&snap[i]);
+                up_speed += sp;
+                tot_speed += sp;
+                uploads++;
+            } else if (snap_is_download(&snap[i])) {
+                double sp = snap_calc_speed(&snap[i]);
+                dn_speed += sp;
+                tot_speed += sp;
+                downloads++;
+            }
+            if (hide_empty)
+                indices[num_displayed++] = i;
+        }
+        if (!hide_empty)
+            indices[num_displayed++] = i;
+    }
+
+    if (num_displayed > 1 && sort_mode != SORT_DEFAULT) {
+        json_snap = snap;
+        qsort(indices, (size_t) num_displayed, sizeof(int), json_user_cmp);
+        json_snap = NULL;
+    }
+
+    printf("{\n");
+    printf("  \"timestamp\": %lld,\n", (long long) json_now);
+    printf("  \"max_users\": %d,\n", max_users);
+    printf("  \"online\": %d,\n", num_online);
+    printf("  \"totals\": {\n");
+    printf("    \"uploads\": %u,\n", uploads);
+    printf("    \"downloads\": %u,\n", downloads);
+    printf("    \"active_transfers\": %u,\n", uploads + downloads);
+    fputs("    \"upload_speed_mib_s\": ", stdout);
+    json_print_double(stdout, up_speed, 2);
+    fputs(",\n    \"download_speed_mib_s\": ", stdout);
+    json_print_double(stdout, dn_speed, 2);
+    fputs(",\n    \"total_speed_mib_s\": ", stdout);
+    json_print_double(stdout, tot_speed, 2);
+    printf("\n  },\n");
+    fputs("  \"users\": [", stdout);
+
+    for (i = 0; i < num_displayed; i++) {
+        int slot = indices[i];
+        const struct ONLINE *u = &snap[slot];
+        int active = (u->procid != 0 && u->username[0] != '\0');
+        char grp[32] = "";
+        char clean_status[sizeof(u->status)];
+        const char *state = "empty";
+        const char *filename = NULL;
+        long long online_secs = 0;
+        long long idle_secs = 0;
+        double speed = 0.0;
+
+        extract_clean_status(u, clean_status, sizeof(clean_status));
+
+        if (active) {
+            get_group_name((gid_t) u->groupid, grp, sizeof(grp));
+            if (u->login_time > 0 && json_now >= (time_t) u->login_time)
+                online_secs = (long long) (json_now - (time_t) u->login_time);
+            if (u->tstart.tv_sec > 0 && json_now >= (time_t) u->tstart.tv_sec)
+                idle_secs = (long long) (json_now - (time_t) u->tstart.tv_sec);
+
+            if (snap_is_upload(u)) {
+                state = "upload";
+                speed = snap_calc_speed(u);
+                filename = extract_xfer_filename(clean_status);
+            } else if (snap_is_download(u)) {
+                state = "download";
+                speed = snap_calc_speed(u);
+                filename = extract_xfer_filename(clean_status);
+            } else if (idle_secs > 5) {
+                state = "idle";
+            } else {
+                state = "active";
+            }
+        }
+
+        fputs(i > 0 ? ",\n" : "\n", stdout);
+        printf("    {\"slot\": %d, \"pid\": %" PRId32 ", \"username\": ", slot, u->procid);
+        json_print_string(stdout, u->username);
+        fputs(", \"group\": ", stdout);
+        json_print_string(stdout, grp);
+        printf(", \"groupid\": %" PRId32 ", \"tagline\": ", u->groupid);
+        json_print_string(stdout, u->tagline);
+        fputs(", \"host\": ", stdout);
+        json_print_string(stdout, u->host);
+        fputs(", \"cwd\": ", stdout);
+        json_print_string(stdout, u->currentdir);
+        printf(", \"login_time\": %" PRId32 ", \"online_seconds\": %lld, \"idle_seconds\": %lld, \"ssl\": \"%s\", \"ssl_flag\": %d, \"state\": \"%s\", \"status\": ",
+               u->login_time, online_secs, idle_secs, ssl_flag_name(u->ssl_flag), (int) u->ssl_flag, state);
+        json_print_string(stdout, clean_status);
+        fputs(", \"filename\": ", stdout);
+        json_print_string(stdout, filename);
+        printf(", \"bytes_xfer\": %" PRIu64 ", \"speed_mib_s\": ", u->bytes_xfer);
+        json_print_double(stdout, speed, 2);
+        fputc('}', stdout);
+    }
+
+    fputs(num_displayed > 0 ? "\n  ]\n}\n" : "]\n}\n", stdout);
+
+    free(indices);
+    free(snap);
+    return 0;
 }
