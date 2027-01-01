@@ -7,7 +7,7 @@
 ## Command Line Usage
 
 ```bash
-gl_spy [-r <path>] [-t <rate>] [-s <mode>] [-e]
+gl_spy [-r <path>] [-t <rate>] [-s <mode>] [-e] [-j|--json]
 ```
 
 ### Options
@@ -18,7 +18,8 @@ gl_spy [-r <path>] [-t <rate>] [-s <mode>] [-e]
 | `-t` | `1..32`  | Screen refresh rate (1 = slowest, 32 = fastest) | `15` |
 | `-s` | `<mode>` | Initial user sort criteria | `u` (Username) |
 | `-e` | None     | Show all slots including inactive/empty slots | Inactive slots hidden |
-| `-h` | None     | Display command line help and keybindings | |
+| `-j`, `--json` | None | Output a single non-interactive JSON snapshot and exit | Interactive TUI |
+| `-h`, `--help` | None | Display command line help and keybindings | |
 
 #### Sort Modes (`-s <mode>`)
 - `u` or `U`: **Username** (alphabetical, case-insensitive A–Z)
@@ -69,3 +70,4 @@ gl_spy [-r <path>] [-t <rate>] [-s <mode>] [-e]
 - `gl_spy` attaches to the shared memory segment configured by `ipc_key` in `glftpd.conf` (default key `0x0000DEAD`).
 - By default, inactive slots are filtered out so that servers with large `max_users` allocations (e.g. 50–200 slots) only display active users in a compact, readable list without blank gaps.
 - Cursor selection automatically tracks the selected user session across screen refreshes, preventing unwanted jumps when other users log in or disconnect.
+- In JSON mode (`-j` / `--json`), `gl_spy` does not initialize ncurses and never creates or removes the shared memory segment. If no segment exists, it exits `0` with `"online": 0` and `"users": []`. Sort mode (`-s`) and empty-slot inclusion (`-e`) apply to the JSON output.
