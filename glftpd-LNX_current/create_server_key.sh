@@ -57,6 +57,18 @@ if [ -z "$opensslbin" ]; then
 fi
 
 if [ -z "$2" ] ; then
+	case "$1" in
+		rsa|ecdsa|all|--all|ml-dsa-87|mldsa87|slh-dsa-sha2-256s|slhdsa_sha2_256s|slhdsa-sha2-256s)
+			echo "Missing <info> argument for type '$1'."
+			echo "Usage: $0 [type] <info>"
+			exit 1
+			;;
+		ml-kem*|mlkem*)
+			echo "ML-KEM is a TLS key-exchange group/KEM, not a certificate signature algorithm."
+			echo "Configure it with TLS_GROUPS (for example SecP384r1MLKEM1024 or MLKEM1024)."
+			exit 1
+			;;
+	esac
 	type="ecdsa"
 	servbase="$1"
 else

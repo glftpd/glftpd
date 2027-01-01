@@ -461,6 +461,21 @@ def run_tests(host="127.0.0.1", port=2121):
             check(suite, "create_server_key.sh rejects ML-KEM as certificate type",
                   proc.returncode != 0 and "key-exchange" in (proc.stdout + proc.stderr).lower(),
                   "ML-KEM rejected with explanation")
+            miss_dir = tempfile.mkdtemp(dir=tmpdir)
+            for missing_type in ("ml-dsa-87", "slh-dsa-sha2-256s", "rsa", "all"):
+                proc_miss = subprocess.run(["sh", script, missing_type], cwd=miss_dir, env=env,
+                                           capture_output=True, text=True, timeout=10)
+                out_miss = proc_miss.stdout + proc_miss.stderr
+                check(suite, f"create_server_key.sh rejects '{missing_type}' without <info>",
+                      proc_miss.returncode != 0 and "missing <info>" in out_miss.lower()
+                      and not os.path.exists(os.path.join(miss_dir, "ftpd-ecdsa.pem")),
+                      "Rejected without falling back to ftpd-ecdsa.pem")
+            proc_kem1 = subprocess.run(["sh", script, "ml-kem-768"], cwd=miss_dir, env=env,
+                                       capture_output=True, text=True, timeout=10)
+            check(suite, "create_server_key.sh rejects single-arg ML-KEM without creating ECDSA",
+                  proc_kem1.returncode != 0 and "key-exchange" in (proc_kem1.stdout + proc_kem1.stderr).lower()
+                  and not os.path.exists(os.path.join(miss_dir, "ftpd-ecdsa.pem")),
+                  "Single-arg ML-KEM rejected cleanly")
             for fn, label in ((certs["mldsa87-test"], "ML-DSA-87"), (certs["slhdsa256-test"], "SLH-DSA-SHA2-256s")):
                 rc, out = run_openssl([openssl_bin, "x509", "-in", fn, "-noout", "-text"], timeout=10)
                 check(suite, f"Generated certificate is {label}",

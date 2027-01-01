@@ -2,6 +2,9 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Fix:	Rejected known certificate types passed without an <info> argument in
+	create_server_key.sh (e.g. "./create_server_key.sh ml-dsa-87") with a usage error
+	instead of silently falling back to creating ftpd-ecdsa.pem with the type as CN.
 Change:	Aligned TLS defaults and upgrade guidance with the Dec 2026 USG/NSA/NIST PQC advisory:
 	bumped RSA key size in create_server_key.sh from 2048 to 4096 bits, set the default
 	TLS_GROUPS preference in tlsutil.c to prefer ML-KEM hybrids and P-384/P-521 ahead of
