@@ -2,6 +2,10 @@
 !!!!! IF YOU RUN INTO ANY CRASH IN error.log WITH THIS BUILD PLEASE LET THE DEVELOPERS KNOW !!!!!!
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 glFTPd v2.19 (2027-xx-xx):
+Fix:	Removed the fixed 10000-entry limit in bin/sources/olddirclean2.c (issue #140): the
+	list now grows as needed and is sorted with qsort(). Also fixed a read of uninitialized
+	memory when walking the list, and the original dirlog is now kept untouched if reading,
+	writing or allocating memory fails. Recompile olddirclean2 to get the fix.
 New:	Added opt-in JSON output (-j / --json) to glexternal utilities stats and gl_spy
 	via a zero-dependency RFC 8259 serializer (glexternal-v1.0/common/json_out.c):
 	stats -j emits structured user/group/nuke rankings with exact counters, and

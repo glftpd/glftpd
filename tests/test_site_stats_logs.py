@@ -15,6 +15,7 @@ Covers:
 import sys
 import os
 import json
+import struct
 import shutil
 import tempfile
 import subprocess
@@ -284,6 +285,53 @@ def run_tests(host="127.0.0.1", port=2121):
                            f"day={day_rows} grp={grp_rows} nukes={nuke_rows}")
         finally:
             shutil.rmtree(tmp_st_dir, ignore_errors=True)
+
+    print("\n--- 7. olddirclean2 Dirlog Cleanup & Sorting ---")
+    cc = shutil.which("gcc") or shutil.which("cc")
+    odc_src = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..",
+                           "glftpd-LNX_current", "bin", "sources", "olddirclean2.c")
+    if cc and os.path.isfile(odc_src):
+        tmp_odc_dir = tempfile.mkdtemp(prefix="gl_olddirclean_")
+        try:
+            odc_bin = os.path.join(tmp_odc_dir, "olddirclean2")
+            p_cc = subprocess.run([cc, "-O2", "-o", odc_bin, odc_src],
+                                  capture_output=True, text=True, timeout=60)
+            check_cond(p_cc.returncode == 0, "olddirclean2 compiles", p_cc.stderr.strip())
+
+            # struct dirlog from glconf.h (#pragma pack(4))
+            rec = struct.Struct("=H2xiHHH2xQ255s8sx")
+            logs = os.path.join(tmp_odc_dir, "ftp-data", "logs")
+            os.makedirs(logs)
+            os.makedirs(os.path.join(tmp_odc_dir, "site", "kept"))
+            dirlog = os.path.join(logs, "dirlog")
+            odc_conf = os.path.join(tmp_odc_dir, "glftpd.conf")
+            with open(odc_conf, "w", encoding="utf-8") as f:
+                f.write(f"rootpath {tmp_odc_dir}\ndatapath /ftp-data\n")
+
+            def run_odc(rows):
+                with open(dirlog, "wb") as f:
+                    for uptime, name in rows:
+                        f.write(rec.pack(0, uptime, 1, 2, 3, uptime * 7, name, b""))
+                r = subprocess.run([odc_bin, "-r", odc_conf, "-P"],
+                                   capture_output=True, text=True, timeout=60)
+                with open(dirlog, "rb") as f:
+                    return r, f.read()
+
+            # Newest first, with every 5th directory missing on disk
+            total = 25000
+            rows = [(total - i, b"/site/gone" if i % 5 == 0 else b"/site/kept") for i in range(total)]
+            want = b"".join(rec.pack(0, u, 1, 2, 3, u * 7, n, b"")
+                            for u, n in sorted(rows) if n == b"/site/kept")
+            r, got = run_odc(rows)
+            check_cond(r.returncode == 0 and got == want,
+                       "olddirclean2 cleans and sorts a dirlog with more than 10000 entries",
+                       f"rc={r.returncode} size={len(got)} expected={len(want)} err={r.stderr.strip()!r}")
+
+            r, got = run_odc([])
+            check_cond(r.returncode == 0 and got == b"", "olddirclean2 handles an empty dirlog",
+                       f"rc={r.returncode} size={len(got)}")
+        finally:
+            shutil.rmtree(tmp_odc_dir, ignore_errors=True)
 
     client.send_cmd("QUIT")
     client.close()
