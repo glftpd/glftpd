@@ -35,8 +35,6 @@ int replace_dirlog = 0;      /* change this to 1 if you want to replace
 int delete_orig_dirlog = 0;  /* set this to 1 if you don't want a backup
                                 of the original dirlog                       */
 
-#define MAXDIRLOGSIZE 10000
-
 #include <sys/param.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -121,13 +119,27 @@ void show_help(char *argv) {
 	exit(0);
 }
 
+static int compare_uptime(const void *a, const void *b) {
+  const struct dirlog *x = a, *y = b;
+
+  return (x->uptime > y->uptime) - (x->uptime < y->uptime);
+}
+
+/* Give up before the original dirlog has been touched. */
+static void abort_clean(const char *msg, const char *newdirlog) {
+  fprintf(stderr, "%s - dirlog left unchanged.\n", msg);
+  unlink(newdirlog);
+  exit(1);
+}
+
 int main(int argc, char *argv[]) {
   FILE *file, *file2;
   uid_t oldid = geteuid();
   char dirlogpath[MAXPATHLEN], newdirlog[MAXPATHLEN], testdir[MAXPATHLEN+8];
-  struct dirlog direntry, *dirptr, *dirlist[MAXDIRLOGSIZE];
+  struct dirlog direntry, *dirlist = NULL, *newlist;
   struct stat st;
-  int curr=0, curr2, ArgCounter;
+  size_t count = 0, allocated = 0;
+  int ArgCounter;
 
   strcpy(config_file, GLCONF);
 
@@ -192,31 +204,28 @@ int main(int argc, char *argv[]) {
      if (stat(testdir, &st) != 0)
        printf("Removing %s\n",direntry.dirname);
      else {
-    /*  fwrite(&direntry, sizeof(struct dirlog), 1, file2);  */
-	dirlist[curr] = (struct dirlog *)malloc(sizeof (struct dirlog));
-	*dirlist[curr++] = direntry;
-	if (curr >= MAXDIRLOGSIZE) {
-	  printf("Too many records in dirlog - recompile %s with MAXDIRLOGSIZE set to a greater value!\n", argv[0]);
-	  exit(1);
+	if (count == allocated) {
+	  allocated = allocated ? allocated * 2 : 1024;
+	  newlist = realloc(dirlist, allocated * sizeof(struct dirlog));
+	  if (newlist == NULL)
+	    abort_clean("Out of memory", newdirlog);
+	  dirlist = newlist;
 	}
+	dirlist[count++] = direntry;
      }
   }
+  if (ferror(file))
+    abort_clean("Error reading dirlog", newdirlog);
   fclose(file);
-  printf("\nSorting dirlog");
-  for (curr=0; dirlist[curr] != NULL; curr++) {
-    for (curr2=curr+1; dirlist[curr2] != NULL; curr2++) {
-      if (dirlist[curr]->uptime > dirlist[curr2]->uptime) {
-        dirptr = dirlist[curr];
-	dirlist[curr] = dirlist[curr2];
-	dirlist[curr2] = dirptr;
-      }
-    }
-    printf(".");
-  }
-  printf("\n\nWriting new dirlog...\n");
-  for (curr=0; dirlist[curr] != NULL; curr++)
-    fwrite(dirlist[curr], sizeof(struct dirlog), 1, file2);
-  fclose(file2);
+  printf("\nSorting dirlog...\n");
+  if (count > 1)
+    qsort(dirlist, count, sizeof(struct dirlog), compare_uptime);
+  printf("\nWriting new dirlog...\n");
+  if (count > 0 && fwrite(dirlist, sizeof(struct dirlog), count, file2) != count)
+    abort_clean("Error writing new dirlog", newdirlog);
+  if (fclose(file2) != 0)
+    abort_clean("Error writing new dirlog", newdirlog);
+  free(dirlist);
   if (replace_dirlog) {
     /* using testdir as a temporary buffer */
     snprintf(testdir, sizeof(testdir), "%stmp", dirlogpath);
